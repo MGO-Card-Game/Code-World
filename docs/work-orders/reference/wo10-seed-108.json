@@ -1,0 +1,105 @@
+{
+  "referenceCommit": "33d422b744873b08c20bf86047f7ba634faef5b0",
+  "initial": {
+    "seed": 108,
+    "playerNames": {},
+    "seats": [
+      "player1",
+      "player2"
+    ]
+  },
+  "checkpoints": [
+    {
+      "input": null,
+      "phase": "awaitingRoll",
+      "actor": "player2",
+      "rngSeed": 3003789798,
+      "nextEventId": 3,
+      "sha256": "64b34f150902d6b5758af8f601dffcde596e372b1cd3ee4ecf57fa06553f7e7d"
+    },
+    {
+      "input": {
+        "seat": "player2",
+        "action": {
+          "type": "rollMovement"
+        }
+      },
+      "phase": "battle",
+      "actor": "player2",
+      "rngSeed": 2070009142,
+      "nextEventId": 9,
+      "sha256": "8a08f25e846b7038625f6f79f82b3b02093b36bad64ee68f273187e27c79613d"
+    },
+    {
+      "input": {
+        "seat": "player2",
+        "action": {
+          "type": "submitScrollChoice",
+          "side": "a",
+          "instanceIds": []
+        }
+      },
+      "phase": "battle",
+      "actor": "player2",
+      "rngSeed": 1361996114,
+      "nextEventId": 13,
+      "sha256": "4527f516dfec782920969cee9e604ff0c80598abac8c4a3c00d1204e52f1550f"
+    },
+    {
+      "input": {
+        "seat": "player2",
+        "action": {
+          "type": "submitScrollChoice",
+          "side": "a",
+          "instanceIds": []
+        }
+      },
+      "phase": "battle",
+      "actor": "player2",
+      "rngSeed": 2842948577,
+      "nextEventId": 17,
+      "sha256": "4019e91769d0360a9d233d18e121ca83c581139a77e1feb500298c79946168f8"
+    },
+    {
+      "input": {
+        "seat": "player2",
+        "action": {
+          "type": "submitScrollChoice",
+          "side": "a",
+          "instanceIds": []
+        }
+      },
+      "phase": "pveReward",
+      "actor": "player2",
+      "rngSeed": 1845473937,
+      "nextEventId": 24,
+      "sha256": "325024afd41a24aa2e4948cb46ea7cfc61e7a9597f63cf239b8c27e500ff5dca"
+    },
+    {
+      "input": {
+        "seat": "player2",
+        "action": {
+          "type": "acknowledgePveReward"
+        }
+      },
+      "phase": "turnComplete",
+      "actor": "player2",
+      "rngSeed": 1845473937,
+      "nextEventId": 24,
+      "sha256": "6540259006f41ddc5e976b144cb99aeac8dc55d2a0473ce7994405dd439eedcc"
+    },
+    {
+      "input": {
+        "seat": "player2",
+        "action": {
+          "type": "endTurn"
+        }
+      },
+      "phase": "awaitingRoll",
+      "actor": "player1",
+      "rngSeed": 1845473937,
+      "nextEventId": 26,
+      "sha256": "7eae42883a14e16d471b61690203c5bf62df3b06b494d620c618260f559540fb"
+    }
+  ]
+}

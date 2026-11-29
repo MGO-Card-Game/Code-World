@@ -1,6 +1,6 @@
 # 骰境登峰
 
-根据 [`docs/GameRule.md`](docs/GameRule.md) 实现的浏览器双人垂直切片。
+骰境登峰是支持 2–4 人的骰子棋盘游戏。本页介绍 Web 版和联机房间服。Godot 客户端已覆盖 25 种对局阶段，支持单人双席调试。[游戏规则](docs/GameRule.md) · [Godot 启动说明](godot/README.md) · [迁移路线与版本差异](docs/godot-migration.md)
 
 ## 运行
 

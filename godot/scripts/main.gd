@@ -108,25 +108,29 @@ func _ready() -> void:
 
 
 func _apply_surface_styles() -> void:
+	RenderingServer.set_default_clear_color(THEME_FACTORY.CLEAR_BACKGROUND)
+	$Background.texture.gradient.colors = PackedColorArray(THEME_FACTORY.BACKGROUND_GRADIENT)
+	$TopGlow.color = THEME_FACTORY.TOP_GLOW
+	$OverlayHost.color = THEME_FACTORY.OVERLAY_DIM
 	$Margin/Root/Topbar/BrandMark.add_theme_stylebox_override(
 		"panel",
-		THEME_FACTORY.panel_style(Color("8f6b38"), true),
+		THEME_FACTORY.panel_style(THEME_FACTORY.BRAND_FRAME, true),
 	)
 	$Margin/Root/Screens/Game/StatusBar.add_theme_stylebox_override(
 		"panel",
-		THEME_FACTORY.panel_style(Color("4b5b70"), false),
+		THEME_FACTORY.panel_style(THEME_FACTORY.STATUS_FRAME, false),
 	)
 	$Margin/Root/Screens/Game/Body/RosterCard.add_theme_stylebox_override(
 		"panel",
-		THEME_FACTORY.panel_style(Color("47566b"), false),
+		THEME_FACTORY.panel_style(THEME_FACTORY.ROSTER_FRAME, false),
 	)
 	$Margin/Root/Screens/Game/Body/BoardCard.add_theme_stylebox_override(
 		"panel",
-		THEME_FACTORY.panel_style(Color("79613c"), false),
+		THEME_FACTORY.panel_style(THEME_FACTORY.BOARD_FRAME, false),
 	)
 	$Margin/Root/Screens/Game/ActionDock.add_theme_stylebox_override(
 		"panel",
-		THEME_FACTORY.panel_style(Color("a4793e"), true),
+		THEME_FACTORY.panel_style(THEME_FACTORY.DOCK_FRAME, true),
 	)
 
 

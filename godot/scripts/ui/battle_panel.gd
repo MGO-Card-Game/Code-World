@@ -66,7 +66,7 @@ class CombatantCard extends PanelContainer:
 			change.add_theme_color_override("font_color", Palette.DANGER)
 		elif heal.get("targetSide") == side and heal.get("amount", 0) > 0:
 			change.text = "+%d" % heal.amount
-			change.add_theme_color_override("font_color", Color("81d7a2"))
+			change.add_theme_color_override("font_color", Palette.HEALING)
 		change.visible = not change.text.is_empty()
 
 		var faces := PackedStringArray()

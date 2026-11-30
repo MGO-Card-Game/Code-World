@@ -83,14 +83,14 @@ func _ready() -> void:
 	restore.pressed.connect(restore_requested.emit)
 	var primary_normal: StyleBoxFlat = THEME_FACTORY.primary_button_style()
 	var primary_hover: StyleBoxFlat = primary_normal.duplicate()
-	primary_hover.bg_color = Color("a97a38")
+	primary_hover.bg_color = THEME_FACTORY.PRIMARY_HOVER_BG
 	var primary_pressed: StyleBoxFlat = primary_normal.duplicate()
-	primary_pressed.bg_color = Color("e1ae55")
+	primary_pressed.bg_color = THEME_FACTORY.PRIMARY_PRESSED_BG
 	primary_action.add_theme_stylebox_override("normal", primary_normal)
 	primary_action.add_theme_stylebox_override("hover", primary_hover)
 	primary_action.add_theme_stylebox_override("pressed", primary_pressed)
-	primary_action.add_theme_color_override("font_color", Color("fff0cb"))
-	primary_action.add_theme_color_override("font_pressed_color", Color("17120b"))
+	primary_action.add_theme_color_override("font_color", THEME_FACTORY.PRIMARY_TEXT)
+	primary_action.add_theme_color_override("font_pressed_color", THEME_FACTORY.PRIMARY_PRESSED_TEXT)
 	primary_action.add_theme_font_size_override("font_size", 16)
 
 
@@ -191,7 +191,7 @@ func _sync_choices(key: String, actions: Array[Dictionary], labels: Array[String
 			if action.type == "chooseEncounterIntent":
 				button.custom_minimum_size = Vector2(126, 38)
 				if action.intent == "battle":
-					button.add_theme_color_override("font_color", Color("ffae9d"))
+					button.add_theme_color_override("font_color", THEME_FACTORY.HOSTILE_CHOICE_TEXT)
 			button.pressed.connect(_on_choice_pressed.bind(action))
 			choices.add_child(button)
 	for index in labels.size():

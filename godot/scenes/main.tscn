@@ -14,7 +14,6 @@
 
 [sub_resource type="Gradient" id="Gradient_background"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.025, 0.035, 0.055, 1, 0.045, 0.065, 0.095, 1, 0.018, 0.025, 0.04, 1)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture_background"]
 gradient = SubResource("Gradient_background")
@@ -51,7 +50,6 @@ anchor_right = 1.0
 offset_bottom = 2.0
 grow_horizontal = 2
 mouse_filter = 2
-color = Color(0.91, 0.68, 0.32, 0.68)
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -80,7 +78,7 @@ layout_mode = 2
 
 [node name="Text" type="Label" parent="Margin/Root/Topbar/BrandMark"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.75, 0.38, 1)
+theme_type_variation = &"HighlightLabel"
 theme_override_font_sizes/font_size = 14
 text = "D/S"
 horizontal_alignment = 1
@@ -93,20 +91,20 @@ theme_override_constants/separation = 0
 
 [node name="Eyebrow" type="Label" parent="Margin/Root/Topbar/Brand"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.91, 0.68, 0.32, 1)
+theme_type_variation = &"KickerLabel"
 theme_override_font_sizes/font_size = 11
 text = "DICEBOUND SUMMIT"
 
 [node name="Title" type="Label" parent="Margin/Root/Topbar/Brand"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.965, 0.976, 1, 1)
+theme_type_variation = &"BrandTitleLabel"
 theme_override_font_sizes/font_size = 26
 text = "骰境登峰"
 
 [node name="ConnectionStatus" type="Label" parent="Margin/Root/Topbar"]
 custom_minimum_size = Vector2(140, 36)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.66, 0.75, 0.84, 1)
+theme_type_variation = &"StatusLabel"
 theme_override_font_sizes/font_size = 13
 text = "未连接"
 horizontal_alignment = 1
@@ -115,7 +113,7 @@ vertical_alignment = 1
 [node name="Notice" type="Label" parent="Margin/Root"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.58, 0.48, 1)
+theme_type_variation = &"NoticeLabel"
 theme_override_font_sizes/font_size = 14
 text = "Notice"
 autowrap_mode = 2
@@ -151,13 +149,13 @@ theme_override_constants/separation = 14
 
 [node name="Heading" type="Label" parent="Margin/Root/Screens/Lobby/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.85, 0.64, 1)
+theme_type_variation = &"HeadingLabel"
 theme_override_font_sizes/font_size = 28
 text = "踏上登峰之路"
 
 [node name="Subheading" type="Label" parent="Margin/Root/Screens/Lobby/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.68, 0.77, 1)
+theme_type_variation = &"SubtleLabel"
 text = "召集旅者，在命运与骰点之间争夺峰顶。"
 
 [node name="NameLabel" type="Label" parent="Margin/Root/Screens/Lobby/Margin/Content"]
@@ -240,13 +238,13 @@ text = "远征队集结中"
 
 [node name="CodeCaption" type="Label" parent="Margin/Root/Screens/Room/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.58, 0.64, 0.72, 1)
+theme_type_variation = &"CaptionLabel"
 text = "邀请房间码"
 horizontal_alignment = 1
 
 [node name="Code" type="Label" parent="Margin/Root/Screens/Room/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.75, 0.38, 1)
+theme_type_variation = &"HighlightLabel"
 theme_override_font_sizes/font_size = 36
 text = "-----"
 horizontal_alignment = 1
@@ -292,7 +290,7 @@ theme_override_constants/separation = 12
 
 [node name="TurnKicker" type="Label" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.91, 0.68, 0.32, 1)
+theme_type_variation = &"KickerLabel"
 theme_override_font_sizes/font_size = 11
 text = "CURRENT TURN"
 vertical_alignment = 1
@@ -306,7 +304,7 @@ vertical_alignment = 1
 
 [node name="RoomCode" type="Label" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.68, 0.77, 1)
+theme_type_variation = &"SubtleLabel"
 text = "房间 -----"
 vertical_alignment = 1
 
@@ -342,7 +340,7 @@ text = "远征队"
 
 [node name="HeadingHint" type="Label" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content/HeadingRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.52, 0.58, 0.67, 1)
+theme_type_variation = &"HintLabel"
 theme_override_font_sizes/font_size = 11
 text = "ADVENTURERS"
 
@@ -359,12 +357,12 @@ layout_mode = 2
 [node name="Title" type="Label" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content/HandHeading"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.91, 0.68, 0.32, 1)
+theme_type_variation = &"KickerLabel"
 text = "我的卷轴"
 
 [node name="Hint" type="Label" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content/HandHeading"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.52, 0.58, 0.67, 1)
+theme_type_variation = &"HintLabel"
 theme_override_font_sizes/font_size = 11
 text = "MAP SCROLLS"
 
@@ -400,7 +398,7 @@ theme_override_constants/separation = 12
 
 [node name="StageKicker" type="Label" parent="Margin/Root/Screens/Game/Body/BoardCard/Margin/Content/RegionHeader"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.91, 0.68, 0.32, 1)
+theme_type_variation = &"KickerLabel"
 theme_override_font_sizes/font_size = 11
 text = "MOUNTAIN ROUTE"
 vertical_alignment = 1
@@ -435,7 +433,7 @@ theme_override_constants/separation = 8
 
 [node name="Message" type="Label" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.76, 0.84, 1)
+theme_type_variation = &"MessageLabel"
 theme_override_font_sizes/font_size = 13
 text = "旅途即将开始。"
 text_overrun_behavior = 3
@@ -448,7 +446,7 @@ theme_override_constants/separation = 12
 [node name="ActionSigil" type="Label" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/ActionRow"]
 custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.75, 0.38, 1)
+theme_type_variation = &"HighlightLabel"
 theme_override_font_sizes/font_size = 24
 text = "◆"
 horizontal_alignment = 1
@@ -501,7 +499,6 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.023, 0.031, 0.047, 0.82)
 
 [node name="BattlePanel" type="PanelContainer" parent="OverlayHost"]
 visible = false
@@ -564,4 +561,4 @@ anchor_right = 1.0
 offset_top = 4.0
 horizontal_alignment = 1
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.96, 0.85, 0.64, 1)
+theme_type_variation = &"HeadingLabel"

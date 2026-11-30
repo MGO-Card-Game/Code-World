@@ -4,6 +4,7 @@ extends PanelContainer
 signal player_inspected(player_id: String)
 signal scroll_configure_requested(instance_id: String)
 
+const Palette = preload("res://scripts/ui/ui_theme.gd")
 const MapUse = preload("res://scripts/ui/map_scroll_use.gd")
 const Catalog = preload("res://scripts/data/content_catalog.gd")
 const Playback = preload("res://scripts/anim/playback_controller.gd")
@@ -66,22 +67,22 @@ class PlayerCard extends Button:
 		hp_fill.set_corner_radius_all(4)
 		hp_bar.add_theme_stylebox_override("fill", hp_fill)
 		content.add_child(hp_bar)
-		stats.add_theme_color_override("font_color", Color("8f9bad"))
+		stats.add_theme_color_override("font_color", Palette.ROSTER_STATS)
 		stats.add_theme_font_size_override("font_size", 11)
 		content.add_child(stats)
 
 	func update_player(player: Dictionary, id: String, viewer: String, active: bool, offline: bool, pending: Array) -> void:
-		var color := Color.from_string(player.get("color", ""), Color("9aa7bd"))
+		var color := Color.from_string(player.get("color", ""), Palette.ROSTER_PLAYER_FALLBACK)
 		var player_name: String = player.get("name", id)
-		panel_style.bg_color = Color("202b3b") if active else Color("151c27")
+		panel_style.bg_color = Palette.ROSTER_ACTIVE_BG if active else Palette.ROSTER_IDLE_BG
 		panel_style.border_color = color
 		avatar.text = player_name.left(1)
 		avatar.add_theme_color_override("font_color", color)
 		tooltip_text = "查看%s的资源" % player_name
 		name_label.text = player_name + (" · 你" if id == viewer else "")
-		name_label.add_theme_color_override("font_color", Color("f5f0e7") if active else Color("c9d1dc"))
+		name_label.add_theme_color_override("font_color", Palette.ROSTER_ACTIVE_NAME if active else Palette.ROSTER_IDLE_NAME)
 		status_label.text = "掉线" if offline else ("行动中" if active else "待机")
-		status_label.add_theme_color_override("font_color", Color("e9b95f") if active else Color("758296"))
+		status_label.add_theme_color_override("font_color", Palette.ROSTER_ACTIVE_STATUS if active else Palette.ROSTER_IDLE_STATUS)
 		var hp := Visual.visual_hp(player, pending)
 		var max_hp := Visual.visual_max_hp(player, pending)
 		hp_bar.max_value = maxi(1, max_hp)
@@ -165,7 +166,7 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 	if visible_count == 0 and _empty_hand == null:
 		_empty_hand = Label.new()
 		_empty_hand.text = "暂无卷轴"
-		_empty_hand.modulate = Color("9aa7bd")
+		_empty_hand.modulate = Palette.EMPTY_HAND_TINT
 		hand_list.add_child(_empty_hand)
 	elif visible_count > 0 and _empty_hand != null:
 		_retire(_empty_hand)

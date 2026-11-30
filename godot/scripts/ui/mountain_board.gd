@@ -17,26 +17,7 @@ const TILE_SYMBOLS := {
 	"boss": "首",
 }
 
-const TILE_COLORS := {
-	"start": Color("496078"),
-	"battle": Color("824954"),
-	"elite": Color("a54e59"),
-	"treasure": Color("92703a"),
-	"blessing": Color("745d9b"),
-	"spring": Color("3e8290"),
-	"event": Color("497564"),
-	"shop": Color("8a7045"),
-	"tunnel": Color("4c6075"),
-	"gate": Color("9a693e"),
-	"boss": Color("a83f46"),
-}
-
-const REGION_PALETTES := {
-	"foothill": [Color("142720"), Color("203d32"), Color("557760")],
-	"mountainside": [Color("182432"), Color("2a3b50"), Color("72839a")],
-	"summit": [Color("222334"), Color("393c59"), Color("a3adc4")],
-}
-
+const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Catalog = preload("res://scripts/data/content_catalog.gd")
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const Visual = preload("res://scripts/anim/visual_state.gd")
@@ -160,8 +141,8 @@ func _make_tile_button() -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_font_size_override("font_size", 13)
-	button.add_theme_color_override("font_color", Color("f5f0e7"))
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_color", Palette.TILE_TEXT)
+	button.add_theme_color_override("font_hover_color", Palette.TILE_TEXT_HOVER)
 	button.mouse_entered.connect(_animate_tile.bind(button, Vector2(1.09, 1.09)))
 	button.mouse_exited.connect(_animate_tile.bind(button, Vector2.ONE))
 	return button
@@ -181,7 +162,7 @@ func _update_tile(button: Button, tile: Dictionary, region: Dictionary) -> void:
 	if button.get_meta("style_key", []) == style_key:
 		return
 	button.set_meta("style_key", style_key)
-	var base: Color = TILE_COLORS.get(tile_type, Color("526174"))
+	var base: Color = Palette.TILE_COLORS.get(tile_type, Palette.TILE_FALLBACK)
 	var special := tile_type in ["gate", "start"]
 	button.add_theme_stylebox_override("normal", _tile_style(base, occupied, false, special))
 	button.add_theme_stylebox_override("hover", _tile_style(base.lightened(0.12), true, true, special))
@@ -191,10 +172,10 @@ func _update_tile(button: Button, tile: Dictionary, region: Dictionary) -> void:
 func _tile_style(color: Color, occupied: bool, hovered: bool, special: bool) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color.darkened(0.18) if not hovered else color
-	style.border_color = Color("ffd47d") if occupied or special else color.lightened(0.25)
+	style.border_color = Palette.TILE_OCCUPIED_BORDER if occupied or special else color.lightened(0.25)
 	style.set_border_width_all(3 if occupied or special else 1)
 	style.set_corner_radius_all(31)
-	style.shadow_color = Color(0, 0, 0, 0.5)
+	style.shadow_color = Palette.TILE_SHADOW
 	style.shadow_size = 8 if hovered else 4
 	style.shadow_offset = Vector2(0, 3)
 	return style
@@ -208,8 +189,8 @@ func _make_boss_button() -> Button:
 	button.tooltip_text = "查看首领情报"
 	button.pressed.connect(func() -> void: boss_inspected.emit(_region_id))
 	button.add_theme_font_size_override("font_size", 15)
-	button.add_theme_color_override("font_color", Color("ffe1a0"))
-	button.add_theme_color_override("font_hover_color", Color("fff2cf"))
+	button.add_theme_color_override("font_color", Palette.BOSS_TEXT)
+	button.add_theme_color_override("font_hover_color", Palette.BOSS_TEXT_HOVER)
 	var normal := _boss_style(false)
 	var hover := _boss_style(true)
 	button.add_theme_stylebox_override("normal", normal)
@@ -222,11 +203,11 @@ func _make_boss_button() -> Button:
 
 func _boss_style(hovered: bool) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("3d2025") if not hovered else Color("572a30")
-	style.border_color = Color("d1a254") if not hovered else Color("ffd47d")
+	style.bg_color = Palette.BOSS_BG if not hovered else Palette.BOSS_HOVER_BG
+	style.border_color = Palette.BOSS_BORDER if not hovered else Palette.BOSS_HOVER_BORDER
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(10)
-	style.shadow_color = Color(0, 0, 0, 0.62)
+	style.shadow_color = Palette.BOSS_SHADOW
 	style.shadow_size = 12 if hovered else 8
 	style.shadow_offset = Vector2(0, 5)
 	return style
@@ -248,7 +229,7 @@ func _update_occupants(button: Button, tile_id: int) -> PackedStringArray:
 		present[id] = true
 		badge.position = Vector2(40 - names.size() * 15, -7)
 		var style: StyleBoxFlat = badge.get_theme_stylebox("panel")
-		style.bg_color = Color.from_string(player.get("color", ""), Color("f0c56a"))
+		style.bg_color = Color.from_string(player.get("color", ""), Palette.PIECE_FALLBACK)
 		var label: Label = badge.get_child(0)
 		var player_name: String = player.get("name", id)
 		label.text = player_name.left(1)
@@ -264,7 +245,7 @@ func _make_badge() -> PanelContainer:
 	badge.size = Vector2(24, 24)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.border_color = Color("fff3cc")
+	style.border_color = Palette.PIECE_BORDER
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(12)
 	badge.add_theme_stylebox_override("panel", style)
@@ -273,7 +254,7 @@ func _make_badge() -> PanelContainer:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", 11)
-	label.add_theme_color_override("font_color", Color("0b0f17"))
+	label.add_theme_color_override("font_color", Palette.PIECE_TEXT)
 	badge.add_child(label)
 	return badge
 
@@ -325,17 +306,17 @@ func _draw() -> void:
 		return
 	var closed_points := _points.duplicate()
 	closed_points.append(_points[0])
-	draw_polyline(closed_points, Color(0.03, 0.04, 0.06, 0.76), 13.0, true)
-	draw_polyline(closed_points, Color(0.73, 0.61, 0.41, 0.68), 5.0, true)
+	draw_polyline(closed_points, Palette.ROAD_EDGE, 13.0, true)
+	draw_polyline(closed_points, Palette.ROAD_FILL, 5.0, true)
 	if _boss_button != null:
 		var boss_center := _boss_button.position + _boss_button.size * 0.5
-		draw_dashed_line(_points[0], boss_center, Color(0.83, 0.53, 0.35, 0.82), 4.0, 10.0, true)
+		draw_dashed_line(_points[0], boss_center, Palette.BOSS_PATH, 4.0, 10.0, true)
 	for point in _points:
-		draw_circle(point, 7.0, Color("d9bd7d"))
+		draw_circle(point, 7.0, Palette.ROAD_NODE)
 
 
 func _draw_atmosphere() -> void:
-	var palette: Array = REGION_PALETTES.get(_region_id, REGION_PALETTES["foothill"])
+	var palette: Array = Palette.REGION_PALETTES.get(_region_id, Palette.REGION_PALETTES["foothill"])
 	draw_rect(Rect2(Vector2.ZERO, size), palette[0])
 	var horizon := size.y * 0.52
 	var back_mountains := PackedVector2Array([
@@ -355,8 +336,8 @@ func _draw_atmosphere() -> void:
 	for index in 8:
 		var x := fmod(float(index * 193 + 71), maxf(size.x, 1.0))
 		var y := fmod(float(index * 83 + 37), maxf(size.y * 0.46, 1.0))
-		draw_circle(Vector2(x, y), 1.4, Color(1, 0.88, 0.62, 0.52))
-	draw_rect(Rect2(0, size.y - 54, size.x, 54), Color(0.04, 0.055, 0.075, 0.55))
+		draw_circle(Vector2(x, y), 1.4, Palette.SCENERY_STAR)
+	draw_rect(Rect2(0, size.y - 54, size.x, 54), Palette.SCENERY_FOOTER)
 
 
 func _selected_region() -> Dictionary:

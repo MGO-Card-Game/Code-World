@@ -12,6 +12,9 @@ const M3aTests = preload("res://tests/test_m3a_phases.gd")
 const M3bTests = preload("res://tests/test_m3b_phases.gd")
 const M3cTests = preload("res://tests/test_m3c_phases.gd")
 const EngineErrors = preload("res://tests/engine_errors.gd")
+const MainScreenTests = preload("res://tests/test_main_screen.gd")
+const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
+const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
 
 var _checks := 0
 var _failures := 0
@@ -45,6 +48,7 @@ func _run() -> void:
 		M3aTests.new(_check, main, _game_state()).run()
 		M3bTests.new(_check, main, _game_state()).run()
 		await M3cTests.new(_check, main, _game_state()).run()
+		await MainScreenTests.new(_check, main, _game_state()).run()
 		main.queue_free()
 	await process_frame
 	await process_frame
@@ -174,7 +178,7 @@ func _test_board(board: Board, state: Dictionary) -> void:
 	var boss: Button = board.get_child(2)
 	var original_badge := camp.get_node("player2").get_instance_id()
 	_check(gate.has_node("player1") and gate.tooltip_text.contains("青岚"), "initial occupant")
-	_check(boss.text.contains("山匪头目") and boss.text.contains("1/2"), "initial boss")
+	_check(boss.name_label.text == "山匪头目" and boss.status_label.text.contains("1/2") and boss.status_label.text.contains("青岚"), "initial boss")
 	state.players.player1.position = 1
 	state.players.player1.stageProgress.foothill.bossDefeated = true
 	state.playerDerived.player1.blessingCapacity = 2
@@ -185,8 +189,8 @@ func _test_board(board: Board, state: Dictionary) -> void:
 	_check(not gate.has_node("player1") and gate.tooltip_text == "0 · 空关门", "old tile loses badge and occupant tooltip")
 	_check(camp.has_node("player1") and camp.tooltip_text.contains("青岚、白石"), "new tile gains badge and tooltip")
 	_check(camp.get_node("player2").get_instance_id() == original_badge, "stationary badge reused")
-	_check(gate.text.begins_with("闻") and gate.get_theme_stylebox("normal").border_width_left == 2, "tile style updates")
-	_check(boss.text.contains("已击败"), "boss progress updates")
+	_check(gate.text == "空关门" and gate.get_node("Art").texture == Sprites.scaled("quest", 24) and gate.get_theme_stylebox("normal").border_width_left == 2, "tile style updates")
+	_check(boss.status_label.text.contains("已击败"), "boss progress updates")
 	state.map.tiles.reverse()
 	board.set_game_state(state, "foothill")
 	var reordered := _child_ids(board)
@@ -194,7 +198,7 @@ func _test_board(board: Board, state: Dictionary) -> void:
 	board.region_tabs.get_child(1).pressed.emit()
 	var next := _child_ids(board)
 	_check(next.size() == 2 and next.all(func(id): return not reordered.has(id)), "region tab rebuilds board")
-	_check(board.get_child(1).text.contains("霜牙巨兽"), "selected region boss")
+	_check(board.get_child(1).name_label.text == "霜牙巨兽", "selected region boss")
 
 
 func _capture(action: Dictionary) -> void:
@@ -214,17 +218,17 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 	var cards := _child_ids(roster.players_list)
 	var hand := _child_ids(roster.hand_list)
 	var card: Roster.PlayerCard = roster.players_list.get_child(0)
-	var playable: Button = roster.hand_list.get_child(0)
-	var movement: Button = roster.hand_list.get_child(1)
-	_check(card.hp_bar.value == 16 and card.stats.text.contains("金币 70"), "initial HP and gold")
-	_check(playable.text == Catalog.scroll_name("plunder") and movement.text == Catalog.scroll_name("remoteDice"), "catalog hand labels")
+	var playable: ScrollCardNode = roster.hand_list.get_child(0)
+	var movement: ScrollCardNode = roster.hand_list.get_child(1)
+	_check(card.hp_bar.value == 16 and card.hp_text.text == "16/18" and card.gold_value.text == "70" and card.tooltip_text.contains("金币 70"), "initial HP and gold")
+	_check(playable.card_name == Catalog.scroll_name("plunder") and movement.card_name == Catalog.scroll_name("remoteDice"), "catalog hand labels")
 	_check(not movement.disabled and movement.tooltip_text == "选择使用参数", "movement card opens configuration")
 	state.players.player1.hp = 7
 	state.players.player1.gold = 31
 	state.unavailablePlayerIds = ["player2"]
 	roster.set_game_state(state.duplicate(true), "player1")
 	_check(cards == _child_ids(roster.players_list) and hand == _child_ids(roster.hand_list), "card and hand IDs survive broadcast")
-	_check(card.hp_bar.value == 7 and card.stats.text.contains("HP 7/18") and card.stats.text.contains("金币 31"), "HP and gold update")
+	_check(card.hp_bar.value == 7 and card.hp_text.text == "7/18" and card.gold_value.text == "31" and card.tooltip_text.contains("HP 7/18"), "HP and gold update")
 	_check(roster.players_list.get_child(1).status_label.text == "掉线", "offline badge updates")
 	_press(playable, {"type": "useMapScroll", "instanceId": "s-1"})
 	state.phase = {"kind": "turnComplete"}
@@ -245,7 +249,7 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 	_check(_child_ids(roster.players_list) == [cards[1], cards[0]], "reordered players keep cards")
 	var updated_hand := _child_ids(roster.hand_list)
 	_check(updated_hand[0] == hand[1] and not hand.has(updated_hand[1]), "only changed scroll replaced")
-	_check(movement.text == "未知卷轴" and movement.disabled, "hidden scroll redacted")
+	_check(movement.card_name == "未知卷轴" and movement.sigil_label.text == "?" and movement.disabled, "hidden scroll redacted")
 
 
 func _test_phases(router: Router, state: Dictionary) -> void:

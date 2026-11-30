@@ -4,6 +4,7 @@ extends Control
 ## renders RoomView/GameStateView and emits the existing JSON GameAction shapes.
 
 const THEME_FACTORY = preload("res://scripts/ui/ui_theme.gd")
+const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 
 const STATUS_LABELS := {
 	"idle": "未连接",
@@ -41,10 +42,13 @@ const ShopCasino = preload("res://scripts/ui/shop_casino_overlay.gd")
 @onready var waiting_members: VBoxContainer = $Margin/Root/Screens/Room/Margin/Content/Members
 @onready var start_button: Button = $Margin/Root/Screens/Room/Margin/Content/StartGame
 
-@onready var turn_label: Label = $Margin/Root/Screens/Game/StatusBar/Margin/Content/Turn
-@onready var game_room_code: Label = $Margin/Root/Screens/Game/StatusBar/Margin/Content/RoomCode
+@onready var topbar: HBoxContainer = $Margin/Root/Topbar
+@onready var turn_label: Label = $Margin/Root/Screens/Game/StatusBar/Margin/Content/Info/Turn
+@onready var game_room_code: Label = $Margin/Root/Screens/Game/StatusBar/Margin/Content/Info/RoomCode
+@onready var game_connection: Label = $Margin/Root/Screens/Game/StatusBar/Margin/Content/Connection
+@onready var game_leave: Button = $Margin/Root/Screens/Game/StatusBar/Margin/Content/Leave
 @onready var roster: Roster = $Margin/Root/Screens/Game/Body/RosterCard
-@onready var board: Board = $Margin/Root/Screens/Game/Body/BoardCard/Margin/Content/Board
+@onready var board: Board = $Margin/Root/Screens/Game/Body/BoardCard/Margin/Board
 @onready var router: Router = $Margin/Root/Screens/Game/ActionDock
 @onready var overlay_host: ColorRect = $OverlayHost
 @onready var debug_seat: Label = $OverlayHost/DebugSeat
@@ -113,8 +117,10 @@ func _ready() -> void:
 	join_button.pressed.connect(_on_join_room)
 	start_button.pressed.connect(GameClient.start_game)
 	$Margin/Root/Screens/Room/Margin/Content/LeaveRoom.pressed.connect(_on_leave_room)
-	$Margin/Root/Screens/Game/ActionDock/Margin/Content/ActionRow/Leave.pressed.connect(_on_leave_room)
-	board.region_tabs = $Margin/Root/Screens/Game/Body/BoardCard/Margin/Content/RegionHeader/RegionTabs
+	game_leave.pressed.connect(_on_leave_room)
+	$Margin/Root/Screens/Game/StatusBar/Margin/Content/BrandIcon.texture = Sprites.scaled("crown", 24)
+	board.region_tabs = $Margin/Root/Screens/Game/StatusBar/Margin/Content/RegionTabs
+	roster.card_peeked.connect(router.show_card_detail)
 	router.skip_requested.connect(_skip_playback)
 	battle_panel.skip_requested.connect(_skip_playback)
 	outcome_overlay.skip_requested.connect(_skip_playback)
@@ -158,10 +164,6 @@ func _apply_surface_styles() -> void:
 		"panel",
 		THEME_FACTORY.panel_style(THEME_FACTORY.STATUS_FRAME, false),
 	)
-	$Margin/Root/Screens/Game/Body/RosterCard.add_theme_stylebox_override(
-		"panel",
-		THEME_FACTORY.panel_style(THEME_FACTORY.ROSTER_FRAME, false),
-	)
 	$Margin/Root/Screens/Game/Body/BoardCard.add_theme_stylebox_override(
 		"panel",
 		THEME_FACTORY.panel_style(THEME_FACTORY.BOARD_FRAME, false),
@@ -200,6 +202,8 @@ func _on_leave_room() -> void:
 
 func _on_status_changed(next_status: String) -> void:
 	connection_status.text = str(STATUS_LABELS.get(next_status, next_status))
+	game_connection.text = connection_status.text
+	game_connection.visible = next_status != "online"
 	create_button.disabled = next_status == "connecting"
 	join_button.disabled = next_status == "connecting"
 	solo_debug_button.disabled = next_status == "connecting"
@@ -234,6 +238,7 @@ func _on_room_closed(reason: String) -> void:
 
 func _show_lobby() -> void:
 	_reset_presentation()
+	topbar.visible = true
 	lobby_panel.visible = true
 	room_panel.visible = false
 	game_panel.visible = false
@@ -241,6 +246,7 @@ func _show_lobby() -> void:
 
 func _show_waiting_room() -> void:
 	_reset_presentation()
+	topbar.visible = true
 	lobby_panel.visible = false
 	room_panel.visible = true
 	game_panel.visible = false
@@ -287,22 +293,25 @@ func _skip_playback() -> void:
 
 
 func _show_game(state: Dictionary) -> void:
+	# 对局界面自带标题栏
+	topbar.visible = false
 	lobby_panel.visible = false
 	room_panel.visible = false
 	game_panel.visible = true
 	var players: Dictionary = state.get("players", {})
 	var active_player_id := str(state.get("activePlayerId", ""))
 	var active_player: Dictionary = players.get(active_player_id, {})
-	turn_label.text = "行动 %d · %s的回合" % [int(state.get("turn", 0)), str(active_player.get("name", "旅者"))]
+	turn_label.text = "第 %d 回合 · %s" % [int(state.get("turn", 0)), str(active_player.get("name", "旅者"))]
 	var viewer: String = _current_room.get("seat", "")
 	var solo_debug: bool = _current_room.get("soloDebug", false)
 	debug_seat.visible = solo_debug
 	if solo_debug:
-		debug_seat.text = "单人调试 · 当前操作 %s席 · %s" % ["一" if viewer == "player1" else "二", players[viewer].name]
+		debug_seat.text = "单人调试 · %s席 %s" % ["一" if viewer == "player1" else "二", players[viewer].name]
 		game_room_code.text = debug_seat.text
 	else:
 		game_room_code.text = "房间 %s" % str(_current_room.get("code", "-----"))
 	roster.set_game_state(state, viewer, playback)
+	roster.journal.set_game_state(state, str(_current_room.get("code", "")), viewer, playback)
 	board.set_game_state(state, "", playback)
 	router.set_game_state(state, viewer, playback)
 	battle_panel.set_game_state(state, viewer, playback)
@@ -387,6 +396,8 @@ func _set_overlay_visible(is_open: bool) -> void:
 
 func _reset_presentation() -> void:
 	_minimized_decision_key = ""
+	roster.journal.reset()
+	router.show_card_detail("")
 	inspect_overlay.dismiss()
 	router.restore.hide()
 	playback.reset()

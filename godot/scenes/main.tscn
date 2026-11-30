@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/ui/mountain_board.gd" id="2_board"]
@@ -11,6 +11,8 @@
 
 [ext_resource type="Script" path="res://scripts/ui/map_event_overlay.gd" id="9_event"]
 [ext_resource type="Script" path="res://scripts/ui/inspect_overlay.gd" id="10_inspect"]
+[ext_resource type="Script" path="res://scripts/ui/journal_panel.gd" id="11_journal"]
+[ext_resource type="Script" path="res://scripts/ui/hand_rail.gd" id="12_hand"]
 
 [sub_resource type="Gradient" id="Gradient_background"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -272,111 +274,86 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 6
 
 [node name="StatusBar" type="PanelContainer" parent="Margin/Root/Screens/Game"]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="Margin/Root/Screens/Game/StatusBar"]
 layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 7
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 7
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 6
 
 [node name="Content" type="HBoxContainer" parent="Margin/Root/Screens/Game/StatusBar/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
-[node name="TurnKicker" type="Label" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content"]
+[node name="BrandIcon" type="TextureRect" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content"]
 layout_mode = 2
-theme_type_variation = &"KickerLabel"
-theme_override_font_sizes/font_size = 12
-text = "CURRENT TURN"
+mouse_filter = 2
+stretch_mode = 3
+
+[node name="BrandTitle" type="Label" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content"]
+layout_mode = 2
+theme_type_variation = &"BrandTitleLabel"
+theme_override_font_sizes/font_size = 24
+text = "骰境登峰"
 vertical_alignment = 1
 
-[node name="Turn" type="Label" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content"]
+[node name="RegionTabs" type="HBoxContainer" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "行动 1"
-vertical_alignment = 1
+alignment = 1
+theme_override_constants/separation = 6
 
-[node name="RoomCode" type="Label" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content"]
+[node name="Info" type="VBoxContainer" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 0
+
+[node name="Turn" type="Label" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content/Info"]
+layout_mode = 2
+text = "行动 1"
+horizontal_alignment = 2
+
+[node name="RoomCode" type="Label" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content/Info"]
 layout_mode = 2
 theme_type_variation = &"SubtleLabel"
 text = "房间 -----"
+horizontal_alignment = 2
+
+[node name="Connection" type="Label" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"NoticeLabel"
 vertical_alignment = 1
+
+[node name="Leave" type="Button" parent="Margin/Root/Screens/Game/StatusBar/Margin/Content"]
+layout_mode = 2
+text = "离开"
 
 [node name="Body" type="HBoxContainer" parent="Margin/Root/Screens/Game"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 5
+theme_override_constants/separation = 6
 
-[node name="RosterCard" type="PanelContainer" parent="Margin/Root/Screens/Game/Body"]
+[node name="RosterCard" type="VBoxContainer" parent="Margin/Root/Screens/Game/Body"]
 script = ExtResource("3_roster")
-custom_minimum_size = Vector2(224, 0)
+custom_minimum_size = Vector2(184, 0)
 layout_mode = 2
+theme_override_constants/separation = 6
 
-[node name="Margin" type="MarginContainer" parent="Margin/Root/Screens/Game/Body/RosterCard"]
-layout_mode = 2
-theme_override_constants/margin_left = 9
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 9
-theme_override_constants/margin_bottom = 8
-
-[node name="Content" type="VBoxContainer" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 5
-
-[node name="HeadingRow" type="HBoxContainer" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content"]
-layout_mode = 2
-
-[node name="Heading" type="Label" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content/HeadingRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "远征队"
-
-[node name="HeadingHint" type="Label" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content/HeadingRow"]
-layout_mode = 2
-theme_type_variation = &"HintLabel"
-theme_override_font_sizes/font_size = 12
-text = "ADVENTURERS"
-
-[node name="Players" type="VBoxContainer" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content"]
+[node name="Players" type="VBoxContainer" parent="Margin/Root/Screens/Game/Body/RosterCard"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="HandDivider" type="HSeparator" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content"]
-layout_mode = 2
-
-[node name="HandHeading" type="HBoxContainer" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content"]
-layout_mode = 2
-
-[node name="Title" type="Label" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content/HandHeading"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"KickerLabel"
-text = "我的卷轴"
-
-[node name="Hint" type="Label" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content/HandHeading"]
-layout_mode = 2
-theme_type_variation = &"HintLabel"
-theme_override_font_sizes/font_size = 12
-text = "MAP SCROLLS"
-
-[node name="HandScroll" type="ScrollContainer" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content"]
-custom_minimum_size = Vector2(0, 48)
+[node name="Journal" type="PanelContainer" parent="Margin/Root/Screens/Game/Body/RosterCard"]
+script = ExtResource("11_journal")
 layout_mode = 2
 size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="Hand" type="VBoxContainer" parent="Margin/Root/Screens/Game/Body/RosterCard/Margin/Content/HandScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 3
 
 [node name="BoardCard" type="PanelContainer" parent="Margin/Root/Screens/Game/Body"]
 layout_mode = 2
@@ -384,115 +361,110 @@ size_flags_horizontal = 3
 
 [node name="Margin" type="MarginContainer" parent="Margin/Root/Screens/Game/Body/BoardCard"]
 layout_mode = 2
-theme_override_constants/margin_left = 7
-theme_override_constants/margin_top = 7
-theme_override_constants/margin_right = 7
-theme_override_constants/margin_bottom = 7
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
 
-[node name="Content" type="VBoxContainer" parent="Margin/Root/Screens/Game/Body/BoardCard/Margin"]
+[node name="Board" type="Control" parent="Margin/Root/Screens/Game/Body/BoardCard/Margin"]
+custom_minimum_size = Vector2(710, 322)
 layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="RegionHeader" type="HBoxContainer" parent="Margin/Root/Screens/Game/Body/BoardCard/Margin/Content"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="StageKicker" type="Label" parent="Margin/Root/Screens/Game/Body/BoardCard/Margin/Content/RegionHeader"]
-layout_mode = 2
-theme_type_variation = &"KickerLabel"
-theme_override_font_sizes/font_size = 12
-text = "MOUNTAIN ROUTE"
-vertical_alignment = 1
-
-[node name="RegionTabs" type="HBoxContainer" parent="Margin/Root/Screens/Game/Body/BoardCard/Margin/Content/RegionHeader"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 3
-
-[node name="Board" type="Control" parent="Margin/Root/Screens/Game/Body/BoardCard/Margin/Content"]
-custom_minimum_size = Vector2(500, 280)
-layout_mode = 2
-size_flags_vertical = 3
 mouse_filter = 1
 script = ExtResource("2_board")
 
 [node name="ActionDock" type="PanelContainer" parent="Margin/Root/Screens/Game"]
 script = ExtResource("4_router")
-custom_minimum_size = Vector2(0, 78)
+custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="Margin/Root/Screens/Game/ActionDock"]
 layout_mode = 2
-theme_override_constants/margin_left = 14
+theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 7
-theme_override_constants/margin_right = 12
+theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 7
 
-[node name="Content" type="VBoxContainer" parent="Margin/Root/Screens/Game/ActionDock/Margin"]
+[node name="Content" type="HBoxContainer" parent="Margin/Root/Screens/Game/ActionDock/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HandArea" type="Control" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content"]
+custom_minimum_size = Vector2(380, 98)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Hand" type="Container" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/HandArea"]
+script = ExtResource("12_hand")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Info" type="VBoxContainer" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="Guidance" type="Label" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/Info"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+theme_override_font_sizes/font_size = 24
+text = "等待行动"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Message" type="Label" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/Info"]
+layout_mode = 2
+theme_type_variation = &"MessageLabel"
+text = "旅途即将开始。"
+autowrap_mode = 3
+max_lines_visible = 2
+text_overrun_behavior = 3
+
+[node name="CardDetail" type="Label" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/Info"]
+visible = false
+layout_mode = 2
+text = ""
+autowrap_mode = 3
+max_lines_visible = 3
+text_overrun_behavior = 3
+
+[node name="Row" type="HBoxContainer" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/Info"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Message" type="Label" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content"]
-layout_mode = 2
-theme_type_variation = &"MessageLabel"
-theme_override_font_sizes/font_size = 12
-text = "旅途即将开始。"
-text_overrun_behavior = 3
-
-[node name="ActionRow" type="HBoxContainer" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 6
-
-[node name="ActionSigil" type="Label" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/ActionRow"]
-custom_minimum_size = Vector2(32, 32)
-layout_mode = 2
-theme_type_variation = &"HighlightLabel"
-theme_override_font_sizes/font_size = 24
-text = "◆"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Guidance" type="Label" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/ActionRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
-text = "等待行动"
-vertical_alignment = 1
-
-[node name="TargetChoices" type="HBoxContainer" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/ActionRow"]
+[node name="TargetChoices" type="HBoxContainer" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/Info/Row"]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="PrimaryAction" type="Button" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/ActionRow"]
-custom_minimum_size = Vector2(190, 38)
-layout_mode = 2
-text = "投掷移动骰"
-
-[node name="BossGate" type="Button" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/ActionRow"]
+[node name="BossGate" type="Button" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/Info/Row"]
 visible = false
 layout_mode = 2
 text = "首领入口"
 
-[node name="CampShop" type="Button" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/ActionRow"]
+[node name="CampShop" type="Button" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/Info/Row"]
 visible = false
 layout_mode = 2
 text = "旅商补给"
 
-[node name="Restore" type="Button" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/ActionRow"]
+[node name="Restore" type="Button" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/Info/Row"]
 visible = false
 layout_mode = 2
 
-[node name="SkipPlayback" type="Button" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/ActionRow"]
+[node name="SkipPlayback" type="Button" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/Info/Row"]
 visible = false
 layout_mode = 2
 text = "跳过演出"
 
-[node name="Leave" type="Button" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content/ActionRow"]
-custom_minimum_size = Vector2(60, 38)
+[node name="PrimaryAction" type="Button" parent="Margin/Root/Screens/Game/ActionDock/Margin/Content"]
+custom_minimum_size = Vector2(176, 0)
 layout_mode = 2
-text = "离开"
+text = "投掷移动骰"
 
 [node name="OverlayHost" type="ColorRect" parent="."]
 visible = false

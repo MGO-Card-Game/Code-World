@@ -54,7 +54,6 @@ const SURFACE_RAISED_BG := Color("3a2619")
 const PANEL_CONTAINER_BG := Color("231c33")
 const BRAND_FRAME := Color("f7c948")
 const STATUS_FRAME := Color("9a6a45")
-const ROSTER_FRAME := Color("6e4a31")
 const BOARD_FRAME := Color("9a6a45")
 const DOCK_FRAME := Color("9a6a45")
 const TOOLTIP_BG := Color("171126")
@@ -98,13 +97,28 @@ const HEALTH_FILL_BORDER := Color("ff8a70")
 # 左侧玩家栏
 const ROSTER_ACTIVE_BG := Color("2d2440")
 const ROSTER_IDLE_BG := Color("1c1629")
-const ROSTER_ACTIVE_NAME := Color("fff6e0")
-const ROSTER_IDLE_NAME := Color("d8d0ea")
 const ROSTER_ACTIVE_STATUS := Color("f7c948")
 const ROSTER_IDLE_STATUS := Color("a79fc0")
 const ROSTER_STATS := Color("c9bfe0")
 const ROSTER_PLAYER_FALLBACK := Color("b9aacd")
 const EMPTY_HAND_TINT := Color("b9aacd")
+
+# 冒险手记
+const PARCHMENT := Color("e9d6a8")
+const PARCHMENT_LINE := Color("b08a52")
+const PARCHMENT_TITLE := Color("3b2616")
+const PARCHMENT_TEXT := Color("5e4630")
+const PARCHMENT_LATEST := Color("8f221b")
+
+# 手牌。稀有度只用底色和边框区分，卡面不写文字。
+const RARITY_GROUND := {"N": Color("565c6b"), "R": Color("1d6aa3"), "SR": Color("6a329c"), "PR": Color("9a6e10")}
+const RARITY_LINE := {"N": Color("cdd5e0"), "R": Color("6cc8ff"), "SR": Color("cfa0ff"), "PR": Color("ffd257")}
+const CARD_BACK_GROUND := Color("2c2419")
+const CARD_BACK_LINE := Color("6a5a44")
+const CARD_INSET := Color(0, 0, 0, 0.24)
+const CARD_NAME_PLATE := Color(0, 0, 0, 0.45)
+const CARD_SHADOW := Color(0, 0, 0, 0.5)
+const CARD_UNUSABLE_TINT := Color(0.66, 0.66, 0.66)
 
 # 棋盘格子
 const TILE_COLORS := {
@@ -128,8 +142,6 @@ const TILE_SHADOW := Color("0d0914cc")
 
 # 棋子
 const PIECE_FALLBACK := Color("f7c948")
-const PIECE_BORDER := Color("fff6e0")
-const PIECE_TEXT := Color("0d0914")
 
 # 棋盘中央的首领牌
 const BOSS_BG := Color("221a31")
@@ -137,14 +149,10 @@ const BOSS_HOVER_BG := Color("2d2440")
 const BOSS_BORDER := Color("a83e3a")
 const BOSS_HOVER_BORDER := Color("ffe27a")
 const BOSS_TEXT := Color("ffb0a0")
-const BOSS_TEXT_HOVER := Color("ffd6cc")
-const BOSS_SHADOW := Color("0d0914b3")
 
 # 路线与风景。每个区域依次是天空、远山、近山（近山绘制时会再压暗）。
 const ROAD_EDGE := Color("0d0914c7")
 const ROAD_FILL := Color("8c6a43")
-const ROAD_NODE := Color("c9a97d")
-const BOSS_PATH := Color("d9885ac7")
 const SCENERY_STAR := Color("ffe6ad8c")
 const SCENERY_FOOTER := Color("0d091466")
 const REGION_PALETTES := {

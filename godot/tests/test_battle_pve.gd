@@ -341,7 +341,7 @@ func _test_pointer_input() -> void:
 	_broadcast()
 	await main.get_tree().process_frame
 	await main.get_tree().process_frame
-	var leave: Button = main.router.get_node("Margin/Content/ActionRow/Leave")
+	var leave: Button = main.game_leave
 	click_button(leave)
 	_check.call(panel.is_visible_in_tree(), "backdrop intercepts clicks on underlying leave button")
 	var blade: Button = panel.hand.get_child(0)

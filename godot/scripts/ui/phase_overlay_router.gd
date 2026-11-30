@@ -47,18 +47,18 @@ const RESTORE_LABELS := {
 	"shop": "回到商栈", "casino": "回到赌场",
 }
 
-@onready var restore: Button = $Margin/Content/ActionRow/Restore
-
+const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const INTENTS := {"trade": "提出交易", "greet": "友好招呼", "battle": "发起战斗"}
 
-@onready var message: Label = $Margin/Content/Message
-@onready var choices: HBoxContainer = $Margin/Content/ActionRow/TargetChoices
-@onready var guidance: Label = $Margin/Content/ActionRow/Guidance
-@onready var primary_action: Button = $Margin/Content/ActionRow/PrimaryAction
-@onready var boss_gate: Button = $Margin/Content/ActionRow/BossGate
-@onready var camp_shop: Button = $Margin/Content/ActionRow/CampShop
-@onready var skip_playback: Button = $Margin/Content/ActionRow/SkipPlayback
-@onready var sigil: Label = $Margin/Content/ActionRow/ActionSigil
+@onready var restore: Button = $Margin/Content/Info/Row/Restore
+@onready var message: Label = $Margin/Content/Info/Message
+@onready var card_detail: Label = $Margin/Content/Info/CardDetail
+@onready var choices: HBoxContainer = $Margin/Content/Info/Row/TargetChoices
+@onready var guidance: Label = $Margin/Content/Info/Guidance
+@onready var primary_action: Button = $Margin/Content/PrimaryAction
+@onready var boss_gate: Button = $Margin/Content/Info/Row/BossGate
+@onready var camp_shop: Button = $Margin/Content/Info/Row/CampShop
+@onready var skip_playback: Button = $Margin/Content/Info/Row/SkipPlayback
 
 var dispatch_callable: Callable
 var _playback: Playback
@@ -116,7 +116,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	message.text = playback.dock_message(state) if playback != null else state.get("message", {}).get("text", "")
 	skip_playback.visible = playing
 	guidance.text = PHASE_GUIDANCE.get(kind, kind)
-	sigil.text = _phase_sigil(kind)
+	guidance.tooltip_text = ""
 	_primary_type = ""
 	boss_gate.visible = kind == "awaitingRoll" and viewer == active and not playing and state.get("canOpenBossGate", false)
 	camp_shop.visible = kind == "turnComplete" and viewer == active and not playing and state.get("canUseCampShop", false)
@@ -173,6 +173,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 
 	primary_action.visible = not _primary_type.is_empty()
 	primary_action.disabled = playing or _primary_type.is_empty() or viewer != active
+	primary_action.icon = Sprites.scaled("d6", 36) if _primary_type == "rollMovement" else null
 	_sync_choices(JSON.stringify(key), actions, labels)
 	choices.visible = not actions.is_empty() and not playing and (playback == null or playback.lingering_battle.is_empty())
 
@@ -217,21 +218,8 @@ func dispatch_action(action: Dictionary) -> void:
 	dispatch_callable.call(action)
 
 
-func _phase_sigil(phase_kind: String) -> String:
-	match phase_kind:
-		"awaitingRoll":
-			return "骰"
-		"turnComplete":
-			return "✓"
-		"battle":
-			return "⚔"
-		"encounterChoice", "encounterDecision":
-			return "◇"
-		"scrollTargetChoice", "scrollDiscardChoice":
-			return "卷"
-		"shop":
-			return "商"
-		"gameOver":
-			return "冠"
-		_:
-			return "◆"
+## 看某张手牌时，用它的说明顶替旁白；传空串恢复旁白。
+func show_card_detail(detail: String) -> void:
+	card_detail.text = detail
+	card_detail.visible = not detail.is_empty()
+	message.visible = detail.is_empty()

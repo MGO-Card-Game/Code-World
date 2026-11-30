@@ -244,7 +244,7 @@ func test_scene(main: Node, state: Dictionary) -> void:
 	state.lastEvents = events
 	_broadcast(client, room)
 	_check.call(gate.has_node("player1") and gate.tooltip_text.contains("青岚") and not camp.has_node("player1"), "broadcast holds badge and tooltip before first frame")
-	_check.call(card.hp_bar.value == 16 and card.stats.text.contains("金币 70"), "broadcast holds both stats before first frame")
+	_check.call(card.hp_bar.value == 16 and card.tooltip_text.contains("金币 70"), "broadcast holds both stats before first frame")
 	_check.call(main.roster.hand_list.get_child_count() == 2 and not playable.disabled and playable.tooltip_text == "等待演出结束", "granted card absent and old hand inspectable during playback")
 	_check.call(primary.disabled and skip.is_visible_in_tree() and skip.text == "跳过演出", "skip available while primary locked")
 	_check.call(main.router.message.text == "旅者出发" and not main.router.presentation_ready(2), "first narration and phase gate sync immediately")
@@ -260,9 +260,9 @@ func test_scene(main: Node, state: Dictionary) -> void:
 	_check.call(not gate.has_node("player1") and not gate.tooltip_text.contains("青岚") and camp.has_node("player1") and camp.tooltip_text.contains("青岚"), "move releases badge and tooltip together")
 	_check.call(main.router.presentation_ready(2) and card.hp_bar.value == 16, "later HP waits after movement gate opens")
 	main._process(0.520)
-	_check.call(card.hp_bar.value == 9 and card.stats.text.contains("金币 70"), "HP releases before gold")
+	_check.call(card.hp_bar.value == 9 and card.tooltip_text.contains("金币 70"), "HP releases before gold")
 	skip.pressed.emit()
-	_check.call(card.stats.text.contains("金币 110") and main.roster.hand_list.get_child_count() == 3, "skip releases remaining balance and grant")
+	_check.call(card.tooltip_text.contains("金币 110") and main.roster.hand_list.get_child_count() == 3, "skip releases remaining balance and grant")
 	_check.call(main.router.message.text == "行动完成" and not primary.disabled and not skip.visible and not playable.disabled, "skip restores final message and input synchronously")
 	_check.call(not main.playback.is_playing() and main.playback.queue.watermark() == 6, "skip bypasses all remaining events")
 	state.lastEvents = events
@@ -287,13 +287,13 @@ func test_scene(main: Node, state: Dictionary) -> void:
 		{"id": 12, "type": "scrollTransferred", "instanceId": "transferred"},
 	]
 	_broadcast(client, room)
-	_check.call(primary.disabled and camp.has_node("player1") and card.hp_bar.max_value == 18 and card.stats.text.contains("攻 4 · 防 2"), "roll action, retreat and permanent stats hold")
+	_check.call(primary.disabled and camp.has_node("player1") and card.hp_bar.max_value == 18 and card.tooltip_text.contains("攻 4 · 防 2"), "roll action, retreat and permanent stats hold")
 	_check.call(main.roster.hand_list.get_child(0) is Label, "only unrevealed transfer displays empty hand")
 	main._process(2.460)
 	_check.call(main.playback.queue.current_event().type == "scrollTransferred" and main.roster.hand_list.get_child(0) is Button and main.roster.hand_list.get_child(0).tooltip_text == "等待演出结束", "card appears at transfer start for inspection only")
 	main._process(0.620)
 	_check.call(not skip.visible and not primary.disabled and not main.roster.hand_list.get_child(0).disabled, "natural completion enables map actions")
-	_check.call(gate.has_node("player1") and card.hp_bar.max_value == 24 and card.stats.text.contains("攻 7 · 防 6"), "retreat and permanent stats reach final values")
+	_check.call(gate.has_node("player1") and card.hp_bar.max_value == 24 and card.tooltip_text.contains("攻 7 · 防 6"), "retreat and permanent stats reach final values")
 
 	var held_card: Button = main.roster.hand_list.get_child(0)
 	hero.position = 1
@@ -307,9 +307,9 @@ func test_scene(main: Node, state: Dictionary) -> void:
 		{"id": 17, "type": "scrollTransferred", "instanceId": "transferred"},
 	]
 	_broadcast(client, room)
-	_check.call(not held_card.is_visible_in_tree() and gate.has_node("player1") and card.hp_bar.value == 9 and card.stats.text.contains("金币 110"), "all visuals held before immediate skip")
+	_check.call(not held_card.is_visible_in_tree() and gate.has_node("player1") and card.hp_bar.value == 9 and card.tooltip_text.contains("金币 110"), "all visuals held before immediate skip")
 	skip.pressed.emit()
-	_check.call(held_card.is_visible_in_tree() and not held_card.disabled and camp.has_node("player1") and card.hp_bar.value == 5 and card.stats.text.contains("金币 10"), "one click releases every visual and reuses existing hand button")
+	_check.call(held_card.is_visible_in_tree() and not held_card.disabled and camp.has_node("player1") and card.hp_bar.value == 5 and card.tooltip_text.contains("金币 10"), "one click releases every visual and reuses existing hand button")
 
 	_test_choice_gates(main, client, room)
 	_test_room_resets(main, client, room)
@@ -360,7 +360,7 @@ func _test_room_resets(main: Node, client: Node, room: Dictionary) -> void:
 			"closed":
 				client.room_closed.emit("关闭")
 			"leave":
-				main.get_node("Margin/Root/Screens/Game/ActionDock/Margin/Content/ActionRow/Leave").pressed.emit()
+				main.game_leave.pressed.emit()
 		var q: Queue = main.playback.queue
 		_check.call(not q.is_playing() and q.seen_events().is_empty() and q.watermark() == 0 and main.playback.lingering_battle.is_empty(), "reset queue, history and battle on " + destination)
 		_check.call(not main.game_panel.visible, "game view hidden on " + destination)

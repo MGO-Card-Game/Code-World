@@ -61,7 +61,45 @@ var _current_room: Dictionary = {}
 var playback := Playback.new()
 
 
+const SMALL_WINDOW := Vector2i(960, 540)
+
+
+## The canvas is drawn at low resolution and scaled by a whole number. Godot keeps the
+## base size and letterboxes the remainder, so grow the canvas to cover the window.
+func _fill_window() -> void:
+	var window := get_window()
+	var base := Vector2i(
+		ProjectSettings.get_setting("display/window/size/viewport_width"),
+		ProjectSettings.get_setting("display/window/size/viewport_height"),
+	)
+	var factor := maxi(1, mini(window.size.x / base.x, window.size.y / base.y))
+	var canvas := (window.size / factor).max(base)
+	if window.content_scale_size != canvas:
+		window.content_scale_size = canvas
+
+
+## The default window is 1920×1080 (2×); screens that cannot hold it start at 1×.
+func _fit_window() -> void:
+	var window := get_window()
+	if DisplayServer.get_name() == "headless" or window.mode != Window.MODE_WINDOWED:
+		return
+	var usable := DisplayServer.screen_get_usable_rect(window.current_screen)
+	var title_bar := 48
+	if window.size.x > usable.size.x or window.size.y + title_bar > usable.size.y:
+		window.size = SMALL_WINDOW
+		window.position = usable.position + (usable.size - SMALL_WINDOW) / 2
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
+		var window := get_window()
+		window.mode = Window.MODE_WINDOWED if window.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		get_viewport().set_input_as_handled()
+
+
 func _ready() -> void:
+	_fit_window()
+	_fill_window()
 	theme = THEME_FACTORY.build()
 	_apply_surface_styles()
 	capacity.add_item("2 人", 2)
@@ -218,7 +256,7 @@ func _show_waiting_room() -> void:
 		var row: Label
 		if index == waiting_members.get_child_count():
 			row = Label.new()
-			row.add_theme_font_size_override("font_size", 18)
+			row.add_theme_font_size_override("font_size", THEME_FACTORY.FONT_SIZE)
 			waiting_members.add_child(row)
 		else:
 			row = waiting_members.get_child(index)
@@ -236,6 +274,9 @@ func _show_waiting_room() -> void:
 
 
 func _process(delta: float) -> void:
+	# Polled because Window.size_changed stays silent when only the integer factor's
+	# remainder changes, e.g. 960×540 to 1280×720.
+	_fill_window()
 	if playback.is_playing() and playback.advance(delta * 1000.0):
 		_show_game(_current_room.state)
 

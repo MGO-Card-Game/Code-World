@@ -99,8 +99,7 @@ func _update_tabs(regions: Array) -> void:
 		if index == region_tabs.get_child_count():
 			button = Button.new()
 			button.toggle_mode = true
-			button.custom_minimum_size = Vector2(104, 34)
-			button.add_theme_font_size_override("font_size", 12)
+			button.custom_minimum_size = Vector2(110, 26)
 			button.pressed.connect(_select_tab.bind(button))
 			region_tabs.add_child(button)
 		else:
@@ -135,16 +134,13 @@ func _rebuild_nodes() -> void:
 
 func _make_tile_button() -> Button:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(62, 62)
+	button.custom_minimum_size = Vector2(44, 44)
 	button.size = button.custom_minimum_size
-	button.pivot_offset = button.size * 0.5
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_constant_override("line_spacing", -2)
 	button.add_theme_color_override("font_color", Palette.TILE_TEXT)
 	button.add_theme_color_override("font_hover_color", Palette.TILE_TEXT_HOVER)
-	button.mouse_entered.connect(_animate_tile.bind(button, Vector2(1.09, 1.09)))
-	button.mouse_exited.connect(_animate_tile.bind(button, Vector2.ONE))
 	return button
 
 
@@ -170,25 +166,25 @@ func _update_tile(button: Button, tile: Dictionary, region: Dictionary) -> void:
 
 
 func _tile_style(color: Color, occupied: bool, hovered: bool, special: bool) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color.darkened(0.18) if not hovered else color
-	style.border_color = Palette.TILE_OCCUPIED_BORDER if occupied or special else color.lightened(0.25)
-	style.set_border_width_all(3 if occupied or special else 1)
-	style.set_corner_radius_all(31)
+	var style := Palette.flat_box(
+		color.darkened(0.18) if not hovered else color,
+		Palette.TILE_OCCUPIED_BORDER if occupied or special else color.lightened(0.25),
+		Palette.UNIT + 1 if occupied or special else Palette.UNIT,
+		0,
+	)
 	style.shadow_color = Palette.TILE_SHADOW
-	style.shadow_size = 8 if hovered else 4
+	style.shadow_size = 4 if hovered else Palette.UNIT
 	style.shadow_offset = Vector2(0, 3)
 	return style
 
 
 func _make_boss_button() -> Button:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(220, 108)
-	button.size = Vector2(220, 108)
+	button.custom_minimum_size = Vector2(240, 80)
+	button.size = Vector2(240, 80)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.tooltip_text = "查看首领情报"
 	button.pressed.connect(func() -> void: boss_inspected.emit(_region_id))
-	button.add_theme_font_size_override("font_size", 15)
 	button.add_theme_color_override("font_color", Palette.BOSS_TEXT)
 	button.add_theme_color_override("font_hover_color", Palette.BOSS_TEXT_HOVER)
 	var normal := _boss_style(false)
@@ -196,21 +192,15 @@ func _make_boss_button() -> Button:
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", hover)
-	button.mouse_entered.connect(_animate_tile.bind(button, Vector2(1.035, 1.035)))
-	button.mouse_exited.connect(_animate_tile.bind(button, Vector2.ONE))
 	return button
 
 
-func _boss_style(hovered: bool) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Palette.BOSS_BG if not hovered else Palette.BOSS_HOVER_BG
-	style.border_color = Palette.BOSS_BORDER if not hovered else Palette.BOSS_HOVER_BORDER
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(10)
-	style.shadow_color = Palette.BOSS_SHADOW
-	style.shadow_size = 12 if hovered else 8
-	style.shadow_offset = Vector2(0, 5)
-	return style
+func _boss_style(hovered: bool) -> StyleBoxTexture:
+	return Palette.pixel_box(
+		Palette.BOSS_BG if not hovered else Palette.BOSS_HOVER_BG,
+		Palette.BOSS_BORDER if not hovered else Palette.BOSS_HOVER_BORDER,
+		8,
+	)
 
 
 func _update_occupants(button: Button, tile_id: int) -> PackedStringArray:
@@ -227,7 +217,7 @@ func _update_occupants(button: Button, tile_id: int) -> PackedStringArray:
 			badge.name = id
 			button.add_child(badge)
 		present[id] = true
-		badge.position = Vector2(40 - names.size() * 15, -7)
+		badge.position = Vector2(30 - names.size() * 14, -7)
 		var style: StyleBoxFlat = badge.get_theme_stylebox("panel")
 		style.bg_color = Color.from_string(player.get("color", ""), Palette.PIECE_FALLBACK)
 		var label: Label = badge.get_child(0)
@@ -242,19 +232,16 @@ func _update_occupants(button: Button, tile_id: int) -> PackedStringArray:
 
 func _make_badge() -> PanelContainer:
 	var badge := PanelContainer.new()
-	badge.size = Vector2(24, 24)
+	badge.size = Vector2(18, 18)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.border_color = Palette.PIECE_BORDER
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(12)
+	var style := Palette.flat_box(Palette.PIECE_FALLBACK, Palette.PIECE_BORDER, 1, 0)
 	badge.add_theme_stylebox_override("panel", style)
 	var label := Label.new()
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", 11)
 	label.add_theme_color_override("font_color", Palette.PIECE_TEXT)
+	label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	badge.add_child(label)
 	return badge
 
@@ -263,8 +250,8 @@ func _layout_board() -> void:
 	if _tile_buttons.is_empty() or size.x < 100.0 or size.y < 100.0:
 		return
 	_points.clear()
-	var margin_x := 58.0
-	var margin_y := 54.0
+	var margin_x := 38.0
+	var margin_y := 33.0
 	var usable_width := maxf(100.0, size.x - margin_x * 2.0)
 	var usable_height := maxf(100.0, size.y - margin_y * 2.0)
 	var columns := _columns
@@ -277,13 +264,12 @@ func _layout_board() -> void:
 		var center := Vector2(
 			margin_x + int(grid_position.x) * step_x,
 			margin_y + int(grid_position.y) * step_y,
-		)
+		).round()
 		_points.append(center)
 		var button := _tile_buttons[index]
-		button.position = center - button.size * 0.5
+		button.position = (center - button.size * 0.5).round()
 	if _boss_button != null:
-		_boss_button.position = size * 0.5 - _boss_button.size * 0.5
-		_boss_button.pivot_offset = _boss_button.size * 0.5
+		_boss_button.position = (size * 0.5 - _boss_button.size * 0.5).round()
 	queue_redraw()
 
 
@@ -306,13 +292,13 @@ func _draw() -> void:
 		return
 	var closed_points := _points.duplicate()
 	closed_points.append(_points[0])
-	draw_polyline(closed_points, Palette.ROAD_EDGE, 13.0, true)
-	draw_polyline(closed_points, Palette.ROAD_FILL, 5.0, true)
+	draw_polyline(closed_points, Palette.ROAD_EDGE, 10.0)
+	draw_polyline(closed_points, Palette.ROAD_FILL, 6.0)
 	if _boss_button != null:
 		var boss_center := _boss_button.position + _boss_button.size * 0.5
-		draw_dashed_line(_points[0], boss_center, Palette.BOSS_PATH, 4.0, 10.0, true)
+		draw_dashed_line(_points[0], boss_center, Palette.BOSS_PATH, 4.0, 8.0)
 	for point in _points:
-		draw_circle(point, 7.0, Palette.ROAD_NODE)
+		draw_rect(Rect2(point - Vector2(4, 4), Vector2(8, 8)), Palette.ROAD_NODE)
 
 
 func _draw_atmosphere() -> void:
@@ -320,10 +306,10 @@ func _draw_atmosphere() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), palette[0])
 	var horizon := size.y * 0.52
 	var back_mountains := PackedVector2Array([
-		Vector2(0, size.y), Vector2(0, horizon + 45), Vector2(size.x * 0.18, horizon - 75),
-		Vector2(size.x * 0.34, horizon + 20), Vector2(size.x * 0.52, horizon - 130),
-		Vector2(size.x * 0.68, horizon + 10), Vector2(size.x * 0.84, horizon - 85),
-		Vector2(size.x, horizon + 35), Vector2(size.x, size.y),
+		Vector2(0, size.y), Vector2(0, horizon + 23), Vector2(size.x * 0.18, horizon - 38),
+		Vector2(size.x * 0.34, horizon + 10), Vector2(size.x * 0.52, horizon - 65),
+		Vector2(size.x * 0.68, horizon + 5), Vector2(size.x * 0.84, horizon - 43),
+		Vector2(size.x, horizon + 18), Vector2(size.x, size.y),
 	])
 	draw_colored_polygon(back_mountains, palette[1])
 	var front_mountains := PackedVector2Array([
@@ -334,10 +320,10 @@ func _draw_atmosphere() -> void:
 	])
 	draw_colored_polygon(front_mountains, palette[2].darkened(0.38))
 	for index in 8:
-		var x := fmod(float(index * 193 + 71), maxf(size.x, 1.0))
-		var y := fmod(float(index * 83 + 37), maxf(size.y * 0.46, 1.0))
-		draw_circle(Vector2(x, y), 1.4, Palette.SCENERY_STAR)
-	draw_rect(Rect2(0, size.y - 54, size.x, 54), Palette.SCENERY_FOOTER)
+		var x := fmod(float(index * 97 + 35), maxf(size.x, 1.0))
+		var y := fmod(float(index * 41 + 19), maxf(size.y * 0.46, 1.0))
+		draw_rect(Rect2(Vector2(x, y).floor(), Vector2.ONE), Palette.SCENERY_STAR)
+	draw_rect(Rect2(0, size.y - 27, size.x, 27), Palette.SCENERY_FOOTER)
 
 
 func _selected_region() -> Dictionary:
@@ -383,9 +369,3 @@ func _boss_status(region: Dictionary) -> String:
 	if bool(progress.get("bossKeyPurchased", false)):
 		return "钥匙已备 · 可从守关门挑战"
 	return "条件达成 · 在守关门购买钥匙"
-
-
-func _animate_tile(button: Button, target_scale: Vector2) -> void:
-	var tween := button.create_tween()
-	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(button, "scale", target_scale, 0.12)

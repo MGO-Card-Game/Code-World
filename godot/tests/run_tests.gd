@@ -185,7 +185,7 @@ func _test_board(board: Board, state: Dictionary) -> void:
 	_check(not gate.has_node("player1") and gate.tooltip_text == "0 · 空关门", "old tile loses badge and occupant tooltip")
 	_check(camp.has_node("player1") and camp.tooltip_text.contains("青岚、白石"), "new tile gains badge and tooltip")
 	_check(camp.get_node("player2").get_instance_id() == original_badge, "stationary badge reused")
-	_check(gate.text.begins_with("闻") and gate.get_theme_stylebox("normal").border_width_left == 1, "tile style updates")
+	_check(gate.text.begins_with("闻") and gate.get_theme_stylebox("normal").border_width_left == 2, "tile style updates")
 	_check(boss.text.contains("已击败"), "boss progress updates")
 	state.map.tiles.reverse()
 	board.set_game_state(state, "foothill")

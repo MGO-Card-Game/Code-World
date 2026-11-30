@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>骰境登峰 对局主界面 符文石碑版</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'FusionPixel';src:url('/_blob/8c46fa4523d1d5953d75743ab40ca46e') format('woff2');font-display:swap}
+body{margin:0}
+a{color:#7dffb2}a:hover{color:#eafff4}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:4px solid #eafff4;outline-offset:4px}
+@keyframes bob{0%,49%{transform:translateY(0)}50%,100%{transform:translateY(-8px)}}
+@keyframes drift{0%,24%{transform:translateY(0)}25%,49%{transform:translateY(-4px)}50%,74%{transform:translateY(-8px)}75%,100%{transform:translateY(-4px)}}
+@keyframes wake{0%,100%{opacity:.25}30%,55%{opacity:1}}
+@keyframes breathe{0%,100%{opacity:.4}50%{opacity:1}}
+@keyframes hopA{0%{transform:translateY(0)}50%{transform:translateY(-34px)}100%{transform:translateY(0)}}
+@keyframes hopB{0%{transform:translateY(0)}50%{transform:translateY(-34px)}100%{transform:translateY(0)}}
+@keyframes tumble{0%{transform:rotate(0)}25%{transform:rotate(90deg) translateY(-10px)}50%{transform:rotate(180deg)}75%{transform:rotate(270deg) translateY(-10px)}100%{transform:rotate(360deg)}}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.bob{animation:bob 1s steps(1) infinite}
+.drift{animation:drift 3.2s steps(1) infinite}
+.wake{animation:wake 1.8s steps(6) infinite}
+.breathe{animation:breathe 2.4s steps(6) infinite}
+.hopA{animation:hopA .4s linear}
+.hopB{animation:hopB .4s linear}
+.tumble{animation:tumble .32s steps(4) infinite}
+.pop{animation:pop .28s steps(4)}
+@media (prefers-reduced-motion: reduce){.bob,.drift,.wake,.breathe,.hopA,.hopB,.tumble,.pop{animation:none}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background-color: #0b0e18; background-image: repeating-conic-gradient(#ffffff06 0 25%, transparent 0 50%); background-size: 16px 16px; color: #e6edff; font-family: 'FusionPixel', 'Noto Sans SC', monospace; font-size: 24px; line-height: 1.35; -webkit-font-smoothing: none">
+
+<div style="position: absolute; left: 24px; top: 20px; width: 1872px; height: 84px; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 32px; background-color: #272e45; background-image: repeating-conic-gradient(#ffffff08 0 25%, transparent 0 50%); background-size: 8px 8px; box-shadow: 0 0 0 4px #05060b, inset 4px 4px 0 #566086, inset -4px -4px 0 #151929">
+  <div style="display: flex; align-items: center; gap: 16px; width: 308px">
+    <div class="breathe"><dc-import name="Sprite" kind="rune2" px="48" hint-size="48px,48px"></dc-import></div>
+    <div style="font-size: 48px; color: #eafff4; text-shadow: 4px 4px 0 #05060b, 0 0 16px #7dffb2aa">骰境登峰</div>
+  </div>
+  <div style="flex: 1; display: flex; align-items: stretch; gap: 12px; height: 56px">
+    <button type="button" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; border: 0; background: #1d3b3c; color: #eafff4; font-size: 24px; box-shadow: 0 0 0 4px #7dffb2, 0 0 0 8px #7dffb244, 0 0 20px 6px #7dffb233">
+      <span>一 · 山脚荒径</span>
+      <dc-import name="Sprite" kind="hero" px="36" hint-size="36px,36px"></dc-import>
+      <dc-import name="Sprite" kind="rival" px="36" hint-size="36px,36px"></dc-import>
+    </button>
+    <div style="align-self: center; color: #5c688f">◆</div>
+    <button type="button" style="flex: 1; border: 0; background: #1c2136; color: #aab6dc; font-size: 24px; box-shadow: inset 4px 4px 0 #3a4466, inset -4px -4px 0 #0e1120">二 · 云雾山腰</button>
+    <div style="align-self: center; color: #5c688f">◆</div>
+    <button type="button" style="flex: 1; border: 0; background: #1c2136; color: #aab6dc; font-size: 24px; box-shadow: inset 4px 4px 0 #3a4466, inset -4px -4px 0 #0e1120">三 · 雷鸣峰顶</button>
+  </div>
+  <div style="color: #c3cdee">第 1 回合</div>
+  <button type="button" style="height: 52px; padding: 0 24px; border: 0; background: #1c2136; color: #c3cdee; font-size: 24px; box-shadow: inset 4px 4px 0 #3a4466, inset -4px -4px 0 #0e1120">菜单</button>
+</div>
+
+<div style="position: absolute; left: 24px; top: 140px; width: 336px; height: 684px; display: flex; flex-direction: column; gap: 20px">
+  <div style="height: 196px; box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 8px; background-color: #252c44; background-image: repeating-conic-gradient(#ffffff08 0 25%, transparent 0 50%); background-size: 8px 8px; box-shadow: 0 0 0 4px #7dffb2, 0 0 0 8px #7dffb244, 0 0 24px 8px #7dffb233, inset 4px 4px 0 #4d577c, inset -4px -4px 0 #151929">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; background: #143048; box-shadow: inset 0 0 0 4px #55bde8">
+        <dc-import name="Sprite" kind="hero" px="64" hint-size="64px,64px"></dc-import>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="color: #8fdcff">苍潮旅者</div>
+        <div style="align-self: flex-start; padding: 0 10px; background: #7dffb2; color: #06241a">◆ 行动中</div>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <dc-import name="Sprite" kind="heart" px="36" hint-size="36px,36px"></dc-import>
+      <div role="img" aria-label="生命 20 / 20" style="flex: 1; height: 24px; background-image: repeating-linear-gradient(90deg, #e8566a 0 8px, #05060b 8px 10px); box-shadow: 0 0 0 4px #05060b"></div>
+      <div>20/20</div>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <div style="display: flex; align-items: center; gap: 6px"><dc-import name="Sprite" kind="sword" px="36" hint-size="36px,36px"></dc-import><span>攻 5</span></div>
+      <div style="display: flex; align-items: center; gap: 6px"><dc-import name="Sprite" kind="shield" px="36" hint-size="36px,36px"></dc-import><span>防 2</span></div>
+      <div style="display: flex; align-items: center; gap: 6px; color: #f7d66a"><dc-import name="Sprite" kind="coin" px="36" hint-size="36px,36px"></dc-import><span>50</span></div>
+    </div>
+  </div>
+
+  <div style="height: 148px; box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 10px; background-color: #1c2136; background-image: repeating-conic-gradient(#ffffff06 0 25%, transparent 0 50%); background-size: 8px 8px; box-shadow: 0 0 0 4px #05060b, inset 4px 4px 0 #3a4466, inset -4px -4px 0 #0e1120">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: #43221c; box-shadow: inset 0 0 0 4px #ff7a4d">
+        <dc-import name="Sprite" kind="rival" px="40" hint-size="40px,40px"></dc-import>
+      </div>
+      <div style="flex: 1; color: #ff9d7a">赤焰旅者</div>
+      <div style="color: #96a1c6">待机</div>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; color: #cbd4f2">
+      <div style="display: flex; align-items: center; gap: 4px"><dc-import name="Sprite" kind="heart" px="24" hint-size="24px,24px"></dc-import><span>20/20</span></div>
+      <span>攻 5</span><span>防 2</span>
+      <div style="display: flex; align-items: center; gap: 4px"><dc-import name="Sprite" kind="coin" px="24" hint-size="24px,24px"></dc-import><span>50</span></div>
+    </div>
+  </div>
+
+  <div style="flex: 1; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 12px; background-color: #3a4057; background-image: repeating-conic-gradient(#ffffff0a 0 25%, transparent 0 50%); background-size: 8px 8px; color: #e6edff; clip-path: polygon(0 16px, 12px 16px, 12px 4px, 28px 4px, 28px 0, calc(100% - 16px) 0, calc(100% - 16px) 12px, 100% 12px, 100% calc(100% - 24px), calc(100% - 8px) calc(100% - 24px), calc(100% - 8px) calc(100% - 8px), calc(100% - 32px) calc(100% - 8px), calc(100% - 32px) 100%, 20px 100%, 20px calc(100% - 12px), 0 calc(100% - 12px)); box-shadow: inset 4px 4px 0 #6a7397, inset -4px -4px 0 #20243a">
+    <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 4px solid #20243a">
+      <dc-import name="Sprite" kind="rune1" px="36" hint-size="36px,36px"></dc-import>
+      <span>石板铭文</span>
+    </div>
+    <div style="color: #cbd4f2; text-shadow: 2px 2px 0 #161a2a">开局先攻 5 对 1，苍潮旅者先行动。</div>
+    <sc-if value="{{ showRolled }}" hint-placeholder-val="{{ false }}"><div class="pop" style="text-shadow: 2px 2px 0 #161a2a">苍潮旅者掷出 2。</div></sc-if>
+    <sc-if value="{{ arrived }}" hint-placeholder-val="{{ false }}"><div class="pop" style="color: #9dffc6; text-shadow: 2px 2px 0 #161a2a">抵达「岩坡兽影」！</div></sc-if>
+  </div>
+</div>
+
+<div style="position: absolute; left: 384px; top: 140px; width: 1512px; height: 684px; background-color: #151b2d; background-image: repeating-linear-gradient(0deg, #00000033 0 4px, transparent 4px 64px), repeating-linear-gradient(90deg, #00000033 0 4px, transparent 4px 96px); box-shadow: 0 0 0 4px #05060b">
+  <div style="position: absolute; left: 70px; top: 76px; width: 1362px; height: 534px; box-sizing: border-box; border: 12px solid #29324f"></div>
+  <div class="breathe" style="position: absolute; left: 74px; top: 80px; width: 1354px; height: 526px; box-sizing: border-box; border: 4px dashed #3fae82"></div>
+
+  <div style="position: absolute; left: 150px; top: 146px; width: 1212px; height: 404px; overflow: hidden; background: linear-gradient(180deg, #080b18 0 25%, #0f1630 25% 45%, #172143 45% 62%, #213156 62% 74%, #1a2136 74% 100%); box-shadow: 0 0 0 4px #05060b">
+    <div style="position: absolute; left: 24px; top: 20px; width: 4px; height: 4px; background: #cfe0ff; box-shadow: 64px 28px 0 #cfe0ff, 150px 8px 0 #8fa6d8, 232px 56px 0 #cfe0ff, 318px 16px 0 #8fa6d8, 396px 72px 0 #8fa6d8, 88px 96px 0 #8fa6d8, 1004px 20px 0 #cfe0ff, 1136px 96px 0 #8fa6d8, 1172px 12px 0 #cfe0ff, 280px 120px 0 #cfe0ff"></div>
+    <div style="position: absolute; left: 340px; top: 36px; width: 48px; height: 48px; background: #d9fff0; box-shadow: 0 0 0 4px #9fe8cc, 0 0 32px 12px #7dffb255"></div>
+    <div style="position: absolute; left: 0; bottom: 100px; width: 640px; height: 190px; background: #1b2444; clip-path: polygon(0 100%, 0 70%, 10% 70%, 10% 52%, 20% 52%, 20% 34%, 30% 34%, 30% 16%, 40% 16%, 40% 4%, 48% 4%, 48% 24%, 60% 24%, 60% 46%, 72% 46%, 72% 66%, 86% 66%, 86% 100%)"></div>
+    <div style="position: absolute; left: 0; bottom: 0; width: 100%; height: 104px; background: #222a42; box-shadow: inset 0 8px 0 #3d4970, inset 0 12px 0 #151a2c"></div>
+
+    <div style="position: absolute; left: 16px; bottom: 100px; width: 48px; height: 236px; background: #333c5a; box-shadow: inset 8px 0 0 #4a5578, inset -12px 0 0 #212840; clip-path: polygon(0 24px, 16px 24px, 16px 0, 32px 0, 32px 40px, 100% 40px, 100% 100%, 0 100%)"></div>
+    <div style="position: absolute; left: 360px; bottom: 100px; width: 44px; height: 156px; background: #2c3450; box-shadow: inset 8px 0 0 #434e70, inset -12px 0 0 #1d2338; clip-path: polygon(0 0, 20px 0, 20px 28px, 100% 28px, 100% 100%, 0 100%)"></div>
+
+    <div class="breathe" style="position: absolute; left: 28px; bottom: 6px; width: 372px; height: 80px; box-sizing: border-box; border: 4px dashed #7dffb2; border-radius: 50%; box-shadow: 0 0 20px 4px #7dffb244"></div>
+    <div style="position: absolute; left: 72px; bottom: 40px">
+      <dc-import name="Sprite" kind="bandit" px="240" hint-size="240px,240px"></dc-import>
+    </div>
+    <div class="drift" style="position: absolute; left: 304px; bottom: 150px"><dc-import name="Sprite" kind="rune1" px="48" hint-size="48px,48px"></dc-import></div>
+    <div class="drift" style="position: absolute; left: 76px; bottom: 296px; animation-delay: 1.1s"><dc-import name="Sprite" kind="rune3" px="48" hint-size="48px,48px"></dc-import></div>
+
+    <button type="button" aria-label="查看山匪头目情报" style="position: absolute; left: 440px; top: 20px; width: 728px; height: 364px; box-sizing: border-box; padding: 28px 32px 16px; display: flex; flex-direction: column; gap: 12px; text-align: left; border: 0; color: #e6edff; font-size: 24px; line-height: 1.35; background-color: #262d46; background-image: repeating-conic-gradient(#ffffff09 0 25%, transparent 0 50%); background-size: 8px 8px; clip-path: polygon(0 32px, 24px 32px, 24px 16px, 72px 16px, 72px 0, calc(100% - 72px) 0, calc(100% - 72px) 16px, calc(100% - 24px) 16px, calc(100% - 24px) 32px, 100% 32px, 100% 100%, 0 100%); box-shadow: inset 8px 0 0 #4d5880, inset -8px -8px 0 #131728">
+      <span style="display: flex; align-items: center; justify-content: space-between">
+        <span style="display: flex; align-items: center; gap: 16px"><dc-import name="Sprite" kind="rune3" px="48" hint-size="48px,48px"></dc-import><span style="font-size: 48px; color: #ffd7e0; text-shadow: 4px 4px 0 #05060b">山匪头目</span></span>
+        <span style="color: #aab6dc">阶段首领 · 情报 ▶</span>
+      </span>
+      <span style="display: flex; gap: 40px; align-items: center">
+        <span style="display: flex; align-items: center; gap: 8px"><dc-import name="Sprite" kind="heart" px="36" hint-size="36px,36px"></dc-import>生命 28</span>
+        <span style="display: flex; align-items: center; gap: 8px"><dc-import name="Sprite" kind="sword" px="36" hint-size="36px,36px"></dc-import>攻击 6</span>
+        <span style="display: flex; align-items: center; gap: 8px"><dc-import name="Sprite" kind="shield" px="36" hint-size="36px,36px"></dc-import>防御 3</span>
+      </span>
+      <span style="color: #cbd4f2">重斧：攻击骰掷出最高面时，额外造成 2 点伤害</span>
+      <span style="display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 4px solid #141829">
+        <span style="color: #9dffc6">封印条件：绕场 2 圈</span>
+        <span style="display: flex; align-items: center; gap: 12px"><span style="width: 120px; color: #8fdcff">苍潮</span><span style="width: 56px; height: 28px; display: flex; align-items: center; justify-content: center; background: #121627; box-shadow: inset 0 0 0 4px #4b5886"><span style="opacity: .22; line-height: 0"><dc-import name="Sprite" kind="rune2" px="24" hint-size="24px,24px"></dc-import></span></span><span style="width: 56px; height: 28px; display: flex; align-items: center; justify-content: center; background: #121627; box-shadow: inset 0 0 0 4px #4b5886"><span style="opacity: .22; line-height: 0"><dc-import name="Sprite" kind="rune2" px="24" hint-size="24px,24px"></dc-import></span></span><span>0 / 2</span></span>
+        <span style="display: flex; align-items: center; gap: 12px"><span style="width: 120px; color: #ff9d7a">赤焰</span><span style="width: 56px; height: 28px; display: flex; align-items: center; justify-content: center; background: #121627; box-shadow: inset 0 0 0 4px #4b5886"><span style="opacity: .22; line-height: 0"><dc-import name="Sprite" kind="rune2" px="24" hint-size="24px,24px"></dc-import></span></span><span style="width: 56px; height: 28px; display: flex; align-items: center; justify-content: center; background: #121627; box-shadow: inset 0 0 0 4px #4b5886"><span style="opacity: .22; line-height: 0"><dc-import name="Sprite" kind="rune2" px="24" hint-size="24px,24px"></dc-import></span></span><span>0 / 2</span></span>
+      </span>
+    </button>
+
+    <sc-if value="{{ arrived }}" hint-placeholder-val="{{ false }}">
+      <div class="pop" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #070a14f0">
+        <div style="font-size: 72px; line-height: 1.1; color: #eafff4; text-shadow: 6px 6px 0 #05060b, 0 0 24px #7dffb2">遭遇！岩坡兽影</div>
+        <div style="display: flex; align-items: center; gap: 40px">
+          <dc-import name="Sprite" kind="hero" px="144" hint-size="144px,144px"></dc-import>
+          <div class="breathe"><dc-import name="Sprite" kind="rune2" px="96" hint-size="96px,96px"></dc-import></div>
+          <dc-import name="Sprite" kind="slime" px="144" hint-size="144px,144px"></dc-import>
+        </div>
+        <a href="Battle.dc.html" style="padding: 12px 48px; background: #2c2a63; color: #eafff4; font-size: 36px; text-decoration: none; box-shadow: 0 8px 0 #151336, 0 0 0 4px #05060b, inset 0 0 0 4px #7dffb2">看战斗流程（A 版）▶</a>
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="32">
+    <div style="{{ t.style }}">
+      <sc-if value="{{ t.reach }}" hint-placeholder-val="{{ false }}">
+        <div class="wake" style="position: absolute; left: -8px; top: -8px; width: 128px; height: 116px; box-sizing: border-box; border: 4px solid #7dffb2; box-shadow: 0 0 18px 4px #7dffb277, inset 0 0 14px 2px #7dffb255; animation-delay: {{ t.delay }}"></div>
+        <div style="position: absolute; right: -10px; top: -14px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: #7dffb2; color: #06241a; box-shadow: 0 0 0 4px #05060b">{{ t.step }}</div>
+      </sc-if>
+      <dc-import name="Sprite" kind="{{ t.icon }}" px="48" hint-size="48px,48px"></dc-import>
+      <div style="white-space: nowrap; text-shadow: 2px 2px 0 #05060b">{{ t.label }}</div>
+    </div>
+  </sc-for>
+
+  <div style="{{ rivalStyle }}">
+    <dc-import name="Sprite" kind="rival" px="56" hint-size="56px,56px"></dc-import>
+  </div>
+  <div style="{{ heroStyle }}">
+    <div class="{{ heroClass }}" style="position: relative">
+      <div class="bob" style="position: absolute; left: 20px; top: -22px; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 18px solid #7dffb2"></div>
+      <dc-import name="Sprite" kind="hero" px="68" hint-size="68px,68px"></dc-import>
+    </div>
+  </div>
+</div>
+
+<div style="position: absolute; left: 24px; top: 844px; width: 1872px; height: 212px; box-sizing: border-box; padding: 12px 24px; display: flex; align-items: stretch; gap: 24px; background-color: #272e45; background-image: repeating-conic-gradient(#ffffff08 0 25%, transparent 0 50%); background-size: 8px 8px; box-shadow: 0 0 0 4px #05060b, inset 4px 4px 0 #566086, inset -4px -4px 0 #151929">
+  <div style="display: flex; align-items: flex-end; gap: 14px; padding-bottom: 6px">
+    <sc-for list="{{ cards }}" as="c" hint-placeholder-count="5">
+      <button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}" style="{{ c.style }}">
+        <span style="display: flex; justify-content: space-between; width: 100%"><span>{{ c.sigil }}</span><span style="{{ c.rarityStyle }}">{{ c.rarity }}</span></span>
+        <dc-import name="Sprite" kind="{{ c.icon }}" px="60" hint-size="60px,60px"></dc-import>
+        <span style="white-space: nowrap">{{ c.name }}</span>
+      </button>
+    </sc-for>
+  </div>
+  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px">
+    <div style="font-size: 48px; line-height: 1.1; color: #eafff4; text-shadow: 4px 4px 0 #05060b">{{ headline }}</div>
+    <div style="color: #c3cdee">{{ subline }}</div>
+    <div style="box-sizing: border-box; padding: 6px 14px; background: #141829; color: #e6edff; box-shadow: inset 4px 4px 0 #080a14, inset -4px -4px 0 #3a4466">{{ cardDetail }}</div>
+  </div>
+  <button type="button" onClick="{{ act }}" disabled="{{ busy }}" style="{{ rollStyle }}">
+    <span class="{{ dieClass }}" style="display: block"><dc-import name="Sprite" kind="{{ dieKind }}" px="96" hint-size="96px,96px"></dc-import></span>
+    <span style="font-size: 48px; text-shadow: 4px 4px 0 #05060b; white-space: nowrap">{{ rollLabel }}</span>
+  </button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"showReach":{"editor":"boolean","default":true},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { phase: 'idle', face: 6, pos: 1, hop: 0, sel: 'remoteDice' };
+this.timers = [];
+}
+componentWillUnmount() { this.clear(); }
+clear() { this.timers.forEach(clearTimeout); this.timers = []; }
+later(ms, patch) { this.timers.push(setTimeout(() => this.setState(patch), ms)); }
+play() {
+this.clear();
+if (this.state.phase === 'arrived') { this.setState({ phase: 'idle', face: 6, pos: 1, hop: 0 }); return; }
+this.setState({ phase: 'rolling', face: 4 });
+[1, 5, 3, 6, 1, 4].forEach((f, i) => this.later(130 * (i + 1), { face: f }));
+this.later(950, { phase: 'result', face: 2 });
+this.later(1750, { phase: 'moving', pos: 2, hop: 1 });
+this.later(2250, { pos: 3, hop: 2 });
+this.later(2950, { phase: 'arrived' });
+}
+cell(i) {
+let col, row;
+if (i < 12) { col = i; row = 0; }
+else if (i < 16) { col = 11; row = i - 11; }
+else if (i < 28) { col = 11 - (i - 16); row = 5; }
+else { col = 0; row = 4 - (i - 28); }
+return { x: 18 + col * 124, y: 28 + row * 108 };
+}
+renderVals() {
+const { phase, face, pos, hop, sel } = this.state;
+const types = {
+gate: ['gate', '#3a3363', '#a58cf0'], start: ['tent', '#273f5a', '#7ab0e0'], event: ['quest', '#234a43', '#5fc39a'], battle: ['sword', '#4d2837', '#e0607a'], elite: ['skull', '#5e1f31', '#ff4d6d'], shop: ['bag', '#4a3f29', '#d2a85a'], tunnel: ['cave', '#2b314d', '#8590c0'], treasure: ['chest', '#54461f', '#f0c648'], spring: ['drop', '#1e4557', '#55c4e0'], blessing: ['star', '#3c2a66', '#c196ff']
+};
+const map = [['gate','守关之门'],['start','山脚营地'],['event','风蚀石门'],['battle','岩坡兽影'],['shop','旅商帐篷'],['tunnel','神秘隧道'],['treasure','旧木宝箱'],['battle','荒径阻敌'],['elite','旧道恶徒'],['event','岔路奇遇'],['event','岔路奇遇'],['battle','岩坡兽影'],['event','风蚀石门'],['treasure','旧木宝箱'],['elite','旧道恶徒'],['event','岔路奇遇'],['event','迷雾路标'],['shop','旧道货亭'],['elite','荒径凶兽'],['battle','荒径阻敌'],['spring','微光泉水'],['battle','荒径阻敌'],['battle','荒径阻敌'],['treasure','旧木宝箱'],['battle','荒径阻敌'],['event','迷雾路标'],['tunnel','神秘隧道'],['spring','微光泉水'],['battle','荒径阻敌'],['event','风蚀石门'],['blessing','晨曦祭坛'],['event','风蚀石门']];
+const showReach = (this.props.showReach ?? true) && phase === 'idle';
+const walking = phase === 'moving' || phase === 'arrived';
+const tiles = map.map(([type, label], i) => {
+const p = this.cell(i);
+const [icon, base, edge] = types[type];
+const here = walking && i === pos;
+const passed = walking && i >= 1 && i < pos;
+const ring = here ? '0 0 0 4px #7dffb2, 0 0 0 8px #7dffb266, 0 0 22px 8px #7dffb255' : passed ? '0 0 0 4px #2a8f66' : '0 0 0 4px #05060b';
+return {
+icon, label,
+reach: showReach && i >= 2 && i <= 7,
+step: i - 1,
+delay: ((i - 2) * 0.18) + 's',
+style: 'position: absolute; left: ' + p.x + 'px; top: ' + p.y + 'px; width: 112px; height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: ' + base + '; box-shadow: ' + ring + ', inset 0 6px 0 ' + edge + ', inset 4px 0 0 #ffffff1f, inset -4px -8px 0 #00000070'
+};
+});
+const hp = this.cell(pos);
+const rp = this.cell(1);
+const together = pos === 1;
+const heroStyle = 'position: absolute; z-index: 3; left: ' + (hp.x + (together ? 54 : 22)) + 'px; top: ' + (hp.y - 36) + 'px; transition: left .4s linear, top .4s linear; filter: drop-shadow(0 0 8px #7dffb299); pointer-events: none';
+const rivalStyle = 'position: absolute; z-index: 2; left: ' + (rp.x - 4) + 'px; top: ' + (rp.y - 28) + 'px; filter: drop-shadow(0 6px 0 #00000088); pointer-events: none';
+const text = {
+idle: ['苍潮旅者的回合', '亮起的符文是可能落点，数字为点数', '投掷 D6'],
+rolling: ['符石翻滚中……', '先看见骰子，再公布结果', '投掷中'],
+result: ['掷出 2 点！', '结果停一拍，棋子再起步', '2 点'],
+moving: ['前进中', '走过的石板会留下余光', '前进中'],
+arrived: ['抵达「岩坡兽影」', '弹出遭遇提示后进入战斗', '重看一次']
+}[phase];
+const library = [
+{ id: 'remoteDice', name: '灵活行动', sigil: '通', rarity: 'SR', icon: 'scroll', now: true, desc: '地图阶段使用：指定本回合的移动点数（不超过当前移动骰上限）' },
+{ id: 'plunder', name: '搜刮', sigil: '通', rarity: 'R', icon: 'bag', now: true, desc: '选择一名持有卷轴的其他玩家，随机抽走一张卷轴' },
+{ id: 'fate', name: 'D20', sigil: '通', rarity: 'SR', icon: 'star', now: false, desc: '本次攻击或防御骰改为 D20' },
+{ id: 'might', name: '力量卷轴', sigil: '攻', rarity: 'N', icon: 'sword', now: false, desc: '本次攻击 +3' },
+{ id: 'steadfast', name: '坚守卷轴', sigil: '防', rarity: 'N', icon: 'shield', now: false, desc: '本次防御中，每颗防御骰最低视为 4' }
+];
+const rarityColor = { N: '#c3cdee', R: '#6cc8ff', SR: '#cfa0ff', PR: '#ffd257' };
+const cards = library.map((c) => {
+const on = c.id === sel;
+return Object.assign({}, c, {
+pressed: on ? 'true' : 'false',
+pick: () => this.setState({ sel: c.id }),
+rarityStyle: 'color: ' + rarityColor[c.rarity],
+style: 'width: 140px; height: ' + (on ? '174px' : '156px') + '; box-sizing: border-box; padding: 10px 12px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border: 0; font-size: 24px; color: #e6edff; background: ' + (c.now ? '#303a5e' : '#1f2438') + '; opacity: ' + (c.now || on ? '1' : '.62') + '; box-shadow: 0 0 0 4px #05060b, inset 0 6px 0 ' + rarityColor[c.rarity] + ', inset 4px 0 0 #ffffff22, inset -4px -6px 0 #00000070' + (on ? ', 0 0 0 8px #7dffb2, 0 0 22px 10px #7dffb255' : '')
+});
+});
+const chosen = library.find((c) => c.id === sel) || library[0];
+const busy = phase === 'rolling' || phase === 'result' || phase === 'moving';
+return {
+tiles, cards, heroStyle, rivalStyle,
+heroClass: hop === 1 ? 'hopA' : hop === 2 ? 'hopB' : '',
+headline: text[0], subline: text[1], rollLabel: text[2],
+cardDetail: chosen.name + (chosen.now ? '：' : '（战斗用）：') + chosen.desc,
+dieKind: 'r' + face,
+dieClass: phase === 'rolling' ? 'tumble' : phase === 'result' ? 'pop' : '',
+rollStyle: 'width: 372px; display: flex; align-items: center; justify-content: center; gap: 24px; border: 0; color: #eafff4; font-size: 24px; background: ' + (busy ? '#252347' : '#2c2a63') + '; box-shadow: 0 0 0 4px #05060b, inset 0 0 0 4px ' + (busy ? '#4b5886' : '#7dffb2') + ', inset 0 0 0 8px #151336' + (busy ? '' : ', 0 0 24px 6px #7dffb244'),
+busy,
+act: () => this.play(),
+showRolled: phase === 'result' || walking,
+arrived: phase === 'arrived'
+};
+}
+}
+</script>
+</body>
+</html>

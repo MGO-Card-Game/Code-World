@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>骰境登峰 战斗界面</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'FusionPixel';src:url('/_blob/8c46fa4523d1d5953d75743ab40ca46e') format('woff2');font-display:swap}
+body{margin:0}
+a{color:#f7c948}a:hover{color:#fff6e0}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:4px solid #fff6e0;outline-offset:4px}
+@keyframes idle{0%,49%{transform:translateY(0)}50%,100%{transform:translateY(-8px)}}
+@keyframes lungeR{0%{transform:translateX(0)}40%{transform:translateX(220px)}100%{transform:translateX(0)}}
+@keyframes lungeL{0%{transform:translateX(0)}40%{transform:translateX(-220px)}100%{transform:translateX(0)}}
+@keyframes hurt{0%,30%{transform:translateX(0);filter:none}40%{transform:translateX(28px);filter:brightness(3)}55%{transform:translateX(-20px)}70%{transform:translateX(14px);filter:brightness(2)}100%{transform:translateX(0);filter:none}}
+@keyframes land{0%{transform:translateY(-120px) rotate(-270deg)}60%{transform:translateY(8px) rotate(0)}80%{transform:translateY(-10px)}100%{transform:translateY(0)}}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes drain{0%,35%{opacity:1}100%{opacity:.9}}
+.idle{animation:idle 1s steps(1) infinite}
+.lungeR{animation:lungeR .55s steps(8)}
+.lungeL{animation:lungeL .55s steps(8)}
+.hurt{animation:hurt .8s steps(12)}
+.land{animation:land .45s steps(9)}
+.pop{animation:pop .3s steps(5)}
+@media (prefers-reduced-motion: reduce){.idle,.lungeR,.lungeL,.hurt,.land,.pop{animation:none}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #1b1528; color: #fff6e0; font-family: 'FusionPixel', 'Noto Sans SC', monospace; font-size: 24px; line-height: 1.35; -webkit-font-smoothing: none">
+
+<div style="position: absolute; left: 24px; top: 20px; width: 1872px; height: 84px; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px; background: #3a2619; box-shadow: 0 -4px 0 #0d0914, 0 4px 0 #0d0914, -4px 0 0 #0d0914, 4px 0 0 #0d0914, inset 0 0 0 4px #9a6a45, inset 0 0 0 8px #241710">
+  <div style="display: flex; align-items: center; gap: 16px; width: 560px">
+    <dc-import name="Sprite" kind="sword" px="48" hint-size="48px,48px"></dc-import>
+    <div style="font-size: 48px; color: #f7c948; text-shadow: 4px 4px 0 #0d0914">岩坡兽影</div>
+    <div style="color: #e8cfa4">山路遭遇</div>
+  </div>
+  <div style="font-size: 48px; text-shadow: 4px 4px 0 #0d0914">{{ roundLabel }}</div>
+  <div style="width: 560px; display: flex; justify-content: flex-end; align-items: center; gap: 24px">
+    <span style="color: #e8cfa4">先攻 3 : 2</span>
+    <button type="button" onClick="{{ skip }}" style="height: 52px; padding: 0 24px; border: 0; background: #241710; color: #fff6e0; font-size: 24px; box-shadow: inset 0 0 0 4px #6e4a31">跳过演出</button>
+  </div>
+</div>
+
+<div style="position: absolute; left: 24px; top: 128px; width: 1872px; height: 628px; overflow: hidden; background: linear-gradient(180deg, #261f4e 0 22%, #3f2d63 22% 40%, #6e3f64 40% 54%, #b0604f 54% 66%, #2a4c34 66% 100%); box-shadow: 0 -4px 0 #0d0914, 0 4px 0 #0d0914, -4px 0 0 #0d0914, 4px 0 0 #0d0914">
+  <div style="position: absolute; left: 0; bottom: 190px; width: 1200px; height: 300px; background: #3d3a70; clip-path: polygon(0 100%, 0 66%, 8% 66%, 8% 50%, 16% 50%, 16% 34%, 24% 34%, 24% 18%, 32% 18%, 32% 6%, 40% 6%, 40% 22%, 50% 22%, 50% 42%, 60% 42%, 60% 60%, 72% 60%, 72% 76%, 86% 76%, 86% 100%)"></div>
+  <div style="position: absolute; right: 0; bottom: 190px; width: 1100px; height: 240px; background: #2e2b58; clip-path: polygon(8% 100%, 8% 78%, 20% 78%, 20% 56%, 32% 56%, 32% 32%, 44% 32%, 44% 12%, 56% 12%, 56% 36%, 68% 36%, 68% 56%, 80% 56%, 80% 30%, 90% 30%, 90% 16%, 100% 16%, 100% 100%)"></div>
+  <div style="position: absolute; left: 0; bottom: 0; width: 100%; height: 196px; background-color: #2f5a38; background-image: repeating-linear-gradient(90deg, transparent 0 56px, #3f7344 56px 72px, transparent 72px 128px); background-size: 100% 12px; background-repeat: repeat-x; box-shadow: inset 0 12px 0 #5c9650"></div>
+  <div style="position: absolute; left: 0; bottom: 0; width: 100%; height: 112px; background: #26452d; box-shadow: inset 0 8px 0 #1c3523"></div>
+
+  <div style="position: absolute; left: 28px; top: 24px; width: 520px; box-sizing: border-box; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; background: #221a31; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px #55bde8, inset 0 0 0 8px #0d0914">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <span style="font-size: 36px; color: #7fd3f5">苍潮旅者</span>
+      <span style="{{ roleStyleA }}">{{ roleA }}</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 14px">
+      <dc-import name="Sprite" kind="heart" px="36" hint-size="36px,36px"></dc-import>
+      <div role="img" aria-label="苍潮旅者生命" style="position: relative; width: 320px; height: 28px; background: #0d0914; box-shadow: 0 0 0 4px #0d0914">
+        <div style="position: absolute; left: 0; top: 0; height: 28px; width: 100%; background: #e0493c; box-shadow: inset 0 8px 0 #ff8a70"></div>
+      </div>
+      <span style="font-size: 36px; white-space: nowrap">20/20</span>
+    </div>
+  </div>
+
+  <div style="position: absolute; right: 28px; top: 24px; width: 520px; box-sizing: border-box; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; background: #221a31; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px #7fd05f, inset 0 0 0 8px #0d0914">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <span style="font-size: 36px; color: #a5ec86">史莱姆</span>
+      <span style="{{ roleStyleB }}">{{ roleB }}</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 14px">
+      <dc-import name="Sprite" kind="heart" px="36" hint-size="36px,36px"></dc-import>
+      <div role="img" aria-label="史莱姆生命" style="position: relative; width: 320px; height: 28px; background: #0d0914; box-shadow: 0 0 0 4px #0d0914">
+        <div style="{{ ghostB }}"></div>
+        <div style="{{ barB }}"></div>
+      </div>
+      <span style="font-size: 36px; white-space: nowrap">{{ hpB }}/8</span>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 190px; bottom: 66px; width: 320px">
+    <div class="{{ moveA }}"><div class="idle"><dc-import name="Sprite" kind="hero" px="320" hint-size="320px,320px"></dc-import></div></div>
+  </div>
+  <div style="{{ slimeWrap }}">
+    <div class="{{ moveB }}"><div class="idle"><dc-import name="Sprite" kind="slime" px="288" hint-size="288px,288px"></dc-import></div></div>
+  </div>
+
+  <sc-if value="{{ showDieA }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: 586px; top: 190px; width: 300px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+      <div class="land"><dc-import name="Sprite" kind="{{ dieA }}" px="120" hint-size="120px,120px"></dc-import></div>
+      <div style="box-sizing: border-box; width: 300px; padding: 10px; display: flex; flex-direction: column; align-items: center; background: #221a31e6; box-shadow: 0 0 0 4px #0d0914">
+        <span style="color: #c9e9f7">{{ eqA }}</span>
+        <span style="font-size: 72px; line-height: 1.1; color: #fff6e0; text-shadow: 6px 6px 0 #0d0914">{{ totalA }}</span>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ showDieB }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: 986px; top: 190px; width: 300px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+      <div class="land"><dc-import name="Sprite" kind="{{ dieB }}" px="120" hint-size="120px,120px"></dc-import></div>
+      <div style="box-sizing: border-box; width: 300px; padding: 10px; display: flex; flex-direction: column; align-items: center; background: #221a31e6; box-shadow: 0 0 0 4px #0d0914">
+        <span style="color: #d6f5ca">{{ eqB }}</span>
+        <span style="font-size: 72px; line-height: 1.1; color: #fff6e0; text-shadow: 6px 6px 0 #0d0914">{{ totalB }}</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showFormula }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 586px; bottom: 36px; width: 700px; display: flex; justify-content: center">
+      <div class="pop" style="padding: 10px 36px; font-size: 48px; white-space: nowrap; background: #120c1e; color: #ffe27a; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px #f7c948">{{ formula }}</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hitOnB }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; right: 120px; top: 168px; width: 460px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+      <div class="pop" style="font-size: 144px; line-height: 1; color: #ff6a55; text-shadow: 8px 8px 0 #0d0914, -4px -4px 0 #0d0914">{{ damage }}</div>
+      <div style="padding: 2px 16px; background: #120c1e">{{ damageNote }}</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ blockA }}" hint-placeholder-val="{{ false }}">
+    <div class="pop" style="position: absolute; left: 150px; top: 170px; width: 430px; display: flex; align-items: center; justify-content: center; gap: 16px">
+      <dc-import name="Sprite" kind="shield" px="120" hint-size="120px,120px"></dc-import>
+      <span style="font-size: 96px; line-height: 1; white-space: nowrap; color: #a8e4ff; text-shadow: 8px 8px 0 #0d0914">防住！</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ initiative }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: 586px; bottom: 36px; width: 700px; display: flex; justify-content: center">
+      <div class="pop" style="padding: 10px 36px; font-size: 48px; white-space: nowrap; background: #120c1e; color: #7fd3f5; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px #55bde8">苍潮旅者先攻！</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ victory }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: #120c1ee0">
+      <div class="pop" style="font-size: 144px; line-height: 1; color: #f7c948; text-shadow: 8px 8px 0 #7a3b12">胜利！</div>
+      <div style="display: flex; gap: 32px">
+        <div class="land" style="width: 340px; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; background: #3b2f57; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px #cdd5e0, inset 0 0 0 8px #0d0914">
+          <dc-import name="Sprite" kind="shield" px="96" hint-size="96px,96px"></dc-import>
+          <span style="font-size: 36px">坚守卷轴</span>
+          <span style="color: #d8d0ea">N · 防守牌</span>
+          <span>本次防御中，每颗防御骰最低视为 4</span>
+        </div>
+        <div class="land" style="width: 340px; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #4a3416; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px #f7c948, inset 0 0 0 8px #0d0914">
+          <dc-import name="Sprite" kind="coin" px="120" hint-size="120px,120px"></dc-import>
+          <span style="font-size: 48px; color: #ffe27a">+25 金币</span>
+          <span style="color: #f3deb5">50 → 75</span>
+        </div>
+      </div>
+      <a href="Main.dc.html" style="padding: 12px 64px; background: #a8322c; color: #fff6e0; font-size: 36px; text-decoration: none; box-shadow: 0 8px 0 #5a1a1a, 0 0 0 4px #0d0914, inset 0 0 0 4px #f7c948">收下奖励</a>
+    </div>
+  </sc-if>
+</div>
+
+<div style="position: absolute; left: 24px; top: 780px; width: 1180px; height: 276px; box-sizing: border-box; padding: 22px 28px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; background: #3a2619; box-shadow: 0 -4px 0 #0d0914, 0 4px 0 #0d0914, -4px 0 0 #0d0914, 4px 0 0 #0d0914, inset 0 0 0 4px #9a6a45, inset 0 0 0 8px #241710">
+  <div style="font-size: 36px; color: #ffe6ad; text-shadow: 4px 4px 0 #0d0914">{{ headline }}</div>
+  <div style="display: flex; align-items: stretch; gap: 20px; height: 104px">
+    <div style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; border: 4px dashed #8c6a43; color: #d9bd92">
+      <dc-import name="Sprite" kind="scroll" px="48" hint-size="48px,48px"></dc-import>
+      <span>本轮无可用卷轴</span>
+    </div>
+    <button type="button" onClick="{{ rollNow }}" disabled="{{ locked }}" style="{{ rollStyle }}">
+      <dc-import name="Sprite" kind="d6" px="60" hint-size="60px,60px"></dc-import>
+      <span style="font-size: 36px">直接投骰</span>
+    </button>
+  </div>
+  <div style="display: flex; align-items: center; gap: 16px; padding-top: 12px; border-top: 4px solid #6e4a31">
+    <span style="color: #c9a97d">设计演示</span>
+    <button type="button" onClick="{{ stepOne }}" style="height: 48px; padding: 0 20px; border: 0; background: #241710; color: #fff6e0; font-size: 24px; box-shadow: inset 0 0 0 4px #6e4a31">单步下一拍</button>
+    <button type="button" onClick="{{ restart }}" style="height: 48px; padding: 0 20px; border: 0; background: #241710; color: #fff6e0; font-size: 24px; box-shadow: inset 0 0 0 4px #6e4a31">从头再看</button>
+    <span style="color: #c9a97d">{{ beatLabel }}</span>
+    <sc-if value="{{ hasSound }}" hint-placeholder-val="{{ false }}"><span class="pop" style="margin-left: auto; padding: 4px 16px; background: #1d4766; color: #d3f1ff; box-shadow: 0 0 0 4px #0d0914">♪ {{ sound }}</span></sc-if>
+  </div>
+</div>
+
+<div style="position: absolute; left: 1224px; top: 780px; width: 672px; height: 276px; box-sizing: border-box; padding: 22px 28px; display: flex; flex-direction: column; gap: 12px; background: #e9d6a8; color: #3b2616; box-shadow: 0 -4px 0 #0d0914, 0 4px 0 #0d0914, -4px 0 0 #0d0914, 4px 0 0 #0d0914, inset 0 0 0 4px #b08a52, inset 0 -12px 0 #d4bb86">
+  <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 4px solid #b08a52">
+    <dc-import name="Sprite" kind="scroll" px="36" hint-size="36px,36px"></dc-import>
+    <span>战斗记录 · 演到哪记到哪</span>
+  </div>
+  <sc-for list="{{ log }}" as="line" hint-placeholder-count="2">
+    <div style="{{ line.style }}">{{ line.text }}</div>
+  </sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startBeat":{"editor":"int","default":0,"min":0,"max":10},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { beat: null, busy: false };
+this.timers = [];
+}
+componentWillUnmount() { this.clear(); }
+clear() { this.timers.forEach(clearTimeout); this.timers = []; }
+current() { return this.state.beat === null ? Number(this.props.startBeat ?? 0) : this.state.beat; }
+rollNow() {
+const from = this.current();
+const plan = { 0: [1, 2, 3], 3: [4, 5, 6], 6: [7, 8, 9, 10] }[from];
+if (!plan || this.state.busy) return;
+this.clear();
+this.setState({ beat: plan[0], busy: true });
+const gaps = [800, 800, 1500];
+let t = 0;
+plan.slice(1).forEach((b, i) => {
+t += gaps[i];
+this.timers.push(setTimeout(() => this.setState({ beat: b, busy: i < plan.length - 2 }), t));
+});
+}
+renderVals() {
+const beat = Math.max(0, Math.min(10, this.current()));
+const busy = this.state.busy;
+const B = [
+{ round: 1, atk: 'a', a: ['d3', '先攻骰', '3'], b: ['d2', '先攻骰', '2'], hp: 8, head: '苍潮旅者先出手，选择卷轴或直接投骰', sound: '落骰' },
+{ round: 1, atk: 'a', a: ['d3', '基础 5 + 骰 3', '8'], hp: 8, head: '苍潮旅者掷攻击骰', sound: '落骰' },
+{ round: 1, atk: 'a', a: ['d3', '基础 5 + 骰 3', '8'], b: ['d2', '基础 0 + 骰 2', '2'], hp: 8, head: '史莱姆掷防御骰', sound: '落骰' },
+{ round: 1, atk: 'a', a: ['d3', '基础 5 + 骰 3', '8'], b: ['d2', '基础 0 + 骰 2', '2'], hp: 2, formula: '攻 8 − 防 2 = 6', dmg: '-6', note: '生命 8 → 2', ghost: 8, head: '命中！轮到史莱姆反击', sound: '命中' },
+{ round: 2, atk: 'b', b: ['d1', '基础 1 + 骰 1', '2'], hp: 2, head: '史莱姆掷攻击骰', sound: '落骰' },
+{ round: 2, atk: 'b', b: ['d1', '基础 1 + 骰 1', '2'], a: ['d4', '基础 2 + 骰 4', '6'], hp: 2, head: '苍潮旅者掷防御骰', sound: '落骰' },
+{ round: 2, atk: 'b', b: ['d1', '基础 1 + 骰 1', '2'], a: ['d4', '基础 2 + 骰 4', '6'], hp: 2, formula: '攻 2 − 防 6 → 0', blocked: true, head: '防住了！轮到苍潮旅者进攻', sound: '命中' },
+{ round: 3, atk: 'a', a: ['d2', '基础 5 + 骰 2', '7'], hp: 2, head: '苍潮旅者掷攻击骰', sound: '落骰' },
+{ round: 3, atk: 'a', a: ['d2', '基础 5 + 骰 2', '7'], b: ['d2', '基础 0 + 骰 2', '2'], hp: 2, head: '史莱姆掷防御骰', sound: '落骰' },
+{ round: 3, atk: 'a', a: ['d2', '基础 5 + 骰 2', '7'], b: ['d2', '基础 0 + 骰 2', '2'], hp: 0, formula: '攻 7 − 防 2 = 5', dmg: '-5', note: '击倒！剩余 2 点生命归零', ghost: 2, head: '最后一击', sound: '命中' },
+{ round: 3, atk: 'a', hp: 0, victory: true, head: '领取战利品', sound: '胜利' }
+];
+const s = B[beat];
+const role = (attacking) => attacking ? '攻击方' : '防守方';
+const roleStyle = (attacking) => 'padding: 2px 16px; box-shadow: 0 0 0 4px #0d0914; background: ' + (attacking ? '#a8322c' : '#2c5a80');
+const isHit = Boolean(s.dmg);
+const lines = [];
+if (beat >= 9) lines.push('苍潮旅者 攻 7 对 防 2，史莱姆受到 5 点伤害');
+if (beat >= 6) lines.push('史莱姆 攻 2 对 防 6，苍潮旅者防住了');
+if (beat >= 3) lines.push('苍潮旅者 攻 8 对 防 2，史莱姆受到 6 点伤害');
+lines.push('先攻 3 : 2，苍潮旅者先出手');
+const log = lines.slice(0, 4).map((text, i) => ({ text, style: i === 0 ? 'color: #8f221b' : 'color: #5e4630' }));
+const canRoll = !busy && (beat === 0 || beat === 3 || beat === 6);
+return {
+roundLabel: '第 ' + s.round + ' 轮',
+roleA: role(s.atk === 'a'), roleB: role(s.atk === 'b'),
+roleStyleA: roleStyle(s.atk === 'a'), roleStyleB: roleStyle(s.atk === 'b'),
+hpB: s.hp,
+barB: 'position: absolute; left: 0; top: 0; height: 28px; width: ' + (s.hp / 8 * 100) + '%; background: #e0493c; box-shadow: inset 0 8px 0 #ff8a70; transition: width .25s steps(5)',
+ghostB: 'position: absolute; left: 0; top: 0; height: 28px; width: ' + ((s.ghost ?? s.hp) / 8 * 100) + '%; background: #ffe9a8; transition: width .6s steps(8) .45s',
+moveA: isHit ? 'lungeR' : '',
+moveB: isHit ? 'hurt' : s.blocked ? 'lungeL' : '',
+slimeWrap: 'position: absolute; right: 200px; bottom: 66px; width: 288px; transform-origin: 50% 100%; transition: transform .4s steps(6) .5s, opacity .4s steps(6) .5s; ' + (s.hp === 0 ? 'transform: scale(1.2, .3); opacity: .55' : 'transform: none; opacity: 1'),
+showDieA: Boolean(s.a), dieA: s.a ? s.a[0] : 'd1', eqA: s.a ? s.a[1] : '', totalA: s.a ? s.a[2] : '',
+showDieB: Boolean(s.b), dieB: s.b ? s.b[0] : 'd1', eqB: s.b ? s.b[1] : '', totalB: s.b ? s.b[2] : '',
+showFormula: Boolean(s.formula), formula: s.formula || '',
+hitOnB: isHit, damage: s.dmg || '', damageNote: s.note || '',
+blockA: Boolean(s.blocked),
+initiative: beat === 0,
+victory: Boolean(s.victory),
+headline: s.head,
+sound: s.sound, hasSound: Boolean(s.sound),
+beatLabel: '第 ' + (beat + 1) + ' / 11 拍',
+log,
+locked: !canRoll,
+rollStyle: 'width: 340px; display: flex; align-items: center; justify-content: center; gap: 16px; border: 0; color: #fff6e0; background: ' + (canRoll ? '#a8322c' : '#5c463c') + '; box-shadow: 0 8px 0 #4a1616, 0 0 0 4px #0d0914, inset 0 0 0 4px ' + (canRoll ? '#f7c948' : '#8c7660'),
+rollNow: () => this.rollNow(),
+stepOne: () => { this.clear(); this.setState({ beat: Math.min(10, this.current() + 1), busy: false }); },
+restart: () => { this.clear(); this.setState({ beat: 0, busy: false }); },
+skip: () => { this.clear(); const f = this.current(); this.setState({ beat: f < 3 ? 3 : f < 6 ? 6 : 10, busy: false }); }
+};
+}
+}
+</script>
+</body>
+</html>

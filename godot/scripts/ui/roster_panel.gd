@@ -30,45 +30,42 @@ class PlayerCard extends Button:
 	var hp_fill := StyleBoxFlat.new()
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(0, 68)
-		panel_style.set_corner_radius_all(7)
-		panel_style.border_width_left = 4
-		panel_style.content_margin_left = 10
-		panel_style.content_margin_right = 10
-		panel_style.content_margin_top = 7
-		panel_style.content_margin_bottom = 7
+		custom_minimum_size = Vector2(0, 56)
+		panel_style.anti_aliasing = false
+		panel_style.set_border_width_all(Palette.UNIT)
+		panel_style.border_width_left = Palette.UNIT * 2
+		panel_style.content_margin_left = 9
+		panel_style.content_margin_right = 7
+		panel_style.content_margin_top = 4
+		panel_style.content_margin_bottom = 4
 		for style in ["normal", "hover", "pressed", "disabled"]:
 			add_theme_stylebox_override(style, panel_style)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var content := VBoxContainer.new()
-		content.add_theme_constant_override("separation", 3)
+		content.add_theme_constant_override("separation", 2)
 		add_child(content)
 		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		content.offset_left = 10
-		content.offset_right = -10
-		content.offset_top = 7
-		content.offset_bottom = -7
+		content.offset_left = 9
+		content.offset_right = -7
+		content.offset_top = 4
+		content.offset_bottom = -4
 		content.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 		var header := HBoxContainer.new()
-		header.add_theme_constant_override("separation", 7)
+		header.add_theme_constant_override("separation", 4)
 		content.add_child(header)
-		avatar.custom_minimum_size = Vector2(25, 25)
+		avatar.custom_minimum_size = Vector2(16, 16)
 		avatar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		avatar.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		avatar.add_theme_font_size_override("font_size", 17)
 		header.add_child(avatar)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_label.add_theme_font_size_override("font_size", 14)
 		header.add_child(name_label)
-		status_label.add_theme_font_size_override("font_size", 11)
 		header.add_child(status_label)
-		hp_bar.custom_minimum_size = Vector2(0, 9)
+		hp_bar.custom_minimum_size = Vector2(0, 8)
 		hp_bar.show_percentage = false
-		hp_fill.set_corner_radius_all(4)
+		hp_fill.anti_aliasing = false
 		hp_bar.add_theme_stylebox_override("fill", hp_fill)
 		content.add_child(hp_bar)
 		stats.add_theme_color_override("font_color", Palette.ROSTER_STATS)
-		stats.add_theme_font_size_override("font_size", 11)
 		content.add_child(stats)
 
 	func update_player(player: Dictionary, id: String, viewer: String, active: bool, offline: bool, pending: Array) -> void:
@@ -88,7 +85,7 @@ class PlayerCard extends Button:
 		hp_bar.max_value = maxi(1, max_hp)
 		hp_bar.value = hp
 		hp_fill.bg_color = color.darkened(0.08)
-		stats.text = "HP %d/%d   攻 %d · 防 %d   金币 %d" % [
+		stats.text = "HP %d/%d  攻 %d · 防 %d  金币 %d" % [
 			hp, max_hp, Visual.visual_base_stat(player, "attack", pending),
 			Visual.visual_base_stat(player, "defense", pending), Visual.visual_gold(player, pending),
 		]

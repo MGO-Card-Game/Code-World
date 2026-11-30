@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>像素素材组件</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: {{ box }}; height: {{ box }}; line-height: 0; flex: 0 0 auto">
+<svg width="100%" height="100%" viewBox="0 0 48 48" shape-rendering="crispEdges" aria-hidden="true">
+<path d="{{ d0 }}" fill="{{ c0 }}"></path>
+<path d="{{ d1 }}" fill="{{ c1 }}"></path>
+<path d="{{ d2 }}" fill="{{ c2 }}"></path>
+<path d="{{ d3 }}" fill="{{ c3 }}"></path>
+<path d="{{ d4 }}" fill="{{ c4 }}"></path>
+<path d="{{ d5 }}" fill="{{ c5 }}"></path>
+<path d="{{ d6 }}" fill="{{ c6 }}"></path>
+<path d="{{ d7 }}" fill="{{ c7 }}"></path>
+<path d="{{ d8 }}" fill="{{ c8 }}"></path>
+<path d="{{ d9 }}" fill="{{ c9 }}"></path>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["hero","rival","slime","bandit","sword","skull","chest","star","drop","quest","bag","cave","gate","tent","crown","heart","shield","coin","key","scroll","d1","d2","d3","d4","d5","d6","r1","r2","r3","r4","r5","r6","rune1","rune2","rune3"],"default":"hero"},"px":{"editor":null},"$preview":{"width":192,"height":192}}'>
+class Component extends DCLogic {
+renderVals() {
+const pal = { k:'#140f1d', w:'#fff6e0', y:'#f7c948', o:'#b8742a', r:'#e0493c', d:'#8e2f33', g:'#7fd05f', G:'#3f8a45', b:'#55bde8', B:'#2c6e9c', p:'#b184f0', P:'#5e3f94', s:'#cdd5e0', S:'#77809a', n:'#a8734a', N:'#63402c', f:'#f3c9a0', e:'#ff7a4d', E:'#a83e28', m:'#7dffb2', M:'#2a8f66', q:'#4b5472', Q:'#313850' };
+const art = {
+rune1: ["............","....m.......","....m..mm...","....m.mm....","....mmm.....","....m..mm...","....m.mm....","....mmm.....","....m.......","....m.......","............","............"],
+rune2: ["............",".....mm.....","....m..m....","...m....m...","..m..mm..m..","..m..mm..m..","...m....m...","....m..m....",".....mm.....","....m..m....","...m....m...","............"],
+rune3: ["............",".....mm.....","....mmmm....","...m.mm.m...","..m..mm..m..",".....mm.....",".....mm.....","...m.mm.m...","....mmmm....",".....mm.....","............","............"],
+sword: ["..........kk",".........kwk","........kwsk",".......kwsk.","......kwsk..",".k...kwsk...",".kk.kwsk....","..kkksk.....","...kyk......","..knkkk.....",".knk..k.....","kyk........."],
+skull: ["............","...kkkkkk...","..kwwwwwwk..",".kwwwwwwwwk.",".kwwwwwwwwk.",".kwkkwwkkwk.",".kwkrwwkrwk.",".kswwkkwwsk.","..kswwwwsk..","..kwkwkwk...","..kkkkkkk...","............"],
+chest: ["............","..kkkkkkkk..",".knnnnnnnnk.","knnnnnnnnnnk","kyyyyyyyyyyk","kkkkkyykkkkk","kNNNkyykNNNk","kNNNNkkNNNNk","kyNNNNNNNNyk","kyNNNNNNNNyk","kkkkkkkkkkkk","............"],
+star: [".....kk.....","....kwwk....","....kwyk....","kkkkkyykkkkk","kwyyyyyyyyok",".kyyyyyyyok.","..kyyyyyok..","..kyyyyyok..",".kyyokkyyok.",".kyok..kyok.",".kkk....kkk.","............"],
+drop: [".....kk.....","....kbbk....","....kbbk....","...kbbbbk...","..kbbbbbbk..","..kbwbbbbk..",".kbwwbbbbbk.",".kbwbbbbbBk.",".kbbbbbbBBk.","..kbbbbBBk..","...kkkkkk...","............"],
+quest: ["...kkkkkk...","..kwwwwwwk..",".kwwkkkkwwk.",".kkk....kwwk","........kwwk","......kkwwk.",".....kwwwk..",".....kwwk...",".....kkkk...",".....kwwk...",".....kwwk...",".....kkkk..."],
+bag: ["....kkkk....","....knnk....",".....kk.....","....kyyk....","...knnnnk...","..knnnnnnk..",".knnnyynnnk.",".knnyynnnnk.",".knnnyynnnk.",".knnyyynnNk.","..kNNNNNNk..","...kkkkkk..."],
+cave: ["............","....kkkk....","..kkSSSSkk..",".kSSSkkSSSk.",".kSSkPPkSSk.","kSSkPppPkSSk","kSSkPpppkSSk","kSkPppppPkSk","kSkPppppPkSk","kSkPppppPkSk","kkkkkkkkkkkk","............"],
+gate: ["..kkkkkkkk..",".kSSSSSSSSk.","kSSkkkkkkSSk","kSkNnNNnNkSk","kSkNnNNnNkSk","kSkNnNNnNkSk","kSkNnNNnNkSk","kSkyyNNyykSk","kSkNnNNnNkSk","kSkNnNNnNkSk","kkkkkkkkkkkk","............"],
+tent: [".....kk.....",".....kek....",".....kkk....","....krrk....","...krrrrk...","...krkkrk...","..krrkkrrk..","..krkNNkrk..",".krrkNNkrrk.",".krkNNNNkrk.","kkkkkkkkkkkk","............"],
+crown: ["............","k....kk....k","kk..kyyk..kk","kyk.kyyk.kyk","kyykyyyykyyk","kyyyyyyyyyyk","kyyryyyyryyk","kyyyybbyyyyk","kooooooooook","kkkkkkkkkkkk","............","............"],
+heart: ["............","..kkk..kkk..",".krrrkkrrrk.","krwwrrrrrrrk","krwrrrrrrrrk","krrrrrrrrrrk",".krrrrrrrrk.","..krrrrrrk..","...krrrrk...","....krrk....",".....kk.....","............"],
+shield: ["............",".kkkkkkkkkk.",".kssssBBBBk.",".kswsbBBBBk.",".ksssbbBBBk.",".ksssbbBBBk.",".kSssbbBBBk.","..kSsbbBBk..","..kSSbbBBk..","...kSbbBk...","....kkkk....","............"],
+coin: ["............","....kkkk....","..kkyyyykk..","..kywwyyok..",".kywyooyyok.",".kywyooyyok.",".kyyyooyyok.",".kyyyooyyok.","..kyyyyyok..","..kkooookk..","....kkkk....","............"],
+key: ["............","..kkkk......",".kyyyyk.....",".kyk.kyk....",".kyk.kyk....",".kyyyyyk....","..kkkkyyk...","......kyyk..",".......kyykk","........kyyk",".......kykyk","........k.k."],
+scroll: ["............","..kkkkkkkk..",".kwwwwwwwwk.","..kkkkkkkk..","..kwwwwwwk..","..kwNNNNwk..","..kwwwwwwk..","..kwNNNwwk..","..kwwwwwwk..",".kkkkkkkkkk.",".kwwwwwwwwk.","..kkkkkkkk.."],
+hero: ["................",".....kkkkk......","....kccccck.....","...kccccccCk.ks.","...kcfffffCkksk.","...kcfkffkCkksk.","...kcfffffCkksk.","....kcfffCk.ksk.","...kccyyyCCkksk.","..kccccyCCCkyyyk","..kckccccCkffkk.","..kfkNNyNNkkknk.","....kccccCk.....","....kNNkNNk.....","...kNNNkNNNk....","...kkkkkkkkk...."],
+slime: ["................","................","................","................","......kkkk......","....kkggggkk....","...kggwwggggk...","..kggwwggggggk..","..kgwggggggggk..",".kgggkkggkkgggk.",".kgggkwggkwgggk.","kggggggggggggGGk","kgggggkkkkgggGGk","kGgggggggggggGGk",".kGGGGGGGGGGGGk.","..kkkkkkkkkkkk.."],
+bandit: ["................","....kkkkkk......","...kddddddk..kk.","..kddddddddkkssk","..kdffffffdksssk","..kdkkkfrfdksssk","..kdffffffdknsSk","..kkNNNNNNkkkn..",".kNNNNNNNNNkkn..","kffkNNyyNNkffn..","kffkNNNNNNkffn..",".kkkyyyyyyk.kn..","...kSSSkSSSk.n..","...kSSk.kSSk.n..","..kNNNk.kNNNk...","..kkkkk.kkkkk..."]
+};
+const kind = this.props.kind ?? 'hero';
+let rows;
+if (/^[dr][1-6]$/.test(kind)) {
+const stone = kind[0] === 'r';
+const g = [];
+for (let y = 0; y < 12; y++) {
+const row = [];
+for (let x = 0; x < 12; x++) {
+const edgeX = x === 0 || x === 11, edgeY = y === 0 || y === 11;
+let ch = stone ? 'q' : 'w';
+if (edgeX && edgeY) ch = '.';
+else if (edgeX || edgeY) ch = 'k';
+else if (y === 10 || x === 10) ch = stone ? 'Q' : 's';
+row.push(ch);
+}
+g.push(row);
+}
+const at = { 1:[[5,5]], 2:[[2,2],[7,7]], 3:[[2,2],[5,5],[8,8]], 4:[[2,2],[8,2],[2,8],[8,8]], 5:[[2,2],[8,2],[5,5],[2,8],[8,8]], 6:[[2,2],[8,2],[2,5],[8,5],[2,8],[8,8]] };
+const n = Number(kind.slice(1));
+at[n].forEach(([x, y]) => { [[0,0],[1,0],[0,1],[1,1]].forEach(([dx, dy]) => { g[y+dy][x+dx] = stone ? 'm' : n === 1 ? 'r' : 'k'; }); });
+rows = g.map((r) => r.join(''));
+} else if (kind === 'rival') {
+rows = art.hero.map((r) => r.replace(/c/g, 'e').replace(/C/g, 'E'));
+} else if (kind === 'hero') {
+rows = art.hero.map((r) => r.replace(/c/g, 'b').replace(/C/g, 'B'));
+} else {
+rows = art[kind] || art.quest;
+}
+const u = 48 / rows.length;
+const paths = {};
+rows.forEach((row, y) => {
+let x = 0;
+while (x < row.length) {
+const ch = row[x];
+let len = 1;
+while (row[x + len] === ch) len++;
+if (pal[ch]) paths[ch] = (paths[ch] || '') + 'M' + (x*u) + ' ' + (y*u) + 'h' + (len*u) + 'v' + u + 'h' + (-len*u) + 'z';
+x += len;
+}
+});
+const keys = Object.keys(paths);
+const size = Number(this.props.px ?? 192);
+const out = { box: size + 'px' };
+for (let i = 0; i < 10; i++) {
+out['d' + i] = keys[i] ? paths[keys[i]] : '';
+out['c' + i] = keys[i] ? pal[keys[i]] : 'none';
+}
+return out;
+}
+}
+</script>
+</body>
+</html>

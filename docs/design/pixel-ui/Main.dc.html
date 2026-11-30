@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>骰境登峰 对局主界面</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'FusionPixel';src:url('/_blob/8c46fa4523d1d5953d75743ab40ca46e') format('woff2');font-display:swap}
+body{margin:0}
+a{color:#f7c948}a:hover{color:#fff6e0}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:4px solid #fff6e0;outline-offset:4px}
+@keyframes bob{0%,49%{transform:translateY(0)}50%,100%{transform:translateY(-8px)}}
+@keyframes blink{0%,59%{opacity:1}60%,100%{opacity:.35}}
+@keyframes hopA{0%{transform:translateY(0)}50%{transform:translateY(-34px)}100%{transform:translateY(0)}}
+@keyframes hopB{0%{transform:translateY(0)}50%{transform:translateY(-34px)}100%{transform:translateY(0)}}
+@keyframes tumble{0%{transform:rotate(0)}25%{transform:rotate(90deg) translateY(-10px)}50%{transform:rotate(180deg)}75%{transform:rotate(270deg) translateY(-10px)}100%{transform:rotate(360deg)}}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.bob{animation:bob 1s steps(1) infinite}
+.blink{animation:blink 1.2s steps(1) infinite}
+.hopA{animation:hopA .4s linear}
+.hopB{animation:hopB .4s linear}
+.tumble{animation:tumble .32s steps(4) infinite}
+.pop{animation:pop .28s steps(4)}
+@keyframes deal{from{transform:translate(260px,-150px)}}
+@keyframes fly{to{transform:translateY(-360px) scale(.6);opacity:0}}
+.deal{animation:deal .36s steps(7)}
+.fly{animation:fly .4s steps(8) forwards}
+@media (prefers-reduced-motion: reduce){.bob,.blink,.hopA,.hopB,.tumble,.pop,.deal,.fly{animation:none}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background-color: #1b1528; background-image: repeating-linear-gradient(0deg, #1f182d 0 4px, #1b1528 4px 8px); color: #fff6e0; font-family: 'FusionPixel', 'Noto Sans SC', monospace; font-size: 24px; line-height: 1.35; -webkit-font-smoothing: none">
+
+<div style="position: absolute; left: 24px; top: 20px; width: 1872px; height: 84px; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 32px; background: #3a2619; box-shadow: 0 -4px 0 #0d0914, 0 4px 0 #0d0914, -4px 0 0 #0d0914, 4px 0 0 #0d0914, inset 0 0 0 4px #9a6a45, inset 0 0 0 8px #241710">
+  <div style="display: flex; align-items: center; gap: 16px; width: 308px">
+    <dc-import name="Sprite" kind="crown" px="48" hint-size="48px,48px"></dc-import>
+    <div style="font-size: 48px; color: #f7c948; text-shadow: 4px 4px 0 #0d0914">骰境登峰</div>
+  </div>
+  <div style="flex: 1; display: flex; align-items: stretch; gap: 12px; height: 56px">
+    <button type="button" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; border: 4px solid #f7c948; background: #31543a; color: #fff6e0; font-size: 24px">
+      <span>一 · 山脚荒径</span>
+      <dc-import name="Sprite" kind="hero" px="36" hint-size="36px,36px"></dc-import>
+      <dc-import name="Sprite" kind="rival" px="36" hint-size="36px,36px"></dc-import>
+    </button>
+    <div style="align-self: center; color: #c9a97d">▶</div>
+    <button type="button" style="flex: 1; border: 4px solid #5c4636; background: #2b2d45; color: #b9c0d8; font-size: 24px">二 · 云雾山腰</button>
+    <div style="align-self: center; color: #c9a97d">▶</div>
+    <button type="button" style="flex: 1; border: 4px solid #5c4636; background: #33234a; color: #c9b8ea; font-size: 24px">三 · 雷鸣峰顶</button>
+  </div>
+  <div style="color: #f3deb5">第 1 回合</div>
+  <button type="button" style="height: 52px; padding: 0 24px; border: 0; background: #241710; color: #e8cfa4; font-size: 24px; box-shadow: inset 0 0 0 4px #6e4a31">菜单</button>
+</div>
+
+<div style="position: absolute; left: 24px; top: 140px; width: 336px; height: 684px; display: flex; flex-direction: column; gap: 20px">
+  <div style="height: 196px; box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 10px; background: #2d2440; box-shadow: 0 -4px 0 #0d0914, 0 4px 0 #0d0914, -4px 0 0 #0d0914, 4px 0 0 #0d0914, inset 0 0 0 4px #f7c948, inset 0 0 0 8px #0d0914">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; background: #1d4766; box-shadow: inset 0 0 0 4px #55bde8">
+        <dc-import name="Sprite" kind="hero" px="64" hint-size="64px,64px"></dc-import>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="color: #7fd3f5">苍潮旅者</div>
+        <div style="align-self: flex-start; padding: 0 10px; background: #f7c948; color: #1b1528">▶ 行动中</div>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <dc-import name="Sprite" kind="heart" px="36" hint-size="36px,36px"></dc-import>
+      <div role="img" aria-label="生命 20 / 20" style="flex: 1; height: 24px; background-image: repeating-linear-gradient(90deg, #e0493c 0 8px, #0d0914 8px 10px); box-shadow: 0 0 0 4px #0d0914"></div>
+      <div>20/20</div>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <div style="display: flex; align-items: center; gap: 6px"><dc-import name="Sprite" kind="sword" px="36" hint-size="36px,36px"></dc-import><span>攻 5</span></div>
+      <div style="display: flex; align-items: center; gap: 6px"><dc-import name="Sprite" kind="shield" px="36" hint-size="36px,36px"></dc-import><span>防 2</span></div>
+      <div style="display: flex; align-items: center; gap: 6px; color: #f7c948"><dc-import name="Sprite" kind="coin" px="36" hint-size="36px,36px"></dc-import><span>50</span></div>
+    </div>
+  </div>
+
+  <div style="height: 148px; box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 10px; background: #231c33; box-shadow: 0 -4px 0 #0d0914, 0 4px 0 #0d0914, -4px 0 0 #0d0914, 4px 0 0 #0d0914, inset 0 0 0 4px #6e4a31, inset 0 0 0 8px #0d0914">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: #5a2a1e; box-shadow: inset 0 0 0 4px #ff7a4d">
+        <dc-import name="Sprite" kind="rival" px="40" hint-size="40px,40px"></dc-import>
+      </div>
+      <div style="flex: 1; color: #ff9d7a">赤焰旅者</div>
+      <div style="color: #a79fc0">待机</div>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; color: #d8d0ea">
+      <div style="display: flex; align-items: center; gap: 4px"><dc-import name="Sprite" kind="heart" px="24" hint-size="24px,24px"></dc-import><span>20/20</span></div>
+      <span>攻 5</span><span>防 2</span>
+      <div style="display: flex; align-items: center; gap: 4px"><dc-import name="Sprite" kind="coin" px="24" hint-size="24px,24px"></dc-import><span>50</span></div>
+    </div>
+  </div>
+
+  <div style="flex: 1; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 12px; background: #e9d6a8; color: #3b2616; box-shadow: 0 -4px 0 #0d0914, 0 4px 0 #0d0914, -4px 0 0 #0d0914, 4px 0 0 #0d0914, inset 0 0 0 4px #b08a52, inset 0 -12px 0 #d4bb86">
+    <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 4px solid #b08a52">
+      <dc-import name="Sprite" kind="scroll" px="36" hint-size="36px,36px"></dc-import>
+      <span>冒险手记</span>
+    </div>
+    <div>开局先攻 5 对 1，苍潮旅者先行动。</div>
+    <sc-if value="{{ showRolled }}" hint-placeholder-val="{{ false }}"><div class="pop">苍潮旅者掷出 2。</div></sc-if>
+    <sc-if value="{{ arrived }}" hint-placeholder-val="{{ false }}"><div class="pop" style="color: #9b2d25">抵达「岩坡兽影」！</div></sc-if>
+  </div>
+</div>
+
+<div style="position: absolute; left: 384px; top: 140px; width: 1512px; height: 684px; background: #1f3a2c; box-shadow: 0 -4px 0 #0d0914, 0 4px 0 #0d0914, -4px 0 0 #0d0914, 4px 0 0 #0d0914">
+  <div style="position: absolute; left: 70px; top: 76px; width: 1362px; height: 534px; box-sizing: border-box; border: 12px dashed #8c6a43"></div>
+
+  <div style="position: absolute; left: 150px; top: 146px; width: 1212px; height: 404px; overflow: hidden; background: linear-gradient(180deg, #2a2352 0 25%, #43325f 25% 45%, #6e405f 45% 62%, #a85a55 62% 74%, #1f3a2c 74% 100%); box-shadow: 0 0 0 4px #0d0914">
+    <div style="position: absolute; left: 1080px; top: 36px; width: 56px; height: 56px; background: #fbeec4; box-shadow: 12px 0 0 -4px #fbeec4, -4px 0 0 #fbeec4"></div>
+    <div style="position: absolute; left: 0; bottom: 100px; width: 760px; height: 210px; background: #3b3a6b; clip-path: polygon(0 100%, 0 70%, 8% 70%, 8% 56%, 16% 56%, 16% 40%, 24% 40%, 24% 24%, 32% 24%, 32% 10%, 40% 10%, 40% 24%, 48% 24%, 48% 42%, 58% 42%, 58% 58%, 70% 58%, 70% 74%, 84% 74%, 84% 100%)"></div>
+    <div style="position: absolute; right: 0; bottom: 100px; width: 780px; height: 160px; background: #2f2d57; clip-path: polygon(0 100%, 10% 100%, 10% 76%, 22% 76%, 22% 52%, 34% 52%, 34% 30%, 46% 30%, 46% 14%, 54% 14%, 54% 34%, 66% 34%, 66% 52%, 80% 52%, 80% 36%, 90% 36%, 90% 20%, 100% 20%, 100% 100%)"></div>
+    <div style="position: absolute; left: 0; bottom: 0; width: 100%; height: 104px; background: #2f5a38; box-shadow: inset 0 8px 0 #4c8049"></div>
+
+    <div style="position: absolute; left: 56px; bottom: 40px; display: flex; align-items: flex-end; gap: 8px">
+      <dc-import name="Sprite" kind="bandit" px="240" hint-size="240px,240px"></dc-import>
+      <dc-import name="Sprite" kind="tent" px="96" hint-size="96px,96px"></dc-import>
+    </div>
+
+    <button type="button" aria-label="查看山匪头目情报" style="position: absolute; left: 440px; top: 20px; width: 728px; height: 364px; box-sizing: border-box; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; text-align: left; border: 0; background: #221a31; color: #fff6e0; font-size: 24px; box-shadow: 0 -4px 0 #0d0914, 0 4px 0 #0d0914, -4px 0 0 #0d0914, 4px 0 0 #0d0914, inset 0 0 0 4px #a83e3a, inset 0 0 0 8px #0d0914">
+      <span style="display: flex; align-items: baseline; justify-content: space-between">
+        <span style="font-size: 48px; color: #ffb0a0; text-shadow: 4px 4px 0 #0d0914">山匪头目</span>
+        <span style="color: #c9bfe0">阶段首领 · 情报 ▶</span>
+      </span>
+      <span style="display: flex; gap: 40px; align-items: center">
+        <span style="display: flex; align-items: center; gap: 8px"><dc-import name="Sprite" kind="heart" px="36" hint-size="36px,36px"></dc-import>生命 28</span>
+        <span style="display: flex; align-items: center; gap: 8px"><dc-import name="Sprite" kind="sword" px="36" hint-size="36px,36px"></dc-import>攻击 6</span>
+        <span style="display: flex; align-items: center; gap: 8px"><dc-import name="Sprite" kind="shield" px="36" hint-size="36px,36px"></dc-import>防御 3</span>
+      </span>
+      <span style="color: #d8d0ea">重斧：攻击骰掷出最高面时，额外造成 2 点伤害</span>
+      <span style="display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 4px solid #4a3b62">
+        <span style="color: #f7c948">挑战条件：绕场 2 圈</span>
+        <span style="display: flex; align-items: center; gap: 12px"><span style="width: 120px; color: #7fd3f5">苍潮</span><span style="width: 56px; height: 24px; box-shadow: inset 0 0 0 4px #7fd3f5"></span><span style="width: 56px; height: 24px; box-shadow: inset 0 0 0 4px #7fd3f5"></span><span>0 / 2</span></span>
+        <span style="display: flex; align-items: center; gap: 12px"><span style="width: 120px; color: #ff9d7a">赤焰</span><span style="width: 56px; height: 24px; box-shadow: inset 0 0 0 4px #ff9d7a"></span><span style="width: 56px; height: 24px; box-shadow: inset 0 0 0 4px #ff9d7a"></span><span>0 / 2</span></span>
+      </span>
+    </button>
+
+    <div style="position: absolute; left: 16px; top: 12px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="width: 104px; color: #ffe6ad">手牌演示</span>
+        <button type="button" onClick="{{ show5 }}" style="width: 88px; height: 40px; border: 0; background: #241710; color: #fff6e0; font-size: 24px; box-shadow: inset 0 0 0 4px #6e4a31">5 张</button>
+        <button type="button" onClick="{{ show8 }}" style="width: 88px; height: 40px; border: 0; background: #241710; color: #fff6e0; font-size: 24px; box-shadow: inset 0 0 0 4px #6e4a31">8 张</button>
+        <button type="button" onClick="{{ show14 }}" style="width: 88px; height: 40px; border: 0; background: #241710; color: #fff6e0; font-size: 24px; box-shadow: inset 0 0 0 4px #6e4a31">14 张</button>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="width: 104px; color: #fff6e0">{{ handCountLabel }}</span>
+        <button type="button" onClick="{{ draw }}" disabled="{{ drawOff }}" style="{{ drawStyle }}">抽一张</button>
+        <button type="button" onClick="{{ useCard }}" disabled="{{ useOff }}" style="{{ useStyle }}">打出选中</button>
+      </div>
+    </div>
+
+    <sc-if value="{{ arrived }}" hint-placeholder-val="{{ false }}">
+      <div class="pop" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #120c1ef0">
+        <div style="font-size: 72px; color: #ff8a70; text-shadow: 6px 6px 0 #0d0914">遭遇！岩坡兽影</div>
+        <div style="display: flex; align-items: center; gap: 40px">
+          <dc-import name="Sprite" kind="hero" px="144" hint-size="144px,144px"></dc-import>
+          <span style="font-size: 48px; color: #f7c948">VS</span>
+          <dc-import name="Sprite" kind="slime" px="144" hint-size="144px,144px"></dc-import>
+        </div>
+        <a href="Battle.dc.html" style="padding: 12px 56px; background: #a8322c; color: #fff6e0; font-size: 36px; text-decoration: none; box-shadow: 0 8px 0 #5a1a1a, 0 0 0 4px #0d0914, inset 0 0 0 4px #f7c948">进入战斗 ▶</a>
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="32">
+    <div style="{{ t.style }}">
+      <sc-if value="{{ t.reach }}" hint-placeholder-val="{{ false }}">
+        <div class="blink" style="position: absolute; left: -6px; top: -6px; width: 124px; height: 112px; box-sizing: border-box; border: 4px dashed #ffe27a"></div>
+        <div style="position: absolute; right: -10px; top: -14px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: #f7c948; color: #1b1528; box-shadow: 0 0 0 4px #0d0914">{{ t.step }}</div>
+      </sc-if>
+      <dc-import name="Sprite" kind="{{ t.icon }}" px="48" hint-size="48px,48px"></dc-import>
+      <div style="white-space: nowrap; text-shadow: 2px 2px 0 #0d0914">{{ t.label }}</div>
+    </div>
+  </sc-for>
+
+  <div style="{{ rivalStyle }}">
+    <dc-import name="Sprite" kind="rival" px="56" hint-size="56px,56px"></dc-import>
+  </div>
+  <div style="{{ heroStyle }}">
+    <div class="{{ heroClass }}" style="position: relative">
+      <div class="bob" style="position: absolute; left: 20px; top: -22px; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 18px solid #ffe27a"></div>
+      <dc-import name="Sprite" kind="hero" px="68" hint-size="68px,68px"></dc-import>
+    </div>
+  </div>
+</div>
+
+<div style="position: absolute; left: 24px; top: 844px; width: 1872px; height: 212px; box-sizing: border-box; padding: 12px 24px; display: flex; align-items: stretch; gap: 24px; background: #3a2619; box-shadow: 0 -4px 0 #0d0914, 0 4px 0 #0d0914, -4px 0 0 #0d0914, 4px 0 0 #0d0914, inset 0 0 0 4px #9a6a45, inset 0 0 0 8px #241710">
+  <div style="position: relative; flex: 0 0 760px; width: 760px">
+    <sc-for list="{{ cards }}" as="c" hint-placeholder-count="5">
+      <button type="button" onClick="{{ c.pick }}" onMouseEnter="{{ c.enter }}" onMouseLeave="{{ c.leave }}" onFocus="{{ c.enter }}" onBlur="{{ c.leave }}" aria-pressed="{{ c.pressed }}" aria-label="{{ c.aria }}" style="{{ c.hitStyle }}">
+        <span class="{{ c.motion }}" style="{{ c.faceStyle }}">
+          <sc-if value="{{ c.full }}" hint-placeholder-val="{{ true }}">
+            <span style="position: absolute; left: 12px; top: 12px; width: 108px; height: 108px; background: #00000038; box-shadow: inset 0 0 0 2px #ffffff30"></span>
+            <span style="position: absolute; left: 34px; top: 48px; line-height: 0"><dc-import name="Sprite" kind="{{ c.icon }}" px="64" hint-size="64px,64px"></dc-import></span>
+            <span style="position: absolute; left: 12px; top: 124px; width: 108px; height: 48px; display: flex; align-items: center; justify-content: center; line-height: 24px; white-space: pre; text-align: center; background: #00000073; text-shadow: 2px 2px 0 #0d0914">{{ c.fullName }}</span>
+          </sc-if>
+          <sc-if value="{{ c.narrow }}" hint-placeholder-val="{{ false }}">
+            <span style="position: absolute; left: 64px; top: 12px; width: 56px; height: 160px; background: #00000038; box-shadow: inset 0 0 0 2px #ffffff30"></span>
+            <span style="position: absolute; left: 62px; top: 58px; line-height: 0"><dc-import name="Sprite" kind="{{ c.icon }}" px="60" hint-size="60px,60px"></dc-import></span>
+            <span style="position: absolute; left: 12px; top: 60px; width: 48px; line-height: 26px; white-space: pre; text-shadow: 2px 2px 0 #0d0914">{{ c.narrowName }}</span>
+          </sc-if>
+          <span style="position: absolute; left: 12px; top: 12px; width: 40px; height: 36px; display: flex; align-items: center; justify-content: center; line-height: 28px; background: #0d0914">{{ c.sigil }}</span>
+        </span>
+      </button>
+    </sc-for>
+    <sc-if value="{{ paged }}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{ prevPage }}" disabled="{{ prevOff }}" aria-label="查看前面的卷轴" style="{{ prevStyle }}"><span>◀</span><span>{{ hiddenLeft }}</span></button>
+      <button type="button" onClick="{{ nextPage }}" disabled="{{ nextOff }}" aria-label="查看后面的卷轴" style="{{ nextStyle }}"><span>▶</span><span>{{ hiddenRight }}</span></button>
+    </sc-if>
+  </div>
+  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px">
+    <div style="font-size: 48px; line-height: 1.1; color: #ffe6ad; text-shadow: 4px 4px 0 #0d0914">{{ headline }}</div>
+    <div style="color: #f3deb5">{{ subline }}</div>
+    <div style="box-sizing: border-box; padding: 6px 14px; background: #241710; color: #fff6e0; box-shadow: inset 0 0 0 4px #6e4a31">{{ cardDetail }}</div>
+  </div>
+  <button type="button" onClick="{{ act }}" disabled="{{ busy }}" style="{{ rollStyle }}">
+    <span class="{{ dieClass }}" style="display: block"><dc-import name="Sprite" kind="{{ dieKind }}" px="96" hint-size="96px,96px"></dc-import></span>
+    <span style="font-size: 48px; text-shadow: 4px 4px 0 #0d0914; white-space: nowrap">{{ rollLabel }}</span>
+  </button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"showReach":{"editor":"boolean","default":true},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { phase: 'idle', face: 6, pos: 1, hop: 0, sel: 'remoteDice', hand: null, hover: null, page: 0, fresh: null, leaving: null };
+this.timers = [];
+this.handTimer = null;
+}
+componentWillUnmount() { this.clear(); clearTimeout(this.handTimer); }
+deck() {
+const c = (id, name, sigil, rarity, icon, now, desc) => ({ id, name, sigil, rarity, icon, now, desc });
+return [
+c('remoteDice', '灵活行动', '通', 'SR', 'scroll', true, '地图阶段使用：指定本回合的移动点数（不超过当前移动骰上限）'),
+c('plunder', '搜刮', '通', 'R', 'bag', true, '选择一名持有卷轴的其他玩家，随机抽走一张卷轴'),
+c('fate', 'D20', '通', 'SR', 'star', false, '本次攻击或防御骰改为 D20'),
+c('might', '力量卷轴', '攻', 'N', 'sword', false, '本次攻击 +3'),
+c('steadfast', '坚守卷轴', '防', 'N', 'shield', false, '本次防御中，每颗防御骰最低视为 4'),
+c('anywhereDoor', '任意门', '通', 'PR', 'gate', true, '地图阶段使用：直接传送至当前阶段地图上的任意一格，不触发沿途任何效果'),
+c('guard', '护盾卷轴', '防', 'N', 'shield', false, '本次防御 +3'),
+c('teleportCharm', '短程传送符', '通', 'N', 'cave', true, '地图阶段使用：直接跃至前方至多 3 格处；途中的营地回血与守关门计次都不会触发'),
+c('heavyStrike', '痛击', '攻', 'R', 'skull', false, '造成 6 点伤害，减去其当前防御'),
+c('somersault', '翻跟头', '通', 'N', 'quest', true, '地图阶段使用：不掷骰，直接前进 2 格，落点触发'),
+c('frostNail', '寒霜钉', '攻', 'R', 'sword', false, '本次攻击 +2；对方下一次攻击骰面上限 -2'),
+c('tonic', '再生秘药', '疗', 'R', 'heart', true, '恢复 7 点生命'),
+c('reverseScale', '逆鳞', '攻', 'PR', 'crown', false, '本次攻击额外投 2 个骰子，第一颗骰直接视为最高面'),
+c('bodySwap', '移形换影', '通', 'SR', 'drop', true, '代替本次掷骰：与同区域内的一名玩家交换位置，只有你会结算换到的新格子')
+];
+}
+handIds() { return this.state.hand || this.deck().slice(0, 5).map((c) => c.id); }
+setHand(count) {
+clearTimeout(this.handTimer);
+this.setState({ hand: this.deck().slice(0, count).map((c) => c.id), page: 0, sel: 'remoteDice', hover: null, fresh: null, leaving: null });
+}
+drawCard() {
+const ids = this.handIds();
+const next = this.deck().find((c) => ids.indexOf(c.id) < 0);
+if (!next || this.state.leaving) return;
+const hand = ids.concat(next.id);
+clearTimeout(this.handTimer);
+this.setState({ hand, fresh: next.id, hover: null, page: hand.length > 10 ? Math.floor((hand.length - 1) / 8) : 0 });
+this.handTimer = setTimeout(() => this.setState({ fresh: null }), 450);
+}
+playCard() {
+const ids = this.handIds();
+const card = this.deck().find((c) => c.id === this.state.sel);
+if (!card || !card.now || ids.indexOf(card.id) < 0 || this.state.leaving) return;
+clearTimeout(this.handTimer);
+this.setState({ leaving: card.id, fresh: null, hover: null });
+this.handTimer = setTimeout(() => {
+const at = ids.indexOf(card.id);
+const hand = ids.filter((id) => id !== card.id);
+const sel = hand[Math.min(at, hand.length - 1)] || null;
+const maxPage = hand.length > 10 ? Math.floor((hand.length - 1) / 8) : 0;
+this.setState({ hand, sel, leaving: null, page: Math.min(this.state.page, maxPage) });
+}, 420);
+}
+clear() { this.timers.forEach(clearTimeout); this.timers = []; }
+later(ms, patch) { this.timers.push(setTimeout(() => this.setState(patch), ms)); }
+play() {
+this.clear();
+if (this.state.phase === 'arrived') { this.setState({ phase: 'idle', face: 6, pos: 1, hop: 0 }); return; }
+this.setState({ phase: 'rolling', face: 4 });
+[1, 5, 3, 6, 1, 4].forEach((f, i) => this.later(130 * (i + 1), { face: f }));
+this.later(950, { phase: 'result', face: 2 });
+this.later(1750, { phase: 'moving', pos: 2, hop: 1 });
+this.later(2250, { pos: 3, hop: 2 });
+this.later(2950, { phase: 'arrived' });
+}
+cell(i) {
+let col, row;
+if (i < 12) { col = i; row = 0; }
+else if (i < 16) { col = 11; row = i - 11; }
+else if (i < 28) { col = 11 - (i - 16); row = 5; }
+else { col = 0; row = 4 - (i - 28); }
+return { x: 18 + col * 124, y: 28 + row * 108 };
+}
+renderVals() {
+const { phase, face, pos, hop, sel } = this.state;
+const types = {
+gate: ['gate', '#6a4a86'], start: ['tent', '#4a6a8a'], event: ['quest', '#3f7a5c'], battle: ['sword', '#8c3a42'], elite: ['skull', '#b0353a'], shop: ['bag', '#8a6a34'], tunnel: ['cave', '#4a4f70'], treasure: ['chest', '#9a7628'], spring: ['drop', '#2f7488'], blessing: ['star', '#6a4aa0']
+};
+const map = [['gate','守关之门'],['start','山脚营地'],['event','风蚀石门'],['battle','岩坡兽影'],['shop','旅商帐篷'],['tunnel','神秘隧道'],['treasure','旧木宝箱'],['battle','荒径阻敌'],['elite','旧道恶徒'],['event','岔路奇遇'],['event','岔路奇遇'],['battle','岩坡兽影'],['event','风蚀石门'],['treasure','旧木宝箱'],['elite','旧道恶徒'],['event','岔路奇遇'],['event','迷雾路标'],['shop','旧道货亭'],['elite','荒径凶兽'],['battle','荒径阻敌'],['spring','微光泉水'],['battle','荒径阻敌'],['battle','荒径阻敌'],['treasure','旧木宝箱'],['battle','荒径阻敌'],['event','迷雾路标'],['tunnel','神秘隧道'],['spring','微光泉水'],['battle','荒径阻敌'],['event','风蚀石门'],['blessing','晨曦祭坛'],['event','风蚀石门']];
+const showReach = (this.props.showReach ?? true) && phase === 'idle';
+const tiles = map.map(([type, label], i) => {
+const p = this.cell(i);
+const [icon, color] = types[type];
+const here = i === pos && phase !== 'idle';
+return {
+icon, label,
+reach: showReach && i >= 2 && i <= 7,
+step: i - 1,
+style: 'position: absolute; left: ' + p.x + 'px; top: ' + p.y + 'px; width: 112px; height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: ' + color + '; box-shadow: 0 0 0 4px ' + (here ? '#ffe27a' : '#0d0914') + ', inset 0 4px 0 #ffffff33, inset 0 -10px 0 #00000055'
+};
+});
+const hp = this.cell(pos);
+const rp = this.cell(1);
+const together = pos === 1;
+const heroStyle = 'position: absolute; z-index: 3; left: ' + (hp.x + (together ? 54 : 22)) + 'px; top: ' + (hp.y - 36) + 'px; transition: left .4s linear, top .4s linear; filter: drop-shadow(0 6px 0 #00000066); pointer-events: none';
+const rivalStyle = 'position: absolute; z-index: 2; left: ' + (rp.x - 4) + 'px; top: ' + (rp.y - 28) + 'px; filter: drop-shadow(0 6px 0 #00000066); pointer-events: none';
+const text = {
+idle: ['苍潮旅者的回合', '闪烁格是可能落点，角标是所需点数', '投掷 D6'],
+rolling: ['骰子翻滚中……', '先让玩家看见骰子，再公布结果', '投掷中'],
+result: ['掷出 2 点！', '结果停留一拍，然后棋子起步', '2 点'],
+moving: ['前进中', '棋子逐格跳动，经过的格子依次亮起', '前进中'],
+arrived: ['抵达「岩坡兽影」', '落点事件弹出后，再进入战斗界面', '重看一次']
+}[phase];
+const library = this.deck();
+const byId = {};
+library.forEach((c) => { byId[c.id] = c; });
+const rarityColor = { N: '#cdd5e0', R: '#6cc8ff', SR: '#cfa0ff', PR: '#ffd257' };
+const rarityGround = { N: '#565c6b', R: '#1d6aa3', SR: '#6a329c', PR: '#9a6e10' };
+const { hover, fresh, leaving } = this.state;
+const ids = this.handIds();
+const total = ids.length;
+const paged = total > 10;
+const PAGE = 8;
+const maxPage = paged ? Math.floor((total - 1) / PAGE) : 0;
+const page = Math.min(this.state.page, maxPage);
+const shown = paged ? ids.slice(page * PAGE, page * PAGE + PAGE) : ids;
+const area = paged ? 664 : 760;
+const count = shown.length;
+const slots = paged ? PAGE : count;
+const narrow = paged || 132 + (count - 1) * 116 > 760;
+const selAt = shown.indexOf(sel);
+const expand = narrow && selAt >= 0 && selAt < count - 1;
+let step = 116;
+if (narrow) step = Math.min(116, expand ? (area - 264) / (slots - 2) : (area - 132) / (slots - 1));
+const widths = shown.map((id, i) => (i === count - 1 || (expand && i === selAt)) ? 132 : step);
+const used = widths.reduce((a, b) => a + b, 0);
+let x = paged ? 48 : (760 - used) / 2;
+const chunk = (name, size) => {
+if (/^[A-Za-z0-9]+$/.test(name)) return name;
+const parts = [];
+for (let i = 0; i < name.length; i += size) parts.push(name.slice(i, i + size));
+return parts.join('\n');
+};
+const cards = shown.map((id, i) => {
+const c = byId[id];
+const on = id === sel;
+const over = id === hover;
+const left = x;
+x += widths[i];
+const lift = on ? -28 : over ? -20 : -8;
+const z = over ? 60 : (on && !narrow) ? 40 : i + 1;
+const edge = on ? '#ffe27a' : '#0d0914';
+return Object.assign({}, c, {
+full: !narrow,
+narrow,
+fullName: c.name.length > 4 ? c.name.slice(0, 2) + '\n' + c.name.slice(2) : c.name,
+narrowName: chunk(c.name, 2),
+pressed: on ? 'true' : 'false',
+aria: c.name + '，' + c.rarity + '，' + c.desc + (c.now ? '' : '，战斗中可用'),
+pick: () => this.setState({ sel: id }),
+enter: () => this.setState({ hover: id }),
+leave: () => { if (this.state.hover === id) this.setState({ hover: null }); },
+motion: id === leaving ? 'fly' : id === fresh ? 'deal' : '',
+hitStyle: 'position: absolute; left: ' + left + 'px; bottom: 0; width: ' + widths[i] + 'px; height: 214px; padding: 0; border: 0; background: transparent; color: #fff6e0; font-size: 24px; text-align: left; z-index: ' + z + '; transition: left .2s steps(4)',
+faceStyle: 'display: block; position: absolute; left: 0; bottom: 0; width: 132px; height: 184px; pointer-events: none; transform: translateY(' + lift + 'px); transition: transform .12s steps(3); background: ' + rarityGround[c.rarity] + '; filter: ' + (c.now || on || over ? 'none' : 'brightness(.68) saturate(.9)') + '; box-shadow: 0 0 0 4px ' + edge + ', inset 0 0 0 4px ' + rarityColor[c.rarity] + ', -8px 6px 0 4px #00000080' + (on ? ', 0 0 0 8px #0d0914' : '')
+});
+});
+const hiddenLeft = page * PAGE;
+const hiddenRight = paged ? total - (page * PAGE + count) : 0;
+const pager = (side, off) => 'position: absolute; ' + side + ': 0; bottom: 8px; width: 40px; height: 176px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 0; font-size: 24px; color: ' + (off ? '#8c7660' : '#fff6e0') + '; background: #241710; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px ' + (off ? '#4a3426' : '#9a6a45');
+const peek = byId[ids.indexOf(hover) >= 0 ? hover : sel];
+const chosenText = peek && ids.indexOf(peek.id) >= 0 ? peek.name + (peek.now ? '：' : '（战斗中可用）：') + peek.desc : '把鼠标移到卷轴上查看说明';
+const selected = byId[sel];
+const drawOff = total >= library.length || Boolean(leaving);
+const useOff = !selected || !selected.now || ids.indexOf(sel) < 0 || Boolean(leaving);
+const demoButton = (off) => 'width: 136px; height: 40px; border: 0; font-size: 24px; background: #241710; color: ' + (off ? '#9c8a76' : '#fff6e0') + '; box-shadow: inset 0 0 0 4px ' + (off ? '#4a3426' : '#9a6a45');
+const busy = phase === 'rolling' || phase === 'result' || phase === 'moving';
+return {
+tiles, cards, heroStyle, rivalStyle,
+heroClass: hop === 1 ? 'hopA' : hop === 2 ? 'hopB' : '',
+headline: text[0], subline: text[1], rollLabel: text[2],
+cardDetail: chosenText,
+paged, hiddenLeft, hiddenRight,
+prevOff: hiddenLeft === 0, nextOff: hiddenRight === 0,
+prevStyle: pager('left', hiddenLeft === 0), nextStyle: pager('right', hiddenRight === 0),
+prevPage: () => this.setState({ page: Math.max(0, page - 1), hover: null }),
+nextPage: () => this.setState({ page: Math.min(maxPage, page + 1), hover: null }),
+handCountLabel: total + ' 张',
+show5: () => this.setHand(5), show8: () => this.setHand(8), show14: () => this.setHand(14),
+draw: () => this.drawCard(), useCard: () => this.playCard(),
+drawOff, useOff, drawStyle: demoButton(drawOff), useStyle: demoButton(useOff),
+dieKind: 'd' + face,
+dieClass: phase === 'rolling' ? 'tumble' : phase === 'result' ? 'pop' : '',
+rollStyle: 'width: 372px; display: flex; align-items: center; justify-content: center; gap: 24px; border: 0; color: #fff6e0; font-size: 24px; background: ' + (busy ? '#6a4a3a' : '#a8322c') + '; box-shadow: 0 8px 0 #5a1a1a, 0 0 0 4px #0d0914, inset 0 0 0 4px #f7c948, inset 0 0 0 8px #5a1a1a',
+busy,
+act: () => this.play(),
+showRolled: phase === 'result' || phase === 'moving' || phase === 'arrived',
+arrived: phase === 'arrived'
+};
+}
+}
+</script>
+</body>
+</html>

@@ -52,10 +52,10 @@ class ActionList extends VBoxContainer:
 func _init() -> void:
 	var style := Palette.panel_style(Palette.BORDER_WARM)
 	for edge in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
-		style.set_content_margin(edge, 20)
+		style.set_content_margin(edge, 16)
 	add_theme_stylebox_override("panel", style)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.add_theme_constant_override("separation", 7)
 	add_child(column)
 	var header := HBoxContainer.new()
 	column.add_child(header)
@@ -69,7 +69,7 @@ func _init() -> void:
 	skip.text = "跳过演出"
 	skip.pressed.connect(skip_requested.emit)
 	header.add_child(skip)
-	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(title)
 	column.add_child(HSeparator.new())
@@ -77,7 +77,7 @@ func _init() -> void:
 	body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body_scroll)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 10)
+	body.add_theme_constant_override("separation", 7)
 	body_scroll.add_child(body)
 
 

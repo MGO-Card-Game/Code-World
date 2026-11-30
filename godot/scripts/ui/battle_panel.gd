@@ -35,7 +35,7 @@ class CombatantCard extends PanelContainer:
 		var column := VBoxContainer.new()
 		add_child(column)
 		heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		heading.add_theme_font_size_override("font_size", 18)
+		heading.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
 		column.add_child(heading)
 		var line := HBoxContainer.new()
 		column.add_child(line)
@@ -43,7 +43,7 @@ class CombatantCard extends PanelContainer:
 		line.add_child(health)
 		line.add_child(change)
 		bar.show_percentage = false
-		bar.custom_minimum_size.y = 10
+		bar.custom_minimum_size.y = 12
 		column.add_child(bar)
 		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		status.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
@@ -84,7 +84,7 @@ class CombatantCard extends PanelContainer:
 func _ready() -> void:
 	body.add_child(initiative)
 	var sides := HBoxContainer.new()
-	sides.add_theme_constant_override("separation", 12)
+	sides.add_theme_constant_override("separation", 10)
 	body.add_child(sides)
 	sides.add_child(side_a)
 	sides.add_child(side_b)
@@ -98,7 +98,7 @@ func _ready() -> void:
 	log_heading.text = "战斗日志"
 	body.add_child(log_heading)
 	var log_scroll := ScrollContainer.new()
-	log_scroll.custom_minimum_size.y = 100
+	log_scroll.custom_minimum_size.y = 90
 	log_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(log_scroll)
 	log_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -214,7 +214,7 @@ func _sync_cards(cards: Dictionary, playing: bool) -> void:
 	for id: String in cards:
 		if not _buttons.has(id):
 			var button := Button.new()
-			button.custom_minimum_size.x = 220
+			button.custom_minimum_size.x = 180
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.toggle_mode = true
 			button.pressed.connect(_toggle.bind(id))

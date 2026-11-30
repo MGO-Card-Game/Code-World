@@ -1,0 +1,19 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-30T06:55:00Z" },
+  "title": "骰境登峰 · 像素风 UI 设计",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1920, "h": 1080, "title": "① 对局主界面（可点击掷骰）", "is_interactive": true },
+    "Battle.dc.html": { "x": 2000, "y": 0, "w": 1920, "h": 1080, "title": "② 战斗界面（可逐拍播放）", "is_interactive": true },
+    "Directions.dc.html": { "x": 0, "y": 1200, "w": 1920, "h": 760, "title": "③ 三个风格方向" },
+    "Kit.dc.html": { "x": 2000, "y": 1200, "w": 1920, "h": 1400, "title": "④ 组件与素材规范" },
+    "Sprite.dc.html": { "x": 4000, "y": 0, "w": 192, "h": 192, "title": "像素素材组件" },
+    "MainRune.dc.html": { "x": 0, "y": 2400, "w": 1920, "h": 1080, "title": "⑤ 对局主界面 · B 符文石碑（可点击掷骰）", "is_interactive": true },
+    "StatusCompare.dc.html": { "x": 4000, "y": 1200, "w": 1280, "h": 760, "title": "⑥ A 状态栏：原版与羊皮纸对比" }
+  },
+  "order": ["Main.dc.html", "Battle.dc.html", "Directions.dc.html", "Kit.dc.html", "Sprite.dc.html", "MainRune.dc.html", "StatusCompare.dc.html"],
+  "notes": {},
+  "designSystems": []
+}

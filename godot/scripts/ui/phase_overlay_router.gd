@@ -52,7 +52,7 @@ const RESTORE_LABELS := {
 const INTENTS := {"trade": "提出交易", "greet": "友好招呼", "battle": "发起战斗"}
 
 @onready var message: Label = $Margin/Content/Message
-@onready var choices: HBoxContainer = $Margin/Content/TargetChoices
+@onready var choices: HBoxContainer = $Margin/Content/ActionRow/TargetChoices
 @onready var guidance: Label = $Margin/Content/ActionRow/Guidance
 @onready var primary_action: Button = $Margin/Content/ActionRow/PrimaryAction
 @onready var boss_gate: Button = $Margin/Content/ActionRow/BossGate
@@ -81,17 +81,13 @@ func _ready() -> void:
 			camp_shop_requested.emit())
 	skip_playback.pressed.connect(skip_requested.emit)
 	restore.pressed.connect(restore_requested.emit)
-	var primary_normal: StyleBoxFlat = THEME_FACTORY.primary_button_style()
-	var primary_hover: StyleBoxFlat = primary_normal.duplicate()
-	primary_hover.bg_color = THEME_FACTORY.PRIMARY_HOVER_BG
-	var primary_pressed: StyleBoxFlat = primary_normal.duplicate()
-	primary_pressed.bg_color = THEME_FACTORY.PRIMARY_PRESSED_BG
-	primary_action.add_theme_stylebox_override("normal", primary_normal)
-	primary_action.add_theme_stylebox_override("hover", primary_hover)
-	primary_action.add_theme_stylebox_override("pressed", primary_pressed)
+	primary_action.add_theme_stylebox_override("normal", THEME_FACTORY.primary_button_style())
+	primary_action.add_theme_stylebox_override("hover", THEME_FACTORY.primary_button_style(THEME_FACTORY.PRIMARY_HOVER_BG))
+	primary_action.add_theme_stylebox_override("pressed",
+		THEME_FACTORY.primary_button_style(THEME_FACTORY.PRIMARY_PRESSED_BG, THEME_FACTORY.PRIMARY_PRESSED_BG))
 	primary_action.add_theme_color_override("font_color", THEME_FACTORY.PRIMARY_TEXT)
 	primary_action.add_theme_color_override("font_pressed_color", THEME_FACTORY.PRIMARY_PRESSED_TEXT)
-	primary_action.add_theme_font_size_override("font_size", 16)
+	primary_action.add_theme_font_size_override("font_size", THEME_FACTORY.FONT_SIZE_TITLE)
 
 
 func reset_phase() -> void:
@@ -189,7 +185,7 @@ func _sync_choices(key: String, actions: Array[Dictionary], labels: Array[String
 		for action in actions:
 			var button := Button.new()
 			if action.type == "chooseEncounterIntent":
-				button.custom_minimum_size = Vector2(126, 38)
+				button.custom_minimum_size = Vector2(100, 28)
 				if action.intent == "battle":
 					button.add_theme_color_override("font_color", THEME_FACTORY.HOSTILE_CHOICE_TEXT)
 			button.pressed.connect(_on_choice_pressed.bind(action))

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>骰境登峰 组件与素材规范</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'FusionPixel';src:url('/_blob/8c46fa4523d1d5953d75743ab40ca46e') format('woff2');font-display:swap}
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1400px; box-sizing: border-box; padding: 40px 48px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto; gap: 36px 56px; align-content: start; background: #1b1528; color: #fff6e0; font-family: 'FusionPixel', 'Noto Sans SC', monospace; font-size: 24px; line-height: 1.35; -webkit-font-smoothing: none">
+
+  <div style="display: flex; flex-direction: column; gap: 18px">
+    <div style="font-size: 36px; color: #f7c948">颜色</div>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{ swatches }}" as="s" hint-placeholder-count="10">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="{{ s.style }}"></div>
+          <span>{{ s.name }}</span>
+          <span style="color: #b9afd2">{{ s.hex }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 18px">
+    <div style="font-size: 36px; color: #f7c948">字号：缝合像素 12px 的整数倍</div>
+    <div style="display: flex; align-items: baseline; gap: 36px">
+      <span style="font-size: 24px">24 正文</span>
+      <span style="font-size: 36px">36 名称</span>
+      <span style="font-size: 48px">48 标题</span>
+      <span style="font-size: 72px">72 合计</span>
+      <span style="font-size: 96px; color: #ff6a55">-6</span>
+    </div>
+    <div style="font-size: 36px; color: #f7c948; padding-top: 12px">面板</div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+      <div style="height: 104px; display: flex; align-items: center; justify-content: center; background: #3a2619; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px #9a6a45, inset 0 0 0 8px #241710">木框 · 栏位</div>
+      <div style="height: 104px; display: flex; align-items: center; justify-content: center; background: #231c33; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px #6e4a31, inset 0 0 0 8px #0d0914">夜色 · 卡片</div>
+      <div style="height: 104px; display: flex; align-items: center; justify-content: center; background: #2d2440; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px #f7c948, inset 0 0 0 8px #0d0914">金框 · 当前</div>
+      <div style="height: 104px; display: flex; align-items: center; justify-content: center; background: #e9d6a8; color: #3b2616; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px #b08a52">羊皮纸 · 记录</div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 18px">
+    <div style="font-size: 36px; color: #f7c948">主按钮四态</div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px">
+      <div style="height: 80px; display: flex; align-items: center; justify-content: center; background: #a8322c; box-shadow: 0 8px 0 #5a1a1a, 0 0 0 4px #0d0914, inset 0 0 0 4px #f7c948">常态</div>
+      <div style="height: 80px; display: flex; align-items: center; justify-content: center; background: #c44238; box-shadow: 0 8px 0 #5a1a1a, 0 0 0 4px #0d0914, inset 0 0 0 4px #ffe9a8">悬停</div>
+      <div style="height: 80px; display: flex; align-items: center; justify-content: center; transform: translateY(8px); background: #8a2822; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px #f7c948">按下</div>
+      <div style="height: 80px; display: flex; align-items: center; justify-content: center; background: #5c463c; color: #d8c8b8; box-shadow: 0 8px 0 #2e221d, 0 0 0 4px #0d0914, inset 0 0 0 4px #8c7660">禁用</div>
+    </div>
+    <div style="font-size: 36px; color: #f7c948; padding-top: 20px">卷轴稀有度</div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px">
+      <sc-for list="{{ rarities }}" as="r" hint-placeholder-count="4">
+        <div style="{{ r.style }}">
+          <dc-import name="Sprite" kind="scroll" px="60" hint-size="60px,60px"></dc-import>
+          <span style="{{ r.labelStyle }}">{{ r.label }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 18px">
+    <div style="font-size: 36px; color: #f7c948">格子与属性图标</div>
+    <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px 12px">
+      <sc-for list="{{ icons }}" as="i" hint-placeholder-count="16">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0; background: #2d2440">
+          <dc-import name="Sprite" kind="{{ i.kind }}" px="48" hint-size="48px,48px"></dc-import>
+          <span>{{ i.name }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: flex; align-items: flex-end; gap: 32px; padding: 16px 24px; background: #2a4c34">
+      <dc-import name="Sprite" kind="hero" px="128" hint-size="128px,128px"></dc-import>
+      <dc-import name="Sprite" kind="rival" px="128" hint-size="128px,128px"></dc-import>
+      <dc-import name="Sprite" kind="slime" px="128" hint-size="128px,128px"></dc-import>
+      <dc-import name="Sprite" kind="bandit" px="128" hint-size="128px,128px"></dc-import>
+      <span style="align-self: center">占位像素图，正式立绘按同一尺寸替换</span>
+    </div>
+  </div>
+
+  <div style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 36px; color: #f7c948">演出节拍与音效</div>
+    <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px">
+      <sc-for list="{{ beats }}" as="b" hint-placeholder-count="6">
+        <div style="box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 8px; background: #231c33; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px #6e4a31">
+          <span style="color: #ffe27a">{{ b.name }}</span>
+          <span style="font-size: 36px">{{ b.time }}</span>
+          <span style="color: #d8d0ea">{{ b.what }}</span>
+          <span style="color: #8fd8ff">{{ b.sound }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1400}}'>
+class Component extends DCLogic {
+renderVals() {
+const swatches = [['墨线','#0d0914'],['夜色','#1b1528'],['暮紫','#2d2440'],['木色','#3a2619'],['羊皮','#e9d6a8'],['金','#f7c948'],['血红','#a8322c'],['苍潮','#55bde8'],['赤焰','#ff7a4d'],['苔绿','#3f7a5c']].map(([name, hex]) => ({ name, hex, style: 'height: 64px; background: ' + hex + '; box-shadow: inset 0 0 0 4px #ffffff40' }));
+const rarities = [['N','#cdd5e0'],['R','#6cc8ff'],['SR','#cfa0ff'],['PR','#ffd257']].map(([label, c]) => ({ label, labelStyle: 'color: ' + c, style: 'height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #3b2f57; box-shadow: 0 0 0 4px #0d0914, inset 0 0 0 4px ' + c + ', inset 0 0 0 8px #0d0914' }));
+const icons = [['tent','营地'],['gate','守关门'],['sword','战斗'],['skull','精英'],['chest','宝箱'],['quest','事件'],['drop','泉水'],['star','赐福'],['bag','商店'],['cave','隧道'],['crown','首领'],['heart','生命'],['shield','防御'],['coin','金币'],['key','钥匙'],['scroll','卷轴']].map(([kind, name]) => ({ kind, name }));
+const beats = [
+{ name: '掷骰', time: '0.8 秒', what: '骰子翻滚后弹跳落定', sound: '♪ 落定时响' },
+{ name: '亮点数', time: '0.8 秒', what: '结果停住，算式同时出现', sound: '无' },
+{ name: '逐格移动', time: '每格 0.4 秒', what: '棋子跳一下走一格', sound: '待定' },
+{ name: '命中', time: '1.5 秒', what: '前探、受击抖动、大数字、血条留黄色残影', sound: '♪ 同一拍响' },
+{ name: '防住', time: '1.5 秒', what: '盾牌和大字，血条不动', sound: '♪ 沿用命中音' },
+{ name: '胜利', time: '玩家确认', what: '怪物压扁，横幅和奖励卡依次落下', sound: '♪ 响一次' }
+];
+return { swatches, rarities, icons, beats };
+}
+}
+</script>
+</body>
+</html>

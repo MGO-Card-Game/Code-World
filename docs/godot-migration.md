@@ -1,10 +1,12 @@
 # Godot 渐进迁移路线
 
-`33d422b` 的 Godot 客户端已覆盖联机对局的 **25/25 个阶段**。**Steam 版确定采用好友开房、房主本机结算。** 下一个规则里程碑是让房主的 Godot 进程独立打完种子 108 的史莱姆战并交接回合。[WO10 规则引擎迁移工单](work-orders/wo10-godot-rules-engine.md) · [现有阶段检查](../godot/tests/test_m3c_phases.gd)
+Godot 客户端已覆盖联机对局的 **25/25 个阶段**。**Steam 版采用好友开房、房主本机结算。** Godot 已能独立打完种子 108 的史莱姆战、领奖并交接回合。下一阶段将本机规则扩至完整对局。[WO10 规则引擎迁移工单](work-orders/wo10-godot-rules-engine.md) · [现有阶段检查](../godot/tests/test_m3c_phases.gd)
 
 ## 当前架构
 
 Godot 和 React 客户端共用 TypeScript 联机规则与房间服。两个客户端通过同一套 WebSocket JSON 协议提交 `GameAction`。房间服检查操作者的座位，由 `gameReducer` 结算，再用 `viewFor` 为各座位裁剪游戏状态，装入 `RoomView`。Godot 根据自己的视图展示手牌和秘密选择。[协议定义](../src/net/protocol.ts) · [房间服](../server/roomStore.ts)
+
+「本机双席 · 史莱姆首战」在 Godot 进程中生成地图、结算动作和分发座位视图。房主将本地连接绑定到各自座位，按连接和请求 ID 去重。两种入口使用相同的对局界面。[本机房主](../godot/scripts/rules/local_host.gd) · [本机规则](../godot/scripts/rules/local_game.gd)
 
 Godot 从两个来源取数。每次行动的 `lastEvents` 决定本次投骰、移动、伤害和旁白的播放顺序。随项目提交的 `content_catalog.json` 提供名称、描述、稀有度、关键字等公开资料。卡牌效果的执行与随机数仍由规则引擎负责。[事件播放控制器](../godot/scripts/anim/playback_controller.gd) · [内容目录导出脚本](../scripts/export-godot-catalog.ts)
 
@@ -20,23 +22,23 @@ Godot 从两个来源取数。每次行动的 `lastEvents` 决定本次投骰、
 | M2a–M2c 演出与战斗 | 已实现 | 事件去重与跳过、PvE/PvP 选牌、攻守骰和生命变化、战利品确认与战败代价。 |
 | M3a–M3c 阶段交互 | 已实现 | 包括交易、商店、赌场、首领、成长、五类地图事件和终局。测试逐阶段检查底栏操作或弹层，另有卷轴参数、资源详情及决策恢复用例。 |
 | 单人双席调试 | 已实现 | 一个 Godot 窗口连接房间服，自动切换到有待办的席位。真实 WebSocket 测试覆盖开局、领奖和两席先后投骰。 |
-| WO10 · Godot 本机规则 | 已立项，Godot 待实现 | 首验从种子 108 建局到第 2 回合，逐步对照权威状态、事件和两席视图。通过后扩至 2–4 席、全阶段与卡牌效果，验收本地完整对局。[工单和参考回放](work-orders/wo10-godot-rules-engine.md) |
+| WO10 · Godot 本机规则 | 种子 108 首验通过 | 从建局到第 2 回合，七个检查点的权威状态、事件和两席视图逐字段一致。接下来扩至 2–4 席整局、全阶段与卡牌效果。[工单和参考回放](work-orders/wo10-godot-rules-engine.md) |
 | Steam 好友联机 | 待接入 | 本机规则通过后，用两台客户端完成好友邀请、房主结算、来客操作与断线回座，验证秘密信息按席位交付。 |
 | M4 发行 | 待验收 | 使用桌面和 Web 导出包验证资源与音频加载、加入房间并打完整局。发行工作还包括设置保存、错误上报和版本握手。仓库的部署配置目前发布 React 构建产物。[部署配置](../Dockerfile) |
 
-基线通过 60 个 Vitest 文件中的 687 项测试，以及 915 项 Godot 无界面检查，运行时错误和孤儿节点均为 0。联机测试另行连接房间服执行。[运行说明](../godot/README.md) · [双客户端测试](../godot/tests/run_ws_smoke.gd) · [单人双席测试](../godot/tests/run_solo_debug_smoke.gd)
+WO10 首验复测通过 60 个 Vitest 文件中的 687 项测试，以及 965 项 Godot 无界面检查。新增的本机规则回放连续两遍对照 TypeScript，运行时错误和孤儿节点均为 0。联机测试另行连接房间服执行。[本机验收记录](work-orders/wo10-godot-rules-engine.md) · [双客户端测试](../godot/tests/run_ws_smoke.gd) · [单人双席测试](../godot/tests/run_solo_debug_smoke.gd)
 
 ## 原 Web 版还有哪些差异
 
 | 功能 | Web 版 | 当前 Godot 版 |
 |---|---|---|
-| 本地热座 | 2–4 人同屏，规则在浏览器内执行，可免房间服运行。 | 支持 2–4 人联机。单人调试固定两席，规则由房间服执行。[Web 开局入口](../src/App.tsx) · [房间服](../server/roomStore.ts) |
+| 本地热座 | 2–4 人同屏，规则在浏览器内执行，可免房间服运行。 | 本机双席已验收史莱姆首战。完整对局可通过房间服运行双席调试或 2–4 人联机。[Godot 启动说明](../godot/README.md) |
 | 棋盘操作 | 拖动平移、滚轮缩放、总览、跟随行动者和专注模式。 | 可切换区域、查看棋子与首领，棋盘随窗口排布。平移、缩放和专注等视图控件尚缺。[Web 棋盘](../src/ui/Board.tsx) · [Godot 棋盘](../godot/scripts/ui/mountain_board.gd) |
 | 冒险记录 | 可随时展开，回看该席位的对局历史。 | 有当前旁白和战斗日志，尚缺独立的冒险记录入口。[Web 对局界面](../src/GameScreen.tsx) · [Godot 战斗面板](../godot/scripts/ui/battle_panel.gd) |
 | 开发调试工具 | 开发版的本地对局可手动发牌、加装备、改生命、移到指定格。 | 单人调试提供双席自动交接，上述状态编辑工具尚缺。[Web 调试面板](../src/DebugPanel.tsx) |
 
 ## 当前工单顺序
 
-- **优先执行 WO10 的种子 108 首验。** 参考数据已用现有 TypeScript 引擎复核。下一步在关闭 Node 房间服的条件下，让 Godot headless 与桌面主场景分别跑通并核对同一串动作。[七个参考检查点](work-orders/reference/wo10-seed-108.json)
+- **WO10 已完成种子 108 首验，下一步扩展本机规则覆盖。** 按阶段补齐卡牌、装备、地图事件、交易、PvP、首领与终局，继续以 TypeScript 的动作、事件和各席视图对照验收。[WO10 工单](work-orders/wo10-godot-rules-engine.md)
 - **WO8 · 史莱姆战斗样板（已实现）。** 种子 108 的桌面对局覆盖先攻、攻守骰、命中、防住、末击与领奖，有声和静音分别回放。[工单与验收记录](work-orders/wo8-slime-combat.md)
 - **WO9 · 棋盘移动（已实现）。** 移动骰落定后，棋子沿环路逐格行进，中央提示显示起点、终点和落点类型，随后进入遭遇或事件。种子 108 验证从 1 号格走到 3 号格遇敌，种子 175 验证先走到 6 号隧道再传送至 3 号出口。回归另查环路首尾、倒退、跨区域转移和跳过。[固定对局回放](../godot/tests/run_presentation_smoke.gd) · [棋盘回归](../godot/tests/test_anim_playback.gd)

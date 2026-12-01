@@ -1,6 +1,6 @@
 # WO10 工单 · Godot 房主本机规则引擎迁移
 
-**已立项，待实现。** Steam 版采用好友开房、房主本机结算。规则移植的第一项验收是种子 **108** 的两席对局。TypeScript 基线为 `33d422b`，已复核初始状态和六次动作。Godot 原生结算及 Steam 双机联调待验收。
+**种子 108 本机首验已通过，整局规则迁移进行中。** Godot 已独立完成建局、史莱姆战、领奖和回合交接。初始状态及六次动作与 TypeScript 基线 `33d422b` 逐字段一致。Steam 版采用好友开房、房主本机结算，双机联调安排在完整规则移植之后。
 
 ## 交付目标
 
@@ -46,48 +46,24 @@
 
 规则移植完成以本机规则覆盖及整局回归为准。Steam 联调时要另外核对发给来客的字段。现有 TypeScript 参考视图包含 `rngSeed` 和 `map.seed`，完整回放与随机数状态留在房主和测试环境。来客收到棋盘格和该席位显示、操作所需的数据。WO8 用同一场史莱姆战验收声画，WO9 接续棋盘移动表现。[迁移路线](../godot-migration.md) · [WO8 声画工单](wo8-slime-combat.md)
 
-## 复现 TypeScript 参考轨迹
+## 首验记录（2026-12-02）
 
-在已安装项目依赖的仓库根目录用 PowerShell 运行下列命令。它先核对随工单保存的七个 SHA-256 摘要，再把可逐字段比较的完整 JSON 写入系统临时目录。摘要的输入为 `{actor, state, views}` 的 UTF-8 JSON，对象键排序，数组保留原序。这里包含房主状态和两个座位的视图，供开发验收使用。若从已有房间发送 `restart`，事件 ID 会接续上一局，表中的编号以新局为准。[事件 ID 续排](../../src/game/turns.ts)
+Godot 4.7.2 在关闭 Node 房间服的 Windows 桌面上完成种子 108 首战。大厅点「本机双席 · 史莱姆首战」后二席先动，从 1 号格走到 3 号格。三次点「直接投骰」依次出现扣 6 点、防住和伤害 5 的末击。二席看到坚守卷轴和 25 金币，领奖后结束回合。第 2 回合窗口切给一席，二席的手牌显示为暗牌，冒险手记只写「一张卷轴」。有声和静音各跑一遍，两次都能离开对局、从大厅重开，事件和手牌从新局开始。[桌面用例](../../godot/tests/run_presentation_smoke.gd)
+
+无界面测试从新局独立重放，每个检查点对照完整权威状态、行动者和每个座位收到的视图。种子 108 的七个检查点连续两遍全部相同。另测种子 72 的敌方先攻及装备奖励、种子 175 的隧道移动，以及四组种子的四席建局。异席操作、错阶段、无效选牌和冲突请求均被拒绝，同一连接重发同一动作只结算一次。新增回放和原有 965 项 Godot 检查均为零运行时错误、零孤儿节点。Web 构建和 687 项 Vitest 回归通过。随后启动独立房间服，双客户端、网络单人双席和原有种子 108、175 桌面回放也通过。[本机规则回归](../../godot/tests/run_local_rules.gd) · [原有 Godot 回归](../../godot/tests/run_tests.gd)
+
+本机当前覆盖建局、移动、无词缀和特殊技能的普通敌人战斗、基础战利品与交接。未移植的落点、卡牌效果或装备钩子会拒绝本次动作，并保留操作前的状态和随机游标。后续按第二阶段补齐各类效果、交易、PvP 和首领，再进行 Steam 双机验收。
+
+## 复测本机首战
+
+从仓库根目录执行。导出脚本先校验种子 108 的七个 SHA-256 摘要，再将测试用的完整对照写入临时目录。Godot 对照程序只从测试参数读取这个文件，差异会报告种子、步号、字段路径和两边的值。运行游戏只需随包提交的内容目录。[参考导出脚本](../../scripts/export-wo10-reference.ts) · [内容目录导出](../../scripts/export-godot-catalog.ts)
 
 ```powershell
-@'
-import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createInitialGame, gameReducer } from './src/game/engine.ts';
-import { canAct, currentActor, viewFor } from './src/game/multiplayer.ts';
-
-const file = 'docs/work-orders/reference/wo10-seed-108.json';
-const { initial, checkpoints } = JSON.parse(readFileSync(file, 'utf8'));
-let state = createInitialGame(initial.seed, initial.playerNames, initial.seats);
-const trace = [];
-
-function sortKeys(key, value) {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
-  return Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]]));
-}
-
-for (const [step, { input, ...expected }] of checkpoints.entries()) {
-  if (input) {
-    assert.ok(canAct(state, input.action, input.seat), 'seat at step ' + step);
-    const next = gameReducer(state, input.action);
-    assert.notStrictEqual(next, state, 'action at step ' + step);
-    state = next;
-  }
-  const actor = currentActor(state);
-  const views = Object.fromEntries(initial.seats.map(id => [id, viewFor(state, id)]));
-  const snapshot = { actor, state, views };
-  const sha256 = createHash('sha256').update(JSON.stringify(snapshot, sortKeys)).digest('hex');
-  assert.deepStrictEqual({ phase: state.phase.kind, actor, rngSeed: state.rngSeed,
-    nextEventId: state.nextEventId, sha256 }, expected, 'checkpoint ' + step);
-  trace.push({ input, ...snapshot });
-}
-
-const output = join(tmpdir(), 'dicebound-wo10-seed-108.json');
-writeFileSync(output, JSON.stringify(trace, null, 2), 'utf8');
-console.log(trace.length + ' checkpoints passed. ' + output);
-'@ | node --import tsx --input-type=module
+$trace = Join-Path ([System.IO.Path]::GetTempPath()) 'dicebound-wo10-reference.json'
+node --import tsx scripts/export-wo10-reference.ts $trace
+godot --headless --path godot --import
+godot --headless --path godot --script res://tests/run_local_rules.gd -- "--reference=$trace"
+godot --path godot --script res://tests/run_presentation_smoke.gd -- --local-first-battle
 ```
+
+桌面命令可追加 `--muted` 复测静音，或追加 `--captures=<已有目录>` 保存实机画面。本次 Windows 桌面使用引擎参数 `--rendering-driver opengl3_angle`。

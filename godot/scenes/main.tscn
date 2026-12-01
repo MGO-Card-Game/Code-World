@@ -208,6 +208,11 @@ custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 text = "单人调试 · 一人操作两席"
 
+[node name="LocalGame" type="Button" parent="Margin/Root/Screens/Lobby/Margin/Content"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+text = "本机双席 · 史莱姆首战"
+
 [node name="Room" type="PanelContainer" parent="Margin/Root/Screens"]
 visible = false
 layout_mode = 1

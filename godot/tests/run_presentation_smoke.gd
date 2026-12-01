@@ -3,6 +3,7 @@ extends "res://tests/run_solo_debug_smoke.gd"
 ## Real RoomView + main scene, input, event clock and audio mixer. --muted silences the
 ## cue player. --captures=<directory> writes rendered checkpoints.
 var muted := false
+var local_first_battle := false
 var captures := ""
 var peaks := {}
 var id_offset := 0
@@ -10,6 +11,8 @@ var id_offset := 0
 
 func _play() -> void:
 	for arg in OS.get_cmdline_user_args():
+		if arg == "--local-first-battle":
+			local_first_battle = true
 		if arg == "--muted":
 			muted = true
 		if arg.begins_with("--captures="):
@@ -20,7 +23,10 @@ func _play() -> void:
 	await _seed_108()
 	if failure.is_empty():
 		print("Seed 108: movement 1/2/3, initiative 3:2, HP 8/2/0, block 20/20, reward acknowledged; muted=", muted, ", audio peaks by event=", peaks)
-		await _tunnel()
+		if local_first_battle:
+			await _local_handoff()
+		else:
+			await _tunnel()
 	process_frame.disconnect(_measure)
 
 
@@ -60,10 +66,17 @@ func _snapshot(label: String) -> void:
 
 
 func _seed_108() -> void:
-	if not await _update(Pointer.click_button.bind(main.solo_debug_button), "awaitingRoll"):
-		return
-	if not await _update(client.dispatch.bind({"type": "restart", "seed": 108}), "awaitingRoll"):
-		return
+	if local_first_battle:
+		if not await _update(Pointer.click_button.bind(main.local_button), "awaitingRoll"):
+			return
+		if client.status != "local" or client._socket != null or client.room.seat != "player2":
+			failure = "local lobby button did not start the native two-seat game"
+			return
+	else:
+		if not await _update(Pointer.click_button.bind(main.solo_debug_button), "awaitingRoll"):
+			return
+		if not await _update(client.dispatch.bind({"type": "restart", "seed": 108}), "awaitingRoll"):
+			return
 	id_offset = int(client.room.state.lastEvents.front().id) - 1
 	peaks.clear()
 	await _idle()
@@ -144,6 +157,33 @@ func _seed_108() -> void:
 			if float(peaks.get(id, 0)) < 0.01:
 				failure = "no mixed audio during event %d" % id
 				return
+
+
+func _local_handoff() -> void:
+	if not await _update(Pointer.click_button.bind(main.router.primary_action), "awaitingRoll"):
+		return
+	await _idle()
+	var state: Dictionary = client.room.state
+	if client.room.seat != "player1" or state.turn != 2 or not main.game_room_code.text.contains(state.players.player1.name):
+		failure = "local handoff did not switch the visible seat"
+		return
+	if not main.router.primary_action.is_visible_in_tree() or main.router.primary_action.disabled:
+		failure = "next seat did not regain the movement control"
+		return
+	if state.players.player2.scrolls != [{"instanceId": "scroll-1", "hidden": true}] or JSON.stringify(state).contains("坚守卷轴"):
+		failure = "reward was visible after handing the window to seat one"
+		return
+	await _snapshot("08-handoff")
+	Pointer.click_button(main.game_leave)
+	if not main.lobby_panel.visible or not client.room.is_empty() or client.status != "idle":
+		failure = "local leave did not restore the lobby"
+		return
+	if not await _update(Pointer.click_button.bind(main.local_button), "awaitingRoll"):
+		return
+	if client.room.state.nextEventId != 3 or client.room.state.players.player2.scrolls.size() != 0:
+		failure = "new local session retained events or cards"
+		return
+	print("Local desktop PASS: turn 2, seat one, reward concealed; left and reopened a fresh game")
 
 
 func _tunnel() -> void:

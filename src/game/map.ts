@@ -67,7 +67,7 @@ export const MAP_REGIONS: MapRegion[] = [
 
 const RANDOM_TYPES = Object.keys(MAP_TILE_LIMITS) as QuotaTileType[];
 
-const LABELS: Record<MapRegionId, Record<RandomTileType, string[]>> = {
+export const MAP_TILE_LABELS: Record<MapRegionId, Record<RandomTileType, string[]>> = {
   foothill: {
     battle: ["林间伏击", "岩坡兽影", "荒径阻敌", "旧道守卫"],
     elite: ["荒径凶兽", "岩坡异种", "林深咆哮", "旧道恶徒"],
@@ -215,7 +215,7 @@ function makeRandomTile(
   type: RandomTileType,
   random: () => number,
 ): MapTile {
-  const labels = LABELS[region][type];
+  const labels = MAP_TILE_LABELS[region][type];
   const tile: MapTile = {
     id,
     region,

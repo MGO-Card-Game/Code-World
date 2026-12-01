@@ -50,7 +50,7 @@ export function enemyTier(kind: EnemyKind): EnemyTier {
 }
 
 /** 某个档位在某个区域的投放池，权重为 0 或未声明的怪不参加。 */
-function regionPool(tier: EnemyTier, region: MapRegionId) {
+export function regionPool(tier: EnemyTier, region: MapRegionId) {
   const table = ENEMIES_BY_TIER[tier] as Record<string, EnemyDefinition>;
   return (Object.keys(table) as EnemyKind[])
     .map((kind) => [kind, table[kind].regions?.[region] ?? 0] as const)

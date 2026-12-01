@@ -1,9 +1,6 @@
 extends Node
 
-## Thin Godot client for the existing TypeScript WebSocket protocol.
-##
-## This node deliberately does not decide whether an action is legal. It sends
-## GameAction-shaped dictionaries and renders the server's player-scoped view.
+## Presents a seat-scoped RoomView from the WebSocket server or the local host.
 
 signal status_changed(status: String)
 signal room_changed(room: Dictionary)
@@ -13,6 +10,8 @@ signal room_closed(reason: String)
 const IDENTITY_PATH := "user://dicebound_identity.cfg"
 const ACTION_TIMEOUT_SECONDS := 5.0
 const RECONNECT_DELAY_SECONDS := 2.0
+const LocalGame = preload("res://scripts/rules/local_game.gd")
+const LocalHost = preload("res://scripts/rules/local_host.gd")
 
 var server_url: String = "ws://127.0.0.1:8787"
 var status: String = "idle"
@@ -20,6 +19,8 @@ var room: Dictionary = {}
 
 var identity_path: String
 var _socket: WebSocketPeer
+var _local_host: LocalHost
+var _local_peer := ""
 var _request_sequence := 0
 var _pending_message: Dictionary = {}
 var _last_join: Dictionary = {}
@@ -92,6 +93,8 @@ func _process(delta: float) -> void:
 
 
 func create_room(player_name: String, capacity: int, solo_debug := false) -> void:
+	if _local_host != null:
+		disconnect_from_server()
 	_player_name = _normalized_name(player_name)
 	_save_identity(_player_name)
 	_last_join.clear()
@@ -107,6 +110,8 @@ func create_room(player_name: String, capacity: int, solo_debug := false) -> voi
 
 
 func join_room(room_code: String, player_name: String) -> void:
+	if _local_host != null:
+		disconnect_from_server()
 	_player_name = _normalized_name(player_name)
 	_save_identity(_player_name)
 	var normalized_code := room_code.strip_edges().to_upper()
@@ -119,7 +124,30 @@ func start_game() -> void:
 	_send({"type": "startGame", "requestId": _next_request_id()})
 
 
+func start_local_game() -> void:
+	disconnect_from_server()
+	_local_host = LocalHost.new(LocalGame.new(108))
+	for seat: String in ["player1", "player2"]:
+		_local_host.bind_peer("local/" + seat, seat)
+	_set_status("local")
+	_publish_local_room()
+
+
+func _publish_local_room() -> void:
+	_local_peer = "local/" + _local_host.current_actor()
+	room = _local_host.room_for_peer(_local_peer)
+	room.soloDebug = true
+	room.localFirstBattle = true
+	room_changed.emit(room)
+
+
 func dispatch(action: Dictionary) -> void:
+	if _local_host != null:
+		if _local_host.submit(_local_peer, _next_request_id(), action):
+			_publish_local_room()
+		else:
+			error_received.emit("当前本机规则无法结算这项操作。")
+		return
 	if not _in_flight_request.is_empty():
 		return
 	var request_id := _next_request_id()
@@ -132,11 +160,14 @@ func dispatch(action: Dictionary) -> void:
 
 
 func leave_room() -> void:
-	_send({"type": "leaveRoom", "requestId": _next_request_id()})
+	if _local_host == null:
+		_send({"type": "leaveRoom", "requestId": _next_request_id()})
 	disconnect_from_server()
 
 
 func disconnect_from_server() -> void:
+	_local_host = null
+	_local_peer = ""
 	_manual_close = true
 	_last_join.clear()
 	_pending_message.clear()

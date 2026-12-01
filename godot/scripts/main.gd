@@ -1,7 +1,6 @@
 extends Control
 
-## First Godot vertical slice. The server remains authoritative; this scene only
-## renders RoomView/GameStateView and emits the existing JSON GameAction shapes.
+## Renders the active seat's RoomView and sends GameActions to its host.
 
 const THEME_FACTORY = preload("res://scripts/ui/ui_theme.gd")
 const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
@@ -10,6 +9,7 @@ const STATUS_LABELS := {
 	"idle": "未连接",
 	"connecting": "连接中…",
 	"online": "服务器在线",
+	"local": "本机对局",
 	"offline": "连接已断开，正在等待重连",
 }
 
@@ -38,6 +38,7 @@ const ShopCasino = preload("res://scripts/ui/shop_casino_overlay.gd")
 @onready var create_button: Button = $Margin/Root/Screens/Lobby/Margin/Content/CreateRoom
 @onready var join_button: Button = $Margin/Root/Screens/Lobby/Margin/Content/JoinRoom
 @onready var solo_debug_button: Button = $Margin/Root/Screens/Lobby/Margin/Content/SoloDebug
+@onready var local_button: Button = $Margin/Root/Screens/Lobby/Margin/Content/LocalGame
 
 @onready var waiting_code: Label = $Margin/Root/Screens/Room/Margin/Content/Code
 @onready var waiting_members: VBoxContainer = $Margin/Root/Screens/Room/Margin/Content/Members
@@ -118,6 +119,7 @@ func _ready() -> void:
 
 	create_button.pressed.connect(_on_create_room)
 	solo_debug_button.pressed.connect(_on_solo_debug)
+	local_button.pressed.connect(GameClient.start_local_game)
 	join_button.pressed.connect(_on_join_room)
 	start_button.pressed.connect(GameClient.start_game)
 	$Margin/Root/Screens/Room/Margin/Content/LeaveRoom.pressed.connect(_on_leave_room)
@@ -207,10 +209,11 @@ func _on_leave_room() -> void:
 func _on_status_changed(next_status: String) -> void:
 	connection_status.text = str(STATUS_LABELS.get(next_status, next_status))
 	game_connection.text = connection_status.text
-	game_connection.visible = next_status != "online"
+	game_connection.visible = next_status not in ["online", "local"]
 	create_button.disabled = next_status == "connecting"
 	join_button.disabled = next_status == "connecting"
 	solo_debug_button.disabled = next_status == "connecting"
+	local_button.disabled = next_status == "connecting"
 
 
 func _on_room_changed(next_room: Dictionary) -> void:
@@ -322,7 +325,8 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	var solo_debug: bool = _current_room.get("soloDebug", false)
 	debug_seat.visible = solo_debug
 	if solo_debug:
-		debug_seat.text = "单人调试 · %s席 %s" % ["一" if viewer == "player1" else "二", players[viewer].name]
+		var mode := "本机双席" if _current_room.get("localFirstBattle", false) else "单人调试"
+		debug_seat.text = "%s · %s席 %s" % [mode, "一" if viewer == "player1" else "二", players[viewer].name]
 		game_room_code.text = debug_seat.text
 	else:
 		game_room_code.text = "房间 %s" % str(_current_room.get("code", "-----"))
@@ -330,6 +334,8 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	roster.journal.set_game_state(state, str(_current_room.get("code", "")), viewer, playback)
 	board.set_game_state(state, board_region, playback)
 	router.set_game_state(state, viewer, playback)
+	if _current_room.get("localFirstBattle", false) and state.turn == 2 and state.phase.kind == "awaitingRoll":
+		router.guidance.text = "首战完成 · 已交接回合"
 	battle_panel.set_game_state(state, viewer, playback)
 	outcome_overlay.set_game_state(state, viewer, playback, router, solo_debug or viewer == _current_room.get("hostSeat", ""))
 	trade_overlay.set_game_state(state, viewer, playback)

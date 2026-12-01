@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "cases": {
+    "awaitingRoll": {
+      "seed": 0,
+      "count": 2,
+      "step": 0
+    },
+    "battle": {
+      "seed": 0,
+      "count": 2,
+      "step": 1
+    },
+    "pveReward": {
+      "seed": 72,
+      "count": 4,
+      "step": 2
+    },
+    "turnComplete": {
+      "seed": 175,
+      "count": 2,
+      "step": 1
+    },
+    "mapEventNotice": {
+      "seed": 4294967295,
+      "count": 2,
+      "step": 1
+    },
+    "mapEventScrollChoice": {
+      "seed": 0,
+      "count": 2,
+      "step": 13
+    },
+    "treasureReward": {
+      "seed": 72,
+      "count": 3,
+      "step": 1
+    },
+    "scrollTargetChoice": {
+      "seed": 4294967295,
+      "count": 3,
+      "step": 15
+    },
+    "casino": {
+      "seed": 815621826,
+      "count": 2,
+      "step": 2
+    },
+    "casino/spin": {
+      "seed": 815621826,
+      "count": 2,
+      "step": 2
+    },
+    "encounterDecision": {
+      "seed": 188994541,
+      "count": 2,
+      "step": 4
+    },
+    "intent/pending/pending": {
+      "seed": 188994541,
+      "count": 2,
+      "step": 4
+    },
+    "intent/pending/chosen": {
+      "seed": 3082780638,
+      "count": 4,
+      "step": 5
+    },
+    "blessingReward": {
+      "seed": 4294967295,
+      "count": 4,
+      "step": 1
+    },
+    "equipmentChoice": {
+      "seed": 188994541,
+      "count": 2,
+      "step": 13
+    },
+    "shop": {
+      "seed": 3,
+      "count": 3,
+      "step": 1
+    },
+    "bossGateChoice": {
+      "seed": 815621826,
+      "count": 2,
+      "step": 116
+    },
+    "mapEventTravelChoice": {
+      "seed": 1831565813,
+      "count": 4,
+      "step": 41
+    },
+    "statGrowthChoice": {
+      "seed": 3470057595,
+      "count": 2,
+      "step": 166
+    },
+    "pvp/a/pending/pending": {
+      "seed": 4294967295,
+      "count": 2,
+      "step": 7
+    },
+    "pvp/a/pending/chosen": {
+      "seed": 175,
+      "count": 4,
+      "step": 101
+    },
+    "pvp/b/pending/pending": {
+      "seed": 4294967295,
+      "count": 2,
+      "step": 9
+    },
+    "pvp/b/pending/declined": {
+      "seed": 4294967295,
+      "count": 2,
+      "step": 10
+    },
+    "pvpPenalty": {
+      "seed": 0,
+      "count": 4,
+      "step": 37
+    },
+    "blessingChoice": {
+      "seed": 815621826,
+      "count": 2,
+      "step": 110
+    },
+    "mapEventHarmonyChoice": {
+      "seed": 4294967295,
+      "count": 2,
+      "step": 2
+    },
+    "pvp/a/declined/pending": {
+      "seed": 4294967295,
+      "count": 2,
+      "step": 20
+    },
+    "pvp/a/pending/declined": {
+      "seed": 4294967295,
+      "count": 2,
+      "step": 8
+    },
+    "gameOver": {
+      "seed": 108,
+      "count": 3,
+      "step": 1072
+    },
+    "mapEventEquipmentChoice": {
+      "seed": 3470057595,
+      "count": 2,
+      "step": 48
+    },
+    "casino/result": {
+      "seed": 188994541,
+      "count": 4,
+      "step": 181
+    },
+    "pvp/b/declined/pending": {
+      "seed": 4294967295,
+      "count": 2,
+      "step": 18
+    },
+    "intent/chosen/pending": {
+      "seed": 188994541,
+      "count": 2,
+      "step": 5
+    },
+    "pvp/b/chosen/pending": {
+      "seed": 175,
+      "count": 2,
+      "step": 104
+    },
+    "pvp/a/chosen/pending": {
+      "seed": 815621826,
+      "count": 2,
+      "step": 422
+    },
+    "scrollDiscardChoice": {
+      "seed": 3082780638,
+      "count": 4,
+      "step": 149
+    },
+    "pvp/b/pending/chosen": {
+      "seed": 4096684880,
+      "count": 4,
+      "step": 69
+    },
+    "tradeOffer": {
+      "seed": 1831565813,
+      "count": 4,
+      "step": 30
+    },
+    "offer/pending/pending": {
+      "seed": 1831565813,
+      "count": 4,
+      "step": 30
+    },
+    "offer/offered/pending": {
+      "seed": 815621826,
+      "count": 3,
+      "step": 67
+    },
+    "offer/pending/offered": {
+      "seed": 1831565813,
+      "count": 4,
+      "step": 31
+    },
+    "tradeConfirmation": {
+      "seed": 1831565813,
+      "count": 4,
+      "step": 32
+    },
+    "confirm/pending/pending": {
+      "seed": 1831565813,
+      "count": 4,
+      "step": 32
+    },
+    "confirm/accepted/pending": {
+      "seed": 815621826,
+      "count": 3,
+      "step": 69
+    },
+    "spectator/confirmed-card": {
+      "seed": 815621826,
+      "count": 3,
+      "step": 68
+    },
+    "encounterChoice": {
+      "seed": 2769414579,
+      "count": 4,
+      "step": 9
+    },
+    "confirm/pending/accepted": {
+      "seed": 1831565813,
+      "count": 4,
+      "step": 33
+    }
+  }
+}

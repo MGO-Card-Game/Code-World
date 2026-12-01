@@ -6,7 +6,7 @@ Godot 客户端已覆盖联机对局的 **25/25 个阶段**。**Steam 版采用�
 
 Godot 和 React 客户端共用 TypeScript 联机规则与房间服。两个客户端通过同一套 WebSocket JSON 协议提交 `GameAction`。房间服检查操作者的座位，由 `gameReducer` 结算，再用 `viewFor` 为各座位裁剪游戏状态，装入 `RoomView`。Godot 根据自己的视图展示手牌和秘密选择。[协议定义](../src/net/protocol.ts) · [房间服](../server/roomStore.ts)
 
-「本机双席 · 史莱姆首战」在 Godot 进程中生成地图、结算动作和分发座位视图。房主将本地连接绑定到各自座位，按连接和请求 ID 去重。两种入口使用相同的对局界面。[本机房主](../godot/scripts/rules/local_host.gd) · [本机规则](../godot/scripts/rules/local_game.gd)
+「本机双席 · 史莱姆首战」在 Godot 进程中生成地图、结算动作和分发座位视图。房主将本地连接绑定到各自座位，按连接和请求 ID 去重。两种入口使用相同的对局界面。[本机房主](../godot/scripts/host/local_host.gd) · [本机规则](../godot/scripts/rules/engine.gd)
 
 Godot 从两个来源取数。每次行动的 `lastEvents` 决定本次投骰、移动、伤害和旁白的播放顺序。随项目提交的 `content_catalog.json` 提供名称、描述、稀有度、关键字等公开资料。卡牌效果的执行与随机数仍由规则引擎负责。[事件播放控制器](../godot/scripts/anim/playback_controller.gd) · [内容目录导出脚本](../scripts/export-godot-catalog.ts)
 

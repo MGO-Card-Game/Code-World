@@ -1,7 +1,8 @@
 extends SceneTree
 
-const Game = preload("res://scripts/rules/local_game.gd")
-const Host = preload("res://scripts/rules/local_host.gd")
+const Game = preload("res://scripts/host/local_game.gd")
+const Host = preload("res://scripts/host/local_host.gd")
+const Diff = preload("res://tests/rule_diff.gd")
 const Errors = preload("res://tests/engine_errors.gd")
 var failure := ""
 var errors := Errors.new()
@@ -71,7 +72,7 @@ func _replay(scenario: Dictionary) -> void:
 					if host.submit(peer, "invalid/" + str(invalid), invalid.merged({"type": "submitScrollChoice"})):
 						failure = path + " accepted an invalid battle choice"
 						return
-			failure = _difference(before, game.snapshot(), path + ".rejectedAction")
+			failure = Diff.compare(before, game.snapshot(), path + ".rejectedAction")
 			if not failure.is_empty():
 				return
 			if not host.submit(peer, id, step.input.action):
@@ -88,7 +89,7 @@ func _replay(scenario: Dictionary) -> void:
 				return
 			current.views[seat] = room.state
 		for key: String in ["actor", "state", "views"]:
-			failure = _difference(step[key], current[key], path + "." + key)
+			failure = Diff.compare(step[key], current[key], path + "." + key)
 			if not failure.is_empty():
 				return
 		# A subscriber may retain or mutate a view between actions.
@@ -96,30 +97,3 @@ func _replay(scenario: Dictionary) -> void:
 		if host.room_for_peer("peer/" + str(initial.seats[0])).state.players.is_empty() or not host.room_for_peer("unknown").is_empty():
 			failure = path + " invalid or aliased seat projection"
 			return
-
-
-func _difference(expected: Variant, actual: Variant, path: String) -> String:
-	if expected is Dictionary and actual is Dictionary:
-		for key: String in expected:
-			if not actual.has(key):
-				return "%s.%s expected %s, got <missing>" % [path, key, JSON.stringify(expected[key])]
-			var mismatch := _difference(expected[key], actual[key], path + "." + key)
-			if not mismatch.is_empty():
-				return mismatch
-		for key: String in actual:
-			if not expected.has(key):
-				return "%s.%s expected <missing>, got %s" % [path, key, JSON.stringify(actual[key])]
-		return ""
-	if expected is Array and actual is Array:
-		if expected.size() != actual.size():
-			return "%s.length expected %d, got %d" % [path, expected.size(), actual.size()]
-		for index in expected.size():
-			var mismatch := _difference(expected[index], actual[index], "%s[%d]" % [path, index])
-			if not mismatch.is_empty():
-				return mismatch
-		return ""
-	# JSON numbers arrive as doubles, while the engine keeps counters as ints.
-	if typeof(expected) == typeof(actual) or (typeof(expected) in [TYPE_INT, TYPE_FLOAT] and typeof(actual) in [TYPE_INT, TYPE_FLOAT]):
-		if expected == actual:
-			return ""
-	return "%s expected %s, got %s" % [path, JSON.stringify(expected), JSON.stringify(actual)]

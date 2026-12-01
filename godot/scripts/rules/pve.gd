@@ -1,24 +1,26 @@
 extends RefCounted
 
-const State = preload("res://scripts/rules/game_state.gd")
+const State = preload("res://scripts/rules/state.gd")
 const Random = preload("res://scripts/rules/random.gd")
-const Catalog = preload("res://scripts/data/content_catalog.gd")
+const Selectors = preload("res://scripts/rules/selectors.gd")
+const BoardMap = preload("res://scripts/rules/map.gd")
+const Weighted = preload("res://scripts/rules/content/weighted.gd")
+const Rarity = preload("res://scripts/rules/content/rarity.gd")
 
 
-static func encounter(state: Dictionary, player: Dictionary, tile: Dictionary) -> bool:
-	var rules: Dictionary = Catalog.load_catalog().localRules
-	var kind := Random.weighted(state, rules.roamingPools[tile.region])
-	var enemy := Catalog.enemy_info(kind)
+static func encounter(state: Dictionary, player: Dictionary, tile: Dictionary, data: Dictionary) -> bool:
+	var kind := Weighted.pick_weighted(state, data.pools.regions[tile.region].roaming)
+	var enemy: Dictionary = data.enemies[kind]
 	# Affixes and scripted enemy abilities belong to the next slice. The host
 	# discards this draft if an encounter needs one of those rules.
-	if Random.unit(state) < rules.affixChance or enemy.hasRuleHooks:
+	if State.next_random(state) < data.pools.affixChance or not enemy.get("effects", {}).is_empty():
 		return false
 	State.emit(state, {"type": "battleStarted", "battleKind": "pve", "aPlayerId": player.id, "enemyId": kind})
 	var initiative_a := 0
 	var initiative_b := 0
 	while initiative_a == initiative_b:
-		initiative_a = Random.die(state, maxi(2, 6 + State.bonus(player, "dieSides", "initiative")))
-		initiative_b = _initiative(state, enemy.get("initiative", {}))
+		initiative_a = State.roll_die(state, maxi(2, int(data.limits.baseDie) + Selectors.bonus(player, "dieSides", "initiative", data)))
+		initiative_b = _initiative(state, enemy.get("initiative", {}), data.limits.baseDie)
 	var attacker := "a" if initiative_a > initiative_b else "b"
 	var first_name: String = player.name if attacker == "a" else enemy.name
 	var battle := {
@@ -31,29 +33,29 @@ static func encounter(state: Dictionary, player: Dictionary, tile: Dictionary) -
 	}
 	state.phase = {"kind": "battle", "battle": battle}
 	State.emit(state, {"type": "initiativeRolled", "rollA": initiative_a, "rollB": initiative_b, "firstAttacker": attacker})
-	State.narrate(state, "%s与%s进入战斗！" % [player.name, enemy.name])
+	State.add_history(state, "%s与%s进入战斗！" % [player.name, enemy.name], {}, data.limits.history)
 	return true
 
 
-static func _initiative(state: Dictionary, spec: Dictionary) -> int:
+static func _initiative(state: Dictionary, spec: Dictionary, base_die: int) -> int:
 	match spec.get("type"):
 		"fixed": return spec.value
 		"range": return int(spec.min) + Random.index(state, int(spec.max) - int(spec.min) + 1)
-		_: return Random.die(state)
+		_: return State.roll_die(state, base_die)
 
 
-static func _roll(state: Dictionary, side: String, stat: String, player: Dictionary, enemy: Dictionary) -> int:
+static func _roll(state: Dictionary, side: String, stat: String, player: Dictionary, enemy: Dictionary, data: Dictionary) -> int:
 	var sides: int = enemy[stat + "Sides"]
 	var count: int = enemy[stat + "Dice"]
 	var base: int = enemy[stat]
 	if side == "a":
-		sides = maxi(2, 6 + State.bonus(player, "dieSides", stat))
-		count = maxi(1, 1 + State.bonus(player, "diceCount", stat))
-		base = State.derived(player)[stat]
+		sides = maxi(2, int(data.limits.baseDie) + Selectors.bonus(player, "dieSides", stat, data))
+		count = maxi(1, 1 + Selectors.bonus(player, "diceCount", stat, data))
+		base = Selectors.derived(player, data)[stat]
 	var dice := []
 	var sum := 0
 	for i in count:
-		var face := Random.die(state, sides)
+		var face := State.roll_die(state, sides)
 		dice.append(face)
 		sum += face
 	State.emit(state, {"type": stat + "Rolled", "side": side, "dice": dice, "die": sum,
@@ -61,15 +63,15 @@ static func _roll(state: Dictionary, side: String, stat: String, player: Diction
 	return base + sum
 
 
-static func resolve_round(state: Dictionary) -> bool:
+static func resolve_round(state: Dictionary, data: Dictionary) -> bool:
 	var battle: Dictionary = state.phase.battle
 	var player: Dictionary = state.players[battle.aPlayerId]
-	var enemy := Catalog.enemy_info(battle.enemyId)
+	var enemy: Dictionary = data.enemies[battle.enemyId]
 	var attacker: String = battle.attacker
 	var defender := "b" if attacker == "a" else "a"
 	var names := {"a": player.name, "b": enemy.name}
-	var attack := _roll(state, attacker, "attack", player, enemy)
-	var defense := _roll(state, defender, "defense", player, enemy)
+	var attack := _roll(state, attacker, "attack", player, enemy, data)
+	var defense := _roll(state, defender, "defense", player, enemy, data)
 	var damage := maxi(0, attack - defense)
 	var hp_key := "hp" + defender.to_upper()
 	var before: int = battle[hp_key]
@@ -78,14 +80,14 @@ static func resolve_round(state: Dictionary) -> bool:
 	State.emit(state, {"type": "battleDamage", "targetSide": defender, "amount": damage,
 		"hpBefore": before, "hpAfter": battle[hp_key], "hpMax": player.maxHp if defender == "a" else enemy.maxHp})
 	battle.log.push_front("%s 攻击 %d 对 防御 %d，%s受到 %d 点伤害。" % [names[attacker], attack, defense, names[defender], damage])
-	if battle.log.size() > 8:
+	if battle.log.size() > data.limits.battleLog:
 		battle.log.pop_back()
 	if battle[hp_key] == 0:
 		State.emit(state, {"type": "battleEnded", "battleKind": "pve", "winnerSide": attacker,
 			"outcome": "playerWon" if attacker == "a" else "playerLost"})
 		if attacker == "a":
-			return _reward(state, player, enemy.name)
-		_recover(state, player)
+			return _reward(state, player, enemy.name, data)
+		_recover(state, player, data)
 		return true
 	if attacker == "b":
 		battle.enemyAttacksPerformed += 1
@@ -97,34 +99,33 @@ static func resolve_round(state: Dictionary) -> bool:
 	return true
 
 
-static func _recover(state: Dictionary, player: Dictionary) -> void:
+static func _recover(state: Dictionary, player: Dictionary, data: Dictionary) -> void:
 	var from: int = player.position
 	var before: int = player.hp
-	player.hp = ceili(float(player.maxHp) / 2)
-	player.position = State.region_at(state.map, from).entryIndex
+	player.hp = ceili(float(player.maxHp) / float(data.limits.defeatDivisor))
+	player.position = BoardMap.region_for_position(state.map, from).entryIndex
 	State.emit(state, {"type": "playerHpChanged", "playerId": player.id, "from": before, "to": player.hp,
 		"maxHp": player.maxHp, "reason": "defeatRecovery"})
 	State.emit(state, {"type": "playerRetreated", "playerId": player.id, "from": from, "to": player.position})
 	state.phase = {"kind": "turnComplete"}
-	State.narrate(state, "%s战败，恢复至半血并退回阶段营地。" % player.name)
+	State.add_history(state, "%s战败，恢复至半血并退回阶段营地。" % player.name, {}, data.limits.history)
 
 
-static func _reward(state: Dictionary, player: Dictionary, enemy_name: String) -> bool:
-	var catalog := Catalog.load_catalog()
-	var rules: Dictionary = catalog.localRules
+static func _reward(state: Dictionary, player: Dictionary, enemy_name: String, data: Dictionary) -> bool:
 	var reveal_id: int = state.lastEvents.back().id
-	var is_scroll := Random.die(state, 2) == 1
+	var is_scroll: bool = State.roll_die(state, data.limits.resourceDie) == data.limits.scrollFace
 	var resource := "scroll" if is_scroll else "equipment"
-	var table: Dictionary = catalog.scrolls if is_scroll else catalog.equipment
-	var kind := Random.draw_item(state, rules[resource + "Pool"], table, catalog.rarities, rules[resource + "Weights"])
-	var item := {"instanceId": "%s-%d" % [resource, state.nextInstanceId], "kind": kind}
-	state.nextInstanceId += 1
+	var table: Dictionary = data.scrolls if is_scroll else data.equipment
+	var tier: String = data.rarity.sources.battleScroll if is_scroll else data.rarity.sources.ordinaryEquipment
+	var pool: Array = data.pools.scrolls if is_scroll else data.pools.equipment
+	var kind := Rarity.pick_by_rarity(state, pool, table, data.rarity.order, data.rarity.tiers[tier])
+	var item := {"instanceId": State.make_instance_id(state, resource), "kind": kind}
 	State.emit(state, item.merged({"type": resource + "Granted", "playerId": player.id}))
 	if is_scroll:
 		player.scrolls.append(item)
-	elif not _equip(state, player, item, table[kind]):
+	elif not _equip(state, player, item, table[kind], data):
 		return false
-	var coins: int = rules.pveGold
+	var coins: int = data.economy.pveGold
 	var before: int = player.gold
 	player.gold += coins
 	State.emit(state, {"type": "goldChanged", "playerId": player.id, "from": before, "to": player.gold, "reason": "pveReward"})
@@ -140,15 +141,15 @@ static func _reward(state: Dictionary, player: Dictionary, enemy_name: String) -
 	var secret := {}
 	if is_scroll:
 		secret = {"owner": player.id, "publicText": line % [player.name, enemy_name, visible_name, gold_name]}
-	State.narrate(state, line % [player.name, enemy_name, name, gold_name], secret)
+	State.add_history(state, line % [player.name, enemy_name, name, gold_name], secret, data.limits.history)
 	return true
 
 
-static func _equip(state: Dictionary, player: Dictionary, item: Dictionary, info: Dictionary) -> bool:
+static func _equip(state: Dictionary, player: Dictionary, item: Dictionary, info: Dictionary, data: Dictionary) -> bool:
 	var used := 0
 	for owned: Dictionary in player.equipment:
-		used += int(Catalog.equipment_info(owned.kind).category == info.category)
-	if info.hasRuleHooks or used >= Catalog.load_catalog().equipmentCategories.slotLimits[info.category]:
+		used += int(data.equipment[owned.kind].category == info.category)
+	if not info.get("effects", {}).is_empty() or used >= data.slots[info.category]:
 		return false
 	player.equipment.append(item)
 	var hp_bonus := 0

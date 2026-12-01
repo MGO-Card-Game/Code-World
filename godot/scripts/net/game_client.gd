@@ -10,8 +10,8 @@ signal room_closed(reason: String)
 const IDENTITY_PATH := "user://dicebound_identity.cfg"
 const ACTION_TIMEOUT_SECONDS := 5.0
 const RECONNECT_DELAY_SECONDS := 2.0
-const LocalGame = preload("res://scripts/rules/local_game.gd")
-const LocalHost = preload("res://scripts/rules/local_host.gd")
+const LocalGame = preload("res://scripts/host/local_game.gd")
+const LocalHost = preload("res://scripts/host/local_host.gd")
 
 var server_url: String = "ws://127.0.0.1:8787"
 var status: String = "idle"

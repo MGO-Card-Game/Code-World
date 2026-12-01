@@ -1,0 +1,92 @@
+extends RefCounted
+
+const BoardMap = preload("res://scripts/rules/map.gd")
+const Random = preload("res://scripts/rules/random.gd")
+
+
+static func create_initial_game(seed_value: int, names: Dictionary, seats: Array, data: Dictionary) -> Dictionary:
+	var defaults: Dictionary = data.initial.defaults
+	if seats.size() < 2 or seats.size() > defaults.size():
+		return {}
+	var board := BoardMap.generate_map(seed_value, data.map)
+	var players := {}
+	for seat in seats:
+		if not defaults.has(seat) or players.has(seat):
+			return {}
+		var player: Dictionary = data.initial.player.duplicate(true)
+		player.merge({"id": seat, "name": names.get(seat, defaults[seat].name),
+			"color": defaults[seat].color, "position": board.regions[0].entryIndex})
+		players[seat] = player
+	var state := {
+		"players": players, "map": board, "unavailablePlayerIds": [], "turn": 1,
+		"phase": {"kind": "awaitingRoll"}, "rngSeed": Random.normalize(seed_value),
+		"nextInstanceId": 1, "nextEventId": 1, "history": [], "lastEvents": [],
+	}
+	var rolls := {}
+	while true:
+		var seen := {}
+		for seat: String in seats:
+			rolls[seat] = roll_die(state, data.limits.baseDie)
+			seen[rolls[seat]] = true
+		if seen.size() == seats.size():
+			break
+	var order := seats.duplicate()
+	order.sort_custom(func(a: String, b: String) -> bool: return rolls[a] > rolls[b])
+	state.turnOrder = order
+	state.activePlayerId = order[0]
+	state.startingPlayerId = order[0]
+	emit(state, {"type": "gameStarted", "starterId": order[0], "rolls": rolls, "turnOrder": order.duplicate()})
+	var scores := PackedStringArray()
+	for seat: String in order:
+		scores.append("%s %d" % [players[seat].name, rolls[seat]])
+	add_history(state, "先攻投骰 %s；%s先行动。" % ["、".join(scores), players[order[0]].name], {}, data.limits.history)
+	return state
+
+
+static func emit(state: Dictionary, event: Dictionary) -> void:
+	event.id = state.nextEventId
+	state.nextEventId += 1
+	state.lastEvents.append(event)
+
+
+static func add_history(state: Dictionary, line: String, secret: Dictionary, history_limit: int) -> void:
+	var entry := {"text": line}
+	if not secret.is_empty():
+		entry.secret = secret
+	state.message = entry
+	state.history.push_front(entry)
+	if state.history.size() > history_limit:
+		state.history.pop_back()
+	emit(state, entry.merged({"type": "narration"}))
+
+
+static func next_random(state: Dictionary) -> float:
+	return Random.unit(state)
+
+
+static func roll_die(state: Dictionary, sides: int) -> int:
+	return Random.index(state, sides) + 1
+
+
+static func clone_game_state(state: Dictionary) -> Dictionary:
+	var dynamic := state.duplicate()
+	dynamic.erase("map")
+	var result := dynamic.duplicate(true)
+	result.map = state.map
+	return result
+
+
+static func make_instance_id(state: Dictionary, prefix: String) -> String:
+	var id := "%s-%d" % [prefix, state.nextInstanceId]
+	state.nextInstanceId += 1
+	return id
+
+
+static func next_player_id(state: Dictionary) -> String:
+	var order: Array = state.turnOrder
+	var index := order.find(state.activePlayerId)
+	for offset in range(1, order.size() + 1):
+		var candidate: String = order[(index + offset) % order.size()]
+		if candidate not in state.get("unavailablePlayerIds", []):
+			return candidate
+	return state.activePlayerId

@@ -17,34 +17,3 @@ static func unit(cursor: Dictionary) -> float:
 
 static func index(cursor: Dictionary, count: int) -> int:
 	return floori(unit(cursor) * count)
-
-
-static func die(cursor: Dictionary, sides := 6) -> int:
-	return index(cursor, sides) + 1
-
-
-static func weighted(cursor: Dictionary, entries: Array) -> String:
-	var total := 0.0
-	for entry: Array in entries:
-		total += float(entry[1])
-	var ticket := minf(0.999999999, unit(cursor)) * total
-	for entry: Array in entries:
-		ticket -= float(entry[1])
-		if ticket < 0:
-			return entry[0]
-	return entries.back()[0]
-
-
-static func draw_item(cursor: Dictionary, pool: Array, table: Dictionary, rarities: Array, weights: Dictionary) -> String:
-	var groups := {}
-	for kind: String in pool:
-		var rarity: String = table[kind].rarity
-		if not groups.has(rarity):
-			groups[rarity] = []
-		groups[rarity].append(kind)
-	var entries := []
-	for rarity: String in rarities:
-		if groups.has(rarity) and weights[rarity] > 0:
-			entries.append([rarity, weights[rarity]])
-	var group: Array = groups[weighted(cursor, entries)]
-	return group[index(cursor, group.size())]

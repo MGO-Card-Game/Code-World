@@ -119,12 +119,6 @@
       "defense": 3,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": true,
-      "initiative": {
-        "max": 5,
-        "min": 2,
-        "type": "range"
-      },
       "maxHp": 28,
       "name": "山匪头目",
       "tier": "boss",
@@ -146,11 +140,6 @@
       "defense": 1,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": true,
-      "initiative": {
-        "type": "fixed",
-        "value": 2
-      },
       "maxHp": 12,
       "name": "生化蛞蝓",
       "tier": "roaming",
@@ -164,12 +153,6 @@
       "defense": 0,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": false,
-      "initiative": {
-        "max": 6,
-        "min": 3,
-        "type": "range"
-      },
       "maxHp": 8,
       "name": "岩穴蝠群",
       "tier": "roaming",
@@ -189,12 +172,6 @@
       "defense": 3,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": false,
-      "initiative": {
-        "max": 4,
-        "min": 1,
-        "type": "range"
-      },
       "maxHp": 28,
       "name": "断崖巨魔",
       "tier": "elite",
@@ -226,7 +203,6 @@
       "defense": 6,
       "defenseDice": 1,
       "defenseSides": 8,
-      "hasRuleHooks": true,
       "maxHp": 75,
       "name": "峰顶巨龙",
       "tier": "boss",
@@ -251,12 +227,6 @@
       "defense": 5,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": true,
-      "initiative": {
-        "max": 4,
-        "min": 1,
-        "type": "range"
-      },
       "maxHp": 40,
       "name": "霜牙巨兽",
       "tier": "boss",
@@ -276,12 +246,6 @@
       "defense": 4,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": true,
-      "initiative": {
-        "max": 6,
-        "min": 3,
-        "type": "range"
-      },
       "maxHp": 24,
       "name": "霜幕怨灵",
       "tier": "elite",
@@ -295,11 +259,6 @@
       "defense": 2,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": false,
-      "initiative": {
-        "type": "fixed",
-        "value": 1
-      },
       "maxHp": 16,
       "name": "石像守卫",
       "tier": "roaming",
@@ -313,11 +272,6 @@
       "defense": 4,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": false,
-      "initiative": {
-        "type": "fixed",
-        "value": 2
-      },
       "maxHp": 18,
       "name": "冰壳蜥",
       "tier": "roaming",
@@ -339,12 +293,6 @@
       "defense": 2,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": true,
-      "initiative": {
-        "max": 5,
-        "min": 2,
-        "type": "range"
-      },
       "maxHp": 20,
       "name": "腐沼巫兽",
       "tier": "elite",
@@ -366,12 +314,6 @@
       "defense": 1,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": true,
-      "initiative": {
-        "max": 6,
-        "min": 4,
-        "type": "range"
-      },
       "maxHp": 14,
       "name": "雾毒蜘蛛",
       "tier": "roaming",
@@ -393,11 +335,6 @@
       "defense": 6,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": true,
-      "initiative": {
-        "type": "fixed",
-        "value": 1
-      },
       "maxHp": 36,
       "name": "黑曜镇守者",
       "tier": "elite",
@@ -417,12 +354,6 @@
       "defense": 6,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": true,
-      "initiative": {
-        "max": 5,
-        "min": 2,
-        "type": "range"
-      },
       "maxHp": 20,
       "name": "愤怒的熊",
       "tier": "roaming",
@@ -442,12 +373,6 @@
       "defense": 2,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": true,
-      "initiative": {
-        "max": 6,
-        "min": 3,
-        "type": "range"
-      },
       "maxHp": 18,
       "name": "刃脊头狼",
       "tier": "elite",
@@ -461,11 +386,6 @@
       "defense": 0,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": false,
-      "initiative": {
-        "type": "fixed",
-        "value": 2
-      },
       "maxHp": 8,
       "name": "史莱姆",
       "tier": "roaming",
@@ -479,12 +399,6 @@
       "defense": 2,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": false,
-      "initiative": {
-        "max": 4,
-        "min": 1,
-        "type": "range"
-      },
       "maxHp": 12,
       "name": "荆背野猪",
       "tier": "roaming",
@@ -498,11 +412,6 @@
       "defense": 1,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": false,
-      "initiative": {
-        "type": "fixed",
-        "value": 5
-      },
       "maxHp": 14,
       "name": "雷羽鹰",
       "tier": "roaming",
@@ -524,11 +433,6 @@
       "defense": 3,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": true,
-      "initiative": {
-        "type": "fixed",
-        "value": 5
-      },
       "maxHp": 30,
       "name": "撼雷鹏",
       "tier": "elite",
@@ -548,11 +452,6 @@
       "defense": 4,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": true,
-      "initiative": {
-        "type": "fixed",
-        "value": 1
-      },
       "maxHp": 100,
       "name": "诡异肉块",
       "tier": "roaming",
@@ -572,12 +471,6 @@
       "defense": 4,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": true,
-      "initiative": {
-        "max": 5,
-        "min": 2,
-        "type": "range"
-      },
       "maxHp": 30,
       "name": "看守者飞龙",
       "tier": "elite",
@@ -591,7 +484,6 @@
       "defense": 1,
       "defenseDice": 1,
       "defenseSides": 6,
-      "hasRuleHooks": false,
       "maxHp": 10,
       "name": "山狼",
       "tier": "roaming",
@@ -608,15 +500,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +1；本场战斗第一次受到伤害时，伤害减少 1",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "灰铁胸甲",
       "rarity": "N"
     },
@@ -624,11 +508,9 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击时投 2 次并取较低值；额外造成 3 点伤害",
-      "hasRuleHooks": true,
       "keywords": [
         "ignoreDefense"
       ],
-      "modifiers": [],
       "name": "黑铁巨剑",
       "rarity": "R"
     },
@@ -636,26 +518,8 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "攻击骰上限 +1；防御骰上限 +1；地图移动骰上限 +1；每使用一张卷轴，损失 1 点生命",
-      "hasRuleHooks": true,
       "keywords": [
         "selfCost"
-      ],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 1
-        }
       ],
       "name": "黑日碎片",
       "rarity": "SR"
@@ -664,15 +528,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +1；单次受到的伤害达到 4 点及以上时，伤害减少 2",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "铁匠围裙",
       "rarity": "N"
     },
@@ -680,9 +536,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "每场战斗开始时，随机将攻击或防御骰上限 +2，持续整场",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [],
       "name": "空白护符",
       "rarity": "R"
     },
@@ -690,9 +544,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "战斗生命值低于一半时，攻击骰上限 +1；防御骰上限 +1",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [],
       "name": "血誓指环",
       "rarity": "R"
     },
@@ -700,16 +552,8 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +1；若本次攻击骰点数高于对手防御骰点数，额外造成 1D2 点伤害",
-      "hasRuleHooks": true,
       "keywords": [
         "ignoreDefense"
-      ],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        }
       ],
       "name": "嗜血战甲",
       "rarity": "SR"
@@ -718,15 +562,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "边境皮甲",
       "rarity": "N"
     },
@@ -734,20 +570,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "地图移动骰上限 +1；攻击骰上限 +1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "黄铜罗盘",
       "rarity": "N"
     },
@@ -755,14 +578,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "生命上限 +4，获得时恢复 4 点生命",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "type": "maxHp",
-          "value": 4
-        }
-      ],
       "name": "生命护符",
       "rarity": "R"
     },
@@ -770,16 +586,8 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +1；对精英敌人和首领额外造成 3 点伤害",
-      "hasRuleHooks": true,
       "keywords": [
         "ignoreDefense"
-      ],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        }
       ],
       "name": "寒铁长枪",
       "rarity": "R"
@@ -788,15 +596,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +2；本场战斗一旦受到伤害，此后防御骰上限 -1",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 2
-        }
-      ],
       "name": "裂口重盾",
       "rarity": "N"
     },
@@ -804,9 +604,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "每场战斗开始时获得一张「裂纹骰面」卷轴，可将一颗骰定为 4",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [],
       "name": "裂纹骰面",
       "rarity": "N"
     },
@@ -814,15 +612,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +2；本场战斗第一次攻击时，每颗攻击骰最低视为 4",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 2
-        }
-      ],
       "name": "晨曦长戟",
       "rarity": "SR"
     },
@@ -830,15 +620,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +2",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 2
-        }
-      ],
       "name": "巨龙之心",
       "rarity": "SR"
     },
@@ -846,15 +628,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +1；战斗第 4 回合起，每次受到的伤害减少 2",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "暮钟板甲",
       "rarity": "SR"
     },
@@ -862,15 +636,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +1；本次攻击骰点数之和的一半（向下取整）加到下一次防御总值上",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "回响之剑",
       "rarity": "SR"
     },
@@ -878,20 +644,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "攻击骰上限 +1；防御骰上限 +1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "刻纹臂环",
       "rarity": "R"
     },
@@ -899,9 +652,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "你的攻击骰和防御骰只会掷出最小值或最大值",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [],
       "name": "命运硬币",
       "rarity": "PR"
     },
@@ -909,9 +660,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "每场战斗开始时获得一张「命运王冠」卷轴，可将一颗骰视为最高面",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [],
       "name": "命运王冠",
       "rarity": "PR"
     },
@@ -919,20 +668,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +2，但先攻骰上限 -1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 2
-        },
-        {
-          "die": "initiative",
-          "type": "dieSides",
-          "value": -1
-        }
-      ],
       "name": "破阵长柄斧",
       "rarity": "R"
     },
@@ -940,21 +676,8 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "攻击骰上限 +1；防御骰上限 +1；每使用一张卷轴，损失 1 点生命",
-      "hasRuleHooks": true,
       "keywords": [
         "selfCost"
-      ],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        }
       ],
       "name": "破损护腕",
       "rarity": "N"
@@ -963,15 +686,7 @@
       "category": "shoes",
       "categoryName": "鞋具",
       "description": "移动骰上限 +1；对手是精英或首领时，防御骰上限 +1",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "护卫靴",
       "rarity": "R"
     },
@@ -979,15 +694,7 @@
       "category": "shoes",
       "categoryName": "鞋具",
       "description": "地图移动骰上限 +2；战斗前 2 回合，战斗骰上限 -1，之后各 +1",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 2
-        }
-      ],
       "name": "逆风长靴",
       "rarity": "N"
     },
@@ -995,20 +702,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +2，但地图移动骰上限 -1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 2
-        },
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": -1
-        }
-      ],
       "name": "沉重壁垒",
       "rarity": "R"
     },
@@ -1016,20 +710,7 @@
       "category": "shoes",
       "categoryName": "鞋具",
       "description": "移动骰上限 +2，但防御骰上限 -1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 2
-        },
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": -1
-        }
-      ],
       "name": "猎踪靴",
       "rarity": "N"
     },
@@ -1037,20 +718,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "地图移动骰上限 +1；攻击骰上限 +1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "猎人的指针",
       "rarity": "N"
     },
@@ -1058,15 +726,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "地图移动骰数量 +1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "diceCount",
-          "value": 1
-        }
-      ],
       "name": "墨竹手环",
       "rarity": "SR"
     },
@@ -1074,15 +734,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御永久 +1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "stat": "defense",
-          "type": "statBonus",
-          "value": 1
-        }
-      ],
       "name": "包铁圆盾",
       "rarity": "N"
     },
@@ -1090,9 +742,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "每场战斗限一次：令对方下一次攻击骰结果 -2",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [],
       "name": "诱敌号角",
       "rarity": "SR"
     },
@@ -1100,15 +750,7 @@
       "category": "shoes",
       "categoryName": "鞋具",
       "description": "地图移动骰上限 +1；本场战斗第一次攻击时，每颗攻击骰最低视为 2",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "山猫软靴",
       "rarity": "N"
     },
@@ -1116,20 +758,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +1；先攻骰上限 +1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "die": "initiative",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "民兵短剑",
       "rarity": "N"
     },
@@ -1137,15 +766,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +1；攻击骰首颗掷出 1 或 2 时，下一次攻击 +2",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "蓄势战锤",
       "rarity": "R"
     },
@@ -1153,15 +774,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +1；攻击生命值低于一半的目标时，攻击额外 +1",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "猎魔短刃",
       "rarity": "N"
     },
@@ -1169,15 +782,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +2；战斗生命值低于三成时，防御骰再 +1",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 2
-        }
-      ],
       "name": "无名骑士遗甲",
       "rarity": "R"
     },
@@ -1185,15 +790,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +1；对手的基础攻击高于你的基础防御时，本场战斗防御 +2",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "缄誓披风",
       "rarity": "SR"
     },
@@ -1201,16 +798,8 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +1；攻击骰掷出最高面时，额外造成 1 点伤害",
-      "hasRuleHooks": true,
       "keywords": [
         "ignoreDefense"
-      ],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        }
       ],
       "name": "旧骑士长剑",
       "rarity": "N"
@@ -1219,20 +808,7 @@
       "category": "shoes",
       "categoryName": "鞋具",
       "description": "地图移动骰上限 +1；先攻骰上限 +1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "die": "initiative",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "旧皮行靴",
       "rarity": "N"
     },
@@ -1240,15 +816,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "先攻骰上限 +1；累计击败 2 次精英后解锁：攻击骰上限 +3，攻击被完全抵挡时仍造成 3 点固定伤害",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "initiative",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "鬼切",
       "rarity": "SR"
     },
@@ -1256,9 +824,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "完全抵挡对方攻击后，下一次攻击骰上限 +4",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [],
       "name": "招架盾",
       "rarity": "SR"
     },
@@ -1266,15 +832,7 @@
       "category": "shoes",
       "categoryName": "鞋具",
       "description": "地图移动骰上限 +2",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 2
-        }
-      ],
       "name": "驿路长靴",
       "rarity": "R"
     },
@@ -1282,20 +840,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +2，但防御骰上限 -1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 2
-        },
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": -1
-        }
-      ],
       "name": "裂甲战斧",
       "rarity": "R"
     },
@@ -1303,9 +848,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "每场战斗第一次攻击和第一次防御各额外投 1 个骰子",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [],
       "name": "逆刻沙漏",
       "rarity": "PR"
     },
@@ -1313,15 +856,7 @@
       "category": "shoes",
       "categoryName": "鞋具",
       "description": "移动骰上限 +1；本场战斗第一次结算己方防御骰时，防御骰上限额外 +1",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "逃亡者短靴",
       "rarity": "R"
     },
@@ -1329,9 +864,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "每场战斗开始时获得一张「拾荒者背袋」卷轴，可将本次防御 +2",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [],
       "name": "拾荒者背袋",
       "rarity": "N"
     },
@@ -1339,16 +872,8 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 -2；若本次攻击骰点数高于对手防御骰点数，额外造成 4 点伤害",
-      "hasRuleHooks": true,
       "keywords": [
         "ignoreDefense"
-      ],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": -2
-        }
       ],
       "name": "无影剑",
       "rarity": "SR"
@@ -1357,15 +882,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御永久 +1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "stat": "defense",
-          "type": "statBonus",
-          "value": 1
-        }
-      ],
       "name": "木盾",
       "rarity": "N"
     },
@@ -1373,15 +890,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +1；本场战斗你每打出一张卷轴，本次攻击 +1（最多 +2）",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "符匠刻刀",
       "rarity": "N"
     },
@@ -1389,11 +898,9 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限固定为 1；单次受到的伤害不超过 5",
-      "hasRuleHooks": true,
       "keywords": [
         "damageCap"
       ],
-      "modifiers": [],
       "name": "粘液服",
       "rarity": "SR"
     },
@@ -1401,15 +908,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +2；攻击骰掷出最高面时，下一次攻击额外投 1 个骰子",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 2
-        }
-      ],
       "name": "断星剑",
       "rarity": "SR"
     },
@@ -1417,15 +916,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +1；防守时若对方攻击骰点数高于你的防御骰点数，本回合防御 +2",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "坚毅披风",
       "rarity": "PR"
     },
@@ -1433,15 +924,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +1；防御骰掷出 1 时，本次伤害减少 3",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "岩心甲",
       "rarity": "R"
     },
@@ -1449,20 +932,7 @@
       "category": "shoes",
       "categoryName": "鞋具",
       "description": "移动骰上限 +1，攻击骰上限 +1；本场战斗第一次由己方发起攻击时，本次攻击额外投 1 个骰子",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "迅雷战靴",
       "rarity": "SR"
     },
@@ -1470,15 +940,7 @@
       "category": "shoes",
       "categoryName": "鞋具",
       "description": "移动骰上限 +2；每场战斗开始时，随机使本场攻击或防御 +3",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 2
-        }
-      ],
       "name": "逐日靴",
       "rarity": "PR"
     },
@@ -1486,15 +948,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击永久 +1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "stat": "attack",
-          "type": "statBonus",
-          "value": 1
-        }
-      ],
       "name": "铁剑",
       "rarity": "N"
     },
@@ -1502,20 +956,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +3；攻击永久 +2；每场战斗开始时获得一张「王座破坏者」攻击牌",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 3
-        },
-        {
-          "stat": "attack",
-          "type": "statBonus",
-          "value": 2
-        }
-      ],
       "name": "王座破坏者",
       "rarity": "PR"
     },
@@ -1523,20 +964,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +2，但先攻骰上限 -1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 2
-        },
-        {
-          "die": "initiative",
-          "type": "dieSides",
-          "value": -1
-        }
-      ],
       "name": "塔楼重盾",
       "rarity": "R"
     },
@@ -1544,15 +972,7 @@
       "category": "shoes",
       "categoryName": "鞋具",
       "description": "地图移动骰上限 +1",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "旅行者短靴",
       "rarity": "N"
     },
@@ -1560,20 +980,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "地图移动骰上限 -2；防御骰上限 +4",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": -2
-        },
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 4
-        }
-      ],
       "name": "龟壳",
       "rarity": "R"
     },
@@ -1581,15 +988,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +1；攻击骰点数与上一次攻击不同时，本次攻击额外 +1",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "双生刺剑",
       "rarity": "R"
     },
@@ -1597,9 +996,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "基础攻击降为一半（向下取整）；防御提升等同于因此降低的攻击值",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [],
       "name": "终极之壁",
       "rarity": "PR"
     },
@@ -1607,20 +1004,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +3；防御永久 +1；本场战斗第一次受到致命伤害时，保留一半生命上限（向上取整）",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 3
-        },
-        {
-          "stat": "defense",
-          "type": "statBonus",
-          "value": 1
-        }
-      ],
       "name": "不灭王铠",
       "rarity": "PR"
     },
@@ -1628,15 +1012,7 @@
       "category": "shoes",
       "categoryName": "鞋具",
       "description": "移动骰上限 +1；本场战斗从第 3 回合起，攻击与防御各 +1",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "士兵行军靴",
       "rarity": "N"
     },
@@ -1644,15 +1020,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +2；本场战斗第一次受到伤害时，伤害减半（向下取整）",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 2
-        }
-      ],
       "name": "残月胸甲",
       "rarity": "SR"
     },
@@ -1660,20 +1028,7 @@
       "category": "accessory",
       "categoryName": "饰品",
       "description": "攻击骰上限 +1；防御骰上限 +1；任一骰掷出 1 时，下一次相反类型的骰点总值 +3",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "战鼓耳坠",
       "rarity": "SR"
     },
@@ -1681,20 +1036,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 -2；自己攻击时不能使用卷轴，但攻击骰数量 +1",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": -2
-        },
-        {
-          "die": "attack",
-          "type": "diceCount",
-          "value": 1
-        }
-      ],
       "name": "魔战肩",
       "rarity": "SR"
     },
@@ -1702,15 +1044,7 @@
       "category": "weapon",
       "categoryName": "武器",
       "description": "攻击骰上限 +1；每颗攻击骰最低视为 2",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "磨石短匕",
       "rarity": "N"
     },
@@ -1718,19 +1052,7 @@
       "category": "shoes",
       "categoryName": "鞋具",
       "description": "移动骰上限 +1；生命上限 +2",
-      "hasRuleHooks": false,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "movement",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "type": "maxHp",
-          "value": 2
-        }
-      ],
       "name": "疾风绑腿",
       "rarity": "N"
     },
@@ -1738,15 +1060,7 @@
       "category": "armor",
       "categoryName": "防具",
       "description": "防御骰上限 +1；每次受到伤害都会减少 1",
-      "hasRuleHooks": true,
       "keywords": [],
-      "modifiers": [
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        }
-      ],
       "name": "磨损铁甲",
       "rarity": "R"
     }
@@ -1812,460 +1126,6 @@
     "skipsPath": {
       "label": "不经沿途",
       "rule": "只结算落点，途中的营地回血与守关门计次都不会触发。"
-    }
-  },
-  "localRules": {
-    "affixChance": 0.2,
-    "equipmentPool": [
-      "blackIronGreatsword",
-      "oniBlade",
-      "shadowlessSword",
-      "sword",
-      "militiaSabre",
-      "oldKnightSword",
-      "whetstoneDagger",
-      "sigilCarversKnife",
-      "monsterHunterBlade",
-      "rendingAxe",
-      "formationBreakerAxe",
-      "twinRapier",
-      "coldIronSpear",
-      "momentumHammer",
-      "dawnHalberd",
-      "starbreakerSword",
-      "echoBlade",
-      "throneBreaker",
-      "bloodthirstyBattleplate",
-      "warcasterPauldron",
-      "ultimateWall",
-      "slimeSuit",
-      "dragonHeart",
-      "steadfastCloak",
-      "turtleShell",
-      "parryShield",
-      "shield",
-      "ironRimShield",
-      "borderLeather",
-      "ashenIronCuirass",
-      "crackedBulwark",
-      "blacksmithsApron",
-      "heavyBulwark",
-      "towerShield",
-      "undyingKingPlate",
-      "namelessKnightArmor",
-      "wornIronArmor",
-      "stoneheartArmor",
-      "oathkeeperCloak",
-      "duskBellPlate",
-      "waningMoonCuirass",
-      "travelerBoots",
-      "oldLeatherBoots",
-      "windboundWraps",
-      "veteransMarchBoots",
-      "gamekeepersBoots",
-      "runnersBoots",
-      "postRoadBoots",
-      "lynxBoots",
-      "headwindBoots",
-      "houndstepBoots",
-      "stormstepBoots",
-      "sunchaserBoots",
-      "inkBambooBracelet",
-      "lureHorn",
-      "fateCoin",
-      "charm",
-      "fateCrown",
-      "crackedDieFace",
-      "frayedBracers",
-      "scavengersSatchel",
-      "huntersPointer",
-      "brassCompass",
-      "engravedArmlet",
-      "bloodOathRing",
-      "warDrumEarring",
-      "reverseHourglass",
-      "blackSunShard",
-      "blankTalisman"
-    ],
-    "equipmentWeights": {
-      "N": 85,
-      "PR": 0,
-      "R": 10,
-      "SR": 5
-    },
-    "map": {
-      "columns": 12,
-      "expansionBattles": 4,
-      "labels": {
-        "foothill": {
-          "battle": [
-            "林间伏击",
-            "岩坡兽影",
-            "荒径阻敌",
-            "旧道守卫"
-          ],
-          "blessing": [
-            "古树赐福",
-            "晨曦祭坛",
-            "山灵石龛",
-            "荒径圣印"
-          ],
-          "elite": [
-            "荒径凶兽",
-            "岩坡异种",
-            "林深咆哮",
-            "旧道恶徒"
-          ],
-          "event": [
-            "岔路奇遇",
-            "风蚀石门",
-            "旅人营火",
-            "迷雾路标"
-          ],
-          "shop": [
-            "荒径商栈",
-            "旧道货亭",
-            "旅商帐篷",
-            "林间市集"
-          ],
-          "spring": [
-            "微光泉水",
-            "林间清泉",
-            "苔石水潭",
-            "山脚驿泉"
-          ],
-          "treasure": [
-            "旧木宝箱",
-            "遗落行囊",
-            "石缝秘藏",
-            "猎人补给"
-          ],
-          "tunnel": [
-            "神秘隧道"
-          ]
-        },
-        "mountainside": {
-          "battle": [
-            "峭壁伏击",
-            "古道守卫",
-            "云中兽影",
-            "断桥强敌"
-          ],
-          "blessing": [
-            "云中古坛",
-            "风语石龛",
-            "先民圣印",
-            "雾隐祷所"
-          ],
-          "elite": [
-            "峭壁凶兽",
-            "云中异种",
-            "断桥恶客",
-            "古道悍匪"
-          ],
-          "event": [
-            "悬崖栈道",
-            "回声洞窟",
-            "失落祭坛",
-            "云海幻景"
-          ],
-          "shop": [
-            "云腰商栈",
-            "悬崖货亭",
-            "行商营帐",
-            "雾中市集"
-          ],
-          "spring": [
-            "半山泉眼",
-            "雾隐清潭",
-            "石壁灵泉",
-            "云杉水涧"
-          ],
-          "treasure": [
-            "旅者遗物",
-            "封印宝匣",
-            "古道秘藏",
-            "商队遗物"
-          ],
-          "tunnel": [
-            "神秘隧道"
-          ]
-        },
-        "summit": {
-          "battle": [
-            "雷脊伏击",
-            "峰顶守卫",
-            "龙巢爪牙",
-            "风暴强敌"
-          ],
-          "blessing": [
-            "雷霆祭坛",
-            "星辉石龛",
-            "峰顶圣印",
-            "龙脉祷所"
-          ],
-          "elite": [
-            "雷脊凶兽",
-            "龙巢异种",
-            "风暴悍将",
-            "峰顶恶灵"
-          ],
-          "event": [
-            "雷鸣山口",
-            "断裂天梯",
-            "先民石碑",
-            "风暴之眼"
-          ],
-          "shop": [
-            "峰顶商栈",
-            "天梯货亭",
-            "登顶商队",
-            "云巅市集"
-          ],
-          "spring": [
-            "云上清泉",
-            "雷霆圣泉",
-            "峰顶雪池",
-            "龙眠水潭"
-          ],
-          "treasure": [
-            "古代秘藏",
-            "登顶补给",
-            "龙裔宝匣",
-            "云巅遗物"
-          ],
-          "tunnel": [
-            "神秘隧道"
-          ]
-        }
-      },
-      "quotas": [
-        {
-          "max": 8,
-          "min": 6,
-          "type": "battle"
-        },
-        {
-          "max": 3,
-          "min": 2,
-          "type": "elite"
-        },
-        {
-          "max": 9,
-          "min": 7,
-          "type": "event"
-        },
-        {
-          "max": 4,
-          "min": 3,
-          "type": "treasure"
-        },
-        {
-          "max": 1,
-          "min": 1,
-          "type": "blessing"
-        },
-        {
-          "max": 2,
-          "min": 2,
-          "type": "spring"
-        },
-        {
-          "max": 2,
-          "min": 2,
-          "type": "shop"
-        }
-      ],
-      "regions": [
-        {
-          "bossEnemyId": "banditChief",
-          "bossEquipmentFloor": "SR",
-          "endIndex": 31,
-          "entryIndex": 1,
-          "gateIndex": 0,
-          "id": "foothill",
-          "name": "山脚荒径",
-          "requirements": [
-            {
-              "label": "绕场 2 圈",
-              "target": 2,
-              "type": "laps"
-            }
-          ],
-          "startIndex": 0
-        },
-        {
-          "bossEnemyId": "frostFang",
-          "bossEquipmentFloor": "SR",
-          "endIndex": 63,
-          "entryIndex": 33,
-          "gateIndex": 32,
-          "id": "mountainside",
-          "name": "云雾山腰",
-          "requirements": [
-            {
-              "label": "绕场 3 圈",
-              "target": 3,
-              "type": "laps"
-            }
-          ],
-          "startIndex": 32
-        },
-        {
-          "bossEnemyId": "dragon",
-          "endIndex": 95,
-          "entryIndex": 65,
-          "gateIndex": 64,
-          "id": "summit",
-          "name": "雷鸣峰顶",
-          "requirements": [],
-          "startIndex": 64
-        }
-      ],
-      "tunnelChance": 0.5
-    },
-    "pveGold": 25,
-    "roamingPools": {
-      "foothill": [
-        [
-          "slime",
-          2
-        ],
-        [
-          "wolf",
-          1
-        ],
-        [
-          "caveBats",
-          1
-        ],
-        [
-          "thornbackBoar",
-          1
-        ],
-        [
-          "bioSlug",
-          1
-        ]
-      ],
-      "mountainside": [
-        [
-          "wolf",
-          2
-        ],
-        [
-          "golem",
-          1
-        ],
-        [
-          "thornbackBoar",
-          1
-        ],
-        [
-          "mistSpider",
-          1
-        ],
-        [
-          "thunderEagle",
-          1
-        ],
-        [
-          "bioSlug",
-          1
-        ],
-        [
-          "ragingBear",
-          1
-        ]
-      ],
-      "summit": [
-        [
-          "wolf",
-          1
-        ],
-        [
-          "golem",
-          2
-        ],
-        [
-          "mistSpider",
-          1
-        ],
-        [
-          "thunderEagle",
-          1
-        ],
-        [
-          "iceShellLizard",
-          1
-        ],
-        [
-          "uncannyFlesh",
-          1
-        ],
-        [
-          "bioSlug",
-          1
-        ],
-        [
-          "ragingBear",
-          1
-        ]
-      ]
-    },
-    "scrollPool": [
-      "octahedralDieSeal",
-      "mithrilDieSeal",
-      "fate",
-      "loadedDicePool",
-      "recklessGamble",
-      "limitBreak",
-      "rewriteFate",
-      "reverseScale",
-      "might",
-      "guard",
-      "dragonStrike",
-      "heavyStrike",
-      "lightStrike",
-      "ironWallOrder",
-      "precision",
-      "steadfast",
-      "frenzy",
-      "composure",
-      "dodge",
-      "thickArmor",
-      "lastBastion",
-      "breachDrum",
-      "defenseDrum",
-      "mutualDestruction",
-      "frostNail",
-      "decapitationOrder",
-      "headhuntOrder",
-      "regenerativeTonic",
-      "firstAidBandage",
-      "battlefieldMedicine",
-      "remoteDice",
-      "shortRangeTeleportCharm",
-      "withinReach",
-      "somersault",
-      "leapForward",
-      "townPortal",
-      "retrace",
-      "anywhereDoor",
-      "duelContract",
-      "plunder",
-      "disarm",
-      "caltrop",
-      "tripwire",
-      "extortion",
-      "moonwalk",
-      "bodySwap"
-    ],
-    "scrollWeights": {
-      "N": 50,
-      "PR": 5,
-      "R": 30,
-      "SR": 15
     }
   },
   "mapEvents": {

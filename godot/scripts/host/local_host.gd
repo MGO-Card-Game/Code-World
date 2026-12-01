@@ -2,7 +2,7 @@ extends RefCounted
 
 ## A connection's seat is assigned by the host. Request IDs are scoped to
 ## that connection and game, so a retried roll cannot consume another round.
-const Game = preload("res://scripts/rules/local_game.gd")
+const Game = preload("res://scripts/host/local_game.gd")
 
 var _game: Game
 var _peers := {}
@@ -34,7 +34,8 @@ func room_for_peer(peer: String) -> Dictionary:
 	var seat: String = _peers[peer].seat
 	var view := _game.view_for(seat)
 	var members := []
-	for player: Dictionary in view.players.values():
+	for member: String in _game.member_seats():
+		var player: Dictionary = view.players[member]
 		members.append({"seat": player.id, "name": player.name, "connected": true})
 	return {"code": "LOCAL", "status": "playing", "seat": seat, "hostSeat": members[0].seat,
 		"capacity": members.size(), "members": members, "state": view}
@@ -48,6 +49,10 @@ func submit(peer: String, request_id: String, action: Dictionary) -> bool:
 	if requests.has(request_id):
 		var prior: Dictionary = requests[request_id]
 		return prior.accepted and prior.action == action
-	var accepted := _game.submit(bound.seat, action)
+	var allowed := true
+	if action.get("type") == "restart":
+		var seats := _game.member_seats()
+		allowed = bound.seat == seats.front() and _peers.size() == seats.size()
+	var accepted := allowed and _game.submit(bound.seat, action)
 	requests[request_id] = {"accepted": accepted, "action": action.duplicate(true)}
 	return accepted

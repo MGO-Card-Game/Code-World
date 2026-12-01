@@ -3,25 +3,21 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BLESSINGS, type BlessingDefinition } from "../src/game/content/blessings";
 import {
-  ELITE_AFFIXES, ENEMIES, ENEMY_TIER_NAMES, ROAMING_AFFIX_CHANCE, regionPool,
-  type EliteAffixDefinition, type EnemyDefinition, type EnemyKind,
+  ELITE_AFFIXES, ENEMIES, ENEMY_TIER_NAMES, type EliteAffixDefinition, type EnemyDefinition, type EnemyKind,
 } from "../src/game/content/enemies";
 import {
-  EQUIPMENT, EQUIPMENT_CATEGORY_NAMES, EQUIPMENT_SLOT_LIMITS, equipmentKeywords, type EquipmentDefinition,
+  EQUIPMENT, EQUIPMENT_CATEGORY_NAMES, EQUIPMENT_SLOT_LIMITS, equipmentKeywords,
 } from "../src/game/content/equipment";
 import { MAP_EVENTS } from "../src/game/content/events";
 import { KEYWORDS, orderKeywords } from "../src/game/content/keywords";
-import { CARD_RARITY_ORDER, REWARD_RARITY_TIERS } from "../src/game/content/rarity";
+import { CARD_RARITY_ORDER } from "../src/game/content/rarity";
 import { RULE_TERMS } from "../src/game/content/ruleTerms";
 import {
   SCROLL_CATEGORY_NAMES, SCROLL_CATEGORY_SIGILS, SCROLLS_BY_GROUP,
-  drawableScrollKinds, scrollCategory, scrollKeywords, type ScrollDefinition,
+  scrollCategory, scrollKeywords, type ScrollDefinition,
 } from "../src/game/content/scrolls";
 import { ECONOMY } from "../src/game/economy";
 import { STAT_GROWTH } from "../src/game/growth";
-import {
-  MAP_COLUMNS, MAP_EXPANSION_BATTLE_TILES, MAP_REGIONS, MAP_TILE_LABELS, MAP_TILE_LIMITS, MAP_TUNNEL_PAIR_CHANCE,
-} from "../src/game/map";
 import { enemyDiceCountBonus, enemyDieSidesBonus } from "../src/game/selectors";
 
 function project<K extends string, T, U>(table: Record<K, T>, fields: (entry: T, key: K) => U): Record<string, U> {
@@ -63,18 +59,6 @@ export function buildGodotContentCatalog() {
   ));
   return sortedCopy({
     schemaVersion: 1,
-    localRules: {
-      map: {
-        columns: MAP_COLUMNS, regions: MAP_REGIONS, labels: MAP_TILE_LABELS,
-        expansionBattles: MAP_EXPANSION_BATTLE_TILES, tunnelChance: MAP_TUNNEL_PAIR_CHANCE,
-        quotas: Object.entries(MAP_TILE_LIMITS).map(([type, limits]) => ({ type, ...limits })),
-      },
-      roamingPools: Object.fromEntries(MAP_REGIONS.map(({ id }) => [id, regionPool("roaming", id)])),
-      affixChance: ROAMING_AFFIX_CHANCE,
-      scrollPool: drawableScrollKinds(), scrollWeights: REWARD_RARITY_TIERS.standard,
-      equipmentPool: Object.keys(EQUIPMENT), equipmentWeights: REWARD_RARITY_TIERS.meager,
-      pveGold: ECONOMY.pveGold,
-    },
     statGrowth: STAT_GROWTH,
     campShop: {
       scrollPrice: ECONOMY.shop.scroll.price,
@@ -92,7 +76,6 @@ export function buildGodotContentCatalog() {
     enemies: project(ENEMIES, (def: EnemyDefinition, kind: EnemyKind) => ({
       name: def.name, tier: def.tier, tierName: ENEMY_TIER_NAMES[def.tier],
       maxHp: def.maxHp, attack: def.attack, defense: def.defense,
-      initiative: def.initiative, hasRuleHooks: !!def.effects,
       attackDice: 1 + enemyDiceCountBonus(kind, undefined, "attack"),
       attackSides: 6 + enemyDieSidesBonus(kind, undefined, "attack"),
       defenseDice: 1 + enemyDiceCountBonus(kind, undefined, "defense"),
@@ -104,10 +87,9 @@ export function buildGodotContentCatalog() {
     eliteAffixes: project(ELITE_AFFIXES, (def: EliteAffixDefinition) => ({
       name: def.name, description: def.description, rarity: def.rarity, keywords: orderKeywords(def.keywords ?? []),
     })),
-    equipment: project(EQUIPMENT, (def: EquipmentDefinition) => ({
+    equipment: project(EQUIPMENT, (def) => ({
       name: def.name, description: def.description, rarity: def.rarity, category: def.category,
       categoryName: EQUIPMENT_CATEGORY_NAMES[def.category], keywords: equipmentKeywords(def),
-      modifiers: def.modifiers, hasRuleHooks: !!def.effects,
     })),
     blessings: project(BLESSINGS, (def: BlessingDefinition) => ({
       name: def.name, description: def.description, enabled: def.enabled !== false,

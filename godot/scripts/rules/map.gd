@@ -1,27 +1,25 @@
 extends RefCounted
 
 const Random = preload("res://scripts/rules/random.gd")
-const Catalog = preload("res://scripts/data/content_catalog.gd")
-const CAMP_NAMES := {"foothill": "山脚营地", "mountainside": "云腰营地", "summit": "峰顶营地"}
+const Types = preload("res://scripts/rules/types.gd")
 
 
-static func generate(seed_value: int) -> Dictionary:
+static func generate_map(seed_value: int, rules: Dictionary) -> Dictionary:
 	var seed32 := Random.normalize(seed_value)
-	var layout := {"rngSeed": Random.normalize(seed32 ^ 0xa511e9b3)}
-	var tunnels := {"rngSeed": Random.normalize(seed32 ^ 0x6d2b79f5)}
-	var rules: Dictionary = Catalog.load_catalog().localRules.map
+	var layout := {"rngSeed": Random.normalize(seed32 ^ int(rules.layoutSalt))}
+	var tunnels := {"rngSeed": Random.normalize(seed32 ^ int(rules.tunnelSalt))}
 	var regions: Array = rules.regions.duplicate(true)
 	var tiles := []
 	for region: Dictionary in regions:
 		var size := int(region.endIndex) - int(region.startIndex) + 1
-		var types := _type_pool(rules, size - 2, layout)
+		var types := _make_type_pool(rules, size - 2, layout)
 		var next_type := 0
 		for id in range(int(region.startIndex), int(region.endIndex) + 1):
 			var tile := {"id": id, "region": region.id}
 			if id == region.gateIndex:
-				tile.merge({"type": "gate", "label": "龙巢入口" if region.id == "summit" else "守关之门", "safeZone": true})
+				tile.merge({"type": "gate", "label": rules.fixedLabels[region.id].gate, "safeZone": true})
 			elif id == region.entryIndex:
-				tile.merge({"type": "start", "label": CAMP_NAMES[region.id], "safeZone": true})
+				tile.merge({"type": "start", "label": rules.fixedLabels[region.id].start, "safeZone": true})
 			else:
 				var kind: String = types[next_type]
 				next_type += 1
@@ -36,11 +34,11 @@ static func generate(seed_value: int) -> Dictionary:
 		var candidates := tiles.filter(func(tile: Dictionary) -> bool: return tile.region == region.id and tile.type == "battle")
 		for end in 2:
 			var tile: Dictionary = candidates.pop_at(Random.index(tunnels, candidates.size()))
-			tile.merge({"type": "tunnel", "label": "神秘隧道", "safeZone": true}, true)
+			tile.merge({"type": "tunnel", "label": rules.labels[region.id].tunnel[0], "safeZone": true}, true)
 	return {"seed": seed32, "columns": rules.columns, "regions": regions, "tiles": tiles}
 
 
-static func _type_pool(rules: Dictionary, capacity: int, rng: Dictionary) -> Array:
+static func _make_type_pool(rules: Dictionary, capacity: int, rng: Dictionary) -> Array:
 	var counts := {}
 	var remaining := capacity - int(rules.expansionBattles)
 	for quota: Dictionary in rules.quotas:
@@ -55,7 +53,7 @@ static func _type_pool(rules: Dictionary, capacity: int, rng: Dictionary) -> Arr
 			pool.append(quota.type)
 	for slot in int(rules.expansionBattles):
 		pool.append("battle")
-	for attempt in 80:
+	for attempt in int(rules.shuffleAttempts):
 		for i in range(pool.size() - 1, 0, -1):
 			var j := Random.index(rng, i + 1)
 			var saved: String = pool[i]
@@ -63,28 +61,24 @@ static func _type_pool(rules: Dictionary, capacity: int, rng: Dictionary) -> Arr
 			pool[j] = saved
 		var streak := 0
 		for kind: String in pool:
-			streak = streak + 1 if _combat(kind) else 0
+			streak = streak + 1 if Types.is_combat_tile(kind, rules.combatTypes) else 0
 			if streak == 3:
 				break
 		if streak < 3:
 			return pool
-	return _arrange_remaining(pool, rng)
-
-
-static func _combat(kind: String) -> bool:
-	return kind == "battle" or kind == "elite"
+	return _arrange_remaining(pool, rng, rules.combatTypes)
 
 
 ## Same fallback as map.ts after 80 unsuccessful shuffles. Choose an index
 ## among all feasible remaining tiles, including repeated copies of a type.
-static func _arrange_remaining(pool: Array, rng: Dictionary) -> Array:
+static func _arrange_remaining(pool: Array, rng: Dictionary, combat_types: Array) -> Array:
 	var result := []
 	var streak := 0
-	var battles := pool.count("battle") + pool.count("elite")
+	var battles := pool.filter(func(kind: String) -> bool: return Types.is_combat_tile(kind, combat_types)).size()
 	while not pool.is_empty():
 		var candidates := []
 		for i in pool.size():
-			var is_battle := _combat(pool[i])
+			var is_battle := Types.is_combat_tile(pool[i], combat_types)
 			var next_streak := streak + 1 if is_battle else 0
 			var battles_left := battles - int(is_battle)
 			var others_left := pool.size() - 1 - battles_left
@@ -92,6 +86,13 @@ static func _arrange_remaining(pool: Array, rng: Dictionary) -> Array:
 				candidates.append(i)
 		var kind: String = pool.pop_at(candidates[Random.index(rng, candidates.size())])
 		result.append(kind)
-		streak = streak + 1 if _combat(kind) else 0
-		battles -= int(_combat(kind))
+		streak = streak + 1 if Types.is_combat_tile(kind, combat_types) else 0
+		battles -= int(Types.is_combat_tile(kind, combat_types))
 	return result
+
+
+static func region_for_position(board: Dictionary, position: int) -> Dictionary:
+	for region: Dictionary in board.regions:
+		if region.id == board.tiles[position].region:
+			return region
+	return {}

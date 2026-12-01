@@ -57,10 +57,11 @@ godot --path godot -- --profile=p2
 
 ## 内容同步与测试
 
-卷轴、装备、敌人、赐福和规则术语的展示数据来自 TypeScript 内容表。修改内容定义后，从仓库根目录重新生成目录，并将生成的 JSON 与源定义一同提交。Vitest 会逐字节核对两者。[内容导出脚本](../scripts/export-godot-catalog.ts)
+展示数据和本机规则参数分别写入 `content_catalog.json`、`rules_data.json`。两者都从 TypeScript 生成，Vitest 逐字节核对。内容定义变更后，从仓库根目录运行下列命令。[展示导出](../scripts/export-godot-catalog.ts) · [规则导出](../scripts/export-godot-rules.ts)
 
 ```powershell
 npm.cmd run export:godot-catalog
+node --import tsx scripts/export-godot-rules.ts
 npm.cmd test
 ```
 

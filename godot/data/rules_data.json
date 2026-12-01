@@ -1,0 +1,5041 @@
+{
+  "affixes": {
+    "agile": {
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "敏捷的",
+      "rarity": "N"
+    },
+    "cornered": {
+      "effects": {
+        "beforeRoll": {
+          "handler": "affixes.cornered.effects.beforeRoll"
+        }
+      },
+      "modifiers": [],
+      "name": "濒死反扑",
+      "rarity": "SR"
+    },
+    "frenzied": {
+      "modifiers": [
+        {
+          "stat": "attack",
+          "type": "statBonus",
+          "value": 2
+        }
+      ],
+      "name": "狂暴的",
+      "rarity": "R"
+    },
+    "honed": {
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "锋锐的",
+      "rarity": "N"
+    },
+    "ironclad": {
+      "modifiers": [
+        {
+          "stat": "defense",
+          "type": "statBonus",
+          "value": 2
+        }
+      ],
+      "name": "坚甲的",
+      "rarity": "R"
+    },
+    "venomous": {
+      "effects": {
+        "afterRoll": {
+          "handler": "affixes.venomous.effects.afterRoll"
+        }
+      },
+      "keywords": [
+        "ignoreDefense"
+      ],
+      "modifiers": [],
+      "name": "淬毒的",
+      "rarity": "R"
+    },
+    "vigorous": {
+      "modifiers": [
+        {
+          "type": "maxHp",
+          "value": 5
+        }
+      ],
+      "name": "生命旺盛的",
+      "rarity": "N"
+    }
+  },
+  "blessings": {
+    "ancientTreeHeart": {
+      "modifiers": [
+        {
+          "type": "maxHp",
+          "value": 10
+        }
+      ],
+      "name": "古树之心",
+      "weight": 1
+    },
+    "dragonScale": {
+      "modifiers": [
+        {
+          "stat": "defense",
+          "type": "statBonus",
+          "value": 2
+        }
+      ],
+      "name": "龙鳞护体",
+      "weight": 1
+    },
+    "favoredByFate": {
+      "effects": [
+        {
+          "type": "minimumCombatRoll",
+          "value": 3
+        }
+      ],
+      "modifiers": [],
+      "name": "命运垂青",
+      "weight": 1
+    },
+    "giantStrength": {
+      "modifiers": [
+        {
+          "stat": "attack",
+          "type": "statBonus",
+          "value": 2
+        }
+      ],
+      "name": "巨人之力",
+      "weight": 1
+    },
+    "midasTouch": {
+      "effects": [
+        {
+          "multiplier": 1.2,
+          "type": "goldGainMultiplier"
+        }
+      ],
+      "enabled": true,
+      "modifiers": [],
+      "name": "点石成金",
+      "weight": 1
+    },
+    "treasureHunter": {
+      "effects": [
+        {
+          "count": 1,
+          "type": "extraTreasureEquipment"
+        }
+      ],
+      "modifiers": [],
+      "name": "宝物猎人",
+      "weight": 1
+    },
+    "unyieldingWill": {
+      "effects": [
+        {
+          "type": "respawnInPlaceOnDefeat"
+        }
+      ],
+      "modifiers": [],
+      "name": "不屈意志",
+      "weight": 1
+    },
+    "warTycoon": {
+      "effects": [
+        {
+          "count": 1,
+          "type": "extraPveVictoryScroll"
+        }
+      ],
+      "modifiers": [],
+      "name": "战争财阀",
+      "weight": 1
+    },
+    "windrunner": {
+      "effects": [
+        {
+          "type": "movementRollBonus",
+          "value": 1
+        }
+      ],
+      "modifiers": [],
+      "name": "逐风者",
+      "weight": 1
+    }
+  },
+  "casino": {
+    "outcomes": [
+      [
+        "bust",
+        30
+      ],
+      [
+        "gold",
+        25
+      ],
+      [
+        "scroll",
+        25
+      ],
+      [
+        "equipment",
+        15
+      ],
+      [
+        "statGrowth",
+        5
+      ]
+    ],
+    "prices": {
+      "base": 80,
+      "goldPayoutMultiplier": 1.5,
+      "multiplier": 1.6
+    }
+  },
+  "economy": {
+    "affixBonusGold": 10,
+    "bossGold": 75,
+    "bossKeyPerStage": 100,
+    "commerceOutpostTravel": 100,
+    "eliteBonusGold": 25,
+    "equipmentSalvage": {
+      "N": 20,
+      "PR": 150,
+      "R": 40,
+      "SR": 80
+    },
+    "eventGold": 50,
+    "goldScale": 10,
+    "pveGold": 25,
+    "pvpTransferPercent": 20,
+    "shop": {
+      "healing": {
+        "amount": 5,
+        "price": 40
+      },
+      "scroll": {
+        "price": 100
+      }
+    },
+    "treasureGold": 50
+  },
+  "eliteBaseModifiers": [
+    {
+      "type": "maxHp",
+      "value": 2
+    }
+  ],
+  "enemies": {
+    "banditChief": {
+      "abilities": [
+        {
+          "keywords": [
+            "ignoreDefense"
+          ],
+          "name": "重斧"
+        },
+        {
+          "name": "动作如潮"
+        }
+      ],
+      "attack": 6,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 3,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "afterRoll": {
+          "handler": "enemies.banditChief.effects.afterRoll"
+        },
+        "beforeRoll": {
+          "handler": "enemies.banditChief.effects.beforeRoll"
+        }
+      },
+      "initiative": {
+        "max": 5,
+        "min": 2,
+        "type": "range"
+      },
+      "maxHp": 28,
+      "name": "山匪头目",
+      "tier": "boss"
+    },
+    "bioSlug": {
+      "abilities": [
+        {
+          "keywords": [
+            "damageCap"
+          ],
+          "name": "凝胶质"
+        }
+      ],
+      "attack": 3,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 1,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "beforeDamage": {
+          "handler": "enemies.bioSlug.effects.beforeDamage"
+        }
+      },
+      "initiative": {
+        "type": "fixed",
+        "value": 2
+      },
+      "maxHp": 12,
+      "name": "生化蛞蝓",
+      "regions": {
+        "foothill": 1,
+        "mountainside": 1,
+        "summit": 1
+      },
+      "tier": "roaming"
+    },
+    "caveBats": {
+      "attack": 2,
+      "attackDice": 1,
+      "attackSides": 7,
+      "defense": 0,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "initiative": {
+        "max": 6,
+        "min": 3,
+        "type": "range"
+      },
+      "maxHp": 8,
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "岩穴蝠群",
+      "regions": {
+        "foothill": 1
+      },
+      "tier": "roaming"
+    },
+    "cliffOgre": {
+      "abilities": [
+        {
+          "name": "巨力"
+        }
+      ],
+      "attack": 6,
+      "attackDice": 1,
+      "attackSides": 8,
+      "defense": 3,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "initiative": {
+        "max": 4,
+        "min": 1,
+        "type": "range"
+      },
+      "maxHp": 28,
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "断崖巨魔",
+      "regions": {
+        "mountainside": 2
+      },
+      "tier": "elite"
+    },
+    "dragon": {
+      "abilities": [
+        {
+          "name": "龙鳞"
+        },
+        {
+          "name": "暴怒"
+        },
+        {
+          "keywords": [
+            "directDamage"
+          ],
+          "name": "真·巨龙打击"
+        }
+      ],
+      "attack": 8,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 6,
+      "defenseDice": 1,
+      "defenseSides": 8,
+      "effects": {
+        "beforeRoll": {
+          "handler": "enemies.dragon.effects.beforeRoll"
+        }
+      },
+      "maxHp": 75,
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "峰顶巨龙",
+      "tier": "boss"
+    },
+    "frostFang": {
+      "abilities": [
+        {
+          "name": "霜锋之牙"
+        },
+        {
+          "name": "霜冻之铠"
+        }
+      ],
+      "attack": 8,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 5,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "afterAttack": {
+          "handler": "enemies.frostFang.effects.afterAttack"
+        },
+        "beforeRoll": {
+          "handler": "enemies.frostFang.effects.beforeRoll"
+        }
+      },
+      "initiative": {
+        "max": 4,
+        "min": 1,
+        "type": "range"
+      },
+      "maxHp": 40,
+      "name": "霜牙巨兽",
+      "tier": "boss"
+    },
+    "frostWraith": {
+      "abilities": [
+        {
+          "name": "霜幕"
+        }
+      ],
+      "attack": 6,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 4,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "beforeRoll": {
+          "handler": "enemies.frostWraith.effects.beforeRoll"
+        }
+      },
+      "initiative": {
+        "max": 6,
+        "min": 3,
+        "type": "range"
+      },
+      "maxHp": 24,
+      "name": "霜幕怨灵",
+      "regions": {
+        "mountainside": 1,
+        "summit": 1
+      },
+      "tier": "elite"
+    },
+    "golem": {
+      "attack": 3,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 2,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "initiative": {
+        "type": "fixed",
+        "value": 1
+      },
+      "maxHp": 16,
+      "name": "石像守卫",
+      "regions": {
+        "mountainside": 1,
+        "summit": 2
+      },
+      "tier": "roaming"
+    },
+    "iceShellLizard": {
+      "attack": 2,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 4,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "initiative": {
+        "type": "fixed",
+        "value": 2
+      },
+      "maxHp": 18,
+      "name": "冰壳蜥",
+      "regions": {
+        "summit": 1
+      },
+      "tier": "roaming"
+    },
+    "mireHexer": {
+      "abilities": [
+        {
+          "keywords": [
+            "ignoreDefense"
+          ],
+          "name": "蚀骨咒"
+        }
+      ],
+      "attack": 4,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 2,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "afterRoll": {
+          "handler": "enemies.mireHexer.effects.afterRoll"
+        }
+      },
+      "initiative": {
+        "max": 5,
+        "min": 2,
+        "type": "range"
+      },
+      "maxHp": 20,
+      "name": "腐沼巫兽",
+      "regions": {
+        "foothill": 1,
+        "mountainside": 1
+      },
+      "tier": "elite"
+    },
+    "mistSpider": {
+      "abilities": [
+        {
+          "keywords": [
+            "ignoreDefense"
+          ],
+          "name": "毒牙"
+        }
+      ],
+      "attack": 3,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 1,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "afterRoll": {
+          "handler": "enemies.mistSpider.effects.afterRoll"
+        }
+      },
+      "initiative": {
+        "max": 6,
+        "min": 4,
+        "type": "range"
+      },
+      "maxHp": 14,
+      "name": "雾毒蜘蛛",
+      "regions": {
+        "mountainside": 1,
+        "summit": 1
+      },
+      "tier": "roaming"
+    },
+    "obsidianSentinel": {
+      "abilities": [
+        {
+          "keywords": [
+            "damageCap"
+          ],
+          "name": "黑曜躯壳"
+        }
+      ],
+      "attack": 6,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 6,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "beforeDamage": {
+          "handler": "enemies.obsidianSentinel.effects.beforeDamage"
+        }
+      },
+      "initiative": {
+        "type": "fixed",
+        "value": 1
+      },
+      "maxHp": 36,
+      "name": "黑曜镇守者",
+      "regions": {
+        "summit": 1
+      },
+      "tier": "elite"
+    },
+    "ragingBear": {
+      "abilities": [
+        {
+          "name": "激怒"
+        }
+      ],
+      "attack": 1,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 6,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "beforeRoll": {
+          "handler": "enemies.ragingBear.effects.beforeRoll"
+        }
+      },
+      "initiative": {
+        "max": 5,
+        "min": 2,
+        "type": "range"
+      },
+      "maxHp": 20,
+      "name": "愤怒的熊",
+      "regions": {
+        "mountainside": 1,
+        "summit": 1
+      },
+      "tier": "roaming"
+    },
+    "razorbackAlpha": {
+      "abilities": [
+        {
+          "name": "扑杀"
+        }
+      ],
+      "attack": 4,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 2,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "beforeRoll": {
+          "handler": "enemies.razorbackAlpha.effects.beforeRoll"
+        }
+      },
+      "initiative": {
+        "max": 6,
+        "min": 3,
+        "type": "range"
+      },
+      "maxHp": 18,
+      "name": "刃脊头狼",
+      "regions": {
+        "foothill": 2
+      },
+      "tier": "elite"
+    },
+    "slime": {
+      "attack": 1,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 0,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "initiative": {
+        "type": "fixed",
+        "value": 2
+      },
+      "maxHp": 8,
+      "name": "史莱姆",
+      "regions": {
+        "foothill": 2
+      },
+      "tier": "roaming"
+    },
+    "thornbackBoar": {
+      "attack": 1,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 2,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "initiative": {
+        "max": 4,
+        "min": 1,
+        "type": "range"
+      },
+      "maxHp": 12,
+      "name": "荆背野猪",
+      "regions": {
+        "foothill": 1,
+        "mountainside": 1
+      },
+      "tier": "roaming"
+    },
+    "thunderEagle": {
+      "attack": 5,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 1,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "initiative": {
+        "type": "fixed",
+        "value": 5
+      },
+      "maxHp": 14,
+      "name": "雷羽鹰",
+      "regions": {
+        "mountainside": 1,
+        "summit": 1
+      },
+      "tier": "roaming"
+    },
+    "thunderRoc": {
+      "abilities": [
+        {
+          "keywords": [
+            "ignoreDefense"
+          ],
+          "name": "雷坠"
+        }
+      ],
+      "attack": 8,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 3,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "afterRoll": {
+          "handler": "enemies.thunderRoc.effects.afterRoll"
+        }
+      },
+      "initiative": {
+        "type": "fixed",
+        "value": 5
+      },
+      "maxHp": 30,
+      "name": "撼雷鹏",
+      "regions": {
+        "summit": 2
+      },
+      "tier": "elite"
+    },
+    "uncannyFlesh": {
+      "abilities": [
+        {
+          "name": "崩解"
+        }
+      ],
+      "attack": 3,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 4,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "afterAttack": {
+          "handler": "enemies.uncannyFlesh.effects.afterAttack"
+        }
+      },
+      "initiative": {
+        "type": "fixed",
+        "value": 1
+      },
+      "maxHp": 100,
+      "name": "诡异肉块",
+      "regions": {
+        "summit": 1
+      },
+      "tier": "roaming"
+    },
+    "watcherWyvern": {
+      "abilities": [
+        {
+          "name": "负伤狂怒"
+        }
+      ],
+      "attack": 5,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 4,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "beforeRoll": {
+          "handler": "enemies.watcherWyvern.effects.beforeRoll"
+        }
+      },
+      "initiative": {
+        "max": 5,
+        "min": 2,
+        "type": "range"
+      },
+      "maxHp": 30,
+      "name": "看守者飞龙",
+      "regions": {
+        "summit": 2
+      },
+      "tier": "elite"
+    },
+    "wolf": {
+      "attack": 2,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 1,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "maxHp": 10,
+      "name": "山狼",
+      "regions": {
+        "foothill": 1,
+        "mountainside": 2,
+        "summit": 1
+      },
+      "tier": "roaming"
+    }
+  },
+  "equipment": {
+    "ashenIronCuirass": {
+      "category": "armor",
+      "effects": {
+        "beforeDamage": {
+          "handler": "equipment.ashenIronCuirass.effects.beforeDamage"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "灰铁胸甲",
+      "rarity": "N"
+    },
+    "blackIronGreatsword": {
+      "category": "weapon",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.blackIronGreatsword.effects.afterRoll"
+        },
+        "beforeRoll": {
+          "handler": "equipment.blackIronGreatsword.effects.beforeRoll"
+        }
+      },
+      "keywords": [
+        "ignoreDefense"
+      ],
+      "modifiers": [],
+      "name": "黑铁巨剑",
+      "rarity": "R"
+    },
+    "blackSunShard": {
+      "category": "accessory",
+      "effects": {
+        "onScrollUsed": {
+          "handler": "equipment.blackSunShard.effects.onScrollUsed"
+        }
+      },
+      "keywords": [
+        "selfCost"
+      ],
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "黑日碎片",
+      "rarity": "SR"
+    },
+    "blacksmithsApron": {
+      "category": "armor",
+      "effects": {
+        "beforeDamage": {
+          "handler": "equipment.blacksmithsApron.effects.beforeDamage"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "铁匠围裙",
+      "rarity": "N"
+    },
+    "blankTalisman": {
+      "category": "accessory",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.blankTalisman.effects.beforeRoll"
+        },
+        "onBattleStart": {
+          "handler": "equipment.blankTalisman.effects.onBattleStart"
+        }
+      },
+      "modifiers": [],
+      "name": "空白护符",
+      "rarity": "R"
+    },
+    "bloodOathRing": {
+      "category": "accessory",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.bloodOathRing.effects.beforeRoll"
+        }
+      },
+      "modifiers": [],
+      "name": "血誓指环",
+      "rarity": "R"
+    },
+    "bloodthirstyBattleplate": {
+      "category": "armor",
+      "effects": {
+        "afterOpposedRoll": {
+          "handler": "equipment.bloodthirstyBattleplate.effects.afterOpposedRoll"
+        }
+      },
+      "keywords": [
+        "ignoreDefense"
+      ],
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "嗜血战甲",
+      "rarity": "SR"
+    },
+    "borderLeather": {
+      "category": "armor",
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "边境皮甲",
+      "rarity": "N"
+    },
+    "brassCompass": {
+      "category": "accessory",
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "黄铜罗盘",
+      "rarity": "N"
+    },
+    "charm": {
+      "category": "accessory",
+      "modifiers": [
+        {
+          "type": "maxHp",
+          "value": 4
+        }
+      ],
+      "name": "生命护符",
+      "rarity": "R"
+    },
+    "coldIronSpear": {
+      "category": "weapon",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.coldIronSpear.effects.afterRoll"
+        }
+      },
+      "keywords": [
+        "ignoreDefense"
+      ],
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "寒铁长枪",
+      "rarity": "R"
+    },
+    "crackedBulwark": {
+      "category": "armor",
+      "effects": {
+        "beforeDamage": {
+          "handler": "equipment.crackedBulwark.effects.beforeDamage"
+        },
+        "beforeRoll": {
+          "handler": "equipment.crackedBulwark.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "裂口重盾",
+      "rarity": "N"
+    },
+    "crackedDieFace": {
+      "category": "accessory",
+      "effects": {
+        "onBattleStart": {
+          "handler": "equipment.crackedDieFace.effects.onBattleStart"
+        }
+      },
+      "modifiers": [],
+      "name": "裂纹骰面",
+      "rarity": "N"
+    },
+    "dawnHalberd": {
+      "category": "weapon",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.dawnHalberd.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "晨曦长戟",
+      "rarity": "SR"
+    },
+    "dragonHeart": {
+      "category": "armor",
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "巨龙之心",
+      "rarity": "SR"
+    },
+    "duskBellPlate": {
+      "category": "armor",
+      "effects": {
+        "beforeDamage": {
+          "handler": "equipment.duskBellPlate.effects.beforeDamage"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "暮钟板甲",
+      "rarity": "SR"
+    },
+    "echoBlade": {
+      "category": "weapon",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.echoBlade.effects.afterRoll"
+        },
+        "beforeRoll": {
+          "handler": "equipment.echoBlade.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "回响之剑",
+      "rarity": "SR"
+    },
+    "engravedArmlet": {
+      "category": "accessory",
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "刻纹臂环",
+      "rarity": "R"
+    },
+    "fateCoin": {
+      "category": "accessory",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.fateCoin.effects.beforeRoll"
+        }
+      },
+      "modifiers": [],
+      "name": "命运硬币",
+      "rarity": "PR"
+    },
+    "fateCrown": {
+      "category": "accessory",
+      "effects": {
+        "onBattleStart": {
+          "handler": "equipment.fateCrown.effects.onBattleStart"
+        }
+      },
+      "modifiers": [],
+      "name": "命运王冠",
+      "rarity": "PR"
+    },
+    "formationBreakerAxe": {
+      "category": "weapon",
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 2
+        },
+        {
+          "die": "initiative",
+          "type": "dieSides",
+          "value": -1
+        }
+      ],
+      "name": "破阵长柄斧",
+      "rarity": "R"
+    },
+    "frayedBracers": {
+      "category": "accessory",
+      "effects": {
+        "onScrollUsed": {
+          "handler": "equipment.frayedBracers.effects.onScrollUsed"
+        }
+      },
+      "keywords": [
+        "selfCost"
+      ],
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "破损护腕",
+      "rarity": "N"
+    },
+    "gamekeepersBoots": {
+      "category": "shoes",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.gamekeepersBoots.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "护卫靴",
+      "rarity": "R"
+    },
+    "headwindBoots": {
+      "category": "shoes",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.headwindBoots.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "逆风长靴",
+      "rarity": "N"
+    },
+    "heavyBulwark": {
+      "category": "armor",
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 2
+        },
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": -1
+        }
+      ],
+      "name": "沉重壁垒",
+      "rarity": "R"
+    },
+    "houndstepBoots": {
+      "category": "shoes",
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 2
+        },
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": -1
+        }
+      ],
+      "name": "猎踪靴",
+      "rarity": "N"
+    },
+    "huntersPointer": {
+      "category": "accessory",
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "猎人的指针",
+      "rarity": "N"
+    },
+    "inkBambooBracelet": {
+      "category": "accessory",
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "diceCount",
+          "value": 1
+        }
+      ],
+      "name": "墨竹手环",
+      "rarity": "SR"
+    },
+    "ironRimShield": {
+      "category": "armor",
+      "modifiers": [
+        {
+          "stat": "defense",
+          "type": "statBonus",
+          "value": 1
+        }
+      ],
+      "name": "包铁圆盾",
+      "rarity": "N"
+    },
+    "lureHorn": {
+      "category": "accessory",
+      "effects": {
+        "onBattleStart": {
+          "handler": "equipment.lureHorn.effects.onBattleStart"
+        }
+      },
+      "modifiers": [],
+      "name": "诱敌号角",
+      "rarity": "SR"
+    },
+    "lynxBoots": {
+      "category": "shoes",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.lynxBoots.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "山猫软靴",
+      "rarity": "N"
+    },
+    "militiaSabre": {
+      "category": "weapon",
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "die": "initiative",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "民兵短剑",
+      "rarity": "N"
+    },
+    "momentumHammer": {
+      "category": "weapon",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.momentumHammer.effects.afterRoll"
+        },
+        "beforeRoll": {
+          "handler": "equipment.momentumHammer.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "蓄势战锤",
+      "rarity": "R"
+    },
+    "monsterHunterBlade": {
+      "category": "weapon",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.monsterHunterBlade.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "猎魔短刃",
+      "rarity": "N"
+    },
+    "namelessKnightArmor": {
+      "category": "armor",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.namelessKnightArmor.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "无名骑士遗甲",
+      "rarity": "R"
+    },
+    "oathkeeperCloak": {
+      "category": "armor",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.oathkeeperCloak.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "缄誓披风",
+      "rarity": "SR"
+    },
+    "oldKnightSword": {
+      "category": "weapon",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.oldKnightSword.effects.afterRoll"
+        }
+      },
+      "keywords": [
+        "ignoreDefense"
+      ],
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "旧骑士长剑",
+      "rarity": "N"
+    },
+    "oldLeatherBoots": {
+      "category": "shoes",
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "die": "initiative",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "旧皮行靴",
+      "rarity": "N"
+    },
+    "oniBlade": {
+      "category": "weapon",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.oniBlade.effects.beforeRoll"
+        },
+        "modifiers": {
+          "handler": "equipment.oniBlade.effects.modifiers"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "initiative",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "鬼切",
+      "rarity": "SR"
+    },
+    "parryShield": {
+      "category": "armor",
+      "effects": {
+        "beforeDamage": {
+          "handler": "equipment.parryShield.effects.beforeDamage"
+        },
+        "beforeRoll": {
+          "handler": "equipment.parryShield.effects.beforeRoll"
+        }
+      },
+      "modifiers": [],
+      "name": "招架盾",
+      "rarity": "SR"
+    },
+    "postRoadBoots": {
+      "category": "shoes",
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "驿路长靴",
+      "rarity": "R"
+    },
+    "rendingAxe": {
+      "category": "weapon",
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 2
+        },
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": -1
+        }
+      ],
+      "name": "裂甲战斧",
+      "rarity": "R"
+    },
+    "reverseHourglass": {
+      "category": "accessory",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.reverseHourglass.effects.beforeRoll"
+        }
+      },
+      "modifiers": [],
+      "name": "逆刻沙漏",
+      "rarity": "PR"
+    },
+    "runnersBoots": {
+      "category": "shoes",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.runnersBoots.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "逃亡者短靴",
+      "rarity": "R"
+    },
+    "scavengersSatchel": {
+      "category": "accessory",
+      "effects": {
+        "onBattleStart": {
+          "handler": "equipment.scavengersSatchel.effects.onBattleStart"
+        }
+      },
+      "modifiers": [],
+      "name": "拾荒者背袋",
+      "rarity": "N"
+    },
+    "shadowlessSword": {
+      "category": "weapon",
+      "effects": {
+        "afterOpposedRoll": {
+          "handler": "equipment.shadowlessSword.effects.afterOpposedRoll"
+        }
+      },
+      "keywords": [
+        "ignoreDefense"
+      ],
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": -2
+        }
+      ],
+      "name": "无影剑",
+      "rarity": "SR"
+    },
+    "shield": {
+      "category": "armor",
+      "modifiers": [
+        {
+          "stat": "defense",
+          "type": "statBonus",
+          "value": 1
+        }
+      ],
+      "name": "木盾",
+      "rarity": "N"
+    },
+    "sigilCarversKnife": {
+      "category": "weapon",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.sigilCarversKnife.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "符匠刻刀",
+      "rarity": "N"
+    },
+    "slimeSuit": {
+      "category": "armor",
+      "effects": {
+        "beforeDamage": {
+          "handler": "equipment.slimeSuit.effects.beforeDamage"
+        },
+        "beforeRoll": {
+          "handler": "equipment.slimeSuit.effects.beforeRoll"
+        }
+      },
+      "keywords": [
+        "damageCap"
+      ],
+      "modifiers": [],
+      "name": "粘液服",
+      "rarity": "SR"
+    },
+    "starbreakerSword": {
+      "category": "weapon",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.starbreakerSword.effects.afterRoll"
+        },
+        "beforeRoll": {
+          "handler": "equipment.starbreakerSword.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "断星剑",
+      "rarity": "SR"
+    },
+    "steadfastCloak": {
+      "category": "armor",
+      "effects": {
+        "afterDefensiveOpposedRoll": {
+          "handler": "equipment.steadfastCloak.effects.afterDefensiveOpposedRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "坚毅披风",
+      "rarity": "PR"
+    },
+    "stoneheartArmor": {
+      "category": "armor",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.stoneheartArmor.effects.afterRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "岩心甲",
+      "rarity": "R"
+    },
+    "stormstepBoots": {
+      "category": "shoes",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.stormstepBoots.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "迅雷战靴",
+      "rarity": "SR"
+    },
+    "sunchaserBoots": {
+      "category": "shoes",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.sunchaserBoots.effects.beforeRoll"
+        },
+        "onBattleStart": {
+          "handler": "equipment.sunchaserBoots.effects.onBattleStart"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "逐日靴",
+      "rarity": "PR"
+    },
+    "sword": {
+      "category": "weapon",
+      "modifiers": [
+        {
+          "stat": "attack",
+          "type": "statBonus",
+          "value": 1
+        }
+      ],
+      "name": "铁剑",
+      "rarity": "N"
+    },
+    "throneBreaker": {
+      "category": "weapon",
+      "effects": {
+        "onBattleStart": {
+          "handler": "equipment.throneBreaker.effects.onBattleStart"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 3
+        },
+        {
+          "stat": "attack",
+          "type": "statBonus",
+          "value": 2
+        }
+      ],
+      "name": "王座破坏者",
+      "rarity": "PR"
+    },
+    "towerShield": {
+      "category": "armor",
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 2
+        },
+        {
+          "die": "initiative",
+          "type": "dieSides",
+          "value": -1
+        }
+      ],
+      "name": "塔楼重盾",
+      "rarity": "R"
+    },
+    "travelerBoots": {
+      "category": "shoes",
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "旅行者短靴",
+      "rarity": "N"
+    },
+    "turtleShell": {
+      "category": "armor",
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": -2
+        },
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 4
+        }
+      ],
+      "name": "龟壳",
+      "rarity": "R"
+    },
+    "twinRapier": {
+      "category": "weapon",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.twinRapier.effects.afterRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "双生刺剑",
+      "rarity": "R"
+    },
+    "ultimateWall": {
+      "category": "armor",
+      "effects": {
+        "modifiers": {
+          "handler": "equipment.ultimateWall.effects.modifiers"
+        }
+      },
+      "modifiers": [],
+      "name": "终极之壁",
+      "rarity": "PR"
+    },
+    "undyingKingPlate": {
+      "category": "armor",
+      "effects": {
+        "beforeDamage": {
+          "handler": "equipment.undyingKingPlate.effects.beforeDamage"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 3
+        },
+        {
+          "stat": "defense",
+          "type": "statBonus",
+          "value": 1
+        }
+      ],
+      "name": "不灭王铠",
+      "rarity": "PR"
+    },
+    "veteransMarchBoots": {
+      "category": "shoes",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.veteransMarchBoots.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "士兵行军靴",
+      "rarity": "N"
+    },
+    "waningMoonCuirass": {
+      "category": "armor",
+      "effects": {
+        "beforeDamage": {
+          "handler": "equipment.waningMoonCuirass.effects.beforeDamage"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "残月胸甲",
+      "rarity": "SR"
+    },
+    "warDrumEarring": {
+      "category": "accessory",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.warDrumEarring.effects.afterRoll"
+        },
+        "beforeRoll": {
+          "handler": "equipment.warDrumEarring.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "战鼓耳坠",
+      "rarity": "SR"
+    },
+    "warcasterPauldron": {
+      "category": "armor",
+      "effects": {
+        "blockedScrollTimings": [
+          "beforeAttackRoll"
+        ]
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": -2
+        },
+        {
+          "die": "attack",
+          "type": "diceCount",
+          "value": 1
+        }
+      ],
+      "name": "魔战肩",
+      "rarity": "SR"
+    },
+    "whetstoneDagger": {
+      "category": "weapon",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.whetstoneDagger.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "磨石短匕",
+      "rarity": "N"
+    },
+    "windboundWraps": {
+      "category": "shoes",
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "type": "maxHp",
+          "value": 2
+        }
+      ],
+      "name": "疾风绑腿",
+      "rarity": "N"
+    },
+    "wornIronArmor": {
+      "category": "armor",
+      "effects": {
+        "beforeDamage": {
+          "handler": "equipment.wornIronArmor.effects.beforeDamage"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "磨损铁甲",
+      "rarity": "R"
+    }
+  },
+  "events": {
+    "campfire": {
+      "category": "reward",
+      "effects": [
+        {
+          "count": 2,
+          "kind": "gameMeat",
+          "narration": {
+            "handler": "events.campfire.effects.0.narration"
+          },
+          "type": "grantScroll"
+        }
+      ],
+      "name": "旅人篝火",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "casinoRoulette": {
+      "category": "casino",
+      "effects": [
+        {
+          "narration": {
+            "handler": "events.casinoRoulette.effects.0.narration"
+          },
+          "type": "enterCasino"
+        }
+      ],
+      "name": "赌场转盘",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "coinRain": {
+      "category": "reward",
+      "effects": [
+        {
+          "amount": {
+            "dice": 1,
+            "multiplier": 50,
+            "sides": 6
+          },
+          "narration": {
+            "handler": "events.coinRain.effects.0.narration"
+          },
+          "type": "grantGold"
+        }
+      ],
+      "name": "金钱雨",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "commerceOutpost": {
+      "category": "reward",
+      "effects": [
+        {
+          "acceptedNarration": {
+            "handler": "events.commerceOutpost.effects.0.acceptedNarration"
+          },
+          "declinedNarration": {
+            "handler": "events.commerceOutpost.effects.0.declinedNarration"
+          },
+          "emptyNarration": {
+            "handler": "events.commerceOutpost.effects.0.emptyNarration"
+          },
+          "narration": {
+            "handler": "events.commerceOutpost.effects.0.narration"
+          },
+          "price": 100,
+          "tileType": "shop",
+          "type": "offerPaidTravelToNextTile"
+        }
+      ],
+      "name": "商会驿站",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "doomPossession": {
+      "category": "hazard",
+      "effects": [
+        {
+          "attack": 1,
+          "defense": 1,
+          "kind": "doomPossession",
+          "narration": {
+            "handler": "events.doomPossession.effects.0.narration"
+          },
+          "turns": 5,
+          "type": "applyTimedStatPenalty"
+        }
+      ],
+      "name": "厄运附体",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "eliteHunter": {
+      "category": "reward",
+      "effects": [
+        {
+          "emptyNarration": {
+            "handler": "events.eliteHunter.effects.0.emptyNarration"
+          },
+          "narration": {
+            "handler": "events.eliteHunter.effects.0.narration"
+          },
+          "tileType": "elite",
+          "type": "teleportToNextTile"
+        }
+      ],
+      "name": "精英猎手",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "fallenAdventurer": {
+      "category": "reward",
+      "effects": [
+        {
+          "narration": {
+            "handler": "events.fallenAdventurer.effects.0.narration"
+          },
+          "quality": "standard",
+          "type": "grantEquipment"
+        }
+      ],
+      "name": "冒险者遗骸",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "fallingRocks": {
+      "category": "hazard",
+      "effects": [
+        {
+          "amount": 2,
+          "minimumHp": 1,
+          "narration": {
+            "handler": "events.fallingRocks.effects.0.narration"
+          },
+          "type": "damage"
+        }
+      ],
+      "name": "山路落石",
+      "regions": {
+        "foothill": 1,
+        "mountainside": 1,
+        "summit": 1
+      }
+    },
+    "guardianInscription": {
+      "category": "boon",
+      "effects": [
+        {
+          "amount": 1,
+          "narration": {
+            "handler": "events.guardianInscription.effects.0.narration"
+          },
+          "stat": "defense",
+          "type": "adjustBaseStat"
+        }
+      ],
+      "name": "守护碑铭",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "harmony": {
+      "category": "boon",
+      "effects": [
+        {
+          "amount": 1,
+          "convertedNarration": {
+            "handler": "events.harmony.effects.0.convertedNarration"
+          },
+          "declinedNarration": {
+            "handler": "events.harmony.effects.0.declinedNarration"
+          },
+          "narration": {
+            "handler": "events.harmony.effects.0.narration"
+          },
+          "type": "offerBaseStatConversion"
+        }
+      ],
+      "name": "调和",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "hotSpring": {
+      "category": "recovery",
+      "effects": [
+        {
+          "amount": {
+            "dice": 1,
+            "sides": 10
+          },
+          "narration": {
+            "handler": "events.hotSpring.effects.0.narration"
+          },
+          "type": "heal"
+        }
+      ],
+      "name": "山涧温泉",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "impulseBuy": {
+      "category": "hazard",
+      "effects": [
+        {
+          "narration": {
+            "handler": "events.impulseBuy.effects.0.narration"
+          },
+          "percent": 30,
+          "type": "loseGold"
+        },
+        {
+          "amount": 1,
+          "narration": {
+            "handler": "events.impulseBuy.effects.1.narration"
+          },
+          "stat": "attack",
+          "type": "adjustBaseStat"
+        },
+        {
+          "amount": 3,
+          "minimumHp": 1,
+          "narration": {
+            "handler": "events.impulseBuy.effects.2.narration"
+          },
+          "type": "damage"
+        }
+      ],
+      "name": "冲动消费",
+      "regions": {
+        "foothill": 1,
+        "mountainside": 1,
+        "summit": 1
+      }
+    },
+    "lostPurse": {
+      "category": "reward",
+      "effects": [
+        {
+          "amount": 50,
+          "narration": {
+            "handler": "events.lostPurse.effects.0.narration"
+          },
+          "type": "grantGold"
+        }
+      ],
+      "name": "遗失的钱袋",
+      "regions": {
+        "foothill": 1,
+        "mountainside": 1,
+        "summit": 1
+      }
+    },
+    "mire": {
+      "category": "hazard",
+      "effects": [
+        {
+          "narration": {
+            "handler": "events.mire.effects.0.narration"
+          },
+          "reason": "沼泽",
+          "type": "skipNextMovement"
+        }
+      ],
+      "name": "泥泞沼泽",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "requisition": {
+      "category": "reward",
+      "effects": [
+        {
+          "emptyNarration": {
+            "handler": "events.requisition.effects.0.emptyNarration"
+          },
+          "narration": {
+            "handler": "events.requisition.effects.0.narration"
+          },
+          "type": "takeScrollFromEachOpponent"
+        }
+      ],
+      "name": "拿来主义",
+      "regions": {
+        "foothill": 0.25,
+        "mountainside": 0.25,
+        "summit": 0.25
+      }
+    },
+    "roadsideRespite": {
+      "category": "recovery",
+      "effects": [
+        {
+          "amount": 3,
+          "narration": {
+            "handler": "events.roadsideRespite.effects.0.narration"
+          },
+          "type": "heal"
+        }
+      ],
+      "name": "山路喘息",
+      "regions": {
+        "foothill": 1,
+        "mountainside": 1,
+        "summit": 1
+      }
+    },
+    "travelerGift": {
+      "category": "reward",
+      "effects": [
+        {
+          "narration": {
+            "handler": "events.travelerGift.effects.0.narration"
+          },
+          "resource": "scroll",
+          "type": "grantResource"
+        }
+      ],
+      "name": "旅人馈赠",
+      "regions": {
+        "foothill": 1,
+        "mountainside": 1,
+        "summit": 1
+      }
+    },
+    "twinSlayer": {
+      "category": "reward",
+      "effects": [
+        {
+          "emptyNarration": {
+            "handler": "events.twinSlayer.effects.0.emptyNarration"
+          },
+          "narration": {
+            "handler": "events.twinSlayer.effects.0.narration"
+          },
+          "selectedNarration": {
+            "handler": "events.twinSlayer.effects.0.selectedNarration"
+          },
+          "type": "duplicateOwnedScroll"
+        }
+      ],
+      "name": "双子杀手",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "veteranGuidance": {
+      "category": "boon",
+      "effects": [
+        {
+          "amount": 1,
+          "narration": {
+            "handler": "events.veteranGuidance.effects.0.narration"
+          },
+          "stat": "attack",
+          "type": "adjustBaseStat"
+        }
+      ],
+      "name": "武者指点",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "weaponCollector": {
+      "category": "reward",
+      "effects": [
+        {
+          "acceptedNarration": {
+            "handler": "events.weaponCollector.effects.0.acceptedNarration"
+          },
+          "declinedNarration": {
+            "handler": "events.weaponCollector.effects.0.declinedNarration"
+          },
+          "defenseBonus": 1,
+          "emptyNarration": {
+            "handler": "events.weaponCollector.effects.0.emptyNarration"
+          },
+          "narration": {
+            "handler": "events.weaponCollector.effects.0.narration"
+          },
+          "type": "exchangeEquipmentForDefense"
+        }
+      ],
+      "name": "武器收藏家",
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5,
+        "summit": 0.5
+      }
+    },
+    "weaponInStone": {
+      "category": "reward",
+      "effects": [
+        {
+          "category": "weapon",
+          "narration": {
+            "handler": "events.weaponInStone.effects.0.narration"
+          },
+          "quality": "highQuality",
+          "type": "grantEquipment"
+        }
+      ],
+      "name": "石中武器",
+      "regions": {
+        "foothill": 0.25,
+        "mountainside": 0.25,
+        "summit": 0.25
+      }
+    }
+  },
+  "growth": {
+    "options": [
+      "attack",
+      "defense",
+      "maxHp"
+    ],
+    "stats": {
+      "attack": {
+        "description": "永久提高攻击，每一次出手都更疼。",
+        "name": "攻击 +1",
+        "value": 1
+      },
+      "defense": {
+        "description": "永久提高防御，挨打时少扣一点。",
+        "name": "防御 +1",
+        "value": 1
+      },
+      "maxHp": {
+        "description": "永久提高生命上限，并立即补上这 5 点。",
+        "name": "生命上限 +5",
+        "value": 5
+      }
+    }
+  },
+  "handlers": {
+    "affixes.cornered.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].test.left.right": 2,
+        "body.body[2].expression.right": 3
+      },
+      "source": "content/enemies/affixes.ts#affixes.cornered.effects.beforeRoll"
+    },
+    "affixes.venomous.effects.afterRoll": {
+      "parameters": {
+        "body.body[1].expression.right": 1
+      },
+      "source": "content/enemies/affixes.ts#affixes.venomous.effects.afterRoll"
+    },
+    "enemies.banditChief.effects.afterRoll": {
+      "parameters": {
+        "body.body[1].expression.right": 2
+      },
+      "source": "content/enemies/boss.ts#enemies.banditChief.effects.afterRoll"
+    },
+    "enemies.banditChief.effects.beforeRoll": {
+      "parameters": {
+        "body.body[0].test.right.right": 0,
+        "body.body[1].expression.right": 1
+      },
+      "source": "content/enemies/boss.ts#enemies.banditChief.effects.beforeRoll"
+    },
+    "enemies.bioSlug.effects.beforeDamage": {
+      "parameters": {
+        "body.body[0].test.right": 3,
+        "body.body[1].expression.arguments[0]": 3
+      },
+      "source": "content/enemies/roaming.ts#enemies.bioSlug.effects.beforeDamage"
+    },
+    "enemies.dragon.effects.beforeRoll": {
+      "parameters": {
+        "body.body[0].test.right": 70,
+        "body.body[1].consequent.body[0].expression.right": 2,
+        "body.body[1].consequent.body[1].expression.right": 4,
+        "body.body[2].expression.right": 2,
+        "body.body[3].expression.right": 8,
+        "body.body[5].test.right": 40,
+        "body.body[6].expression.right": 2,
+        "body.body[8].expression.arguments[0]": 10
+      },
+      "source": "content/enemies/boss.ts#enemies.dragon.effects.beforeRoll"
+    },
+    "enemies.frostFang.effects.afterAttack": {
+      "parameters": {
+        "body.body[0].test.right": 0,
+        "body.body[1].expression.arguments[0]": 2
+      },
+      "source": "content/enemies/boss.ts#enemies.frostFang.effects.afterAttack"
+    },
+    "enemies.frostFang.effects.beforeRoll": {
+      "parameters": {
+        "body.body[0].test.right.left.right": 2,
+        "body.body[1].expression.right": 2
+      },
+      "source": "content/enemies/boss.ts#enemies.frostFang.effects.beforeRoll"
+    },
+    "enemies.frostWraith.effects.beforeRoll": {
+      "parameters": {
+        "body.body[0].test.right.left.right": 2,
+        "body.body[1].expression.right": 2
+      },
+      "source": "content/enemies/elite.ts#enemies.frostWraith.effects.beforeRoll"
+    },
+    "enemies.mireHexer.effects.afterRoll": {
+      "parameters": {
+        "body.body[1].expression.right": 2
+      },
+      "source": "content/enemies/elite.ts#enemies.mireHexer.effects.afterRoll"
+    },
+    "enemies.mistSpider.effects.afterRoll": {
+      "parameters": {
+        "body.body[2].expression.right": 1
+      },
+      "source": "content/enemies/roaming.ts#enemies.mistSpider.effects.afterRoll"
+    },
+    "enemies.obsidianSentinel.effects.beforeDamage": {
+      "parameters": {
+        "body.body[0].test.right": 5,
+        "body.body[1].expression.arguments[0]": 5
+      },
+      "source": "content/enemies/elite.ts#enemies.obsidianSentinel.effects.beforeDamage"
+    },
+    "enemies.ragingBear.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].test.right": 0
+      },
+      "source": "content/enemies/roaming.ts#enemies.ragingBear.effects.beforeRoll"
+    },
+    "enemies.razorbackAlpha.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].expression.right": 2
+      },
+      "source": "content/enemies/elite.ts#enemies.razorbackAlpha.effects.beforeRoll"
+    },
+    "enemies.thunderRoc.effects.afterRoll": {
+      "parameters": {
+        "body.body[1].expression.right": 2
+      },
+      "source": "content/enemies/elite.ts#enemies.thunderRoc.effects.afterRoll"
+    },
+    "enemies.uncannyFlesh.effects.afterAttack": {
+      "parameters": {
+        "body.body[0].test.right": 3
+      },
+      "source": "content/enemies/roaming.ts#enemies.uncannyFlesh.effects.afterAttack"
+    },
+    "enemies.watcherWyvern.effects.beforeRoll": {
+      "parameters": {
+        "body.body[0].test.right.left.right": 2,
+        "body.body[1].expression.right": 2
+      },
+      "source": "content/enemies/elite.ts#enemies.watcherWyvern.effects.beforeRoll"
+    },
+    "equipment.ashenIronCuirass.effects.beforeDamage": {
+      "parameters": {
+        "body.body[1].test.right": 0,
+        "body.body[2].expression.right": 1,
+        "body.body[3].expression.arguments[0]": 1
+      },
+      "source": "content/equipment/armor.ts#equipment.ashenIronCuirass.effects.beforeDamage"
+    },
+    "equipment.blackIronGreatsword.effects.afterRoll": {
+      "parameters": {
+        "body.body[1].expression.right": 3
+      },
+      "source": "content/equipment/weapons.ts#equipment.blackIronGreatsword.effects.afterRoll"
+    },
+    "equipment.blackIronGreatsword.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].expression.right.arguments[1]": 2
+      },
+      "source": "content/equipment/weapons.ts#equipment.blackIronGreatsword.effects.beforeRoll"
+    },
+    "equipment.blackSunShard.effects.onScrollUsed": {
+      "parameters": {
+        "body.body[0].expression.arguments[0]": 1
+      },
+      "source": "content/equipment/accessories.ts#equipment.blackSunShard.effects.onScrollUsed"
+    },
+    "equipment.blacksmithsApron.effects.beforeDamage": {
+      "parameters": {
+        "body.body[0].test.right": 4,
+        "body.body[1].expression.arguments[0]": 2
+      },
+      "source": "content/equipment/armor.ts#equipment.blacksmithsApron.effects.beforeDamage"
+    },
+    "equipment.blankTalisman.effects.beforeRoll": {
+      "parameters": {
+        "TALISMAN_ATTACK": 1,
+        "TALISMAN_DEFENSE": 2,
+        "body.body[2].expression.right.left.expression.right": 6,
+        "body.body[2].expression.right.right": 2
+      },
+      "source": "content/equipment/accessories.ts#equipment.blankTalisman.effects.beforeRoll"
+    },
+    "equipment.blankTalisman.effects.onBattleStart": {
+      "parameters": {
+        "TALISMAN_ATTACK": 1,
+        "TALISMAN_DEFENSE": 2,
+        "body.body[0].declarations[0].init.test.right": 0.5
+      },
+      "source": "content/equipment/accessories.ts#equipment.blankTalisman.effects.onBattleStart"
+    },
+    "equipment.bloodOathRing.effects.beforeRoll": {
+      "parameters": {
+        "body.body[0].test.left.right": 2,
+        "body.body[1].expression.right.left.expression.right": 6,
+        "body.body[1].expression.right.right": 1
+      },
+      "source": "content/equipment/accessories.ts#equipment.bloodOathRing.effects.beforeRoll"
+    },
+    "equipment.bloodthirstyBattleplate.effects.afterOpposedRoll": {
+      "parameters": {
+        "body.body[1].declarations[0].init.left.arguments[0].right": 2,
+        "body.body[1].declarations[0].init.right": 1
+      },
+      "source": "content/equipment/armor.ts#equipment.bloodthirstyBattleplate.effects.afterOpposedRoll"
+    },
+    "equipment.coldIronSpear.effects.afterRoll": {
+      "parameters": {
+        "body.body[2].expression.right": 3
+      },
+      "source": "content/equipment/weapons.ts#equipment.coldIronSpear.effects.afterRoll"
+    },
+    "equipment.crackedBulwark.effects.beforeDamage": {
+      "parameters": {
+        "body.body[1].test.right": 0,
+        "body.body[2].expression.right": 1
+      },
+      "source": "content/equipment/armor.ts#equipment.crackedBulwark.effects.beforeDamage"
+    },
+    "equipment.crackedBulwark.effects.beforeRoll": {
+      "parameters": {
+        "body.body[2].expression.right.left.expression.right": 6,
+        "body.body[2].expression.right.right": 1
+      },
+      "source": "content/equipment/armor.ts#equipment.crackedBulwark.effects.beforeRoll"
+    },
+    "equipment.crackedDieFace.effects.onBattleStart": {
+      "parameters": {},
+      "source": "content/equipment/accessories.ts#equipment.crackedDieFace.effects.onBattleStart"
+    },
+    "equipment.dawnHalberd.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].expression.right": 1,
+        "body.body[2].expression.right.arguments[1]": 4
+      },
+      "source": "content/equipment/weapons.ts#equipment.dawnHalberd.effects.beforeRoll"
+    },
+    "equipment.duskBellPlate.effects.beforeDamage": {
+      "parameters": {
+        "body.body[0].test.left.right": 4,
+        "body.body[0].test.right.right": 0,
+        "body.body[1].expression.arguments[0]": 2
+      },
+      "source": "content/equipment/armor.ts#equipment.duskBellPlate.effects.beforeDamage"
+    },
+    "equipment.echoBlade.effects.afterRoll": {
+      "parameters": {
+        "body.body[1].declarations[0].init.arguments[0].right": 2,
+        "body.body[2].test.right": 0
+      },
+      "source": "content/equipment/weapons.ts#equipment.echoBlade.effects.afterRoll"
+    },
+    "equipment.echoBlade.effects.beforeRoll": {
+      "parameters": {},
+      "source": "content/equipment/weapons.ts#equipment.echoBlade.effects.beforeRoll"
+    },
+    "equipment.fateCoin.effects.beforeRoll": {
+      "parameters": {},
+      "source": "content/equipment/accessories.ts#equipment.fateCoin.effects.beforeRoll"
+    },
+    "equipment.fateCrown.effects.onBattleStart": {
+      "parameters": {},
+      "source": "content/equipment/accessories.ts#equipment.fateCrown.effects.onBattleStart"
+    },
+    "equipment.frayedBracers.effects.onScrollUsed": {
+      "parameters": {
+        "body.body[0].expression.arguments[0]": 1
+      },
+      "source": "content/equipment/accessories.ts#equipment.frayedBracers.effects.onScrollUsed"
+    },
+    "equipment.gamekeepersBoots.effects.beforeRoll": {
+      "parameters": {
+        "body.body[2].expression.right.left.expression.right": 6,
+        "body.body[2].expression.right.right": 1
+      },
+      "source": "content/equipment/shoes.ts#equipment.gamekeepersBoots.effects.beforeRoll"
+    },
+    "equipment.headwindBoots.effects.beforeRoll": {
+      "parameters": {
+        "body.body[0].declarations[0].init.alternate": 1,
+        "body.body[0].declarations[0].init.consequent.argument": 1,
+        "body.body[0].declarations[0].init.test.right": 2,
+        "body.body[1].expression.right.left.expression.right": 6,
+        "body.body[2].expression.arguments[0].test.right": 0
+      },
+      "source": "content/equipment/shoes.ts#equipment.headwindBoots.effects.beforeRoll"
+    },
+    "equipment.lureHorn.effects.onBattleStart": {
+      "parameters": {},
+      "source": "content/equipment/accessories.ts#equipment.lureHorn.effects.onBattleStart"
+    },
+    "equipment.lynxBoots.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].expression.right": 1,
+        "body.body[2].expression.right.arguments[1]": 2
+      },
+      "source": "content/equipment/shoes.ts#equipment.lynxBoots.effects.beforeRoll"
+    },
+    "equipment.momentumHammer.effects.afterRoll": {
+      "parameters": {
+        "body.body[0].test.right.left.property": 0,
+        "body.body[0].test.right.right": 2,
+        "body.body[1].expression.right": 1,
+        "body.body[2].expression.arguments[0].expressions[0].property": 0
+      },
+      "source": "content/equipment/weapons.ts#equipment.momentumHammer.effects.afterRoll"
+    },
+    "equipment.momentumHammer.effects.beforeRoll": {
+      "parameters": {
+        "body.body[2].expression.right": 2
+      },
+      "source": "content/equipment/weapons.ts#equipment.momentumHammer.effects.beforeRoll"
+    },
+    "equipment.monsterHunterBlade.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].test.left.right": 2,
+        "body.body[2].expression.right": 1
+      },
+      "source": "content/equipment/weapons.ts#equipment.monsterHunterBlade.effects.beforeRoll"
+    },
+    "equipment.namelessKnightArmor.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].test.left.right": 10,
+        "body.body[1].test.right.right": 3,
+        "body.body[2].expression.right.left.expression.right": 6,
+        "body.body[2].expression.right.right": 1
+      },
+      "source": "content/equipment/armor.ts#equipment.namelessKnightArmor.effects.beforeRoll"
+    },
+    "equipment.oathkeeperCloak.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].expression.right": 2
+      },
+      "source": "content/equipment/armor.ts#equipment.oathkeeperCloak.effects.beforeRoll"
+    },
+    "equipment.oldKnightSword.effects.afterRoll": {
+      "parameters": {
+        "body.body[2].expression.right": 1
+      },
+      "source": "content/equipment/weapons.ts#equipment.oldKnightSword.effects.afterRoll"
+    },
+    "equipment.oniBlade.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].declarations[0].init.arguments[1]": 0,
+        "body.body[2].test.right": 2,
+        "body.body[3].expression.right.arguments[1]": 3
+      },
+      "source": "content/equipment/weapons.ts#equipment.oniBlade.effects.beforeRoll"
+    },
+    "equipment.oniBlade.effects.modifiers": {
+      "parameters": {
+        "body.body[0].declarations[0].init.arguments[1]": 0,
+        "body.body[1].argument.consequent.elements[0].properties[2].value": 3,
+        "body.body[1].argument.test.right": 2
+      },
+      "source": "content/equipment/weapons.ts#equipment.oniBlade.effects.modifiers"
+    },
+    "equipment.parryShield.effects.beforeDamage": {
+      "parameters": {
+        "body.body[0].test.right": 0,
+        "body.body[1].expression.right": 1
+      },
+      "source": "content/equipment/armor.ts#equipment.parryShield.effects.beforeDamage"
+    },
+    "equipment.parryShield.effects.beforeRoll": {
+      "parameters": {
+        "body.body[2].expression.right.left.expression.right": 6,
+        "body.body[2].expression.right.right": 4
+      },
+      "source": "content/equipment/armor.ts#equipment.parryShield.effects.beforeRoll"
+    },
+    "equipment.reverseHourglass.effects.beforeRoll": {
+      "parameters": {
+        "HOURGLASS_ATTACK_SPENT": 1,
+        "HOURGLASS_DEFENSE_SPENT": 2,
+        "body.body[1].declarations[0].init.right": 0,
+        "body.body[2].test.right": 0,
+        "body.body[4].expression.right": 1
+      },
+      "source": "content/equipment/accessories.ts#equipment.reverseHourglass.effects.beforeRoll"
+    },
+    "equipment.runnersBoots.effects.beforeRoll": {
+      "parameters": {
+        "body.body[2].expression.right": 1,
+        "body.body[3].expression.right.left.expression.right": 6,
+        "body.body[3].expression.right.right": 1
+      },
+      "source": "content/equipment/shoes.ts#equipment.runnersBoots.effects.beforeRoll"
+    },
+    "equipment.scavengersSatchel.effects.onBattleStart": {
+      "parameters": {},
+      "source": "content/equipment/accessories.ts#equipment.scavengersSatchel.effects.onBattleStart"
+    },
+    "equipment.shadowlessSword.effects.afterOpposedRoll": {
+      "parameters": {
+        "body.body[1].expression.right": 4
+      },
+      "source": "content/equipment/weapons.ts#equipment.shadowlessSword.effects.afterOpposedRoll"
+    },
+    "equipment.sigilCarversKnife.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].declarations[0].init.arguments[0]": 2,
+        "body.body[2].test.right": 0
+      },
+      "source": "content/equipment/weapons.ts#equipment.sigilCarversKnife.effects.beforeRoll"
+    },
+    "equipment.slimeSuit.effects.beforeDamage": {
+      "parameters": {
+        "body.body[0].test.right": 5,
+        "body.body[1].expression.arguments[0]": 5
+      },
+      "source": "content/equipment/armor.ts#equipment.slimeSuit.effects.beforeDamage"
+    },
+    "equipment.slimeSuit.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].expression.right.arguments[1]": 1
+      },
+      "source": "content/equipment/armor.ts#equipment.slimeSuit.effects.beforeRoll"
+    },
+    "equipment.starbreakerSword.effects.afterRoll": {
+      "parameters": {
+        "body.body[2].expression.right": 1
+      },
+      "source": "content/equipment/weapons.ts#equipment.starbreakerSword.effects.afterRoll"
+    },
+    "equipment.starbreakerSword.effects.beforeRoll": {
+      "parameters": {
+        "body.body[3].expression.right": 1
+      },
+      "source": "content/equipment/weapons.ts#equipment.starbreakerSword.effects.beforeRoll"
+    },
+    "equipment.steadfastCloak.effects.afterDefensiveOpposedRoll": {
+      "parameters": {
+        "body.body[1].expression.right": 2
+      },
+      "source": "content/equipment/armor.ts#equipment.steadfastCloak.effects.afterDefensiveOpposedRoll"
+    },
+    "equipment.stoneheartArmor.effects.afterRoll": {
+      "parameters": {
+        "body.body[1].test.argument.arguments[0]": 1,
+        "body.body[2].expression.right": 3
+      },
+      "source": "content/equipment/armor.ts#equipment.stoneheartArmor.effects.afterRoll"
+    },
+    "equipment.stormstepBoots.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].test.right": 1,
+        "body.body[2].expression.right": 1
+      },
+      "source": "content/equipment/shoes.ts#equipment.stormstepBoots.effects.beforeRoll"
+    },
+    "equipment.sunchaserBoots.effects.beforeRoll": {
+      "parameters": {
+        "SUNCHASER_ATTACK": 1,
+        "SUNCHASER_DEFENSE": 2,
+        "body.body[2].expression.right": 3
+      },
+      "source": "content/equipment/shoes.ts#equipment.sunchaserBoots.effects.beforeRoll"
+    },
+    "equipment.sunchaserBoots.effects.onBattleStart": {
+      "parameters": {
+        "SUNCHASER_ATTACK": 1,
+        "SUNCHASER_DEFENSE": 2,
+        "body.body[0].declarations[0].init.test.right": 0.5
+      },
+      "source": "content/equipment/shoes.ts#equipment.sunchaserBoots.effects.onBattleStart"
+    },
+    "equipment.throneBreaker.effects.onBattleStart": {
+      "parameters": {},
+      "source": "content/equipment/weapons.ts#equipment.throneBreaker.effects.onBattleStart"
+    },
+    "equipment.twinRapier.effects.afterRoll": {
+      "parameters": {
+        "body.body[2].expression.right.property": 0,
+        "body.body[3].test.right.right.property": 0,
+        "body.body[4].expression.right": 1,
+        "body.body[5].expression.arguments[0].expressions[1].property": 0
+      },
+      "source": "content/equipment/weapons.ts#equipment.twinRapier.effects.afterRoll"
+    },
+    "equipment.ultimateWall.effects.modifiers": {
+      "parameters": {
+        "body.body[0].declarations[0].init.right.arguments[0].right": 2
+      },
+      "source": "content/equipment/armor.ts#equipment.ultimateWall.effects.modifiers"
+    },
+    "equipment.undyingKingPlate.effects.beforeDamage": {
+      "parameters": {
+        "body.body[2].expression.right": 1,
+        "body.body[3].declarations[0].init.arguments[0].right": 2
+      },
+      "source": "content/equipment/armor.ts#equipment.undyingKingPlate.effects.beforeDamage"
+    },
+    "equipment.veteransMarchBoots.effects.beforeRoll": {
+      "parameters": {
+        "body.body[0].test.right": 3,
+        "body.body[1].expression.right": 1
+      },
+      "source": "content/equipment/shoes.ts#equipment.veteransMarchBoots.effects.beforeRoll"
+    },
+    "equipment.waningMoonCuirass.effects.beforeDamage": {
+      "parameters": {
+        "body.body[1].test.right": 0,
+        "body.body[2].expression.right": 1,
+        "body.body[3].declarations[0].init.arguments[0].right": 2
+      },
+      "source": "content/equipment/armor.ts#equipment.waningMoonCuirass.effects.beforeDamage"
+    },
+    "equipment.warDrumEarring.effects.afterRoll": {
+      "parameters": {
+        "WAR_DRUM_ATTACK": 1,
+        "WAR_DRUM_DEFENSE": 2,
+        "body.body[0].test.argument.arguments[0]": 1
+      },
+      "source": "content/equipment/accessories.ts#equipment.warDrumEarring.effects.afterRoll"
+    },
+    "equipment.warDrumEarring.effects.beforeRoll": {
+      "parameters": {
+        "WAR_DRUM_ATTACK": 1,
+        "WAR_DRUM_DEFENSE": 2,
+        "body.body[3].expression.right": 3
+      },
+      "source": "content/equipment/accessories.ts#equipment.warDrumEarring.effects.beforeRoll"
+    },
+    "equipment.whetstoneDagger.effects.beforeRoll": {
+      "parameters": {
+        "body.body[1].expression.right.arguments[1]": 2
+      },
+      "source": "content/equipment/weapons.ts#equipment.whetstoneDagger.effects.beforeRoll"
+    },
+    "equipment.wornIronArmor.effects.beforeDamage": {
+      "parameters": {
+        "body.body[0].test.right": 0,
+        "body.body[1].expression.arguments[0]": 1
+      },
+      "source": "content/equipment/armor.ts#equipment.wornIronArmor.effects.beforeDamage"
+    },
+    "events.campfire.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.campfire.effects.0.narration"
+    },
+    "events.casinoRoulette.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/casino.ts#events.casinoRoulette.effects.0.narration"
+    },
+    "events.coinRain.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.coinRain.effects.0.narration"
+    },
+    "events.commerceOutpost.effects.0.acceptedNarration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.commerceOutpost.effects.0.acceptedNarration"
+    },
+    "events.commerceOutpost.effects.0.declinedNarration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.commerceOutpost.effects.0.declinedNarration"
+    },
+    "events.commerceOutpost.effects.0.emptyNarration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.commerceOutpost.effects.0.emptyNarration"
+    },
+    "events.commerceOutpost.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.commerceOutpost.effects.0.narration"
+    },
+    "events.doomPossession.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/hazards.ts#events.doomPossession.effects.0.narration"
+    },
+    "events.eliteHunter.effects.0.emptyNarration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.eliteHunter.effects.0.emptyNarration"
+    },
+    "events.eliteHunter.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.eliteHunter.effects.0.narration"
+    },
+    "events.fallenAdventurer.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.fallenAdventurer.effects.0.narration"
+    },
+    "events.fallingRocks.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/hazards.ts#events.fallingRocks.effects.0.narration"
+    },
+    "events.guardianInscription.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/boons.ts#events.guardianInscription.effects.0.narration"
+    },
+    "events.harmony.effects.0.convertedNarration": {
+      "parameters": {},
+      "source": "content/events/boons.ts#events.harmony.effects.0.convertedNarration"
+    },
+    "events.harmony.effects.0.declinedNarration": {
+      "parameters": {},
+      "source": "content/events/boons.ts#events.harmony.effects.0.declinedNarration"
+    },
+    "events.harmony.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/boons.ts#events.harmony.effects.0.narration"
+    },
+    "events.hotSpring.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/recovery.ts#events.hotSpring.effects.0.narration"
+    },
+    "events.impulseBuy.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/hazards.ts#events.impulseBuy.effects.0.narration"
+    },
+    "events.impulseBuy.effects.1.narration": {
+      "parameters": {},
+      "source": "content/events/hazards.ts#events.impulseBuy.effects.1.narration"
+    },
+    "events.impulseBuy.effects.2.narration": {
+      "parameters": {
+        "body.test.right": 0
+      },
+      "source": "content/events/hazards.ts#events.impulseBuy.effects.2.narration"
+    },
+    "events.lostPurse.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.lostPurse.effects.0.narration"
+    },
+    "events.mire.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/hazards.ts#events.mire.effects.0.narration"
+    },
+    "events.requisition.effects.0.emptyNarration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.requisition.effects.0.emptyNarration"
+    },
+    "events.requisition.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.requisition.effects.0.narration"
+    },
+    "events.roadsideRespite.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/recovery.ts#events.roadsideRespite.effects.0.narration"
+    },
+    "events.travelerGift.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.travelerGift.effects.0.narration"
+    },
+    "events.twinSlayer.effects.0.emptyNarration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.twinSlayer.effects.0.emptyNarration"
+    },
+    "events.twinSlayer.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.twinSlayer.effects.0.narration"
+    },
+    "events.twinSlayer.effects.0.selectedNarration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.twinSlayer.effects.0.selectedNarration"
+    },
+    "events.veteranGuidance.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/boons.ts#events.veteranGuidance.effects.0.narration"
+    },
+    "events.weaponCollector.effects.0.acceptedNarration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.weaponCollector.effects.0.acceptedNarration"
+    },
+    "events.weaponCollector.effects.0.declinedNarration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.weaponCollector.effects.0.declinedNarration"
+    },
+    "events.weaponCollector.effects.0.emptyNarration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.weaponCollector.effects.0.emptyNarration"
+    },
+    "events.weaponCollector.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.weaponCollector.effects.0.narration"
+    },
+    "events.weaponInStone.effects.0.narration": {
+      "parameters": {},
+      "source": "content/events/rewards.ts#events.weaponInStone.effects.0.narration"
+    },
+    "scrolls.decapitationOrder.effects.0.resolve": {
+      "parameters": {
+        "body.body[0].expression.right": 3
+      },
+      "source": "content/scrolls/combatSwing.ts#scrolls.decapitationOrder.effects.0.resolve"
+    },
+    "scrolls.decapitationOrder.usableAgainst": {
+      "parameters": {},
+      "source": "content/scrolls/combatSwing.ts#targetsEliteOrBoss"
+    },
+    "scrolls.headhuntOrder.effects.0.resolve": {
+      "parameters": {
+        "body.body[0].expression.right": 5
+      },
+      "source": "content/scrolls/combatSwing.ts#scrolls.headhuntOrder.effects.0.resolve"
+    },
+    "scrolls.headhuntOrder.usableAgainst": {
+      "parameters": {},
+      "source": "content/scrolls/combatSwing.ts#targetsEliteOrBoss"
+    }
+  },
+  "initial": {
+    "defaults": {
+      "player1": {
+        "color": "#ff7a4d",
+        "name": "赤焰旅者"
+      },
+      "player2": {
+        "color": "#55bde8",
+        "name": "苍潮旅者"
+      },
+      "player3": {
+        "color": "#8fc58a",
+        "name": "岚风旅者"
+      },
+      "player4": {
+        "color": "#c89bff",
+        "name": "星辉旅者"
+      }
+    },
+    "player": {
+      "baseAttack": 5,
+      "baseDefense": 2,
+      "blessings": [],
+      "equipment": [],
+      "gold": 50,
+      "hp": 20,
+      "maxHp": 20,
+      "scrolls": [],
+      "stageProgress": {
+        "foothill": {
+          "bossDefeated": false,
+          "bossKeyPurchased": false,
+          "eliteVictories": 0,
+          "laps": 0,
+          "openedTreasureTileIds": []
+        },
+        "mountainside": {
+          "bossDefeated": false,
+          "bossKeyPurchased": false,
+          "eliteVictories": 0,
+          "laps": 0,
+          "openedTreasureTileIds": []
+        },
+        "summit": {
+          "bossDefeated": false,
+          "bossKeyPurchased": false,
+          "eliteVictories": 0,
+          "laps": 0,
+          "openedTreasureTileIds": []
+        }
+      },
+      "statPurchases": 0
+    },
+    "seats": [
+      "player1",
+      "player2",
+      "player3",
+      "player4"
+    ]
+  },
+  "limits": {
+    "baseDie": 6,
+    "battleLog": 8,
+    "defeatDivisor": 2,
+    "history": 12,
+    "hpTransfer": 3,
+    "maxAttacksPerRound": 4,
+    "minimumDie": 2,
+    "movementDie": 6,
+    "resourceDie": 2,
+    "scrollFace": 1,
+    "springHealing": 5
+  },
+  "map": {
+    "columns": 12,
+    "combatTypes": [
+      "battle",
+      "elite"
+    ],
+    "expansionBattles": 4,
+    "fixedLabels": {
+      "foothill": {
+        "gate": "守关之门",
+        "start": "山脚营地"
+      },
+      "mountainside": {
+        "gate": "守关之门",
+        "start": "云腰营地"
+      },
+      "summit": {
+        "gate": "龙巢入口",
+        "start": "峰顶营地"
+      }
+    },
+    "labels": {
+      "foothill": {
+        "battle": [
+          "林间伏击",
+          "岩坡兽影",
+          "荒径阻敌",
+          "旧道守卫"
+        ],
+        "blessing": [
+          "古树赐福",
+          "晨曦祭坛",
+          "山灵石龛",
+          "荒径圣印"
+        ],
+        "elite": [
+          "荒径凶兽",
+          "岩坡异种",
+          "林深咆哮",
+          "旧道恶徒"
+        ],
+        "event": [
+          "岔路奇遇",
+          "风蚀石门",
+          "旅人营火",
+          "迷雾路标"
+        ],
+        "shop": [
+          "荒径商栈",
+          "旧道货亭",
+          "旅商帐篷",
+          "林间市集"
+        ],
+        "spring": [
+          "微光泉水",
+          "林间清泉",
+          "苔石水潭",
+          "山脚驿泉"
+        ],
+        "treasure": [
+          "旧木宝箱",
+          "遗落行囊",
+          "石缝秘藏",
+          "猎人补给"
+        ],
+        "tunnel": [
+          "神秘隧道"
+        ]
+      },
+      "mountainside": {
+        "battle": [
+          "峭壁伏击",
+          "古道守卫",
+          "云中兽影",
+          "断桥强敌"
+        ],
+        "blessing": [
+          "云中古坛",
+          "风语石龛",
+          "先民圣印",
+          "雾隐祷所"
+        ],
+        "elite": [
+          "峭壁凶兽",
+          "云中异种",
+          "断桥恶客",
+          "古道悍匪"
+        ],
+        "event": [
+          "悬崖栈道",
+          "回声洞窟",
+          "失落祭坛",
+          "云海幻景"
+        ],
+        "shop": [
+          "云腰商栈",
+          "悬崖货亭",
+          "行商营帐",
+          "雾中市集"
+        ],
+        "spring": [
+          "半山泉眼",
+          "雾隐清潭",
+          "石壁灵泉",
+          "云杉水涧"
+        ],
+        "treasure": [
+          "旅者遗物",
+          "封印宝匣",
+          "古道秘藏",
+          "商队遗物"
+        ],
+        "tunnel": [
+          "神秘隧道"
+        ]
+      },
+      "summit": {
+        "battle": [
+          "雷脊伏击",
+          "峰顶守卫",
+          "龙巢爪牙",
+          "风暴强敌"
+        ],
+        "blessing": [
+          "雷霆祭坛",
+          "星辉石龛",
+          "峰顶圣印",
+          "龙脉祷所"
+        ],
+        "elite": [
+          "雷脊凶兽",
+          "龙巢异种",
+          "风暴悍将",
+          "峰顶恶灵"
+        ],
+        "event": [
+          "雷鸣山口",
+          "断裂天梯",
+          "先民石碑",
+          "风暴之眼"
+        ],
+        "shop": [
+          "峰顶商栈",
+          "天梯货亭",
+          "登顶商队",
+          "云巅市集"
+        ],
+        "spring": [
+          "云上清泉",
+          "雷霆圣泉",
+          "峰顶雪池",
+          "龙眠水潭"
+        ],
+        "treasure": [
+          "古代秘藏",
+          "登顶补给",
+          "龙裔宝匣",
+          "云巅遗物"
+        ],
+        "tunnel": [
+          "神秘隧道"
+        ]
+      }
+    },
+    "layoutSalt": 2769414579,
+    "quotas": [
+      {
+        "max": 8,
+        "min": 6,
+        "type": "battle"
+      },
+      {
+        "max": 3,
+        "min": 2,
+        "type": "elite"
+      },
+      {
+        "max": 9,
+        "min": 7,
+        "type": "event"
+      },
+      {
+        "max": 4,
+        "min": 3,
+        "type": "treasure"
+      },
+      {
+        "max": 1,
+        "min": 1,
+        "type": "blessing"
+      },
+      {
+        "max": 2,
+        "min": 2,
+        "type": "spring"
+      },
+      {
+        "max": 2,
+        "min": 2,
+        "type": "shop"
+      }
+    ],
+    "regionSize": 32,
+    "regions": [
+      {
+        "bossEnemyId": "banditChief",
+        "bossEquipmentFloor": "SR",
+        "endIndex": 31,
+        "entryIndex": 1,
+        "gateIndex": 0,
+        "id": "foothill",
+        "name": "山脚荒径",
+        "requirements": [
+          {
+            "label": "绕场 2 圈",
+            "target": 2,
+            "type": "laps"
+          }
+        ],
+        "startIndex": 0
+      },
+      {
+        "bossEnemyId": "frostFang",
+        "bossEquipmentFloor": "SR",
+        "endIndex": 63,
+        "entryIndex": 33,
+        "gateIndex": 32,
+        "id": "mountainside",
+        "name": "云雾山腰",
+        "requirements": [
+          {
+            "label": "绕场 3 圈",
+            "target": 3,
+            "type": "laps"
+          }
+        ],
+        "startIndex": 32
+      },
+      {
+        "bossEnemyId": "dragon",
+        "endIndex": 95,
+        "entryIndex": 65,
+        "gateIndex": 64,
+        "id": "summit",
+        "name": "雷鸣峰顶",
+        "requirements": [],
+        "startIndex": 64
+      }
+    ],
+    "shuffleAttempts": 80,
+    "tunnelChance": 0.5,
+    "tunnelSalt": 1831565813
+  },
+  "pools": {
+    "affixChance": 0.2,
+    "affixes": [
+      "frenzied",
+      "ironclad",
+      "honed",
+      "agile",
+      "vigorous",
+      "venomous",
+      "cornered"
+    ],
+    "blessings": [
+      "giantStrength",
+      "dragonScale",
+      "ancientTreeHeart",
+      "favoredByFate",
+      "windrunner",
+      "warTycoon",
+      "treasureHunter",
+      "unyieldingWill",
+      "midasTouch"
+    ],
+    "equipment": [
+      "blackIronGreatsword",
+      "oniBlade",
+      "shadowlessSword",
+      "sword",
+      "militiaSabre",
+      "oldKnightSword",
+      "whetstoneDagger",
+      "sigilCarversKnife",
+      "monsterHunterBlade",
+      "rendingAxe",
+      "formationBreakerAxe",
+      "twinRapier",
+      "coldIronSpear",
+      "momentumHammer",
+      "dawnHalberd",
+      "starbreakerSword",
+      "echoBlade",
+      "throneBreaker",
+      "bloodthirstyBattleplate",
+      "warcasterPauldron",
+      "ultimateWall",
+      "slimeSuit",
+      "dragonHeart",
+      "steadfastCloak",
+      "turtleShell",
+      "parryShield",
+      "shield",
+      "ironRimShield",
+      "borderLeather",
+      "ashenIronCuirass",
+      "crackedBulwark",
+      "blacksmithsApron",
+      "heavyBulwark",
+      "towerShield",
+      "undyingKingPlate",
+      "namelessKnightArmor",
+      "wornIronArmor",
+      "stoneheartArmor",
+      "oathkeeperCloak",
+      "duskBellPlate",
+      "waningMoonCuirass",
+      "travelerBoots",
+      "oldLeatherBoots",
+      "windboundWraps",
+      "veteransMarchBoots",
+      "gamekeepersBoots",
+      "runnersBoots",
+      "postRoadBoots",
+      "lynxBoots",
+      "headwindBoots",
+      "houndstepBoots",
+      "stormstepBoots",
+      "sunchaserBoots",
+      "inkBambooBracelet",
+      "lureHorn",
+      "fateCoin",
+      "charm",
+      "fateCrown",
+      "crackedDieFace",
+      "frayedBracers",
+      "scavengersSatchel",
+      "huntersPointer",
+      "brassCompass",
+      "engravedArmlet",
+      "bloodOathRing",
+      "warDrumEarring",
+      "reverseHourglass",
+      "blackSunShard",
+      "blankTalisman"
+    ],
+    "equipmentByCategory": {
+      "accessory": [
+        "inkBambooBracelet",
+        "lureHorn",
+        "fateCoin",
+        "charm",
+        "fateCrown",
+        "crackedDieFace",
+        "frayedBracers",
+        "scavengersSatchel",
+        "huntersPointer",
+        "brassCompass",
+        "engravedArmlet",
+        "bloodOathRing",
+        "warDrumEarring",
+        "reverseHourglass",
+        "blackSunShard",
+        "blankTalisman"
+      ],
+      "armor": [
+        "bloodthirstyBattleplate",
+        "warcasterPauldron",
+        "ultimateWall",
+        "slimeSuit",
+        "dragonHeart",
+        "steadfastCloak",
+        "turtleShell",
+        "parryShield",
+        "shield",
+        "ironRimShield",
+        "borderLeather",
+        "ashenIronCuirass",
+        "crackedBulwark",
+        "blacksmithsApron",
+        "heavyBulwark",
+        "towerShield",
+        "undyingKingPlate",
+        "namelessKnightArmor",
+        "wornIronArmor",
+        "stoneheartArmor",
+        "oathkeeperCloak",
+        "duskBellPlate",
+        "waningMoonCuirass"
+      ],
+      "shoes": [
+        "travelerBoots",
+        "oldLeatherBoots",
+        "windboundWraps",
+        "veteransMarchBoots",
+        "gamekeepersBoots",
+        "runnersBoots",
+        "postRoadBoots",
+        "lynxBoots",
+        "headwindBoots",
+        "houndstepBoots",
+        "stormstepBoots",
+        "sunchaserBoots"
+      ],
+      "weapon": [
+        "blackIronGreatsword",
+        "oniBlade",
+        "shadowlessSword",
+        "sword",
+        "militiaSabre",
+        "oldKnightSword",
+        "whetstoneDagger",
+        "sigilCarversKnife",
+        "monsterHunterBlade",
+        "rendingAxe",
+        "formationBreakerAxe",
+        "twinRapier",
+        "coldIronSpear",
+        "momentumHammer",
+        "dawnHalberd",
+        "starbreakerSword",
+        "echoBlade",
+        "throneBreaker"
+      ]
+    },
+    "regions": {
+      "foothill": {
+        "elite": [
+          [
+            "razorbackAlpha",
+            2
+          ],
+          [
+            "mireHexer",
+            1
+          ]
+        ],
+        "events": [
+          [
+            "roadsideRespite",
+            1
+          ],
+          [
+            "hotSpring",
+            0.5
+          ],
+          [
+            "fallingRocks",
+            1
+          ],
+          [
+            "mire",
+            0.5
+          ],
+          [
+            "impulseBuy",
+            1
+          ],
+          [
+            "doomPossession",
+            0.5
+          ],
+          [
+            "lostPurse",
+            1
+          ],
+          [
+            "travelerGift",
+            1
+          ],
+          [
+            "fallenAdventurer",
+            0.5
+          ],
+          [
+            "weaponInStone",
+            0.25
+          ],
+          [
+            "coinRain",
+            0.5
+          ],
+          [
+            "campfire",
+            0.5
+          ],
+          [
+            "requisition",
+            0.25
+          ],
+          [
+            "twinSlayer",
+            0.5
+          ],
+          [
+            "weaponCollector",
+            0.5
+          ],
+          [
+            "eliteHunter",
+            0.5
+          ],
+          [
+            "commerceOutpost",
+            0.5
+          ],
+          [
+            "veteranGuidance",
+            0.5
+          ],
+          [
+            "guardianInscription",
+            0.5
+          ],
+          [
+            "harmony",
+            0.5
+          ],
+          [
+            "casinoRoulette",
+            0.5
+          ]
+        ],
+        "roaming": [
+          [
+            "slime",
+            2
+          ],
+          [
+            "wolf",
+            1
+          ],
+          [
+            "caveBats",
+            1
+          ],
+          [
+            "thornbackBoar",
+            1
+          ],
+          [
+            "bioSlug",
+            1
+          ]
+        ]
+      },
+      "mountainside": {
+        "elite": [
+          [
+            "mireHexer",
+            1
+          ],
+          [
+            "cliffOgre",
+            2
+          ],
+          [
+            "frostWraith",
+            1
+          ]
+        ],
+        "events": [
+          [
+            "roadsideRespite",
+            1
+          ],
+          [
+            "hotSpring",
+            0.5
+          ],
+          [
+            "fallingRocks",
+            1
+          ],
+          [
+            "mire",
+            0.5
+          ],
+          [
+            "impulseBuy",
+            1
+          ],
+          [
+            "doomPossession",
+            0.5
+          ],
+          [
+            "lostPurse",
+            1
+          ],
+          [
+            "travelerGift",
+            1
+          ],
+          [
+            "fallenAdventurer",
+            0.5
+          ],
+          [
+            "weaponInStone",
+            0.25
+          ],
+          [
+            "coinRain",
+            0.5
+          ],
+          [
+            "campfire",
+            0.5
+          ],
+          [
+            "requisition",
+            0.25
+          ],
+          [
+            "twinSlayer",
+            0.5
+          ],
+          [
+            "weaponCollector",
+            0.5
+          ],
+          [
+            "eliteHunter",
+            0.5
+          ],
+          [
+            "commerceOutpost",
+            0.5
+          ],
+          [
+            "veteranGuidance",
+            0.5
+          ],
+          [
+            "guardianInscription",
+            0.5
+          ],
+          [
+            "harmony",
+            0.5
+          ],
+          [
+            "casinoRoulette",
+            0.5
+          ]
+        ],
+        "roaming": [
+          [
+            "wolf",
+            2
+          ],
+          [
+            "golem",
+            1
+          ],
+          [
+            "thornbackBoar",
+            1
+          ],
+          [
+            "mistSpider",
+            1
+          ],
+          [
+            "thunderEagle",
+            1
+          ],
+          [
+            "bioSlug",
+            1
+          ],
+          [
+            "ragingBear",
+            1
+          ]
+        ]
+      },
+      "summit": {
+        "elite": [
+          [
+            "frostWraith",
+            1
+          ],
+          [
+            "watcherWyvern",
+            2
+          ],
+          [
+            "thunderRoc",
+            2
+          ],
+          [
+            "obsidianSentinel",
+            1
+          ]
+        ],
+        "events": [
+          [
+            "roadsideRespite",
+            1
+          ],
+          [
+            "hotSpring",
+            0.5
+          ],
+          [
+            "fallingRocks",
+            1
+          ],
+          [
+            "mire",
+            0.5
+          ],
+          [
+            "impulseBuy",
+            1
+          ],
+          [
+            "doomPossession",
+            0.5
+          ],
+          [
+            "lostPurse",
+            1
+          ],
+          [
+            "travelerGift",
+            1
+          ],
+          [
+            "fallenAdventurer",
+            0.5
+          ],
+          [
+            "weaponInStone",
+            0.25
+          ],
+          [
+            "coinRain",
+            0.5
+          ],
+          [
+            "campfire",
+            0.5
+          ],
+          [
+            "requisition",
+            0.25
+          ],
+          [
+            "twinSlayer",
+            0.5
+          ],
+          [
+            "weaponCollector",
+            0.5
+          ],
+          [
+            "eliteHunter",
+            0.5
+          ],
+          [
+            "commerceOutpost",
+            0.5
+          ],
+          [
+            "veteranGuidance",
+            0.5
+          ],
+          [
+            "guardianInscription",
+            0.5
+          ],
+          [
+            "harmony",
+            0.5
+          ],
+          [
+            "casinoRoulette",
+            0.5
+          ]
+        ],
+        "roaming": [
+          [
+            "wolf",
+            1
+          ],
+          [
+            "golem",
+            2
+          ],
+          [
+            "mistSpider",
+            1
+          ],
+          [
+            "thunderEagle",
+            1
+          ],
+          [
+            "iceShellLizard",
+            1
+          ],
+          [
+            "uncannyFlesh",
+            1
+          ],
+          [
+            "bioSlug",
+            1
+          ],
+          [
+            "ragingBear",
+            1
+          ]
+        ]
+      }
+    },
+    "scrolls": [
+      "octahedralDieSeal",
+      "mithrilDieSeal",
+      "fate",
+      "loadedDicePool",
+      "recklessGamble",
+      "limitBreak",
+      "rewriteFate",
+      "reverseScale",
+      "might",
+      "guard",
+      "dragonStrike",
+      "heavyStrike",
+      "lightStrike",
+      "ironWallOrder",
+      "precision",
+      "steadfast",
+      "frenzy",
+      "composure",
+      "dodge",
+      "thickArmor",
+      "lastBastion",
+      "breachDrum",
+      "defenseDrum",
+      "mutualDestruction",
+      "frostNail",
+      "decapitationOrder",
+      "headhuntOrder",
+      "regenerativeTonic",
+      "firstAidBandage",
+      "battlefieldMedicine",
+      "remoteDice",
+      "shortRangeTeleportCharm",
+      "withinReach",
+      "somersault",
+      "leapForward",
+      "townPortal",
+      "retrace",
+      "anywhereDoor",
+      "duelContract",
+      "plunder",
+      "disarm",
+      "caltrop",
+      "tripwire",
+      "extortion",
+      "moonwalk",
+      "bodySwap"
+    ]
+  },
+  "rarity": {
+    "defaultTier": "standard",
+    "order": [
+      "N",
+      "R",
+      "SR",
+      "PR"
+    ],
+    "sources": {
+      "battleScroll": "standard",
+      "bossEquipment": "premium",
+      "casino": "standard",
+      "eliteEquipment": "standard",
+      "eventDefault": "standard",
+      "firstTreasure": "highQuality",
+      "ordinaryEquipment": "meager",
+      "repeatTreasure": "standard",
+      "shop": "standard"
+    },
+    "tiers": {
+      "basic": {
+        "N": 80,
+        "PR": 1,
+        "R": 15,
+        "SR": 4
+      },
+      "highQuality": {
+        "N": 20,
+        "PR": 5,
+        "R": 50,
+        "SR": 25
+      },
+      "meager": {
+        "N": 85,
+        "PR": 0,
+        "R": 10,
+        "SR": 5
+      },
+      "premium": {
+        "N": 40,
+        "PR": 10,
+        "R": 30,
+        "SR": 20
+      },
+      "standard": {
+        "N": 50,
+        "PR": 5,
+        "R": 30,
+        "SR": 15
+      }
+    }
+  },
+  "schemaVersion": 1,
+  "scrolls": {
+    "anywhereDoor": {
+      "effects": [
+        {
+          "type": "teleportAnywhere"
+        }
+      ],
+      "keywords": [
+        "replacesMovement",
+        "skipsPath"
+      ],
+      "name": "任意门",
+      "rarity": "PR",
+      "timings": [
+        "map"
+      ]
+    },
+    "battlefieldMedicine": {
+      "effects": [
+        {
+          "amount": 5,
+          "type": "heal"
+        },
+        {
+          "type": "forfeitMovement"
+        }
+      ],
+      "keywords": [],
+      "name": "战地药剂",
+      "rarity": "N",
+      "timings": [
+        "map",
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "bodySwap": {
+      "effects": [
+        {
+          "apply": {
+            "type": "swapPositions"
+          },
+          "type": "targetPlayer"
+        }
+      ],
+      "keywords": [
+        "needsTarget",
+        "replacesMovement",
+        "skipsPath"
+      ],
+      "name": "移形换影",
+      "rarity": "SR",
+      "timings": [
+        "map"
+      ]
+    },
+    "breachDrum": {
+      "effects": [
+        {
+          "count": 1,
+          "type": "extraDice"
+        }
+      ],
+      "keywords": [],
+      "name": "破阵战鼓",
+      "rarity": "R",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
+    "caltrop": {
+      "effects": [
+        {
+          "apply": {
+            "amount": 2,
+            "type": "penalizeMovementRoll"
+          },
+          "type": "targetPlayer"
+        }
+      ],
+      "keywords": [
+        "needsTarget"
+      ],
+      "name": "绊马索",
+      "rarity": "N",
+      "timings": [
+        "map"
+      ]
+    },
+    "composure": {
+      "effects": [
+        {
+          "type": "rollTwice"
+        }
+      ],
+      "keywords": [],
+      "name": "沉稳",
+      "rarity": "R",
+      "timings": [
+        "beforeDefenseRoll"
+      ]
+    },
+    "crackedDieFaceLock": {
+      "drawable": false,
+      "effects": [
+        {
+          "count": 1,
+          "type": "fixedRoll",
+          "value": 4
+        }
+      ],
+      "keywords": [
+        "battleOnly"
+      ],
+      "name": "裂纹骰面",
+      "rarity": "N",
+      "timings": [
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "decapitationOrder": {
+      "effects": [
+        {
+          "resolve": {
+            "handler": "scrolls.decapitationOrder.effects.0.resolve"
+          },
+          "type": "custom"
+        }
+      ],
+      "keywords": [
+        "ignoreDefense",
+        "eliteOnly"
+      ],
+      "name": "斩首命令",
+      "rarity": "R",
+      "timings": [
+        "beforeAttackRoll"
+      ],
+      "usableAgainst": {
+        "handler": "scrolls.decapitationOrder.usableAgainst"
+      }
+    },
+    "defenseDrum": {
+      "effects": [
+        {
+          "count": 1,
+          "type": "extraDice"
+        }
+      ],
+      "keywords": [],
+      "name": "守阵战鼓",
+      "rarity": "R",
+      "timings": [
+        "beforeDefenseRoll"
+      ]
+    },
+    "disarm": {
+      "effects": [
+        {
+          "apply": {
+            "type": "forceDiscardScroll"
+          },
+          "type": "targetPlayer"
+        }
+      ],
+      "keywords": [
+        "needsTarget"
+      ],
+      "name": "缴械",
+      "rarity": "SR",
+      "timings": [
+        "map"
+      ]
+    },
+    "dodge": {
+      "effects": [
+        {
+          "amount": 3,
+          "type": "damageReduction"
+        }
+      ],
+      "keywords": [],
+      "name": "闪避卷轴",
+      "rarity": "R",
+      "timings": [
+        "beforeDefenseRoll"
+      ]
+    },
+    "dragonStrike": {
+      "effects": [
+        {
+          "amount": 10,
+          "type": "directDamage"
+        }
+      ],
+      "keywords": [
+        "directDamage"
+      ],
+      "name": "巨龙打击",
+      "rarity": "SR",
+      "timings": [
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "duelContract": {
+      "effects": [
+        {
+          "apply": {
+            "type": "startPvpBattle"
+          },
+          "type": "targetPlayer"
+        }
+      ],
+      "keywords": [
+        "needsTarget",
+        "replacesMovement"
+      ],
+      "name": "决斗契约",
+      "rarity": "R",
+      "timings": [
+        "map"
+      ]
+    },
+    "extortion": {
+      "effects": [
+        {
+          "apply": {
+            "amount": 100,
+            "type": "stealGold"
+          },
+          "type": "targetPlayer"
+        }
+      ],
+      "keywords": [
+        "needsTarget"
+      ],
+      "name": "勒索信",
+      "rarity": "R",
+      "timings": [
+        "map"
+      ]
+    },
+    "fate": {
+      "effects": [
+        {
+          "sides": 20,
+          "type": "dieSides"
+        }
+      ],
+      "keywords": [],
+      "name": "D20",
+      "rarity": "SR",
+      "timings": [
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "fateCrownDecree": {
+      "drawable": false,
+      "effects": [
+        {
+          "count": 1,
+          "type": "maxRoll"
+        }
+      ],
+      "keywords": [
+        "battleOnly"
+      ],
+      "name": "命运王冠",
+      "rarity": "PR",
+      "timings": [
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "firstAidBandage": {
+      "effects": [
+        {
+          "amount": 3,
+          "type": "heal"
+        }
+      ],
+      "keywords": [],
+      "name": "急救绷带",
+      "rarity": "N",
+      "timings": [
+        "map",
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "frenzy": {
+      "effects": [
+        {
+          "type": "rollTwice"
+        }
+      ],
+      "keywords": [],
+      "name": "狂暴卷轴",
+      "rarity": "R",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
+    "frostNail": {
+      "effects": [
+        {
+          "type": "flatBonus",
+          "value": 2
+        },
+        {
+          "amount": 2,
+          "type": "penalizeNextAttackDieSides"
+        }
+      ],
+      "keywords": [],
+      "name": "寒霜钉",
+      "rarity": "R",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
+    "gameMeat": {
+      "drawable": false,
+      "effects": [
+        {
+          "amount": 5,
+          "type": "heal"
+        }
+      ],
+      "keywords": [],
+      "name": "野味",
+      "rarity": "N",
+      "timings": [
+        "map",
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "guard": {
+      "effects": [
+        {
+          "type": "flatBonus",
+          "value": 3
+        }
+      ],
+      "keywords": [],
+      "name": "护盾卷轴",
+      "rarity": "N",
+      "timings": [
+        "beforeDefenseRoll"
+      ]
+    },
+    "headhuntOrder": {
+      "effects": [
+        {
+          "resolve": {
+            "handler": "scrolls.headhuntOrder.effects.0.resolve"
+          },
+          "type": "custom"
+        }
+      ],
+      "keywords": [
+        "ignoreDefense",
+        "eliteOnly"
+      ],
+      "name": "猎头令",
+      "rarity": "SR",
+      "timings": [
+        "beforeAttackRoll"
+      ],
+      "usableAgainst": {
+        "handler": "scrolls.headhuntOrder.usableAgainst"
+      }
+    },
+    "heavyStrike": {
+      "effects": [
+        {
+          "amount": 6,
+          "type": "directDamage"
+        }
+      ],
+      "keywords": [
+        "directDamage"
+      ],
+      "name": "痛击",
+      "rarity": "R",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
+    "ironWallOrder": {
+      "effects": [
+        {
+          "type": "minimumRoll",
+          "value": 3
+        }
+      ],
+      "keywords": [],
+      "name": "铁壁令",
+      "rarity": "N",
+      "timings": [
+        "beforeDefenseRoll"
+      ]
+    },
+    "lastBastion": {
+      "effects": [
+        {
+          "amount": 1,
+          "type": "damageCap"
+        },
+        {
+          "type": "skipNextAttack"
+        }
+      ],
+      "keywords": [],
+      "name": "最后壁垒",
+      "rarity": "SR",
+      "timings": [
+        "beforeDefenseRoll"
+      ]
+    },
+    "leapForward": {
+      "effects": [
+        {
+          "distance": 4,
+          "type": "advanceTiles"
+        }
+      ],
+      "keywords": [
+        "replacesMovement"
+      ],
+      "name": "跃进",
+      "rarity": "R",
+      "timings": [
+        "map"
+      ]
+    },
+    "lightStrike": {
+      "effects": [
+        {
+          "amount": 4,
+          "type": "directDamage"
+        }
+      ],
+      "keywords": [
+        "directDamage"
+      ],
+      "name": "轻击",
+      "rarity": "N",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
+    "limitBreak": {
+      "effects": [
+        {
+          "type": "dieSidesBonus",
+          "value": 3
+        },
+        {
+          "amount": 2,
+          "type": "postRoundSelfHpLoss"
+        }
+      ],
+      "keywords": [],
+      "name": "极限突破",
+      "rarity": "SR",
+      "timings": [
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "loadedDicePool": {
+      "effects": [
+        {
+          "count": 2,
+          "type": "extraDice"
+        }
+      ],
+      "keywords": [],
+      "name": "满载骰池",
+      "rarity": "SR",
+      "timings": [
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "lureHornTaunt": {
+      "drawable": false,
+      "effects": [
+        {
+          "amount": 2,
+          "type": "penalizeNextAttackRoll"
+        }
+      ],
+      "keywords": [
+        "battleOnly"
+      ],
+      "name": "诱敌号角",
+      "rarity": "SR",
+      "timings": [
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "might": {
+      "effects": [
+        {
+          "type": "flatBonus",
+          "value": 3
+        }
+      ],
+      "keywords": [],
+      "name": "力量卷轴",
+      "rarity": "N",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
+    "mithrilDieSeal": {
+      "effects": [
+        {
+          "sides": 10,
+          "type": "dieSides"
+        }
+      ],
+      "keywords": [],
+      "name": "D10",
+      "rarity": "R",
+      "timings": [
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "moonwalk": {
+      "effects": [
+        {
+          "apply": {
+            "distance": 2,
+            "type": "pushBack"
+          },
+          "type": "targetPlayer"
+        }
+      ],
+      "keywords": [
+        "needsTarget"
+      ],
+      "name": "太空步",
+      "rarity": "R",
+      "timings": [
+        "map"
+      ]
+    },
+    "mutualDestruction": {
+      "effects": [
+        {
+          "amount": 4,
+          "type": "mutualDirectDamage"
+        }
+      ],
+      "keywords": [
+        "directDamage"
+      ],
+      "name": "同归于尽",
+      "rarity": "SR",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
+    "octahedralDieSeal": {
+      "effects": [
+        {
+          "sides": 8,
+          "type": "dieSides"
+        }
+      ],
+      "keywords": [],
+      "name": "八面骰印",
+      "rarity": "N",
+      "timings": [
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "plunder": {
+      "effects": [
+        {
+          "apply": {
+            "type": "stealRandomScroll"
+          },
+          "type": "targetPlayer"
+        }
+      ],
+      "keywords": [
+        "needsTarget"
+      ],
+      "name": "搜刮",
+      "rarity": "R",
+      "timings": [
+        "map"
+      ]
+    },
+    "precision": {
+      "effects": [
+        {
+          "type": "minimumRoll",
+          "value": 4
+        }
+      ],
+      "keywords": [],
+      "name": "精准卷轴",
+      "rarity": "N",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
+    "recklessGamble": {
+      "effects": [
+        {
+          "count": 2,
+          "type": "extraDice"
+        },
+        {
+          "amount": 2,
+          "type": "selfHpLoss"
+        }
+      ],
+      "keywords": [],
+      "name": "孤注一掷",
+      "rarity": "R",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
+    "regenerativeTonic": {
+      "effects": [
+        {
+          "amount": 7,
+          "type": "heal"
+        }
+      ],
+      "keywords": [],
+      "name": "再生秘药",
+      "rarity": "R",
+      "timings": [
+        "map",
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "remoteDice": {
+      "effects": [
+        {
+          "type": "chooseMovement"
+        }
+      ],
+      "keywords": [
+        "replacesMovement"
+      ],
+      "name": "灵活行动",
+      "rarity": "SR",
+      "timings": [
+        "map"
+      ]
+    },
+    "retrace": {
+      "effects": [
+        {
+          "type": "returnToPreviousPosition"
+        }
+      ],
+      "keywords": [
+        "replacesMovement"
+      ],
+      "name": "折返",
+      "rarity": "R",
+      "timings": [
+        "map"
+      ]
+    },
+    "reverseScale": {
+      "effects": [
+        {
+          "count": 2,
+          "type": "extraDice"
+        },
+        {
+          "count": 1,
+          "type": "maxRoll"
+        }
+      ],
+      "keywords": [],
+      "name": "逆鳞",
+      "rarity": "PR",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
+    "rewriteFate": {
+      "effects": [
+        {
+          "count": 1,
+          "type": "extraDice"
+        },
+        {
+          "count": 1,
+          "type": "maxRoll"
+        }
+      ],
+      "keywords": [],
+      "name": "突破",
+      "rarity": "PR",
+      "timings": [
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ]
+    },
+    "scavengersSatchelGuard": {
+      "drawable": false,
+      "effects": [
+        {
+          "type": "flatBonus",
+          "value": 2
+        }
+      ],
+      "keywords": [
+        "battleOnly"
+      ],
+      "name": "拾荒者背袋",
+      "rarity": "N",
+      "timings": [
+        "beforeDefenseRoll"
+      ]
+    },
+    "shortRangeTeleportCharm": {
+      "effects": [
+        {
+          "maxDistance": 3,
+          "type": "teleport"
+        }
+      ],
+      "keywords": [
+        "replacesMovement",
+        "skipsPath"
+      ],
+      "name": "短程传送符",
+      "rarity": "N",
+      "timings": [
+        "map"
+      ]
+    },
+    "somersault": {
+      "effects": [
+        {
+          "distance": 2,
+          "type": "advanceTiles"
+        }
+      ],
+      "keywords": [
+        "replacesMovement"
+      ],
+      "name": "翻跟头",
+      "rarity": "N",
+      "timings": [
+        "map"
+      ]
+    },
+    "steadfast": {
+      "effects": [
+        {
+          "type": "minimumRoll",
+          "value": 4
+        }
+      ],
+      "keywords": [],
+      "name": "坚守卷轴",
+      "rarity": "N",
+      "timings": [
+        "beforeDefenseRoll"
+      ]
+    },
+    "thickArmor": {
+      "effects": [
+        {
+          "amount": 5,
+          "type": "damageReduction"
+        }
+      ],
+      "keywords": [],
+      "name": "厚甲",
+      "rarity": "SR",
+      "timings": [
+        "beforeDefenseRoll"
+      ]
+    },
+    "throneBreakerStrike": {
+      "drawable": false,
+      "effects": [
+        {
+          "count": 2,
+          "type": "extraDice"
+        }
+      ],
+      "keywords": [
+        "battleOnly"
+      ],
+      "name": "王座破坏者",
+      "rarity": "PR",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
+    "townPortal": {
+      "effects": [
+        {
+          "type": "returnToCamp"
+        }
+      ],
+      "keywords": [
+        "replacesMovement"
+      ],
+      "name": "回城卷轴",
+      "rarity": "SR",
+      "timings": [
+        "map"
+      ]
+    },
+    "tripwire": {
+      "effects": [
+        {
+          "apply": {
+            "type": "forceMovementRoll",
+            "value": 1
+          },
+          "type": "targetPlayer"
+        }
+      ],
+      "keywords": [
+        "needsTarget"
+      ],
+      "name": "绊索",
+      "rarity": "N",
+      "timings": [
+        "map"
+      ]
+    },
+    "withinReach": {
+      "effects": [
+        {
+          "maxDistance": 1,
+          "type": "teleport"
+        }
+      ],
+      "keywords": [
+        "replacesMovement",
+        "skipsPath"
+      ],
+      "name": "触手可得",
+      "rarity": "N",
+      "timings": [
+        "map"
+      ]
+    }
+  },
+  "shop": {
+    "categories": [
+      "weapon",
+      "armor",
+      "shoes",
+      "accessory"
+    ],
+    "priceMin": 0.75,
+    "priceSpan": 0.5,
+    "prices": {
+      "equipment": {
+        "N": 60,
+        "PR": 400,
+        "R": 120,
+        "SR": 220
+      },
+      "scroll": {
+        "N": 40,
+        "PR": 280,
+        "R": 80,
+        "SR": 150
+      },
+      "statGrowth": {
+        "base": 250,
+        "multiplier": 1.6
+      }
+    }
+  },
+  "slots": {
+    "accessory": 2,
+    "armor": 1,
+    "shoes": 1,
+    "weapon": 1
+  },
+  "treasure": {
+    "outcomes": [
+      [
+        "empty",
+        30
+      ],
+      [
+        "gold",
+        25
+      ],
+      [
+        "scroll",
+        15
+      ],
+      [
+        "equipment",
+        15
+      ],
+      [
+        "combo",
+        15
+      ]
+    ]
+  }
+}

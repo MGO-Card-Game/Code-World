@@ -38,7 +38,7 @@ type CasinoOutcome = "bust" | "gold" | "scroll" | "equipment" | "statGrowth";
  * 其它渠道的稀有度权重；基础属性强化是头奖，概率压到很低——它是永久成长，
  * 不该被赌场刷成比阶段首领奖励更容易拿到的常规产出。
  */
-const CASINO_OUTCOME_WEIGHTS: readonly (readonly [CasinoOutcome, number])[] = [
+export const CASINO_OUTCOME_WEIGHTS: readonly (readonly [CasinoOutcome, number])[] = [
   ["bust", 30],
   ["gold", 25],
   ["scroll", 25],

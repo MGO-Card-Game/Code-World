@@ -822,7 +822,7 @@ function resolveAttackSettlement(
  * 一次，把回合卡死在这里。这个上限不是规则的一部分，只是不让引擎有机会不返回的
  * 护栏——真要打更多次时，改这个常数比赌内容侧永远写对要稳。
  */
-const MAX_ATTACKS_PER_ROUND = 4;
+export const MAX_ATTACKS_PER_ROUND = 4;
 
 export function resolveBattleRound(state: GameState) {
   if (state.phase.kind !== "battle") return;

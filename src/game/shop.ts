@@ -36,7 +36,7 @@ export const SHOP_PRICES = {
   },
 } as const;
 
-const EQUIPMENT_CATEGORIES: readonly EquipmentCategory[] = [
+export const EQUIPMENT_CATEGORIES: readonly EquipmentCategory[] = [
   "weapon",
   "armor",
   "shoes",

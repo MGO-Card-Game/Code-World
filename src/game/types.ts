@@ -655,7 +655,9 @@ export type GameEventBody =
       sides: number;
       dice: number[];
     }
-  | { type: "playerMoved"; playerId: PlayerId; from: number; to: number }
+  /** Signed steps along the loop. An immediately preceding movement roll supplies the default.
+   * Without either, only the departure and arrival tiles are visited. */
+  | { type: "playerMoved"; playerId: PlayerId; from: number; to: number; steps?: number }
   | { type: "playerRetreated"; playerId: PlayerId; from: number; to: number }
   /** 玩家真实生命值变化。战斗中的临时生命值请看 battleDamage */
   | {

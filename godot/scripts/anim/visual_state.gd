@@ -44,7 +44,7 @@ static func visual_battle_hp(battle: Dictionary, side: String, pending: Array) -
 	return int(battle.get("hpA" if side == "a" else "hpB", 0))
 
 
-static func _first_of_type(events: Array, type: String) -> Dictionary:
+static func first_of_type(events: Array, type: String) -> Dictionary:
 	for event: Dictionary in events:
 		if event.get("type") == type:
 			return event
@@ -52,11 +52,11 @@ static func _first_of_type(events: Array, type: String) -> Dictionary:
 
 
 static func visual_battle_round(battle: Dictionary, pending: Array) -> int:
-	return int(_first_of_type(pending, "battleRoundAdvanced").get("fromRound", battle.get("round", 0)))
+	return int(first_of_type(pending, "battleRoundAdvanced").get("fromRound", battle.get("round", 0)))
 
 
 static func visual_attacker(battle: Dictionary, pending: Array) -> String:
-	return _first_of_type(pending, "battleRoundAdvanced").get("fromAttacker", battle.get("attacker", ""))
+	return first_of_type(pending, "battleRoundAdvanced").get("fromAttacker", battle.get("attacker", ""))
 
 
 static func battle_timeline(seen: Array) -> Array[Dictionary]:
@@ -75,21 +75,19 @@ static func visual_roll(role: String, events: Array, pending: Array) -> Dictiona
 	var pending_ids := {}
 	for event: Dictionary in pending:
 		pending_ids[int(event.id)] = true
-	var roll: Dictionary = {}
 	for index in range(events.size() - 1, -1, -1):
 		var event: Dictionary = events[index]
-		if event.get("type") == wanted and not pending_ids.has(int(event.id)):
-			roll = event
+		if pending_ids.has(int(event.id)):
+			continue
+		if event.type == wanted:
+			return event
+		if event.type == "battleRoundAdvanced" or (role == "defense" and event.type == "attackRolled"):
 			break
-	if not roll.is_empty():
-		for event: Dictionary in events:
-			if event.get("type") == "battleRoundAdvanced" and int(event.id) > int(roll.id):
-				return roll if pending_ids.has(int(event.id)) else {}
-	return roll
+	return {}
 
 
 static func is_battle_ending(current_event: Dictionary, pending: Array) -> bool:
-	return current_event.get("type") == "battleEnded" or not _first_of_type(pending, "battleEnded").is_empty()
+	return current_event.get("type") == "battleEnded" or not first_of_type(pending, "battleEnded").is_empty()
 
 
 static func battle_with_damage(battle: Dictionary, events: Array) -> Dictionary:

@@ -49,7 +49,7 @@ export function rollMovement(state: GameState) {
   state.lastMovementRoll = roll;
   const positionBefore = player.position;
   state.movementOrigin = positionBefore;
-  const { region, interceptedAtGate, passedCamp, targetTile } =
+  const { region, interceptedAtGate, passedCamp, targetTile, steps } =
     advanceAlongLoop(state, player, roll);
   emit(state, {
     type: "movementRolled",
@@ -63,6 +63,7 @@ export function rollMovement(state: GameState) {
     playerId: player.id,
     from: positionBefore,
     to: player.position,
+    ...(steps === roll ? {} : { steps }),
   });
   addHistory(
     state,
@@ -252,7 +253,7 @@ function useMovementScroll(
   if (effect.type === "chooseMovement") {
     const roll = distance + blessingMovementRollBonus(player);
     state.lastMovementRoll = roll;
-    const { region, interceptedAtGate, passedCamp, targetTile } = advanceAlongLoop(state, player, roll);
+    const { region, interceptedAtGate, passedCamp, targetTile, steps } = advanceAlongLoop(state, player, roll);
     emit(state, {
       type: "movementRolled",
       playerId: player.id,
@@ -260,7 +261,13 @@ function useMovementScroll(
       sides,
       dice: [distance],
     });
-    emit(state, { type: "playerMoved", playerId: player.id, from: positionBefore, to: player.position });
+    emit(state, {
+      type: "playerMoved",
+      playerId: player.id,
+      from: positionBefore,
+      to: player.position,
+      ...(steps === roll ? {} : { steps }),
+    });
     addHistory(
       state,
       `${player.name}使用${definition.name}，指定移动 ${distance} 格，抵达「${targetTile.label}」${
@@ -345,9 +352,9 @@ function useAdvanceScroll(
   const positionBefore = player.position;
   state.movementOrigin = positionBefore;
   state.lastMovementRoll = distance;
-  const { region, interceptedAtGate, passedCamp, targetTile } =
+  const { region, interceptedAtGate, passedCamp, targetTile, steps } =
     advanceAlongLoop(state, player, distance);
-  emit(state, { type: "playerMoved", playerId: player.id, from: positionBefore, to: player.position });
+  emit(state, { type: "playerMoved", playerId: player.id, from: positionBefore, to: player.position, steps });
   addHistory(
     state,
     `${player.name}使用${definition.name}，前进 ${distance} 格抵达「${targetTile.label}」${
@@ -511,7 +518,7 @@ function applyTargetedScrollEffect(
         % MAP_REGION_SIZE;
       const from = target.position;
       target.position = region.startIndex + back;
-      emit(state, { type: "playerMoved", playerId: target.id, from, to: target.position });
+      emit(state, { type: "playerMoved", playerId: target.id, from, to: target.position, steps: -apply.distance });
       addHistory(
         state,
         `${target.name}跟着${player.name}的${scrollName}倒退了 ${apply.distance} 格，`

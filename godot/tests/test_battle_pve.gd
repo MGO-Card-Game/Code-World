@@ -34,6 +34,7 @@ func run() -> void:
 	_test_visuals()
 	_test_ending(false)
 	_test_ending(true)
+	_test_skip_damage()
 	_test_restart()
 	await _test_pointer_input()
 
@@ -187,8 +188,11 @@ func _test_visuals() -> void:
 	_step()
 	_check.call(panel.side_a.roll.text.ends_with("合计 —") and panel.side_b.roll.text.ends_with("合计 —"), "side mismatch never assigns opponent's roll")
 	_step()
+	_check.call(panel.side_a.roll.text == "掷骰中…", "attacker tosses before showing the result")
+	main._process(0.25)
 	_check.call(panel.side_a.roll.text == "攻击 · D20   17 + 2   合计 22" and panel.side_b.roll.text.ends_with("合计 —"), "attack faces precede defense")
 	_step()
+	main._process(0.25)
 	_check.call(panel.side_b.roll.text == "防御 · D6   3   合计 7", "defense displayed on defender")
 	_step()
 	_check.call(panel.side_a.change.text == "+2" and panel.side_a.bar.value == 16 and not panel.side_b.change.visible, "healing highlights target")
@@ -332,6 +336,28 @@ func _test_restart() -> void:
 	_check.call(not main.playback.lingering_battle_enemy.is_empty(), "next game has its own enemy")
 	main.get_node("/root/GameClient").room_closed.emit("关闭")
 	_check.call(main.playback.lingering_battle_enemy.is_empty() and not panel.visible and not main.overlay_host.visible, "leaving the room resets enemy and overlay")
+
+
+func _test_skip_damage() -> void:
+	state.phase = {"kind": "battle", "battle": _battle()}
+	state.viewerPlayableScrollIds = {"beforeAttackRoll": [], "beforeDefenseRoll": []}
+	state.lastEvents = [{"id": 51, "type": "attackRolled", "side": "a", "sides": 6, "base": 5, "dice": [3], "total": 8}]
+	_broadcast()
+	panel.skip.pressed.emit()
+	_check.call(not main.event_audio.playing and not panel.confirm.disabled, "skip before die lands stays quiet and unlocks the choice")
+	var notice := {"playerId": "player1", "enemyName": "史莱姆", "elite": false, "rewards": [], "revealAfterEventId": 54}
+	state.phase = {"kind": "pveReward", "notice": notice}
+	state.lastEvents = [
+		{"id": 52, "type": "battleDamage", "targetSide": "b", "amount": 5, "hpBefore": 2, "hpAfter": 0},
+		{"id": 53, "type": "battleEnded", "outcome": "playerWon"},
+		{"id": 54, "type": "narration", "text": "领取战利品"},
+	]
+	_broadcast()
+	_check.call(panel.visible and panel.side_b.change.text == "-5" and panel.side_b.bar.value == 0 and main.event_audio.stream == main.event_audio.IMPACT, "terminal hit shows full damage and zero HP with impact")
+	panel.skip.pressed.emit()
+	_broadcast()
+	_check.call(not main.event_audio.playing and main.event_audio.stream == main.event_audio.IMPACT and not panel.visible, "skipping lethal impact stops the sound and suppresses queued victory even on duplicate")
+	_check.call(outcome.visible and not outcome.options.get_child(0).disabled, "skipped terminal hit reveals an actionable reward")
 
 
 func _test_pointer_input() -> void:

@@ -9,7 +9,7 @@ Godot 4.7 客户端通过 WebSocket 加入现有房间。对局由 TypeScript �
 - 战斗支持 PvE/PvP 选牌或直接投骰，显示先攻、攻守骰、伤害和生命值，并能处理战利品、战败代价、首领挑战和终局重开。点击玩家卡或棋盘首领可查看详情。
 - 底栏按服务器事件的顺序播放旁白。棋子、生命、金币和新获得的手牌在相应事件播到时更新。重复广播会按事件 ID 去重，玩家可以跳过演出。
 
-战斗目前主要通过数字、血条和日志交代结果。史莱姆声画样板已列入 WO8，棋盘移动表现是 WO9 的方向。[WO8 工单](../docs/work-orders/wo8-slime-combat.md) · [迁移范围与 Web 版差异](../docs/godot-migration.md)
+移动骰落定后，棋子逐格行进。传送和撤回只展示起点与终点。落点提示结束后进入遭遇或事件。战斗双方各自展示骰面、基础值、修正和合计。命中时同步显示角色动作、伤害和血量。「防住」与胜利都有文字反馈。[WO8 验收记录](../docs/work-orders/wo8-slime-combat.md) · [WO9 路线与验收](../docs/godot-migration.md)
 
 ## 画面与素材
 
@@ -75,4 +75,11 @@ godot --headless --path godot --script res://tests/run_tests.gd
 ```powershell
 godot --headless --path godot --script res://tests/run_ws_smoke.gd
 godot --headless --path godot --script res://tests/run_solo_debug_smoke.gd
+```
+
+连接房间服后可在桌面主场景回放种子 108 的史莱姆战和种子 175 的隧道转移。脚本操作对局按钮并检查画面与混音，`--muted` 用静音复跑。要保存实机画面，可在 `--` 后添加 `--captures=<已有目录>`。
+
+```powershell
+godot --path godot --script res://tests/run_presentation_smoke.gd
+godot --path godot --script res://tests/run_presentation_smoke.gd -- --muted
 ```

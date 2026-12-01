@@ -13,6 +13,8 @@ var battle_instance := 0
 
 var lingering_battle: Dictionary:
 	get:
+		if not _remembered_battle.is_empty() and not Visual.first_of_type(queue.pending_events(), "battleStarted").is_empty():
+			return {}
 		if _live_battle:
 			return _remembered_battle
 		if _remembered_battle.is_empty() or not Visual.is_battle_ending(queue.current_event(), queue.pending_events()):
@@ -32,6 +34,8 @@ func _init() -> void:
 func sync_state(state: Dictionary) -> void:
 	var events: Array = state.get("lastEvents", [])
 	var previous_id := queue.watermark()
+	if not queue.is_playing() and not events.is_empty() and int(events.back().id) > previous_id:
+		_caption = ""
 	queue.enqueue(events)
 	var phase: Dictionary = state.get("phase", {})
 	if phase.get("kind") == "battle":
@@ -59,11 +63,23 @@ func _on_event_started(event: Dictionary) -> void:
 func dock_message(state: Dictionary) -> String:
 	if is_playing() and not _caption.is_empty():
 		return _caption
+	if queue.current_event().get("type") in ["movementRolled", "playerMoved", "playerRetreated"]:
+		return ""
 	return state.get("message", {}).get("text", "")
 
 
 func is_playing() -> bool:
 	return queue.is_playing()
+
+
+func waiting_for_landing() -> bool:
+	const MOTION := ["movementRolled", "playerMoved", "playerRetreated"]
+	if queue.current_event().get("type") in MOTION:
+		return true
+	for event: Dictionary in queue.pending_events():
+		if event.type in MOTION:
+			return true
+	return false
 
 
 ## A single refresh covers every event crossed this frame.
@@ -88,9 +104,9 @@ func reset() -> void:
 
 
 ## The next seat receives its own redacted events. Keep the battle for its ending animation.
-func change_viewer() -> void:
-	queue.reset()
+func change_viewer(events: Array = []) -> void:
 	_caption = ""
+	queue.change_viewer(events)
 
 
 func _clear_presentation() -> void:

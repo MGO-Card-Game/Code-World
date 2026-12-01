@@ -45,7 +45,9 @@ func enqueue(events: Array, speed: float = 1.0) -> bool:
 	if events.is_empty():
 		return false
 	var highest := int(events[-1].get("id", 0))
-	var is_restart := highest < _watermark
+	var first: Dictionary = events.front()
+	var new_game: bool = first.get("type") == "gameStarted" and int(first.id) > _watermark
+	var is_restart := highest < _watermark or (_watermark > 0 and new_game)
 	if is_restart:
 		reset()
 		restarted.emit()
@@ -55,8 +57,15 @@ func enqueue(events: Array, speed: float = 1.0) -> bool:
 		if not is_restart and int(event.get("id", 0)) <= _watermark:
 			continue
 		var base := int(DEFAULT_DURATIONS.get(event.get("type"), 0))
+		var steps := 0
+		if event.get("type") == "playerMoved":
+			var previous: Dictionary = {} if _seen.is_empty() else _seen.back()
+			steps = int(event.get("steps", 0))
+			if not event.has("steps") and previous.get("type") == "movementRolled" and previous.get("playerId") == event.get("playerId") and int(previous.id) + 1 == int(event.id):
+				steps = int(previous.get("value", 0))
+			base = maxi(base, absi(steps) * 190 + 320)
 		var duration := maxi(0, roundi(float(base) / speed)) if speed > 0.0 else 0
-		_pending.append({"event": event, "duration": duration})
+		_pending.append({"event": event, "duration": duration, "steps": steps})
 		_seen.append(event)
 		added = true
 	if not added:
@@ -102,9 +111,23 @@ func drain() -> bool:
 
 
 func reset() -> void:
-	drain()
-	_seen.clear()
+	change_viewer()
 	_watermark = 0
+
+
+func change_viewer(events: Array = []) -> void:
+	_seen.clear()
+	_pending.clear()
+	var active := current_event()
+	if active.get("type") == "narration":
+		for event: Dictionary in events:
+			if event.get("type") == "narration" and int(event.id) == int(active.id):
+				# Keep the input lock for the rest of this line, using the incoming seat's text.
+				_current.event = event
+				_seen.append(event)
+				event_started.emit(event)
+				return
+	drain()
 
 
 func is_playing() -> bool:
@@ -113,6 +136,10 @@ func is_playing() -> bool:
 
 func current_event() -> Dictionary:
 	return _current.get("event", {})
+
+
+func movement_steps() -> int:
+	return _current.get("steps", 0)
 
 
 func pending_events() -> Array[Dictionary]:

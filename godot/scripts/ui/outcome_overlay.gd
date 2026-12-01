@@ -72,7 +72,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			owner = state.phase.winnerId
 			key = [kind, state.turn, owner, viewer, can_restart]
 	_set_phase_key(key)
-	visible = not key.is_empty() and playback.lingering_battle.is_empty() and ready_to_show
+	visible = not key.is_empty() and ready_to_show and playback.lingering_battle.is_empty() and not playback.waiting_for_landing()
 	if not visible:
 		return
 	var player: Dictionary = state.players[owner]

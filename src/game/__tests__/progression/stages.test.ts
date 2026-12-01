@@ -102,6 +102,9 @@ describe("循环阶段地图", () => {
 
     expect(state.lastMovementRoll).toBeGreaterThan(1);
     expect(state.phase.kind).toBe("bossGateChoice");
+    expect(state.lastEvents.find((event) => event.type === "playerMoved")).toMatchObject({
+      from: region.endIndex, to: region.gateIndex, steps: 1,
+    });
     expect(state.players[player.id].position).toBe(region.gateIndex);
     expect(canAct(state, { type: "chooseBossChallenge", challenge: true }, player.id)).toBe(true);
     const other = player.id === "player1" ? "player2" : "player1";

@@ -249,7 +249,7 @@ describe("太空步", () => {
 
     expect(resolved.players[targetId].position).toBe(start - 2);
     expect(eventsOf(resolved, "playerMoved")[0])
-      .toMatchObject({ playerId: targetId, from: start, to: start - 2 });
+      .toMatchObject({ playerId: targetId, from: start, to: start - 2, steps: -2 });
     // 落点不结算：不会替别人开战或开商店，出牌者的掷骰机会也还在
     expect(resolved.phase.kind).toBe("awaitingRoll");
   });

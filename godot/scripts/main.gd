@@ -17,6 +17,7 @@ const Board = preload("res://scripts/ui/mountain_board.gd")
 const Roster = preload("res://scripts/ui/roster_panel.gd")
 const Router = preload("res://scripts/ui/phase_overlay_router.gd")
 const Playback = preload("res://scripts/anim/playback_controller.gd")
+const EventAudio = preload("res://scripts/anim/event_audio.gd")
 const Battle = preload("res://scripts/ui/battle_panel.gd")
 const Outcome = preload("res://scripts/ui/outcome_overlay.gd")
 const Trade = preload("res://scripts/ui/trade_overlay.gd")
@@ -63,6 +64,7 @@ const ShopCasino = preload("res://scripts/ui/shop_casino_overlay.gd")
 var _minimized_decision_key := ""
 var _current_room: Dictionary = {}
 var playback := Playback.new()
+var event_audio := EventAudio.new()
 
 
 const SMALL_WINDOW := Vector2i(960, 540)
@@ -102,6 +104,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _ready() -> void:
+	add_child(event_audio)
+	playback.queue.restarted.connect(event_audio.reset)
 	_fit_window()
 	_fill_window()
 	theme = THEME_FACTORY.build()
@@ -212,10 +216,12 @@ func _on_status_changed(next_status: String) -> void:
 func _on_room_changed(next_room: Dictionary) -> void:
 	_clear_notice()
 	if next_room.get("seat") != _current_room.get("seat"):
+		event_audio.reset()
 		inspect_overlay.dismiss()
 		_minimized_decision_key = ""
+		var incoming = next_room.get("state")
+		playback.change_viewer(incoming.get("lastEvents", []) if incoming is Dictionary else [])
 		if next_room.get("soloDebug", false):
-			playback.change_viewer()
 			shop_casino_overlay.close_camp_shop()
 	if next_room.get("code") != _current_room.get("code"):
 		_reset_presentation()
@@ -283,16 +289,26 @@ func _process(delta: float) -> void:
 	# Polled because Window.size_changed stays silent when only the integer factor's
 	# remainder changes, e.g. 960×540 to 1280×720.
 	_fill_window()
-	if playback.is_playing() and playback.advance(delta * 1000.0):
-		_show_game(_current_room.state)
+	if playback.is_playing():
+		if playback.advance(delta * 1000.0):
+			_show_game(_current_room.state)
+		else:
+			var progress := playback.queue.progress()
+			board.animate(progress)
+			battle_panel.animate(playback.queue.current_event(), progress)
+			event_audio.present(playback.queue.current_event(), progress)
 
 
 func _skip_playback() -> void:
+	var events := playback.queue.pending_events()
+	events.push_front(playback.queue.current_event())
+	var destination := board.region_after_skip(events)
 	if playback.drain():
-		_show_game(_current_room.state)
+		event_audio.reset()
+		_show_game(_current_room.state, destination)
 
 
-func _show_game(state: Dictionary) -> void:
+func _show_game(state: Dictionary, board_region := "") -> void:
 	# 对局界面自带标题栏
 	topbar.visible = false
 	lobby_panel.visible = false
@@ -312,7 +328,7 @@ func _show_game(state: Dictionary) -> void:
 		game_room_code.text = "房间 %s" % str(_current_room.get("code", "-----"))
 	roster.set_game_state(state, viewer, playback)
 	roster.journal.set_game_state(state, str(_current_room.get("code", "")), viewer, playback)
-	board.set_game_state(state, "", playback)
+	board.set_game_state(state, board_region, playback)
 	router.set_game_state(state, viewer, playback)
 	battle_panel.set_game_state(state, viewer, playback)
 	outcome_overlay.set_game_state(state, viewer, playback, router, solo_debug or viewer == _current_room.get("hostSeat", ""))
@@ -320,6 +336,7 @@ func _show_game(state: Dictionary) -> void:
 	shop_casino_overlay.set_game_state(state, viewer, playback)
 	map_event_overlay.set_game_state(state, viewer, playback, router)
 	_sync_overlay_visibility(state, viewer)
+	event_audio.present(playback.queue.current_event(), playback.queue.progress())
 
 
 func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
@@ -395,6 +412,7 @@ func _set_overlay_visible(is_open: bool) -> void:
 
 
 func _reset_presentation() -> void:
+	event_audio.reset()
 	_minimized_decision_key = ""
 	roster.journal.reset()
 	router.show_card_detail("")

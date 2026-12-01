@@ -8,6 +8,7 @@ const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const Catalog = preload("res://scripts/data/content_catalog.gd")
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const Visual = preload("res://scripts/anim/visual_state.gd")
+const TravelBanner = preload("res://scripts/ui/travel_banner.gd")
 
 const TILE_SIZE := Vector2(56, 50)
 const TILE_ICON_SIZE := 24
@@ -20,14 +21,23 @@ var _state: Dictionary = {}
 var _positions: Dictionary[String, int] = {}
 var _region_id := ""
 var _tile_ids: Array[int] = []
+var _region_tiles: Array[Dictionary] = []
 var _columns := 12
 var _points: PackedVector2Array = PackedVector2Array()
 var _tile_buttons: Array[Button] = []
 var _boss_button: BossCard
+var travel := TravelBanner.new()
+var _motion: Dictionary = {}
+var _origin: Dictionary = {}
+var _destination: Dictionary = {}
+var _steps := 0
+var _ring: Array[int] = []
+var _showing_arrival := false
 
 
 ## 棋子。当前行动者头顶多一个向下的箭头。
 class Pawn extends TextureRect:
+	var rest_position := Vector2.ZERO
 	var active := false:
 		set(value):
 			if active != value:
@@ -154,6 +164,10 @@ class BossCard extends Button:
 
 
 func _ready() -> void:
+	add_child(travel, false, Node.INTERNAL_MODE_FRONT)
+	travel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	travel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	travel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	clip_contents = true
 	resized.connect(_layout_board)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -161,6 +175,8 @@ func _ready() -> void:
 
 func reset_selection() -> void:
 	_region_id = ""
+	_motion = {}
+	travel.hide()
 
 
 func set_game_state(state: Dictionary, region_id: String = "", playback: Playback = null) -> void:
@@ -170,7 +186,104 @@ func set_game_state(state: Dictionary, region_id: String = "", playback: Playbac
 	_positions.clear()
 	for id: String in state.get("turnOrder", []):
 		_positions[id] = Visual.visual_position(players.get(id, {}), pending)
+	var last_mover: String = _motion.get("playerId", "") if _motion.get("type") in ["movementRolled", "playerMoved", "playerRetreated"] else ""
+	_motion = playback.queue.current_event() if playback != null else {}
+	if playback != null and region_id.is_empty() and _motion.is_empty() and last_mover in _positions:
+		region_id = _region_of(_positions[last_mover])
+	_steps = playback.queue.movement_steps() if playback != null else 0
+	_showing_arrival = false
+	if _motion.get("type") == "narration":
+		var preceding := int(_motion.id) - 1
+		for event: Dictionary in playback.queue.seen_events():
+			if int(event.id) == preceding and event.type in ["playerMoved", "playerRetreated"]:
+				_motion = event
+				_showing_arrival = true
+				break
+	travel.hide()
+	_ring.clear()
+	_origin = {}
+	_destination = {}
+	var mover: String = _motion.get("playerId", "")
+	if mover in _positions and _motion.get("type") in ["playerMoved", "playerRetreated"]:
+		_prepare_route(state.get("map", {}).get("tiles", []))
+		if not _origin.is_empty() and not _destination.is_empty():
+			_positions[mover] = int(_destination.id if _showing_arrival else _origin.id)
+	if mover in _positions and _motion.get("type") in ["movementRolled", "playerMoved", "playerRetreated"]:
+		region_id = _region_of(_positions[mover])
 	_show_region(region_id)
+	if playback != null:
+		animate(playback.queue.progress())
+
+
+func _prepare_route(tiles: Array) -> void:
+	for tile: Dictionary in tiles:
+		if int(tile.id) == int(_motion.from):
+			_origin = tile
+		if int(tile.id) == int(_motion.to):
+			_destination = tile
+	if _origin.is_empty() or _destination.is_empty() or _steps == 0:
+		return
+	for tile: Dictionary in tiles:
+		if tile.region == _origin.region:
+			_ring.append(int(tile.id))
+	var start := _ring.find(int(_origin.id))
+	if _ring[posmod(start + _steps, _ring.size())] != int(_destination.id):
+		# Older servers omit the shortened step count at an unlocked gate.
+		if _steps > 0 and _origin.region == _destination.region:
+			_steps = posmod(_ring.find(int(_destination.id)) - start, _ring.size())
+		else:
+			_steps = 0
+
+
+func animate(progress: float) -> void:
+	var mover: String = _motion.get("playerId", "")
+	if mover not in _positions:
+		return
+	var player_name: String = _state.players[mover].get("name", mover)
+	if _motion.get("type") == "movementRolled":
+		travel.show_roll(_motion, player_name, progress)
+		_boss_button.hide()
+		return
+	if _origin.is_empty() or _destination.is_empty():
+		return
+
+	var trip := 1.0 if _showing_arrival else clampf((progress - 0.06) / 0.66, 0, 1)
+	var segment := trip * absi(_steps)
+	var passed := floori(segment)
+	var tile_id := int(_origin.id)
+	var next_id := tile_id
+	if _steps != 0:
+		var index := _ring.find(tile_id) + passed * signi(_steps)
+		tile_id = _ring[posmod(index, _ring.size())]
+		next_id = _ring[posmod(index + signi(_steps), _ring.size())]
+	elif trip >= 0.5:
+		tile_id = int(_destination.id)
+
+	var old_id := _positions[mover]
+	_positions[mover] = tile_id
+	var region: String = _destination.region if tile_id == int(_destination.id) else _origin.region
+	if region != _region_id:
+		_show_region(region)
+	elif old_id != tile_id:
+		for index in _tile_ids.size():
+			if _tile_ids[index] in [old_id, tile_id]:
+				_update_tile(_tile_buttons[index], _region_tiles[index])
+	var index := _tile_ids.find(tile_id)
+	if index >= 0:
+		var pawn := _tile_buttons[index].get_node_or_null(NodePath(mover)) as Pawn
+		if pawn != null:
+			pawn.position = pawn.rest_position
+			if _steps != 0 and trip < 1.0 and _points.size() == _tile_ids.size():
+				var fraction := segment - passed
+				var delta := _points[_tile_ids.find(next_id)] - _points[index]
+				pawn.position += (delta * fraction - Vector2(0, sin(PI * fraction) * 7)).round()
+			elif _steps == 0:
+				pawn.modulate.a = absf(2 * trip - 1)
+	var action := "步行" if _steps > 0 else "后退"
+	if _steps == 0:
+		action = "撤回" if _motion.type == "playerRetreated" else "传送"
+	travel.show_route(player_name, action, _origin, _destination, trip >= 1.0)
+	_boss_button.hide()
 
 
 func _show_region(region_id: String) -> void:
@@ -186,6 +299,7 @@ func _show_region(region_id: String) -> void:
 			ids.append(int(tile.id))
 
 	var rebuild := next_region != _region_id or ids != _tile_ids or _boss_button == null
+	_region_tiles = tiles
 	var columns := maxi(3, int(game_map.get("columns", 12)))
 	var layout_changed := rebuild or columns != _columns
 	_region_id = next_region
@@ -354,7 +468,9 @@ func _update_occupants(button: Button, tile_id: int) -> PackedStringArray:
 			pawn.z_index = 1
 			button.add_child(pawn)
 		var center := TILE_SIZE.x * 0.5 + (index - (ids.size() - 1) * 0.5) * spacing
-		pawn.position = Vector2(roundf(center - PAWN_SIZE * 0.5), -20)
+		pawn.rest_position = Vector2(roundf(center - PAWN_SIZE * 0.5), -20)
+		pawn.position = pawn.rest_position
+		pawn.modulate.a = 1.0
 		pawn.texture = Sprites.traveler(_player_color(id), PAWN_SIZE)
 		pawn.active = id == _state.get("activePlayerId", "")
 	for pawn in button.get_children():
@@ -457,6 +573,14 @@ func _region_of(position: int) -> String:
 	for tile in game_map.get("tiles", []):
 		if tile is Dictionary and int(tile.get("id", -2)) == position:
 			return str(tile.get("region", ""))
+	return ""
+
+
+func region_after_skip(events: Array) -> String:
+	for index in range(events.size() - 1, -1, -1):
+		var event: Dictionary = events[index]
+		if event.get("type") in ["playerMoved", "playerRetreated"] and event.has("to"):
+			return _region_of(int(event.to))
 	return ""
 
 

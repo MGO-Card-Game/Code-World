@@ -154,7 +154,7 @@ describe("第一批新增卷轴", () => {
 
     expect(state.players[state.activePlayerId].position).toBe(9);
     expect(state.lastEvents.some((event) => event.type === "movementRolled")).toBe(false);
-    expect(only(state.lastEvents, "playerMoved")).toMatchObject({ from: 5, to: 9 });
+    expect(only(state.lastEvents, "playerMoved")).toMatchObject({ from: 5, to: 9, steps: 4 });
   });
 
   it("逆鳞对玩家也能使用：额外投两颗骰子且第一颗取最高面", () => {

@@ -1,0 +1,177 @@
+extends "res://tests/run_solo_debug_smoke.gd"
+
+## Real RoomView + main scene, input, event clock and audio mixer. --muted silences the
+## cue player. --captures=<directory> writes rendered checkpoints.
+var muted := false
+var captures := ""
+var peaks := {}
+var id_offset := 0
+
+
+func _play() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--muted":
+			muted = true
+		if arg.begins_with("--captures="):
+			captures = arg.trim_prefix("--captures=")
+	if muted:
+		main.event_audio.volume_linear = 0.0
+	process_frame.connect(_measure)
+	await _seed_108()
+	if failure.is_empty():
+		print("Seed 108: movement 1/2/3, initiative 3:2, HP 8/2/0, block 20/20, reward acknowledged; muted=", muted, ", audio peaks by event=", peaks)
+		await _tunnel()
+	process_frame.disconnect(_measure)
+
+
+func _measure() -> void:
+	var peak := db_to_linear(maxf(AudioServer.get_bus_peak_volume_left_db(0, 0), AudioServer.get_bus_peak_volume_right_db(0, 0)))
+	var id := int(main.playback.queue.current_event().get("id", id_offset)) - id_offset
+	peaks[id] = maxf(peak, peaks.get(id, 0.0))
+
+
+func _at(id: int, progress: float) -> bool:
+	var deadline := Time.get_ticks_msec() + 6000
+	while Time.get_ticks_msec() < deadline and failure.is_empty():
+		var event: Dictionary = main.playback.queue.current_event()
+		if int(event.get("id", -1)) == id + id_offset and main.playback.queue.progress() >= progress:
+			return true
+		await process_frame
+	if failure.is_empty():
+		failure = "missing beat %d at %.2f" % [id, progress]
+	return false
+
+
+func _idle() -> void:
+	var deadline := Time.get_ticks_msec() + 7000
+	while main.playback.is_playing() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	if main.playback.is_playing():
+		failure = "queue failed to finish"
+
+
+func _snapshot(label: String) -> void:
+	if captures.is_empty():
+		return
+	await RenderingServer.frame_post_draw
+	var frame := root.get_texture().get_image()
+	if frame == null or frame.save_png(captures.path_join(label + ".png")) != OK:
+		failure = "could not capture " + label
+
+
+func _seed_108() -> void:
+	if not await _update(Pointer.click_button.bind(main.solo_debug_button), "awaitingRoll"):
+		return
+	if not await _update(client.dispatch.bind({"type": "restart", "seed": 108}), "awaitingRoll"):
+		return
+	id_offset = int(client.room.state.lastEvents.front().id) - 1
+	peaks.clear()
+	await _idle()
+	var panel = main.battle_panel
+	var board = main.board
+	panel.log_text.hide()
+	if not await _update(Pointer.click_button.bind(main.router.primary_action), "battle"):
+		return
+	if not await _at(3, 0.55):
+		return
+	if main.overlay_host.visible or not board.travel.route.text.contains("移动 2 格") or board._positions.player2 != 1:
+		failure = "movement roll or starting pawn covered by encounter"
+		return
+	if not await _at(4, 0.43):
+		return
+	if board._positions.player2 != 2 or not board.travel.route.text.contains("3 岩坡兽影"):
+		failure = "missing intermediate tile or destination"
+		return
+	await _snapshot("01-walk")
+	if not await _at(4, 0.8):
+		return
+	if board._positions.player2 != 3 or not board.travel.title.text.contains("战斗格") or panel.visible:
+		failure = "missing landing before battle"
+		return
+	await _snapshot("02-land")
+	if not await _at(7, 0.55):
+		return
+	if not panel.visible or panel.side_a.roll.text != "先攻骰  3" or panel.side_b.roll.text != "先攻骰  2" or not panel.initiative.text.contains("苍潮旅者先行动"):
+		failure = "initiative not readable"
+		return
+	await _snapshot("03-initiative")
+	for round_index in 3:
+		await _idle()
+		var phase := "pveReward" if round_index == 2 else "battle"
+		if not await _update(Pointer.click_button.bind(panel.confirm), phase):
+			return
+		var hit := 11 + round_index * 4
+		if not await _at(hit, 0.22):
+			return
+		var target = panel.side_a if round_index == 1 else panel.side_b
+		var attack = panel.side_b if round_index == 1 else panel.side_a
+		var totals := [8, 2, 7]
+		var guards := [2, 6, 2]
+		var changes := ["-6", "防住", "-5"]
+		var hp := ["8 → 2 / 8", "20 → 20 / 20", "2 → 0 / 8"]
+		if not attack.roll.text.ends_with("合计 %d" % totals[round_index]) or not target.roll.text.ends_with("合计 %d" % guards[round_index]) or not attack.roll.text.contains("基础"):
+			failure = "round %d missing attack/defense breakdown" % round_index
+			return
+		if target.change.text != changes[round_index] or not target.health.text.contains(hp[round_index]) or main.outcome_overlay.visible:
+			failure = "round %d early reward or wrong damage/health" % round_index
+			return
+		if (target.portrait.position.x == 0) != (round_index == 1):
+			failure = "target recoil does not match the blow"
+			return
+		await _snapshot("0%d-hit" % (4 + round_index))
+	if not await _at(20, 0.45):
+		return
+	if panel.initiative.text != "战斗胜利" or main.outcome_overlay.visible:
+		failure = "victory did not precede reward"
+		return
+	await _idle()
+	var reward = main.outcome_overlay
+	if not reward.visible or not reward.details.text.contains("坚守卷轴") or not reward.details.text.contains("25 金币"):
+		failure = "reward details missing"
+		return
+	await _snapshot("07-reward")
+	if not await _update(Pointer.click_button.bind(reward.options.get_child(0)), "turnComplete"):
+		return
+	if main.overlay_host.visible or main.router.primary_action.disabled:
+		failure = "acknowledgement did not restore board input"
+		return
+	if muted:
+		for peak: float in peaks.values():
+			if peak > 0.0001:
+				failure = "muted output produced audio"
+	else:
+		for id: int in [3, 7, 9, 10, 11, 13, 14, 17, 18, 19, 20]:
+			if float(peaks.get(id, 0)) < 0.01:
+				failure = "no mixed audio during event %d" % id
+				return
+
+
+func _tunnel() -> void:
+	if not await _update(client.dispatch.bind({"type": "restart", "seed": 175}), "awaitingRoll"):
+		return
+	id_offset = int(client.room.state.lastEvents.front().id) - 1
+	await _idle()
+	if not await _update(Pointer.click_button.bind(main.router.primary_action), "turnComplete"):
+		return
+	var board = main.board
+	if not await _at(4, 0.8):
+		return
+	if board._positions.player2 != 6 or not board.travel.title.text.contains("地道"):
+		failure = "tunnel entrance not shown"
+		return
+	if not await _at(6, 0.16):
+		return
+	if board._positions.player2 != 6 or not board.travel.title.text.contains("传送"):
+		failure = "tunnel exit replayed as walking"
+		return
+	await _snapshot("08-tunnel")
+	if not await _at(6, 0.8):
+		return
+	if board._positions.player2 != 3 or not board.travel.route.text.contains("3 神秘隧道"):
+		failure = "wrong tunnel exit"
+		return
+	await _idle()
+	if main.router.primary_action.disabled:
+		failure = "board input remained locked after leaving tunnel"
+	else:
+		print("Seed 175: walk 1 to 6, tunnel 6 to 3, board input restored")

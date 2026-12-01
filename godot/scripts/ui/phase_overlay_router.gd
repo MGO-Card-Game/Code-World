@@ -116,6 +116,12 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	message.text = playback.dock_message(state) if playback != null else state.get("message", {}).get("text", "")
 	skip_playback.visible = playing
 	guidance.text = PHASE_GUIDANCE.get(kind, kind)
+	if playing:
+		match playback.queue.current_event().get("type"):
+			"movementRolled":
+				guidance.text = "投掷移动骰"
+			"playerMoved", "playerRetreated":
+				guidance.text = "棋盘移动"
 	guidance.tooltip_text = ""
 	_primary_type = ""
 	boss_gate.visible = kind == "awaitingRoll" and viewer == active and not playing and state.get("canOpenBossGate", false)

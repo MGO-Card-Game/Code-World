@@ -257,9 +257,11 @@ func test_scene(main: Node, state: Dictionary) -> void:
 	_check.call(main.playback.queue.current_event().type == "movementRolled" and gate.has_node("player1"), "rolling still holds starting tile")
 	_check.call(not main.router.presentation_ready(2) and main.router.message.text == "旅者出发", "current boundary holds and caption persists")
 	main._process(0.700)
+	_check.call(gate.has_node("player1") and main.board.travel.visible, "move starts at source with a visible route")
+	main._process(0.390)
 	_check.call(not gate.has_node("player1") and not gate.tooltip_text.contains("青岚") and camp.has_node("player1") and camp.tooltip_text.contains("青岚"), "move releases badge and tooltip together")
 	_check.call(main.router.presentation_ready(2) and card.hp_bar.value == 16, "later HP waits after movement gate opens")
-	main._process(0.520)
+	main._process(0.130)
 	_check.call(card.hp_bar.value == 9 and card.tooltip_text.contains("金币 70"), "HP releases before gold")
 	skip.pressed.emit()
 	_check.call(card.tooltip_text.contains("金币 110") and main.roster.hand_list.get_child_count() == 3, "skip releases remaining balance and grant")
@@ -364,3 +366,71 @@ func _test_room_resets(main: Node, client: Node, room: Dictionary) -> void:
 		var q: Queue = main.playback.queue
 		_check.call(not q.is_playing() and q.seen_events().is_empty() and q.watermark() == 0 and main.playback.lingering_battle.is_empty(), "reset queue, history and battle on " + destination)
 		_check.call(not main.game_panel.visible, "game view hidden on " + destination)
+
+
+func test_travel(main: Node, state: Dictionary) -> void:
+	var client := main.get_node("/root/GameClient")
+	var room := {"code": "TRIPS", "seat": "player1", "hostSeat": "player1", "status": "playing", "state": state}
+	var tiles: Array = state.map.tiles
+	for id in range(2, 32):
+		tiles.append({"id": id, "type": "event", "region": "foothill", "label": "山道"})
+	tiles.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)
+	var hero: Dictionary = state.players.player1
+	var moved := {"id": 2, "type": "playerMoved", "playerId": hero.id, "from": 31, "to": 1}
+	var rolled := {"id": 1, "type": "movementRolled", "playerId": hero.id, "value": 2, "sides": 6, "dice": [2]}
+	hero.position = 1
+	state.lastEvents = [rolled, moved]
+	state.phase = {"kind": "statGrowthChoice", "choice": {"playerId": hero.id, "stageId": "foothill"}}
+	_broadcast(client, room)
+	_check.call(not main.overlay_host.visible, "destination decision without reveal boundary waits for travel")
+	main._process(0.27)
+	var sound: AudioStreamPlayback = main.event_audio.get_stream_playback()
+	_check.call(sound != null and main.event_audio.stream == main.event_audio.LAND, "map die lands with one sound")
+	_broadcast(client, room)
+	_check.call(main.event_audio.get_stream_playback() == sound, "repeat broadcast preserves the same playing sound")
+	main._process(0.43)
+	main._process(0.31)
+	_check.call(main.board._positions.player1 == 0, "forward path wraps from 31 through gate to camp")
+	var gate_pawn = main.board._tile_buttons[0].get_node("player1")
+	var mid: Vector2 = gate_pawn.position
+	_broadcast(client, room)
+	_check.call(main.board._positions.player1 == 0 and main.board._tile_buttons[0].get_node("player1").position == mid, "refresh restores current tile and in-flight offset")
+	main._skip_playback()
+	_check.call(main.board._positions.player1 == 1 and not main.board.travel.visible and not main.event_audio.playing, "skip releases final pawn and stops cue")
+	_check.call(main.outcome_overlay.visible, "skipping travel reveals the waiting decision immediately")
+
+	state.phase = {"kind": "awaitingRoll"}
+	hero.position = 31
+	state.lastEvents = [moved.merged({"id": 3, "from": 1, "to": 31, "steps": -2}, true)]
+	_broadcast(client, room)
+	main._process(0.31)
+	_check.call(main.board._positions.player1 == 0 and main.board.travel.title.text.contains("后退"), "backward scroll traverses the gate in reverse")
+	main._skip_playback()
+	hero.position = 32
+	state.lastEvents = [moved.merged({"id": 4, "from": 31, "to": 32}, true)]
+	_broadcast(client, room)
+	main._process(0.12)
+	_check.call(main.board._positions.player1 == 31 and main.board.travel.title.text.contains("传送"), "direct travel holds the departure without crossing intermediate tiles")
+	main._process(0.30)
+	_check.call(main.board._positions.player1 == 32 and main.board._region_id == "mountainside" and main.board.travel.route.text.contains("32 山腰关门"), "cross-stage arrival follows the destination region")
+	main._skip_playback()
+	hero.position = 1
+	state.lastEvents = [moved.merged({"id": 5, "from": 32, "to": 1, "type": "playerRetreated"}, true)]
+	_broadcast(client, room)
+	_check.call(main.board.travel.title.text.contains("撤回"), "retreat has its own departure cue")
+	main._skip_playback()
+	_check.call(main.board._positions.player1 == 1 and main.board._region_id == "foothill", "skipping retreat shows the authoritative camp")
+
+	state.lastEvents = [rolled.merged({"id": 6}, true)]
+	_broadcast(client, room)
+	main._process(0.28)
+	room.seat = "player2"
+	_broadcast(client, room)
+	_check.call(not main.event_audio.playing and not main.board.travel.visible and not main.playback.is_playing(), "seat change cancels the old cue and does not replay its broadcast")
+	state.lastEvents = [rolled.merged({"id": 7}, true)]
+	_broadcast(client, room)
+	main._process(0.28)
+	state.lastEvents = [{"id": 8, "type": "gameStarted"}]
+	_broadcast(client, room)
+	_check.call(not main.event_audio.playing and main.playback.queue.current_event().id == 8 and not main.board.travel.visible, "restart with increasing event IDs interrupts old movement")
+	client.room_closed.emit("关闭")

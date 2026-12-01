@@ -42,7 +42,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		options.keep_order([])
 		body_scroll.scroll_vertical = 0
 		phase_key = key
-	visible = not key.is_empty() and playback.lingering_battle.is_empty() and ready_to_show
+	visible = not key.is_empty() and ready_to_show and playback.lingering_battle.is_empty() and not playback.waiting_for_landing()
 	if not visible:
 		return
 	var player: Dictionary = state.players[decision.playerId]

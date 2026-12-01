@@ -43,6 +43,7 @@ func _run() -> void:
 		root.add_child(main)
 		_test_scene(main)
 		anim.test_scene(main, _game_state())
+		anim.test_travel(main, _game_state())
 		await BattleTests.new(_check, main, _game_state()).run()
 		PvpTests.new(_check, main, _game_state()).run()
 		M3aTests.new(_check, main, _game_state()).run()

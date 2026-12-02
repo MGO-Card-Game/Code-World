@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/ui/mountain_board.gd" id="2_board"]
@@ -13,6 +13,9 @@
 [ext_resource type="Script" path="res://scripts/ui/inspect_overlay.gd" id="10_inspect"]
 [ext_resource type="Script" path="res://scripts/ui/journal_panel.gd" id="11_journal"]
 [ext_resource type="Script" path="res://scripts/ui/hand_rail.gd" id="12_hand"]
+[ext_resource type="Script" path="res://scripts/ui/lobby_scenery.gd" id="13_scenery"]
+[ext_resource type="Script" path="res://scripts/ui/lobby_screen.gd" id="14_lobby"]
+[ext_resource type="Script" path="res://scripts/ui/waiting_room_panel.gd" id="15_waiting"]
 
 [sub_resource type="Gradient" id="Gradient_background"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -45,6 +48,16 @@ texture = SubResource("GradientTexture_background")
 expand_mode = 1
 stretch_mode = 6
 
+[node name="LobbyScenery" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("13_scenery")
+
 [node name="TopGlow" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 10
@@ -52,6 +65,36 @@ anchor_right = 1.0
 offset_bottom = 1.0
 grow_horizontal = 2
 mouse_filter = 2
+
+[node name="StatusRow" type="HBoxContainer" parent="."]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 360.0
+offset_bottom = 38.0
+mouse_filter = 2
+
+[node name="StatusChip" type="PanelContainer" parent="StatusRow"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="StatusRow/StatusChip"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Dot" type="ColorRect" parent="StatusRow/StatusChip/Row"]
+custom_minimum_size = Vector2(6, 6)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="ConnectionStatus" type="Label" parent="StatusRow/StatusChip/Row"]
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
+theme_override_font_sizes/font_size = 12
+text = "未连接"
+vertical_alignment = 1
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -69,149 +112,18 @@ theme_override_constants/margin_bottom = 10
 layout_mode = 2
 theme_override_constants/separation = 7
 
-[node name="Topbar" type="HBoxContainer" parent="Margin/Root"]
-custom_minimum_size = Vector2(0, 32)
-layout_mode = 2
-theme_override_constants/separation = 9
-
-[node name="BrandMark" type="PanelContainer" parent="Margin/Root/Topbar"]
-custom_minimum_size = Vector2(32, 32)
-layout_mode = 2
-
-[node name="Text" type="Label" parent="Margin/Root/Topbar/BrandMark"]
-layout_mode = 2
-theme_type_variation = &"HighlightLabel"
-theme_override_font_sizes/font_size = 12
-text = "D/S"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Brand" type="VBoxContainer" parent="Margin/Root/Topbar"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 0
-
-[node name="Eyebrow" type="Label" parent="Margin/Root/Topbar/Brand"]
-visible = false
-layout_mode = 2
-theme_type_variation = &"KickerLabel"
-theme_override_font_sizes/font_size = 12
-text = "DICEBOUND SUMMIT"
-
-[node name="Title" type="Label" parent="Margin/Root/Topbar/Brand"]
-layout_mode = 2
-theme_type_variation = &"BrandTitleLabel"
-theme_override_font_sizes/font_size = 24
-text = "骰境登峰"
-
-[node name="ConnectionStatus" type="Label" parent="Margin/Root/Topbar"]
-custom_minimum_size = Vector2(120, 20)
-layout_mode = 2
-theme_type_variation = &"StatusLabel"
-theme_override_font_sizes/font_size = 12
-text = "未连接"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Notice" type="Label" parent="Margin/Root"]
-visible = false
-layout_mode = 2
-theme_type_variation = &"NoticeLabel"
-theme_override_font_sizes/font_size = 12
-text = "Notice"
-autowrap_mode = 2
-
 [node name="Screens" type="Control" parent="Margin/Root"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Lobby" type="PanelContainer" parent="Margin/Root/Screens"]
+[node name="Lobby" type="Control" parent="Margin/Root/Screens"]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -220.0
-offset_top = -190.0
-offset_right = 220.0
-offset_bottom = 190.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="Margin" type="MarginContainer" parent="Margin/Root/Screens/Lobby"]
-layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 20
-
-[node name="Content" type="VBoxContainer" parent="Margin/Root/Screens/Lobby/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 7
-
-[node name="Heading" type="Label" parent="Margin/Root/Screens/Lobby/Margin/Content"]
-layout_mode = 2
-theme_type_variation = &"HeadingLabel"
-theme_override_font_sizes/font_size = 24
-text = "踏上登峰之路"
-
-[node name="Subheading" type="Label" parent="Margin/Root/Screens/Lobby/Margin/Content"]
-layout_mode = 2
-theme_type_variation = &"SubtleLabel"
-text = "召集旅者，在命运与骰点之间争夺峰顶。"
-
-[node name="NameLabel" type="Label" parent="Margin/Root/Screens/Lobby/Margin/Content"]
-layout_mode = 2
-text = "旅者名称"
-
-[node name="PlayerName" type="LineEdit" parent="Margin/Root/Screens/Lobby/Margin/Content"]
-custom_minimum_size = Vector2(0, 32)
-layout_mode = 2
-placeholder_text = "输入名称"
-max_length = 16
-
-[node name="CapacityRow" type="HBoxContainer" parent="Margin/Root/Screens/Lobby/Margin/Content"]
-layout_mode = 2
-
-[node name="CapacityLabel" type="Label" parent="Margin/Root/Screens/Lobby/Margin/Content/CapacityRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "房间人数"
-
-[node name="Capacity" type="OptionButton" parent="Margin/Root/Screens/Lobby/Margin/Content/CapacityRow"]
-custom_minimum_size = Vector2(110, 28)
-layout_mode = 2
-
-[node name="CreateRoom" type="Button" parent="Margin/Root/Screens/Lobby/Margin/Content"]
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-text = "创建远征队"
-
-[node name="Divider" type="HSeparator" parent="Margin/Root/Screens/Lobby/Margin/Content"]
-layout_mode = 2
-
-[node name="RoomCode" type="LineEdit" parent="Margin/Root/Screens/Lobby/Margin/Content"]
-custom_minimum_size = Vector2(0, 32)
-layout_mode = 2
-placeholder_text = "5 位房间码"
-max_length = 5
-alignment = 1
-
-[node name="JoinRoom" type="Button" parent="Margin/Root/Screens/Lobby/Margin/Content"]
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-text = "加入远征"
-
-[node name="SoloDebug" type="Button" parent="Margin/Root/Screens/Lobby/Margin/Content"]
-custom_minimum_size = Vector2(0, 32)
-layout_mode = 2
-text = "单人调试 · 一人操作两席"
-
-[node name="LocalGame" type="Button" parent="Margin/Root/Screens/Lobby/Margin/Content"]
-custom_minimum_size = Vector2(0, 32)
-layout_mode = 2
-text = "本机双席 · 史莱姆首战"
+script = ExtResource("14_lobby")
 
 [node name="Room" type="PanelContainer" parent="Margin/Root/Screens"]
 visible = false
@@ -221,55 +133,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -240.0
-offset_top = -195.0
-offset_right = 240.0
-offset_bottom = 195.0
+offset_left = -330.0
+offset_top = -172.0
+offset_right = 330.0
+offset_bottom = 172.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="Margin" type="MarginContainer" parent="Margin/Root/Screens/Room"]
-layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 20
-
-[node name="Content" type="VBoxContainer" parent="Margin/Root/Screens/Room/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Heading" type="Label" parent="Margin/Root/Screens/Room/Margin/Content"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "远征队集结中"
-
-[node name="CodeCaption" type="Label" parent="Margin/Root/Screens/Room/Margin/Content"]
-layout_mode = 2
-theme_type_variation = &"CaptionLabel"
-text = "邀请房间码"
-horizontal_alignment = 1
-
-[node name="Code" type="Label" parent="Margin/Root/Screens/Room/Margin/Content"]
-layout_mode = 2
-theme_type_variation = &"HighlightLabel"
-theme_override_font_sizes/font_size = 36
-text = "-----"
-horizontal_alignment = 1
-
-[node name="Members" type="VBoxContainer" parent="Margin/Root/Screens/Room/Margin/Content"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 4
-
-[node name="StartGame" type="Button" parent="Margin/Root/Screens/Room/Margin/Content"]
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-text = "开始登山"
-
-[node name="LeaveRoom" type="Button" parent="Margin/Root/Screens/Room/Margin/Content"]
-layout_mode = 2
-text = "离开远征队"
+script = ExtResource("15_waiting")
 
 [node name="Game" type="VBoxContainer" parent="Margin/Root/Screens"]
 visible = false
@@ -470,6 +340,25 @@ text = "跳过演出"
 custom_minimum_size = Vector2(176, 0)
 layout_mode = 2
 text = "投掷移动骰"
+
+[node name="NoticeBanner" type="PanelContainer" parent="."]
+visible = false
+z_index = 5
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 12.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Notice" type="Label" parent="NoticeBanner"]
+layout_mode = 2
+theme_type_variation = &"NoticeLabel"
+theme_override_font_sizes/font_size = 12
+text = "Notice"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="OverlayHost" type="ColorRect" parent="."]
 visible = false

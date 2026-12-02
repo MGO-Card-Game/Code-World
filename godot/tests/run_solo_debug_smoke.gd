@@ -23,6 +23,7 @@ func _run() -> void:
 	client.error_received.connect(func(reason: String) -> void: failure = reason)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
+	main.lobby_panel.show_dev_tools = true
 	await process_frame
 	await process_frame
 	await _play()

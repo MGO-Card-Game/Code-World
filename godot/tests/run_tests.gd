@@ -22,6 +22,13 @@ var _actions: Array[Dictionary] = []
 var _errors := EngineErrors.new()
 
 
+class PendingClient extends Client:
+	# 由测试决定在握手阶段断开，或交付服务器的入队答复。
+	func _connect_to_server() -> void:
+		_socket = WebSocketPeer.new()
+		_set_status("connecting")
+
+
 func _initialize() -> void:
 	OS.add_logger(_errors)
 	_run.call_deferred()
@@ -30,6 +37,16 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_catalog()
 	_test_config()
+	var profiles := DirAccess.create_temp("dicebound_lobby_")
+	if profiles == null:
+		_check(false, "无法创建大厅测试档案")
+		quit(1)
+		return
+	var client: Client = root.get_node("GameClient")
+	client.identity_path = profiles.get_current_dir().path_join("lobby.cfg")
+	_test_first_join(client.identity_path)
+	_check(not client.load_muted(), "旧身份档案默认开启音效")
+	client.save_muted(true)
 	var initial_orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	var anim := AnimTests.new(_check)
 	anim.test_queue()
@@ -56,6 +73,9 @@ func _run() -> void:
 	_check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == initial_orphans, "scene cleanup leaves no orphan nodes")
 	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	_check(orphans == 0, "absolute orphan node count after cleanup")
+	if profiles.file_exists("lobby.cfg"):
+		_check(profiles.remove("lobby.cfg") == OK, "清理临时大厅档案")
+	profiles = null
 	OS.remove_logger(_errors)
 	print("Godot M3c: %d checks, %d failed, %d runtime errors during tests, %d orphan nodes" % [_checks, _failures, _errors.count, orphans])
 	quit(0 if _failures == 0 and _errors.count == 0 else 1)
@@ -103,6 +123,27 @@ func _test_config() -> void:
 	_check(Client.resolve_server_url("ws://local", ["--server=wss://cli"], "ws://env") == "wss://cli", "CLI server precedence")
 
 
+func _test_first_join(path: String) -> void:
+	var client := PendingClient.new()
+	client.identity_path = path
+	var errors: Array[String] = []
+	client.error_received.connect(func(reason: String) -> void: errors.append(reason))
+	client.join_room("ABCDE", "青岚")
+	client._handle_socket_closed()
+	client._process(Client.RECONNECT_DELAY_SECONDS + 1.0)
+	_check(errors == ["无法连接房间服，请确认服务已启动后重试。"] and client.status == "idle"
+		and client._socket == null and client._pending_message.is_empty(), "首次连接失败只报错一次并可手动重试")
+	client.create_room("青岚", 2)
+	client._pending_message.clear() # 建队请求已发送，还没有收到座位。
+	client._handle_socket_closed()
+	_check(errors.size() == 2 and client.status == "idle" and client._reconnect_remaining < 0.0, "建队等候入座时断线也会报错")
+	client.join_room("ABCDE", "青岚")
+	client._handle_message({"type": "error", "message": "房间不存在"})
+	_check(errors.size() == 3 and errors.back() == "房间不存在" and client.status == "idle"
+		and client._last_join.is_empty(), "房间服拒绝首次入队时保留原因并回到空闲")
+	client.free()
+
+
 func _game_state() -> Dictionary:
 	var progress := {}
 	for region: String in ["foothill", "mountainside", "summit"]:
@@ -143,7 +184,12 @@ func _game_state() -> Dictionary:
 
 func _test_scene(main: Node) -> void:
 	_check(main.lobby_panel.is_visible_in_tree(), "lobby initially visible")
-	var client := root.get_node("GameClient")
+	var client: Client = root.get_node("GameClient")
+	_check(not main.status_chip.visible, "空闲大厅隐藏连接状态")
+	_check(main.lobby_panel.mute_button.text == "音效：关" and is_zero_approx(main.event_audio.volume_linear), "启动时恢复静音并同步音量")
+	main.lobby_panel.mute_button.pressed.emit()
+	_check(main.lobby_panel.mute_button.text == "音效：开" and is_equal_approx(main.event_audio.volume_linear, 1.0)
+		and not client.load_muted() and client.load_player_name() == "青岚", "开启音效后保存偏好并保留身份")
 	var room := {"code": "ABCDE", "status": "waiting", "seat": "player1", "hostSeat": "player1",
 		"capacity": 2, "members": [{"seat": "player1", "name": "青岚", "connected": true},
 		{"seat": "player2", "name": "白石", "connected": true}], "state": null}

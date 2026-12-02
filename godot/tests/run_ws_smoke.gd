@@ -4,6 +4,7 @@ extends SceneTree
 const Client = preload("res://scripts/net/game_client.gd")
 const EngineErrors = preload("res://tests/engine_errors.gd")
 const TIMEOUT_SECONDS := 15.0
+const REJOIN_STAGE := "访客断线后回座"
 
 var a := Client.new()
 var b := Client.new()
@@ -31,7 +32,7 @@ func _run() -> void:
 		client.error_received.connect(func(message: String) -> void: _finish(label + ": " + message))
 		client.room_closed.connect(func(reason: String) -> void: _finish(label + ": " + reason))
 		client.status_changed.connect(func(status: String) -> void:
-			if status == "offline":
+			if status == "offline" and not (client == b and stage == REJOIN_STAGE):
 				_finish(label + " disconnected from " + client.server_url))
 
 	print("WS smoke connecting to ", a.server_url)
@@ -48,6 +49,13 @@ func _run() -> void:
 		if room.code != code or room.status != "waiting" or room.members.size() != 2 or not room.members.all(func(m: Dictionary) -> bool: return m.connected):
 			_finish("both lobby views must contain two online members of room " + code)
 			return
+
+	var guest_seat: String = b.room.seat
+	if not await _exchange(REJOIN_STAGE, b._socket.close):
+		return
+	if b.status != "online" or b.room.code != code or b.room.seat != guest_seat or b.room.members.size() != 2:
+		_finish("访客重连后没有回到原房间的原座位")
+		return
 
 	if not await _exchange("A starts game", a.start_game):
 		return

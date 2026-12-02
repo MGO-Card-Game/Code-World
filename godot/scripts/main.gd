@@ -25,26 +25,32 @@ const Modal = preload("res://scripts/ui/phase_modal.gd")
 const MapEvent = preload("res://scripts/ui/map_event_overlay.gd")
 const Inspect = preload("res://scripts/ui/inspect_overlay.gd")
 const ShopCasino = preload("res://scripts/ui/shop_casino_overlay.gd")
+const Scenery = preload("res://scripts/ui/lobby_scenery.gd")
+const Lobby = preload("res://scripts/ui/lobby_screen.gd")
+const WaitingRoom = preload("res://scripts/ui/waiting_room_panel.gd")
 
-@onready var connection_status: Label = $Margin/Root/Topbar/ConnectionStatus
-@onready var notice: Label = $Margin/Root/Notice
-@onready var lobby_panel: PanelContainer = $Margin/Root/Screens/Lobby
-@onready var room_panel: PanelContainer = $Margin/Root/Screens/Room
+@onready var lobby_scenery: Scenery = $LobbyScenery
+@onready var top_glow: ColorRect = $TopGlow
+@onready var status_row: HBoxContainer = $StatusRow
+@onready var status_chip: PanelContainer = $StatusRow/StatusChip
+@onready var status_dot: ColorRect = $StatusRow/StatusChip/Row/Dot
+@onready var connection_status: Label = $StatusRow/StatusChip/Row/ConnectionStatus
+@onready var notice_banner: PanelContainer = $NoticeBanner
+@onready var notice: Label = $NoticeBanner/Notice
+@onready var lobby_panel: Lobby = $Margin/Root/Screens/Lobby
+@onready var room_panel: WaitingRoom = $Margin/Root/Screens/Room
 @onready var game_panel: VBoxContainer = $Margin/Root/Screens/Game
 
-@onready var player_name: LineEdit = $Margin/Root/Screens/Lobby/Margin/Content/PlayerName
-@onready var capacity: OptionButton = $Margin/Root/Screens/Lobby/Margin/Content/CapacityRow/Capacity
-@onready var room_code_input: LineEdit = $Margin/Root/Screens/Lobby/Margin/Content/RoomCode
-@onready var create_button: Button = $Margin/Root/Screens/Lobby/Margin/Content/CreateRoom
-@onready var join_button: Button = $Margin/Root/Screens/Lobby/Margin/Content/JoinRoom
-@onready var solo_debug_button: Button = $Margin/Root/Screens/Lobby/Margin/Content/SoloDebug
-@onready var local_button: Button = $Margin/Root/Screens/Lobby/Margin/Content/LocalGame
+var player_name: LineEdit
+var room_code_input: LineEdit
+var create_button: Button
+var join_button: Button
+var solo_debug_button: Button
+var local_button: Button
+var waiting_code: Label
+var waiting_members: HBoxContainer
+var start_button: Button
 
-@onready var waiting_code: Label = $Margin/Root/Screens/Room/Margin/Content/Code
-@onready var waiting_members: VBoxContainer = $Margin/Root/Screens/Room/Margin/Content/Members
-@onready var start_button: Button = $Margin/Root/Screens/Room/Margin/Content/StartGame
-
-@onready var topbar: HBoxContainer = $Margin/Root/Topbar
 @onready var turn_label: Label = $Margin/Root/Screens/Game/StatusBar/Margin/Content/Info/Turn
 @onready var game_room_code: Label = $Margin/Root/Screens/Game/StatusBar/Margin/Content/Info/RoomCode
 @onready var game_connection: Label = $Margin/Root/Screens/Game/StatusBar/Margin/Content/Connection
@@ -64,6 +70,7 @@ const ShopCasino = preload("res://scripts/ui/shop_casino_overlay.gd")
 
 var _minimized_decision_key := ""
 var _current_room: Dictionary = {}
+var _notice_timeout := -1.0
 var playback := Playback.new()
 var event_audio := EventAudio.new()
 
@@ -111,18 +118,32 @@ func _ready() -> void:
 	_fill_window()
 	theme = THEME_FACTORY.build()
 	_apply_surface_styles()
-	capacity.add_item("2 人", 2)
-	capacity.add_item("3 人", 3)
-	capacity.add_item("4 人", 4)
-	capacity.select(2)
-	player_name.text = GameClient.load_player_name()
 
-	create_button.pressed.connect(_on_create_room)
-	solo_debug_button.pressed.connect(_on_solo_debug)
-	local_button.pressed.connect(GameClient.start_local_game)
-	join_button.pressed.connect(_on_join_room)
-	start_button.pressed.connect(GameClient.start_game)
-	$Margin/Root/Screens/Room/Margin/Content/LeaveRoom.pressed.connect(_on_leave_room)
+	player_name = lobby_panel.player_name
+	room_code_input = lobby_panel.room_code_input
+	create_button = lobby_panel.create_button
+	join_button = lobby_panel.join_button
+	solo_debug_button = lobby_panel.solo_debug_button
+	local_button = lobby_panel.local_button
+	waiting_code = room_panel.code_label
+	waiting_members = room_panel.members_row
+	start_button = room_panel.start_button
+
+	lobby_panel.set_player_name(GameClient.load_player_name())
+	var muted := GameClient.load_muted()
+	lobby_panel.set_muted(muted)
+	_apply_mute(muted)
+	lobby_scenery.traveler_count = lobby_panel.selected_capacity()
+
+	lobby_panel.create_requested.connect(_on_create_room)
+	lobby_panel.join_requested.connect(_on_join_room)
+	lobby_panel.local_requested.connect(GameClient.start_local_game)
+	lobby_panel.solo_debug_requested.connect(_on_solo_debug)
+	lobby_panel.capacity_changed.connect(_on_capacity_changed)
+	lobby_panel.mute_toggled.connect(_on_mute_toggled)
+	room_panel.start_requested.connect(GameClient.start_game)
+	room_panel.leave_requested.connect(_on_leave_room)
+	room_panel.copy_code_requested.connect(_on_copy_room_code)
 	game_leave.pressed.connect(_on_leave_room)
 	$Margin/Root/Screens/Game/StatusBar/Margin/Content/BrandIcon.texture = Sprites.scaled("crown", 24)
 	board.region_tabs = $Margin/Root/Screens/Game/StatusBar/Margin/Content/RegionTabs
@@ -160,12 +181,13 @@ func _ready() -> void:
 func _apply_surface_styles() -> void:
 	RenderingServer.set_default_clear_color(THEME_FACTORY.CLEAR_BACKGROUND)
 	$Background.texture.gradient.colors = PackedColorArray(THEME_FACTORY.BACKGROUND_GRADIENT)
-	$TopGlow.color = THEME_FACTORY.TOP_GLOW
+	top_glow.color = THEME_FACTORY.TOP_GLOW
 	$OverlayHost.color = THEME_FACTORY.OVERLAY_DIM
-	$Margin/Root/Topbar/BrandMark.add_theme_stylebox_override(
-		"panel",
-		THEME_FACTORY.panel_style(THEME_FACTORY.BRAND_FRAME, true),
-	)
+	var chip_style := THEME_FACTORY.flat_box(THEME_FACTORY.LOBBY_CHIP_BG, THEME_FACTORY.LOBBY_CHIP_LINE, THEME_FACTORY.UNIT, 4)
+	chip_style.content_margin_left = 8
+	chip_style.content_margin_right = 8
+	status_chip.add_theme_stylebox_override("panel", chip_style)
+	notice_banner.add_theme_stylebox_override("panel", THEME_FACTORY.pixel_box(THEME_FACTORY.TOAST_ERR_BG, THEME_FACTORY.TOAST_ERR_LINE, 6))
 	$Margin/Root/Screens/Game/StatusBar.add_theme_stylebox_override(
 		"panel",
 		THEME_FACTORY.panel_style(THEME_FACTORY.STATUS_FRAME, false),
@@ -180,24 +202,43 @@ func _apply_surface_styles() -> void:
 	)
 
 
-func _on_create_room() -> void:
+func _on_create_room(name_text: String, selected_capacity: int) -> void:
 	_clear_notice()
-	var selected_capacity := capacity.get_item_id(capacity.selected)
-	GameClient.create_room(player_name.text, selected_capacity)
+	GameClient.create_room(name_text, selected_capacity)
 
 
-func _on_join_room() -> void:
+func _on_join_room(raw_code: String, name_text: String) -> void:
 	_clear_notice()
-	var code := room_code_input.text.strip_edges().to_upper()
+	var code := raw_code.strip_edges().to_upper()
 	if code.length() != 5:
 		_show_notice("请输入 5 位房间码")
 		return
-	GameClient.join_room(code, player_name.text)
+	GameClient.join_room(code, name_text)
 
 
 func _on_solo_debug() -> void:
 	_clear_notice()
 	GameClient.create_room(player_name.text, 2, true)
+
+
+func _on_capacity_changed(selected_capacity: int) -> void:
+	lobby_scenery.traveler_count = selected_capacity
+
+
+func _on_mute_toggled(muted: bool) -> void:
+	GameClient.save_muted(muted)
+	_apply_mute(muted)
+
+
+func _apply_mute(muted: bool) -> void:
+	event_audio.volume_linear = 0.0 if muted else 1.0
+
+
+func _on_copy_room_code(code: String) -> void:
+	if code.is_empty() or code == "-----":
+		return
+	DisplayServer.clipboard_set(code)
+	_show_notice("已复制房间码 %s" % code, true, 2.4)
 
 
 func _on_leave_room() -> void:
@@ -207,13 +248,13 @@ func _on_leave_room() -> void:
 
 
 func _on_status_changed(next_status: String) -> void:
+	status_chip.visible = next_status != "idle"
 	connection_status.text = str(STATUS_LABELS.get(next_status, next_status))
+	status_dot.color = THEME_FACTORY.STATUS_DOTS.get(next_status, THEME_FACTORY.MUTED)
+	connection_status.add_theme_color_override("font_color", THEME_FACTORY.STATUS_TEXTS.get(next_status, THEME_FACTORY.TEXT))
 	game_connection.text = connection_status.text
 	game_connection.visible = next_status not in ["online", "local"]
-	create_button.disabled = next_status == "connecting"
-	join_button.disabled = next_status == "connecting"
-	solo_debug_button.disabled = next_status == "connecting"
-	local_button.disabled = next_status == "connecting"
+	lobby_panel.set_busy(next_status == "connecting")
 
 
 func _on_room_changed(next_room: Dictionary) -> void:
@@ -247,7 +288,10 @@ func _on_room_closed(reason: String) -> void:
 
 func _show_lobby() -> void:
 	_reset_presentation()
-	topbar.visible = true
+	lobby_scenery.visible = true
+	lobby_scenery.show_camp = true
+	top_glow.visible = false
+	status_row.visible = true
 	lobby_panel.visible = true
 	room_panel.visible = false
 	game_panel.visible = false
@@ -255,43 +299,24 @@ func _show_lobby() -> void:
 
 func _show_waiting_room() -> void:
 	_reset_presentation()
-	topbar.visible = true
+	lobby_scenery.visible = true
+	lobby_scenery.show_camp = false
+	top_glow.visible = false
+	status_row.visible = true
 	lobby_panel.visible = false
 	room_panel.visible = true
 	game_panel.visible = false
-	waiting_code.text = str(_current_room.get("code", "-----"))
-
-	var members = _current_room.get("members", [])
-	while waiting_members.get_child_count() > members.size():
-		var last := waiting_members.get_child(-1)
-		waiting_members.remove_child(last)
-		last.queue_free()
-	for index in members.size():
-		var member: Dictionary = members[index]
-		var row: Label
-		if index == waiting_members.get_child_count():
-			row = Label.new()
-			row.add_theme_font_size_override("font_size", THEME_FACTORY.FONT_SIZE)
-			waiting_members.add_child(row)
-		else:
-			row = waiting_members.get_child(index)
-		var crown := "房主 · " if str(member.get("seat", "")) == str(_current_room.get("hostSeat", "")) else ""
-		var connection := "在线" if bool(member.get("connected", false)) else "掉线"
-		row.text = "%s%s  ·  %s" % [crown, str(member.get("name", "旅者")), connection]
-
-	var viewer_is_host := str(_current_room.get("seat", "")) == str(_current_room.get("hostSeat", ""))
-	var everyone_online := true
-	for member in members:
-		if member is Dictionary and not bool(member.get("connected", false)):
-			everyone_online = false
-	start_button.visible = viewer_is_host
-	start_button.disabled = members.size() < 2 or not everyone_online
+	room_panel.sync_room(_current_room)
 
 
 func _process(delta: float) -> void:
 	# Polled because Window.size_changed stays silent when only the integer factor's
 	# remainder changes, e.g. 960×540 to 1280×720.
 	_fill_window()
+	if _notice_timeout > 0.0:
+		_notice_timeout -= delta
+		if _notice_timeout <= 0.0:
+			_clear_notice()
 	if playback.is_playing():
 		if playback.advance(delta * 1000.0):
 			_show_game(_current_room.state)
@@ -312,8 +337,9 @@ func _skip_playback() -> void:
 
 
 func _show_game(state: Dictionary, board_region := "") -> void:
-	# 对局界面自带标题栏
-	topbar.visible = false
+	lobby_scenery.visible = false
+	top_glow.visible = true
+	status_row.visible = false
 	lobby_panel.visible = false
 	room_panel.visible = false
 	game_panel.visible = true
@@ -433,11 +459,24 @@ func _reset_presentation() -> void:
 	_set_overlay_visible(false)
 
 
-func _show_notice(message: String) -> void:
+func _show_notice(message: String, info := false, auto_clear := -1.0) -> void:
 	notice.text = message
-	notice.visible = not message.is_empty()
+	var has_message := not message.is_empty()
+	notice.visible = has_message
+	notice_banner.visible = has_message
+	_notice_timeout = auto_clear if has_message else -1.0
+	if has_message:
+		var fill := THEME_FACTORY.TOAST_INFO_BG if info else THEME_FACTORY.TOAST_ERR_BG
+		var line := THEME_FACTORY.TOAST_INFO_LINE if info else THEME_FACTORY.TOAST_ERR_LINE
+		var style := THEME_FACTORY.pixel_box(fill, line, 6)
+		style.content_margin_left = 12
+		style.content_margin_right = 12
+		notice_banner.add_theme_stylebox_override("panel", style)
+		notice.add_theme_color_override("font_color", THEME_FACTORY.HEALING if info else THEME_FACTORY.DANGER)
 
 
 func _clear_notice() -> void:
+	_notice_timeout = -1.0
+	notice_banner.visible = false
 	notice.visible = false
 	notice.text = ""

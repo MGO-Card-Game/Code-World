@@ -161,7 +161,108 @@ const REGION_PALETTES := {
 	"summit": [Color("2c2148"), Color("43336a"), Color("a892c8")],
 }
 
+# 开始界面与集结室
+const SEAT_COLORS: Array[Color] = [
+	Color("ff7a4d"),
+	Color("55bde8"),
+	Color("8fc58a"),
+	Color("c89bff"),
+]
+const SEAT_PORTRAIT_BG: Array[Color] = [
+	Color("4a2119"),
+	Color("18374d"),
+	Color("1f3b26"),
+	Color("32204d"),
+]
+const LOBBY_SKY_BANDS: Array[Color] = [
+	Color("18122b"),
+	Color("231b42"),
+	Color("342754"),
+	Color("4e355e"),
+	Color("724461"),
+	Color("9a5858"),
+]
+const LOBBY_MOON := Color("fbeec4")
+const LOBBY_MOON_HI := Color("fff9e6")
+const LOBBY_MOON_HALO := Color("fbeec420")
+const LOBBY_CLOUD := Color("ffe6ad22")
+const LOBBY_PEAK_FILL := Color("2d2148")
+const LOBBY_PEAK_RIM := Color("523d7a")
+const LOBBY_MID_FILL := Color("27324f")
+const LOBBY_MID_RIM := Color("44557c")
+const LOBBY_NEAR_FILL := Color("1e382a")
+const LOBBY_NEAR_RIM := Color("356041")
+const LOBBY_GRASS := Color("264732")
+const LOBBY_GRASS_RIM := Color("3b6b46")
+const LOBBY_DIRT := Color("5c4636")
+const LOBBY_DIRT_INNER := Color("7a5c42")
+const LOBBY_PINE := Color("162920")
+const LOBBY_PINE_HI := Color("2b4f3a")
+const LOBBY_FIRE_OUTER := Color("e0493c")
+const LOBBY_FIRE_MID := Color("ff7a4d")
+const LOBBY_FIRE_CORE := Color("f7c948")
+const LOBBY_FIRE_SPARK := Color("fff6e0")
+const LOBBY_FIRE_GLOW := Color("f7c94822")
+const LOBBY_FIRE_WARM := Color("ff7a4d2b")
+const LOBBY_LIGHTNING := Color("e7d8ff")
+const LOBBY_TRAIL_DIM := Color("b8742a")
+const LOBBY_SHADOW := Color("0d0914a6")
+const LOBBY_TITLE_LINE := Color(GOLD, 0.72)
+const LOBBY_CHIP_BG := Color("0d0914b8")
+const LOBBY_CHIP_LINE := Color("5c4636")
+const LOBBY_TAB_IDLE_BG := Color("1c1529")
+const LOBBY_TAB_IDLE_LINE := Color("564234")
+const LOBBY_TAB_HOVER_BG := Color("2b213d")
+const LOBBY_GHOST_BG := Color("171126cc")
+const LOBBY_GHOST_LINE := Color("5c4636")
+const LOBBY_LOCAL_BADGE_BG := Color("1c3224")
+const LOBBY_EMPTY_SLOT_BG := Color("171126cc")
+const LOBBY_EMPTY_SLOT_LINE := Color("5c4636")
+const LOBBY_EMPTY_PORTRAIT_BG := Color("171126")
+const LOBBY_EMPTY_PORTRAIT_LINE := Color("2d2440")
+const LOBBY_SILHOUETTE := Color("3b3154cc")
+const STATUS_DOTS := {
+	"idle": Color("8f84a8"),
+	"connecting": Color("f7c948"),
+	"online": Color("7fd05f"),
+	"local": Color("55bde8"),
+	"offline": Color("e0493c"),
+}
+const STATUS_TEXTS := {
+	"idle": Color("c9bfe0"),
+	"connecting": Color("ffe27a"),
+	"online": Color("8fe6a8"),
+	"local": Color("8fd8ff"),
+	"offline": Color("ff8a70"),
+}
+const TOAST_ERR_BG := Color("3b1822")
+const TOAST_ERR_LINE := Color("ff8a70")
+const TOAST_INFO_BG := Color("223329")
+const TOAST_INFO_LINE := Color("8fe6a8")
+
 static var _pixel_textures: Dictionary = {}
+
+
+## 原生 Button 负责文字、状态和最小尺寸。保留图标占位，只把可见图标移到居中文字旁。
+class CenteredIconButton extends Button:
+	func _init() -> void:
+		add_theme_constant_override("h_separation", 6)
+		for tint: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color",
+				&"icon_hover_pressed_color", &"icon_focus_color", &"icon_disabled_color"]:
+			add_theme_color_override(tint, Color.TRANSPARENT)
+
+	func centered_icon_position() -> Vector2:
+		var caption_width := get_theme_font("font").get_string_size(
+			atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size")).x
+		var group_width := icon.get_width() + get_theme_constant("h_separation") + caption_width
+		var x := (size.x - group_width) * 0.5
+		if is_layout_rtl():
+			x = size.x - x - icon.get_width()
+		return Vector2(x, (size.y - icon.get_height()) * 0.5).floor()
+
+	func _draw() -> void:
+		if icon != null:
+			draw_texture(icon, centered_icon_position(), CARD_UNUSABLE_TINT if disabled else Color.WHITE)
 
 
 static func build() -> Theme:
@@ -216,6 +317,40 @@ static func panel_style(accent := BORDER, raised := false) -> StyleBoxTexture:
 
 static func primary_button_style(background := PRIMARY_BG, shade := PRIMARY_SHADE) -> StyleBoxTexture:
 	return pixel_box(background, GOLD, 6, shade)
+
+
+static func style_primary_button(button: Button, font_size := FONT_SIZE_TITLE) -> void:
+	button.add_theme_stylebox_override("normal", primary_button_style())
+	button.add_theme_stylebox_override("hover", primary_button_style(PRIMARY_HOVER_BG))
+	button.add_theme_stylebox_override("pressed", primary_button_style(PRIMARY_PRESSED_BG, PRIMARY_PRESSED_BG))
+	button.add_theme_stylebox_override("disabled", pixel_box(BUTTON_DISABLED_BG, BUTTON_DISABLED_BORDER, 6, WOOD_DARK))
+	button.add_theme_color_override("font_color", PRIMARY_TEXT)
+	button.add_theme_color_override("font_hover_color", GOLD_BRIGHT)
+	button.add_theme_color_override("font_pressed_color", PRIMARY_PRESSED_TEXT)
+	button.add_theme_color_override("font_hover_pressed_color", PRIMARY_PRESSED_TEXT)
+	button.add_theme_color_override("font_disabled_color", BUTTON_DISABLED_TEXT)
+	button.add_theme_font_size_override("font_size", font_size)
+
+
+static func style_tab_button(button: Button, active_fill := WOOD) -> void:
+	button.toggle_mode = true
+	button.add_theme_stylebox_override("normal", pixel_box(LOBBY_TAB_IDLE_BG, LOBBY_TAB_IDLE_LINE, 4))
+	button.add_theme_stylebox_override("hover", pixel_box(LOBBY_TAB_HOVER_BG, BORDER_WARM, 4))
+	button.add_theme_stylebox_override("pressed", pixel_box(active_fill, GOLD, 4))
+	button.add_theme_stylebox_override("hover_pressed", pixel_box(active_fill, GOLD_BRIGHT, 4))
+	button.add_theme_color_override("font_color", MUTED)
+	button.add_theme_color_override("font_hover_color", TEXT)
+	button.add_theme_color_override("font_pressed_color", GOLD)
+	button.add_theme_color_override("font_hover_pressed_color", GOLD_BRIGHT)
+
+
+static func style_ghost_button(button: Button) -> void:
+	button.add_theme_stylebox_override("normal", pixel_box(LOBBY_GHOST_BG, LOBBY_GHOST_LINE, 4))
+	button.add_theme_stylebox_override("hover", pixel_box(PANEL_RAISED, GOLD, 4))
+	button.add_theme_stylebox_override("pressed", pixel_box(WOOD, GOLD_BRIGHT, 4))
+	button.add_theme_color_override("font_color", MUTED)
+	button.add_theme_color_override("font_hover_color", GOLD_BRIGHT)
+	button.add_theme_color_override("font_pressed_color", TEXT)
 
 
 ## 像素风九宫格：缺角的墨色外框、一圈彩色边、一圈墨色内线。shade 不透明时在底部压一条厚度。

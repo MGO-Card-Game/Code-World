@@ -25,8 +25,6 @@ var _request_sequence := 0
 var _pending_message: Dictionary = {}
 var _last_join: Dictionary = {}
 var _player_name := ""
-var _manual_close := false
-var _was_open := false
 var _reconnect_remaining := -1.0
 var _in_flight_request := ""
 var _action_timeout_remaining := -1.0
@@ -83,13 +81,10 @@ func _process(delta: float) -> void:
 	_socket.poll()
 	var ready_state := _socket.get_ready_state()
 	if ready_state == WebSocketPeer.STATE_OPEN:
-		if not _was_open:
-			_was_open = true
-			_set_status("online")
-			_send_pending_message()
+		_send_pending_message()
 		_receive_packets()
 	elif ready_state == WebSocketPeer.STATE_CLOSED:
-		_handle_socket_closed()
+		_handle_socket_closed(_socket.get_close_reason())
 
 
 func create_room(player_name: String, capacity: int, solo_debug := false) -> void:
@@ -114,9 +109,8 @@ func join_room(room_code: String, player_name: String) -> void:
 		disconnect_from_server()
 	_player_name = _normalized_name(player_name)
 	_save_identity(_player_name)
-	var normalized_code := room_code.strip_edges().to_upper()
-	_last_join = {"roomCode": normalized_code, "playerName": _player_name}
-	_queue_join(normalized_code, _player_name)
+	_last_join.clear()
+	_queue_join(room_code.strip_edges().to_upper(), _player_name)
 	_connect_to_server()
 
 
@@ -168,7 +162,6 @@ func leave_room() -> void:
 func disconnect_from_server() -> void:
 	_local_host = null
 	_local_peer = ""
-	_manual_close = true
 	_last_join.clear()
 	_pending_message.clear()
 	_reconnect_remaining = -1.0
@@ -177,7 +170,6 @@ func disconnect_from_server() -> void:
 	if _socket != null:
 		_socket.close()
 	_socket = null
-	_was_open = false
 	_set_status("idle")
 
 
@@ -188,21 +180,31 @@ func load_player_name() -> String:
 	return str(config.get_value("identity", "player_name", ""))
 
 
+func load_muted() -> bool:
+	var config := ConfigFile.new()
+	if config.load(identity_path) != OK:
+		return false
+	return bool(config.get_value("audio", "muted", false))
+
+
+func save_muted(muted: bool) -> void:
+	var config := ConfigFile.new()
+	config.load(identity_path)
+	config.set_value("audio", "muted", muted)
+	config.save(identity_path)
+
+
 func _connect_to_server() -> void:
-	_manual_close = false
 	_reconnect_remaining = -1.0
+	_set_status("connecting")
 	if _socket != null and _socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		_send_pending_message()
 		return
 
 	_socket = WebSocketPeer.new()
-	_was_open = false
-	_set_status("connecting")
 	var error := _socket.connect_to_url(server_url)
 	if error != OK:
-		_socket = null
-		_set_status("offline")
-		error_received.emit("无法连接服务器：%s" % error_string(error))
+		_handle_socket_closed(error_string(error))
 
 
 func _queue_join(room_code: String, player_name: String) -> void:
@@ -216,7 +218,7 @@ func _queue_join(room_code: String, player_name: String) -> void:
 
 
 func _reconnect() -> void:
-	if _manual_close or _last_join.is_empty():
+	if _last_join.is_empty():
 		return
 	_queue_join(str(_last_join.get("roomCode", "")), str(_last_join.get("playerName", "")))
 	_connect_to_server()
@@ -225,9 +227,10 @@ func _reconnect() -> void:
 func _send_pending_message() -> void:
 	if _pending_message.is_empty():
 		return
-	var message := _pending_message.duplicate(true)
-	if _send(message):
+	if _send(_pending_message):
 		_pending_message.clear()
+	else:
+		_handle_socket_closed()
 
 
 func _send(payload: Dictionary) -> bool:
@@ -250,40 +253,45 @@ func _handle_message(message: Dictionary) -> void:
 		"roomState":
 			_clear_in_flight()
 			var next_room: Variant = message.get("room", {})
-			if next_room is not Dictionary:
+			if next_room is not Dictionary or not next_room.get("code") or not next_room.get("seat"):
 				return
 			room = (next_room as Dictionary).duplicate(true)
+			# 只有房间服已确认的座位才可用于断线重连。
 			_last_join = {
 				"roomCode": str(room.get("code", "")),
 				"playerName": _player_name,
 			}
+			_set_status("online")
 			room_changed.emit(room)
 		"error":
 			_clear_in_flight()
-			error_received.emit(str(message.get("message", "服务器拒绝了请求")))
+			var reason := str(message.get("message", "服务器拒绝了请求"))
+			if status == "connecting":
+				var was_rejoining := not _last_join.is_empty()
+				disconnect_from_server()
+				if was_rejoining:
+					room_closed.emit(reason)
+					return
+			error_received.emit(reason)
 		"roomClosed":
-			_clear_in_flight()
-			_last_join.clear()
-			room.clear()
+			disconnect_from_server()
 			room_closed.emit(str(message.get("reason", "房间已关闭")))
 		"ack":
 			pass
 
 
-func _handle_socket_closed() -> void:
+func _handle_socket_closed(reason := "") -> void:
 	if _socket == null:
 		return
-	var close_reason := _socket.get_close_reason()
 	_socket = null
-	_was_open = false
+	_pending_message.clear()
 	_clear_in_flight()
-	_set_status("offline")
-	if not _manual_close and not _last_join.is_empty():
+	if not _last_join.is_empty():
 		_reconnect_remaining = RECONNECT_DELAY_SECONDS
-	elif not _manual_close and not close_reason.is_empty():
-		error_received.emit("连接已关闭：%s" % close_reason)
-	elif not _manual_close and not _pending_message.is_empty():
-		error_received.emit("无法连接房间服，请确认服务已启动后重试。")
+		_set_status("offline")
+	else:
+		_set_status("idle")
+		error_received.emit("无法连接房间服，请确认服务已启动后重试。" if reason.is_empty() else "连接失败：%s" % reason)
 
 
 func _next_request_id() -> String:

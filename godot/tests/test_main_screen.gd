@@ -1,7 +1,10 @@
 extends RefCounted
 
-## 主界面：手牌排布与点击落点、卡牌说明、冒险手记的按住与清空、棋子和阶段页签。
+## 大厅交互与布局，以及对局中的手牌、冒险手记、棋子和阶段页签。
 
+const Lobby = preload("res://scripts/ui/lobby_screen.gd")
+const Palette = preload("res://scripts/ui/ui_theme.gd")
+const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
 const KINDS := ["plunder", "remoteDice", "might", "guard", "fate", "steadfast", "anywhereDoor",
 	"shortRangeTeleportCharm", "heavyStrike", "somersault", "frostNail", "regenerativeTonic", "reverseScale", "bodySwap"]
@@ -21,6 +24,8 @@ func _init(check_fn: Callable, scene: Node, fixture: Dictionary) -> void:
 
 
 func run() -> void:
+	await _test_lobby()
+	await _test_waiting_start()
 	var actions: Array[Dictionary] = []
 	var capture := func(action: Dictionary) -> void: actions.append(action)
 	main.router.dispatch_callable = capture
@@ -32,6 +37,150 @@ func run() -> void:
 	_test_board_markers()
 	await _test_board_fits()
 	main.get_node("/root/GameClient").room_closed.emit("已关闭")
+
+
+func _test_lobby() -> void:
+	# 独立大厅只记录操作信号，回车测试无需连接房间服。
+	var lobby := Lobby.new()
+	lobby.show_dev_tools = false
+	main.add_child(lobby)
+	check.call(main.status_row.get_children() == [main.status_chip], "左上角只保留连接状态")
+	check.call(not lobby.solo_debug_button.visible and lobby.mute_button.is_visible_in_tree(), "隐藏调试入口时仍可操作音效")
+	lobby.show_dev_tools = true
+	check.call(lobby.solo_debug_button.is_visible_in_tree(), "可显式启用调试入口")
+
+	var requests: Array = []
+	lobby.create_requested.connect(func(nickname: String, capacity: int) -> void: requests.append([nickname, capacity]))
+	lobby.join_requested.connect(func(invite: String, nickname: String) -> void: requests.append([invite, nickname]))
+	lobby.set_player_name("青岚")
+	lobby._capacity_buttons[0].pressed.emit()
+	check.call(lobby._create_hint.text.ends_with("满 2 人即可开局。"), "双人房提示满员即可开局")
+	lobby.player_name.text_submitted.emit("青岚")
+	check.call(requests == [["青岚", 2]], "名字回车按选定人数建队")
+	lobby.set_busy(true)
+	check.call(lobby.create_button.text == "连接中…" and lobby.join_button.text == "加入远征"
+		and lobby.solo_debug_button.text == "单人双席调试", "建队连接中只更新建队文案")
+	lobby.set_busy(false)
+	check.call(lobby.create_button.text == "创建远征队", "建队连接结束恢复文案")
+
+	for canvas: Vector2 in [Vector2(960, 540), Vector2(1280, 720)]:
+		lobby.size = canvas - Vector2(24, 19) # 主场景给大厅预留的外边距。
+		lobby._tab_create.pressed.emit()
+		await _settle()
+		var card := lobby.local_button.get_global_rect()
+		_check_lobby_card_spacing(lobby, canvas)
+		_check_centered_button(lobby._tab_create)
+		_check_centered_button(lobby._tab_join)
+		_check_centered_button(lobby.create_button)
+		lobby._tab_join.pressed.emit()
+		await _settle()
+		_check_centered_button(lobby.join_button)
+		check.call(lobby.room_code_input.has_focus() and lobby._tab_join.button_pressed
+			and not lobby._tab_create.button_pressed, "入队时选中入队页签并聚焦房间码")
+		check.call(lobby.local_button.get_global_rect() == card, "切换页签时本机卡位置保持稳定 %s" % canvas)
+		check.call(lobby.get_global_rect().encloses(lobby.mute_button.get_global_rect()), "工具栏位于大厅内 %s" % canvas)
+
+	var field := lobby.room_code_input
+	lobby.player_name.grab_focus()
+	lobby.player_name.text_submitted.emit("青岚")
+	field.text_submitted.emit("")
+	check.call(field.has_focus() and lobby.join_button.disabled and requests.size() == 1, "邀请码不完整时回车只移交焦点")
+	field.text = "k-七7m4q8"
+	field.caret_column = field.text.length()
+	field.text_changed.emit(field.text)
+	check.call(field.text == "K7M4Q" and field.caret_column == 5 and not lobby.join_button.disabled, "粘贴后先过滤，再保留五位")
+	field.text = "k-7M4Q"
+	field.caret_column = 2
+	field.text_changed.emit(field.text)
+	check.call(field.text == "K7M4Q" and field.caret_column == 1, "中间编辑后保留光标与后缀")
+	field.text_submitted.emit(field.text)
+	lobby.player_name.text_submitted.emit("青岚")
+	check.call(requests == [["青岚", 2], ["K7M4Q", "青岚"], ["K7M4Q", "青岚"]], "两个输入框均可凭完整邀请码入队")
+
+	lobby.set_busy(true)
+	_check_centered_button(lobby.join_button)
+	var resting_die := lobby.create_button.icon
+	lobby.create_button.mouse_entered.emit()
+	check.call(lobby.create_button.icon == resting_die, "禁用期间保持当前骰面")
+	check.call(lobby.local_button.disabled and lobby._local_content.modulate == Palette.CARD_UNUSABLE_TINT,
+		"连接中本机卡图标、说明和入口一起变暗")
+	field.text_submitted.emit(field.text)
+	lobby._tab_create.pressed.emit()
+	lobby.player_name.text_submitted.emit("青岚")
+	check.call(lobby.join_button.text == "连接中…" and lobby.join_button.disabled and requests.size() == 3, "连接中只标记发起按钮并阻止重复提交")
+	lobby.set_busy(false)
+	check.call(not lobby.local_button.disabled and lobby._local_content.modulate == Color.WHITE, "连接结束恢复本机卡亮度")
+	check.call(lobby.join_button.text == "加入远征" and not lobby.join_button.disabled, "连接结束恢复入队操作")
+	var face := lobby._die_face
+	for step: int in range(6):
+		face = face % 6 + 1
+		lobby.create_button.mouse_entered.emit()
+		check.call(lobby.create_button.icon == Sprites.scaled("d%d" % face, 24), "建队悬停切换至骰面 %d" % face)
+	lobby.solo_debug_button.pressed.emit()
+	lobby.set_busy(true)
+	check.call(lobby.solo_debug_button.text == "连接中…" and lobby.create_button.text == "创建远征队"
+		and lobby.join_button.text == "加入远征", "调试连接中只更新调试文案")
+	lobby.set_busy(false)
+	check.call(lobby.solo_debug_button.text == "单人双席调试", "调试连接结束恢复文案")
+
+	lobby.set_collapsed(true, true)
+	check.call(lobby.collapse_button.has_focus() and lobby.player_name.get_focus_mode_with_override() == Control.FOCUS_NONE
+		and lobby.local_button.get_mouse_filter_with_override() == Control.MOUSE_FILTER_IGNORE, "收起后仅把手可交互")
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	lobby.hide()
+	main.get_viewport().push_input(esc, true)
+	check.call(lobby._collapsed, "隐藏的大厅不处理 Esc")
+	lobby.show()
+	main.get_viewport().push_input(esc, true)
+	check.call(not lobby._collapsed and lobby.local_button.get_focus_mode_with_override() != Control.FOCUS_NONE, "Esc 展开并恢复焦点")
+	lobby.free()
+
+
+func _check_lobby_card_spacing(lobby: Lobby, canvas: Vector2) -> void:
+	var cards := lobby.local_button.get_parent_control()
+	var plate := (cards.get_child(0) as Control).get_global_rect()
+	var online := (cards.get_child(1) as Control).get_global_rect()
+	var local := lobby.local_button.get_global_rect()
+	check.call(online.position.y - plate.end.y == 12 and local.position.y - online.end.y == 12,
+		"三张卡片固定间隔 12px %s" % canvas)
+	var content := cards.get_parent_control().get_global_rect()
+	var toolbar := lobby.mute_button.get_parent_control().get_parent_control().get_global_rect()
+	var above := plate.position.y - content.position.y
+	var below := toolbar.position.y - local.end.y
+	check.call(above >= 0 and below >= 0 and absf(above - below) <= 1 and toolbar.end.y == content.end.y
+		and lobby.get_global_rect().encloses(lobby._board.get_global_rect()), "卡组上下留白均衡、工具栏贴底且木牌不溢出 %s" % canvas)
+
+
+func _check_centered_button(button: Palette.CenteredIconButton) -> void:
+	var icon_pos := button.centered_icon_position()
+	var width := button.get_theme_font("font").get_string_size(
+		button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size")).x
+	# 原生 Button 先扣除图标占位，再在剩余宽度中居中文字。
+	var reserved := button.icon.get_width() + button.get_theme_constant("h_separation")
+	var text_left := floorf((button.size.x + reserved - width) * 0.5)
+	var gap := text_left - (icon_pos.x + button.icon.get_width())
+	var right_margin := button.size.x - (text_left + width)
+	check.call(button.alignment == HORIZONTAL_ALIGNMENT_CENTER and button.icon_alignment == HORIZONTAL_ALIGNMENT_LEFT
+		and gap >= 6 and gap <= 8 and absf(right_margin - icon_pos.x) <= 1 and icon_pos == icon_pos.floor(),
+		"%s 图文紧邻且整组居中" % button.text)
+
+
+func _test_waiting_start() -> void:
+	var room := {"code": code, "status": "waiting", "seat": A, "hostSeat": A, "capacity": 2,
+		"members": [{"seat": A, "name": "青岚", "connected": true}], "state": null}
+	var client := main.get_node("/root/GameClient")
+	client.room_changed.emit(room)
+	await _settle()
+	check.call(main.start_button.is_visible_in_tree() and main.start_button.disabled, "房主独自在席时禁用开始登山")
+	_check_centered_button(main.start_button)
+	room.members.append({"seat": B, "name": "白石", "connected": true})
+	client.room_changed.emit(room)
+	await _settle()
+	check.call(not main.start_button.disabled, "两名旅者在线时启用开始登山")
+	_check_centered_button(main.start_button)
+	client.room_closed.emit("已关闭")
 
 
 func _broadcast(viewer := A) -> void:

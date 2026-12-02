@@ -11,14 +11,18 @@ import type {
   GameAction,
   GameEvent,
   GamePhase,
+  GamePhaseView,
   GameState,
   GameStateView,
+  HiddenScroll,
   LogEntry,
   PlayerDerivedView,
   PlayerId,
   PlayerView,
   ScrollChoice,
   ScrollView,
+  TradeOffer,
+  TradeOfferView,
   ViewerPlayableScrollIds,
 } from "./types";
 
@@ -29,7 +33,7 @@ import type {
  * 服务器在应用 action 前调 canAct，广播前对每个接收方调 viewFor。
  */
 
-export function isHiddenScroll(scroll: ScrollView): scroll is { instanceId: string; hidden: true } {
+export function isHiddenScroll(scroll: ScrollView): scroll is HiddenScroll {
   return "hidden" in scroll;
 }
 
@@ -212,23 +216,20 @@ export function canAct(state: GameState, action: GameAction, actor: PlayerId): b
   }
 }
 
-function redactScrolls(player: PlayerView["scrolls"], hide: boolean): ScrollView[] {
-  if (!hide) return player;
-  return player.map((scroll) => ({ instanceId: scroll.instanceId, hidden: true as const }));
+function hiddenScrolls(scrolls: ScrollView[]): HiddenScroll[] {
+  return scrolls.map(({ instanceId }) => ({ instanceId, hidden: true }));
 }
 
-function redactLogEntry(entry: LogEntry, viewer: PlayerId): LogEntry {
-  if (!entry.secret || entry.secret.owner === viewer) return { text: entry.text };
-  return { text: entry.secret.publicText };
+function redactLogEntry(entry: LogEntry, viewer: PlayerId): Pick<LogEntry, "text"> {
+  const { secret } = entry;
+  if (!secret || secret.owner === viewer || secret.counterparty === viewer) return { text: entry.text };
+  return { text: secret.publicText };
 }
 
 function redactEvent(event: GameEvent, viewer: PlayerId): GameEvent {
   switch (event.type) {
     case "narration":
-      if (!event.secret || event.secret.owner === viewer) {
-        return { id: event.id, type: "narration", text: event.text };
-      }
-      return { id: event.id, type: "narration", text: event.secret.publicText };
+      return { id: event.id, type: "narration", ...redactLogEntry(event, viewer) };
 
     // 抽到的牌只有持有者知道；已经打出的牌（scrollConsumed）是公开信息，
     // 因为加值会直接体现在攻防合计里，藏也藏不住
@@ -275,7 +276,7 @@ function redactChoice(
   return { status: "submitted" };
 }
 
-function redactPhase(phase: GamePhase, viewer: PlayerId): GamePhase {
+function redactPhase(phase: GamePhase, viewer: PlayerId): GamePhaseView {
   const redactRewardNotice = (
     notice: Extract<GamePhase, { kind: "pveReward" }>["notice"],
   ) => notice.playerId === viewer
@@ -346,6 +347,17 @@ function redactPhase(phase: GamePhase, viewer: PlayerId): GamePhase {
           offerA: hideOffer(trade.offerA, trade.aPlayerId),
           offerB: hideOffer(trade.offerB, trade.bPlayerId),
         },
+      };
+    }
+    case "tradeConfirmation": {
+      const { trade } = phase;
+      if (viewer === trade.aPlayerId || viewer === trade.bPlayerId) return phase;
+      const hideCards = (offer: TradeOffer): TradeOfferView => ({
+        ...offer, scrolls: hiddenScrolls(offer.scrolls),
+      });
+      return {
+        ...phase,
+        trade: { ...trade, offerA: hideCards(trade.offerA), offerB: hideCards(trade.offerB) },
       };
     }
     case "pveReward":
@@ -441,7 +453,7 @@ export function viewFor(state: GameState, viewer: PlayerId): GameStateView {
     };
     players[id] = {
       ...player,
-      scrolls: redactScrolls(player.scrolls, id !== viewer),
+      scrolls: id === viewer ? player.scrolls : hiddenScrolls(player.scrolls),
     };
   }
 

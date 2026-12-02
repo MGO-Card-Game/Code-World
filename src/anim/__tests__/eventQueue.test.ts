@@ -61,6 +61,30 @@ describe("事件播放队列", () => {
     expect(enqueue(queue, [])).toBe(queue);
   });
 
+  it("交易后换席丢弃上一席的字幕与播放记录，即使事件 ID 相同或刚刚跳过演出", () => {
+    const transfer = { type: "scrollTransferred", id: 10, fromId: "player2", toId: "player1",
+      instanceId: "s-3" } satisfies GameEvent;
+    const tradeLine = { id: 11, type: "narration", text: "交出护盾卷轴，交易完成。" } satisfies GameEvent;
+    const privateBatch = [{ ...transfer, kind: "guard" }, tradeLine, narration(12)] satisfies GameEvent[];
+    const participant = advance(enqueue(createEventQueue(), privateBatch, 1, "player2"), DEFAULT_DURATIONS.scrollTransferred);
+    expect(participant.caption).toBe(tradeLine.text);
+
+    const publicLine = { ...tradeLine, text: "交出一张卷轴，交易完成。" };
+    const publicBatch = [transfer, publicLine, narration(12)];
+    const spectator = enqueue(participant, publicBatch, 1, "player3");
+    expect(currentEvent(spectator)).toEqual(transfer);
+    expect(spectator.caption).toBeUndefined();
+    expect(spectator.pending.map(item => item.event)).toEqual(publicBatch.slice(1));
+    expect(seenEvents(spectator)).toEqual(publicBatch);
+    expect(advance(spectator, DEFAULT_DURATIONS.scrollTransferred).caption).toBe(publicLine.text);
+
+    const handoff = { id: 13, type: "turnStarted", playerId: "player3", turn: 2 } satisfies GameEvent;
+    const nextTurn = enqueue(drain(participant), [handoff], 1, "player3");
+    expect(nextTurn.caption).toBeUndefined();
+    expect(seenEvents(nextTurn)).toEqual([handoff]);
+    expect(enqueue(participant, [], 1, "player3").caption).toBeUndefined();
+  });
+
   it("只接受水位线之上的新事件", () => {
     let queue = enqueue(createEventQueue(), [narration(1), narration(2)]);
     queue = enqueue(queue, [narration(2), narration(3)]);

@@ -199,7 +199,7 @@ export function PhaseOverlayRouter({
   const visible = !lingeringBattle && !decisionHidden;
   return (
     <DecisionMinimizeProvider value={pendingDecision(state) ? onMinimizeDecision : null}>
-    <AnimatePresence mode="wait">
+    <AnimatePresence key={viewerSeat} mode="wait">
       {lingeringBattle && (
         <BattlePanel
           key="battle"

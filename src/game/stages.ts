@@ -41,7 +41,7 @@ export function recordEliteVictory(player: Player, regionId: MapRegionId) {
  * 原地复活）必须再绕满一圈才能重新跨过守关门，等于白等一整轮。
  */
 export function canOpenBossGate(
-  state: Pick<GameState, "phase" | "activePlayerId" | "map">,
+  state: Pick<GameState, "activePlayerId" | "map"> & { phase: Pick<GameState["phase"], "kind"> },
   player: PlayerStats,
 ) {
   if (state.phase.kind !== "awaitingRoll") return false;

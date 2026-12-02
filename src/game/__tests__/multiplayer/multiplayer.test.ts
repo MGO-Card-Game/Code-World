@@ -473,7 +473,7 @@ describe("暗牌裁剪 viewFor", () => {
         const shown = [view.message, ...view.history];
         raw.forEach((entry, index) => {
           if (!entry.secret) return;
-          if (entry.secret.owner === viewer) {
+          if (entry.secret.owner === viewer || entry.secret.counterparty === viewer) {
             expect(shown[index].text).toBe(entry.text);
           } else {
             expect(shown[index].text).toBe(entry.secret.publicText);

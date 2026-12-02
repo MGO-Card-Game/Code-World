@@ -1,7 +1,14 @@
+import { createElement, Fragment } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameEvent } from "../../game/types";
-import { pendingDecision, presentationReady } from "../PhaseOverlayRouter";
+import { SCROLLS } from "../../game/content/scrolls";
+import { EQUIPMENT } from "../../game/content/equipment";
 import { createInitialGame } from "../../game/engine";
+import { viewFor } from "../../game/multiplayer";
+import type { GameEvent, PlayerId } from "../../game/types";
+import { ActionDock } from "../ActionDock";
+import { pendingDecision, PhaseOverlayRouter, presentationReady } from "../PhaseOverlayRouter";
+import type { Playback } from "../shared";
 
 function narration(id: number): GameEvent {
   return { id, type: "narration", text: `事件 ${id}` };
@@ -27,6 +34,46 @@ describe("阶段弹窗揭示边界", () => {
       event: narration(1),
       pending: [narration(2)],
     })).toBe(true);
+  });
+
+  it("交易确认弹层按席位显示完整牌名或逐张牌背，旁观行动区等待当事人", () => {
+    const state = createInitialGame(7011, {}, ["player1", "player2", "player3"]);
+    state.phase = { kind: "tradeConfirmation", trade: {
+      aPlayerId: "player1", bPlayerId: "player2", tileIndex: 0,
+      offerA: { gold: 7, scrolls: [{ instanceId: "s-1", kind: "plunder" }], equipment: [] },
+      offerB: { gold: 13, scrolls: [{ instanceId: "s-2", kind: "guard" }],
+        equipment: [{ instanceId: "e-1", kind: "sword" }] },
+      confirmationA: "pending", confirmationB: "pending",
+    } };
+    const playback: Playback = {
+      event: null, caption: undefined, pending: [], seen: [], playing: false, progress: 0, remaining: 0, skip() {},
+    };
+    function render(viewerSeat: PlayerId) {
+      const view = viewFor(state, viewerSeat);
+      const shared = { state: view, viewerSeat, playback, dispatch() {} };
+      return renderToStaticMarkup(createElement(Fragment, null,
+        createElement(ActionDock, { ...shared, message: view.message.text, onOpenShop() {} }),
+        createElement(PhaseOverlayRouter, {
+          ...shared, lingeringBattle: null, decisionHidden: false, canRestart: false, onMinimizeDecision() {},
+        }),
+      ));
+    }
+    for (const seat of ["player1", "player2"] as const) {
+      const html = render(seat);
+      expect(html).toContain(SCROLLS.plunder.name);
+      expect(html).toContain(SCROLLS.guard.name);
+      expect(html).toContain("确认交易");
+    }
+    const html = render("player3");
+    expect(html.match(/一张卷轴/g)).toHaveLength(2);
+    expect(html).not.toContain(SCROLLS.plunder.name);
+    expect(html).not.toContain(SCROLLS.guard.name);
+    expect(html).toContain(EQUIPMENT.sword.name);
+    expect(html).toContain("<strong>7</strong>");
+    expect(html).toContain("<strong>13</strong>");
+    expect(html).toContain("等待尚未确认的一方");
+    expect(html).toContain("等待行动");
+    expect(html).not.toContain("确认交易");
   });
 
   it("商会驿站选择可以最小化并恢复", () => {

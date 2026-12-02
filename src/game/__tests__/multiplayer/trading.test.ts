@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { EQUIPMENT } from "../../content/equipment";
+import { SCROLLS } from "../../content/scrolls";
 import { createInitialGame, gameReducer, handleDisconnectTimeout } from "../../engine";
 import { canAct, currentActor, viewFor } from "../../multiplayer";
-import type { CombatSide, GameState, PlayerId } from "../../types";
+import { cloneGameState } from "../../state";
+import { confirmTrade } from "../../trading";
+import type { CombatSide, GameAction, GameState, GameStateView, PlayerId } from "../../types";
 
 function participants(state: GameState) {
   const aPlayerId = state.activePlayerId;
@@ -9,8 +13,8 @@ function participants(state: GameState) {
   return { aPlayerId, bPlayerId };
 }
 
-function encounterState(seed = 7001) {
-  const state = createInitialGame(seed);
+function encounterState(seed = 7001, seats?: readonly PlayerId[]) {
+  const state = createInitialGame(seed, {}, seats);
   const { aPlayerId, bPlayerId } = participants(state);
   const tileIndex = state.map.regions[0].entryIndex;
   state.players[aPlayerId].position = tileIndex;
@@ -34,8 +38,8 @@ function chooseIntent(state: GameState, side: CombatSide, intent: "trade" | "gre
   return gameReducer(state, { type: "chooseEncounterIntent", side, intent });
 }
 
-function tradeOfferState(seed = 7002) {
-  const prepared = encounterState(seed);
+function tradeOfferState(seed = 7002, seats?: readonly PlayerId[]) {
+  const prepared = encounterState(seed, seats);
   let state = chooseIntent(prepared.state, "a", "trade");
   state = chooseIntent(state, "b", "trade");
   if (state.phase.kind !== "tradeOffer") throw new Error("双方选择交易后应进入报价");
@@ -263,5 +267,147 @@ describe("双方交易", () => {
     expect(gameReducer(state, {
       type: "submitTradeOffer", side: "a", gold: 0, scrollInstanceIds: ["other-scroll"], equipmentInstanceIds: [],
     })).toBe(state);
+  });
+});
+
+describe("三席交易的报价和旁白", () => {
+  const bidA: Extract<GameAction, { type: "submitTradeOffer" }> = {
+    type: "submitTradeOffer", side: "a", gold: 7,
+    scrollInstanceIds: ["s-2", "s-1"], equipmentInstanceIds: ["e-1"],
+  };
+  const bidB: typeof bidA = {
+    type: "submitTradeOffer", side: "b", gold: 13,
+    scrollInstanceIds: ["s-3"], equipmentInstanceIds: ["e-2"],
+  };
+  const acceptB: GameAction = { type: "confirmTrade", side: "b", accept: true };
+
+  function offers() {
+    const { state, aPlayerId, bPlayerId } = tradeOfferState(7011, ["player1", "player2", "player3"]);
+    const spectator = state.turnOrder.find(id => id !== aPlayerId && id !== bPlayerId)!;
+    const a = state.players[aPlayerId];
+    const b = state.players[bPlayerId];
+    a.scrolls = [{ instanceId: "s-1", kind: "might" }, { instanceId: "s-2", kind: "plunder" }];
+    b.scrolls = [{ instanceId: "s-3", kind: "guard" }];
+    a.equipment = [{ instanceId: "e-1", kind: "sword" }];
+    b.equipment = [{ instanceId: "e-2", kind: "coldIronSpear" }];
+    const first = gameReducer(state, bidA);
+    const revealed = gameReducer(first, bidB);
+    const acceptedA = gameReducer(revealed, { type: "confirmTrade", side: "a", accept: true });
+    return { a, b, spectator, first, revealed, acceptedA };
+  }
+
+  function expectNoOfferedFaces(view: GameStateView) {
+    const payload = JSON.stringify([view.phase, view.message, view.history, view.lastEvents]);
+    for (const kind of ["might", "plunder", "guard"] as const) {
+      expect(payload).not.toContain(JSON.stringify(kind));
+      expect(payload).not.toContain(SCROLLS[kind].name);
+    }
+    expect(payload).not.toContain('"secret"');
+  }
+
+  it("首份报价只有报价方能读，另一方和旁观席都只收到提交状态", () => {
+    const { a, b, spectator, first } = offers();
+    const own = viewFor(first, a.id).phase;
+    if (own.kind !== "tradeOffer") throw new Error("应等待第二份报价");
+    expect(own.trade.offerA).toMatchObject({ status: "offered", offer: { scrolls: [a.scrolls[1], a.scrolls[0]] } });
+    for (const seat of [b.id, spectator]) {
+      const view = viewFor(first, seat);
+      if (view.phase.kind !== "tradeOffer") throw new Error("应等待第二份报价");
+      expect(view.phase.trade.offerA).toEqual({ status: "submitted" });
+      expect(view.phase.trade.offerB).toEqual({ status: "pending" });
+      expectNoOfferedFaces(view);
+    }
+  });
+
+  it("两份报价及单方确认后，双方看见完整牌面，旁观席按报价顺序看牌背", () => {
+    const { a, b, spectator, revealed, acceptedA } = offers();
+    for (const state of [revealed, acceptedA]) {
+      const view = viewFor(state, spectator);
+      if (view.phase.kind !== "tradeConfirmation") throw new Error("应进入确认阶段");
+      expect(view.phase.trade.offerA).toEqual({
+        gold: 7, equipment: a.equipment, scrolls: [
+          { instanceId: "s-2", hidden: true }, { instanceId: "s-1", hidden: true },
+        ],
+      });
+      expect(view.phase.trade.offerB).toEqual({
+        gold: 13, equipment: b.equipment, scrolls: [{ instanceId: "s-3", hidden: true }],
+      });
+      expectNoOfferedFaces(view);
+      expect(canAct(state, acceptB, spectator)).toBe(false);
+      for (const seat of [a.id, b.id]) {
+        const phase = viewFor(state, seat).phase;
+        if (phase.kind !== "tradeConfirmation") throw new Error("双方应能核对");
+        expect(phase).toEqual(state.phase);
+        expect(phase.trade.offerA.scrolls).toEqual([a.scrolls[1], a.scrolls[0]]);
+        expect(phase.trade.offerB.scrolls).toEqual(b.scrolls);
+      }
+    }
+  });
+
+  it("报价或确认时单方取消、断线超时取消、槽位冲突退回均不公开卷轴", () => {
+    const { a, b, spectator, first, acceptedA } = offers();
+    const conflict = gameReducer(first, { ...bidB, equipmentInstanceIds: [] });
+    const retry = viewFor(conflict, spectator);
+    if (retry.phase.kind !== "tradeOffer") throw new Error("应退回报价");
+    expect(retry.phase.trade.offerA).toEqual({ status: "pending" });
+    expect(retry.phase.trade.offerB).toEqual({ status: "pending" });
+    expect(retry.phase.trade.error).toContain("武器槽位不足");
+    expectNoOfferedFaces(retry);
+
+    const lostCard = cloneGameState(acceptedA);
+    lostCard.players[b.id].scrolls = [];
+    for (const canceled of [
+      gameReducer(first, { type: "cancelTrade", side: "a" }),
+      gameReducer(acceptedA, { type: "confirmTrade", side: "b", accept: false }),
+      gameReducer(lostCard, acceptB),
+      handleDisconnectTimeout({ ...first, unavailablePlayerIds: [a.id] }, a.id),
+      handleDisconnectTimeout({ ...acceptedA, unavailablePlayerIds: [b.id] }, b.id),
+    ]) {
+      const view = viewFor(canceled, spectator);
+      expect(view.phase.kind).not.toMatch(/^trade/);
+      expect(view.history.some(entry => entry.text.includes("取消"))).toBe(true);
+      expect(view.lastEvents.some(event => event.type === "scrollTransferred")).toBe(false);
+      expectNoOfferedFaces(view);
+    }
+  });
+
+  it("成交时 message、history、旁白事件和交接事件分别按席位裁剪，下一回合仍保密", () => {
+    const { a, b, spectator, acceptedA } = offers();
+    const publicText = `${a.name}交出7 金币、2 张卷轴、${EQUIPMENT.sword.name}，${b.name}交出13 金币、一张卷轴、${EQUIPMENT.coldIronSpear.name}，交易完成。`;
+    const privateText = `${a.name}交出7 金币、${SCROLLS.plunder.name}、${SCROLLS.might.name}、${EQUIPMENT.sword.name}，${b.name}交出13 金币、${SCROLLS.guard.name}、${EQUIPMENT.coldIronSpear.name}，交易完成。`;
+
+    // 格子结算会刷新 message，先验证成交这一刻的消息，再走完整 reducer 验证持久记录。
+    const beforeTile = cloneGameState(acceptedA);
+    expect(confirmTrade(beforeTile, acceptB)).toEqual({ resolveTile: a.position });
+    const done = gameReducer(acceptedA, acceptB);
+    expect(done.phase.kind).toBe("turnComplete");
+    const nextTurn = gameReducer(done, { type: "endTurn" });
+    const transfers = done.lastEvents.filter(event => event.type === "scrollTransferred");
+    expect(transfers).toHaveLength(3);
+    const sale = done.lastEvents.find(event => event.type === "narration" && event.text === privateText);
+    if (!sale) throw new Error("缺少成交旁白");
+
+    for (const seat of [a.id, b.id, spectator]) {
+      const text = seat === spectator ? publicText : privateText;
+      const view = viewFor(done, seat);
+      expect(viewFor(beforeTile, seat).message).toEqual({ text });
+      expect(view.history).toContainEqual({ text });
+      expect(viewFor(nextTurn, seat).history).toContainEqual({ text });
+      expect(view.lastEvents).toContainEqual({ type: "narration", id: sale.id, text });
+      expect(view.lastEvents.filter(event => event.type === "scrollTransferred")).toEqual(
+        seat === spectator
+          ? transfers.map(({ id, type, fromId, toId, instanceId }) => ({ id, type, fromId, toId, instanceId }))
+          : transfers,
+      );
+    }
+    const observer = viewFor(done, spectator);
+    expect(observer.players[a.id].scrolls).toEqual([{ instanceId: "s-3", hidden: true }]);
+    expect(observer.players[b.id].scrolls).toEqual([
+      { instanceId: "s-1", hidden: true }, { instanceId: "s-2", hidden: true },
+    ]);
+    expect(observer.players[a.id].equipment).toEqual(b.equipment);
+    expect(observer.players[b.id].equipment).toEqual(a.equipment);
+    expectNoOfferedFaces(observer);
+    expectNoOfferedFaces(viewFor(nextTurn, spectator));
   });
 });

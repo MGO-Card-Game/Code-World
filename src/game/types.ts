@@ -627,7 +627,7 @@ export type GoldChangeReason =
  */
 export interface LogEntry {
   text: string;
-  secret?: { owner: PlayerId; publicText: string };
+  secret?: { owner: PlayerId; counterparty?: PlayerId; publicText: string };
 }
 
 /**
@@ -640,7 +640,7 @@ export interface LogEntry {
  */
 export type GameEventBody =
   /** 与 addHistory 同步产生，用于把旁白文字对齐到动画节点上 */
-  | { type: "narration"; text: string; secret?: { owner: PlayerId; publicText: string } }
+  | ({ type: "narration" } & LogEntry)
   | {
       type: "gameStarted";
       starterId: PlayerId;
@@ -923,6 +923,17 @@ export interface HiddenScroll {
 
 export type ScrollView = OwnedScroll | HiddenScroll;
 
+export type TradeOfferView = Omit<TradeOffer, "scrolls"> & { scrolls: ScrollView[] };
+
+export type TradeConfirmationView = Omit<TradeConfirmationState, "offerA" | "offerB"> & {
+  offerA: TradeOfferView;
+  offerB: TradeOfferView;
+};
+
+export type GamePhaseView =
+  | Exclude<GamePhase, { kind: "tradeConfirmation" }>
+  | { kind: "tradeConfirmation"; trade: TradeConfirmationView };
+
 /**
  * 玩家身上与手牌无关的部分。
  *
@@ -961,7 +972,8 @@ export interface PlayerDerivedView {
 }
 
 /** 发给某一名玩家的状态视图 */
-export type GameStateView = Omit<GameState, "players"> & {
+export type GameStateView = Omit<GameState, "players" | "phase"> & {
+  phase: GamePhaseView;
   players: Record<string, PlayerView>;
   viewerPlayableScrollIds?: ViewerPlayableScrollIds;
   battleEnemy?: BattleEnemyView;

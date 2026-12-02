@@ -131,7 +131,7 @@ func _reset_draft() -> void:
 func _show_offer(state: Dictionary, trade: Dictionary, viewer: String) -> void:
 	kicker.text = "秘密报价"
 	title.text = "准备你的交易报价"
-	details.text = "双方提交前互相看不到内容；报价都提交后会公开，再进行最终确认。"
+	details.text = "双方都提交后可核对彼此的完整报价。旁观者能看到金币、装备和卷轴张数。"
 	error_label.text = trade.get("error", "")
 	error_label.visible = not error_label.text.is_empty()
 	var status: String = "" if _side.is_empty() else trade["offer" + _side.to_upper()].status
@@ -192,7 +192,8 @@ static func _offer_summary(player_name: String, offer: Dictionary, confirmation:
 	if offer.gold > 0:
 		lines.append("金币 · %d" % offer.gold)
 	for item: Dictionary in offer.scrolls:
-		lines.append("卷轴 · %s" % Catalog.scroll_name(item.kind))
+		var name_text := "一张卷轴" if item.get("hidden", false) else Catalog.scroll_name(item.kind)
+		lines.append("卷轴 · %s" % name_text)
 	for item: Dictionary in offer.equipment:
 		lines.append("装备 · %s" % Catalog.equipment_info(item.kind).name)
 	lines.append("%s：%s" % [player_name, "已确认" if confirmation == "accepted" else "待确认"])

@@ -260,7 +260,7 @@ export function ActionDock({ state, dispatch, message, playback, viewerSeat, onO
         </span>
         <strong className="action-dock-title">{active.name}的回合</strong>
         <span className="action-dock-phase">{guidanceText}</span>
-        <AnimatePresence mode="wait">
+        <AnimatePresence key={viewerSeat} mode="wait">
           <motion.p
             className="action-dock-message"
             key={message}

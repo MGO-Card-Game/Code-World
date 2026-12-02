@@ -29,7 +29,7 @@ const params: Probes = {
 export const PROBES = Object.entries(params).flatMap(([type, fields]) =>
   "side" in fields ? [{type, ...fields}, {type, ...fields, side:"b"}] : [{type, ...fields}]) as GameAction[];
 
-export function witnessKeys(s: GameState, count: number) {
+export function witnessKeys(s: GameState, count: number, action?: GameAction) {
   const p = s.phase;
   const result: string[] = [p.kind];
   if (p.kind === "battle" && p.battle.bPlayerId)
@@ -40,6 +40,8 @@ export function witnessKeys(s: GameState, count: number) {
     result.push(["confirm",p.trade.confirmationA,p.trade.confirmationB].join("/"));
     if (count >= 3 && (p.trade.offerA.scrolls.length || p.trade.offerB.scrolls.length)) result.push("spectator/confirmed-card");
   }
+  if (count >= 3 && action?.type === "confirmTrade" && s.lastEvents.some(event => event.type === "scrollTransferred"))
+    result.push("spectator/completed-card-trade");
   if (p.kind === "encounterDecision") result.push(["intent", p.encounter.choiceA.status, p.encounter.choiceB.status].join("/"));
   return result;
 }

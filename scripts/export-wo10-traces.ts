@@ -27,6 +27,7 @@ function save(file: string, data: unknown) {
 }
 
 const recipeFile = new URL("../docs/work-orders/reference/wo10-m1-witnesses.json", import.meta.url);
+const requiredWitnesses = [...PHASES, "spectator/confirmed-card", "spectator/completed-card-trade"];
 interface Recipes { version: number; cases: Record<string, Point> }
 type Observation = ReturnType<typeof snapshot>;
 
@@ -41,7 +42,7 @@ const FAST_PREFIXES = [
 function authorityFixtures() {
   const recipes: Recipes = JSON.parse(readFileSync(recipeFile, "utf8"));
   assert.equal(recipes.version, VERSION);
-  for (const phase of PHASES) assert.ok(recipes.cases[phase], "missing witness " + phase);
+  for (const label of requiredWitnesses) assert.ok(recipes.cases[label], "missing witness " + label);
 
   const groups = new Map<string, [string, Point][]>();
   for (const [label, origin] of Object.entries(recipes.cases)) {
@@ -59,7 +60,7 @@ function authorityFixtures() {
         if (point.input && !point.input.accepted) return;
         for (const [label, origin] of pending) {
           if (origin.step !== point.accepted) continue;
-          assert.ok(witnessKeys(point.state, count).includes(label), "stale witness " + label);
+          assert.ok(witnessKeys(point.state, count, point.input?.action).includes(label), "stale witness " + label);
           witnesses.push(authCase(label, origin, point.state));
           pending.delete(label);
         }
@@ -172,7 +173,7 @@ function acceptance() {
             observe(point) {
               if (point.input?.action.type === "restart") restarted = true;
               if (pass === 1 && !restarted && (!point.input || point.input.accepted)) {
-                for (const label of witnessKeys(point.state, count)) {
+                for (const label of witnessKeys(point.state, count, point.input?.action)) {
                   const old = recipes.cases[label];
                   if (old && old.step <= point.accepted) continue;
                   const origin = { seed, count, step: point.accepted };
@@ -211,7 +212,7 @@ function acceptance() {
     const percentile = (p: number) => steps[Math.ceil(p * steps.length) - 1] ?? null;
     return { count, games: steps.length, p50: percentile(0.5), p95: percentile(0.95), maximum: percentile(1) };
   });
-  const missing = PHASES.filter(phase => !recipes.cases[phase]);
+  const missing = requiredWitnesses.filter(label => !recipes.cases[label]);
   save("witnesses.json", recipes);
   const summary = { tier, times, distribution, missing, failures, witnesses: Object.keys(recipes.cases).length, spectator };
   save("report.json", { ...summary, version: VERSION, seeds: SEEDS, games });

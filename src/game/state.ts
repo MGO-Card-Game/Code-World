@@ -77,13 +77,13 @@ export function emit(state: GameState, body: GameEventBody) {
 /**
  * 记录一条旁白。
  *
- * secret 用于暗牌：只有 owner 看得到 text，其他人由 viewFor 换成 publicText。
+ * owner 和可选的交易对方 counterparty 看得到原文，其他席位由 viewFor 换成 publicText。
  * 抽卡类文案必须带上它，否则「获得力量卷轴」这一句会让裁剪手牌数组白做。
  */
 export function addHistory(
   state: GameState,
   text: string,
-  secret?: { owner: PlayerId; publicText: string },
+  secret?: LogEntry["secret"],
 ) {
   const entry: LogEntry = secret ? { text, secret } : { text };
   state.message = entry;

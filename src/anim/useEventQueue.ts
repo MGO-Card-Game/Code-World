@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { GameEvent } from "../game/types";
+import type { GameEvent, PlayerId } from "../game/types";
 import {
   advance,
   createEventQueue,
@@ -24,7 +24,7 @@ import {
  * “现在轮到哪条事件”，逐帧的补间交给 CSS / 动画库在 React 之外做，
  * 这样一条事件只触发一次重渲染，而不是每秒六十次。
  */
-export function useEventQueue(events: readonly GameEvent[], speed = 1) {
+export function useEventQueue(events: readonly GameEvent[], speed = 1, viewerSeat?: PlayerId) {
   const [queue, setQueue] = useState(createEventQueue);
 
   /*
@@ -35,7 +35,7 @@ export function useEventQueue(events: readonly GameEvent[], speed = 1) {
     血条会闪一下终值，战斗弹层甚至会先退场再重新挂上。
     enqueue 没有新事件时返回原对象，所以这里不会陷入循环。
   */
-  const synced = enqueue(queue, events, speed);
+  const synced = enqueue(queue, events, speed, viewerSeat);
   if (synced !== queue) setQueue(synced);
 
   /*
@@ -78,6 +78,7 @@ export function useEventQueue(events: readonly GameEvent[], speed = 1) {
   return {
     /** 正在播放的事件，界面据此决定播什么动画 */
     event: currentEvent(synced),
+    caption: synced.caption,
     /** 还没播到的事件。用于把对应数值按住在动画起点，见 visualState.ts */
     pending: pendingEvents(synced),
     /**

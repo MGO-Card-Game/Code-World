@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { EQUIPMENT, equipmentKeywords } from "../game/content/equipment";
 import { SCROLLS, scrollKeywords } from "../game/content/scrolls";
+import { scrollName } from "../game/multiplayer";
 import type {
   CombatSide,
   EncounterDecisionState,
   GameStateView,
   PlayerId,
-  TradeConfirmationState,
-  TradeOffer,
+  TradeConfirmationView,
+  TradeOfferView,
   TradeOfferState,
 } from "../game/types";
 import { DecisionModal } from "./DecisionModal";
@@ -92,7 +93,7 @@ export function TradeOfferPanel({ state, trade, dispatch, viewerSeat }: {
       emblem={<div className="trade-emblem">⇄</div>}
       kicker="秘密报价"
       title="准备你的交易报价"
-      lead="双方提交前互相看不到内容；报价都提交后会公开，再进行最终确认。"
+      lead="双方都提交后可核对彼此的完整报价。旁观者能看到金币、装备和卷轴张数。"
       canAct={canEdit && player !== undefined && side !== undefined}
       waiting={
         <>
@@ -187,13 +188,13 @@ export function TradeOfferPanel({ state, trade, dispatch, viewerSeat }: {
   );
 }
 
-function OfferSummary({ playerName, offer }: { playerName: string; offer: TradeOffer }) {
+function OfferSummary({ playerName, offer }: { playerName: string; offer: TradeOfferView }) {
   return (
     <div className="trade-offer-summary">
       <h3>{playerName}交出</h3>
       {offer.gold > 0 && <div><span>金币</span><strong>{offer.gold}</strong></div>}
       {offer.scrolls.map((item) => (
-        <div key={item.instanceId}><span>卷轴</span><strong>{SCROLLS[item.kind].name}</strong></div>
+        <div key={item.instanceId}><span>卷轴</span><strong>{scrollName(item) ?? "一张卷轴"}</strong></div>
       ))}
       {offer.equipment.map((item) => (
         <div key={item.instanceId}><span>装备</span><strong>{EQUIPMENT[item.kind].name}</strong></div>
@@ -204,7 +205,7 @@ function OfferSummary({ playerName, offer }: { playerName: string; offer: TradeO
 
 export function TradeConfirmationPanel({ state, trade, dispatch, viewerSeat }: {
   state: GameStateView;
-  trade: TradeConfirmationState;
+  trade: TradeConfirmationView;
   dispatch: Dispatch;
   viewerSeat: PlayerId;
 }) {

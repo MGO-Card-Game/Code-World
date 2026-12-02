@@ -231,6 +231,11 @@
       "count": 4,
       "step": 9
     },
+    "spectator/completed-card-trade": {
+      "seed": 815621826,
+      "count": 3,
+      "step": 70
+    },
     "confirm/pending/accepted": {
       "seed": 1831565813,
       "count": 4,

@@ -1,4 +1,4 @@
-import type { GameEvent } from "../game/types";
+import type { GameEvent, PlayerId } from "../game/types";
 
 /**
  * 事件播放队列（纯逻辑，不依赖 React）。
@@ -53,6 +53,9 @@ export interface QueuedEvent {
 const SEEN_LIMIT = 200;
 
 export interface EventQueueState {
+  viewerSeat?: PlayerId;
+  /** 当前席位最近开始播放的旁白。 */
+  caption?: string;
   current: QueuedEvent | null;
   /** 当前事件已播放的毫秒数 */
   elapsed: number;
@@ -74,8 +77,8 @@ export interface EventQueueState {
   watermark: number;
 }
 
-export function createEventQueue(): EventQueueState {
-  return { current: null, elapsed: 0, pending: [], seen: [], watermark: 0 };
+export function createEventQueue(viewerSeat?: PlayerId): EventQueueState {
+  return { viewerSeat, current: null, elapsed: 0, pending: [], seen: [], watermark: 0 };
 }
 
 function toQueued(event: GameEvent, speed: number): QueuedEvent {
@@ -88,7 +91,10 @@ function toQueued(event: GameEvent, speed: number): QueuedEvent {
 function promote(state: EventQueueState): EventQueueState {
   if (state.current || state.pending.length === 0) return state;
   const [next, ...rest] = state.pending;
-  return { ...state, current: next, elapsed: 0, pending: rest };
+  return {
+    ...state, current: next, elapsed: 0, pending: rest,
+    caption: next.event.type === "narration" ? next.event.text : state.caption,
+  };
 }
 
 /**
@@ -99,7 +105,10 @@ export function enqueue(
   state: EventQueueState,
   events: readonly GameEvent[],
   speed = 1,
+  viewerSeat = state.viewerSeat,
 ): EventQueueState {
+  // 同一事件在不同座位有不同载荷。换席时字幕和已播、待播事件一起失效。
+  if (viewerSeat !== state.viewerSeat) state = createEventQueue(viewerSeat);
   if (events.length === 0) return state;
   const highest = events[events.length - 1].id;
 
@@ -107,8 +116,7 @@ export function enqueue(
   // 直接丢掉上一局还没播完的动画，否则新开局会被旧队列堵住。
   if (highest < state.watermark) {
     return promote({
-      current: null,
-      elapsed: 0,
+      ...createEventQueue(viewerSeat),
       pending: events.map((event) => toQueued(event, speed)),
       seen: events.slice(-SEEN_LIMIT),
       watermark: highest,

@@ -129,10 +129,15 @@ function takeScrolls(player: Player, offer: TradeOffer) {
   return taken;
 }
 
-function describeOffer(offer: TradeOffer) {
+function describeOffer(offer: TradeOffer, hideScrolls: boolean) {
   const parts: string[] = [];
   if (offer.gold > 0) parts.push(`${offer.gold} 金币`);
-  parts.push(...offer.scrolls.map((item) => SCROLLS[item.kind].name));
+  if (hideScrolls) {
+    if (offer.scrolls.length === 1) parts.push("一张卷轴");
+    if (offer.scrolls.length > 1) parts.push(`${offer.scrolls.length} 张卷轴`);
+  } else {
+    parts.push(...offer.scrolls.map((item) => SCROLLS[item.kind].name));
+  }
   parts.push(...offer.equipment.map((item) => EQUIPMENT[item.kind].name));
   return parts.join("、");
 }
@@ -202,10 +207,12 @@ export function executeTrade(state: GameState, trade: TradeConfirmationState) {
     });
   }
 
-  addHistory(
-    state,
-    `${a.name}交出${describeOffer(trade.offerA)}，${b.name}交出${describeOffer(trade.offerB)}，交易完成。`,
-  );
+  const summary = (hideScrolls: boolean) =>
+    `${a.name}交出${describeOffer(trade.offerA, hideScrolls)}，${b.name}交出${describeOffer(trade.offerB, hideScrolls)}，交易完成。`;
+  const hasScrolls = trade.offerA.scrolls.length > 0 || trade.offerB.scrolls.length > 0;
+  addHistory(state, summary(false), hasScrolls
+    ? { owner: a.id, counterparty: b.id, publicText: summary(true) }
+    : undefined);
   return true;
 }
 
@@ -251,7 +258,7 @@ export function submitTradeOffer(
       confirmationB: "pending",
     },
   };
-  addHistory(state, "双方报价已经公开，等待最终确认。互相确认前不会转移任何资源。");
+  addHistory(state, "交易双方已收到完整报价，等待最终确认。互相确认前不会转移任何资源。");
   return true;
 }
 

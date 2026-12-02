@@ -76,7 +76,14 @@ static func _pending(context: Dictionary, side: String, actor: String, field: St
 
 static func _log_entry(entry: Dictionary, viewer: String) -> Dictionary:
 	var secret: Dictionary = entry.get("secret", {})
-	return {"text": secret.publicText if not secret.is_empty() and secret.owner != viewer else entry.text}
+	if not secret.is_empty() and viewer != secret.owner and viewer != secret.get("counterparty"):
+		return {"text": secret.publicText}
+	return {"text": entry.text}
+
+
+static func _hidden_scrolls(cards: Array) -> Array:
+	return cards.map(func(card: Dictionary) -> Dictionary:
+		return {"instanceId": card.instanceId, "hidden": true})
 
 
 static func _redact_choices(record: Dictionary, field: String, viewer: String) -> void:
@@ -99,6 +106,11 @@ static func redact_phase(source: Dictionary, viewer: String) -> Dictionary:
 		"battle": _redact_choices(phase.battle, "choice", viewer)
 		"encounterDecision": _redact_choices(phase.encounter, "choice", viewer)
 		"tradeOffer": _redact_choices(phase.trade, "offer", viewer)
+		"tradeConfirmation":
+			var trade: Dictionary = phase.trade
+			if viewer != trade.aPlayerId and viewer != trade.bPlayerId:
+				trade.offerA.scrolls = _hidden_scrolls(trade.offerA.scrolls)
+				trade.offerB.scrolls = _hidden_scrolls(trade.offerB.scrolls)
 		"pveReward", "treasureReward": _redact_notice(phase.notice, viewer)
 		"mapEventNotice":
 			phase.notice.lines = phase.notice.lines.map(func(line: Dictionary) -> Dictionary: return _log_entry(line, viewer))
@@ -125,8 +137,7 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 	for player: Dictionary in view.players.values():
 		view.playerDerived[player.id] = Selectors.derived(player, data)
 		if player.id != viewer:
-			player.scrolls = player.scrolls.map(func(card: Dictionary) -> Dictionary:
-				return {"instanceId": card.instanceId, "hidden": true})
+			player.scrolls = _hidden_scrolls(player.scrolls)
 	var player: Dictionary = state.players[viewer]
 	var phase: Dictionary = state.phase
 	match phase.kind:

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Trade = preload("res://scripts/ui/trade_overlay.gd")
 const Outcome = preload("res://scripts/ui/outcome_overlay.gd")
+const Multi = preload("res://scripts/rules/multiplayer.gd")
 const A := "player1"
 const B := "player2"
 const C := "player3"
@@ -56,12 +57,7 @@ func _broadcast(viewer: String) -> void:
 		if id != viewer:
 			view.players[id].scrolls = state.players[id].scrolls.map(func(item: Dictionary) -> Dictionary:
 				return {"instanceId": item.instanceId, "hidden": true})
-	if view.phase.kind == "tradeOffer":
-		var offer: Dictionary = view.phase.trade
-		for side: String in ["a", "b"]:
-			var key := "offer" + side.to_upper()
-			if viewer != offer[side + "PlayerId"] and offer[key].status == "offered":
-				offer[key] = {"status": "submitted"}
+	view.phase = Multi.redact_phase(state.phase, viewer)
 	room.seat = viewer
 	room.state = view
 	main.get_node("/root/GameClient").room_changed.emit(JSON.parse_string(JSON.stringify(room)))
@@ -222,11 +218,16 @@ func _test_confirmation() -> void:
 	check.call(not trade.visible, "public confirmation waits for playback")
 	_step()
 	check.call(trade.kicker.text == "最终确认" and trade.title.text == "核对双方报价" and not trade.editor.visible, "confirmation replaces editor")
-	for viewer: String in [A, B, C]:
+	for viewer: String in [A, B]:
 		_broadcast(viewer)
 		var shown := _visible_text(trade)
-		check.call(shown.contains("青岚交出\n金币 · 9\n卷轴 · 搜刮\n装备 · 铁剑\n青岚：待确认"), "public offer A visible to " + viewer)
-		check.call(shown.contains("白石交出\n金币 · 12\n卷轴 · 护盾卷轴\n装备 · 寒铁长枪\n白石：待确认"), "public offer B visible to " + viewer)
+		check.call(shown.contains("青岚交出\n金币 · 9\n卷轴 · 搜刮\n装备 · 铁剑\n青岚：待确认"), "full offer A visible to " + viewer)
+		check.call(shown.contains("白石交出\n金币 · 12\n卷轴 · 护盾卷轴\n装备 · 寒铁长枪\n白石：待确认"), "full offer B visible to " + viewer)
+	_broadcast(C)
+	var spectator := _visible_text(main)
+	check.call(spectator.contains("青岚交出\n金币 · 9\n卷轴 · 一张卷轴\n装备 · 铁剑"), "spectator sees offer A with a card back")
+	check.call(spectator.contains("白石交出\n金币 · 12\n卷轴 · 一张卷轴\n装备 · 寒铁长枪"), "spectator sees offer B with a card back")
+	check.call(not spectator.contains("搜刮") and not spectator.contains("护盾卷轴"), "spectator screen contains neither offered card name")
 	check.call(_buttons(trade.body).is_empty() and trade.waiting.text == "等待尚未确认的一方……", "confirmation spectator waits")
 	_broadcast(B)
 	_press(trade.primary, {"type": "confirmTrade", "side": "b", "accept": true})

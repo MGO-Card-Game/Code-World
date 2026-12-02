@@ -31,8 +31,7 @@ export function GameScreen({ state, viewerSeat, dispatch, toolbar, canRestart = 
   toolbar?: React.ReactNode;
   canRestart?: boolean;
 }) {
-  const playback = useEventQueue(state.lastEvents);
-  const [caption, setCaption] = useState("");
+  const playback = useEventQueue(state.lastEvents, 1, viewerSeat);
   const [selectedPlayerId, setSelectedPlayerId] = useState<PlayerId>(viewerSeat);
   const [inspecting, setInspecting] = useState<PlayerId | null>(null);
   const [inspectingEquipment, setInspectingEquipment] = useState<EquipmentKind | null>(null);
@@ -73,11 +72,6 @@ export function GameScreen({ state, viewerSeat, dispatch, toolbar, canRestart = 
       ? state.phase.kind
       : undefined;
 
-  // 演出期间跟着 narration 事件逐条推进文案；播完再落到引擎的最终提示
-  useEffect(() => {
-    if (playback.event?.type === "narration") setCaption(playback.event.text);
-  }, [playback.event]);
-
   // 联机席位固定；本地热座的 viewerSeat 会换人，因此详情也随当前操作者回到自己。
   useEffect(() => {
     setSelectedPlayerId(viewerSeat);
@@ -91,7 +85,7 @@ export function GameScreen({ state, viewerSeat, dispatch, toolbar, canRestart = 
     setInspecting(null);
     setInspectingEquipment(null);
   }, [choosingScrollTarget]);
-  const dockMessage = playback.playing ? caption || state.message.text : state.message.text;
+  const dockMessage = playback.playing ? playback.caption || state.message.text : state.message.text;
 
   return (
     <main className="app-shell">

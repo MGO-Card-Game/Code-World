@@ -125,10 +125,10 @@ class BossCard extends Button:
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.add_theme_constant_override("separation", 2)
 		row.add_child(column)
-		name_label.theme_type_variation = &"HeadingLabel"
+		name_label.add_theme_color_override("font_color", Palette.BOSS_TEXT)
 		name_label.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+		Palette.apply_text_shadow(name_label, 2)
 		column.add_child(name_label)
-		stats_label.add_theme_color_override("font_color", Palette.BOSS_TEXT)
 		column.add_child(stats_label)
 		ability_label.theme_type_variation = &"SubtleLabel"
 		ability_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
@@ -372,8 +372,9 @@ func _make_tile_button() -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.clip_text = true
-	button.add_theme_color_override("font_color", Palette.TILE_TEXT)
-	button.add_theme_color_override("font_hover_color", Palette.TILE_TEXT_HOVER)
+	Palette.add_shadowed_caption(button, 1, {
+		&"font_color": Palette.TILE_TEXT, &"font_hover_color": Palette.TILE_TEXT_HOVER,
+	})
 	# 图标自己摆放：交给 Button.icon 的话，竖排时的最小高度会超出格子
 	var art := Sprites.icon()
 	art.name = "Art"

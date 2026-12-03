@@ -243,6 +243,77 @@ const TOAST_INFO_LINE := Color("8fe6a8")
 static var _pixel_textures: Dictionary = {}
 
 
+## Godot 的 Button 不绘制文字投影。保留原生 text 供布局与无障碍使用，
+## 由这个不接收输入的 Label 按按钮当前状态绘制同一句文字。
+class ButtonCaption extends Label:
+	const MODES := {
+		BaseButton.DRAW_NORMAL: [&"normal", &"font_color"],
+		BaseButton.DRAW_HOVER: [&"hover", &"font_hover_color"],
+		BaseButton.DRAW_PRESSED: [&"pressed", &"font_pressed_color"],
+		BaseButton.DRAW_HOVER_PRESSED: [&"hover_pressed", &"font_hover_pressed_color"],
+		BaseButton.DRAW_DISABLED: [&"disabled", &"font_disabled_color"],
+	}
+	var _button: Button
+	var _colors: Dictionary
+
+	func _init(button: Button, colors: Dictionary) -> void:
+		_button = button
+		_colors = colors
+		name = "Caption"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		for mode: Array in MODES.values():
+			button.add_theme_color_override(mode[1], Color.TRANSPARENT)
+		button.add_theme_color_override("font_focus_color", Color.TRANSPARENT)
+		button.draw.connect(_sync)
+
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_sync()
+
+	func _sync() -> void:
+		var mode := _button.get_draw_mode()
+		var state: Array = MODES[mode]
+		var key: StringName = &"font_focus_color" if mode == BaseButton.DRAW_NORMAL and _button.has_focus() else state[1]
+		var color: Color = _colors.get(key, get_theme_color(key, &"Button"))
+		if get_theme_color("font_color") != color:
+			add_theme_color_override("font_color", color)
+		var font := _button.get_theme_font("font")
+		if get_theme_font("font") != font:
+			add_theme_font_override("font", font)
+		var font_size := _button.get_theme_font_size("font_size")
+		if get_theme_font_size("font_size") != font_size:
+			add_theme_font_size_override("font_size", font_size)
+		text = _button.text
+		text_direction = _button.text_direction
+		language = _button.language
+		clip_text = _button.clip_text
+		text_overrun_behavior = _button.text_overrun_behavior
+		var style: StringName = state[0]
+		if mode == BaseButton.DRAW_HOVER_PRESSED and not _button.has_theme_stylebox(style):
+			style = &"pressed"
+		var box := _button.get_theme_stylebox(style)
+		var reserved := 0 if _button.icon == null else _button.icon.get_width() + _button.get_theme_constant("h_separation")
+		offset_left = box.get_margin(SIDE_LEFT) + (0 if is_layout_rtl() else reserved)
+		offset_right = -box.get_margin(SIDE_RIGHT) - (reserved if is_layout_rtl() else 0)
+		offset_top = box.get_margin(SIDE_TOP)
+		offset_bottom = -box.get_margin(SIDE_BOTTOM)
+
+
+static func apply_text_shadow(label: Label, pixels: int) -> void:
+	label.add_theme_color_override("font_shadow_color", INK)
+	label.add_theme_constant_override("shadow_outline_size", 0)
+	label.add_theme_constant_override("shadow_offset_x", pixels)
+	label.add_theme_constant_override("shadow_offset_y", pixels)
+
+
+static func add_shadowed_caption(button: Button, pixels: int, colors: Dictionary) -> void:
+	var caption := ButtonCaption.new(button, colors)
+	apply_text_shadow(caption, pixels)
+	button.add_child(caption)
+
+
 ## 原生 Button 负责文字、状态和最小尺寸。保留图标占位，只把可见图标移到居中文字旁。
 class CenteredIconButton extends Button:
 	func _init() -> void:

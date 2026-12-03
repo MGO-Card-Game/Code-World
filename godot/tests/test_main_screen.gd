@@ -167,6 +167,12 @@ func _check_centered_button(button: Palette.CenteredIconButton) -> void:
 		"%s 图文紧邻且整组居中" % button.text)
 
 
+func _check_text_shadow(label: Label, offset: int) -> void:
+	check.call(label.get_theme_color("font_shadow_color") == Palette.INK
+		and label.get_theme_constant("shadow_offset_x") == offset and label.get_theme_constant("shadow_offset_y") == offset
+		and label.get_theme_constant("shadow_outline_size") == 0, "%s 使用 %dpx 硬阴影" % [label.name, offset])
+
+
 func _test_waiting_start() -> void:
 	var room := {"code": code, "status": "waiting", "seat": A, "hostSeat": A, "capacity": 2,
 		"members": [{"seat": A, "name": "青岚", "connected": true}], "state": null}
@@ -338,6 +344,14 @@ func _test_board_fits() -> void:
 		state.phase = phase
 		_deal(10)
 		await _settle()
+		if phase.kind == "awaitingRoll":
+			_check_centered_button(main.router.primary_action)
+			var caption: Label = main.router.primary_action.get_node("Caption")
+			_check_text_shadow(caption, 2)
+			_check_text_shadow(main.router.guidance, 2)
+			_check_text_shadow(main.board._tile_buttons[0].get_node("Caption"), 1)
+			check.call(caption.mouse_filter == Control.MOUSE_FILTER_IGNORE
+				and main.router.message.get_theme_color("font_shadow_color").a == 0.0, "文字不拦截掷骰点击，正文保持平涂")
 		var board: Control = main.board
 		var tiles: Array = board.get_children().filter(func(node: Node) -> bool: return node.get_class() == "Button" and node.has_node("Art"))
 		var clashes := 0

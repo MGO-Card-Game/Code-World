@@ -72,6 +72,7 @@ var _choice_actions: Array[Dictionary] = []
 func _ready() -> void:
 	if not dispatch_callable.is_valid():
 		dispatch_callable = get_node("/root/GameClient").dispatch
+	primary_action.set_script(THEME_FACTORY.CenteredIconButton)
 	primary_action.pressed.connect(_on_primary_pressed)
 	boss_gate.pressed.connect(func() -> void:
 		if boss_gate.is_visible_in_tree():
@@ -85,9 +86,11 @@ func _ready() -> void:
 	primary_action.add_theme_stylebox_override("hover", THEME_FACTORY.primary_button_style(THEME_FACTORY.PRIMARY_HOVER_BG))
 	primary_action.add_theme_stylebox_override("pressed",
 		THEME_FACTORY.primary_button_style(THEME_FACTORY.PRIMARY_PRESSED_BG, THEME_FACTORY.PRIMARY_PRESSED_BG))
-	primary_action.add_theme_color_override("font_color", THEME_FACTORY.PRIMARY_TEXT)
-	primary_action.add_theme_color_override("font_pressed_color", THEME_FACTORY.PRIMARY_PRESSED_TEXT)
 	primary_action.add_theme_font_size_override("font_size", THEME_FACTORY.FONT_SIZE_TITLE)
+	THEME_FACTORY.add_shadowed_caption(primary_action, 2, {
+		&"font_color": THEME_FACTORY.PRIMARY_TEXT, &"font_pressed_color": THEME_FACTORY.PRIMARY_PRESSED_TEXT,
+	})
+	THEME_FACTORY.apply_text_shadow(guidance, 2)
 
 
 func reset_phase() -> void:

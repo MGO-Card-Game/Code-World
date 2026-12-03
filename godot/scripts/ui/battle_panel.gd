@@ -56,6 +56,7 @@ class CombatantCard extends PanelContainer:
 		var line := HBoxContainer.new()
 		line.custom_minimum_size.y = 28
 		change.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+		Palette.apply_text_shadow(change, 2)
 		column.add_child(line)
 		health.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(health)
@@ -67,6 +68,7 @@ class CombatantCard extends PanelContainer:
 		status.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 		column.add_child(status)
 		roll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		Palette.apply_text_shadow(roll, 1)
 		column.add_child(roll)
 
 	func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, event: Dictionary, dice: Dictionary) -> void:
@@ -137,6 +139,8 @@ class CombatantCard extends PanelContainer:
 
 
 func _ready() -> void:
+	Palette.apply_text_shadow(title, 2)
+	Palette.apply_text_shadow(initiative, 1)
 	body.add_child(initiative)
 	var sides := HBoxContainer.new()
 	sides.add_theme_constant_override("separation", 10)

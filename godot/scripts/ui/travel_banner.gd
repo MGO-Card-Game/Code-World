@@ -24,6 +24,7 @@ func _init() -> void:
 	row.add_child(lines)
 	title.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	title.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+	Palette.apply_text_shadow(title, 2)
 	lines.add_child(title)
 	lines.add_child(route)
 	hide()

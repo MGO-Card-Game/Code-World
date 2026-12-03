@@ -45,6 +45,7 @@ func _init() -> void:
 	_place(_plate, Rect2(6, 54, 54, 32))
 	face.add_child(_plate)
 	name_label.add_theme_constant_override("line_spacing", -1)
+	Palette.apply_text_shadow(name_label, 1)
 	face.add_child(name_label)
 	var badge := ColorRect.new()
 	badge.color = Palette.INK

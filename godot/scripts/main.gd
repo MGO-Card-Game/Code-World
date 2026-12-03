@@ -183,6 +183,12 @@ func _apply_surface_styles() -> void:
 	$Background.texture.gradient.colors = PackedColorArray(THEME_FACTORY.BACKGROUND_GRADIENT)
 	top_glow.color = THEME_FACTORY.TOP_GLOW
 	$OverlayHost.color = THEME_FACTORY.OVERLAY_DIM
+	# A 稿的棋盘和战斗正文用平涂字色，带硬阴影的标题、地名和卡名各自指定偏移。
+	var plain_body := Theme.new()
+	plain_body.set_color("font_shadow_color", &"Label", Color.TRANSPARENT)
+	game_panel.theme = plain_body
+	battle_panel.theme = plain_body
+	THEME_FACTORY.apply_text_shadow($Margin/Root/Screens/Game/StatusBar/Margin/Content/BrandTitle, 2)
 	var chip_style := THEME_FACTORY.flat_box(THEME_FACTORY.LOBBY_CHIP_BG, THEME_FACTORY.LOBBY_CHIP_LINE, THEME_FACTORY.UNIT, 4)
 	chip_style.content_margin_left = 8
 	chip_style.content_margin_right = 8

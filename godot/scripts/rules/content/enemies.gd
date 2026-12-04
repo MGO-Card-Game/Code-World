@@ -1,0 +1,124 @@
+extends RefCounted
+
+
+static func _rolled_max_attack(context: Dictionary) -> bool:
+	return context.dieKind == "attack" and context.roll.dice.has(context.roll.sides)
+
+
+static func bandit_chief_before_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if context.dieKind != "attack" or context.attacksPerformed > int(parameters["body.body[0].test.right.right"]):
+		return
+	context.modifiers.extraAttacks += int(parameters["body.body[1].expression.right"])
+	context.addBattleLog.call("山匪头目动作如潮，开场这一击连挥两次。")
+
+
+static func bandit_chief_after_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if not _rolled_max_attack(context):
+		return
+	context.modifiers.bonusDamage += int(parameters["body.body[1].expression.right"])
+	context.addBattleLog.call("山匪头目的重斧砸中要害，额外造成 2 点伤害。")
+
+
+static func bio_slug_before_damage(context: Dictionary, parameters: Dictionary) -> void:
+	if int(context.incoming) <= int(parameters["body.body[0].test.right"]):
+		return
+	context.capDamage.call(int(parameters["body.body[1].expression.arguments[0]"]))
+	context.addBattleLog.call("生化蛞蝓的凝胶质吸收了冲击，本次伤害被压到 3 点。")
+
+
+static func dragon_before_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if context.ownHp >= int(parameters["body.body[0].test.right"]):
+		return
+	if context.dieKind == "defense":
+		context.modifiers.flatBonus -= int(parameters["body.body[1].consequent.body[0].expression.right"])
+		context.modifiers.sidesOverride = int(parameters["body.body[1].consequent.body[1].expression.right"])
+		context.addBattleLog.call("暴怒让巨龙放弃防守，本次防御 -2，防御骰恢复为 D6。")
+		return
+	context.modifiers.flatBonus += int(parameters["body.body[2].expression.right"])
+	context.modifiers.sidesOverride = int(parameters["body.body[3].expression.right"])
+	context.addBattleLog.call("峰顶巨龙陷入暴怒，本次攻击 +2，攻击骰提升为 D8。")
+	if context.ownHp >= int(parameters["body.body[5].test.right"]):
+		return
+	context.modifiers.flatBonus += int(parameters["body.body[6].expression.right"])
+	context.addBattleLog.call("峰顶巨龙进入最终阶段，本次攻击再 +2。")
+	context.dealDamage.call(int(parameters["body.body[8].expression.arguments[0]"]), "真·巨龙打击")
+
+
+static func frost_fang_before_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if context.dieKind != "attack" or context.ownHp * int(parameters["body.body[0].test.right.left.right"]) <= context.ownMaxHp:
+		return
+	context.modifiers.flatBonus += int(parameters["body.body[1].expression.right"])
+	context.addBattleLog.call("霜牙巨兽亮出霜锋之牙，本次攻击 +2。")
+
+
+static func frost_fang_after_attack(context: Dictionary, parameters: Dictionary) -> void:
+	if context.damageDealt <= int(parameters["body.body[0].test.right"]):
+		return
+	context.penalizeNextPlayerAttack.call(
+		int(parameters["body.body[1].expression.arguments[0]"]), "霜冻之铠散出寒气，玩家下一次攻击 -2。"
+	)
+
+
+static func frost_wraith_before_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if context.dieKind != "defense" or context.ownHp * int(parameters["body.body[0].test.right.left.right"]) >= context.ownMaxHp:
+		return
+	context.modifiers.flatBonus += int(parameters["body.body[1].expression.right"])
+	context.addBattleLog.call("霜幕笼罩怨灵，本次防御 +2。")
+
+
+static func mire_hexer_after_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if not _rolled_max_attack(context):
+		return
+	context.modifiers.bonusDamage += int(parameters["body.body[1].expression.right"])
+	context.addBattleLog.call("腐沼巫兽的蚀骨咒爆发，额外造成 2 点伤害。")
+
+
+static func mist_spider_after_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if not _rolled_max_attack(context):
+		return
+	context.modifiers.bonusDamage += int(parameters["body.body[2].expression.right"])
+	context.addBattleLog.call("雾毒蜘蛛命中要害，毒素额外造成 1 点伤害。")
+
+
+static func obsidian_sentinel_before_damage(context: Dictionary, parameters: Dictionary) -> void:
+	if int(context.incoming) <= int(parameters["body.body[0].test.right"]):
+		return
+	context.capDamage.call(int(parameters["body.body[1].expression.arguments[0]"]))
+	context.addBattleLog.call("黑曜躯壳化解冲击，本次伤害被压到 5 点。")
+
+
+static func raging_bear_before_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if context.dieKind != "attack":
+		return
+	var scrolls_used := int(context.opponentScrollsUsed)
+	if scrolls_used <= int(parameters["body.body[1].test.right"]):
+		return
+	context.modifiers.flatBonus += scrolls_used
+	context.addBattleLog.call("愤怒的熊被 %d 张卷轴激怒，本次攻击 +%d。" % [scrolls_used, scrolls_used])
+
+
+static func razorback_alpha_before_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if context.dieKind != "attack" or context.ownHp != context.ownMaxHp:
+		return
+	context.modifiers.flatBonus += int(parameters["body.body[1].expression.right"])
+	context.addBattleLog.call("刃脊头狼借势扑杀，本次攻击 +2。")
+
+
+static func thunder_roc_after_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if not _rolled_max_attack(context):
+		return
+	context.modifiers.bonusDamage += int(parameters["body.body[1].expression.right"])
+	context.addBattleLog.call("撼雷鹏引雷坠击，额外造成 2 点伤害。")
+
+
+static func uncanny_flesh_after_attack(context: Dictionary, parameters: Dictionary) -> void:
+	if context.attacksPerformed != int(parameters["body.body[0].test.right"]):
+		return
+	context.loseHp.call(context.ownHp, "诡异肉块在第三次攻击后彻底崩解，生命归零。")
+
+
+static func watcher_wyvern_before_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if context.dieKind != "attack" or context.ownHp * int(parameters["body.body[0].test.right.left.right"]) >= context.ownMaxHp:
+		return
+	context.modifiers.flatBonus += int(parameters["body.body[1].expression.right"])
+	context.addBattleLog.call("负伤的看守者飞龙陷入狂怒，本次攻击 +2。")

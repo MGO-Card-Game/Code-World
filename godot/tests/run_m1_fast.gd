@@ -9,6 +9,10 @@ const Movement = preload("res://scripts/rules/movement.gd")
 const Result = preload("res://scripts/rules/action_result.gd")
 const Handlers = preload("res://scripts/rules/handlers.gd")
 const MapActions = preload("res://scripts/rules/map_actions.gd")
+const Pve = preload("res://scripts/rules/pve.gd")
+const BattleRound = preload("res://scripts/rules/battle_round.gd")
+const Tiles = preload("res://scripts/rules/tiles.gd")
+const Stages = preload("res://scripts/rules/stages.gd")
 var checks := 0
 var grants := 0
 var view_count := 0
@@ -43,6 +47,7 @@ func _run() -> void:
 			if failure.is_empty(): _movement(movement)
 			if failure.is_empty(): _handlers_and_rollback(prefixes)
 			if failure.is_empty(): _affixes(prefixes)
+			if failure.is_empty(): _enemy_skills()
 			if not failure.is_empty(): break
 			print("M1 pass %d: 7 anchors, %d witnesses, %d authorization checks (%d allowed), %d seat views, %d prefixes, %d inputs" %
 				[repetition+1,authority.cases.size(),checks,grants,view_count,prefixes.size(),inputs])
@@ -166,7 +171,7 @@ func _handlers_and_rollback(prefixes: Array) -> void:
 	if not registered.ok or registry.dispatch(condition, [], data) != {"ok": true, "value": false}:
 		failure = "A registered condition returning false was rejected"
 		return
-	var missing := "enemies.bioSlug.effects.beforeDamage"
+	var missing := "events.campfire.effects.0.narration"
 	for id: String in ["unknown.test.hook", missing]:
 		var result := registry.dispatch(id, [], data)
 		var reason := "Unimplemented handler: " if id == missing else "Unknown handler: "
@@ -188,10 +193,9 @@ func _handlers_and_rollback(prefixes: Array) -> void:
 func _check_rejected_roll(before: Dictionary, step: Dictionary, data: Dictionary, missing: String) -> void:
 	var state: Dictionary = before.state.duplicate(true)
 	var action: Dictionary = step.input.action
-	# Change only the encounter pool for the rejection probe. The retry uses the
-	# original TS rules, action, RNG cursor and seat views from the same prefix.
+	# The real prefix encounters a slime. Only the rejection probe attaches an unported hook.
 	var probe := data.duplicate(true)
-	probe.pools.regions.foothill.roaming = [["bioSlug", 1]]
+	probe.enemies.slime.effects = {"beforeDamage": {"handler": missing}}
 	var draft := state.duplicate(true)
 	draft.lastEvents = []
 	if MapActions.roll_movement(draft, probe) or draft.rngSeed == state.rngSeed or draft.nextEventId <= state.nextEventId or draft.lastEvents.is_empty():
@@ -328,3 +332,201 @@ func _affix_round(started: Dictionary, data: Dictionary, id: String, stats: Dict
 		return
 	if log_lines.has("毒液渗入伤口，额外造成 1 点伤害。") != poisoned or log_lines.has("负伤的野兽发起反扑，本次攻击 +3。") != cornered:
 		failure = label + " affix battle log differs"
+
+
+func _enemy_skills() -> void:
+	var data := RulesData.load_rules()
+	var initial := State.create_initial_game(108, {}, ["player1", "player2"], data)
+	_elite_victory(initial, data)
+	if not failure.is_empty(): return
+	_boss_victory_rollback(initial, data)
+	if not failure.is_empty(): return
+
+	for id: String in ["bioSlug", "obsidianSentinel"]:
+		var limit := 3 if id == "bioSlug" else 5
+		var cap_log := "生化蛞蝓的凝胶质吸收了冲击，本次伤害被压到 3 点。" if id == "bioSlug" else "黑曜躯壳化解冲击，本次伤害被压到 5 点。"
+		for incoming: int in [limit - 1, limit, limit + 1]:
+			var setup := {"attacker": "a", "playerAttack": int(data.enemies[id].defense) + incoming}
+			var dealt := mini(incoming, limit)
+			_skill_case(initial, data, id, setup, {"damage": [dealt], "hpB": int(data.enemies[id].maxHp) - dealt}, cap_log, incoming > limit)
+			if not failure.is_empty(): return
+
+	for id: String in ["banditChief", "mireHexer", "mistSpider", "thunderRoc"]:
+		var bonus := 1 if id == "mistSpider" else 2
+		_skill_case(initial, data, id, {"previous": 1, "attackFace": 6}, {"bonusDamage": [bonus]})
+		_skill_case(initial, data, id, {"previous": 1, "attackFace": 5}, {"bonusDamage": [0]})
+		_skill_case(initial, data, id, {"attacker": "a", "defenseFace": 6}, {"bonusDamage": [0]})
+		if not failure.is_empty(): return
+	_skill_case(initial, data, "banditChief", {"attackFace": 6}, {"attacks": 2, "performed": 2, "bonusDamage": [2, 2],
+		"events": ["attackRolled", "defenseRolled", "battleDamage", "attackRolled", "defenseRolled", "battleDamage", "battleRoundAdvanced"]},
+		"山匪头目动作如潮，开场这一击连挥两次。")
+	_skill_case(initial, data, "banditChief", {"previous": 1}, {"attacks": 1, "performed": 2},
+		"山匪头目动作如潮，开场这一击连挥两次。", false)
+	_skill_case(initial, data, "ragingBear", {"scrolls": 3}, {"attackFlat": 3})
+	_skill_case(initial, data, "ragingBear", {"scrolls": 0}, {"attackFlat": 0})
+	_skill_case(initial, data, "ragingBear", {"attacker": "a", "scrolls": 3}, {"defenseFlat": 0})
+	_skill_case(initial, data, "razorbackAlpha", {"hpB": 18}, {"attackFlat": 2})
+	_skill_case(initial, data, "razorbackAlpha", {"hpB": 17}, {"attackFlat": 0})
+	_skill_case(initial, data, "frostWraith", {"attacker": "a", "hpB": 11}, {"defenseFlat": 2})
+	_skill_case(initial, data, "frostWraith", {"attacker": "a", "hpB": 12}, {"defenseFlat": 0})
+	_skill_case(initial, data, "watcherWyvern", {"hpB": 14}, {"attackFlat": 2})
+	_skill_case(initial, data, "watcherWyvern", {"hpB": 15}, {"attackFlat": 0})
+	_skill_case(initial, data, "frostFang", {"hpB": 21, "followUp": true},
+		{"attackFlat": 2, "penalty": 2, "nextFlat": -2, "nextPenalty": 0})
+	_skill_case(initial, data, "frostFang", {"hpB": 20, "playerDefense": 40}, {"attackFlat": 0, "damage": [0], "penalty": 0})
+	_skill_case(initial, data, "uncannyFlesh", {"previous": 1}, {"performed": 2, "hpB": 100, "winner": ""})
+	_skill_case(initial, data, "uncannyFlesh", {"previous": 2}, {"performed": 3, "hpB": 0, "winner": "a", "damage": [1, 100]},
+		"诡异肉块在第三次攻击后彻底崩解，生命归零。")
+	_skill_case(initial, data, "uncannyFlesh", {"previous": 3}, {"performed": 4, "hpB": 100, "winner": ""})
+	_skill_case(initial, data, "dragon", {"hpB": 70}, {"attackFlat": 0, "attackSides": 6, "damage": [6]})
+	_skill_case(initial, data, "dragon", {"hpB": 69}, {"attackFlat": 2, "attackSides": 8, "damage": [8]})
+	_skill_case(initial, data, "dragon", {"hpB": 40}, {"attackFlat": 2, "attackSides": 8, "damage": [8]})
+	_skill_case(initial, data, "dragon", {"hpB": 39}, {"attackFlat": 4, "attackSides": 8, "damage": [8, 10]})
+	_skill_case(initial, data, "dragon", {"hpB": 70, "attacker": "a"}, {"defenseFlat": 0, "defenseSides": 8})
+	_skill_case(initial, data, "dragon", {"hpB": 69, "attacker": "a"}, {"defenseFlat": -2, "defenseSides": 6})
+	_skill_case(initial, data, "dragon", {"hpB": 39, "hpA": 8},
+		{"events": ["battleDamage"], "damage": [8], "hpA": 0, "winner": "b", "rngAdvanced": false},
+		"峰顶巨龙发动真·巨龙打击，%s受到 8 点伤害。" % initial.players[initial.activePlayerId].name)
+
+
+## Fix both dice via the production roll modifiers. All hooks, counters, damage and logs run normally.
+func _skill_case(initial: Dictionary, data: Dictionary, id: String, setup: Dictionary, expected: Dictionary,
+		log_line: String = "", logged: bool = true) -> void:
+	if not failure.is_empty(): return
+	var state := State.clone_game_state(initial)
+	var player: Dictionary = state.players[state.activePlayerId]
+	player.maxHp = 100
+	player.hp = setup.get("hpA", 100)
+	player.baseAttack = setup.get("playerAttack", 0)
+	player.baseDefense = setup.get("playerDefense", 2)
+	var kind := "boss" if data.enemies[id].tier == "boss" else "pve"
+	var label := id + " " + JSON.stringify(setup)
+	if not Pve.start_battle(state, player, kind, id, data):
+		failure = label + " start rejected"
+		return
+	var battle: Dictionary = state.phase.battle
+	battle.attacker = setup.get("attacker", "b")
+	battle.hpB = setup.get("hpB", battle.hpB)
+	battle.enemyAttacksPerformed = setup.get("previous", 0)
+	battle.scrollsUsedA = setup.get("scrolls", 0)
+	state.lastEvents = []
+	var cursor: int = state.rngSeed
+	var combat := BattleRound.new(state, data)
+	if not combat.resolve({"fixedRollDice": 1, "fixedRollValue": setup.get("attackFace", 1)},
+			{"fixedRollDice": 1, "fixedRollValue": setup.get("defenseFace", 1)}):
+		failure = label + " settlement rejected"
+		return
+	var attacks: Array = state.lastEvents.filter(func(e: Dictionary) -> bool: return e.type == "attackRolled")
+	var defenses: Array = state.lastEvents.filter(func(e: Dictionary) -> bool: return e.type == "defenseRolled")
+	var hits: Array = state.lastEvents.filter(func(e: Dictionary) -> bool: return e.type == "battleDamage")
+	var actual := {"attacks": attacks.size(), "performed": battle.enemyAttacksPerformed, "winner": combat.winner,
+		"hpA": battle.hpA, "hpB": battle.hpB, "penalty": battle.nextPlayerAttackPenalty, "rngAdvanced": state.rngSeed != cursor,
+		"damage": hits.map(func(e: Dictionary) -> int: return e.amount),
+		"events": state.lastEvents.map(func(e: Dictionary) -> String: return e.type)}
+	if not attacks.is_empty() and not defenses.is_empty():
+		actual.merge({"attackFlat": attacks[0].flatBonus, "attackSides": attacks[0].sides,
+			"defenseFlat": defenses[0].flatBonus, "defenseSides": defenses[0].sides})
+	if expected.has("bonusDamage"):
+		if hits.size() != attacks.size() or defenses.size() != attacks.size():
+			failure = label + " missing opposed rolls or damage"
+			return
+		var bonuses := []
+		for i in attacks.size():
+			bonuses.append(int(hits[i].amount) - maxi(0, int(attacks[i].total) - int(defenses[i].total)))
+		actual.bonusDamage = bonuses
+	if not log_line.is_empty() and battle.log.has(log_line) != logged:
+		failure = label + " unexpected battle log for " + log_line
+		return
+	if setup.get("followUp", false):
+		var next := EngineRules.game_reducer(state, {"type": "submitScrollChoice", "side": "a"}, data, 0)
+		if is_same(next, state) or next.phase.kind != "battle" or next.lastEvents[0].type != "attackRolled" or next.lastEvents[0].side != "a":
+			failure = label + " next player attack missing"
+			return
+		actual.nextFlat = next.lastEvents[0].flatBonus
+		actual.nextPenalty = next.phase.battle.nextPlayerAttackPenalty
+		if not next.phase.battle.log.has("霜冻侵蚀武器，本次攻击 -2。"):
+			failure = label + " next-attack penalty log missing"
+			return
+	for key: String in expected:
+		failure = Diff.compare(expected[key], actual.get(key), label + "." + key)
+		if not failure.is_empty(): return
+
+
+func _elite_victory(initial: Dictionary, data: Dictionary) -> void:
+	# The stock foothill gate requires laps. Add a one-victory requirement to
+	# exercise the unlock transition, and pin the pool to a hook-free reward.
+	var state := initial.duplicate(true)
+	var rules := data.duplicate(true)
+	var region: Dictionary = state.map.regions[0]
+	region.requirements = [{"type": "eliteVictories", "target": 1}]
+	rules.pools.regions[region.id].elite = [["razorbackAlpha", 1]]
+	rules.pools.affixChance = 1.0
+	rules.pools.equipment = ["travelerBoots"]
+	var player: Dictionary = state.players[state.activePlayerId]
+	var landing: Dictionary = {}
+	for tile: Dictionary in state.map.tiles:
+		if tile.region == region.id and tile.type == "elite":
+			landing = tile
+			break
+	if landing.is_empty() or Stages.stage_boss_unlocked(player, region):
+		failure = "Elite witness needs a real elite tile and a locked gate"
+		return
+	player.position = landing.id
+	player.baseAttack = 100
+	state.lastEvents = []
+	if not Tiles.resolve_tile(state, landing, false, rules) or state.phase.kind != "battle":
+		failure = "Elite tile did not start a battle"
+		return
+	var battle: Dictionary = state.phase.battle
+	var started: Dictionary = state.lastEvents[0]
+	if battle.kind != "pve" or battle.enemyId != "razorbackAlpha" or battle.has("enemyAffix") or battle.stageId != region.id or battle.tileIndex != landing.id or started.type != "battleStarted" or started.enemyId != battle.enemyId or started.has("enemyAffix"):
+		failure = "Elite encounter did not use the elite pool and tile context"
+		return
+	battle.attacker = "a"
+	var next := EngineRules.game_reducer(state, {"type": "submitScrollChoice", "side": "a"}, rules, 0)
+	if next.phase.kind != "pveReward" or not next.phase.notice.elite:
+		failure = "Elite victory did not enter the elite reward phase"
+		return
+	var winner: Dictionary = next.players[player.id]
+	if winner.stageProgress[region.id].eliteVictories != player.stageProgress[region.id].eliteVictories + 1 or not Stages.stage_boss_unlocked(winner, region):
+		failure = "Elite victory did not advance stage progress and unlock the gate"
+		return
+	var unlock := "%s已满足%s的首领挑战条件！" % [player.name, region.name]
+	var expected_types := ["attackRolled", "defenseRolled", "battleDamage", "battleEnded",
+		"narration", "scrollGranted", "equipmentGranted", "goldChanged", "goldChanged", "narration"]
+	var events: Array = next.lastEvents
+	failure = Diff.compare(expected_types, events.map(func(event: Dictionary) -> String: return event.type), "Elite victory event order")
+	if not failure.is_empty(): return
+	var base_gold: int = rules.economy.pveGold
+	var bonus_gold: int = rules.economy.eliteBonusGold
+	if events[4].text != unlock or next.history[1].text != unlock or next.phase.notice.revealAfterEventId != events[4].id:
+		failure = "Elite gate unlock narration or reward reveal event differs"
+		return
+	if winner.scrolls.back().instanceId != events[5].instanceId or winner.equipment.back().instanceId != events[6].instanceId or events[6].kind != "travelerBoots":
+		failure = "Elite reward events do not match the scroll and equipment granted"
+		return
+	if events[7].to - events[7].from != base_gold or events[8].to - events[8].from != bonus_gold or winner.gold != player.gold + base_gold + bonus_gold:
+		failure = "Elite victory base gold and bonus gold differ"
+		return
+	var reward_types := ["equipment", "gold", "scroll", "gold"]
+	failure = Diff.compare(reward_types, next.phase.notice.rewards.map(func(item: Dictionary) -> String: return item.resourceType), "Elite reward notice")
+
+
+func _boss_victory_rollback(initial: Dictionary, data: Dictionary) -> void:
+	for index: int in [0, initial.map.regions.size() - 1]:
+		var state := State.clone_game_state(initial)
+		var region: Dictionary = state.map.regions[index]
+		var player: Dictionary = state.players[state.activePlayerId]
+		player.position = region.gateIndex
+		player.baseAttack = 100
+		if not Pve.start_battle(state, player, "boss", region.bossEnemyId, data, {"stageId": region.id}):
+			failure = "Boss rollback witness failed to start " + str(region.bossEnemyId)
+			return
+		state.phase.battle.attacker = "a"
+		var before := Diff.digest(_observe_state(state, data))
+		var rejection := {}
+		var next := EngineRules.game_reducer(state, {"type": "submitScrollChoice", "side": "a"}, data, 0, rejection)
+		var boundary := "statGrowth" if index == 0 else "gameOver"
+		if not is_same(next, state) or rejection.get("reason") != "Unsupported boss victory: " + boundary or Diff.digest(_observe_state(next, data)) != before:
+			failure = "Boss victory did not fully roll back at " + boundary
+			return

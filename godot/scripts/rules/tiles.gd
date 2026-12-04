@@ -19,7 +19,7 @@ static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: b
 				return Handlers.reject(state, Handlers.Registry.rejection("Unsupported player encounter"))
 	state.phase = {"kind": "turnComplete"}
 	match tile.type:
-		"battle":
+		"battle", "elite", "boss":
 			return Pve.encounter(state, player, tile, data)
 		"start", "gate":
 			State.add_history(state, "%s来到「%s」。" % [player.name, tile.label], {}, data.limits.history)

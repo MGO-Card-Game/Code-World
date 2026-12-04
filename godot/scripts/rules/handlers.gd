@@ -1,11 +1,27 @@
 extends RefCounted
 
 const Affixes = preload("res://scripts/rules/content/affixes.gd")
+const Enemies = preload("res://scripts/rules/content/enemies.gd")
 
 class Registry:
 	var _callbacks: Dictionary = {
 		"affixes.cornered.effects.beforeRoll": Affixes.cornered_before_roll,
 		"affixes.venomous.effects.afterRoll": Affixes.venomous_after_roll,
+		"enemies.bioSlug.effects.beforeDamage": Enemies.bio_slug_before_damage,
+		"enemies.mistSpider.effects.afterRoll": Enemies.mist_spider_after_roll,
+		"enemies.ragingBear.effects.beforeRoll": Enemies.raging_bear_before_roll,
+		"enemies.uncannyFlesh.effects.afterAttack": Enemies.uncanny_flesh_after_attack,
+		"enemies.frostWraith.effects.beforeRoll": Enemies.frost_wraith_before_roll,
+		"enemies.mireHexer.effects.afterRoll": Enemies.mire_hexer_after_roll,
+		"enemies.obsidianSentinel.effects.beforeDamage": Enemies.obsidian_sentinel_before_damage,
+		"enemies.razorbackAlpha.effects.beforeRoll": Enemies.razorback_alpha_before_roll,
+		"enemies.thunderRoc.effects.afterRoll": Enemies.thunder_roc_after_roll,
+		"enemies.watcherWyvern.effects.beforeRoll": Enemies.watcher_wyvern_before_roll,
+		"enemies.banditChief.effects.beforeRoll": Enemies.bandit_chief_before_roll,
+		"enemies.banditChief.effects.afterRoll": Enemies.bandit_chief_after_roll,
+		"enemies.dragon.effects.beforeRoll": Enemies.dragon_before_roll,
+		"enemies.frostFang.effects.beforeRoll": Enemies.frost_fang_before_roll,
+		"enemies.frostFang.effects.afterAttack": Enemies.frost_fang_after_attack,
 	}
 
 	func register_handler(id: String, callback: Callable, data: Dictionary) -> Dictionary:

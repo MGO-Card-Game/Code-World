@@ -5,6 +5,7 @@ const Turns = preload("res://scripts/rules/turns.gd")
 const MapActions = preload("res://scripts/rules/map_actions.gd")
 const Result = preload("res://scripts/rules/action_result.gd")
 const Pve = preload("res://scripts/rules/pve.gd")
+const Handlers = preload("res://scripts/rules/handlers.gd")
 
 
 ## Same rejection contract as gameReducer. The host supplies the clock only for an unseeded restart.
@@ -25,8 +26,11 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			if draft.phase.kind != "battle" or action.get("side") != "a" or draft.phase.battle.choiceA.status != "pending":
 				return state
 			var cards = action.get("instanceIds", [])
-			if cards is not Array or not cards.is_empty():
+			if cards is not Array:
 				return state
+			if not cards.is_empty():
+				var refused := Handlers.reject(draft, Handlers.Registry.rejection("Unsupported combat scroll"))
+				return Result.settle_action_result(draft, state, refused, data, last_rejection)
 			return Result.settle_action_result(draft, state, Pve.resolve_round(draft, data), data, last_rejection)
 		"acknowledgePveReward":
 			if draft.phase.kind != "pveReward" or draft.phase.notice.get("statGrowth", false):

@@ -10,6 +10,10 @@ static func stage_boss_unlocked(player: Dictionary, region: Dictionary) -> bool:
 	return true
 
 
+static func record_elite_victory(player: Dictionary, region_id: String) -> void:
+	player.stageProgress[region_id].eliteVictories += 1
+
+
 static func rest_at_stage_camp(state: Dictionary, player: Dictionary, region: Dictionary, data: Dictionary) -> void:
 	if player.hp >= player.maxHp:
 		return

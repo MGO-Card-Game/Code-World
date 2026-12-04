@@ -1,8 +1,12 @@
 extends RefCounted
 
+const Affixes = preload("res://scripts/rules/content/affixes.gd")
 
 class Registry:
-	var _callbacks: Dictionary = {}
+	var _callbacks: Dictionary = {
+		"affixes.cornered.effects.beforeRoll": Affixes.cornered_before_roll,
+		"affixes.venomous.effects.afterRoll": Affixes.venomous_after_roll,
+	}
 
 	func register_handler(id: String, callback: Callable, data: Dictionary) -> Dictionary:
 		if not data.handlers.has(id):

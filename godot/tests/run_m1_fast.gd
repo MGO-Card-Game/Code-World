@@ -42,6 +42,7 @@ func _run() -> void:
 			if failure.is_empty(): _restart(restart)
 			if failure.is_empty(): _movement(movement)
 			if failure.is_empty(): _handlers_and_rollback(prefixes)
+			if failure.is_empty(): _affixes(prefixes)
 			if not failure.is_empty(): break
 			print("M1 pass %d: 7 anchors, %d witnesses, %d authorization checks (%d allowed), %d seat views, %d prefixes, %d inputs" %
 				[repetition+1,authority.cases.size(),checks,grants,view_count,prefixes.size(),inputs])
@@ -215,3 +216,115 @@ func _observe_state(state: Dictionary, data: Dictionary) -> Dictionary:
 	for seat: String in state.players:
 		views[seat] = Multi.view_for(state, seat, data)
 	return {"state": state, "actor": Multi.current_actor(state), "views": views}
+
+
+func _affixes(prefixes: Array) -> void:
+	var before: Dictionary = {}
+	for fixture: Dictionary in prefixes:
+		if fixture.initial.seed == 108 and fixture.initial.seats.size() == 2 and fixture.steps.size() > 14:
+			before = fixture.steps[14].expected.state
+			break
+	if before.is_empty():
+		failure = "Missing seed 108 two-seat TS state before input 15"
+		return
+	var data := RulesData.load_rules()
+	var blessed := State.clone_game_state(before)
+	var player: Dictionary = blessed.players[blessed.activePlayerId]
+	player.blessings.append({"kind": "dragonScale", "instanceId": "blessing-1"})
+	var action := {"type": "rollMovement"}
+	if EngineRules.game_reducer(blessed, action, data, 0).phase.kind != "battle":
+		failure = "A modifier-only blessing blocked the affix encounter"
+		return
+	player.blessings.append({"kind": "favoredByFate", "instanceId": "blessing-2"})
+	var snapshot := blessed.duplicate(true)
+	var rejection := {}
+	var rejected := EngineRules.game_reducer(blessed, action, data, 0, rejection)
+	if not is_same(rejected, blessed) or rejection != Handlers.Registry.rejection("Unsupported player blessing"):
+		failure = "Expected player blessing rejection, got " + str(rejection)
+		return
+	failure = Diff.difference(snapshot, rejected, "player blessing encounter rollback")
+	if not failure.is_empty(): return
+	var directed := data.duplicate(true)
+	for id: String in ["agile", "frenzied", "ironclad", "honed", "vigorous", "venomous", "cornered"]:
+		# Input 15 draws agile naturally. For the other witnesses change only the affix pool.
+		directed.pools.affixes = [id]
+		var rules := data if id == "agile" else directed
+		var started := EngineRules.game_reducer(before, {"type": "rollMovement"}, rules, 0)
+		if started.phase.kind != "battle" or started.phase.battle.get("enemyAffix") != id or started.phase.battle.enemyId != "slime":
+			failure = "Seed 108 input 15 failed to start the " + id + " slime battle"
+			return
+		var battle: Dictionary = started.phase.battle
+		var stats := {"name": str(data.affixes[id].name) + str(data.enemies.slime.name),
+			"maxHp": int(data.enemies.slime.maxHp) + 2 + (5 if id == "vigorous" else 0),
+			"attack": int(data.enemies.slime.attack) + (2 if id == "frenzied" else 0),
+			"defense": int(data.enemies.slime.defense) + (2 if id == "ironclad" else 0)}
+		var start_events: Array = started.lastEvents.filter(func(e: Dictionary) -> bool: return e.type == "battleStarted")
+		var view := Multi.view_for(started, battle.aPlayerId, rules)
+		if start_events.size() != 1 or start_events[0].get("enemyAffix") != id or battle.hpB != stats.maxHp:
+			failure = id + " battleStarted or starting HP differs"
+			return
+		failure = Diff.compare(stats, view.battleEnemy, id + " enemy stats")
+		if not failure.is_empty(): return
+		_affix_round(started, rules, id, stats, "a", stats.maxHp)
+		if not failure.is_empty(): return
+		_affix_round(started, rules, id, stats, "b", stats.maxHp)
+		if not failure.is_empty(): return
+		if id == "venomous":
+			# A defensive bonusDamage would be discarded by damage settlement. Inspect it directly too.
+			var hook: String = data.affixes.venomous.effects.afterRoll.handler
+			for die_kind: String in ["attack", "defense"]:
+				var modifiers := {"bonusDamage": 2}
+				var messages: Array = []
+				var add_log := func(line: String) -> void: messages.append(line)
+				var context := {"dieKind": die_kind, "modifiers": modifiers, "addBattleLog": add_log}
+				var result := Handlers.registry.dispatch(hook, [context, data.handlers[hook].parameters], data)
+				if not result.ok or modifiers.bonusDamage != (3 if die_kind == "attack" else 2) or messages.size() != int(die_kind == "attack"):
+					failure = "Venomous bonusDamage delta differs on " + die_kind
+					return
+		if id == "cornered":
+			var half := floori(float(stats.maxHp) / 2.0)
+			_affix_round(started, rules, id, stats, "b", half)
+			if not failure.is_empty(): return
+			_affix_round(started, rules, id, stats, "b", half - 1)
+			if not failure.is_empty(): return
+
+
+func _affix_round(started: Dictionary, data: Dictionary, id: String, stats: Dictionary, attacker: String, hp: int) -> void:
+	var state := State.clone_game_state(started)
+	var battle: Dictionary = state.phase.battle
+	battle.attacker = attacker
+	battle.hpB = hp
+	var player: Dictionary = state.players[battle.aPlayerId]
+	player.baseAttack = 0 # Keep the defender alive so its post-round log is observable.
+	if id == "venomous":
+		player.baseDefense = 20 # An enemy attack must still deal exactly one poison damage.
+	var next := EngineRules.game_reducer(state, {"type": "submitScrollChoice", "side": "a"}, data, 0)
+	var label := "%s attacker=%s hp=%d" % [id, attacker, hp]
+	var events: Array = next.lastEvents
+	if next.phase.kind != "battle" or events.map(func(e: Dictionary) -> String: return e.type) != [
+		"attackRolled", "defenseRolled", "battleDamage", "battleRoundAdvanced"]:
+		failure = label + " round event order differs"
+		return
+	var attack: Dictionary = events[0]
+	var defense: Dictionary = events[1]
+	var damage: Dictionary = events[2]
+	var enemy_attacks := attacker == "b"
+	var enemy_roll := attack if enemy_attacks else defense
+	var sides_bonus := 2 if (id == "honed" and enemy_attacks) or (id == "agile" and not enemy_attacks) else 0
+	var cornered := id == "cornered" and enemy_attacks and hp * 2 < int(stats.maxHp)
+	var poisoned := id == "venomous" and enemy_attacks
+	var amount := maxi(0, int(attack.total) - int(defense.total)) + int(poisoned)
+	var target_hp: int = battle.hpA if enemy_attacks else hp
+	var actual_hp: int = next.phase.battle.hpA if enemy_attacks else next.phase.battle.hpB
+	var log_lines: Array = next.phase.battle.log
+	if enemy_roll.side != "b" or enemy_roll.base != stats["attack" if enemy_attacks else "defense"] or enemy_roll.sides != data.limits.baseDie + sides_bonus:
+		failure = label + " enemy base stat or die sides differ"
+		return
+	if attack.flatBonus != (3 if cornered else 0) or defense.flatBonus != 0 or attack.total != attack.base + attack.die + attack.flatBonus or defense.total != defense.base + defense.die:
+		failure = label + " roll bonus or total differs"
+		return
+	if damage.amount != amount or damage.hpBefore != target_hp or damage.hpAfter != target_hp - amount or actual_hp != damage.hpAfter:
+		failure = label + " damage event or resulting HP differs"
+		return
+	if log_lines.has("毒液渗入伤口，额外造成 1 点伤害。") != poisoned or log_lines.has("负伤的野兽发起反扑，本次攻击 +3。") != cornered:
+		failure = label + " affix battle log differs"

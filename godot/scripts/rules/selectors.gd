@@ -34,15 +34,33 @@ static func derived(player: Dictionary, data: Dictionary) -> Dictionary:
 	}
 
 
-static func enemy_stats(battle: Dictionary, data: Dictionary) -> Dictionary:
+static func enemy_modifiers(battle: Dictionary, data: Dictionary) -> Array:
 	var enemy: Dictionary = data.enemies[battle.enemyId]
 	var modifiers: Array = enemy.get("modifiers", []).duplicate()
+	if battle.has("enemyAffix"):
+		modifiers.append_array(data.eliteBaseModifiers)
+		modifiers.append_array(data.affixes[battle.enemyAffix].modifiers)
+	return modifiers
+
+
+static func enemy_die_sides_bonus(battle: Dictionary, die: String, data: Dictionary) -> int:
+	return _sum(enemy_modifiers(battle, data), "dieSides", die)
+
+
+static func enemy_dice_count_bonus(battle: Dictionary, die: String, data: Dictionary) -> int:
+	return _sum(enemy_modifiers(battle, data), "diceCount", die)
+
+
+static func battle_has_elite_enemy(battle: Dictionary, data: Dictionary) -> bool:
+	return data.enemies.get(battle.get("enemyId", ""), {}).get("tier") == "elite"
+
+
+static func enemy_stats(battle: Dictionary, data: Dictionary) -> Dictionary:
+	var enemy: Dictionary = data.enemies[battle.enemyId]
+	var modifiers := enemy_modifiers(battle, data)
 	var title: String = enemy.name
 	if battle.has("enemyAffix"):
-		var affix: Dictionary = data.affixes[battle.enemyAffix]
-		modifiers.append_array(data.eliteBaseModifiers)
-		modifiers.append_array(affix.modifiers)
-		title = str(affix.name) + title
+		title = str(data.affixes[battle.enemyAffix].name) + title
 	return {"name":title, "maxHp":int(enemy.maxHp) + _sum(modifiers, "maxHp", ""),
 		"attack":int(enemy.attack) + _sum(modifiers, "statBonus", "attack"),
 		"defense":int(enemy.defense) + _sum(modifiers, "statBonus", "defense")}

@@ -1,9 +1,13 @@
 extends RefCounted
 
 const Tiles = preload("res://scripts/rules/tiles.gd")
+const Handlers = preload("res://scripts/rules/handlers.gd")
 
 
-static func settle_action_result(draft: Dictionary, previous: Dictionary, result: Variant, data: Dictionary) -> Dictionary:
-	if result is bool and not result:
+static func settle_action_result(draft: Dictionary, previous: Dictionary, result: Variant, data: Dictionary, last_rejection: Dictionary = {}) -> Dictionary:
+	if result is Dictionary:
+		result = Tiles.settle_tile_debt(draft, result, data)
+	if (result is bool and not result) or draft.has("_ruleRejection"):
+		last_rejection.assign(draft.get("_ruleRejection", Handlers.Registry.rejection("Action rejected")))
 		return previous
-	return draft if Tiles.settle_tile_debt(draft, result, data) else previous
+	return draft

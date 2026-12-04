@@ -7,6 +7,8 @@ const State = preload("res://scripts/rules/state.gd")
 const BoardMap = preload("res://scripts/rules/map.gd")
 const Movement = preload("res://scripts/rules/movement.gd")
 const Result = preload("res://scripts/rules/action_result.gd")
+const Handlers = preload("res://scripts/rules/handlers.gd")
+const MapActions = preload("res://scripts/rules/map_actions.gd")
 var checks := 0
 var grants := 0
 var view_count := 0
@@ -39,6 +41,7 @@ func _run() -> void:
 			if failure.is_empty(): _prefixes(prefixes)
 			if failure.is_empty(): _restart(restart)
 			if failure.is_empty(): _movement(movement)
+			if failure.is_empty(): _handlers_and_rollback(prefixes)
 			if not failure.is_empty(): break
 			print("M1 pass %d: 7 anchors, %d witnesses, %d authorization checks (%d allowed), %d seat views, %d prefixes, %d inputs" %
 				[repetition+1,authority.cases.size(),checks,grants,view_count,prefixes.size(),inputs])
@@ -151,3 +154,64 @@ func _movement(sample: Dictionary) -> void:
 		return
 	var settled := Result.settle_action_result(next, sample.state, sample.debt, data)
 	failure = Diff.compare(sample.settled, settled, "seed 175 deferred tile")
+
+
+func _handlers_and_rollback(prefixes: Array) -> void:
+	var data := RulesData.load_rules()
+	var registry := Handlers.Registry.new()
+	var condition := "scrolls.headhuntOrder.usableAgainst"
+	var false_condition := func() -> bool: return false
+	var registered := registry.register_handler(condition, false_condition, data)
+	if not registered.ok or registry.dispatch(condition, [], data) != {"ok": true, "value": false}:
+		failure = "A registered condition returning false was rejected"
+		return
+	var missing := "enemies.bioSlug.effects.beforeDamage"
+	for id: String in ["unknown.test.hook", missing]:
+		var result := registry.dispatch(id, [], data)
+		var reason := "Unimplemented handler: " if id == missing else "Unknown handler: "
+		if result != {"ok": false, "reason": reason + id, "handlerId": id}:
+			failure = "Incorrect handler diagnostic for " + id
+			return
+
+	for fixture: Dictionary in prefixes:
+		if fixture.initial.seed != 108 or fixture.initial.seats.size() != 2:
+			continue
+		for i in range(1, fixture.steps.size()):
+			var step: Dictionary = fixture.steps[i]
+			if step.input.accepted and step.input.action.type == "rollMovement":
+				_check_rejected_roll(fixture.steps[i - 1].expected, step, data, missing)
+				return
+	failure = "Missing seed 108 two-seat TS movement baseline"
+
+
+func _check_rejected_roll(before: Dictionary, step: Dictionary, data: Dictionary, missing: String) -> void:
+	var state: Dictionary = before.state.duplicate(true)
+	var action: Dictionary = step.input.action
+	# Change only the encounter pool for the rejection probe. The retry uses the
+	# original TS rules, action, RNG cursor and seat views from the same prefix.
+	var probe := data.duplicate(true)
+	probe.pools.regions.foothill.roaming = [["bioSlug", 1]]
+	var draft := state.duplicate(true)
+	draft.lastEvents = []
+	if MapActions.roll_movement(draft, probe) or draft.rngSeed == state.rngSeed or draft.nextEventId <= state.nextEventId or draft.lastEvents.is_empty():
+		failure = "Rollback witness must consume RNG and emit events before rejection"
+		return
+	var rejection := {}
+	var rejected := EngineRules.game_reducer(state, action, probe, 0, rejection)
+	if not is_same(rejected, state) or rejection.get("handlerId") != missing or not str(rejection.get("reason")).contains(missing):
+		failure = "Reducer lost the original state or the rejected handler ID: " + str(rejection)
+		return
+	failure = Diff.compare(before, _observe_state(state, data), "handler rollback against TS")
+	if not failure.is_empty(): return
+	var accepted := EngineRules.game_reducer(state, action, data, 0, rejection)
+	if is_same(accepted, state) or not rejection.is_empty():
+		failure = "A legal retry inherited the previous rejection"
+		return
+	failure = Diff.compare(step.expected, _observe_state(accepted, data), "TS movement after handler rejection", step.sha256)
+
+
+func _observe_state(state: Dictionary, data: Dictionary) -> Dictionary:
+	var views := {}
+	for seat: String in state.players:
+		views[seat] = Multi.view_for(state, seat, data)
+	return {"state": state, "actor": Multi.current_actor(state), "views": views}

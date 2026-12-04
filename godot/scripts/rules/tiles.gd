@@ -2,6 +2,7 @@ extends RefCounted
 
 const State = preload("res://scripts/rules/state.gd")
 const Pve = preload("res://scripts/rules/pve.gd")
+const Handlers = preload("res://scripts/rules/handlers.gd")
 
 
 static func settle_tile_debt(state: Dictionary, result: Variant, data: Dictionary) -> bool:
@@ -15,7 +16,7 @@ static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: b
 	if check_encounter and not tile.get("safeZone", false):
 		for other: Dictionary in state.players.values():
 			if other.id != player.id and other.position == player.position and other.id not in state.unavailablePlayerIds:
-				return false # Encounter decisions are ported in M3.
+				return Handlers.reject(state, Handlers.Registry.rejection("Unsupported player encounter"))
 	state.phase = {"kind": "turnComplete"}
 	match tile.type:
 		"battle":
@@ -39,5 +40,5 @@ static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: b
 					return true
 			State.add_history(state, "%s进入「%s」，却没有找到另一端出口。" % [player.name, tile.label], {}, data.limits.history)
 		_:
-			return false
+			return Handlers.reject(state, Handlers.Registry.rejection("Unsupported tile: " + str(tile.type)))
 	return true

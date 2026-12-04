@@ -8,7 +8,8 @@ const Pve = preload("res://scripts/rules/pve.gd")
 
 
 ## Same rejection contract as gameReducer. The host supplies the clock only for an unseeded restart.
-static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary, clock_seed: int) -> Dictionary:
+static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary, clock_seed: int, last_rejection: Dictionary = {}) -> Dictionary:
+	last_rejection.clear()
 	if action.get("type") == "restart":
 		var names := {}
 		for player: Dictionary in state.players.values():
@@ -19,13 +20,14 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 	draft.lastEvents = []
 	match action.get("type"):
 		"rollMovement":
-			return Result.settle_action_result(draft, state, MapActions.roll_movement(draft, data), data)
+			return Result.settle_action_result(draft, state, MapActions.roll_movement(draft, data), data, last_rejection)
 		"submitScrollChoice":
 			if draft.phase.kind != "battle" or action.get("side") != "a" or draft.phase.battle.choiceA.status != "pending":
 				return state
 			var cards = action.get("instanceIds", [])
-			if cards is not Array or not cards.is_empty() or not Pve.resolve_round(draft, data):
+			if cards is not Array or not cards.is_empty():
 				return state
+			return Result.settle_action_result(draft, state, Pve.resolve_round(draft, data), data, last_rejection)
 		"acknowledgePveReward":
 			if draft.phase.kind != "pveReward" or draft.phase.notice.get("statGrowth", false):
 				return state

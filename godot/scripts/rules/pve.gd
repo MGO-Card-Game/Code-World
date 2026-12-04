@@ -6,15 +6,17 @@ const Selectors = preload("res://scripts/rules/selectors.gd")
 const BoardMap = preload("res://scripts/rules/map.gd")
 const Weighted = preload("res://scripts/rules/content/weighted.gd")
 const Rarity = preload("res://scripts/rules/content/rarity.gd")
+const Handlers = preload("res://scripts/rules/handlers.gd")
 
 
 static func encounter(state: Dictionary, player: Dictionary, tile: Dictionary, data: Dictionary) -> bool:
 	var kind := Weighted.pick_weighted(state, data.pools.regions[tile.region].roaming)
 	var enemy: Dictionary = data.enemies[kind]
-	# Affixes and scripted enemy abilities belong to the next slice. The host
-	# discards this draft if an encounter needs one of those rules.
-	if State.next_random(state) < data.pools.affixChance or not enemy.get("effects", {}).is_empty():
-		return false
+	var has_affix := State.next_random(state) < float(data.pools.affixChance)
+	if not enemy.get("effects", {}).is_empty():
+		return Handlers.reject_effects(state, enemy.effects, data)
+	if has_affix:
+		return Handlers.reject(state, Handlers.Registry.rejection("Unsupported enemy affix"))
 	State.emit(state, {"type": "battleStarted", "battleKind": "pve", "aPlayerId": player.id, "enemyId": kind})
 	var initiative_a := 0
 	var initiative_b := 0
@@ -67,6 +69,8 @@ static func resolve_round(state: Dictionary, data: Dictionary) -> bool:
 	var battle: Dictionary = state.phase.battle
 	var player: Dictionary = state.players[battle.aPlayerId]
 	var enemy: Dictionary = data.enemies[battle.enemyId]
+	if not enemy.get("effects", {}).is_empty():
+		return Handlers.reject_effects(state, enemy.effects, data)
 	var attacker: String = battle.attacker
 	var defender := "b" if attacker == "a" else "a"
 	var names := {"a": player.name, "b": enemy.name}
@@ -149,7 +153,9 @@ static func _equip(state: Dictionary, player: Dictionary, item: Dictionary, info
 	var used := 0
 	for owned: Dictionary in player.equipment:
 		used += int(data.equipment[owned.kind].category == info.category)
-	if not info.get("effects", {}).is_empty() or used >= data.slots[info.category]:
+	if not info.get("effects", {}).is_empty():
+		return Handlers.reject_effects(state, info.effects, data)
+	if used >= data.slots[info.category]:
 		return false
 	player.equipment.append(item)
 	var hp_bonus := 0

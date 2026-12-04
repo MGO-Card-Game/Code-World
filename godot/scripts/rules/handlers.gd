@@ -2,6 +2,7 @@ extends RefCounted
 
 const Affixes = preload("res://scripts/rules/content/affixes.gd")
 const Enemies = preload("res://scripts/rules/content/enemies.gd")
+const Scrolls = preload("res://scripts/rules/content/scrolls.gd")
 
 class Registry:
 	var _callbacks: Dictionary = {
@@ -22,6 +23,10 @@ class Registry:
 		"enemies.dragon.effects.beforeRoll": Enemies.dragon_before_roll,
 		"enemies.frostFang.effects.beforeRoll": Enemies.frost_fang_before_roll,
 		"enemies.frostFang.effects.afterAttack": Enemies.frost_fang_after_attack,
+		"scrolls.headhuntOrder.usableAgainst": Scrolls.targets_elite_or_boss,
+		"scrolls.headhuntOrder.effects.0.resolve": Scrolls.headhunt_order,
+		"scrolls.decapitationOrder.usableAgainst": Scrolls.targets_elite_or_boss,
+		"scrolls.decapitationOrder.effects.0.resolve": Scrolls.decapitation_order,
 	}
 
 	func register_handler(id: String, callback: Callable, data: Dictionary) -> Dictionary:
@@ -62,7 +67,9 @@ static func reject(draft: Dictionary, detail: Dictionary) -> bool:
 
 
 static func reject_effects(draft: Dictionary, effects: Dictionary, data: Dictionary) -> bool:
-	for effect: Dictionary in effects.values():
+	for effect: Variant in effects.values():
+		if effect is not Dictionary or not effect.has("handler"):
+			continue
 		var binding := registry.lookup(effect.handler, data)
 		if not binding.ok:
 			return reject(draft, binding)

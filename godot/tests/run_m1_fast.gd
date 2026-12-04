@@ -48,6 +48,7 @@ func _run() -> void:
 			if failure.is_empty(): _handlers_and_rollback(prefixes)
 			if failure.is_empty(): _affixes(prefixes)
 			if failure.is_empty(): _enemy_skills()
+			if failure.is_empty(): _combat_scrolls()
 			if not failure.is_empty(): break
 			print("M1 pass %d: 7 anchors, %d witnesses, %d authorization checks (%d allowed), %d seat views, %d prefixes, %d inputs" %
 				[repetition+1,authority.cases.size(),checks,grants,view_count,prefixes.size(),inputs])
@@ -530,3 +531,197 @@ func _boss_victory_rollback(initial: Dictionary, data: Dictionary) -> void:
 		if not is_same(next, state) or rejection.get("reason") != "Unsupported boss victory: " + boundary or Diff.digest(_observe_state(next, data)) != before:
 			failure = "Boss victory did not fully roll back at " + boundary
 			return
+
+
+func _combat_scrolls() -> void:
+	var data := RulesData.load_rules().duplicate(true)
+	data.pools.equipment = ["travelerBoots"]
+	_scroll_availability(data)
+	if not failure.is_empty(): return
+	_scroll_rolls(data)
+	if not failure.is_empty(): return
+	_scroll_damage(data)
+	if not failure.is_empty(): return
+	_scroll_defense_and_recovery(data)
+
+
+func _scroll_battle(data: Dictionary, enemy: String, cards: Array, setup: Dictionary = {}) -> Dictionary:
+	var state := State.create_initial_game(108, {}, ["player1", "player2"], data)
+	var player: Dictionary = state.players[state.activePlayerId]
+	player.baseAttack = 0
+	player.baseDefense = setup.get("defense", 2)
+	player.hp = setup.get("hp", player.hp)
+	for kind: String in cards:
+		player.scrolls.append({"instanceId": kind, "kind": kind})
+	var battle_kind := "boss" if data.enemies[enemy].tier == "boss" else "pve"
+	if not Pve.start_battle(state, player, battle_kind, enemy, data, {}, setup.get("affix", "")):
+		failure = "Could not start combat scroll witness: " + enemy
+		return {}
+	var battle: Dictionary = state.phase.battle
+	battle.attacker = setup.get("attacker", "a")
+	battle.hpB = setup.get("enemyHp", battle.hpB)
+	return state
+
+
+func _play_combat_cards(state: Dictionary, cards: Array, data: Dictionary) -> Dictionary:
+	return EngineRules.game_reducer(state, {"type": "submitScrollChoice", "side": "a", "instanceIds": cards}, data, 0)
+
+
+func _scroll_events(state: Dictionary, type: String) -> Array:
+	return state.lastEvents.filter(func(event: Dictionary) -> bool: return event.type == type)
+
+
+func _scroll_availability(data: Dictionary) -> void:
+	var orders := ["decapitationOrder", "headhuntOrder"]
+	var state := _scroll_battle(data, "golem", orders + ["might", "dodge"])
+	if not failure.is_empty(): return
+	var player_id: String = state.activePlayerId
+	var view := Multi.view_for(state, player_id, data)
+	failure = Diff.compare({"beforeAttackRoll": ["might"], "beforeDefenseRoll": ["dodge"]}, view.viewerPlayableScrollIds, "Ordinary enemy scroll availability")
+	if not failure.is_empty(): return
+	var opponent: Dictionary = state.players[State.next_player_id(state)]
+	opponent.scrolls.append({"instanceId": "opponent-card", "kind": "might"})
+	var before := Diff.digest(_observe_state(state, data))
+	for cards: Array in [["decapitationOrder"], ["headhuntOrder"], ["might", "might"], ["opponent-card"], ["dodge"]]:
+		if not is_same(_play_combat_cards(state, cards, data), state) or Diff.digest(_observe_state(state, data)) != before:
+			failure = "Combat scroll rejection changed state for " + str(cards)
+			return
+	state.phase.battle.attacker = "b"
+	before = Diff.digest(_observe_state(state, data))
+	if not is_same(_play_combat_cards(state, ["might"], data), state) or Diff.digest(_observe_state(state, data)) != before:
+		failure = "Defense accepted an attack-only scroll"
+		return
+	for target: Array in [["golem", "agile"], ["razorbackAlpha", ""], ["banditChief", ""]]:
+		for i in orders.size():
+			var kind: String = orders[i]
+			state = _scroll_battle(data, target[0], orders, {"affix": target[1]})
+			if not failure.is_empty(): return
+			view = Multi.view_for(state, state.activePlayerId, data)
+			var next := _play_combat_cards(state, [kind], data)
+			var bonus := 3 if i == 0 else 5
+			var line := "%s锁定强敌，额外造成 %d 点伤害。" % [data.scrolls[kind].name, bonus]
+			if view.viewerPlayableScrollIds.beforeAttackRoll != orders or next.phase.kind != "battle" or is_same(next, state):
+				failure = kind + " was unavailable against " + str(target)
+				return
+			var attack: Dictionary = _scroll_events(next, "attackRolled")[0]
+			var defense: Dictionary = _scroll_events(next, "defenseRolled")[0]
+			if _scroll_events(next, "battleDamage")[0].amount != maxi(0, int(attack.total) - int(defense.total)) + bonus or not next.phase.battle.log.has(line):
+				failure = kind + " damage or battle log differs against " + str(target)
+				return
+
+
+func _scroll_rolls(data: Dictionary) -> void:
+	var cards := ["might", "precision", "breachDrum", "frenzy", "mithrilDieSeal", "loadedDicePool",
+		"crackedDieFaceLock", "fateCrownDecree"]
+	var state := _scroll_battle(data, "dragon", cards)
+	if not failure.is_empty(): return
+	var submitted := cards.duplicate()
+	submitted.reverse()
+	var cursor := {"rngSeed": state.rngSeed}
+	var expected_dice := []
+	for i in 4:
+		var face := maxi(State.roll_die(cursor, 10), State.roll_die(cursor, 10))
+		expected_dice.append(10 if i == 0 else (4 if i == 1 else maxi(4, face)))
+	var defense_face := State.roll_die(cursor, 8)
+	var next := _play_combat_cards(state, submitted, data)
+	if next.phase.kind != "battle" or is_same(next, state):
+		failure = "Combined combat scrolls did not settle"
+		return
+	var events: Array = next.lastEvents
+	var consumed := events.slice(0, cards.size())
+	if consumed.size() != cards.size() or consumed.any(func(e: Dictionary) -> bool: return e.type != "scrollConsumed" or e.playerId != state.activePlayerId):
+		failure = "All submitted scrolls must be consumed before rolling"
+		return
+	failure = Diff.compare(submitted, consumed.map(func(e: Dictionary) -> String: return e.get("instanceId", "")), "Combat scroll submission order")
+	if not failure.is_empty(): return
+	var attack: Dictionary = events[cards.size()]
+	var defense: Dictionary = events[cards.size() + 1]
+	if attack.type != "attackRolled" or attack.sides != 10 or attack.flatBonus != 3 or attack.dice != expected_dice or defense.type != "defenseRolled" or defense.dice != [defense_face] or next.rngSeed != cursor.rngSeed:
+		failure = "Combined dice, face overrides, rerolls or RNG cursor differ"
+		return
+	if next.phase.battle.scrollsUsedA != cards.size() or not next.players[state.activePlayerId].scrolls.is_empty():
+		failure = "Combined scrolls did not update the counter and hand"
+		return
+	state = _scroll_battle(data, "ragingBear", ["dodge", "mithrilDieSeal"], {"attacker": "b"})
+	if not failure.is_empty(): return
+	next = _play_combat_cards(state, ["dodge", "mithrilDieSeal"], data)
+	if is_same(next, state) or next.phase.kind != "battle" or next.phase.battle.scrollsUsedA != 2 or _scroll_events(next, "attackRolled")[0].flatBonus != 2 or not next.phase.battle.log.has("愤怒的熊被 2 张卷轴激怒，本次攻击 +2。"):
+		failure = "Raging bear did not count both defense scrolls in the same round"
+
+
+func _scroll_damage(data: Dictionary) -> void:
+	for hp: int in [12, 3]:
+		var state := _scroll_battle(data, "bioSlug", ["dragonStrike"], {"enemyHp": hp})
+		if not failure.is_empty(): return
+		var next := _play_combat_cards(state, ["dragonStrike"], data)
+		var hits := _scroll_events(next, "battleDamage")
+		if hits.is_empty() or hits[0].targetSide != "b" or hits[0].amount != 3 or hits[0].hpAfter != hp - 3:
+			failure = "Dragon strike bypassed the bioSlug damage cap"
+			return
+		if hp == 3:
+			if next.phase.kind != "pveReward" or not _scroll_events(next, "attackRolled").is_empty() or not _scroll_events(next, "defenseRolled").is_empty():
+				failure = "Lethal dragon strike did not go directly to rewards"
+				return
+		elif next.phase.kind != "battle" or not next.phase.battle.log.has("生化蛞蝓的凝胶质吸收了冲击，本次伤害被压到 3 点。"):
+			failure = "Nonlethal dragon strike lost the damage cap log"
+			return
+	for card: String in ["mutualDestruction", "recklessGamble"]:
+		var state := _scroll_battle(data, "slime", [card], {"hp": 2, "enemyHp": 4})
+		if not failure.is_empty(): return
+		var next := _play_combat_cards(state, [card], data)
+		var hits := _scroll_events(next, "battleDamage")
+		var ended := _scroll_events(next, "battleEnded")
+		if ended.size() != 1 or ended[0].winnerSide != "b" or not _scroll_events(next, "attackRolled").is_empty() or next.rngSeed != state.rngSeed:
+			failure = card + " failed to end the battle for the enemy before rolling"
+			return
+		var targets := ["b", "a"] if card == "mutualDestruction" else ["a"]
+		if hits.map(func(e: Dictionary) -> String: return e.targetSide) != targets or hits.any(func(e: Dictionary) -> bool: return e.hpAfter != 0):
+			failure = card + " lethal HP changes differ"
+			return
+	var state := _scroll_battle(data, "golem", ["limitBreak"])
+	if not failure.is_empty(): return
+	var next := _play_combat_cards(state, ["limitBreak"], data)
+	var events: Array = next.lastEvents
+	var types := ["scrollConsumed", "attackRolled", "defenseRolled", "battleDamage", "battleDamage", "battleRoundAdvanced"]
+	failure = Diff.compare(types, events.map(func(e: Dictionary) -> String: return e.type), "Limit break settlement order")
+	if not failure.is_empty(): return
+	if events[1].sides != 9 or events[4].targetSide != "a" or events[4].amount != 2 or next.phase.battle.hpA != state.phase.battle.hpA - 2:
+		failure = "Limit break did not add three sides and charge two HP after the attack"
+
+
+func _scroll_defense_and_recovery(data: Dictionary) -> void:
+	var state := _scroll_battle(data, "thunderRoc", ["dodge", "lastBastion"], {"attacker": "b", "defense": 0})
+	if not failure.is_empty(): return
+	var baseline := _play_combat_cards(state, [], data)
+	var dodged := _play_combat_cards(state, ["dodge"], data)
+	var bastion := _play_combat_cards(state, ["lastBastion"], data)
+	if baseline.phase.kind != "battle" or dodged.phase.kind != "battle" or bastion.phase.kind != "battle" or is_same(baseline, state) or is_same(dodged, state) or is_same(bastion, state):
+		failure = "Defense scroll witness failed to advance the round"
+		return
+	var base: int = _scroll_events(baseline, "battleDamage")[0].amount
+	if base <= 1 or _scroll_events(dodged, "battleDamage")[0].amount != maxi(0, base - 3):
+		failure = "Dodge did not reduce the same attack by three"
+		return
+	var advance := _scroll_events(bastion, "battleRoundAdvanced")
+	if _scroll_events(bastion, "battleDamage")[0].amount != 1 or advance.size() != 1 or advance[0].round != 3 or advance[0].attacker != "b" or bastion.phase.battle.has("skipNextAttackA"):
+		failure = "Last bastion did not cap damage and consume the skipped player attack"
+		return
+	state = _scroll_battle(data, "golem", ["frostNail", "lureHornTaunt", "battlefieldMedicine"], {"hp": 8})
+	if not failure.is_empty(): return
+	var played := _play_combat_cards(state, ["frostNail", "lureHornTaunt", "battlefieldMedicine"], data)
+	if played.phase.kind != "battle" or is_same(played, state):
+		failure = "Penalty and medicine combination was rejected"
+		return
+	var battle: Dictionary = played.phase.battle
+	var player: Dictionary = played.players[state.activePlayerId]
+	var heals := _scroll_events(played, "battleHealed")
+	if heals.size() != 1 or heals[0].hpBefore != 8 or heals[0].hpAfter != 13 or heals[0].amount != 5 or battle.hpA != 13 or player.hp != 13 or player.get("skipNextMovement") != {"reason": "战地药剂"}:
+		failure = "Battlefield medicine did not heal and schedule skipped movement"
+		return
+	if battle.get("nextAttackDieSidesPenaltyB") != 2 or battle.get("nextAttackRollPenaltyB") != 2 or _scroll_events(played, "attackRolled")[0].flatBonus != 2:
+		failure = "Frost nail or lure horn did not schedule the next enemy attack penalty"
+		return
+	var counter := _play_combat_cards(played, [], data)
+	var attacks := _scroll_events(counter, "attackRolled")
+	if counter.phase.kind != "battle" or attacks.size() != 1 or attacks[0].side != "b" or attacks[0].sides != 4 or attacks[0].flatBonus != -2 or counter.phase.battle.has("nextAttackDieSidesPenaltyB") or counter.phase.battle.has("nextAttackRollPenaltyB"):
+		failure = "The next enemy roll did not apply and consume both penalties"

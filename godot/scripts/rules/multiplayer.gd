@@ -146,8 +146,8 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 			if battle.has("enemyId"):
 				view.battleEnemy = Selectors.enemy_stats(battle, data)
 			if viewer in [battle.aPlayerId, battle.get("bPlayerId")]:
-				view.viewerPlayableScrollIds = {"beforeAttackRoll": _playable(player, "beforeAttackRoll", battle, data),
-					"beforeDefenseRoll": _playable(player, "beforeDefenseRoll", battle, data)}
+				view.viewerPlayableScrollIds = {"beforeAttackRoll": Selectors.playable_scrolls(player, "beforeAttackRoll", battle, data),
+					"beforeDefenseRoll": Selectors.playable_scrolls(player, "beforeDefenseRoll", battle, data)}
 		"pvpPenalty":
 			if not phase.penalty.get("waived", false):
 				var winner: Dictionary = state.players[phase.penalty.winnerId]
@@ -156,7 +156,7 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 					"hp": maxi(0, mini(int(data.limits.hpTransfer), mini(winner.maxHp - winner.hp, loser.hp - 1)))}
 		"awaitingRoll", "turnComplete":
 			if viewer == state.activePlayerId:
-				view.viewerPlayableScrollIds = {"map": _playable(player, "map", {}, data)}
+				view.viewerPlayableScrollIds = {"map": Selectors.playable_scrolls(player, "map", {}, data)}
 				var tile: Dictionary = state.map.tiles[player.position]
 				if phase.kind == "turnComplete" and tile.type in ["gate", "start"]:
 					view.canUseCampShop = true
@@ -187,17 +187,3 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 	return view
 
 
-static func _playable(player: Dictionary, timing: String, battle: Dictionary, data: Dictionary) -> Array:
-	var result := []
-	for item: Dictionary in player.equipment:
-		if timing in data.equipment[item.kind].get("effects", {}).get("blockedScrollTimings", []):
-			return result
-	for card: Dictionary in player.scrolls:
-		var info: Dictionary = data.scrolls[card.kind]
-		if timing not in info.timings:
-			continue
-		if info.has("usableAgainst") and not battle.is_empty():
-			if battle.kind != "boss" and not battle.has("enemyAffix") and data.enemies.get(battle.get("enemyId", ""), {}).get("tier") != "elite":
-				continue
-		result.append(card.instanceId)
-	return result

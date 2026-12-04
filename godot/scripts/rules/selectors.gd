@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Handlers = preload("res://scripts/rules/handlers.gd")
+
 
 static func bonus(player: Dictionary, type: String, target: String, data: Dictionary) -> int:
 	var total := 0
@@ -64,3 +66,25 @@ static func enemy_stats(battle: Dictionary, data: Dictionary) -> Dictionary:
 	return {"name":title, "maxHp":int(enemy.maxHp) + _sum(modifiers, "maxHp", ""),
 		"attack":int(enemy.attack) + _sum(modifiers, "statBonus", "attack"),
 		"defense":int(enemy.defense) + _sum(modifiers, "statBonus", "defense")}
+
+
+static func playable_scrolls(player: Dictionary, timing: String, battle: Dictionary, data: Dictionary,
+		rejections: Dictionary = {}) -> Array:
+	var playable := []
+	for item: Dictionary in player.equipment:
+		if timing in data.equipment[item.kind].get("effects", {}).get("blockedScrollTimings", []):
+			return playable
+	for card: Dictionary in player.scrolls:
+		var definition: Dictionary = data.scrolls[card.kind]
+		if timing not in definition.timings:
+			continue
+		if definition.has("usableAgainst") and not battle.is_empty():
+			var id: String = definition.usableAgainst.handler
+			var result := Handlers.registry.dispatch(id, [battle, data], data)
+			if not result.ok:
+				rejections[card.instanceId] = result
+				continue
+			if not result.value:
+				continue
+		playable.append(card.instanceId)
+	return playable

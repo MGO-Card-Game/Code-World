@@ -91,20 +91,49 @@ static func _initiative(state: Dictionary, spec: Dictionary, base_die: int) -> i
 		_: return State.roll_die(state, base_die)
 
 
+static func submit_scroll_choice(state: Dictionary, side: Variant, cards: Variant, data: Dictionary) -> bool:
+	if state.phase.kind != "battle" or side != "a" or cards is not Array:
+		return false
+	var battle: Dictionary = state.phase.battle
+	if battle.kind == "pvp":
+		return Handlers.reject(state, Handlers.Registry.rejection("Unsupported PvP battle"))
+	if battle.choiceA.status != "pending":
+		return false
+	if cards.is_empty():
+		battle.choiceA = {"status": "declined"}
+	else:
+		var player: Dictionary = state.players[battle.aPlayerId]
+		var timing := "beforeAttackRoll" if battle.attacker == "a" else "beforeDefenseRoll"
+		var rejections := {}
+		var playable := Selectors.playable_scrolls(player, timing, battle, data, rejections)
+		var seen := {}
+		for id: Variant in cards:
+			if id is not String or seen.has(id):
+				return false
+			if rejections.has(id):
+				return Handlers.reject(state, rejections[id])
+			if id not in playable:
+				return false
+			seen[id] = true
+		battle.choiceA = {"status": "chosen", "instanceIds": cards.duplicate()}
+	return resolve_round(state, data)
+
+
 static func resolve_round(state: Dictionary, data: Dictionary) -> bool:
 	var battle: Dictionary = state.phase.battle
 	var player: Dictionary = state.players[battle.aPlayerId]
 	if not _supports_opponents(state, player, battle, data):
 		return false
-	for choice: Dictionary in [battle.choiceA, battle.choiceB]:
-		if choice.status == "chosen" and not choice.get("instanceIds", []).is_empty():
-			return Handlers.reject(state, Handlers.Registry.rejection("Unsupported combat scroll"))
 	var combat := BattleRound.new(state, data)
 	if not combat.resolve():
 		return false
 	if combat.winner.is_empty():
 		return true
-	if combat.winner == "a" and battle.kind == "boss":
+	return finish_battle(state, player, battle, combat.winner, combat.names.b, data)
+
+
+static func finish_battle(state: Dictionary, player: Dictionary, battle: Dictionary, winner: String, enemy_name: String, data: Dictionary) -> bool:
+	if winner == "a" and battle.kind == "boss":
 		var next_phase := "gameOver"
 		for i in range(state.map.regions.size() - 1):
 			if state.map.regions[i].id == battle.get("stageId"):
@@ -115,10 +144,10 @@ static func resolve_round(state: Dictionary, data: Dictionary) -> bool:
 		participant.scrolls = participant.scrolls.filter(func(card: Dictionary) -> bool: return not card.get("temporary", false))
 		for item: Dictionary in participant.equipment:
 			item.erase("battleMemo")
-	State.emit(state, {"type": "battleEnded", "battleKind": battle.kind, "winnerSide": combat.winner,
-		"outcome": "playerWon" if combat.winner == "a" else "playerLost"})
-	if combat.winner == "a":
-		return _reward(state, player, battle, combat.names.b, data)
+	State.emit(state, {"type": "battleEnded", "battleKind": battle.kind, "winnerSide": winner,
+		"outcome": "playerWon" if winner == "a" else "playerLost"})
+	if winner == "a":
+		return _reward(state, player, battle, enemy_name, data)
 	_recover(state, player, data)
 	return true
 

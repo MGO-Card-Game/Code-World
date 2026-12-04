@@ -117,11 +117,140 @@ func _lose_hp(side: String, amount: int, line: String) -> bool:
 
 
 func _ability_damage(raw: int, ability: String) -> bool:
-	# Enemy abilities target the player. Equipment beforeDamage hooks are gated at entry.
 	var amount := maxi(0, raw - int(stats.a.defense))
-	if _lose_hp("a", amount, "%s发动%s，%s受到 %d 点伤害。" % [names.b, ability, names.a, amount]):
+	var line := func(dealt: int) -> String: return "%s发动%s，%s受到 %d 点伤害。" % [names.b, ability, names.a, dealt]
+	if deal_battle_damage("b", "a", amount, line):
 		winner = "b"
 	return winner == "b"
+
+
+func deal_battle_damage(source: String, target: String, amount: int, line: Callable) -> bool:
+	var remaining := {"damage": maxi(0, amount)}
+	if target == "b":
+		var cap := func(limit: int) -> void: remaining.damage = mini(remaining.damage, maxi(0, limit))
+		var reduce := func(by: int) -> void: remaining.damage = maxi(0, int(remaining.damage) - maxi(0, by))
+		if not _enemy_hooks("beforeDamage", {"sourceSide": source, "incoming": remaining.damage,
+			"capDamage": cap, "reduceDamage": reduce}):
+			return false
+	return _lose_hp(target, remaining.damage, line.call(remaining.damage))
+
+
+func _direct_scroll_damage(source: String, target: String, raw: int, title: String) -> bool:
+	var amount := maxi(0, raw - int(stats[target].defense))
+	var line := func(dealt: int) -> String: return "%s使用%s，%s受到 %d 点伤害。" % [names[source], title, names[target], dealt]
+	return deal_battle_damage(source, target, amount, line)
+
+
+func _heal(side: String, amount: int, title: String) -> void:
+	var key := "hp" + side.to_upper()
+	var before: int = battle[key]
+	var maximum: int = player.maxHp if side == "a" else stats.b.maxHp
+	var after := mini(maximum, before + maxi(0, amount))
+	battle[key] = after
+	if after > before:
+		State.emit(state, {"type": "battleHealed", "targetSide": side, "amount": after - before,
+			"hpBefore": before, "hpAfter": after, "hpMax": maximum})
+	_log("%s使用%s，恢复 %d 点生命。" % [names[side], title, after - before])
+	player.hp = battle.hpA
+
+
+func _consume_scrolls(side: String) -> Array:
+	var kinds := []
+	if side != "a" or battle.choiceA.status != "chosen":
+		return kinds
+	for id: String in battle.choiceA.instanceIds:
+		for index in player.scrolls.size():
+			var card: Dictionary = player.scrolls[index]
+			if card.instanceId != id:
+				continue
+			player.scrolls.remove_at(index)
+			kinds.append(card.kind)
+			State.emit(state, {"type": "scrollConsumed", "playerId": player.id, "instanceId": id, "kind": card.kind})
+			break
+	battle.scrollsUsedA += kinds.size()
+	return kinds
+
+
+func _resolve_scroll_effects(kinds: Array, source: String, target: String, modifiers: Dictionary) -> bool:
+	for kind: String in kinds:
+		var definition: Dictionary = data.scrolls[kind]
+		for effect: Dictionary in definition.effects:
+			if not _apply_scroll_effect(source, target, definition.name, effect, modifiers):
+				return false
+			if not winner.is_empty():
+				return true
+	return true
+
+
+func _apply_scroll_effect(source: String, target: String, title: String, effect: Dictionary, modifiers: Dictionary) -> bool:
+	match effect.type:
+		"flatBonus", "statBonus":
+			modifiers.flatBonus += int(effect.value)
+		"dieSides":
+			modifiers.sidesOverride = maxi(modifiers.get("sidesOverride", 0), effect.sides)
+		"dieSidesBonus":
+			modifiers.dieSidesBonus += int(effect.value)
+		"extraDice":
+			modifiers.extraDice += int(effect.count)
+		"rollTwice":
+			modifiers.rollAttempts = maxi(modifiers.rollAttempts, 2)
+		"minimumRoll":
+			modifiers.minimumRoll = maxi(modifiers.minimumRoll, effect.value)
+		"maxRoll":
+			modifiers.maxRollDice += int(effect.count)
+		"fixedRoll":
+			modifiers.fixedRollDice += int(effect.count)
+			modifiers.fixedRollValue = maxi(modifiers.fixedRollValue, effect.value)
+		"directDamage":
+			if _direct_scroll_damage(source, target, effect.amount, title):
+				winner = source
+		"damageReduction":
+			modifiers.damageReduction += maxi(0, effect.amount)
+		"damageCap":
+			modifiers.damageCap = mini(modifiers.damageCap, maxi(0, effect.amount))
+		"selfHpLoss":
+			var line := "%s使用%s，损失 %d 点生命。" % [names[source], title, effect.amount]
+			if _lose_hp(source, effect.amount, line):
+				winner = target
+		"postRoundSelfHpLoss":
+			modifiers.postRoundSelfHpLoss += maxi(0, effect.amount)
+		"mutualDirectDamage":
+			var target_defeated := _direct_scroll_damage(source, target, effect.amount, title)
+			if state.has("_ruleRejection"):
+				return false
+			if _direct_scroll_damage(target, source, effect.amount, title):
+				winner = target
+			elif target_defeated:
+				winner = source
+		"skipNextAttack":
+			battle["skipNextAttack" + source.to_upper()] = true
+		"penalizeNextAttackDieSides", "penalizeNextAttackRoll":
+			var stem := "nextAttackDieSidesPenalty" if effect.type == "penalizeNextAttackDieSides" else "nextAttackRollPenalty"
+			var key := stem + target.to_upper()
+			battle[key] = int(battle.get(key, 0)) + maxi(0, effect.amount)
+		"heal":
+			_heal(source, effect.amount, title)
+		"forfeitMovement":
+			if source == "a":
+				player.skipNextMovement = {"reason": "战地药剂"}
+			_log("%s将在下一次地图行动中无法移动。" % names[source])
+		"custom":
+			var id: String = effect.resolve.handler
+			var outcome := {"targetDefeated": false}
+			var deal := func(raw: int) -> bool:
+				outcome.targetDefeated = _direct_scroll_damage(source, target, raw, title)
+				return outcome.targetDefeated
+			var context := {"state": state, "battle": battle, "sourceSide": source, "targetSide": target,
+				"modifiers": modifiers, "dealDamage": deal, "addBattleLog": _log}
+			var parameters: Dictionary = data.handlers.get(id, {}).get("parameters", {})
+			var result := Handlers.registry.dispatch(id, [context, parameters], data)
+			if not result.ok:
+				return Handlers.reject(state, result)
+			if outcome.targetDefeated or (result.value is Dictionary and result.value.get("targetDefeated") == true):
+				winner = source
+		_:
+			return Handlers.reject(state, Handlers.Registry.rejection("Unsupported combat scroll effect: " + str(effect.type)))
+	return not state.has("_ruleRejection")
 
 
 func _enemy_hp_loss(amount: int, line: String) -> bool:
@@ -157,19 +286,15 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 	var defense_total := _emit_roll("defense", defender, defense_roll, defense)
 	var amount := maxi(0, maxi(0, attack_total - defense_total) + int(attack.bonusDamage) - int(defense.damageReduction))
 	amount = mini(defense.damageCap, maxi(attack.minimumDamage, amount))
-	var remaining := {"damage": maxi(0, amount)}
-	if defender == "b":
-		var cap := func(limit: int) -> void: remaining.damage = mini(remaining.damage, maxi(0, limit))
-		var reduce := func(by: int) -> void: remaining.damage = maxi(0, int(remaining.damage) - maxi(0, by))
-		if not _enemy_hooks("beforeDamage", {"sourceSide": attacker, "incoming": remaining.damage,
-			"capDamage": cap, "reduceDamage": reduce}):
-			return -1
 	var hp_key := "hp" + defender.to_upper()
 	var hp_before: int = battle[hp_key]
-	var line := "%s 攻击 %d 对 防御 %d，%s受到 %d 点伤害。" % [names[attacker], attack_total, defense_total, names[defender], remaining.damage]
-	if _lose_hp(defender, remaining.damage, line):
+	var line := func(dealt: int) -> String:
+		return "%s 攻击 %d 对 防御 %d，%s受到 %d 点伤害。" % [names[attacker], attack_total, defense_total, names[defender], dealt]
+	if deal_battle_damage(attacker, defender, amount, line):
 		winner = attacker
 		return 0
+	if state.has("_ruleRejection"):
+		return -1
 	if enemy_attacks:
 		battle.enemyAttacksPerformed += 1
 		if not _enemy_hooks("afterAttack", {"damageDealt": maxi(0, hp_before - int(battle[hp_key])),
@@ -183,6 +308,7 @@ func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) 
 	var defender := "b" if attacker == "a" else "a"
 	var attack := new_roll_modifiers().merged(attack_changes, true)
 	var defense := new_roll_modifiers().merged(defense_changes, true)
+	var attack_scrolls := _consume_scrolls(attacker)
 	var suffix := attacker.to_upper()
 	var sides_penalty: int = battle.get("nextAttackDieSidesPenalty" + suffix, 0)
 	battle.erase("nextAttackDieSidesPenalty" + suffix)
@@ -194,6 +320,15 @@ func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) 
 	if roll_penalty > 0:
 		attack.flatBonus -= roll_penalty
 		_log("%s受到诱敌号角干扰，本次攻击骰结果 -%d。" % [names[attacker], roll_penalty])
+	if not _resolve_scroll_effects(attack_scrolls, attacker, defender, attack):
+		return false
+	if not winner.is_empty():
+		return true
+	var defense_scrolls := _consume_scrolls(defender)
+	if not _resolve_scroll_effects(defense_scrolls, defender, attacker, defense):
+		return false
+	if not winner.is_empty():
+		return true
 	var pending := 1
 	for settlement in int(data.limits.maxAttacksPerRound):
 		var extra := _settle_attack(attacker, defender, attack.duplicate(), defense.duplicate())

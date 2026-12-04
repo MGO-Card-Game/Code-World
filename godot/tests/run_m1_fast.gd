@@ -13,6 +13,7 @@ const Pve = preload("res://scripts/rules/pve.gd")
 const BattleRound = preload("res://scripts/rules/battle_round.gd")
 const Tiles = preload("res://scripts/rules/tiles.gd")
 const Stages = preload("res://scripts/rules/stages.gd")
+const Selectors = preload("res://scripts/rules/selectors.gd")
 var checks := 0
 var grants := 0
 var view_count := 0
@@ -49,6 +50,7 @@ func _run() -> void:
 			if failure.is_empty(): _affixes(prefixes)
 			if failure.is_empty(): _enemy_skills()
 			if failure.is_empty(): _combat_scrolls()
+			if failure.is_empty(): _equipment_and_combat_blessings()
 			if not failure.is_empty(): break
 			print("M1 pass %d: 7 anchors, %d witnesses, %d authorization checks (%d allowed), %d seat views, %d prefixes, %d inputs" %
 				[repetition+1,authority.cases.size(),checks,grants,view_count,prefixes.size(),inputs])
@@ -241,14 +243,14 @@ func _affixes(prefixes: Array) -> void:
 		failure = "A modifier-only blessing blocked the affix encounter"
 		return
 	player.blessings.append({"kind": "favoredByFate", "instanceId": "blessing-2"})
-	var snapshot := blessed.duplicate(true)
-	var rejection := {}
-	var rejected := EngineRules.game_reducer(blessed, action, data, 0, rejection)
-	if not is_same(rejected, blessed) or rejection != Handlers.Registry.rejection("Unsupported player blessing"):
-		failure = "Expected player blessing rejection, got " + str(rejection)
+	var blessed_battle := EngineRules.game_reducer(blessed, action, data, 0)
+	if blessed_battle.phase.kind != "battle":
+		failure = "Favored by Fate blocked the affix encounter"
 		return
-	failure = Diff.difference(snapshot, rejected, "player blessing encounter rollback")
-	if not failure.is_empty(): return
+	var settled := _play_combat_cards(blessed_battle, [], data)
+	if is_same(settled, blessed_battle) or _scroll_events(settled, "battleDamage").size() != 1:
+		failure = "Favored by Fate blocked settlement of the affix encounter"
+		return
 	var directed := data.duplicate(true)
 	for id: String in ["agile", "frenzied", "ironclad", "honed", "vigorous", "venomous", "cornered"]:
 		# Input 15 draws agile naturally. For the other witnesses change only the affix pool.
@@ -725,3 +727,253 @@ func _scroll_defense_and_recovery(data: Dictionary) -> void:
 	var attacks := _scroll_events(counter, "attackRolled")
 	if counter.phase.kind != "battle" or attacks.size() != 1 or attacks[0].side != "b" or attacks[0].sides != 4 or attacks[0].flatBonus != -2 or counter.phase.battle.has("nextAttackDieSidesPenaltyB") or counter.phase.battle.has("nextAttackRollPenaltyB"):
 		failure = "The next enemy roll did not apply and consume both penalties"
+
+
+func _equipment_and_combat_blessings() -> void:
+	var data := RulesData.load_rules().duplicate(true)
+	data.pools.equipment = ["wornIronArmor"]
+	data.enemies.slime.merge({"maxHp": 100, "attack": 10, "defense": 10, "effects": {}, "modifiers": []}, true)
+	_equipment_rolls(data)
+	if failure.is_empty(): _equipment_lifecycle(data)
+	if failure.is_empty(): _equipment_damage(data)
+	if failure.is_empty(): _combat_blessing_cases(data)
+
+
+func _equipment_battle(data: Dictionary, gear: Array, blessings: Array = []) -> Dictionary:
+	var state := State.create_initial_game(108, {}, ["player1", "player2"], data)
+	var player: Dictionary = state.players[state.activePlayerId]
+	player.equipment = gear.map(func(kind: String) -> Dictionary: return {"kind": kind, "instanceId": kind})
+	player.blessings = blessings.map(func(kind: String) -> Dictionary: return {"kind": kind, "instanceId": kind})
+	player.baseAttack = 7
+	player.baseDefense = 3
+	player.maxHp = 41
+	player.hp = 41
+	player.scrolls = [{"kind": "might", "instanceId": "might"}]
+	if not Pve.start_battle(state, player, "pve", "slime", data):
+		failure = "Equipment/blessing battle rejected: " + str(gear + blessings)
+		return {}
+	state.phase.battle.attacker = "a"
+	return state
+
+
+func _equipment_round(state: Dictionary, data: Dictionary, faces: Array) -> Array:
+	state.lastEvents = []
+	var combat := BattleRound.new(state, data)
+	var overrides := []
+	for face: int in faces:
+		overrides.append({"fixedRollDice": 1, "fixedRollValue": face} if face > 0 else {})
+	if not combat.resolve(overrides[0], overrides[1]):
+		failure = "Equipment round rejected"
+		return []
+	var events: Array = state.lastEvents
+	if events.size() < 3 or events[0].type != "attackRolled" or events[1].type != "defenseRolled" or events[2].type != "battleDamage":
+		failure = "Equipment round missing rolls or damage"
+		return []
+	return events
+
+
+func _equipment_rolls(data: Dictionary) -> void:
+	var die: int = data.limits.baseDie
+	for victories: int in [1, 2]:
+		var state := _equipment_battle(data, ["oniBlade", "ultimateWall"])
+		if not failure.is_empty(): return
+		var player: Dictionary = state.players[state.activePlayerId]
+		var progress: Dictionary = player.stageProgress.values()[0]
+		progress.eliteVictories = victories
+		var derived := Selectors.derived(player, data)
+		var attack := _equipment_round(state, data, [1, 1])
+		if not failure.is_empty(): return
+		var defense := _equipment_round(state, data, [1, 1])
+		if not failure.is_empty(): return
+		if [derived.attack, derived.defense, attack[0].base, defense[1].base, attack[0].sides, attack[2].amount] != [
+				3, 7, 3, 7, die + (3 if victories == 2 else 0), 3 if victories == 2 else 0]:
+			failure = "Oni Blade unlock or Ultimate Wall stat transfer differs"
+			return
+
+	for seed: int in [12345, 13328]:
+		var state := _equipment_battle(data, ["blackIronGreatsword"])
+		if not failure.is_empty(): return
+		state.rngSeed = seed
+		var cursor := {"rngSeed": seed}
+		var first := State.roll_die(cursor, die)
+		var second := State.roll_die(cursor, die)
+		State.roll_die(cursor, die)
+		var events := _equipment_round(state, data, [0, 1])
+		if not failure.is_empty(): return
+		if events[0].dice != [mini(first, second)] or state.rngSeed != cursor.rngSeed or events[2].amount != maxi(0, int(events[0].total) - int(events[1].total)) + 3:
+			failure = "Black Iron Greatsword lowest roll or follow-up damage differs"
+			return
+
+	for face: int in [1, 2, 3]:
+		var state := _equipment_battle(data, ["shadowlessSword", "bloodthirstyBattleplate", "steadfastCloak"])
+		if not failure.is_empty(): return
+		var cursor := {"rngSeed": state.rngSeed}
+		State.roll_die(cursor, die)
+		State.roll_die(cursor, die)
+		var bonus := 5 + floori(State.next_random(cursor) * 2) if face > 2 else 0
+		var attack := _equipment_round(state, data, [face, 2])
+		if not failure.is_empty(): return
+		var attack_seed: int = state.rngSeed
+		var defense := _equipment_round(state, data, [face, 2])
+		if not failure.is_empty(): return
+		if attack_seed != cursor.rngSeed or attack[2].amount != maxi(0, int(attack[0].total) - int(attack[1].total)) + bonus or defense[1].flatBonus != (2 if face > 2 else 0):
+			failure = "Equipment opposed-roll bonuses differ at face %d against 2" % face
+			return
+
+	for seed: int in [12345, 100000]:
+		var state := _equipment_battle(data, ["fateCoin"])
+		if not failure.is_empty(): return
+		state.rngSeed = seed
+		var events := _equipment_round(state, data, [0, 1])
+		if not failure.is_empty(): return
+		if events[0].dice != [die if seed == 12345 else 1]:
+			failure = "Fate Coin did not select the expected extreme face"
+			return
+
+	for kind: String in ["echoBlade", "momentumHammer"]:
+		for face: int in [1, 2, 3]:
+			var state := _equipment_battle(data, [kind])
+			if not failure.is_empty(): return
+			var item: Dictionary = state.players[state.activePlayerId].equipment[0]
+			var echo := kind == "echoBlade"
+			var memo := (face >> 1) if echo else int(face <= 2)
+			var first := _equipment_round(state, data, [face, 1])
+			if not failure.is_empty(): return
+			var recorded: Variant = item.get("battleMemo")
+			var second := _equipment_round(state, data, [1, 1])
+			if not failure.is_empty(): return
+			var retained := item.has("battleMemo")
+			var third := _equipment_round(state, data, [4, 1])
+			if not failure.is_empty(): return
+			if first[0].flatBonus != 0 or recorded != (memo if memo > 0 else null) or retained != (not echo and memo > 0) or second[1].flatBonus != (memo if echo else 0) or third[0].flatBonus != (2 if not echo and memo > 0 else 0) or item.get("battleMemo") != (2 if echo else null):
+				failure = "%s cross-round memo differs at face %d" % [kind, face]
+				return
+
+
+func _equipment_lifecycle(data: Dictionary) -> void:
+	var grants_by_item := {"scavengersSatchel": "scavengersSatchelGuard", "lureHorn": "lureHornTaunt",
+		"throneBreaker": "throneBreakerStrike", "crackedDieFace": "crackedDieFaceLock", "fateCrown": "fateCrownDecree"}
+	for kind: String in grants_by_item:
+		var state := _equipment_battle(data, [kind, "sunchaserBoots", "blankTalisman"])
+		if not failure.is_empty(): return
+		var player: Dictionary = state.players[state.activePlayerId]
+		var temporary: Array = player.scrolls.filter(func(card: Dictionary) -> bool: return card.get("temporary", false))
+		var granted := _scroll_events(state, "scrollGranted")
+		if temporary.size() != 1 or temporary[0].kind != grants_by_item[kind] or granted.size() != 1 or granted[0].instanceId != temporary[0].instanceId or player.equipment[1].get("battleMemo", 0) not in [1, 2] or player.equipment[2].get("battleMemo", 0) not in [1, 2]:
+			failure = kind + " battle-start scroll or equipment memo differs"
+			return
+		player.baseAttack = 100
+		state.phase.battle.hpB = 1
+		var next := _play_combat_cards(state, [], data)
+		var after: Dictionary = next.players[state.activePlayerId]
+		var permanent: Array = after.scrolls.filter(func(card: Dictionary) -> bool: return card.instanceId == "might")
+		if next.phase.kind != "pveReward" or permanent.size() != 1 or after.scrolls.any(func(card: Dictionary) -> bool: return card.get("temporary", false)) or after.equipment.any(func(item: Dictionary) -> bool: return item.has("battleMemo")):
+			failure = kind + " battle-end cleanup differs"
+			return
+
+	for kind: String in ["frayedBracers", "blackSunShard"]:
+		for hp: int in [1, 2]:
+			var state := _equipment_battle(data, [kind])
+			if not failure.is_empty(): return
+			state.phase.battle.hpA = hp
+			state.players[state.activePlayerId].hp = hp
+			var skipped := _play_combat_cards(state, [], data)
+			var played := _play_combat_cards(state, ["might"], data)
+			var hits := _scroll_events(played, "battleDamage")
+			var attacks := _scroll_events(played, "attackRolled")
+			var advanced := _scroll_events(played, "battleRoundAdvanced")
+			if skipped.phase.kind != "battle" or skipped.phase.battle.hpA != hp or hits.is_empty() or hits[0].targetSide != "a" or hits[0].amount != 1 or hits[0].hpAfter != hp - 1 or _scroll_events(played, "scrollConsumed").size() != 1:
+				failure = kind + " scroll use did not charge exactly one HP"
+				return
+			if hp == 1:
+				var ended := _scroll_events(played, "battleEnded")
+				if played.phase.kind != "turnComplete" or ended.size() != 1 or ended[0].winnerSide != "b" or not attacks.is_empty() or not advanced.is_empty():
+					failure = kind + " lethal scroll cost did not stop the round"
+					return
+			elif played.phase.kind != "battle" or played.phase.battle.hpA != 1 or attacks.size() != 1 or advanced.size() != 1:
+				failure = kind + " nonlethal scroll cost prevented the round"
+				return
+
+
+func _equipment_damage(data: Dictionary) -> void:
+	# Armor, incoming damage, round, expected damage.
+	for row: Array in [["wornIronArmor", 0, 1, 0], ["wornIronArmor", 2, 1, 1],
+			["slimeSuit", 4, 1, 4], ["slimeSuit", 5, 1, 5], ["slimeSuit", 6, 1, 5],
+			["duskBellPlate", 3, 3, 3], ["duskBellPlate", 3, 4, 1]]:
+		var state := _equipment_battle(data, [row[0]])
+		if not failure.is_empty(): return
+		state.players[state.activePlayerId].baseDefense = 10 - int(row[1])
+		state.phase.battle.round = row[2]
+		state.phase.battle.attacker = "b"
+		var events := _equipment_round(state, data, [1, 1])
+		if not failure.is_empty(): return
+		if events[2].amount != row[3] or (row[0] == "slimeSuit" and events[1].sides != 1):
+			failure = "Armor damage boundary differs: " + str(row)
+			return
+
+	var state := _equipment_battle(data, ["undyingKingPlate"])
+	if not failure.is_empty(): return
+	var battle: Dictionary = state.phase.battle
+	var player: Dictionary = state.players[state.activePlayerId]
+	player.baseDefense = 2
+	var item: Dictionary = player.equipment[0]
+	for row: Array in [[8, 1, false], [7, 21, true], [7, 0, true]]:
+		battle.attacker = "b"
+		battle.hpA = row[0]
+		player.hp = row[0]
+		var events := _equipment_round(state, data, [1, 1])
+		if not failure.is_empty(): return
+		var advanced := _scroll_events(state, "battleRoundAdvanced").size()
+		if battle.hpA != row[1] or player.hp != row[1] or item.has("battleMemo") != row[2] or advanced != int(row[1] > 0) or events[2].targetSide != "a":
+			failure = "Undying King Plate lethal threshold or once-per-battle guard differs"
+			return
+
+
+func _combat_blessing_cases(data: Dictionary) -> void:
+	var normal_scrolls := 0
+	for blessed: bool in [false, true]:
+		var state := _equipment_battle(data, [], ["favoredByFate"] if blessed else [])
+		if not failure.is_empty(): return
+		for face_case: Array in [[1, "a", 1], [1, "b", 1], [12345, "a", 5]]:
+			state.rngSeed = face_case[0]
+			state.phase.battle.attacker = face_case[1]
+			var events := _equipment_round(state, data, [0, 0])
+			if not failure.is_empty(): return
+			var roll: Dictionary = events[0 if face_case[1] == "a" else 1]
+			if roll.dice != [maxi(3 if blessed else 1, face_case[2])]:
+				failure = "Favored by Fate combat floor differs"
+				return
+
+		state = _equipment_battle(data, [], ["warTycoon", "midasTouch"] if blessed else [])
+		if not failure.is_empty(): return
+		var player: Dictionary = state.players[state.activePlayerId]
+		player.baseAttack = 100
+		state.phase.battle.hpB = 1
+		var next := _play_combat_cards(state, [], data)
+		if next.phase.kind != "pveReward":
+			failure = "Blessing reward witness did not win PvE"
+			return
+		var rewards: Array = next.phase.notice.rewards.filter(func(reward: Dictionary) -> bool: return reward.source == "blessing")
+		var scrolls := _scroll_events(next, "scrollGranted").size()
+		if not blessed: normal_scrolls = scrolls
+		var gold := _scroll_events(next, "goldChanged")
+		var expected_gold := floori(floori(data.economy.pveGold) * (1.2 if blessed else 1.0))
+		if rewards.size() != int(blessed) or (blessed and rewards[0].resourceType != "scroll") or scrolls != normal_scrolls + int(blessed) or next.players[player.id].scrolls.size() != player.scrolls.size() + scrolls or gold.size() != 1 or gold[0].reason != "pveReward" or gold[0].from != player.gold or gold[0].to != player.gold + expected_gold or next.players[player.id].gold != gold[0].to:
+			failure = "War Tycoon scroll or Midas Touch gold reward differs"
+			return
+
+		state = _equipment_battle(data, [], ["unyieldingWill"] if blessed else [])
+		if not failure.is_empty(): return
+		player = state.players[state.activePlayerId]
+		var camp: int = BoardMap.region_for_position(state.map, player.position).entryIndex
+		player.position = camp + 1
+		player.hp = 1
+		state.phase.battle.hpA = 1
+		state.phase.battle.attacker = "b"
+		next = _play_combat_cards(state, [], data)
+		var after: Dictionary = next.players[player.id]
+		var retreats := _scroll_events(next, "playerRetreated")
+		var ended := _scroll_events(next, "battleEnded")
+		if next.phase.kind != "turnComplete" or ended.size() != 1 or ended[0].winnerSide != "b" or after.hp != 21 or after.position != (camp + 1 if blessed else camp) or retreats.size() != int(not blessed) or (not blessed and (retreats[0].from != camp + 1 or retreats[0].to != camp)):
+			failure = "Unyielding Will defeat recovery or retreat differs"
+			return

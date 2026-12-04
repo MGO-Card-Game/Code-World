@@ -6,7 +6,14 @@ const Handlers = preload("res://scripts/rules/handlers.gd")
 static func bonus(player: Dictionary, type: String, target: String, data: Dictionary) -> int:
 	var total := 0
 	for item: Dictionary in player.equipment:
-		total += _sum(data.equipment[item.kind].get("modifiers", []), type, target)
+		var definition: Dictionary = data.equipment[item.kind]
+		total += _sum(definition.get("modifiers", []), type, target)
+		var effects: Dictionary = definition.get("effects", {})
+		if effects.has("modifiers"):
+			var result := Handlers.dispatch_effect(effects.modifiers, {"player": player, "item": item}, data)
+			# Battle entry validates the complete equipment before mutating state.
+			if result.ok:
+				total += _sum(result.value, type, target)
 	for blessing: Dictionary in player.blessings:
 		total += _sum(data.blessings[blessing.kind].get("modifiers", []), type, target)
 	if type == "statBonus":

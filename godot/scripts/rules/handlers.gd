@@ -3,6 +3,10 @@ extends RefCounted
 const Affixes = preload("res://scripts/rules/content/affixes.gd")
 const Enemies = preload("res://scripts/rules/content/enemies.gd")
 const Scrolls = preload("res://scripts/rules/content/scrolls.gd")
+const Weapons = preload("res://scripts/rules/content/equipment_weapons.gd")
+const Shoes = preload("res://scripts/rules/content/equipment_shoes.gd")
+const Armor = preload("res://scripts/rules/content/equipment_armor.gd")
+const Accessories = preload("res://scripts/rules/content/equipment_accessories.gd")
 
 class Registry:
 	var _callbacks: Dictionary = {
@@ -27,6 +31,64 @@ class Registry:
 		"scrolls.headhuntOrder.effects.0.resolve": Scrolls.headhunt_order,
 		"scrolls.decapitationOrder.usableAgainst": Scrolls.targets_elite_or_boss,
 		"scrolls.decapitationOrder.effects.0.resolve": Scrolls.decapitation_order,
+		"equipment.blackIronGreatsword.effects.beforeRoll": Weapons.black_iron_before_roll,
+		"equipment.blackIronGreatsword.effects.afterRoll": Weapons.black_iron_after_roll,
+		"equipment.oniBlade.effects.modifiers": Weapons.oni_modifiers,
+		"equipment.oniBlade.effects.beforeRoll": Weapons.oni_before_roll,
+		"equipment.shadowlessSword.effects.afterOpposedRoll": Weapons.shadowless_after_opposed_roll,
+		"equipment.oldKnightSword.effects.afterRoll": Weapons.old_knight_after_roll,
+		"equipment.whetstoneDagger.effects.beforeRoll": Weapons.whetstone_before_roll,
+		"equipment.sigilCarversKnife.effects.beforeRoll": Weapons.sigil_carver_before_roll,
+		"equipment.monsterHunterBlade.effects.beforeRoll": Weapons.monster_hunter_before_roll,
+		"equipment.twinRapier.effects.afterRoll": Weapons.twin_rapier_after_roll,
+		"equipment.coldIronSpear.effects.afterRoll": Weapons.cold_iron_after_roll,
+		"equipment.momentumHammer.effects.beforeRoll": Weapons.momentum_before_roll,
+		"equipment.momentumHammer.effects.afterRoll": Weapons.momentum_after_roll,
+		"equipment.dawnHalberd.effects.beforeRoll": Weapons.dawn_before_roll,
+		"equipment.starbreakerSword.effects.beforeRoll": Weapons.starbreaker_before_roll,
+		"equipment.starbreakerSword.effects.afterRoll": Weapons.starbreaker_after_roll,
+		"equipment.echoBlade.effects.afterRoll": Weapons.echo_after_roll,
+		"equipment.echoBlade.effects.beforeRoll": Weapons.echo_before_roll,
+		"equipment.throneBreaker.effects.onBattleStart": Weapons.throne_breaker_battle_start,
+		"equipment.veteransMarchBoots.effects.beforeRoll": Shoes.veterans_march_before_roll,
+		"equipment.gamekeepersBoots.effects.beforeRoll": Shoes.gamekeepers_before_roll,
+		"equipment.runnersBoots.effects.beforeRoll": Shoes.runners_before_roll,
+		"equipment.lynxBoots.effects.beforeRoll": Shoes.lynx_before_roll,
+		"equipment.headwindBoots.effects.beforeRoll": Shoes.headwind_before_roll,
+		"equipment.stormstepBoots.effects.beforeRoll": Shoes.stormstep_before_roll,
+		"equipment.sunchaserBoots.effects.onBattleStart": Shoes.sunchaser_battle_start,
+		"equipment.sunchaserBoots.effects.beforeRoll": Shoes.sunchaser_before_roll,
+		"equipment.ashenIronCuirass.effects.beforeDamage": Armor.ashen_iron_before_damage,
+		"equipment.blacksmithsApron.effects.beforeDamage": Armor.blacksmiths_apron_before_damage,
+		"equipment.bloodthirstyBattleplate.effects.afterOpposedRoll": Armor.bloodthirsty_after_opposed_roll,
+		"equipment.crackedBulwark.effects.beforeRoll": Armor.cracked_bulwark_before_roll,
+		"equipment.crackedBulwark.effects.beforeDamage": Armor.cracked_bulwark_before_damage,
+		"equipment.duskBellPlate.effects.beforeDamage": Armor.dusk_bell_before_damage,
+		"equipment.namelessKnightArmor.effects.beforeRoll": Armor.nameless_knight_before_roll,
+		"equipment.oathkeeperCloak.effects.beforeRoll": Armor.oathkeeper_before_roll,
+		"equipment.parryShield.effects.beforeRoll": Armor.parry_shield_before_roll,
+		"equipment.parryShield.effects.beforeDamage": Armor.parry_shield_before_damage,
+		"equipment.slimeSuit.effects.beforeRoll": Armor.slime_suit_before_roll,
+		"equipment.slimeSuit.effects.beforeDamage": Armor.slime_suit_before_damage,
+		"equipment.steadfastCloak.effects.afterDefensiveOpposedRoll": Armor.steadfast_after_defensive_opposed_roll,
+		"equipment.stoneheartArmor.effects.afterRoll": Armor.stoneheart_after_roll,
+		"equipment.ultimateWall.effects.modifiers": Armor.ultimate_wall_modifiers,
+		"equipment.undyingKingPlate.effects.beforeDamage": Armor.undying_king_before_damage,
+		"equipment.waningMoonCuirass.effects.beforeDamage": Armor.waning_moon_before_damage,
+		"equipment.wornIronArmor.effects.beforeDamage": Armor.worn_iron_before_damage,
+		"equipment.blackSunShard.effects.onScrollUsed": Accessories.black_sun_on_scroll_used,
+		"equipment.blankTalisman.effects.onBattleStart": Accessories.blank_talisman_battle_start,
+		"equipment.blankTalisman.effects.beforeRoll": Accessories.blank_talisman_before_roll,
+		"equipment.bloodOathRing.effects.beforeRoll": Accessories.blood_oath_before_roll,
+		"equipment.crackedDieFace.effects.onBattleStart": Accessories.cracked_die_face_battle_start,
+		"equipment.fateCoin.effects.beforeRoll": Accessories.fate_coin_before_roll,
+		"equipment.fateCrown.effects.onBattleStart": Accessories.fate_crown_battle_start,
+		"equipment.frayedBracers.effects.onScrollUsed": Accessories.frayed_bracers_on_scroll_used,
+		"equipment.lureHorn.effects.onBattleStart": Accessories.lure_horn_battle_start,
+		"equipment.reverseHourglass.effects.beforeRoll": Accessories.reverse_hourglass_before_roll,
+		"equipment.scavengersSatchel.effects.onBattleStart": Accessories.scavengers_satchel_battle_start,
+		"equipment.warDrumEarring.effects.beforeRoll": Accessories.war_drum_before_roll,
+		"equipment.warDrumEarring.effects.afterRoll": Accessories.war_drum_after_roll,
 	}
 
 	func register_handler(id: String, callback: Callable, data: Dictionary) -> Dictionary:
@@ -57,6 +119,21 @@ class Registry:
 
 
 static var registry := Registry.new()
+
+
+static func dispatch_effect(effect: Dictionary, context: Dictionary, data: Dictionary) -> Dictionary:
+	var id: String = effect.handler
+	var parameters: Dictionary = data.handlers.get(id, {}).get("parameters", {})
+	return registry.dispatch(id, [context, parameters, data], data)
+
+
+static func supports_equipment_effects(draft: Dictionary, effects: Dictionary, data: Dictionary) -> bool:
+	for effect: Variant in effects.values():
+		if effect is Dictionary and effect.has("handler"):
+			var binding := registry.lookup(effect.handler, data)
+			if not binding.ok:
+				return reject(draft, binding)
+	return true
 
 
 ## Movement returns a bool through several callers. Carry its diagnostic on the

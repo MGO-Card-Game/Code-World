@@ -1,0 +1,56 @@
+extends RefCounted
+
+const Scrolls = preload("res://scripts/rules/content/scrolls.gd")
+const SUNCHASER_ATTACK := 1
+const SUNCHASER_DEFENSE := 2
+
+
+static func veterans_march_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	if c.battle.round >= 3:
+		c.modifiers.flatBonus += 1
+		var die_name := "攻击" if c.dieKind == "attack" else "防御"
+		c.addBattleLog.call("士兵行军靴踩稳了阵脚，本次%s +1。" % die_name)
+
+
+static func gamekeepers_before_roll(c: Dictionary, _parameters: Dictionary, data: Dictionary) -> void:
+	if c.dieKind == "defense" and Scrolls.targets_elite_or_boss(c.battle, data):
+		c.modifiers.sidesOverride = int(c.modifiers.get("sidesOverride", 6)) + 1
+		c.addBattleLog.call("你绑紧了护卫靴，本次防御骰上限 +1。")
+
+
+static func runners_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	if c.dieKind == "defense" and not c.item.has("battleMemo"):
+		c.item.battleMemo = 1
+		c.modifiers.sidesOverride = int(c.modifiers.get("sidesOverride", 6)) + 1
+		c.addBattleLog.call("逃亡者短靴借势一闪，本次防御骰上限 +1。")
+
+
+static func lynx_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	if c.dieKind == "attack" and not c.item.has("battleMemo"):
+		c.item.battleMemo = 1
+		c.modifiers.minimumRoll = maxi(c.modifiers.minimumRoll, 2)
+		c.addBattleLog.call("山猫软靴让起手步伐更稳，本场第一次攻击的骰子最低为 2。")
+
+
+static func headwind_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	var bonus := -1 if c.battle.round <= 2 else 1
+	c.modifiers.sidesOverride = int(c.modifiers.get("sidesOverride", 6)) + bonus
+	c.addBattleLog.call("逆风长靴尚未卸去风阻，本次骰面上限 -1。" if bonus < 0 else "逆风长靴借逆风蓄势，本次骰面上限 +1。")
+
+
+static func stormstep_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	if c.dieKind == "attack" and c.battle.round == 1:
+		c.modifiers.extraDice += 1
+		c.addBattleLog.call("迅雷战靴踏雷而起，本次攻击额外投 1 个骰子。")
+
+
+static func sunchaser_battle_start(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	var attack: bool = c.random.call() < 0.5
+	c.item.battleMemo = SUNCHASER_ATTACK if attack else SUNCHASER_DEFENSE
+	c.addBattleLog.call("逐日靴追逐烈阳，本场攻击 +3。" if attack else "逐日靴踏住日影，本场防御 +3。")
+
+
+static func sunchaser_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	var chosen := SUNCHASER_ATTACK if c.dieKind == "attack" else SUNCHASER_DEFENSE
+	if c.item.get("battleMemo") == chosen:
+		c.modifiers.flatBonus += 3

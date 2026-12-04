@@ -9,6 +9,8 @@ const Rarity = preload("res://scripts/rules/content/rarity.gd")
 const Handlers = preload("res://scripts/rules/handlers.gd")
 const BattleRound = preload("res://scripts/rules/battle_round.gd")
 const Stages = preload("res://scripts/rules/stages.gd")
+const Blessings = preload("res://scripts/rules/blessings.gd")
+const Economy = preload("res://scripts/rules/economy.gd")
 
 
 static func encounter(state: Dictionary, player: Dictionary, tile: Dictionary, data: Dictionary) -> bool:
@@ -53,6 +55,8 @@ static func start_battle(state: Dictionary, player: Dictionary, battle_kind: Str
 	})
 	state.phase = {"kind": "battle", "battle": battle}
 	State.emit(state, {"type": "initiativeRolled", "rollA": initiative_a, "rollB": initiative_b, "firstAttacker": attacker})
+	if not BattleRound.new(state, data).apply_equipment_battle_start():
+		return false
 	State.add_history(state, "%s与%s进入战斗！" % [player.name, stats.name], {}, data.limits.history)
 	return true
 
@@ -75,12 +79,8 @@ static func _supports_opponents(state: Dictionary, player: Dictionary, battle: D
 			if timing not in ["beforeRoll", "afterRoll", "beforeDamage", "afterAttack"]:
 				return Handlers.reject(state, Handlers.Registry.rejection("Unsupported enemy timing: " + timing, id))
 	for item: Dictionary in player.equipment:
-		var effects: Dictionary = data.equipment[item.kind].get("effects", {})
-		if not effects.is_empty():
-			return Handlers.reject_effects(state, effects, data)
-	for blessing: Dictionary in player.blessings:
-		if not data.blessings[blessing.kind].get("effects", []).is_empty():
-			return Handlers.reject(state, Handlers.Registry.rejection("Unsupported player blessing"))
+		if not Handlers.supports_equipment_effects(state, data.equipment[item.kind].get("effects", {}), data):
+			return false
 	return true
 
 
@@ -156,12 +156,16 @@ static func _recover(state: Dictionary, player: Dictionary, data: Dictionary) ->
 	var from: int = player.position
 	var before: int = player.hp
 	player.hp = ceili(float(player.maxHp) / float(data.limits.defeatDivisor))
-	player.position = BoardMap.region_for_position(state.map, from).entryIndex
+	var in_place := Blessings.respawns_in_place_on_defeat(player, data)
+	if not in_place:
+		player.position = BoardMap.region_for_position(state.map, from).entryIndex
 	State.emit(state, {"type": "playerHpChanged", "playerId": player.id, "from": before, "to": player.hp,
 		"maxHp": player.maxHp, "reason": "defeatRecovery"})
-	State.emit(state, {"type": "playerRetreated", "playerId": player.id, "from": from, "to": player.position})
+	if not in_place:
+		State.emit(state, {"type": "playerRetreated", "playerId": player.id, "from": from, "to": player.position})
 	state.phase = {"kind": "turnComplete"}
-	State.add_history(state, "%s战败，恢复至半血并退回阶段营地。" % player.name, {}, data.limits.history)
+	var line := "%s战败，不屈意志生效，原地恢复至半血。" if in_place else "%s战败，恢复至半血并退回阶段营地。"
+	State.add_history(state, line % player.name, {}, data.limits.history)
 
 
 static func _grant_item(state: Dictionary, player: Dictionary, resource: String, tier: String, source: String, data: Dictionary) -> Dictionary:
@@ -179,11 +183,7 @@ static func _grant_item(state: Dictionary, player: Dictionary, resource: String,
 	return {"source": source, "resourceType": resource, "name": title, "publicName": "一张卷轴" if is_scroll else title}
 
 
-static func _gold_reward(state: Dictionary, player: Dictionary, coins: int, source: String) -> Dictionary:
-	if coins > 0:
-		var before: int = player.gold
-		player.gold += coins
-		State.emit(state, {"type": "goldChanged", "playerId": player.id, "from": before, "to": player.gold, "reason": "pveReward"})
+static func _gold_reward(coins: int, source: String) -> Dictionary:
 	var label := "%d 金币" % coins
 	return {"source": source, "resourceType": "gold", "name": label, "publicName": label}
 
@@ -211,13 +211,19 @@ static func _reward(state: Dictionary, player: Dictionary, battle: Dictionary, e
 		main = _grant_item(state, player, "equipment", tiers.ordinaryEquipment, "battle", data)
 	if main.is_empty():
 		return false
-	var rewards := [main, _gold_reward(state, player, data.economy.pveGold, "battle")]
+	var base_gold := Economy.grant_gold(state, player, data.economy.pveGold, "pveReward", data)
+	var rewards := [main, _gold_reward(base_gold, "battle")]
 	if elite:
 		rewards.append(bonus_scroll)
-		if data.economy.eliteBonusGold > 0:
-			rewards.append(_gold_reward(state, player, data.economy.eliteBonusGold, "elite"))
-	if battle.has("enemyAffix") and data.economy.affixBonusGold > 0:
-		rewards.append(_gold_reward(state, player, data.economy.affixBonusGold, "affix"))
+		var elite_gold := Economy.grant_gold(state, player, data.economy.eliteBonusGold, "pveReward", data)
+		if elite_gold > 0:
+			rewards.append(_gold_reward(elite_gold, "elite"))
+	if battle.has("enemyAffix"):
+		var affix_gold := Economy.grant_gold(state, player, data.economy.affixBonusGold, "pveReward", data)
+		if affix_gold > 0:
+			rewards.append(_gold_reward(affix_gold, "affix"))
+	for i in Blessings.bonus_pve_victory_scrolls(player, data):
+		rewards.append(_grant_item(state, player, "scroll", tiers.battleScroll, "blessing", data))
 	state.phase = {"kind": "pveReward", "notice": {"playerId": player.id, "enemyName": enemy_name, "elite": elite,
 		"revealAfterEventId": reveal_id, "rewards": rewards}}
 	var connectors := {"battle": "并获得", "boss": "并获得", "elite": "并因击败精英额外获得",
@@ -243,12 +249,17 @@ static func _equip(state: Dictionary, player: Dictionary, item: Dictionary, info
 	var used := 0
 	for owned: Dictionary in player.equipment:
 		used += int(data.equipment[owned.kind].category == info.category)
-	if not info.get("effects", {}).is_empty():
-		return Handlers.reject_effects(state, info.effects, data)
 	if used >= data.slots[info.category]:
 		return Handlers.reject(state, Handlers.Registry.rejection("Unsupported equipment replacement: " + str(info.category)))
+	var effects: Dictionary = info.get("effects", {})
+	if not Handlers.supports_equipment_effects(state, effects, data):
+		return false
 	State.emit(state, item.merged({"type": "equipmentGranted", "playerId": player.id}))
 	player.equipment.append(item)
+	if effects.has("onEquip"):
+		var result := Handlers.dispatch_effect(effects.onEquip, {"state": state, "player": player, "item": item}, data)
+		if not result.ok:
+			return Handlers.reject(state, result)
 	var hp_bonus := 0
 	for modifier: Dictionary in info.modifiers:
 		if modifier.type == "maxHp":

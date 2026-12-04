@@ -1,0 +1,20 @@
+extends RefCounted
+
+const State = preload("res://scripts/rules/state.gd")
+
+
+static func grant_gold(state: Dictionary, player: Dictionary, base_amount: float, reason: String, data: Dictionary) -> int:
+	var multiplier := 1.0
+	for blessing: Dictionary in player.blessings:
+		var blessing_multiplier := 1.0
+		for effect: Dictionary in data.blessings[blessing.kind].get("effects", []):
+			if effect.type == "goldGainMultiplier":
+				blessing_multiplier *= float(effect.multiplier)
+		multiplier *= blessing_multiplier
+	var amount := maxi(0, floori(maxi(0, floori(base_amount)) * multiplier))
+	if amount == 0:
+		return 0
+	var before: int = player.gold
+	player.gold += amount
+	State.emit(state, {"type": "goldChanged", "playerId": player.id, "from": before, "to": player.gold, "reason": reason})
+	return amount

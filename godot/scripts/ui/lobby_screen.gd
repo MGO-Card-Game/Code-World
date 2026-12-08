@@ -109,7 +109,7 @@ func _style_drawer() -> void:
 	_style_button(local_button, Color("253b36"), Color("668574"), 2, Palette.TEXT)
 	_style_button(edit_button, Color("463335"), Color("463335"), 2, Color("ecd09e"), 0)
 	_style_button(done_button, Palette.WOOD, Palette.BORDER_WARM, 2, Palette.GOLD_BRIGHT)
-	_style_button(collapse_button, Color("5e3d31"), Color("ab7950"), 2, Palette.GOLD)
+	_style_handle()
 	_style_button(mute_button, Color("36463d"), Color("665b50"), 4, Color("e6dcb8"))
 	mute_button.add_theme_stylebox_override("pressed", mute_button.get_theme_stylebox("normal"))
 	solo_debug_button.tooltip_text = "连接房间服，单窗口自动切换两个席位"
@@ -126,6 +126,19 @@ func _style_drawer() -> void:
 	room_code_input.add_theme_stylebox_override("focus", focused)
 	room_code_input.add_theme_constant_override("minimum_character_width", 0)
 	_style_invite_panel(false)
+
+
+func _style_handle() -> void:
+	var wood_edge := Color("ab7950")
+	_style_button(collapse_button, Color("5e3d31"), wood_edge, 2, Palette.GOLD)
+	for state in [&"hover", &"pressed", &"hover_pressed"]:
+		var surface := collapse_button.get_theme_stylebox(state) as StyleBoxFlat
+		surface.border_color = wood_edge
+	# 键盘焦点用木面提亮表示，保持把手本身的轮廓。
+	var focus := Palette.flat_box(Color("ffe1bd24"), Color.TRANSPARENT, 0, 0)
+	focus.set_corner_radius_all(3)
+	focus.corner_detail = 1
+	collapse_button.add_theme_stylebox_override("focus", focus)
 
 
 func _style_invite_panel(open: bool) -> void:

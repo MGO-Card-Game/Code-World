@@ -136,6 +136,7 @@ func _ready() -> void:
 	lobby_scenery.traveler_count = lobby_panel.selected_capacity()
 
 	lobby_panel.create_requested.connect(_on_create_room)
+	lobby_panel.player_name_saved.connect(GameClient.save_player_name)
 	lobby_panel.join_requested.connect(_on_join_room)
 	lobby_panel.local_requested.connect(GameClient.start_local_game)
 	lobby_panel.solo_debug_requested.connect(_on_solo_debug)

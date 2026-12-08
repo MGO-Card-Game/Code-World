@@ -1,6 +1,6 @@
 # 骰境登峰 Godot 客户端
 
-用 Godot 4.7 打开 `project.godot` 并运行主场景。大厅的「本机双席 · 史莱姆首战」由 Godot 在本机结算。建房、加入房间和「单人调试」通过 WebSocket 连接 TypeScript 房间服，支持完整规则。两种入口共用棋盘、操作面板和演出。
+用 Godot 4.7 打开 `project.godot` 并运行主场景。在开局木牌上点「修改」可调整旅者名和队伍人数。「创建远征队」使用当前设置建房，「凭邀请码加入」可输入五位房间码。联机和「单人双席调试」通过 WebSocket 连接 TypeScript 房间服。「本机双人」会直接开始离线史莱姆首战。两种玩法共用棋盘、操作面板和演出。
 
 ## 当前能玩到哪里
 
@@ -22,7 +22,7 @@
 - 字号取 12 的整数倍。字体导入时关闭了抗锯齿、微调和子像素定位。
 - 不对控件做缩放或旋转，动效用整像素位移或逐帧图片。
 
-颜色、字体和像素边框都在 [`scripts/ui/ui_theme.gd`](scripts/ui/ui_theme.gd)，边框贴图按配色在运行时生成。
+通用颜色、字体和像素边框见 [`scripts/ui/ui_theme.gd`](scripts/ui/ui_theme.gd)。开局木牌的九宫格边框和箭头使用 `assets/lobby/drawer-trim.png`。邀请码输入框使用从同一款缝合像素字体提取的字母和数字，按固定格宽显示。
 
 - 字体：[缝合像素字体](https://github.com/TakWolf/fusion-pixel-font) 12px 比例版简体中文，发布版本 2026.11.10，SIL OFL 1.1。许可与上游字体许可见 [`assets/fonts/`](assets/fonts/)。发行包需要一并附上这些许可文件。
 - `assets/sprites/` 是从[设计稿源文件](../docs/design/pixel-ui/README.md)导出的占位像素图，1 像素对应 1 个美术像素。界面通过 [`scripts/ui/pixel_sprites.gd`](scripts/ui/pixel_sprites.gd) 取图，按原生尺寸推出整数放大倍数，换更高精度的同名图片时不用改布局。旅者棋子靠替换 `hero.png` 的两种斗篷颜色套用玩家识别色，换这张图时要同步更新脚本里的色值。

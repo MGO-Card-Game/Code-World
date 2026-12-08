@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://dwlt8s8nd7k51"
+path="res://.godot/imported/invite-code.fnt-aeb7ca2342ba4b9141ae5d4757686c12.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/invite-code.fnt"
+dest_files=["res://.godot/imported/invite-code.fnt-aeb7ca2342ba4b9141ae5d4757686c12.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

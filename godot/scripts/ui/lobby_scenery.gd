@@ -1,11 +1,17 @@
 class_name LobbyScenery
 extends Control
 
-## 开始界面与集结等待室共用的暮色像素远山与营火背景。
-## 全部按整像素 2px 网格绘制，不创建额外子节点，切入对局后隐藏并停止步进。
+## 开始界面按原画像素绘制营地、旅者和火焰；集结室使用独立的远山背景。
 
 const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
+const CAMP_PANORAMA := preload("res://assets/lobby/summit-camp.png")
+const CAMP_TRAVELERS := preload("res://assets/lobby/camp-travelers.png")
+const CAMP_FIRE := preload("res://assets/lobby/campfire.png")
+
+# 坐标以 480×270 背景的原生像素为单位，角色锚点在双脚之间。
+const HEARTH := Vector2(143, 220)
+const CAMP_FEET: Array[Vector2] = [Vector2(99, 238), Vector2(181, 241), Vector2(113, 205), Vector2(197, 215)]
 
 const STEP_SECONDS := 0.09
 const U := 2.0
@@ -53,6 +59,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if size.x < 10.0 or size.y < 10.0:
 		return
+	if show_camp:
+		_draw_expedition_camp()
+		return
 	var w := size.x
 	var h := size.y
 	_draw_sky(w, h)
@@ -61,8 +70,6 @@ func _draw() -> void:
 	_draw_clouds(w, h)
 	_draw_mountains(w, h)
 	_draw_ground(w, h)
-	if show_camp:
-		_draw_camp_scene(w, h)
 	draw_rect(Rect2(0, h - 30.0, w, 30.0), Palette.SCENERY_FOOTER)
 
 
@@ -252,78 +259,69 @@ func _camp_center_x(w: float) -> float:
 	return _snap(clampf(left_stage * 0.51, 240.0, 380.0))
 
 
-func _draw_camp_scene(w: float, h: float) -> void:
-	var cx := _camp_center_x(w)
-	var fire_y := _snap(h * 0.86)
-	var bob_a := -2.0 if (_tick / 6) % 2 == 1 else 0.0
-	var bob_b := -2.0 if ((_tick + 3) / 6) % 2 == 1 else 0.0
+func _draw_expedition_camp() -> void:
+	var art_size := CAMP_PANORAMA.get_size()
+	var pixel_scale := maxf(1.0, roundf(size.y / art_size.y))
+	var view := (size / pixel_scale).ceil()
+	var slack := view - art_size
+	# 让营火落在标题下方；画布较高时把多出的空间留给天空。
+	var origin := Vector2(
+		clampf(roundf(view.x * 0.30 - HEARTH.x), minf(0.0, slack.x), 0.0),
+		maxf(slack.y, floorf(slack.y * 0.5)),
+	)
+	draw_set_transform(origin * pixel_scale, 0.0, Vector2.ONE * pixel_scale)
+	_draw_camp_panorama(view.x - origin.x, maxf(origin.y, 0.0))
 
-	# 营地帐篷与宝箱
-	var tent_tex := Sprites.scaled("tent", 48)
-	draw_texture(tent_tex, Vector2(_snap(cx - 172.0), _snap(fire_y - 42.0)))
-	var chest_tex := Sprites.scaled("chest", 24)
-	draw_texture(chest_tex, Vector2(_snap(cx + 126.0), _snap(fire_y - 14.0)))
+	if (_tick / 8) % 3 == 1:
+		draw_rect(Rect2(197, 45, 1, 1), Palette.GOLD_BRIGHT)
+	var slime_bob := -1 if (_tick / 7) % 2 else 0
+	var slime_size := Vector2(16, 13 - slime_bob)
+	draw_texture_rect_region(Sprites.scaled("slime", 16), Rect2(Vector2(224, 197 + slime_bob), slime_size),
+		Rect2(Vector2.ZERO, slime_size), Palette.LOBBY_LOCAL_LINE.lightened(0.35))
 
-	# 草丛探头的小史莱姆
-	var slime_tex := Sprites.scaled("slime", 32)
-	draw_texture(slime_tex, Vector2(_snap(cx + 162.0), _snap(fire_y - 24.0) + bob_b))
+	# 远侧站立的旅者先绘制，近侧坐姿旅者遮住各自身后的同伴。
+	for seat: int in [2, 3, 0, 1]:
+		if seat >= traveler_count:
+			continue
+		var feet := CAMP_FEET[seat]
+		draw_rect(Rect2(feet.x - 7, feet.y - 2, 14, 3), Palette.LOBBY_SHADOW)
+		_draw_camp_frame(CAMP_TRAVELERS, seat, feet)
 
-	# 右半幅石径尽头的守关山门（展开木牌时被遮挡，收起时呈现完整旅途终点意象）
-	var gate_tex := Sprites.scaled("gate", 36)
-	draw_texture(gate_tex, Vector2(_snap(w - 110.0), _snap(h * 0.785 - 24.0)))
-
-	# 像素营火（3 帧火焰 + 飘升火星）
-	_draw_campfire(cx, fire_y)
-
-	# 2–4 位不同识别色的旅者围坐/站立在营火两侧
-	var offsets: Array[float] = [-76.0, 44.0, -118.0, 86.0]
-	for index in traveler_count:
-		var tx := _snap(cx + offsets[index])
-		var bob := bob_a if index % 2 == 0 else bob_b
-		var foot_y := _snap(fire_y + 10.0)
-		draw_rect(Rect2(tx + 4.0, foot_y - 4.0, 24.0, 4.0), Palette.LOBBY_SHADOW)
-		var tex := Sprites.traveler(Palette.SEAT_COLORS[index], 32)
-		var pos := Vector2(tx, foot_y - float(tex.get_height()) + bob)
-		if offsets[index] > 0.0:
-			# 面向左侧营火的水平镜像绘制（负宽仅翻转 UV，位置仍从 pos.x 起算）
-			draw_texture_rect(tex, Rect2(pos.x, pos.y, -float(tex.get_width()), float(tex.get_height())), false)
-		else:
-			draw_texture(tex, pos)
+	_draw_camp_frame(CAMP_FIRE, _tick % 4, HEARTH)
+	for spark in 3:
+		var rise := (_tick + spark * 11) % 36
+		if rise < 23:
+			var drift := floorf(rise * 0.23) + spark * 3 - 5
+			var color := Palette.LOBBY_FIRE_MID if rise > 12 else Palette.GOLD_BRIGHT
+			draw_rect(Rect2(HEARTH + Vector2(drift, -17 - rise), Vector2.ONE), color)
 
 
-func _draw_campfire(cx: float, cy: float) -> void:
-	var frame := _tick / 6
-	var glow_r := 44.0 if frame % 2 == 0 else 40.0
-	draw_rect(Rect2(cx - glow_r, cy - 6.0, glow_r * 2.0, 18.0), Palette.LOBBY_FIRE_GLOW)
-	draw_rect(Rect2(cx - 24.0, cy - 4.0, 48.0, 12.0), Palette.LOBBY_FIRE_WARM)
+func _draw_camp_panorama(width: float, sky: float) -> void:
+	var source := Rect2(Vector2.ZERO, CAMP_PANORAMA.get_size())
+	var x := 0.0
+	var mirrored := false
+	while x < width:
+		var span := -source.size.x if mirrored else source.size.x
+		draw_texture_rect_region(CAMP_PANORAMA, Rect2(x, 0, span, source.size.y), source)
+		# 将天空最上方的 24 行逐段反射，扩展时星点仍占完整像素。
+		var y := 0.0
+		var flip_sky := true
+		while y < sky:
+			var band := minf(24.0, sky - y)
+			var sample_y := 0.0 if flip_sky else 24.0 - band
+			draw_texture_rect_region(CAMP_PANORAMA, Rect2(x, -y - band, span, -band if flip_sky else band),
+				Rect2(source.position.x, sample_y, source.size.x, band))
+			y += band
+			flip_sky = not flip_sky
+		x += source.size.x
+		# 超宽窗口只延展山门以右的谷地，营地和山门各出现一次。
+		source.position.x = 360
+		source.size.x = CAMP_PANORAMA.get_width() - source.position.x
+		mirrored = not mirrored
 
-	# 柴木
-	draw_rect(Rect2(cx - 12.0, cy + 2.0, 24.0, 6.0), Palette.INK)
-	draw_rect(Rect2(cx - 10.0, cy + 2.0, 20.0, 4.0), Palette.WOOD)
-	draw_rect(Rect2(cx - 8.0, cy + 2.0, 8.0, 2.0), Palette.BORDER_WARM)
 
-	# 火焰三层像素
-	var f := frame % 3
-	var sway_a := 2.0 if f == 1 else 0.0
-	var sway_b := -2.0 if f == 2 else 0.0
-	draw_rect(Rect2(cx - 8.0, cy - 8.0, 16.0, 10.0), Palette.LOBBY_FIRE_OUTER)
-	draw_rect(Rect2(cx - 6.0 + sway_a, cy - 14.0, 10.0, 6.0), Palette.LOBBY_FIRE_OUTER)
-	draw_rect(Rect2(cx - 2.0 + sway_b, cy - 18.0, 4.0, 4.0), Palette.LOBBY_FIRE_OUTER)
-
-	draw_rect(Rect2(cx - 6.0, cy - 6.0, 12.0, 8.0), Palette.LOBBY_FIRE_MID)
-	draw_rect(Rect2(cx - 4.0, cy - 12.0, 8.0, 6.0), Palette.LOBBY_FIRE_MID)
-
-	draw_rect(Rect2(cx - 4.0, cy - 4.0, 8.0, 6.0), Palette.LOBBY_FIRE_CORE)
-	draw_rect(Rect2(cx - 2.0 + (0.0 if f == 0 else 2.0), cy - 8.0, 4.0, 4.0), Palette.LOBBY_FIRE_CORE)
-	draw_rect(Rect2(cx - 2.0, cy - 2.0, 4.0, 4.0), Palette.LOBBY_FIRE_SPARK)
-
-	# 飘升火星
-	var phases: Array[int] = [0, 11, 23, 35]
-	var offsets: Array[float] = [0.0, 4.0, -4.0, 2.0]
-	for index in phases.size():
-		var p: int = (_tick + phases[index]) % 44
-		if p < 32:
-			var ey := _snap(cy - 16.0 - float(p) * 1.4)
-			var ex := _snap(cx + offsets[index] + sin(float(p + index) * 0.35) * 6.0)
-			var col := Palette.GOLD_BRIGHT if p < 16 else Palette.LOBBY_FIRE_MID
-			draw_rect(Rect2(ex, ey, 2.0, 2.0), col)
+func _draw_camp_frame(atlas: Texture2D, frame: int, feet: Vector2) -> void:
+	var side := atlas.get_height()
+	var frame_size := Vector2(side, side)
+	draw_texture_rect_region(atlas, Rect2(feet - Vector2(side / 2, side), frame_size),
+		Rect2(Vector2(frame * side, 0), frame_size))

@@ -186,9 +186,9 @@ func _test_scene(main: Node) -> void:
 	_check(main.lobby_panel.is_visible_in_tree(), "lobby initially visible")
 	var client: Client = root.get_node("GameClient")
 	_check(not main.status_chip.visible, "空闲大厅隐藏连接状态")
-	_check(main.lobby_panel.mute_button.text == "音效：关" and is_zero_approx(main.event_audio.volume_linear), "启动时恢复静音并同步音量")
+	_check(main.lobby_panel.mute_button.text == "关" and is_zero_approx(main.event_audio.volume_linear), "启动时恢复静音并同步音量")
 	main.lobby_panel.mute_button.pressed.emit()
-	_check(main.lobby_panel.mute_button.text == "音效：开" and is_equal_approx(main.event_audio.volume_linear, 1.0)
+	_check(main.lobby_panel.mute_button.text == "开" and is_equal_approx(main.event_audio.volume_linear, 1.0)
 		and not client.load_muted() and client.load_player_name() == "青岚", "开启音效后保存偏好并保留身份")
 	var room := {"code": "ABCDE", "status": "waiting", "seat": "player1", "hostSeat": "player1",
 		"capacity": 2, "members": [{"seat": "player1", "name": "青岚", "connected": true},

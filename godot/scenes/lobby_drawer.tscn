@@ -1,0 +1,531 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/lobby/drawer-trim.png" id="1_trim"]
+[ext_resource type="Font" path="res://assets/fonts/invite-code.fnt" id="2_code"]
+
+[sub_resource type="AtlasTexture" id="Wood"]
+atlas = ExtResource("1_trim")
+region = Rect2(0, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Right"]
+atlas = ExtResource("1_trim")
+region = Rect2(48, 0, 12, 12)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Left"]
+atlas = ExtResource("1_trim")
+region = Rect2(60, 0, 12, 12)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Down"]
+atlas = ExtResource("1_trim")
+region = Rect2(72, 0, 12, 12)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Up"]
+atlas = ExtResource("1_trim")
+region = Rect2(84, 0, 12, 12)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Sound"]
+atlas = ExtResource("1_trim")
+region = Rect2(96, 0, 16, 16)
+filter_clip = true
+
+[sub_resource type="StyleBoxTexture" id="BoardFrame"]
+texture = SubResource("Wood")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+
+[sub_resource type="AtlasTexture" id="CreateTrim"]
+atlas = ExtResource("1_trim")
+region = Rect2(48, 16, 20, 20)
+filter_clip = true
+
+[sub_resource type="StyleBoxTexture" id="CreateSurface"]
+texture = SubResource("CreateTrim")
+texture_margin_left = 8.0
+content_margin_left = 16.0
+texture_margin_top = 8.0
+content_margin_top = 0.0
+texture_margin_right = 8.0
+content_margin_right = 16.0
+texture_margin_bottom = 8.0
+content_margin_bottom = 0.0
+
+[sub_resource type="AtlasTexture" id="JoinTrim"]
+atlas = ExtResource("1_trim")
+region = Rect2(68, 16, 20, 20)
+filter_clip = true
+
+[sub_resource type="StyleBoxTexture" id="JoinSurface"]
+texture = SubResource("JoinTrim")
+texture_margin_left = 8.0
+content_margin_left = 2.0
+texture_margin_top = 8.0
+content_margin_top = 0.0
+texture_margin_right = 8.0
+content_margin_right = 2.0
+texture_margin_bottom = 8.0
+content_margin_bottom = 0.0
+
+
+[node name="Drawer" type="Control"]
+anchor_left = 1.0
+anchor_right = 1.0
+mouse_filter = 2
+
+[node name="Handle" type="Button" parent="."]
+unique_name_in_owner = true
+offset_left = -22.0
+offset_top = 161.0
+offset_right = 10.0
+offset_bottom = 213.0
+text = ""
+mouse_default_cursor_shape = 2
+accessibility_name = "收起开局菜单"
+
+[node name="Arrow" type="TextureRect" parent="Handle"]
+offset_left = 8.0
+offset_top = 20.0
+offset_right = 20.0
+offset_bottom = 32.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 3
+texture = SubResource("Right")
+modulate = Color(0.90588, 0.72941, 0.46275, 1)
+
+[node name="Shadow" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+offset_left = 4.0
+offset_top = 6.0
+offset_right = 4.0
+offset_bottom = 6.0
+color = Color(0.06, 0.05, 0.1, 0.62)
+
+[node name="Board" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("BoardFrame")
+
+[node name="HeaderBg" type="ColorRect" parent="Board"]
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 338.0
+offset_bottom = 54.0
+mouse_filter = 2
+color = Color(0.23922, 0.16863, 0.17255, 1)
+
+[node name="HeaderAccent" type="ColorRect" parent="Board"]
+offset_left = 24.0
+offset_top = 23.0
+offset_right = 26.0
+offset_bottom = 39.0
+mouse_filter = 2
+color = Color(0.83529, 0.65490, 0.38039, 1)
+
+[node name="HeaderLine" type="ColorRect" parent="Board"]
+offset_left = 16.0
+offset_top = 53.0
+offset_right = 336.0
+offset_bottom = 54.0
+mouse_filter = 2
+color = Color(0.47059, 0.31765, 0.22745, 1)
+
+[node name="Header" type="Label" parent="Board"]
+offset_left = 36.0
+offset_top = 15.0
+offset_right = 316.0
+offset_bottom = 49.0
+theme_override_colors/font_color = Color(0.96078, 0.83529, 0.60000, 1)
+theme_override_font_sizes/font_size = 24
+text = "开始游戏"
+vertical_alignment = 1
+
+[node name="Profile" type="Control" parent="Board"]
+offset_left = 18.0
+offset_top = 59.0
+offset_right = 334.0
+offset_bottom = 95.0
+mouse_filter = 2
+
+[node name="Portrait" type="TextureRect" parent="Board/Profile"]
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 26.0
+offset_bottom = 26.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 3
+
+[node name="Details" type="HBoxContainer" parent="Board/Profile"]
+offset_left = 34.0
+offset_top = 0.0
+offset_right = 252.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Summary" type="Label" parent="Board/Profile/Details"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.89412, 0.81961, 0.72549, 1)
+theme_override_font_sizes/font_size = 12
+text = ""
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Capacity" type="Label" parent="Board/Profile/Details"]
+theme_type_variation = &"SubtleLabel"
+vertical_alignment = 1
+
+[node name="Edit" type="Button" parent="Board/Profile"]
+unique_name_in_owner = true
+offset_left = 268.0
+offset_top = 6.0
+offset_right = 312.0
+offset_bottom = 30.0
+text = "修改"
+mouse_default_cursor_shape = 2
+
+[node name="Settings" type="Control" parent="Board"]
+offset_left = 18.0
+offset_top = 59.0
+offset_right = 334.0
+offset_bottom = 95.0
+visible = false
+mouse_filter = 2
+
+[node name="PlayerName" type="LineEdit" parent="Board/Settings"]
+unique_name_in_owner = true
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 130.0
+offset_bottom = 34.0
+placeholder_text = "旅者名号"
+max_length = 16
+accessibility_name = "旅者名号"
+
+[node name="Seats2" type="Button" parent="Board/Settings"]
+unique_name_in_owner = true
+offset_left = 135.0
+offset_top = 4.0
+offset_right = 172.0
+offset_bottom = 32.0
+text = "2 人"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+
+[node name="Seats3" type="Button" parent="Board/Settings"]
+unique_name_in_owner = true
+offset_left = 174.0
+offset_top = 4.0
+offset_right = 211.0
+offset_bottom = 32.0
+text = "3 人"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+
+[node name="Seats4" type="Button" parent="Board/Settings"]
+unique_name_in_owner = true
+offset_left = 213.0
+offset_top = 4.0
+offset_right = 250.0
+offset_bottom = 32.0
+text = "4 人"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+
+[node name="Done" type="Button" parent="Board/Settings"]
+unique_name_in_owner = true
+offset_left = 267.0
+offset_top = 5.0
+offset_right = 313.0
+offset_bottom = 31.0
+text = "完成"
+mouse_default_cursor_shape = 2
+
+[node name="ProfileLine" type="ColorRect" parent="Board"]
+offset_left = 24.0
+offset_top = 95.0
+offset_right = 328.0
+offset_bottom = 96.0
+mouse_filter = 2
+color = Color(0.37647, 0.28235, 0.23922, 1)
+
+[node name="Create" type="Button" parent="Board"]
+theme_override_styles/normal = SubResource("CreateSurface")
+unique_name_in_owner = true
+offset_left = 18.0
+offset_top = 105.0
+offset_right = 334.0
+offset_bottom = 160.0
+text = "创建远征队"
+mouse_default_cursor_shape = 2
+alignment = 0
+theme_override_constants/h_separation = 16
+theme_override_font_sizes/font_size = 24
+
+[node name="Arrow" type="TextureRect" parent="Board/Create"]
+offset_left = 289.0
+offset_top = 21.0
+offset_right = 301.0
+offset_bottom = 33.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 3
+texture = SubResource("Right")
+modulate = Color(1.00000, 0.86275, 0.61961, 1)
+
+[node name="Invite" type="Panel" parent="Board"]
+offset_left = 18.0
+offset_top = 170.0
+offset_right = 334.0
+offset_bottom = 220.0
+mouse_filter = 2
+
+[node name="InviteToggle" type="Button" parent="Board/Invite"]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 316.0
+offset_bottom = 50.0
+text = "凭邀请码加入"
+mouse_default_cursor_shape = 2
+alignment = 0
+theme_override_constants/h_separation = 16
+theme_override_font_sizes/font_size = 24
+
+[node name="Arrow" type="TextureRect" parent="Board/Invite/InviteToggle"]
+offset_left = 288.0
+offset_top = 19.0
+offset_right = 300.0
+offset_bottom = 31.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 3
+texture = SubResource("Down")
+modulate = Color(0.90980, 0.77255, 0.50980, 1)
+
+[node name="InviteForm" type="Control" parent="Board/Invite"]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 50.0
+offset_right = 316.0
+offset_bottom = 116.0
+visible = false
+mouse_filter = 2
+
+[node name="Prompt" type="Label" parent="Board/Invite/InviteForm"]
+offset_left = 16.0
+offset_top = -2.0
+offset_right = 196.0
+offset_bottom = 16.0
+theme_override_colors/font_color = Color(0.76078, 0.69804, 0.71765, 1)
+theme_override_font_sizes/font_size = 12
+text = "5 位邀请码"
+vertical_alignment = 1
+
+[node name="RoomCode" type="LineEdit" parent="Board/Invite/InviteForm"]
+unique_name_in_owner = true
+offset_left = 15.0
+offset_top = 19.0
+offset_right = 183.0
+offset_bottom = 51.0
+theme_override_fonts/font = ExtResource("2_code")
+theme_override_font_sizes/font_size = 24
+accessibility_name = "5 位邀请码"
+keep_editing_on_text_submit = true
+
+[node name="Divider1" type="ColorRect" parent="Board/Invite/InviteForm/RoomCode"]
+offset_left = 37.0
+offset_top = 8.0
+offset_right = 38.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.31765, 0.27059, 0.31373, 1)
+
+[node name="Divider2" type="ColorRect" parent="Board/Invite/InviteForm/RoomCode"]
+offset_left = 68.0
+offset_top = 8.0
+offset_right = 69.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.31765, 0.27059, 0.31373, 1)
+
+[node name="Divider3" type="ColorRect" parent="Board/Invite/InviteForm/RoomCode"]
+offset_left = 99.0
+offset_top = 8.0
+offset_right = 100.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.31765, 0.27059, 0.31373, 1)
+
+[node name="Divider4" type="ColorRect" parent="Board/Invite/InviteForm/RoomCode"]
+offset_left = 130.0
+offset_top = 8.0
+offset_right = 131.0
+offset_bottom = 24.0
+mouse_filter = 2
+color = Color(0.31765, 0.27059, 0.31373, 1)
+
+[node name="Join" type="Button" parent="Board/Invite/InviteForm"]
+theme_override_styles/normal = SubResource("JoinSurface")
+unique_name_in_owner = true
+offset_left = 196.0
+offset_top = 19.0
+offset_right = 301.0
+offset_bottom = 51.0
+text = "加入"
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 24
+
+[node name="Local" type="Button" parent="Board"]
+unique_name_in_owner = true
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -126.0
+offset_right = 334.0
+offset_bottom = -62.0
+text = ""
+mouse_default_cursor_shape = 2
+accessibility_name = "本机双人，史莱姆首战"
+
+[node name="Slime" type="TextureRect" parent="Board/Local"]
+offset_left = 13.0
+offset_top = 16.0
+offset_right = 45.0
+offset_bottom = 48.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 3
+
+[node name="Title" type="Label" parent="Board/Local"]
+offset_left = 56.0
+offset_top = 4.0
+offset_right = 260.0
+offset_bottom = 36.0
+theme_override_colors/font_color = Color(0.89020, 0.92157, 0.81961, 1)
+theme_override_font_sizes/font_size = 24
+text = "本机双人"
+vertical_alignment = 1
+
+[node name="Description" type="Label" parent="Board/Local"]
+offset_left = 56.0
+offset_top = 38.0
+offset_right = 281.0
+offset_bottom = 56.0
+theme_override_colors/font_color = Color(0.74118, 0.80784, 0.74118, 1)
+theme_override_font_sizes/font_size = 12
+text = "史莱姆首战 · 同屏离线"
+vertical_alignment = 1
+
+[node name="Arrow" type="TextureRect" parent="Board/Local"]
+offset_left = 289.0
+offset_top = 25.0
+offset_right = 301.0
+offset_bottom = 37.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 3
+texture = SubResource("Right")
+modulate = Color(0.73333, 0.80392, 0.67843, 1)
+
+[node name="FooterLine" type="ColorRect" parent="Board"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -51.0
+offset_right = 328.0
+offset_bottom = -50.0
+mouse_filter = 2
+color = Color(0.38824, 0.29412, 0.25098, 1)
+
+[node name="Speaker" type="TextureRect" parent="Board"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = -39.0
+offset_right = 46.0
+offset_bottom = -23.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 3
+texture = SubResource("Sound")
+modulate = Color(0.77647, 0.69412, 0.62745, 1)
+
+[node name="AudioLabel" type="Label" parent="Board"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 52.0
+offset_top = -44.0
+offset_right = 112.0
+offset_bottom = -18.0
+theme_override_colors/font_color = Color(0.76078, 0.69804, 0.71765, 1)
+theme_override_font_sizes/font_size = 12
+text = "音效"
+vertical_alignment = 1
+
+[node name="Debug" type="Button" parent="Board"]
+unique_name_in_owner = true
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 118.0
+offset_top = -45.0
+offset_right = 239.0
+offset_bottom = -19.0
+text = "单人双席调试"
+mouse_default_cursor_shape = 2
+
+[node name="Mute" type="Button" parent="Board"]
+unique_name_in_owner = true
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 289.0
+offset_top = -42.0
+offset_right = 327.0
+offset_bottom = -20.0
+text = "开"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+alignment = 0
+accessibility_name = "音效"
+
+[node name="Thumb" type="ColorRect" parent="Board/Mute"]
+offset_left = 22.0
+offset_top = 5.0
+offset_right = 32.0
+offset_bottom = 17.0
+mouse_filter = 2
+color = Color(0.70196, 0.77255, 0.60784, 1)
+
+[node name="LeftIcon" type="TextureRect" parent="Handle"]
+offset_left = 8.0
+offset_top = 20.0
+offset_right = 20.0
+offset_bottom = 32.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 3
+texture = SubResource("Left")
+modulate = Color(0.90588, 0.72941, 0.46275, 1)
+visible = false
+
+[node name="Up" type="TextureRect" parent="Board/Invite/InviteToggle"]
+offset_left = 288.0
+offset_top = 19.0
+offset_right = 300.0
+offset_bottom = 31.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 3
+texture = SubResource("Up")
+modulate = Color(0.90980, 0.77255, 0.50980, 1)
+visible = false

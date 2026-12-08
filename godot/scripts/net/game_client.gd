@@ -180,6 +180,10 @@ func load_player_name() -> String:
 	return str(config.get_value("identity", "player_name", ""))
 
 
+func save_player_name(value: String) -> void:
+	_save_identity(_normalized_name(value))
+
+
 func load_muted() -> bool:
 	var config := ConfigFile.new()
 	if config.load(identity_path) != OK:

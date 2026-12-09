@@ -54,6 +54,7 @@ func _run() -> void:
 			if failure.is_empty(): _equipment_and_combat_blessings()
 			if failure.is_empty(): _reward_sequences(reward_fixtures)
 			if failure.is_empty(): _unsupported_reward_resume(reward_fixtures)
+			if failure.is_empty(): _invalid_growth_and_pvp_blessing()
 			if not failure.is_empty(): break
 			print("M1 pass %d: 7 anchors, %d witnesses, %d authorization checks (%d allowed), %d seat views, %d prefixes, %d inputs" %
 				[repetition+1,authority.cases.size(),checks,grants,view_count,prefixes.size(),inputs])
@@ -257,6 +258,24 @@ func _unsupported_reward_resume(fixtures: Array) -> void:
 		if not is_same(next, state) or rejection.get("reason") != "Unsupported equipment resume: " + kind or Diff.digest(_observe_state(next, data)) != before:
 			failure = kind + " equipment resume kept draft salvage or lost its rejection"
 			return
+
+
+func _invalid_growth_and_pvp_blessing() -> void:
+	var data := RulesData.load_rules()
+	var state := State.create_initial_game(108, {}, ["player1", "player2"], data)
+	state.phase = {"kind": "statGrowthChoice", "choice": {"playerId": state.activePlayerId, "stageId": "mountainside"}}
+	var before := Diff.digest(state)
+	for option: Variant in ["speed", null]:
+		var next := EngineRules.game_reducer(state, {"type": "chooseStatGrowth", "option": option}, data, 0)
+		if not is_same(next, state) or Diff.digest(next) != before:
+			failure = "Invalid growth changed the state"
+			return
+	state.phase = {"kind": "blessingChoice", "choice": {"source": "pvp", "winnerId": state.activePlayerId}}
+	before = Diff.digest(state)
+	var rejection := {}
+	var next := EngineRules.game_reducer(state, {"type": "chooseBlessing", "replace": false}, data, 0, rejection)
+	if not is_same(next, state) or rejection.get("reason") != "Unsupported blessing source: pvp" or Diff.digest(next) != before:
+		failure = "PvP blessing choice did not roll back with a diagnostic"
 
 
 func _observe_state(state: Dictionary, data: Dictionary) -> Dictionary:

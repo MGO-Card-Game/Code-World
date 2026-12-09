@@ -28,6 +28,14 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = Pve.submit_scroll_choice(draft, action.get("side"), action.get("instanceIds", []), data)
 		"chooseEquipment":
 			result = Rewards.choose_equipment(draft, action.get("replaceInstanceId"), data)
+		"chooseBlessing":
+			result = Rewards.choose_blessing(draft, action.get("replace"), action.get("replaceInstanceId"), data)
+		"chooseStatGrowth":
+			result = Rewards.choose_stat_growth(draft, action.get("option"), data)
+		"acknowledgeTreasureReward":
+			result = Rewards.acknowledge_treasure_reward(draft)
+		"acknowledgeBlessingReward":
+			result = Rewards.acknowledge_blessing_reward(draft)
 		"acknowledgePveReward":
 			result = Rewards.acknowledge_pve_reward(draft)
 		"endTurn":

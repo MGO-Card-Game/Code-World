@@ -1,6 +1,8 @@
 extends RefCounted
 
 const State = preload("res://scripts/rules/state.gd")
+const Treasure = preload("res://scripts/rules/treasure.gd")
+const Blessings = preload("res://scripts/rules/blessings.gd")
 const Pve = preload("res://scripts/rules/pve.gd")
 const Handlers = preload("res://scripts/rules/handlers.gd")
 
@@ -21,6 +23,10 @@ static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: b
 	match tile.type:
 		"battle", "elite", "boss":
 			return Pve.encounter(state, player, tile, data)
+		"treasure":
+			return Treasure.open_treasure(state, player, tile, data)
+		"blessing":
+			_resolve_blessing(state, player, tile, data)
 		"start", "gate":
 			State.add_history(state, "%s来到「%s」。" % [player.name, tile.label], {}, data.limits.history)
 		"spring":
@@ -42,3 +48,27 @@ static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: b
 		_:
 			return Handlers.reject(state, Handlers.Registry.rejection("Unsupported tile: " + str(tile.type)))
 	return true
+
+
+static func _resolve_blessing(state: Dictionary, player: Dictionary, tile: Dictionary, data: Dictionary) -> void:
+	var line: String
+	if Blessings.has_free_blessing_slot(player):
+		var notice := {"playerId": player.id, "tileLabel": tile.label}
+		if not state.lastEvents.is_empty():
+			notice.revealAfterEventId = state.lastEvents.back().id
+		var item := Blessings.grant_random_blessing(state, player, data)
+		if item.is_empty():
+			line = "%s来到「%s」，但赐福内容尚未配置。" % [player.name, tile.label]
+		else:
+			notice.blessing = item
+			state.phase = {"kind": "blessingReward", "notice": notice}
+			line = "%s在「%s」获得永久赐福：%s。" % [player.name, tile.label, data.blessings[item.kind].name]
+	else:
+		var offered := Blessings.draw_random_blessing(state, Blessings.owned_kinds(player), data)
+		if offered.is_empty():
+			line = "%s来到「%s」，但没有可更换的新赐福。" % [player.name, tile.label]
+		else:
+			state.phase = {"kind": "blessingChoice", "choice": {"source": "tile", "winnerId": player.id,
+				"offered": offered, "tileIndex": tile.id, "tileLabel": tile.label}}
+			line = "%s在「%s」发现%s，但赐福槽位已满，需要决定是否更换。" % [player.name, tile.label, data.blessings[offered.kind].name]
+	State.add_history(state, line, {}, data.limits.history)

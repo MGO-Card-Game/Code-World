@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { equipmentCategory } from "../../src/game/content/equipment";
+import { acceptDrawnBlessing } from "../../src/game/blessings";
 import { startBattle } from "../../src/game/battle";
 import { createInitialGame, gameReducer } from "../../src/game/engine";
 import { grantEquipment } from "../../src/game/resources";
@@ -76,4 +78,83 @@ export function rewardCases() {
       [{ type: "chooseEquipment" }, "equipmentChoice"], [{ type: "chooseEquipment" }, "turnComplete"],
     ]),
   ];
+}
+
+const roll: GameAction = { type: "rollMovement" };
+const closeChest: GameAction = { type: "acknowledgeTreasureReward" };
+
+function approachingTile(type: "treasure" | "blessing", cursor: number) {
+  const state = createInitialGame(108);
+  const tile = state.map.tiles.find(tile => tile.type === type)!;
+  const player = state.players[state.activePlayerId];
+  player.position = tile.id - 1;
+  player.forcedMovementRoll = 1;
+  state.rngSeed = cursor;
+  return { state, tile, player };
+}
+
+function chestCases() {
+  const outcomes = [
+    [2027808484, "empty"], [2654435769, "gold"], [1013904242, "scroll"],
+    [774553914, "equipment"], [3668340011, "gold+scroll"], [387276957, "gold+equipment"],
+  ] as const;
+  const cases = outcomes.map(([cursor, outcome]) => {
+    const { state, tile, player } = approachingTile("treasure", cursor);
+    const next = gameReducer(state, roll);
+    assert.ok(next.phase.kind === "treasureReward");
+    const { empty, rewards } = next.phase.notice;
+    assert.equal(empty ? "empty" : rewards.map(r => r.resourceType).join("+"), outcome);
+    assert.equal(next.players[player.id].stageProgress[tile.region].openedTreasureTileIds.includes(tile.id), !empty);
+    return sequence("treasure / " + outcome, state, [[roll, "treasureReward"], [closeChest, "turnComplete"]]);
+  });
+  // The same cursor produces different scrolls in the two tiers.
+  const repeat = approachingTile("treasure", 1013904242);
+  repeat.player.stageProgress[repeat.tile.region].openedTreasureTileIds.push(repeat.tile.id);
+  const first = gameReducer(approachingTile("treasure", 1013904242).state, roll);
+  const again = gameReducer(repeat.state, roll);
+  assert.ok(first.phase.kind === "treasureReward" && again.phase.kind === "treasureReward");
+  assert.notEqual(first.phase.notice.rewards[0].name, again.phase.notice.rewards[0].name);
+  cases.push(sequence("treasure / repeated standard scroll", repeat.state, [[roll, "treasureReward"]]));
+
+  for (const cursor of [774553914, 3668340011]) {
+    const { state, player } = approachingTile("treasure", cursor);
+    equipFullSet(state);
+    acceptDrawnBlessing(state, player, { kind: "treasureHunter", instanceId: "hunter" });
+    const pending = gameReducer(state, roll);
+    assert.ok(pending.phase.kind === "equipmentChoice");
+    const { offered, resume } = pending.phase.choice;
+    const replace = player.equipment.find(item => equipmentCategory(item.kind) === equipmentCategory(offered.kind))!;
+    const twoChoices = cursor === 774553914;
+    assert.equal(resume.kind, twoChoices ? "continueTreasureReward" : "showTreasureReward");
+    const inputs: Input[] = [[roll, "equipmentChoice"], [
+      { type: "chooseEquipment", replaceInstanceId: replace.instanceId }, twoChoices ? "equipmentChoice" : "treasureReward",
+    ]];
+    if (twoChoices) inputs.push([{ type: "chooseEquipment" }, "treasureReward"]);
+    inputs.push([closeChest, "turnComplete"]);
+    cases.push(sequence(twoChoices ? "treasureHunter / two full slots" : "treasureHunter / hidden combo scroll in resume", state, inputs));
+  }
+  return cases;
+}
+
+export function tileRewardCases() {
+  const free = approachingTile("blessing", 2654435769);
+  const next = gameReducer(free.state, roll);
+  assert.ok(next.phase.kind === "blessingReward" && next.phase.notice.blessing.kind === "ancientTreeHeart");
+  const full = approachingTile("blessing", 2654435769);
+  acceptDrawnBlessing(full.state, full.player, { kind: "ancientTreeHeart", instanceId: "tree" });
+  const cases = [
+    ...chestCases(),
+    sequence("ancientTreeHeart / gain +10 hp", free.state, [[roll, "blessingReward"], [{ type: "acknowledgeBlessingReward" }, "turnComplete"]]),
+    sequence("ancientTreeHeart / invalid id then replace oldest", full.state, [
+      [roll, "blessingChoice"], [{ type: "chooseBlessing", replace: true, replaceInstanceId: "missing" }, "blessingChoice", false],
+      [{ type: "chooseBlessing", replace: true }, "turnComplete"],
+    ]),
+    sequence("ancientTreeHeart / retain", full.state, [[roll, "blessingChoice"], [{ type: "chooseBlessing", replace: false }, "turnComplete"]]),
+  ];
+  for (const option of ["attack", "defense", "maxHp"] as const) {
+    const state = createInitialGame(108);
+    state.phase = { kind: "statGrowthChoice", choice: { playerId: state.activePlayerId, stageId: "mountainside" } };
+    cases.push(sequence("growth / " + option, state, [[{ type: "chooseStatGrowth", option }, "turnComplete"]]));
+  }
+  return cases;
 }

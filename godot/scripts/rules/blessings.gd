@@ -1,5 +1,8 @@
 extends RefCounted
 
+const State = preload("res://scripts/rules/state.gd")
+const Weighted = preload("res://scripts/rules/content/weighted.gd")
+
 
 static func effects(player: Dictionary, data: Dictionary) -> Array:
 	var result := []
@@ -27,3 +30,91 @@ static func bonus_pve_victory_scrolls(player: Dictionary, data: Dictionary) -> i
 		if effect.type == "extraPveVictoryScroll":
 			count += int(effect.count)
 	return count
+
+
+static func blessing_capacity(player: Dictionary) -> int:
+	var capacity := 1
+	for progress: Dictionary in player.stageProgress.values():
+		capacity += int(progress.bossDefeated)
+	return capacity
+
+
+static func has_free_blessing_slot(player: Dictionary) -> bool:
+	return player.blessings.size() < blessing_capacity(player)
+
+
+static func bonus_treasure_equipment(player: Dictionary, data: Dictionary) -> int:
+	var count := 0
+	for effect: Dictionary in effects(player, data):
+		if effect.type == "extraTreasureEquipment":
+			count += int(effect.count)
+	return count
+
+
+static func draw_random_blessing(state: Dictionary, excluded: Array, data: Dictionary) -> Dictionary:
+	var entries := []
+	for kind: String in data.pools.blessings:
+		var info: Dictionary = data.blessings[kind]
+		if info.get("enabled", true) and kind not in excluded:
+			entries.append([kind, info.weight])
+	if entries.is_empty():
+		return {}
+	var kind := Weighted.pick_weighted(state, entries)
+	return {"kind": kind, "instanceId": State.make_instance_id(state, "blessing")}
+
+
+static func owned_kinds(player: Dictionary) -> Array:
+	return player.blessings.map(func(item: Dictionary) -> String: return item.kind)
+
+
+static func grant_random_blessing(state: Dictionary, player: Dictionary, data: Dictionary) -> Dictionary:
+	if not has_free_blessing_slot(player):
+		return {}
+	var item := draw_random_blessing(state, owned_kinds(player), data)
+	if not item.is_empty() and accept_drawn_blessing(state, player, item, data):
+		return item
+	return {}
+
+
+static func accept_drawn_blessing(state: Dictionary, player: Dictionary, item: Dictionary, data: Dictionary) -> bool:
+	if not has_free_blessing_slot(player):
+		return false
+	apply_blessing(state, player, item, data)
+	State.emit(state, {"type": "blessingGranted", "playerId": player.id, "instanceId": item.instanceId, "kind": item.kind})
+	return true
+
+
+static func apply_blessing(state: Dictionary, player: Dictionary, item: Dictionary, data: Dictionary) -> void:
+	player.blessings.append(item)
+	_change_max_hp(state, player, item, true, data)
+
+
+static func remove_blessing(state: Dictionary, player: Dictionary, item: Dictionary, data: Dictionary) -> void:
+	_change_max_hp(state, player, item, false, data)
+
+
+static func detach_blessing(state: Dictionary, player: Dictionary, data: Dictionary, instance_id: Variant = null) -> Dictionary:
+	for i in player.blessings.size():
+		var item: Dictionary = player.blessings[i]
+		if instance_id == null or item.instanceId == instance_id:
+			player.blessings.remove_at(i)
+			remove_blessing(state, player, item, data)
+			return item
+	return {}
+
+
+static func _change_max_hp(state: Dictionary, player: Dictionary, item: Dictionary, adding: bool, data: Dictionary) -> void:
+	var bonus := 0
+	for modifier: Dictionary in data.blessings[item.kind].modifiers:
+		if modifier.type == "maxHp":
+			bonus += int(modifier.value)
+	if bonus == 0:
+		return
+	var maximum: int = player.maxHp
+	var hp: int = player.hp
+	player.maxHp += bonus if adding else -bonus
+	player.hp = mini(player.maxHp, hp + bonus if adding else hp)
+	State.emit(state, {"type": "maxHpChanged", "playerId": player.id, "from": maximum, "to": player.maxHp})
+	if hp != player.hp:
+		State.emit(state, {"type": "playerHpChanged", "playerId": player.id, "from": hp, "to": player.hp,
+			"maxHp": player.maxHp, "reason": "blessing"})

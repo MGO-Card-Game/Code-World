@@ -4,6 +4,8 @@ const State = preload("res://scripts/rules/state.gd")
 const BoardMap = preload("res://scripts/rules/map.gd")
 const Resources = preload("res://scripts/rules/resources.gd")
 const Economy = preload("res://scripts/rules/economy.gd")
+const Blessings = preload("res://scripts/rules/blessings.gd")
+const Growth = preload("res://scripts/rules/growth.gd")
 const Handlers = preload("res://scripts/rules/handlers.gd")
 
 
@@ -84,4 +86,50 @@ static func acknowledge_pve_reward(state: Dictionary) -> bool:
 		state.phase = {"kind": "statGrowthChoice", "choice": {"playerId": notice.playerId, "stageId": region.id}}
 	else:
 		state.phase = {"kind": "turnComplete"}
+	return true
+
+
+static func acknowledge_treasure_reward(state: Dictionary) -> bool:
+	if state.phase.kind != "treasureReward":
+		return false
+	state.phase = {"kind": "turnComplete"}
+	return true
+
+
+static func acknowledge_blessing_reward(state: Dictionary) -> bool:
+	if state.phase.kind != "blessingReward":
+		return false
+	state.phase = {"kind": "turnComplete"}
+	return true
+
+
+static func choose_stat_growth(state: Dictionary, option: Variant, data: Dictionary) -> bool:
+	if state.phase.kind != "statGrowthChoice":
+		return false
+	var player: Dictionary = state.players.get(state.phase.choice.playerId, {})
+	if player.is_empty() or not Growth.apply_stat_growth(state, player, option, data):
+		return false
+	state.phase = {"kind": "turnComplete"}
+	State.add_history(state, "%s选择了%s。" % [player.name, data.growth.stats[option].name], {}, data.limits.history)
+	return true
+
+
+static func choose_blessing(state: Dictionary, replace: Variant, replace_id: Variant, data: Dictionary) -> bool:
+	if state.phase.kind != "blessingChoice" or replace is not bool:
+		return false
+	var choice: Dictionary = state.phase.choice
+	if choice.source != "tile":
+		return Handlers.reject(state, Handlers.Registry.rejection("Unsupported blessing source: " + str(choice.source)))
+	var player: Dictionary = state.players[choice.winnerId]
+	var offered: String = data.blessings[choice.offered.kind].name
+	var line: String
+	if replace:
+		var removed := Blessings.detach_blessing(state, player, data, replace_id)
+		if removed.is_empty() or not Blessings.accept_drawn_blessing(state, player, choice.offered, data):
+			return false
+		line = "%s放弃%s，在「%s」接纳了%s。" % [player.name, data.blessings[removed.kind].name, choice.tileLabel, offered]
+	else:
+		line = "%s保留当前赐福，%s的力量从「%s」消散。" % [player.name, offered, choice.tileLabel]
+	State.add_history(state, line, {}, data.limits.history)
+	state.phase = {"kind": "turnComplete"}
 	return true

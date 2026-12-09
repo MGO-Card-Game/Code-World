@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Blessings = preload("res://scripts/rules/blessings.gd")
 const Handlers = preload("res://scripts/rules/handlers.gd")
 
 
@@ -31,13 +32,10 @@ static func _sum(modifiers: Array, type: String, target: String) -> int:
 
 
 static func derived(player: Dictionary, data: Dictionary) -> Dictionary:
-	var capacity := 1
-	for stage: Dictionary in player.stageProgress.values():
-		capacity += int(stage.bossDefeated)
 	return {
 		"attack": maxi(0, int(player.baseAttack) + bonus(player, "statBonus", "attack", data)),
 		"defense": maxi(0, int(player.baseDefense) + bonus(player, "statBonus", "defense", data)),
-		"blessingCapacity": capacity,
+		"blessingCapacity": Blessings.blessing_capacity(player),
 		"movementSides": maxi(data.limits.minimumDie, int(data.limits.movementDie) + bonus(player, "dieSides", "movement", data)),
 		"movementDiceCount": maxi(1, 1 + bonus(player, "diceCount", "movement", data)),
 	}

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Stages = preload("res://scripts/rules/stages.gd")
 const State = preload("res://scripts/rules/state.gd")
 
 
@@ -18,6 +19,19 @@ static func grant_gold(state: Dictionary, player: Dictionary, base_amount: float
 	player.gold += amount
 	State.emit(state, {"type": "goldChanged", "playerId": player.id, "from": before, "to": player.gold, "reason": reason})
 	return amount
+
+
+static func boss_key_price(board: Dictionary, stage_id: String, data: Dictionary) -> int:
+	return (Stages.stage_index(board, stage_id) + 1) * int(data.economy.bossKeyPerStage)
+
+
+static func spend_gold(state: Dictionary, player: Dictionary, amount: int, reason: String) -> bool:
+	if amount <= 0 or player.gold < amount:
+		return false
+	var before: int = player.gold
+	player.gold -= amount
+	State.emit(state, {"type": "goldChanged", "playerId": player.id, "from": before, "to": player.gold, "reason": reason})
+	return true
 
 
 static func salvage_equipment(state: Dictionary, player: Dictionary, kind: String, data: Dictionary) -> int:

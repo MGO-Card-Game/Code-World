@@ -1,6 +1,6 @@
 extends RefCounted
 
-const BoardMap = preload("res://scripts/rules/map.gd")
+const Economy = preload("res://scripts/rules/economy.gd")
 const Stages = preload("res://scripts/rules/stages.gd")
 const Selectors = preload("res://scripts/rules/selectors.gd")
 
@@ -160,12 +160,10 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 				var tile: Dictionary = state.map.tiles[player.position]
 				if phase.kind == "turnComplete" and tile.type in ["gate", "start"]:
 					view.canUseCampShop = true
-				if phase.kind == "awaitingRoll" and tile.type == "gate" and Stages.stage_boss_unlocked(player, BoardMap.region_for_position(state.map, player.position)):
+				if Stages.can_open_boss_gate(state, player):
 					view.canOpenBossGate = true
 		"bossGateChoice":
-			for i in state.map.regions.size():
-				if state.map.regions[i].id == phase.choice.stageId:
-					view.bossGateKeyPrice = (i + 1) * int(data.economy.bossKeyPerStage)
+			view.bossGateKeyPrice = Economy.boss_key_price(state.map, phase.choice.stageId, data)
 		"casino":
 			var price: float = data.casino.prices.base * pow(data.casino.prices.multiplier, maxi(0, phase.casino.spins))
 			var scale: int = data.economy.goldScale

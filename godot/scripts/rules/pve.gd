@@ -134,13 +134,6 @@ static func resolve_round(state: Dictionary, data: Dictionary) -> bool:
 
 
 static func finish_battle(state: Dictionary, player: Dictionary, battle: Dictionary, winner: String, enemy_name: String, data: Dictionary) -> bool:
-	if winner == "a" and battle.kind == "boss":
-		var next_phase := "gameOver"
-		for i in range(state.map.regions.size() - 1):
-			if state.map.regions[i].id == battle.get("stageId"):
-				next_phase = "statGrowth"
-				break
-		return Handlers.reject(state, Handlers.Registry.rejection("Unsupported boss victory: " + next_phase))
 	for participant: Dictionary in state.players.values():
 		participant.scrolls = participant.scrolls.filter(func(card: Dictionary) -> bool: return not card.get("temporary", false))
 		for item: Dictionary in participant.equipment:
@@ -148,8 +141,40 @@ static func finish_battle(state: Dictionary, player: Dictionary, battle: Diction
 	State.emit(state, {"type": "battleEnded", "battleKind": battle.kind, "winnerSide": winner,
 		"outcome": "playerWon" if winner == "a" else "playerLost"})
 	if winner == "a":
+		if battle.kind == "boss":
+			return _boss_victory(state, player, battle, enemy_name, data)
 		return _reward(state, player, battle, enemy_name, data)
 	_recover(state, player, data)
+	return true
+
+
+static func _boss_victory(state: Dictionary, player: Dictionary, battle: Dictionary, enemy_name: String, data: Dictionary) -> bool:
+	var stage_id: String = battle.get("stageId", "")
+	var following := Stages.next_stage(state.map, stage_id)
+	if not stage_id.is_empty():
+		Stages.record_boss_defeat(player, stage_id)
+	if following.is_empty():
+		state.phase = {"kind": "gameOver", "winnerId": player.id}
+		State.emit(state, {"type": "gameOver", "winnerId": player.id})
+		State.add_history(state, "%s击败峰顶巨龙，夺得登峰之冠！" % player.name, {}, data.limits.history)
+		return true
+	var region: Dictionary = state.map.regions[Stages.stage_index(state.map, stage_id)]
+	var origin: int = player.position
+	player.position = following.entryIndex
+	State.emit(state, {"type": "playerMoved", "playerId": player.id, "from": origin, "to": player.position})
+	State.add_history(state, "%s击败%s，进入%s！" % [player.name, enemy_name, following.name], {}, data.limits.history)
+	Stages.rest_at_stage_camp(state, player, following, data)
+	var reveal_id: int = state.lastEvents.back().id
+	var gold := Economy.grant_gold(state, player, data.economy.bossGold, "pveReward", data)
+	var scroll := Resources.grant_scroll(state, player, data)
+	var kind := Resources.pick_equipment(state, data, data.rarity.sources.bossEquipment, region.get("bossEquipmentFloor", ""))
+	var gear := Resources.grant_equipment(state, player, data, kind)
+	if gear.is_empty():
+		return false
+	var rewards := [_gold_reward(gold, "boss"), Resources.notice_item(scroll, "boss"), Resources.notice_item(gear, "boss")]
+	present_reward_notice(state, {"playerId": player.id, "enemyName": enemy_name, "elite": false, "rewards": rewards,
+		"statGrowth": true, "revealAfterEventId": reveal_id}, gear)
+	_announce_rewards(state, player, rewards, "%s在%s清点首领的战利品，获得" % [player.name, following.name], data)
 	return true
 
 

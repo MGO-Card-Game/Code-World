@@ -30,6 +30,7 @@ func _run() -> void:
 	var prefixes = _read(directory, "prefixes.json")
 	var restart = _read(directory, "restart.json")
 	var movement = _read(directory, "movement.json")
+	var boss_fixtures = _read(directory, "bosses.json")
 	var reward_fixtures = _read(directory, "rewards.json")
 	var started := Time.get_ticks_msec()
 	if anchors is not Array or anchors.size() != 7 or authority is not Dictionary or prefixes is not Array or restart is not Dictionary or movement is not Dictionary:
@@ -55,7 +56,11 @@ func _run() -> void:
 			if failure.is_empty(): _reward_sequences(reward_fixtures)
 			if failure.is_empty(): _unsupported_reward_resume(reward_fixtures)
 			if failure.is_empty(): _invalid_growth_and_pvp_blessing()
+			if failure.is_empty(): _reward_sequences(boss_fixtures)
+			if failure.is_empty(): _boss_restart_at_host(boss_fixtures)
 			if not failure.is_empty(): break
+			print("M2b pass %d: %d reward sequences, %d gate and boss sequences matched TS state and seat views" %
+				[repetition + 1, reward_fixtures.size(), boss_fixtures.size()])
 			print("M1 pass %d: 7 anchors, %d witnesses, %d authorization checks (%d allowed), %d seat views, %d prefixes, %d inputs" %
 				[repetition+1,authority.cases.size(),checks,grants,view_count,prefixes.size(),inputs])
 	await process_frame
@@ -402,8 +407,6 @@ func _enemy_skills() -> void:
 	var initial := State.create_initial_game(108, {}, ["player1", "player2"], data)
 	_elite_victory(initial, data)
 	if not failure.is_empty(): return
-	_boss_victory_rollback(initial, data)
-	if not failure.is_empty(): return
 
 	for id: String in ["bioSlug", "obsidianSentinel"]:
 		var limit := 3 if id == "bioSlug" else 5
@@ -575,24 +578,36 @@ func _elite_victory(initial: Dictionary, data: Dictionary) -> void:
 	failure = Diff.compare(reward_types, next.phase.notice.rewards.map(func(item: Dictionary) -> String: return item.resourceType), "Elite reward notice")
 
 
-func _boss_victory_rollback(initial: Dictionary, data: Dictionary) -> void:
-	for index: int in [0, initial.map.regions.size() - 1]:
-		var state := State.clone_game_state(initial)
-		var region: Dictionary = state.map.regions[index]
-		var player: Dictionary = state.players[state.activePlayerId]
-		player.position = region.gateIndex
-		player.baseAttack = 100
-		if not Pve.start_battle(state, player, "boss", region.bossEnemyId, data, {"stageId": region.id}):
-			failure = "Boss rollback witness failed to start " + str(region.bossEnemyId)
-			return
-		state.phase.battle.attacker = "a"
-		var before := Diff.digest(_observe_state(state, data))
-		var rejection := {}
-		var next := EngineRules.game_reducer(state, {"type": "submitScrollChoice", "side": "a"}, data, 0, rejection)
-		var boundary := "statGrowth" if index == 0 else "gameOver"
-		if not is_same(next, state) or rejection.get("reason") != "Unsupported boss victory: " + boundary or Diff.digest(_observe_state(next, data)) != before:
-			failure = "Boss victory did not fully roll back at " + boundary
-			return
+func _boss_restart_at_host(fixtures: Array) -> void:
+	var data := RulesData.load_rules()
+	for fixture: Dictionary in fixtures:
+		var restarts: Array = fixture.steps.filter(func(step: Dictionary) -> bool: return step.action.type == "restart")
+		if restarts.is_empty():
+			continue
+		var seats: Array = fixture.initial.players.keys()
+		var game := Game.new(108, {}, seats, data)
+		# Start at the directed gate so every action through the win, restart and next roll goes through a bound peer.
+		game._state = State.clone_game_state(fixture.initial)
+		var host := Host.new(game)
+		for seat: String in seats:
+			host.bind_peer(seat, seat)
+		for i in fixture.steps.size():
+			var step: Dictionary = fixture.steps[i]
+			var seat := game.current_actor()
+			var request := "boss-" + str(i)
+			if step.action.type == "restart":
+				var before := game.snapshot()
+				if before.phase.kind != "gameOver" or host.submit(seats[1], request, step.action) or before != game.snapshot():
+					failure = "Non-host restart at the dragon victory changed state"
+					return
+				seat = seats[0]
+			if host.submit(seat, request, step.action) != step.accepted:
+				failure = "Host acceptance differs at " + request
+				return
+			failure = Diff.compare(step.expected, _observe_state(game.snapshot(), data), "boss host " + request)
+			if not failure.is_empty(): return
+		return
+	failure = "Missing dragon victory and restart sequence"
 
 
 func _combat_scrolls() -> void:

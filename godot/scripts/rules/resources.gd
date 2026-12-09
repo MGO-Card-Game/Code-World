@@ -15,8 +15,15 @@ static func grant_scroll(state: Dictionary, player: Dictionary, data: Dictionary
 	return {"resourceType": "scroll", "name": data.scrolls[kind].name, "publicName": "一张卷轴"}
 
 
-static func pick_equipment(state: Dictionary, data: Dictionary, tier: String) -> String:
-	return Rarity.pick_by_rarity(state, data.pools.equipment, data.equipment, data.rarity.order, data.rarity.tiers[tier])
+static func pick_equipment(state: Dictionary, data: Dictionary, tier: String, min_rarity: String = "") -> String:
+	var weights: Dictionary = data.rarity.tiers[tier]
+	if not min_rarity.is_empty():
+		weights = weights.duplicate()
+		for rarity: String in data.rarity.order:
+			if rarity == min_rarity:
+				break
+			weights[rarity] = 0
+	return Rarity.pick_by_rarity(state, data.pools.equipment, data.equipment, data.rarity.order, weights)
 
 
 static func grant_equipment(state: Dictionary, player: Dictionary, data: Dictionary, kind: String = "",

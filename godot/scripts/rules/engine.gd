@@ -22,6 +22,12 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 	draft.lastEvents = []
 	var result: Variant = false
 	match action.get("type"):
+		"buyBossKey":
+			result = MapActions.buy_boss_key(draft, data)
+		"openBossGate":
+			result = MapActions.open_boss_gate(draft, data)
+		"chooseBossChallenge":
+			result = MapActions.choose_boss_challenge(draft, action.get("challenge"), data)
 		"rollMovement":
 			result = MapActions.roll_movement(draft, data)
 		"submitScrollChoice":

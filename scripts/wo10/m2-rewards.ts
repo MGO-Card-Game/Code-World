@@ -158,3 +158,77 @@ export function tileRewardCases() {
   }
   return cases;
 }
+
+const openGate: GameAction = { type: "openBossGate" };
+const buyKey: GameAction = { type: "buyBossKey" };
+const challenge: GameAction = { type: "chooseBossChallenge", challenge: true };
+const decline: GameAction = { type: "chooseBossChallenge", challenge: false };
+
+function atGate(stage: number, full: boolean) {
+  const state = createInitialGame(108);
+  const player = state.players[state.activePlayerId];
+  const region = state.map.regions[stage];
+  for (const previous of state.map.regions.slice(0, stage)) player.stageProgress[previous.id].bossDefeated = true;
+  if (full) equipFullSet(state);
+  player.position = region.gateIndex;
+  player.stageProgress[region.id].laps = 4;
+  player.gold = 300;
+  player.hp = 12;
+  player.baseAttack = 100;
+  player.baseDefense = 100;
+  return { state, player, region };
+}
+
+function bossVictory(stage: number, full: boolean) {
+  const { state, player, region } = atGate(stage, full);
+  const inputs: Input[] = [[openGate, "bossGateChoice"], [challenge, "bossGateChoice", false],
+    [buyKey, "bossGateChoice"], [buyKey, "bossGateChoice", false], [challenge, "battle"]];
+  let next = state;
+  for (const [action] of inputs) next = gameReducer(next, action);
+  for (let round = 0; next.phase.kind === "battle" && round < 3; round++) {
+    next = gameReducer(next, winRound);
+    inputs.push([winRound, next.phase.kind]);
+  }
+  assert.ok(next.players[player.id].stageProgress[region.id].bossDefeated);
+  if (stage === 2) {
+    assert.ok(next.phase.kind === "gameOver" && next.phase.winnerId === player.id);
+    inputs.push([{ type: "restart", seed: 108 }, "awaitingRoll"], [roll, "battle"]);
+  } else {
+    const camp = state.map.regions[stage + 1];
+    const winner = next.players[player.id];
+    assert.equal(winner.position, camp.entryIndex);
+    assert.equal(winner.hp, winner.maxHp);
+    if (full) {
+      assert.ok(next.phase.kind === "equipmentChoice" && next.phase.choice.resume.kind === "showPveReward");
+      const offered = next.phase.choice.offered;
+      const replace = player.equipment.find(item => equipmentCategory(item.kind) === equipmentCategory(offered.kind))!;
+      const action: GameAction = { type: "chooseEquipment", replaceInstanceId: replace.instanceId };
+      inputs.push([action, "pveReward"]);
+      next = gameReducer(next, action);
+    }
+    assert.ok(next.phase.kind === "pveReward" && next.phase.notice.statGrowth);
+    assert.deepEqual(next.phase.notice.rewards.map(item => item.resourceType), ["gold", "scroll", "equipment"]);
+    inputs.push([{ type: "acknowledgePveReward" }, "statGrowthChoice"],
+      [{ type: "chooseStatGrowth", option: stage === 0 ? "maxHp" : "attack" }, "turnComplete"]);
+  }
+  return sequence(region.bossEnemyId + (full ? " / full slots" : " / free slot"), state, inputs);
+}
+
+export function bossCases() {
+  const locked = atGate(0, false);
+  locked.player.stageProgress.foothill.laps = 1;
+  const poor = atGate(0, false);
+  poor.player.gold = 99;
+  const arrival = atGate(0, false);
+  arrival.player.position = arrival.region.endIndex;
+  arrival.player.stageProgress.foothill.laps = 1;
+  arrival.player.forcedMovementRoll = 2;
+  return [
+    sequence("gate / insufficient progress", locked.state, [[openGate, "awaitingRoll", false]]),
+    sequence("gate / insufficient gold and standing decline", poor.state, [
+      [openGate, "bossGateChoice"], [buyKey, "bossGateChoice", false], [decline, "awaitingRoll"],
+    ]),
+    sequence("gate / intercepted arrival and decline", arrival.state, [[roll, "bossGateChoice"], [decline, "turnComplete"]]),
+    bossVictory(0, true), bossVictory(1, true), bossVictory(0, false), bossVictory(2, true),
+  ];
+}

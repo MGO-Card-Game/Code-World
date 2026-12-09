@@ -2,6 +2,7 @@ extends RefCounted
 
 const State = preload("res://scripts/rules/state.gd")
 const Treasure = preload("res://scripts/rules/treasure.gd")
+const Shop = preload("res://scripts/rules/shop.gd")
 const Blessings = preload("res://scripts/rules/blessings.gd")
 const Pve = preload("res://scripts/rules/pve.gd")
 const Handlers = preload("res://scripts/rules/handlers.gd")
@@ -27,6 +28,9 @@ static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: b
 			return Treasure.open_treasure(state, player, tile, data)
 		"blessing":
 			_resolve_blessing(state, player, tile, data)
+		"shop":
+			state.phase = {"kind": "shop", "shop": Shop.roll_shop_stock(state, player, data)}
+			State.add_history(state, "%s走进「%s」，货架已经摆好。" % [player.name, tile.label], {}, data.limits.history)
 		"start", "gate":
 			State.add_history(state, "%s来到「%s」。" % [player.name, tile.label], {}, data.limits.history)
 		"spring":

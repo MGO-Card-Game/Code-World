@@ -10,6 +10,7 @@ import { landDirectlyAt } from "../src/game/movement";
 import { settleActionResult } from "../src/game/actionResult";
 import { authCase, PHASES, PROBES, spectatorEvidence, witnessKeys } from "./wo10/auth-cases";
 import { bossCases, rewardCases, tileRewardCases } from "./wo10/m2-rewards";
+import { shopAndCasinoCases } from "./wo10/m3-cases";
 import type { Attempt } from "./wo10/policy";
 import { canonical, config, hasher, play, SEEDS, snapshot, VERSION, type Point, type Step } from "./wo10/trace";
 
@@ -80,6 +81,7 @@ function fast() {
   const witnessCount = authorityFixtures();
   save("rewards.json", [...rewardCases(), ...tileRewardCases()]);
   save("bosses.json", bossCases());
+  save("commerce.json", shopAndCasinoCases());
   const prefixes = [];
   for (const [seed, count, length] of FAST_PREFIXES) {
     const initial = config(seed, count);

@@ -6,6 +6,9 @@ const MapActions = preload("res://scripts/rules/map_actions.gd")
 const Result = preload("res://scripts/rules/action_result.gd")
 const Pve = preload("res://scripts/rules/pve.gd")
 const Rewards = preload("res://scripts/rules/rewards.gd")
+const Economy = preload("res://scripts/rules/economy.gd")
+const Shop = preload("res://scripts/rules/shop.gd")
+const Casino = preload("res://scripts/rules/casino.gd")
 const Handlers = preload("res://scripts/rules/handlers.gd")
 
 
@@ -30,6 +33,18 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = MapActions.choose_boss_challenge(draft, action.get("challenge"), data)
 		"rollMovement":
 			result = MapActions.roll_movement(draft, data)
+		"buyShopItem":
+			result = Economy.buy_shop_item(draft, action.get("item"), data)
+		"buyShopOffer":
+			result = Shop.buy_shop_offer(draft, action.get("offerId"), data)
+		"leaveShop":
+			result = Shop.leave_shop(draft, data)
+		"spinCasino":
+			result = Casino.spin_casino(draft, data)
+		"acknowledgeCasinoResult":
+			result = Casino.acknowledge_casino_result(draft)
+		"leaveCasino":
+			result = Casino.leave_casino(draft, data)
 		"submitScrollChoice":
 			result = Pve.submit_scroll_choice(draft, action.get("side"), action.get("instanceIds", []), data)
 		"chooseEquipment":

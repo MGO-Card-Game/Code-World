@@ -5,17 +5,21 @@ const Rarity = preload("res://scripts/rules/content/rarity.gd")
 const Handlers = preload("res://scripts/rules/handlers.gd")
 
 
+static func pick_scroll(state: Dictionary, data: Dictionary, tier: String = "") -> String:
+	var weights: Dictionary = data.rarity.tiers[data.rarity.defaultTier if tier.is_empty() else tier]
+	return Rarity.pick_by_rarity(state, data.pools.scrolls, data.scrolls, data.rarity.order, weights)
+
+
 static func grant_scroll(state: Dictionary, player: Dictionary, data: Dictionary, kind: String = "", tier: String = "") -> Dictionary:
 	if kind.is_empty():
-		var weights: Dictionary = data.rarity.tiers[data.rarity.defaultTier if tier.is_empty() else tier]
-		kind = Rarity.pick_by_rarity(state, data.pools.scrolls, data.scrolls, data.rarity.order, weights)
+		kind = pick_scroll(state, data, tier)
 	var item := {"instanceId": State.make_instance_id(state, "scroll"), "kind": kind}
 	player.scrolls.append(item)
 	State.emit(state, item.merged({"type": "scrollGranted", "playerId": player.id}))
 	return {"resourceType": "scroll", "name": data.scrolls[kind].name, "publicName": "一张卷轴"}
 
 
-static func pick_equipment(state: Dictionary, data: Dictionary, tier: String, min_rarity: String = "") -> String:
+static func pick_equipment(state: Dictionary, data: Dictionary, tier: String, min_rarity: String = "", category: String = "") -> String:
 	var weights: Dictionary = data.rarity.tiers[tier]
 	if not min_rarity.is_empty():
 		weights = weights.duplicate()
@@ -23,7 +27,8 @@ static func pick_equipment(state: Dictionary, data: Dictionary, tier: String, mi
 			if rarity == min_rarity:
 				break
 			weights[rarity] = 0
-	return Rarity.pick_by_rarity(state, data.pools.equipment, data.equipment, data.rarity.order, weights)
+	var pool: Array = data.pools.equipment if category.is_empty() else data.pools.equipmentByCategory[category]
+	return Rarity.pick_by_rarity(state, pool, data.equipment, data.rarity.order, weights)
 
 
 static func grant_equipment(state: Dictionary, player: Dictionary, data: Dictionary, kind: String = "",
@@ -106,6 +111,12 @@ static func _change_equipment_stats(state: Dictionary, player: Dictionary, item:
 
 static func reward_secret(player: Dictionary, private_line: String, public_line: String) -> Dictionary:
 	return {} if private_line == public_line else {"owner": player.id, "publicText": public_line}
+
+
+static func announce_reward(state: Dictionary, player: Dictionary, prefix: String, reward: Dictionary, data: Dictionary) -> void:
+	var line: String = prefix + reward.name + "。"
+	var public_line: String = prefix + reward.publicName + "。"
+	State.add_history(state, line, reward_secret(player, line, public_line), data.limits.history)
 
 
 static func notice_item(reward: Dictionary, source: String) -> Dictionary:

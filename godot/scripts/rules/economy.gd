@@ -2,6 +2,12 @@ extends RefCounted
 
 const Stages = preload("res://scripts/rules/stages.gd")
 const State = preload("res://scripts/rules/state.gd")
+const Resources = preload("res://scripts/rules/resources.gd")
+
+
+static func round_gold(price: float, data: Dictionary) -> int:
+	var scale: int = data.economy.goldScale
+	return floori(price / scale + 0.5) * scale
 
 
 static func grant_gold(state: Dictionary, player: Dictionary, base_amount: float, reason: String, data: Dictionary) -> int:
@@ -36,3 +42,33 @@ static func spend_gold(state: Dictionary, player: Dictionary, amount: int, reaso
 
 static func salvage_equipment(state: Dictionary, player: Dictionary, kind: String, data: Dictionary) -> int:
 	return grant_gold(state, player, data.economy.equipmentSalvage[data.equipment[kind].rarity], "salvage", data)
+
+
+static func can_use_shop(state: Dictionary, player: Dictionary) -> bool:
+	if state.phase.kind != "turnComplete" or player.id != state.activePlayerId:
+		return false
+	var position: int = player.position
+	return position >= 0 and position < state.map.tiles.size() and state.map.tiles[position].type in ["start", "gate"]
+
+
+static func buy_shop_item(state: Dictionary, item: Variant, data: Dictionary) -> bool:
+	var player: Dictionary = state.players.get(state.activePlayerId, {})
+	if player.is_empty() or not can_use_shop(state, player):
+		return false
+	var shop: Dictionary = data.economy.shop
+	if item == "scroll":
+		if not spend_gold(state, player, shop.scroll.price, "shop"):
+			return false
+		var reward := Resources.grant_scroll(state, player, data)
+		var prefix := "%s在营地花费 %d 金币购买了" % [player.name, shop.scroll.price]
+		Resources.announce_reward(state, player, prefix, reward, data)
+		return true
+	if item != "healing" or player.hp >= player.maxHp or not spend_gold(state, player, shop.healing.price, "shop"):
+		return false
+	var hp_before: int = player.hp
+	player.hp = mini(player.maxHp, hp_before + int(shop.healing.amount))
+	State.emit(state, {"type": "playerHpChanged", "playerId": player.id, "from": hp_before, "to": player.hp,
+		"maxHp": player.maxHp, "reason": "shop"})
+	State.add_history(state, "%s在营地花费 %d 金币，恢复了 %d 点生命。" % [player.name, shop.healing.price, player.hp - hp_before],
+		{}, data.limits.history)
+	return true

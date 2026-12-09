@@ -45,6 +45,10 @@ static func resume_after_equipment_choice(state: Dictionary, player: Dictionary,
 			state.phase = {"kind": "treasureReward", "notice": resume.notice}
 		"showPveReward":
 			state.phase = {"kind": "pveReward", "notice": resume.notice}
+		"shop":
+			state.phase = {"kind": "shop", "shop": resume.shop}
+		"casino":
+			state.phase = {"kind": "casino", "casino": resume.casino}
 		_:
 			return Handlers.reject(state, Handlers.Registry.rejection("Unsupported equipment resume: " + str(resume.kind)))
 	return true

@@ -5,23 +5,7 @@ import { startBattle } from "../../src/game/battle";
 import { createInitialGame, gameReducer } from "../../src/game/engine";
 import { grantEquipment } from "../../src/game/resources";
 import type { GameAction, GameState } from "../../src/game/types";
-import { snapshot } from "./trace";
-
-type Phase = GameState["phase"]["kind"];
-type Input = [GameAction, Phase, accepted?: boolean];
-
-// The directed starts isolate reward paths outside the short policy prefixes.
-function sequence(label: string, initial: GameState, inputs: Input[]) {
-  let state = initial;
-  const steps = inputs.map(([action, phase, accepted = true]) => {
-    const next = gameReducer(state, action);
-    assert.equal(next !== state, accepted, label + " " + action.type);
-    assert.equal(next.phase.kind, phase, label + " " + action.type);
-    state = next;
-    return { action, accepted, expected: snapshot(state, state.turnOrder) };
-  });
-  return { label, initial, steps };
-}
+import { sequence, type SequenceInput as Input } from "./trace";
 
 function equipFullSet(state: GameState) {
   const player = state.players[state.activePlayerId];

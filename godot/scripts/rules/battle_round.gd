@@ -4,13 +4,15 @@ const State = preload("res://scripts/rules/state.gd")
 const Selectors = preload("res://scripts/rules/selectors.gd")
 const Handlers = preload("res://scripts/rules/handlers.gd")
 const Blessings = preload("res://scripts/rules/blessings.gd")
+const Resources = preload("res://scripts/rules/resources.gd")
 const MAX_SAFE_INTEGER := 9007199254740991
 
 var state: Dictionary
 var battle: Dictionary
-var player: Dictionary
 var data: Dictionary
-var stats: Dictionary
+var players: Dictionary
+var enemy: Dictionary
+var enemy_stats: Dictionary
 var names: Dictionary
 var effects: Array
 var winner := ""
@@ -20,12 +22,31 @@ func _init(draft: Dictionary, rules: Dictionary) -> void:
 	state = draft
 	data = rules
 	battle = state.phase.battle
-	player = state.players[battle.aPlayerId]
-	stats = {"a": Selectors.derived(player, data), "b": Selectors.enemy_stats(battle, data)}
-	names = {"a": player.name, "b": stats.b.name}
-	effects = [data.enemies[battle.enemyId].get("effects", {})]
-	if battle.has("enemyAffix"):
-		effects.append(data.affixes[battle.enemyAffix].get("effects", {}))
+	players = {"a": state.players[battle.aPlayerId]}
+	names = {"a": players.a.name}
+	if battle.has("bPlayerId"):
+		players.b = state.players[battle.bPlayerId]
+		names.b = players.b.name
+	else:
+		enemy = data.enemies[battle.enemyId]
+		enemy_stats = Selectors.enemy_stats(battle, data)
+		names.b = enemy_stats.name
+		effects = [enemy.get("effects", {})]
+		if battle.has("enemyAffix"):
+			effects.append(data.affixes[battle.enemyAffix].get("effects", {}))
+
+
+func _max_hp(side: String) -> int:
+	return players[side].maxHp if players.has(side) else enemy_stats.maxHp
+
+
+func _stat(side: String, kind: String) -> int:
+	return Selectors.combat_stat(players[side], kind, data) if players.has(side) else enemy_stats[kind]
+
+
+func _sync_pve_hp() -> void:
+	if battle.kind != "pvp":
+		players.a.hp = battle.hpA
 
 
 static func new_roll_modifiers() -> Dictionary:
@@ -39,9 +60,9 @@ static func new_roll_modifiers() -> Dictionary:
 func roll_for_side(side: String, die_kind: String, modifiers: Dictionary) -> Dictionary:
 	var sides_bonus: int
 	var count_bonus: int
-	if side == "a":
-		sides_bonus = Selectors.bonus(player, "dieSides", die_kind, data)
-		count_bonus = Selectors.bonus(player, "diceCount", die_kind, data)
+	if players.has(side):
+		sides_bonus = Selectors.bonus(players[side], "dieSides", die_kind, data)
+		count_bonus = Selectors.bonus(players[side], "diceCount", die_kind, data)
 	else:
 		sides_bonus = Selectors.enemy_die_sides_bonus(battle, die_kind, data)
 		count_bonus = Selectors.enemy_dice_count_bonus(battle, die_kind, data)
@@ -75,19 +96,24 @@ func _log(line: String) -> void:
 	battle.log.resize(mini(battle.log.size(), data.limits.battleLog))
 
 
-func _equipment_hooks(timing: String, extra: Dictionary = {}) -> bool:
-	var enemy: Dictionary = data.enemies[battle.enemyId]
+func _equipment_hooks(side: String, timing: String, extra: Dictionary = {}) -> bool:
+	if not players.has(side):
+		return true
+	var player: Dictionary = players[side]
+	var opponent := "b" if side == "a" else "a"
+	var other: Dictionary = players.get(opponent, {})
 	for item: Dictionary in player.equipment.duplicate():
 		var hooks: Dictionary = data.equipment[item.kind].get("effects", {})
 		if not hooks.has(timing):
 			continue
-		var heal_player := func(amount: int, title: String) -> void: _heal("a", amount, title)
-		var context := {"state": state, "battle": battle, "side": "a", "opponentSide": "b",
-			"player": player, "item": item, "ownHp": battle.hpA, "ownMaxHp": player.maxHp,
-			"opponentHp": battle.hpB, "opponentMaxHp": stats.b.maxHp,
+		var heal_player := func(amount: int, title: String) -> void: _heal(side, amount, title)
+		var context := {"state": state, "battle": battle, "side": side, "opponentSide": opponent,
+			"player": player, "item": item, "ownHp": battle["hp" + side.to_upper()], "ownMaxHp": player.maxHp,
+			"opponentHp": battle["hp" + opponent.to_upper()], "opponentMaxHp": _max_hp(opponent),
 			"ownBaseAttack": player.baseAttack, "ownBaseDefense": player.baseDefense,
-			"opponentBaseAttack": enemy.attack, "opponentBaseDefense": enemy.defense,
-			"ownScrollsUsed": battle.scrollsUsedA, "opponentScrollsUsed": battle.scrollsUsedB,
+			"opponentBaseAttack": enemy.attack if other.is_empty() else other.baseAttack,
+			"opponentBaseDefense": enemy.defense if other.is_empty() else other.baseDefense,
+			"ownScrollsUsed": battle["scrollsUsed" + side.to_upper()], "opponentScrollsUsed": battle["scrollsUsed" + opponent.to_upper()],
 			"addBattleLog": _log, "heal": heal_player, "random": State.next_random.bind(state)}
 		context.merge(extra)
 		var result := Handlers.dispatch_effect(hooks[timing], context, data)
@@ -97,21 +123,24 @@ func _equipment_hooks(timing: String, extra: Dictionary = {}) -> bool:
 
 
 func apply_equipment_battle_start() -> bool:
-	var grant := func(kind: String) -> void:
-		var card := {"instanceId": State.make_instance_id(state, "battle-scroll"), "kind": kind, "temporary": true}
-		player.scrolls.append(card)
-		State.emit(state, {"type": "scrollGranted", "playerId": player.id, "instanceId": card.instanceId, "kind": kind})
-	return _equipment_hooks("onBattleStart", {"grantBattleScroll": grant})
+	for side: String in players:
+		if not _equipment_hooks(side, "onBattleStart", {"grantBattleScroll": _grant_battle_scroll.bind(players[side])}):
+			return false
+	return true
+
+
+func _grant_battle_scroll(kind: String, player: Dictionary) -> void:
+	var card := {"instanceId": State.make_instance_id(state, "battle-scroll"), "kind": kind, "temporary": true}
+	player.scrolls.append(card)
+	State.emit(state, {"type": "scrollGranted", "playerId": player.id, "instanceId": card.instanceId, "kind": kind})
 
 
 func _equipment_scroll_use(side: String, kinds: Array) -> bool:
-	if side != "a" or kinds.is_empty():
-		return true
 	var cost := func(amount: int, line: String) -> void:
-		if _lose_hp("a", amount, line):
-			winner = "b"
+		if _lose_hp(side, amount, line):
+			winner = "b" if side == "a" else "a"
 	for kind: String in kinds:
-		if not _equipment_hooks("onScrollUsed", {"scroll": kind, "loseHp": cost}):
+		if not _equipment_hooks(side, "onScrollUsed", {"scroll": kind, "loseHp": cost}):
 			return false
 	return true
 
@@ -121,11 +150,10 @@ func _enemy_hooks(timing: String, extra: Dictionary) -> bool:
 		if not source.has(timing):
 			continue
 		var id: String = source[timing].handler
-		var body: Dictionary = data.enemies[battle.enemyId]
 		var context := {"state": state, "battle": battle, "side": "b", "opponentSide": "a",
-			"ownHp": battle.hpB, "ownMaxHp": stats.b.maxHp, "opponentHp": battle.hpA,
-			"opponentMaxHp": player.maxHp, "ownBaseAttack": body.attack, "ownBaseDefense": body.defense,
-			"opponentBaseAttack": player.baseAttack, "opponentBaseDefense": player.baseDefense,
+			"ownHp": battle.hpB, "ownMaxHp": enemy_stats.maxHp, "opponentHp": battle.hpA,
+			"opponentMaxHp": players.a.maxHp, "ownBaseAttack": enemy.attack, "ownBaseDefense": enemy.defense,
+			"opponentBaseAttack": players.a.baseAttack, "opponentBaseDefense": players.a.baseDefense,
 			"attacksPerformed": battle.enemyAttacksPerformed, "ownScrollsUsed": battle.scrollsUsedB,
 			"opponentScrollsUsed": battle.scrollsUsedA, "addBattleLog": _log}
 		context.merge(extra)
@@ -139,7 +167,7 @@ func _enemy_hooks(timing: String, extra: Dictionary) -> bool:
 
 
 func _emit_roll(kind: String, side: String, roll: Dictionary, modifiers: Dictionary) -> int:
-	var base: int = stats[side][kind]
+	var base := _stat(side, kind)
 	var total := base + int(roll.sum) + int(modifiers.flatBonus)
 	State.emit(state, {"type": kind + "Rolled", "side": side, "dice": roll.dice, "die": roll.sum,
 		"sides": roll.sides, "base": base, "flatBonus": modifiers.flatBonus, "total": total})
@@ -152,14 +180,14 @@ func _lose_hp(side: String, amount: int, line: String) -> bool:
 	var loss := maxi(0, amount)
 	battle[key] = maxi(0, before - loss)
 	State.emit(state, {"type": "battleDamage", "targetSide": side, "amount": loss, "hpBefore": before,
-		"hpAfter": battle[key], "hpMax": player.maxHp if side == "a" else stats.b.maxHp})
+		"hpAfter": battle[key], "hpMax": _max_hp(side)})
 	_log(line)
-	player.hp = battle.hpA
+	_sync_pve_hp()
 	return battle[key] == 0
 
 
 func _ability_damage(raw: int, ability: String) -> bool:
-	var amount := maxi(0, raw - int(stats.a.defense))
+	var amount := maxi(0, raw - _stat("a", "defense"))
 	var line := func(dealt: int) -> String: return "%s发动%s，%s受到 %d 点伤害。" % [names.b, ability, names.a, dealt]
 	if deal_battle_damage("b", "a", amount, line):
 		winner = "b"
@@ -172,26 +200,27 @@ func deal_battle_damage(source: String, target: String, amount: int, line: Calla
 	var cap := func(limit: int) -> void: remaining.damage = mini(remaining.damage, maxi(0, limit))
 	var reduce := func(by: int) -> void: remaining.damage = maxi(0, int(remaining.damage) - maxi(0, by))
 	var damage_context := {"sourceSide": source, "incoming": incoming, "capDamage": cap, "reduceDamage": reduce}
-	if target == "b":
+	var hp_key := "hp" + target.to_upper()
+	if not players.has(target):
 		if not _enemy_hooks("beforeDamage", damage_context):
 			return false
 	else:
-		var own_hp: int = battle.hpA
+		var own_hp: int = battle[hp_key]
 		var keep_at_least := func(hp: int) -> void:
-			var hp_floor := clampi(hp, 0, player.maxHp)
+			var hp_floor := clampi(hp, 0, _max_hp(target))
 			remaining.minimumHpAfter = maxi(remaining.minimumHpAfter, hp_floor)
 			cap.call(own_hp - hp_floor)
 		damage_context.keepAtLeast = keep_at_least
-		if not _equipment_hooks("beforeDamage", damage_context):
+		if not _equipment_hooks(target, "beforeDamage", damage_context):
 			return false
 	var defeated := _lose_hp(target, remaining.damage, line.call(remaining.damage))
-	if target == "a" and remaining.minimumHpAfter > battle.hpA:
-		_heal("a", int(remaining.minimumHpAfter) - int(battle.hpA), "不灭王铠")
-	return defeated and (battle.hpA == 0 if target == "a" else battle.hpB == 0)
+	if remaining.minimumHpAfter > battle[hp_key]:
+		_heal(target, int(remaining.minimumHpAfter) - int(battle[hp_key]), "不灭王铠")
+	return defeated and battle[hp_key] == 0
 
 
 func _direct_scroll_damage(source: String, target: String, raw: int, title: String) -> bool:
-	var amount := maxi(0, raw - int(stats[target].defense))
+	var amount := maxi(0, raw - _stat(target, "defense"))
 	var line := func(dealt: int) -> String: return "%s使用%s，%s受到 %d 点伤害。" % [names[source], title, names[target], dealt]
 	return deal_battle_damage(source, target, amount, line)
 
@@ -199,30 +228,23 @@ func _direct_scroll_damage(source: String, target: String, raw: int, title: Stri
 func _heal(side: String, amount: int, title: String) -> void:
 	var key := "hp" + side.to_upper()
 	var before: int = battle[key]
-	var maximum: int = player.maxHp if side == "a" else stats.b.maxHp
+	var maximum := _max_hp(side)
 	var after := mini(maximum, before + maxi(0, amount))
 	battle[key] = after
 	if after > before:
 		State.emit(state, {"type": "battleHealed", "targetSide": side, "amount": after - before,
 			"hpBefore": before, "hpAfter": after, "hpMax": maximum})
 	_log("%s使用%s，恢复 %d 点生命。" % [names[side], title, after - before])
-	player.hp = battle.hpA
+	_sync_pve_hp()
 
 
 func _consume_scrolls(side: String) -> Array:
-	var kinds := []
-	if side != "a" or battle.choiceA.status != "chosen":
-		return kinds
-	for id: String in battle.choiceA.instanceIds:
-		for index in player.scrolls.size():
-			var card: Dictionary = player.scrolls[index]
-			if card.instanceId != id:
-				continue
-			player.scrolls.remove_at(index)
-			kinds.append(card.kind)
-			State.emit(state, {"type": "scrollConsumed", "playerId": player.id, "instanceId": id, "kind": card.kind})
-			break
-	battle.scrollsUsedA += kinds.size()
+	var suffix := side.to_upper()
+	var choice: Dictionary = battle["choice" + suffix]
+	if not players.has(side) or choice.status != "chosen":
+		return []
+	var kinds := Resources.consume_scrolls(state, players[side], choice.instanceIds)
+	battle["scrollsUsed" + suffix] += kinds.size()
 	return kinds
 
 
@@ -286,8 +308,8 @@ func _apply_scroll_effect(source: String, target: String, title: String, effect:
 		"heal":
 			_heal(source, effect.amount, title)
 		"forfeitMovement":
-			if source == "a":
-				player.skipNextMovement = {"reason": "战地药剂"}
+			if players.has(source):
+				players[source].skipNextMovement = {"reason": "战地药剂"}
 			_log("%s将在下一次地图行动中无法移动。" % names[source])
 		"custom":
 			var id: String = effect.resolve.handler
@@ -321,33 +343,39 @@ func _penalize_player(amount: int, line: String) -> void:
 
 
 func _settle_attack(attacker: String, defender: String, attack: Dictionary, defense: Dictionary) -> int:
-	var enemy_attacks := attacker == "b"
-	var player_roll := {"dieKind": "defense" if enemy_attacks else "attack",
-		"modifiers": defense if enemy_attacks else attack}
-	var enemy_roll := {"dieKind": "attack" if enemy_attacks else "defense",
-		"modifiers": attack if enemy_attacks else defense}
-	if not _equipment_hooks("beforeRoll", player_roll):
+	var enemy_attacks := not players.has(attacker)
+	var attack_context := {"dieKind": "attack", "modifiers": attack}
+	var defense_context := {"dieKind": "defense", "modifiers": defense}
+	if not _equipment_hooks(attacker, "beforeRoll", attack_context) or not _equipment_hooks(defender, "beforeRoll", defense_context):
 		return -1
-	if not _enemy_hooks("beforeRoll", enemy_roll.merged({"dealDamage": _ability_damage})):
+	var enemy_context := attack_context if enemy_attacks else defense_context
+	if not _enemy_hooks("beforeRoll", enemy_context.merged({"dealDamage": _ability_damage})):
 		return -1
 	if state.has("_ruleRejection"):
 		return -1
 	if not winner.is_empty():
 		return 0
-	Blessings.apply_blessing_combat_roll(player, player_roll.modifiers, data)
-	if attacker == "a" and battle.nextPlayerAttackPenalty > 0:
+	if players.has(attacker):
+		Blessings.apply_blessing_combat_roll(players[attacker], attack, data)
+	if players.has(defender):
+		Blessings.apply_blessing_combat_roll(players[defender], defense, data)
+	if players.has(attacker) and battle.nextPlayerAttackPenalty > 0:
 		var penalty: int = battle.nextPlayerAttackPenalty
 		battle.nextPlayerAttackPenalty = 0
 		attack.flatBonus -= penalty
 		_log("霜冻侵蚀武器，本次攻击 -%d。" % penalty)
 	var attack_roll := roll_for_side(attacker, "attack", attack)
 	var defense_roll := roll_for_side(defender, "defense", defense)
-	if not _equipment_hooks("afterRoll", player_roll.merged({"roll": defense_roll if enemy_attacks else attack_roll})):
+	attack_context.roll = attack_roll
+	defense_context.roll = defense_roll
+	if not _equipment_hooks(attacker, "afterRoll", attack_context) or not _equipment_hooks(defender, "afterRoll", defense_context):
 		return -1
-	if not _enemy_hooks("afterRoll", enemy_roll.merged({"roll": attack_roll if enemy_attacks else defense_roll})):
+	if not _enemy_hooks("afterRoll", enemy_context):
 		return -1
-	var opposed_hook := "afterDefensiveOpposedRoll" if enemy_attacks else "afterOpposedRoll"
-	if not _equipment_hooks(opposed_hook, player_roll.merged({"attackRoll": attack_roll, "defenseRoll": defense_roll})):
+	var rolls := {"attackRoll": attack_roll, "defenseRoll": defense_roll}
+	if not _equipment_hooks(attacker, "afterOpposedRoll", attack_context.merged(rolls)):
+		return -1
+	if not _equipment_hooks(defender, "afterDefensiveOpposedRoll", defense_context.merged(rolls)):
 		return -1
 	var attack_total := _emit_roll("attack", attacker, attack_roll, attack)
 	var defense_total := _emit_roll("defense", defender, defense_roll, defense)
@@ -430,7 +458,7 @@ func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) 
 	battle.erase(skip_key)
 	battle.attacker = next_attacker
 	battle.choiceA = {"status": "pending"}
-	battle.choiceB = {"status": "declined"}
+	battle.choiceB = {"status": "pending" if players.has("b") else "declined"}
 	State.emit(state, {"type": "battleRoundAdvanced", "round": battle.round, "attacker": next_attacker,
 		"fromRound": previous_round, "fromAttacker": attacker})
 	state.message = {"text": "战斗第 %d 轮：轮到%s攻击。" % [battle.round, names[next_attacker]]}

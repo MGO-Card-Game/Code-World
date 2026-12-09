@@ -35,6 +35,7 @@ func _run() -> void:
 	var reward_fixtures = _read(directory, "rewards.json")
 	var commerce_fixtures = _read(directory, "commerce.json")
 	var event_fixtures = _read(directory, "map-events.json")
+	var pvp_fixtures = _read(directory, "pvp.json")
 	var started := Time.get_ticks_msec()
 	if anchors is not Array or anchors.size() != 7 or authority is not Dictionary or prefixes is not Array or restart is not Dictionary or movement is not Dictionary:
 		failure = "Missing M1 fixture set; see WO10 M1 reproduction commands"
@@ -58,15 +59,17 @@ func _run() -> void:
 			if failure.is_empty(): _equipment_and_combat_blessings()
 			if failure.is_empty(): _directed_sequences(reward_fixtures)
 			if failure.is_empty(): _unsupported_reward_resume(reward_fixtures)
-			if failure.is_empty(): _invalid_growth_and_pvp_blessing()
+			if failure.is_empty(): _invalid_growth()
 			if failure.is_empty(): _directed_sequences(boss_fixtures)
 			if failure.is_empty(): _boss_restart_at_host(boss_fixtures)
 			if failure.is_empty(): _directed_sequences(commerce_fixtures)
 			if failure.is_empty(): _map_event_sequences(event_fixtures)
 			if failure.is_empty(): _map_event_rollback(event_fixtures.sequences)
+			if failure.is_empty(): _directed_sequences(pvp_fixtures)
+			if failure.is_empty(): _pvp_at_host(pvp_fixtures)
 			if not failure.is_empty(): break
-			print("WO10 M3 pass %d: %d shop and casino sequences matched TS state and all seat views" %
-				[repetition + 1, commerce_fixtures.size()])
+			print("WO10 M3 pass %d: %d shop and casino sequences, %d encounter and PvP sequences matched TS state and all seat views" %
+				[repetition + 1, commerce_fixtures.size(), pvp_fixtures.size()])
 			print("M2b pass %d: %d reward sequences, %d gate and boss sequences matched TS state and seat views" %
 				[repetition + 1, reward_fixtures.size(), boss_fixtures.size()])
 			print("M1 pass %d: 7 anchors, %d witnesses, %d authorization checks (%d allowed), %d seat views, %d prefixes, %d inputs" %
@@ -281,35 +284,17 @@ func _record_narration(context: Dictionary, id: String, callback: Callable, seen
 
 func _map_event_rollback(fixtures: Array) -> void:
 	var data := RulesData.load_rules()
-	var checked_campfire := false
-	var checked_encounter := false
 	for fixture: Dictionary in fixtures:
 		var first: Dictionary = fixture.steps[0]
 		var after: Dictionary = first.expected.state
-		if after.phase.kind != "mapEventNotice":
-			continue
-		if not checked_campfire and after.phase.notice.kind == "campfire":
+		if after.phase.kind == "mapEventNotice" and after.phase.notice.kind == "campfire":
 			var missing := "test.unbound.eventNarration"
 			var probe := data.duplicate(true)
 			probe.handlers[missing] = {}
 			probe.events.campfire.effects[0].narration = {"handler": missing}
 			_check_rejected_roll(_observe_state(fixture.initial, data), first.action, first.expected, data, probe, missing)
-			if not failure.is_empty(): return
-			checked_campfire = true
-		if not checked_encounter and after.phase.notice.kind == "eliteHunter" and after.phase.notice.has("resume"):
-			var occupied := State.clone_game_state(after)
-			var other: Dictionary = occupied.players[occupied.turnOrder[1]]
-			other.position = occupied.phase.notice.resume.tileIndex
-			var before := _observe_state(occupied, data)
-			var digest := Diff.digest(before)
-			var rejection := {}
-			var next := EngineRules.game_reducer(occupied, {"type": "acknowledgeMapEvent"}, data, 0, rejection)
-			if not is_same(next, occupied) or rejection.get("reason") != "Unsupported player encounter" or Diff.digest(_observe_state(next, data)) != digest:
-				failure = "Occupied elite destination lost event notice or encounter rejection"
-				return
-			checked_encounter = true
-	if not checked_campfire or not checked_encounter:
-		failure = "Missing map event rollback witness"
+			return
+	failure = "Missing campfire narration rollback witness"
 
 
 func _directed_sequences(fixtures: Variant) -> void:
@@ -354,7 +339,7 @@ func _unsupported_reward_resume(fixtures: Array) -> void:
 		failure = "Legal equipment resume failed after the rejected salvage"
 
 
-func _invalid_growth_and_pvp_blessing() -> void:
+func _invalid_growth() -> void:
 	var data := RulesData.load_rules()
 	var state := State.create_initial_game(108, {}, ["player1", "player2"], data)
 	state.phase = {"kind": "statGrowthChoice", "choice": {"playerId": state.activePlayerId, "stageId": "mountainside"}}
@@ -364,12 +349,70 @@ func _invalid_growth_and_pvp_blessing() -> void:
 		if not is_same(next, state) or Diff.digest(next) != before:
 			failure = "Invalid growth changed the state"
 			return
-	state.phase = {"kind": "blessingChoice", "choice": {"source": "pvp", "winnerId": state.activePlayerId}}
-	before = Diff.digest(state)
+
+
+func _pvp_at_host(fixtures: Array) -> void:
+	var data := RulesData.load_rules()
+	var trade_rollback := false
+	var counts := {}
+	for fixture: Dictionary in fixtures:
+		if not fixture.has("host"):
+			continue
+		var seats: Array = fixture.initial.players.keys()
+		counts[seats.size()] = int(counts.get(seats.size(), 0)) + 1
+		var game := Game.new(108, {}, seats, data)
+		game._state = State.clone_game_state(fixture.initial)
+		var host := Host.new(game)
+		for seat: String in seats:
+			if not host.bind_peer(seat, seat):
+				failure = "Could not bind PvP peer " + seat
+				return
+		for i in fixture.steps.size():
+			var step: Dictionary = fixture.steps[i]
+			var request: Dictionary = fixture.host[i]
+			var label := "%s / input %d" % [fixture.label, i]
+			var before := game.snapshot()
+			for seat: String in seats:
+				var allowed: bool = seat in request.allowed
+				if Multi.can_act(before, step.action, seat) != allowed:
+					failure = label + " / wrong canAct for " + seat
+					return
+				if not allowed and seat != request.seat and host.submit(seat, str(i), step.action):
+					failure = label + " / unauthorized peer accepted: " + seat
+					return
+			# Until the trade phase lands, only the second trade intent rolls back.
+			if step.action.get("intent") == "greet" and step.accepted and before.phase.kind == "encounterDecision":
+				var other := "choiceB" if step.action.side == "a" else "choiceA"
+				if before.phase.encounter[other].get("intent") == "trade":
+					_check_second_trade(host, request.seat, step.action.side, before, fixture.steps[i - 1].expected, data)
+					if not failure.is_empty(): return
+					trade_rollback = true
+			if before != game.snapshot():
+				failure = label + " / rejected host requests changed the state"
+				return
+			for attempt in 2:
+				if host.submit(request.seat, str(i), step.action) != step.accepted:
+					failure = "%s / receipt %d" % [label, attempt]
+					return
+				var observed := {"state": game.snapshot(), "actor": host.current_actor(), "views": {}}
+				for seat: String in seats:
+					observed.views[seat] = host.room_for_peer(seat).state
+				failure = Diff.compare(step.expected, observed, label + " / peer views and retry")
+				if not failure.is_empty(): return
+	if not trade_rollback or not counts.has(3) or not counts.has(4):
+		failure = "Missing host witnesses for suspended trade or three/four-seat PvP"
+		return
+	print("WO10 PvP host: %d three-seat and %d four-seat sequences matched authorization, receipts and peer views" % [counts[3], counts[4]])
+
+
+func _check_second_trade(host: Host, seat: String, side: String, before: Dictionary, expected: Dictionary, data: Dictionary) -> void:
+	var trade := {"type": "chooseEncounterIntent", "side": side, "intent": "trade"}
 	var rejection := {}
-	var next := EngineRules.game_reducer(state, {"type": "chooseBlessing", "replace": false}, data, 0, rejection)
-	if not is_same(next, state) or rejection.get("reason") != "Unsupported blessing source: pvp" or Diff.digest(next) != before:
-		failure = "PvP blessing choice did not roll back with a diagnostic"
+	var next := EngineRules.game_reducer(before, trade, data, 0, rejection)
+	if not is_same(next, before) or rejection.get("reason") != "Unsupported trade offer" or host.submit(seat, "trade", trade):
+		failure = "Second trade intent did not roll back"
+		return
+	failure = Diff.compare(expected, _observe_state(next, data), "second trade intent rollback")
 
 
 func _observe_state(state: Dictionary, data: Dictionary) -> Dictionary:

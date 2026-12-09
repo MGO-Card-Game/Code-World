@@ -31,6 +31,15 @@ static func pick_equipment(state: Dictionary, data: Dictionary, tier: String, mi
 	return Rarity.pick_by_rarity(state, pool, data.equipment, data.rarity.order, weights)
 
 
+static func has_free_equipment_slot(player: Dictionary, kind: String, data: Dictionary) -> bool:
+	var category: String = data.equipment[kind].category
+	var used := 0
+	for owned: Dictionary in player.equipment:
+		if data.equipment[owned.kind].category == category:
+			used += 1
+	return used < data.slots[category]
+
+
 static func grant_equipment(state: Dictionary, player: Dictionary, data: Dictionary, kind: String = "",
 		resume: Dictionary = {"kind": "turnComplete"}) -> Dictionary:
 	if kind.is_empty():
@@ -38,11 +47,7 @@ static func grant_equipment(state: Dictionary, player: Dictionary, data: Diction
 	var info: Dictionary = data.equipment[kind]
 	var item := {"instanceId": State.make_instance_id(state, "equipment"), "kind": kind}
 	var reward := {"resourceType": "equipment", "name": info.name, "publicName": info.name}
-	var used := 0
-	for owned: Dictionary in player.equipment:
-		if data.equipment[owned.kind].category == info.category:
-			used += 1
-	if used >= data.slots[info.category]:
+	if not has_free_equipment_slot(player, kind, data):
 		var choice := {"playerId": player.id, "offered": item, "source": "reward", "resume": resume}
 		if not state.lastEvents.is_empty():
 			choice.revealAfterEventId = state.lastEvents.back().id
@@ -131,3 +136,22 @@ static func announce_reward(state: Dictionary, player: Dictionary, prefix: Strin
 
 static func notice_item(reward: Dictionary, source: String) -> Dictionary:
 	return {"source": source, "resourceType": reward.resourceType, "name": reward.name, "publicName": reward.publicName}
+
+
+static func consume_scroll(state: Dictionary, player: Dictionary, instance_id: String) -> String:
+	for i in player.scrolls.size():
+		var card: Dictionary = player.scrolls[i]
+		if card.instanceId == instance_id:
+			player.scrolls.remove_at(i)
+			State.emit(state, {"type": "scrollConsumed", "playerId": player.id, "instanceId": instance_id, "kind": card.kind})
+			return card.kind
+	return ""
+
+
+static func consume_scrolls(state: Dictionary, player: Dictionary, instance_ids: Array) -> Array:
+	var kinds := []
+	for id: String in instance_ids:
+		var kind := consume_scroll(state, player, id)
+		if not kind.is_empty():
+			kinds.append(kind)
+	return kinds

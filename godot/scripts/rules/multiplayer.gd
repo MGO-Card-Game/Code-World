@@ -153,8 +153,8 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 			if not phase.penalty.get("waived", false):
 				var winner: Dictionary = state.players[phase.penalty.winnerId]
 				var loser: Dictionary = state.players[phase.penalty.loserId]
-				view.pvpPenaltyAmounts = {"gold": floori(maxi(0, loser.gold) * float(data.economy.pvpTransferPercent) / 100),
-					"hp": maxi(0, mini(int(data.limits.hpTransfer), mini(winner.maxHp - winner.hp, loser.hp - 1)))}
+				view.pvpPenaltyAmounts = {"gold": Economy.pvp_gold_transfer_amount(loser, data),
+					"hp": Selectors.pvp_hp_transfer_amount(winner, loser, data)}
 		"awaitingRoll", "turnComplete":
 			if viewer == state.activePlayerId:
 				view.viewerPlayableScrollIds = {"map": Selectors.playable_scrolls(player, "map", {}, data)}

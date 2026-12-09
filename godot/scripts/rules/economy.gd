@@ -44,6 +44,26 @@ static func salvage_equipment(state: Dictionary, player: Dictionary, kind: Strin
 	return grant_gold(state, player, data.economy.equipmentSalvage[data.equipment[kind].rarity], "salvage", data)
 
 
+static func pvp_gold_transfer_amount(loser: Dictionary, data: Dictionary) -> int:
+	return floori(maxi(0, floori(loser.gold)) * float(data.economy.pvpTransferPercent) / 100)
+
+
+static func transfer_gold(state: Dictionary, payer: Dictionary, recipient: Dictionary, requested: float, reason: String) -> int:
+	var amount := maxi(0, mini(floori(requested), floori(payer.gold)))
+	if amount > 0:
+		var from_before: Variant = payer.gold
+		var to_before: Variant = recipient.gold
+		payer.gold -= amount
+		recipient.gold += amount
+		State.emit(state, {"type": "goldChanged", "playerId": payer.id, "from": from_before, "to": payer.gold, "reason": reason})
+		State.emit(state, {"type": "goldChanged", "playerId": recipient.id, "from": to_before, "to": recipient.gold, "reason": reason})
+	return amount
+
+
+static func transfer_pvp_gold(state: Dictionary, loser: Dictionary, winner: Dictionary, data: Dictionary) -> int:
+	return transfer_gold(state, loser, winner, pvp_gold_transfer_amount(loser, data), "pvpTransfer")
+
+
 static func can_use_shop(state: Dictionary, player: Dictionary) -> bool:
 	if state.phase.kind != "turnComplete" or player.id != state.activePlayerId:
 		return false

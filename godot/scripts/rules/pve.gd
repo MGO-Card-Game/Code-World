@@ -12,6 +12,7 @@ const Stages = preload("res://scripts/rules/stages.gd")
 const Blessings = preload("res://scripts/rules/blessings.gd")
 const Economy = preload("res://scripts/rules/economy.gd")
 const Resources = preload("res://scripts/rules/resources.gd")
+const PvpPenalty = preload("res://scripts/rules/pvp_penalty.gd")
 
 
 static func encounter(state: Dictionary, player: Dictionary, tile: Dictionary, data: Dictionary) -> bool:
@@ -27,50 +28,61 @@ static func encounter(state: Dictionary, player: Dictionary, tile: Dictionary, d
 	return start_battle(state, player, "pve", kind, data, {"stageId": tile.region, "tileIndex": tile.id}, affix)
 
 
-static func start_battle(state: Dictionary, player: Dictionary, battle_kind: String, enemy_id: String,
+static func start_battle(state: Dictionary, player: Dictionary, battle_kind: String, opponent_id: String,
 		data: Dictionary, context: Dictionary = {}, affix: String = "") -> bool:
-	var opponent := {"enemyId": enemy_id}
+	var pvp := battle_kind == "pvp"
+	var opponent := {"bPlayerId": opponent_id} if pvp else {"enemyId": opponent_id}
 	if not affix.is_empty():
 		opponent.enemyAffix = affix
 	var battle := opponent.merged(context)
 	battle.kind = battle_kind
 	if not _supports_opponents(state, player, battle, data):
 		return false
-	var enemy: Dictionary = data.enemies[enemy_id]
-	var stats := Selectors.enemy_stats(battle, data)
+	var other: Dictionary = state.players[opponent_id] if pvp else Selectors.enemy_stats(battle, data)
 	State.emit(state, opponent.merged({"type": "battleStarted", "battleKind": battle_kind, "aPlayerId": player.id}))
 	var initiative_a := 0
 	var initiative_b := 0
 	while initiative_a == initiative_b:
-		initiative_a = State.roll_die(state, maxi(2, int(data.limits.baseDie) + Selectors.bonus(player, "dieSides", "initiative", data)))
-		initiative_b = _initiative(state, enemy.get("initiative", {}), data.limits.baseDie)
+		initiative_a = _player_initiative(state, player, data)
+		if pvp:
+			initiative_b = _player_initiative(state, other, data)
+		else:
+			initiative_b = _initiative(state, data.enemies[opponent_id].get("initiative", {}), data.limits.baseDie)
 	var attacker := "a" if initiative_a > initiative_b else "b"
-	var first_name: String = player.name if attacker == "a" else stats.name
+	var first_name: String = player.name if attacker == "a" else other.name
 	battle.merge({
 		"aPlayerId": player.id,
-		"hpA": player.hp, "hpB": stats.maxHp, "attacker": attacker,
+		"hpA": player.hp, "hpB": other.hp if pvp else other.maxHp, "attacker": attacker,
 		"initiativeA": initiative_a, "initiativeB": initiative_b, "round": 1,
 		"log": ["先攻 %d : %d，%s先攻。" % [initiative_a, initiative_b, first_name]],
 		"scrollsUsedA": 0, "scrollsUsedB": 0, "enemyAttacksPerformed": 0, "nextPlayerAttackPenalty": 0,
-		"choiceA": {"status": "pending"}, "choiceB": {"status": "declined"},
+		"choiceA": {"status": "pending"}, "choiceB": {"status": "pending" if pvp else "declined"},
 	})
 	state.phase = {"kind": "battle", "battle": battle}
 	State.emit(state, {"type": "initiativeRolled", "rollA": initiative_a, "rollB": initiative_b, "firstAttacker": attacker})
 	if not BattleRound.new(state, data).apply_equipment_battle_start():
 		return false
-	State.add_history(state, "%s与%s进入战斗！" % [player.name, stats.name], {}, data.limits.history)
+	State.add_history(state, "%s与%s进入战斗！" % [player.name, other.name], {}, data.limits.history)
 	return true
 
 
 static func _supports_opponents(state: Dictionary, player: Dictionary, battle: Dictionary, data: Dictionary) -> bool:
-	var enemy: Dictionary = data.enemies.get(battle.get("enemyId", ""), {})
-	if battle.get("kind") not in ["pve", "boss"] or enemy.is_empty():
-		return Handlers.reject(state, Handlers.Registry.rejection("Unsupported battle opponent"))
-	var sources := [enemy.get("effects", {})]
-	if battle.has("enemyAffix"):
-		if not data.affixes.has(battle.enemyAffix):
-			return Handlers.reject(state, Handlers.Registry.rejection("Unknown enemy affix: " + str(battle.enemyAffix)))
-		sources.append(data.affixes[battle.enemyAffix].get("effects", {}))
+	var participants := [player]
+	var sources := []
+	if battle.kind == "pvp":
+		var other: Dictionary = state.players.get(battle.get("bPlayerId"), {})
+		if other.is_empty() or other.id == player.id:
+			return Handlers.reject(state, Handlers.Registry.rejection("Invalid PvP opponent"))
+		participants.append(other)
+	else:
+		var enemy: Dictionary = data.enemies.get(battle.get("enemyId", ""), {})
+		if battle.kind not in ["pve", "boss"] or enemy.is_empty():
+			return Handlers.reject(state, Handlers.Registry.rejection("Unsupported battle opponent"))
+		sources.append(enemy.get("effects", {}))
+		if battle.has("enemyAffix"):
+			if not data.affixes.has(battle.enemyAffix):
+				return Handlers.reject(state, Handlers.Registry.rejection("Unknown enemy affix: " + str(battle.enemyAffix)))
+			sources.append(data.affixes[battle.enemyAffix].get("effects", {}))
 	for source: Dictionary in sources:
 		for timing: String in source:
 			var id: String = source[timing].handler
@@ -79,10 +91,15 @@ static func _supports_opponents(state: Dictionary, player: Dictionary, battle: D
 				return Handlers.reject(state, binding)
 			if timing not in ["beforeRoll", "afterRoll", "beforeDamage", "afterAttack"]:
 				return Handlers.reject(state, Handlers.Registry.rejection("Unsupported enemy timing: " + timing, id))
-	for item: Dictionary in player.equipment:
-		if not Handlers.supports_equipment_effects(state, data.equipment[item.kind].get("effects", {}), data):
-			return false
+	for participant: Dictionary in participants:
+		for item: Dictionary in participant.equipment:
+			if not Handlers.supports_equipment_effects(state, data.equipment[item.kind].get("effects", {}), data):
+				return false
 	return true
+
+
+static func _player_initiative(state: Dictionary, player: Dictionary, data: Dictionary) -> int:
+	return State.roll_die(state, maxi(2, int(data.limits.baseDie) + Selectors.bonus(player, "dieSides", "initiative", data)))
 
 
 static func _initiative(state: Dictionary, spec: Dictionary, base_die: int) -> int:
@@ -93,18 +110,17 @@ static func _initiative(state: Dictionary, spec: Dictionary, base_die: int) -> i
 
 
 static func submit_scroll_choice(state: Dictionary, side: Variant, cards: Variant, data: Dictionary) -> bool:
-	if state.phase.kind != "battle" or side != "a" or cards is not Array:
+	if state.phase.kind != "battle" or side not in ["a", "b"] or cards is not Array:
 		return false
 	var battle: Dictionary = state.phase.battle
-	if battle.kind == "pvp":
-		return Handlers.reject(state, Handlers.Registry.rejection("Unsupported PvP battle"))
-	if battle.choiceA.status != "pending":
+	var key: String = "choice" + side.to_upper()
+	var player: Dictionary = state.players.get(battle.get(side + "PlayerId"), {})
+	if player.is_empty() or battle[key].status != "pending":
 		return false
 	if cards.is_empty():
-		battle.choiceA = {"status": "declined"}
+		battle[key] = {"status": "declined"}
 	else:
-		var player: Dictionary = state.players[battle.aPlayerId]
-		var timing := "beforeAttackRoll" if battle.attacker == "a" else "beforeDefenseRoll"
+		var timing := "beforeAttackRoll" if battle.attacker == side else "beforeDefenseRoll"
 		var rejections := {}
 		var playable := Selectors.playable_scrolls(player, timing, battle, data, rejections)
 		var seen := {}
@@ -116,7 +132,9 @@ static func submit_scroll_choice(state: Dictionary, side: Variant, cards: Varian
 			if id not in playable:
 				return false
 			seen[id] = true
-		battle.choiceA = {"status": "chosen", "instanceIds": cards.duplicate()}
+		battle[key] = {"status": "chosen", "instanceIds": cards.duplicate()}
+	if battle.choiceA.status == "pending" or battle.choiceB.status == "pending":
+		return true
 	return resolve_round(state, data)
 
 
@@ -138,6 +156,9 @@ static func finish_battle(state: Dictionary, player: Dictionary, battle: Diction
 		participant.scrolls = participant.scrolls.filter(func(card: Dictionary) -> bool: return not card.get("temporary", false))
 		for item: Dictionary in participant.equipment:
 			item.erase("battleMemo")
+	if battle.kind == "pvp":
+		State.emit(state, {"type": "battleEnded", "battleKind": "pvp", "winnerSide": winner, "outcome": "pvpDecided"})
+		return PvpPenalty.finish_pvp(state, battle, winner, data)
 	State.emit(state, {"type": "battleEnded", "battleKind": battle.kind, "winnerSide": winner,
 		"outcome": "playerWon" if winner == "a" else "playerLost"})
 	if winner == "a":

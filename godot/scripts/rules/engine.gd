@@ -4,6 +4,9 @@ const State = preload("res://scripts/rules/state.gd")
 const Turns = preload("res://scripts/rules/turns.gd")
 const MapActions = preload("res://scripts/rules/map_actions.gd")
 const MapEvents = preload("res://scripts/rules/map_events.gd")
+const Encounters = preload("res://scripts/rules/encounters.gd")
+const PvpPenalty = preload("res://scripts/rules/pvp_penalty.gd")
+const Tiles = preload("res://scripts/rules/tiles.gd")
 const Result = preload("res://scripts/rules/action_result.gd")
 const Pve = preload("res://scripts/rules/pve.gd")
 const Rewards = preload("res://scripts/rules/rewards.gd")
@@ -34,6 +37,10 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = MapActions.choose_boss_challenge(draft, action.get("challenge"), data)
 		"rollMovement":
 			result = MapActions.roll_movement(draft, data)
+		"chooseEncounterOpponent":
+			result = Encounters.choose_encounter_opponent(draft, action.get("opponentId"), data)
+		"chooseEncounterIntent":
+			result = Encounters.choose_encounter_intent(draft, action, data)
 		"acknowledgeMapEvent":
 			result = MapEvents.new(draft, data).acknowledge_map_event()
 		"chooseMapEventScroll":
@@ -58,10 +65,14 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = Casino.leave_casino(draft, data)
 		"submitScrollChoice":
 			result = Pve.submit_scroll_choice(draft, action.get("side"), action.get("instanceIds", []), data)
+			if result and draft.phase.kind == "pvpPenalty" and draft.phase.penalty.get("waived", false):
+				result = PvpPenalty.new(draft, data, Tiles.resolve_tile).settle_waived_pvp_penalty()
+		"choosePvpPenalty":
+			result = PvpPenalty.new(draft, data, Tiles.resolve_tile).choose_pvp_penalty(action)
 		"chooseEquipment":
 			result = Rewards.choose_equipment(draft, action.get("replaceInstanceId"), data)
 		"chooseBlessing":
-			result = Rewards.choose_blessing(draft, action.get("replace"), action.get("replaceInstanceId"), data)
+			result = PvpPenalty.new(draft, data, Tiles.resolve_tile).choose_blessing(action.get("replace"), action.get("replaceInstanceId"))
 		"chooseStatGrowth":
 			result = Rewards.choose_stat_growth(draft, action.get("option"), data)
 		"acknowledgeTreasureReward":

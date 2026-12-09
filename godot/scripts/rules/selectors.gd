@@ -31,10 +31,19 @@ static func _sum(modifiers: Array, type: String, target: String) -> int:
 	return value
 
 
+static func combat_stat(player: Dictionary, stat: String, data: Dictionary) -> int:
+	var base: int = player.baseAttack if stat == "attack" else player.baseDefense
+	return maxi(0, base + bonus(player, "statBonus", stat, data))
+
+
+static func pvp_hp_transfer_amount(winner: Dictionary, loser: Dictionary, data: Dictionary) -> int:
+	return maxi(0, mini(int(data.limits.hpTransfer), mini(winner.maxHp - winner.hp, loser.hp - 1)))
+
+
 static func derived(player: Dictionary, data: Dictionary) -> Dictionary:
 	return {
-		"attack": maxi(0, int(player.baseAttack) + bonus(player, "statBonus", "attack", data)),
-		"defense": maxi(0, int(player.baseDefense) + bonus(player, "statBonus", "defense", data)),
+		"attack": combat_stat(player, "attack", data),
+		"defense": combat_stat(player, "defense", data),
 		"blessingCapacity": Blessings.blessing_capacity(player),
 		"movementSides": maxi(data.limits.minimumDie, int(data.limits.movementDie) + bonus(player, "dieSides", "movement", data)),
 		"movementDiceCount": maxi(1, 1 + bonus(player, "diceCount", "movement", data)),

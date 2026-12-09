@@ -9,6 +9,7 @@ import { regionForPosition } from "../src/game/map";
 import { landDirectlyAt } from "../src/game/movement";
 import { settleActionResult } from "../src/game/actionResult";
 import { authCase, PHASES, PROBES, spectatorEvidence, witnessKeys } from "./wo10/auth-cases";
+import { rewardCases } from "./wo10/m2-rewards";
 import type { Attempt } from "./wo10/policy";
 import { canonical, config, hasher, play, SEEDS, snapshot, VERSION, type Point, type Step } from "./wo10/trace";
 
@@ -77,6 +78,7 @@ function authorityFixtures() {
 
 function fast() {
   const witnessCount = authorityFixtures();
+  save("rewards.json", rewardCases());
   const prefixes = [];
   for (const [seed, count, length] of FAST_PREFIXES) {
     const initial = config(seed, count);

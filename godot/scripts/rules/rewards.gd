@@ -1,0 +1,87 @@
+extends RefCounted
+
+const State = preload("res://scripts/rules/state.gd")
+const BoardMap = preload("res://scripts/rules/map.gd")
+const Resources = preload("res://scripts/rules/resources.gd")
+const Economy = preload("res://scripts/rules/economy.gd")
+const Handlers = preload("res://scripts/rules/handlers.gd")
+
+
+static func grant_treasure_equipment_reward(state: Dictionary, player: Dictionary, remaining: int, tier: String,
+		notice: Dictionary, data: Dictionary) -> bool:
+	if remaining <= 0:
+		state.phase = {"kind": "turnComplete"} if notice.is_empty() else {"kind": "treasureReward", "notice": notice}
+		return true
+	var resume := {"kind": "turnComplete"} if notice.is_empty() else {"kind": "showTreasureReward", "notice": notice}
+	if remaining > 1:
+		resume = {"kind": "grantTreasureEquipment", "remaining": remaining - 1, "tier": tier}
+		if not notice.is_empty():
+			resume.kind = "continueTreasureReward"
+			resume.notice = notice
+	var kind := Resources.pick_equipment(state, data, tier)
+	var reward := Resources.grant_equipment(state, player, data, kind, resume)
+	if reward.is_empty():
+		return false
+	if not notice.is_empty():
+		notice.rewards.append(Resources.notice_item(reward, "blessing"))
+	if not reward.get("pendingEquipmentChoice", false):
+		if not grant_treasure_equipment_reward(state, player, remaining - 1, tier, notice, data):
+			return false
+	State.add_history(state, "%s因宝物猎人额外获得%s。" % [player.name, reward.name], {}, data.limits.history)
+	return true
+
+
+static func resume_after_equipment_choice(state: Dictionary, player: Dictionary, resume: Dictionary, data: Dictionary) -> Variant:
+	match resume.kind:
+		"turnComplete":
+			state.phase = {"kind": "turnComplete"}
+		"resolveTile":
+			return {"resolveTile": resume.tileIndex}
+		"grantTreasureEquipment", "continueTreasureReward":
+			return grant_treasure_equipment_reward(state, player, resume.remaining, resume.tier, resume.get("notice", {}), data)
+		"showTreasureReward":
+			state.phase = {"kind": "treasureReward", "notice": resume.notice}
+		"showPveReward":
+			state.phase = {"kind": "pveReward", "notice": resume.notice}
+		_:
+			return Handlers.reject(state, Handlers.Registry.rejection("Unsupported equipment resume: " + str(resume.kind)))
+	return true
+
+
+static func choose_equipment(state: Dictionary, replace_id: Variant, data: Dictionary) -> Variant:
+	if state.phase.kind != "equipmentChoice":
+		return false
+	var choice: Dictionary = state.phase.choice
+	var player: Dictionary = state.players[choice.playerId]
+	var offered: Dictionary = choice.offered
+	var info: Dictionary = data.equipment[offered.kind]
+	if replace_id == null or replace_id == "":
+		var gold := Economy.salvage_equipment(state, player, offered.kind, data)
+		State.add_history(state, "%s放弃了%s，折算为 %d 金币。" % [player.name, info.name, gold], {}, data.limits.history)
+	else:
+		var existing := {}
+		for item: Dictionary in player.equipment:
+			if item.instanceId == replace_id and data.equipment[item.kind].category == info.category:
+				existing = item
+				break
+		if existing.is_empty() or Resources.remove_equipment_stats(state, player, existing.instanceId, data).is_empty():
+			return false
+		if choice.source == "reward":
+			State.emit(state, {"type": "equipmentGranted", "playerId": player.id, "instanceId": offered.instanceId, "kind": offered.kind})
+		if not Resources.apply_equipment_stats(state, player, offered, data):
+			return false
+		var gold := Economy.salvage_equipment(state, player, existing.kind, data)
+		State.add_history(state, "%s用%s替换了%s，旧装备折算为 %d 金币。" % [player.name, info.name, data.equipment[existing.kind].name, gold], {}, data.limits.history)
+	return resume_after_equipment_choice(state, player, choice.resume, data)
+
+
+static func acknowledge_pve_reward(state: Dictionary) -> bool:
+	if state.phase.kind != "pveReward":
+		return false
+	var notice: Dictionary = state.phase.notice
+	if notice.get("statGrowth", false):
+		var region := BoardMap.region_for_position(state.map, state.players[notice.playerId].position)
+		state.phase = {"kind": "statGrowthChoice", "choice": {"playerId": notice.playerId, "stageId": region.id}}
+	else:
+		state.phase = {"kind": "turnComplete"}
+	return true

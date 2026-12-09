@@ -18,3 +18,7 @@ static func grant_gold(state: Dictionary, player: Dictionary, base_amount: float
 	player.gold += amount
 	State.emit(state, {"type": "goldChanged", "playerId": player.id, "from": before, "to": player.gold, "reason": reason})
 	return amount
+
+
+static func salvage_equipment(state: Dictionary, player: Dictionary, kind: String, data: Dictionary) -> int:
+	return grant_gold(state, player, data.economy.equipmentSalvage[data.equipment[kind].rarity], "salvage", data)

@@ -5,6 +5,8 @@ const Turns = preload("res://scripts/rules/turns.gd")
 const MapActions = preload("res://scripts/rules/map_actions.gd")
 const Result = preload("res://scripts/rules/action_result.gd")
 const Pve = preload("res://scripts/rules/pve.gd")
+const Rewards = preload("res://scripts/rules/rewards.gd")
+const Handlers = preload("res://scripts/rules/handlers.gd")
 
 
 ## Same rejection contract as gameReducer. The host supplies the clock only for an unseeded restart.
@@ -18,20 +20,20 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 		return Turns.rebase_event_ids(next, state.nextEventId)
 	var draft := State.clone_game_state(state)
 	draft.lastEvents = []
+	var result: Variant = false
 	match action.get("type"):
 		"rollMovement":
-			return Result.settle_action_result(draft, state, MapActions.roll_movement(draft, data), data, last_rejection)
+			result = MapActions.roll_movement(draft, data)
 		"submitScrollChoice":
-			var result := Pve.submit_scroll_choice(draft, action.get("side"), action.get("instanceIds", []), data)
-			return Result.settle_action_result(draft, state, result, data, last_rejection)
+			result = Pve.submit_scroll_choice(draft, action.get("side"), action.get("instanceIds", []), data)
+		"chooseEquipment":
+			result = Rewards.choose_equipment(draft, action.get("replaceInstanceId"), data)
 		"acknowledgePveReward":
-			if draft.phase.kind != "pveReward" or draft.phase.notice.get("statGrowth", false):
-				return state
-			draft.phase = {"kind":"turnComplete"}
+			result = Rewards.acknowledge_pve_reward(draft)
 		"endTurn":
-			if draft.phase.kind != "turnComplete":
-				return state
-			Turns.advance_completed_turn(draft, data)
+			if draft.phase.kind == "turnComplete":
+				Turns.advance_completed_turn(draft, data)
+				result = true
 		_:
-			return state
-	return draft
+			result = Handlers.reject(draft, Handlers.Registry.rejection("Unsupported action: " + str(action.get("type"))))
+	return Result.settle_action_result(draft, state, result, data, last_rejection)

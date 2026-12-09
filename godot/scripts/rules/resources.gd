@@ -1,0 +1,105 @@
+extends RefCounted
+
+const State = preload("res://scripts/rules/state.gd")
+const Rarity = preload("res://scripts/rules/content/rarity.gd")
+const Handlers = preload("res://scripts/rules/handlers.gd")
+
+
+static func grant_scroll(state: Dictionary, player: Dictionary, data: Dictionary, kind: String = "", tier: String = "") -> Dictionary:
+	if kind.is_empty():
+		var weights: Dictionary = data.rarity.tiers[data.rarity.defaultTier if tier.is_empty() else tier]
+		kind = Rarity.pick_by_rarity(state, data.pools.scrolls, data.scrolls, data.rarity.order, weights)
+	var item := {"instanceId": State.make_instance_id(state, "scroll"), "kind": kind}
+	player.scrolls.append(item)
+	State.emit(state, item.merged({"type": "scrollGranted", "playerId": player.id}))
+	return {"resourceType": "scroll", "name": data.scrolls[kind].name, "publicName": "一张卷轴"}
+
+
+static func pick_equipment(state: Dictionary, data: Dictionary, tier: String) -> String:
+	return Rarity.pick_by_rarity(state, data.pools.equipment, data.equipment, data.rarity.order, data.rarity.tiers[tier])
+
+
+static func grant_equipment(state: Dictionary, player: Dictionary, data: Dictionary, kind: String = "",
+		resume: Dictionary = {"kind": "turnComplete"}) -> Dictionary:
+	if kind.is_empty():
+		kind = pick_equipment(state, data, data.rarity.defaultTier)
+	var info: Dictionary = data.equipment[kind]
+	var item := {"instanceId": State.make_instance_id(state, "equipment"), "kind": kind}
+	var reward := {"resourceType": "equipment", "name": info.name, "publicName": info.name}
+	var used := 0
+	for owned: Dictionary in player.equipment:
+		if data.equipment[owned.kind].category == info.category:
+			used += 1
+	if used >= data.slots[info.category]:
+		var choice := {"playerId": player.id, "offered": item, "source": "reward", "resume": resume}
+		if not state.lastEvents.is_empty():
+			choice.revealAfterEventId = state.lastEvents.back().id
+		state.phase = {"kind": "equipmentChoice", "choice": choice}
+		reward.pendingEquipmentChoice = true
+	else:
+		State.emit(state, item.merged({"type": "equipmentGranted", "playerId": player.id}))
+		if not apply_equipment_stats(state, player, item, data):
+			return {}
+	return reward
+
+
+static func grant_random_resource_reward(state: Dictionary, player: Dictionary, data: Dictionary, equipment_tier: String,
+		resume: Dictionary = {"kind": "turnComplete"}) -> Dictionary:
+	if State.roll_die(state, data.limits.resourceDie) == data.limits.scrollFace:
+		return grant_scroll(state, player, data)
+	return grant_equipment(state, player, data, pick_equipment(state, data, equipment_tier), resume)
+
+
+static func apply_equipment_stats(state: Dictionary, player: Dictionary, item: Dictionary, data: Dictionary, heal_for_max_hp: bool = true) -> bool:
+	player.equipment.append(item)
+	return _change_equipment_stats(state, player, item, data, true, heal_for_max_hp)
+
+
+static func remove_equipment_stats(state: Dictionary, player: Dictionary, instance_id: String, data: Dictionary) -> Dictionary:
+	for index in player.equipment.size():
+		var item: Dictionary = player.equipment[index]
+		if item.instanceId == instance_id:
+			player.equipment.remove_at(index)
+			if _change_equipment_stats(state, player, item, data, false, false):
+				return item
+			break
+	return {}
+
+
+static func _change_equipment_stats(state: Dictionary, player: Dictionary, item: Dictionary, data: Dictionary,
+		equipping: bool, heal_for_max_hp: bool) -> bool:
+	var info: Dictionary = data.equipment[item.kind]
+	var effects: Dictionary = info.get("effects", {})
+	if not Handlers.supports_equipment_effects(state, effects, data):
+		return false
+	var hook := "onEquip" if equipping else "onUnequip"
+	if effects.has(hook):
+		var result := Handlers.dispatch_effect(effects[hook], {"state": state, "player": player, "item": item}, data)
+		if not result.ok:
+			return Handlers.reject(state, result)
+	var bonus := 0
+	for modifier: Dictionary in info.modifiers:
+		if modifier.type == "maxHp":
+			bonus += int(modifier.value)
+	if bonus == 0:
+		return true
+	var maximum: int = player.maxHp
+	var hp: int = player.hp
+	player.maxHp += bonus if equipping else -bonus
+	if not equipping:
+		player.hp = mini(hp, player.maxHp)
+	elif heal_for_max_hp:
+		player.hp = mini(hp + bonus, player.maxHp)
+	State.emit(state, {"type": "maxHpChanged", "playerId": player.id, "from": maximum, "to": player.maxHp})
+	if hp != player.hp:
+		State.emit(state, {"type": "playerHpChanged", "playerId": player.id, "from": hp, "to": player.hp,
+			"maxHp": player.maxHp, "reason": "equipment"})
+	return true
+
+
+static func reward_secret(player: Dictionary, private_line: String, public_line: String) -> Dictionary:
+	return {} if private_line == public_line else {"owner": player.id, "publicText": public_line}
+
+
+static func notice_item(reward: Dictionary, source: String) -> Dictionary:
+	return {"source": source, "resourceType": reward.resourceType, "name": reward.name, "publicName": reward.publicName}

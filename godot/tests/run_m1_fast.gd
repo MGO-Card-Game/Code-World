@@ -30,6 +30,7 @@ func _run() -> void:
 	var prefixes = _read(directory, "prefixes.json")
 	var restart = _read(directory, "restart.json")
 	var movement = _read(directory, "movement.json")
+	var reward_fixtures = _read(directory, "rewards.json")
 	var started := Time.get_ticks_msec()
 	if anchors is not Array or anchors.size() != 7 or authority is not Dictionary or prefixes is not Array or restart is not Dictionary or movement is not Dictionary:
 		failure = "Missing M1 fixture set; see WO10 M1 reproduction commands"
@@ -51,6 +52,8 @@ func _run() -> void:
 			if failure.is_empty(): _enemy_skills()
 			if failure.is_empty(): _combat_scrolls()
 			if failure.is_empty(): _equipment_and_combat_blessings()
+			if failure.is_empty(): _reward_sequences(reward_fixtures)
+			if failure.is_empty(): _unsupported_reward_resume(reward_fixtures)
 			if not failure.is_empty(): break
 			print("M1 pass %d: 7 anchors, %d witnesses, %d authorization checks (%d allowed), %d seat views, %d prefixes, %d inputs" %
 				[repetition+1,authority.cases.size(),checks,grants,view_count,prefixes.size(),inputs])
@@ -216,6 +219,44 @@ func _check_rejected_roll(before: Dictionary, step: Dictionary, data: Dictionary
 		failure = "A legal retry inherited the previous rejection"
 		return
 	failure = Diff.compare(step.expected, _observe_state(accepted, data), "TS movement after handler rejection", step.sha256)
+
+
+func _reward_sequences(fixtures: Variant) -> void:
+	if fixtures is not Array or fixtures.is_empty():
+		failure = "Missing directed reward sequences"
+		return
+	var data := RulesData.load_rules()
+	for fixture: Dictionary in fixtures:
+		var state: Dictionary = fixture.initial
+		for step: Dictionary in fixture.steps:
+			var next := EngineRules.game_reducer(state, step.action, data, 0)
+			var label := "%s / %s" % [fixture.label, step.action.type]
+			if is_same(next, state) == step.accepted:
+				failure = "Unexpected reducer acceptance at " + label
+				return
+			failure = Diff.compare(step.expected, _observe_state(next, data), label)
+			if not failure.is_empty(): return
+			state = next
+
+
+func _unsupported_reward_resume(fixtures: Array) -> void:
+	var data := RulesData.load_rules()
+	var state := {}
+	for fixture: Dictionary in fixtures:
+		if fixture.initial.phase.kind == "equipmentChoice":
+			state = State.clone_game_state(fixture.initial)
+			break
+	if state.is_empty():
+		failure = "Missing pending equipment choice for rollback probe"
+		return
+	for kind: String in ["shop", "casino"]:
+		state.phase.choice.resume = {"kind": kind}
+		var before := Diff.digest(_observe_state(state, data))
+		var rejection := {}
+		var next := EngineRules.game_reducer(state, {"type": "chooseEquipment"}, data, 0, rejection)
+		if not is_same(next, state) or rejection.get("reason") != "Unsupported equipment resume: " + kind or Diff.digest(_observe_state(next, data)) != before:
+			failure = kind + " equipment resume kept draft salvage or lost its rejection"
+			return
 
 
 func _observe_state(state: Dictionary, data: Dictionary) -> Dictionary:

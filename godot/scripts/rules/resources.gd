@@ -62,6 +62,16 @@ static func grant_random_resource_reward(state: Dictionary, player: Dictionary, 
 	return grant_equipment(state, player, data, pick_equipment(state, data, equipment_tier), resume)
 
 
+static func grant_map_event_resource(state: Dictionary, player: Dictionary, resource: String, data: Dictionary) -> Dictionary:
+	match resource:
+		"scroll": return grant_scroll(state, player, data)
+		"equipment": return grant_equipment(state, player, data)
+		"random": return grant_random_resource_reward(state, player, data, data.rarity.sources.eventDefault)
+		_:
+			Handlers.reject(state, Handlers.Registry.rejection("Unsupported map event resource: " + resource))
+			return {}
+
+
 static func apply_equipment_stats(state: Dictionary, player: Dictionary, item: Dictionary, data: Dictionary, heal_for_max_hp: bool = true) -> bool:
 	player.equipment.append(item)
 	return _change_equipment_stats(state, player, item, data, true, heal_for_max_hp)

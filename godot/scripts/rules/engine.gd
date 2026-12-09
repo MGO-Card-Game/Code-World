@@ -3,6 +3,7 @@ extends RefCounted
 const State = preload("res://scripts/rules/state.gd")
 const Turns = preload("res://scripts/rules/turns.gd")
 const MapActions = preload("res://scripts/rules/map_actions.gd")
+const MapEvents = preload("res://scripts/rules/map_events.gd")
 const Result = preload("res://scripts/rules/action_result.gd")
 const Pve = preload("res://scripts/rules/pve.gd")
 const Rewards = preload("res://scripts/rules/rewards.gd")
@@ -33,6 +34,16 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = MapActions.choose_boss_challenge(draft, action.get("challenge"), data)
 		"rollMovement":
 			result = MapActions.roll_movement(draft, data)
+		"acknowledgeMapEvent":
+			result = MapEvents.new(draft, data).acknowledge_map_event()
+		"chooseMapEventScroll":
+			result = MapEvents.new(draft, data).choose_map_event_scroll(action.get("instanceId"))
+		"chooseMapEventEquipment":
+			result = MapEvents.new(draft, data).choose_map_event_equipment(action.get("instanceId"))
+		"chooseMapEventTravel":
+			result = MapEvents.new(draft, data).choose_map_event_travel(action.get("accept"))
+		"chooseMapEventHarmony":
+			result = MapEvents.new(draft, data).choose_map_event_harmony(action.get("option"))
 		"buyShopItem":
 			result = Economy.buy_shop_item(draft, action.get("item"), data)
 		"buyShopOffer":

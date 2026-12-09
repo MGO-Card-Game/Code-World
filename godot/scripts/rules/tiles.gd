@@ -1,6 +1,7 @@
 extends RefCounted
 
 const State = preload("res://scripts/rules/state.gd")
+const MapEvents = preload("res://scripts/rules/map_events.gd")
 const Treasure = preload("res://scripts/rules/treasure.gd")
 const Shop = preload("res://scripts/rules/shop.gd")
 const Blessings = preload("res://scripts/rules/blessings.gd")
@@ -26,6 +27,8 @@ static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: b
 			return Pve.encounter(state, player, tile, data)
 		"treasure":
 			return Treasure.open_treasure(state, player, tile, data)
+		"event":
+			return MapEvents.new(state, data).resolve_random_map_event(player, tile.region)
 		"blessing":
 			_resolve_blessing(state, player, tile, data)
 		"shop":

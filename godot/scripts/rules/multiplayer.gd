@@ -183,5 +183,3 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 				if viewer != event.fromId and viewer != event.toId:
 					event.erase("kind")
 	return view
-
-

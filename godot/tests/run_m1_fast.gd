@@ -20,6 +20,8 @@ var checks := 0
 var grants := 0
 var view_count := 0
 var inputs := 0
+var accepted_actions := {}
+var played_map_scrolls := {}
 
 
 func _run() -> void:
@@ -38,6 +40,7 @@ func _run() -> void:
 	var event_fixtures = _read(directory, "map-events.json")
 	var pvp_fixtures = _read(directory, "pvp.json")
 	var trade_fixtures = _read(directory, "trading.json")
+	var scroll_fixtures = _read(directory, "map-scrolls.json")
 	var started := Time.get_ticks_msec()
 	if anchors is not Array or anchors.size() != 7 or authority is not Dictionary or prefixes is not Array or restart is not Dictionary or movement is not Dictionary:
 		failure = "Missing M1 fixture set; see WO10 M1 reproduction commands"
@@ -47,6 +50,8 @@ func _run() -> void:
 			grants = 0
 			view_count = 0
 			inputs = 0
+			accepted_actions.clear()
+			played_map_scrolls.clear()
 			for scenario: Dictionary in anchors:
 				_replay(scenario)
 				if not failure.is_empty(): break
@@ -71,9 +76,13 @@ func _run() -> void:
 			if failure.is_empty(): _sequences_at_host(pvp_fixtures, "PvP")
 			if failure.is_empty(): _directed_sequences(trade_fixtures)
 			if failure.is_empty(): _sequences_at_host(trade_fixtures, "trade")
+			if failure.is_empty(): _directed_sequences(scroll_fixtures)
+			if failure.is_empty(): _sequences_at_host(scroll_fixtures, "map scroll")
+			if failure.is_empty(): _map_scroll_hook_rollback(scroll_fixtures)
+			if failure.is_empty(): _check_rule_coverage(authority.probes)
 			if not failure.is_empty(): break
-			print("WO10 M3 pass %d: %d shop and casino, %d encounter and PvP, %d trade sequences matched TS state and all seat views" %
-				[repetition + 1, commerce_fixtures.size(), pvp_fixtures.size(), trade_fixtures.size()])
+			print("WO10 M3 pass %d: %d shop and casino, %d encounter and PvP, %d trade, %d map scroll sequences matched TS state and all seat views" %
+				[repetition + 1, commerce_fixtures.size(), pvp_fixtures.size(), trade_fixtures.size(), scroll_fixtures.size()])
 			print("M2b pass %d: %d reward sequences, %d gate and boss sequences matched TS state and seat views" %
 				[repetition + 1, reward_fixtures.size(), boss_fixtures.size()])
 			print("M1 pass %d: 7 anchors, %d witnesses, %d authorization checks (%d allowed), %d seat views, %d prefixes, %d inputs" %
@@ -316,7 +325,52 @@ func _directed_sequences(fixtures: Variant) -> void:
 				return
 			failure = Diff.compare(step.expected, _observe_state(next, data), label)
 			if not failure.is_empty(): return
+			if step.accepted:
+				accepted_actions[step.action.type] = true
+				if step.action.type == "useMapScroll":
+					for event: Dictionary in next.lastEvents:
+						if event.type == "scrollConsumed" and event.instanceId == step.action.instanceId:
+							played_map_scrolls[event.kind] = true
 			state = next
+
+
+func _check_rule_coverage(probes: Array) -> void:
+	for probe: Dictionary in probes:
+		if not accepted_actions.has(probe.type):
+			failure = "Missing TS-matched reducer action: " + probe.type
+			return
+	var data := RulesData.load_rules()
+	for kind: String in data.scrolls:
+		if "map" in data.scrolls[kind].timings and not played_map_scrolls.has(kind):
+			failure = "No TS-matched map play for " + kind
+			return
+	print("WO10 reducer: %d actions accepted and %d map scroll kinds played against TS" % [accepted_actions.size(), played_map_scrolls.size()])
+
+
+func _map_scroll_hook_rollback(fixtures: Array) -> void:
+	var data := RulesData.load_rules()
+	for fixture: Dictionary in fixtures:
+		if not fixture.has("hookProbe"):
+			continue
+		var i: int = fixture.hookProbe
+		var before: Dictionary = fixture.steps[i - 1].expected
+		var state := State.clone_game_state(before.state)
+		var action: Dictionary = fixture.steps[i].action
+		var probe := data.duplicate(true)
+		var missing := "test.unbound.mapScrollUse"
+		probe.handlers[missing] = {}
+		probe.equipment.blackSunShard.effects.onScrollUsed = {"handler": missing}
+		var rejection := {}
+		var rejected := EngineRules.game_reducer(state, action, probe, 0, rejection)
+		if not is_same(state, rejected) or rejection.get("handlerId") != missing:
+			failure = "Late map scroll hook failure lost state identity or diagnostic"
+			return
+		failure = Diff.compare(before, _observe_state(rejected, data), "map scroll hook rollback")
+		if not failure.is_empty(): return
+		var retry := EngineRules.game_reducer(rejected, action, data, 0)
+		failure = Diff.compare(fixture.steps[i].expected, _observe_state(retry, data), "map scroll hook retry")
+		return
+	failure = "Missing map scroll equipment rollback case"
 
 
 func _unsupported_reward_resume(fixtures: Array) -> void:

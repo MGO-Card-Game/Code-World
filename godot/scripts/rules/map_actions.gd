@@ -8,6 +8,18 @@ const Movement = preload("res://scripts/rules/movement.gd")
 const Stages = preload("res://scripts/rules/stages.gd")
 const Selectors = preload("res://scripts/rules/selectors.gd")
 const Tiles = preload("res://scripts/rules/tiles.gd")
+const Blessings = preload("res://scripts/rules/blessings.gd")
+const Resources = preload("res://scripts/rules/resources.gd")
+const Handlers = preload("res://scripts/rules/handlers.gd")
+const Random = preload("res://scripts/rules/random.gd")
+
+var draft: Dictionary
+var rules: Dictionary
+
+
+func _init(state: Dictionary, data: Dictionary) -> void:
+	draft = state
+	rules = data
 
 
 static func roll_movement(state: Dictionary, data: Dictionary) -> bool:
@@ -26,10 +38,7 @@ static func roll_movement(state: Dictionary, data: Dictionary) -> bool:
 			var face := State.roll_die(state, stats.movementSides)
 			dice.append(face)
 			raw += face
-		for item: Dictionary in player.blessings:
-			for effect: Dictionary in data.blessings[item.kind].get("effects", []):
-				if effect.type == "movementRollBonus":
-					raw += int(effect.value)
+		raw += Blessings.movement_roll_bonus(player, data)
 	var roll := maxi(1, raw - maxi(0, player.get("nextMovementRollPenalty", 0)))
 	player.erase("nextMovementRollPenalty")
 	var origin: int = player.position
@@ -110,3 +119,273 @@ static func choose_boss_challenge(state: Dictionary, challenge: Variant, data: D
 		return false
 	return Pve.start_battle(state, player, "boss", choice.bossEnemyId, data,
 		{"stageId": region.id, "tileIndex": choice.gateTileIndex})
+
+
+func _log(line: String) -> void:
+	State.add_history(draft, line, {}, rules.limits.history)
+
+
+func use_map_scroll(action: Dictionary) -> bool:
+	if draft.phase.kind not in ["awaitingRoll", "turnComplete"]:
+		return false
+	var player: Dictionary = draft.players[draft.activePlayerId]
+	for card: Dictionary in player.scrolls:
+		if card.instanceId == action.get("instanceId"):
+			var definition: Dictionary = rules.scrolls[card.kind]
+			if "map" not in definition.timings:
+				return false
+			return _play_map_card(player, card, definition, action) and _equipment_scroll_use(player, card.kind)
+	return false
+
+
+func _play_map_card(player: Dictionary, card: Dictionary, definition: Dictionary, action: Dictionary) -> bool:
+	for index in definition.effects.size():
+		var effect: Dictionary = definition.effects[index]
+		match effect.type:
+			"chooseMovement", "advanceTiles":
+				return _walk(player, card, effect, action.get("distance"))
+			"teleport", "teleportAnywhere", "returnToCamp", "returnToPreviousPosition":
+				return _teleport(player, card, effect, action)
+			"targetPlayer":
+				return _start_target_choice(player, card, effect.apply, index)
+	return _play_healing_card(player, card, definition)
+
+
+static func _integer_between(value: Variant, lower: int, upper: int) -> bool:
+	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and value >= lower and value <= upper and value == floor(value)
+
+
+static func _relative_position(region: Dictionary, origin: int, distance: int) -> int:
+	var start: int = region.startIndex
+	var size := int(region.endIndex) - start + 1
+	return start + posmod(origin - start + distance, size)
+
+
+func _walk(player: Dictionary, card: Dictionary, effect: Dictionary, distance: Variant) -> bool:
+	if draft.phase.kind != "awaitingRoll":
+		return false
+	var chosen: bool = effect.type == "chooseMovement"
+	var sides: int
+	var roll: int
+	if chosen:
+		sides = maxi(2, int(rules.limits.movementDie) + Selectors.bonus(player, "dieSides", "movement", rules))
+		if not _integer_between(distance, 1, sides):
+			return false
+		roll = int(distance) + Blessings.movement_roll_bonus(player, rules)
+	else:
+		roll = maxi(1, floori(effect.distance))
+	Resources.consume_scroll(draft, player, card.instanceId)
+	var origin: int = player.position
+	draft.movementOrigin = origin
+	draft.lastMovementRoll = roll
+	var travel := Movement.advance_along_loop(draft, player, roll)
+	var moved := {"type": "playerMoved", "playerId": player.id, "from": origin, "to": player.position}
+	if chosen:
+		State.emit(draft, {"type": "movementRolled", "playerId": player.id, "value": roll, "sides": sides, "dice": [distance]})
+	if not chosen or roll != travel.steps:
+		moved.steps = travel.steps
+	State.emit(draft, moved)
+	var detail := "指定移动 %d 格，抵达" % distance if chosen else "前进 %d 格抵达" % roll
+	_log("%s使用%s，%s「%s」%s。" % [player.name, rules.scrolls[card.kind].name, detail, travel.targetTile.label,
+		"，已满足首领挑战条件" if travel.interceptedAtGate else ""])
+	if travel.passedCamp:
+		Stages.rest_at_stage_camp(draft, player, travel.region, rules)
+	return _settle_movement_destination(draft, player, travel, rules)
+
+
+func _teleport(player: Dictionary, card: Dictionary, effect: Dictionary, action: Dictionary) -> bool:
+	if draft.phase.kind != "awaitingRoll":
+		return false
+	var origin: int = player.position
+	var region := BoardMap.region_for_position(draft.map, origin)
+	var target: int
+	var message: String
+	match effect.type:
+		"teleport":
+			if not _integer_between(action.get("distance"), 1, effect.maxDistance):
+				return false
+			target = _relative_position(region, origin, action.distance)
+			message = "，跃至「%s」"
+		"teleportAnywhere":
+			if not _integer_between(action.get("targetPosition"), region.startIndex, region.endIndex):
+				return false
+			target = int(action.targetPosition)
+			message = "，传送至「%s」"
+		"returnToCamp":
+			target = region.entryIndex
+			message = "传送回「%s」，本阶段圈数 +1"
+		"returnToPreviousPosition":
+			if not _integer_between(player.get("previousStopPosition"), region.startIndex, region.endIndex) or player.previousStopPosition == origin:
+				return false
+			target = player.previousStopPosition
+			message = "回到「%s」，重新触发落点"
+		_:
+			return false
+	Resources.consume_scroll(draft, player, card.instanceId)
+	draft.movementOrigin = origin
+	if effect.type == "returnToCamp":
+		player.stageProgress[region.id].laps += 1
+	var travel := Movement.land_directly_at(draft, player, region, target, rules)
+	travel.region = region
+	State.emit(draft, {"type": "playerMoved", "playerId": player.id, "from": origin, "to": target})
+	var line := "%s使用%s" % [player.name, rules.scrolls[card.kind].name] + message % travel.targetTile.label
+	if effect.type in ["teleport", "teleportAnywhere"] and travel.interceptedAtGate:
+		line += "，已满足首领挑战条件"
+	_log(line + "。")
+	return _settle_movement_destination(draft, player, travel, rules)
+
+
+func _equipment_scroll_use(player: Dictionary, kind: String) -> bool:
+	var lose_hp := func(amount: int, line: String) -> void:
+		var before: int = player.hp
+		player.hp = maxi(1, before - maxi(0, amount))
+		if player.hp != before:
+			State.emit(draft, {"type": "playerHpChanged", "playerId": player.id, "from": before, "to": player.hp,
+				"maxHp": player.maxHp, "reason": "equipment"})
+			_log(line)
+	for item: Dictionary in player.equipment.duplicate():
+		var hooks: Dictionary = rules.equipment[item.kind].get("effects", {})
+		if hooks.has("onScrollUsed"):
+			var context := {"state": draft, "player": player, "item": item, "scroll": kind, "loseHp": lose_hp}
+			var result := Handlers.dispatch_effect(hooks.onScrollUsed, context, rules)
+			if not result.ok:
+				return Handlers.reject(draft, result)
+	return true
+
+
+func _play_healing_card(player: Dictionary, card: Dictionary, definition: Dictionary) -> bool:
+	var forfeit := false
+	for effect: Dictionary in definition.effects:
+		match effect.type:
+			"heal":
+				if effect.amount > 0 and player.hp >= player.maxHp:
+					return false
+			"forfeitMovement":
+				if draft.phase.kind != "awaitingRoll":
+					return false
+				forfeit = true
+			_:
+				return Handlers.reject(draft, Handlers.Registry.rejection("Unsupported map scroll effect: " + str(effect.type)))
+	Resources.consume_scroll(draft, player, card.instanceId)
+	var initial_hp: int = player.hp
+	for effect: Dictionary in definition.effects:
+		if effect.type == "heal":
+			var before: int = player.hp
+			player.hp = mini(player.maxHp, before + maxi(0, effect.amount))
+			if player.hp > before:
+				State.emit(draft, {"type": "playerHpChanged", "playerId": player.id, "from": before,
+					"to": player.hp, "maxHp": player.maxHp, "reason": "scroll"})
+	if forfeit:
+		draft.phase = {"kind": "turnComplete"}
+	_log("%s使用%s，恢复 %d 点生命%s。" % [player.name, definition.name, int(player.hp) - initial_hp, "，本回合不再移动" if forfeit else ""])
+	return true
+
+
+func _start_target_choice(player: Dictionary, card: Dictionary, apply: Dictionary, index: int) -> bool:
+	var resume: String = draft.phase.kind
+	if apply.type in ["swapPositions", "startPvpBattle"] and resume != "awaitingRoll":
+		return false
+	var candidates := []
+	for id: String in draft.turnOrder:
+		if id == player.id:
+			continue
+		var other: Dictionary = draft.players[id]
+		match apply.type:
+			"startPvpBattle":
+				if id in draft.unavailablePlayerIds: continue
+			"stealRandomScroll", "forceDiscardScroll":
+				if other.scrolls.is_empty(): continue
+			"swapPositions":
+				if draft.map.tiles[other.position].region != draft.map.tiles[player.position].region: continue
+		candidates.append(id)
+	if candidates.is_empty():
+		return false
+	Resources.consume_scroll(draft, player, card.instanceId)
+	draft.phase = {"kind": "scrollTargetChoice", "choice": {"playerId": player.id, "candidateIds": candidates,
+		"scrollKind": card.kind, "effectIndex": index, "resume": resume}}
+	_log("%s打出%s，正在选择目标。" % [player.name, rules.scrolls[card.kind].name])
+	return true
+
+
+func choose_scroll_target(target_id: Variant) -> bool:
+	if draft.phase.kind != "scrollTargetChoice":
+		return false
+	var choice: Dictionary = draft.phase.choice
+	if target_id not in choice.candidateIds or target_id == choice.playerId:
+		return false
+	var player: Dictionary = draft.players.get(choice.playerId, {})
+	var target: Dictionary = draft.players.get(target_id, {})
+	var definition: Dictionary = rules.scrolls[choice.scrollKind]
+	if player.is_empty() or target.is_empty() or not _integer_between(choice.effectIndex, 0, definition.effects.size() - 1):
+		return false
+	var effect: Dictionary = definition.effects[choice.effectIndex]
+	if effect.type != "targetPlayer":
+		return false
+	draft.phase = {"kind": choice.resume}
+	return _apply_target_effect(player, target, effect.apply, definition.name, choice.resume)
+
+
+func _apply_target_effect(player: Dictionary, target: Dictionary, apply: Dictionary, title: String, resume: String) -> bool:
+	match apply.type:
+		"stealGold":
+			var amount := Economy.transfer_gold(draft, target, player, apply.amount, "event")
+			if amount > 0:
+				_log("%s用%s从%s身上勒索到 %d 金币。" % [player.name, title, target.name, amount])
+			else:
+				_log("%s掏不出一枚金币，%s落了空。" % [target.name, title])
+		"forceMovementRoll":
+			target.forcedMovementRoll = apply.value
+			_log("%s被%s的%s缠住，下一次掷骰移动只能走 %d 格。" % [target.name, player.name, title, apply.value])
+		"penalizeMovementRoll":
+			target.nextMovementRollPenalty = int(target.get("nextMovementRollPenalty", 0)) + int(apply.amount)
+			_log("%s中了%s的%s，下一次掷骰移动结果 -%d。" % [target.name, player.name, title, apply.amount])
+		"pushBack":
+			var origin: int = target.position
+			var region := BoardMap.region_for_position(draft.map, origin)
+			target.position = _relative_position(region, origin, -int(apply.distance))
+			State.emit(draft, {"type": "playerMoved", "playerId": target.id, "from": origin, "to": target.position, "steps": -apply.distance})
+			_log("%s跟着%s的%s倒退了 %d 格，退回「%s」。" % [target.name, player.name, title, apply.distance, draft.map.tiles[target.position].label])
+		"swapPositions":
+			var origin: int = player.position
+			draft.movementOrigin = origin
+			player.position = target.position
+			target.position = origin
+			State.emit(draft, {"type": "playerMoved", "playerId": player.id, "from": origin, "to": player.position})
+			State.emit(draft, {"type": "playerMoved", "playerId": target.id, "from": player.position, "to": origin})
+			var tile: Dictionary = draft.map.tiles[player.position]
+			_log("%s用%s与%s交换了位置，落在「%s」。" % [player.name, title, target.name, tile.label])
+			return Tiles.resolve_tile(draft, tile, true, rules)
+		"startPvpBattle":
+			_log("%s以%s向%s发起决斗，双方原地进入战斗。" % [player.name, title, target.name])
+			return Pve.start_battle(draft, player, "pvp", target.id, rules, {"pvpResume": "turnComplete"})
+		"stealRandomScroll", "forceDiscardScroll":
+			if target.scrolls.is_empty():
+				_log("%s已经没有卷轴，%s的%s落了空。" % [target.name, player.name, title])
+			elif apply.type == "stealRandomScroll":
+				var card: Dictionary = target.scrolls.pop_at(Random.index(draft, target.scrolls.size()))
+				player.scrolls.append(card)
+				State.emit(draft, {"type": "scrollTransferred", "fromId": target.id, "toId": player.id, "instanceId": card.instanceId, "kind": card.kind})
+				_log("%s用%s从%s手中随机抽走一张卷轴。" % [player.name, title, target.name])
+			else:
+				var ids: Array = target.scrolls.map(func(card: Dictionary) -> String: return card.instanceId)
+				draft.phase = {"kind": "scrollDiscardChoice", "choice": {"sourcePlayerId": player.id, "targetPlayerId": target.id,
+					"candidateIds": ids, "scrollName": title, "resume": resume}}
+				_log("%s受到%s的%s影响，必须弃掉一张卷轴。" % [target.name, player.name, title])
+		_:
+			return Handlers.reject(draft, Handlers.Registry.rejection("Unsupported targeted scroll effect: " + str(apply.type)))
+	return true
+
+
+func choose_scroll_discard(id: Variant) -> bool:
+	if draft.phase.kind != "scrollDiscardChoice" or id is not String:
+		return false
+	var choice: Dictionary = draft.phase.choice
+	var target: Dictionary = draft.players.get(choice.targetPlayerId, {})
+	if id not in choice.candidateIds or target.is_empty():
+		return false
+	var kind := Resources.consume_scroll(draft, target, id)
+	if kind.is_empty():
+		return false
+	draft.phase = {"kind": choice.resume}
+	_log("%s因%s弃掉了%s。" % [target.name, choice.scrollName, rules.scrolls[kind].name])
+	return true

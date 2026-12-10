@@ -14,6 +14,7 @@ import { shopAndCasinoCases } from "./wo10/m3-cases";
 import { mapEventCases } from "./wo10/m3-map-events";
 import { pvpCases } from "./wo10/m3-pvp";
 import { tradeCases } from "./wo10/m3-trading";
+import { mapScrollCases } from "./wo10/m3-map-scrolls";
 import type { Attempt } from "./wo10/policy";
 import { canonical, config, hasher, play, SEEDS, snapshot, VERSION, type Point, type Step } from "./wo10/trace";
 
@@ -90,6 +91,7 @@ function fast() {
   save("map-events.json", mapEventCases());
   save("pvp.json", pvpCases());
   save("trading.json", tradeCases());
+  save("map-scrolls.json", mapScrollCases());
   const prefixes = [];
   for (const [seed, count, length] of FAST_PREFIXES) {
     const initial = config(seed, count);

@@ -38,6 +38,12 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = MapActions.choose_boss_challenge(draft, action.get("challenge"), data)
 		"rollMovement":
 			result = MapActions.roll_movement(draft, data)
+		"useMapScroll":
+			result = MapActions.new(draft, data).use_map_scroll(action)
+		"chooseScrollTarget":
+			result = MapActions.new(draft, data).choose_scroll_target(action.get("targetId"))
+		"chooseScrollDiscard":
+			result = MapActions.new(draft, data).choose_scroll_discard(action.get("instanceId"))
 		"chooseEncounterOpponent":
 			result = Encounters.choose_encounter_opponent(draft, action.get("opponentId"), data)
 		"chooseEncounterIntent":

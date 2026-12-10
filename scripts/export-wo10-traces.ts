@@ -13,6 +13,7 @@ import { bossCases, rewardCases, tileRewardCases } from "./wo10/m2-rewards";
 import { shopAndCasinoCases } from "./wo10/m3-cases";
 import { mapEventCases } from "./wo10/m3-map-events";
 import { pvpCases } from "./wo10/m3-pvp";
+import { tradeCases } from "./wo10/m3-trading";
 import type { Attempt } from "./wo10/policy";
 import { canonical, config, hasher, play, SEEDS, snapshot, VERSION, type Point, type Step } from "./wo10/trace";
 
@@ -42,6 +43,7 @@ const FAST_PREFIXES = [
   [0xffffffff, 2, 40], // Occupied event tile, PvP through round 16, penalty returns to the event.
   [0x6d2b79f5, 3, 2], [175, 3, 2],
   [3470057595, 4, 2], [72, 4, 2],
+  [0x6d2b79f5, 4, 34], // Both sides confirm a trade on an occupied treasure tile.
 ] as const;
 
 function authorityFixtures() {
@@ -87,6 +89,7 @@ function fast() {
   save("commerce.json", shopAndCasinoCases());
   save("map-events.json", mapEventCases());
   save("pvp.json", pvpCases());
+  save("trading.json", tradeCases());
   const prefixes = [];
   for (const [seed, count, length] of FAST_PREFIXES) {
     const initial = config(seed, count);

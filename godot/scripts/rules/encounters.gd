@@ -1,6 +1,5 @@
 extends RefCounted
 
-const Handlers = preload("res://scripts/rules/handlers.gd")
 const Pve = preload("res://scripts/rules/pve.gd")
 const State = preload("res://scripts/rules/state.gd")
 
@@ -47,6 +46,9 @@ static func choose_encounter_intent(state: Dictionary, action: Dictionary, data:
 		State.add_history(state, "%s已经作出相遇选择，等待对方。" % player.name, {}, data.limits.history)
 		return true
 	if encounter.choiceA.intent == "trade" and encounter.choiceB.intent == "trade":
-		return Handlers.reject(state, Handlers.Registry.rejection("Unsupported trade offer"))
+		state.phase = {"kind": "tradeOffer", "trade": {"aPlayerId": a.id, "bPlayerId": b.id,
+			"tileIndex": encounter.tileIndex, "offerA": {"status": "pending"}, "offerB": {"status": "pending"}}}
+		State.add_history(state, "%s与%s都愿意交易，开始准备报价。" % [a.name, b.name], {}, data.limits.history)
+		return true
 	State.add_history(state, "%s与%s友好招呼后相安无事。" % [a.name, b.name], {}, data.limits.history)
 	return {"resolveTile": encounter.tileIndex}

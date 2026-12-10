@@ -13,6 +13,7 @@ const MapEvents = preload("res://scripts/rules/map_events.gd")
 const Pve = preload("res://scripts/rules/pve.gd")
 const BattleRound = preload("res://scripts/rules/battle_round.gd")
 const Tiles = preload("res://scripts/rules/tiles.gd")
+const Trading = preload("res://scripts/rules/trading.gd")
 const Stages = preload("res://scripts/rules/stages.gd")
 const Selectors = preload("res://scripts/rules/selectors.gd")
 var checks := 0
@@ -36,6 +37,7 @@ func _run() -> void:
 	var commerce_fixtures = _read(directory, "commerce.json")
 	var event_fixtures = _read(directory, "map-events.json")
 	var pvp_fixtures = _read(directory, "pvp.json")
+	var trade_fixtures = _read(directory, "trading.json")
 	var started := Time.get_ticks_msec()
 	if anchors is not Array or anchors.size() != 7 or authority is not Dictionary or prefixes is not Array or restart is not Dictionary or movement is not Dictionary:
 		failure = "Missing M1 fixture set; see WO10 M1 reproduction commands"
@@ -66,10 +68,12 @@ func _run() -> void:
 			if failure.is_empty(): _map_event_sequences(event_fixtures)
 			if failure.is_empty(): _map_event_rollback(event_fixtures.sequences)
 			if failure.is_empty(): _directed_sequences(pvp_fixtures)
-			if failure.is_empty(): _pvp_at_host(pvp_fixtures)
+			if failure.is_empty(): _sequences_at_host(pvp_fixtures, "PvP")
+			if failure.is_empty(): _directed_sequences(trade_fixtures)
+			if failure.is_empty(): _sequences_at_host(trade_fixtures, "trade")
 			if not failure.is_empty(): break
-			print("WO10 M3 pass %d: %d shop and casino sequences, %d encounter and PvP sequences matched TS state and all seat views" %
-				[repetition + 1, commerce_fixtures.size(), pvp_fixtures.size()])
+			print("WO10 M3 pass %d: %d shop and casino, %d encounter and PvP, %d trade sequences matched TS state and all seat views" %
+				[repetition + 1, commerce_fixtures.size(), pvp_fixtures.size(), trade_fixtures.size()])
 			print("M2b pass %d: %d reward sequences, %d gate and boss sequences matched TS state and seat views" %
 				[repetition + 1, reward_fixtures.size(), boss_fixtures.size()])
 			print("M1 pass %d: 7 anchors, %d witnesses, %d authorization checks (%d allowed), %d seat views, %d prefixes, %d inputs" %
@@ -351,9 +355,8 @@ func _invalid_growth() -> void:
 			return
 
 
-func _pvp_at_host(fixtures: Array) -> void:
+func _sequences_at_host(fixtures: Array, suite: String) -> void:
 	var data := RulesData.load_rules()
-	var trade_rollback := false
 	var counts := {}
 	for fixture: Dictionary in fixtures:
 		if not fixture.has("host"):
@@ -365,7 +368,7 @@ func _pvp_at_host(fixtures: Array) -> void:
 		var host := Host.new(game)
 		for seat: String in seats:
 			if not host.bind_peer(seat, seat):
-				failure = "Could not bind PvP peer " + seat
+				failure = "Could not bind peer " + seat
 				return
 		for i in fixture.steps.size():
 			var step: Dictionary = fixture.steps[i]
@@ -380,13 +383,9 @@ func _pvp_at_host(fixtures: Array) -> void:
 				if not allowed and seat != request.seat and host.submit(seat, str(i), step.action):
 					failure = label + " / unauthorized peer accepted: " + seat
 					return
-			# Until the trade phase lands, only the second trade intent rolls back.
-			if step.action.get("intent") == "greet" and step.accepted and before.phase.kind == "encounterDecision":
-				var other := "choiceB" if step.action.side == "a" else "choiceA"
-				if before.phase.encounter[other].get("intent") == "trade":
-					_check_second_trade(host, request.seat, step.action.side, before, fixture.steps[i - 1].expected, data)
-					if not failure.is_empty(): return
-					trade_rollback = true
+			if fixture.has("receipt") and i == fixture.receipt.step:
+				_check_trade_receipt(before, step.action, fixture.receipt, data)
+				if not failure.is_empty(): return
 			if before != game.snapshot():
 				failure = label + " / rejected host requests changed the state"
 				return
@@ -399,20 +398,20 @@ func _pvp_at_host(fixtures: Array) -> void:
 					observed.views[seat] = host.room_for_peer(seat).state
 				failure = Diff.compare(step.expected, observed, label + " / peer views and retry")
 				if not failure.is_empty(): return
-	if not trade_rollback or not counts.has(3) or not counts.has(4):
-		failure = "Missing host witnesses for suspended trade or three/four-seat PvP"
+	if not counts.has(3) or not counts.has(4):
+		failure = "Missing three/four-seat host witnesses for " + suite
 		return
-	print("WO10 PvP host: %d three-seat and %d four-seat sequences matched authorization, receipts and peer views" % [counts[3], counts[4]])
+	print("WO10 %s host: %d three-seat and %d four-seat sequences matched authorization, receipts and peer views" % [suite, counts[3], counts[4]])
 
 
-func _check_second_trade(host: Host, seat: String, side: String, before: Dictionary, expected: Dictionary, data: Dictionary) -> void:
-	var trade := {"type": "chooseEncounterIntent", "side": side, "intent": "trade"}
-	var rejection := {}
-	var next := EngineRules.game_reducer(before, trade, data, 0, rejection)
-	if not is_same(next, before) or rejection.get("reason") != "Unsupported trade offer" or host.submit(seat, "trade", trade):
-		failure = "Second trade intent did not roll back"
-		return
-	failure = Diff.compare(expected, _observe_state(next, data), "second trade intent rollback")
+func _check_trade_receipt(before: Dictionary, action: Dictionary, receipt: Dictionary, data: Dictionary) -> void:
+	# Tile resolution replaces message. Compare the private and public sale text before that happens.
+	var draft := State.clone_game_state(before)
+	draft.lastEvents = []
+	var result: Variant = Trading.new(draft, data).confirm_trade(action)
+	failure = Diff.compare(receipt.result, result, "trade confirmation landing")
+	if not failure.is_empty(): return
+	failure = Diff.compare(receipt.expected, _observe_state(draft, data), "trade receipt before landing")
 
 
 func _observe_state(state: Dictionary, data: Dictionary) -> Dictionary:

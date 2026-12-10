@@ -37,6 +37,30 @@ export function sequence(label: string, initial: GameState, inputs: SequenceInpu
   return { label, initial, steps };
 }
 
+// A repeated submission can be unauthorized even for its owner. Send it from
+// that same seat at the host and compare both the rejection and its retry.
+export function hostSequence(label: string, initial: GameState, actions: SequenceInput[]) {
+  const trace = sequence(label, initial, actions);
+  let before = initial;
+  const host = trace.steps.map(({ action, accepted, expected }) => {
+    const allowed = before.turnOrder.filter(seat => canAct(before, action, seat));
+    assert.ok(allowed.length <= 1 && (!accepted || allowed.length === 1));
+    const phase = before.phase;
+    let seat = allowed[0];
+    if (!seat && "side" in action) {
+      const sides = phase.kind === "battle" ? phase.battle
+        : phase.kind === "encounterDecision" ? phase.encounter
+        : phase.kind === "tradeOffer" || phase.kind === "tradeConfirmation" ? phase.trade : undefined;
+      assert.ok(sides);
+      seat = action.side === "a" ? sides.aPlayerId : sides.bPlayerId!;
+    }
+    assert.ok(seat);
+    before = expected.state;
+    return { seat, allowed };
+  });
+  return { ...trace, host };
+}
+
 // Integral state uses the pinned WO10 JSON convention. For fractional values
 // a lossless binary64 token avoids differences in JS/Godot decimal printers.
 // Escape that namespace in user strings. The actual snapshots stay ordinary JSON.

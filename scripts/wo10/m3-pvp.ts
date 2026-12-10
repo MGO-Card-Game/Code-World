@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { startBattle } from "../../src/game/battle";
 import { acceptDrawnBlessing } from "../../src/game/blessings";
 import { createInitialGame } from "../../src/game/engine";
-import { canAct } from "../../src/game/multiplayer";
 import { grantEquipment, grantScroll } from "../../src/game/resources";
 import { cloneGameState, makeInstanceId, PLAYER_IDS } from "../../src/game/state";
 import type { BlessingKind, CombatSide, EncounterIntent, GameAction, GameState, Player, ScrollKind } from "../../src/game/types";
-import { sequence, type SequenceInput } from "./trace";
+import { hostSequence, sequence, type SequenceInput } from "./trace";
 
 const roll: GameAction = { type: "rollMovement" };
 const acknowledge: GameAction = { type: "acknowledgeMapEvent" };
@@ -42,27 +41,6 @@ function approachingSpring(seats: number) {
   setup.a.position--;
   setup.a.forcedMovementRoll = 1;
   return setup;
-}
-
-// The host repeats each step with the same request ID, and probes every unauthorized
-// seat first. A new request from a side that already submitted must still be refused.
-function hostSequence(label: string, initial: GameState, actions: SequenceInput[]) {
-  const trace = sequence(label, initial, actions);
-  let before = initial;
-  const host = trace.steps.map(({ action, accepted, expected }) => {
-    const allowed = before.turnOrder.filter(seat => canAct(before, action, seat));
-    assert.ok(allowed.length <= 1 && (!accepted || allowed.length === 1));
-    const phase = before.phase;
-    let seat = allowed[0];
-    if (!seat && (phase.kind === "battle" || phase.kind === "encounterDecision") && "side" in action) {
-      const sides = phase.kind === "battle" ? phase.battle : phase.encounter;
-      seat = action.side === "a" ? sides.aPlayerId : sides.bPlayerId!;
-    }
-    assert.ok(seat);
-    before = expected.state;
-    return { seat, allowed };
-  });
-  return { ...trace, host };
 }
 
 function encounterCases() {

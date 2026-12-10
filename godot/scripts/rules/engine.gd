@@ -5,6 +5,7 @@ const Turns = preload("res://scripts/rules/turns.gd")
 const MapActions = preload("res://scripts/rules/map_actions.gd")
 const MapEvents = preload("res://scripts/rules/map_events.gd")
 const Encounters = preload("res://scripts/rules/encounters.gd")
+const Trading = preload("res://scripts/rules/trading.gd")
 const PvpPenalty = preload("res://scripts/rules/pvp_penalty.gd")
 const Tiles = preload("res://scripts/rules/tiles.gd")
 const Result = preload("res://scripts/rules/action_result.gd")
@@ -41,6 +42,12 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = Encounters.choose_encounter_opponent(draft, action.get("opponentId"), data)
 		"chooseEncounterIntent":
 			result = Encounters.choose_encounter_intent(draft, action, data)
+		"submitTradeOffer":
+			result = Trading.new(draft, data).submit_trade_offer(action)
+		"confirmTrade":
+			result = Trading.new(draft, data).confirm_trade(action)
+		"cancelTrade":
+			result = Trading.new(draft, data).cancel_trade(action)
 		"acknowledgeMapEvent":
 			result = MapEvents.new(draft, data).acknowledge_map_event()
 		"chooseMapEventScroll":

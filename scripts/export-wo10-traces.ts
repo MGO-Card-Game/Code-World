@@ -10,6 +10,9 @@ import { landDirectlyAt } from "../src/game/movement";
 import { settleActionResult } from "../src/game/actionResult";
 import { authCase, PHASES, PROBES, spectatorEvidence, witnessKeys } from "./wo10/auth-cases";
 import { bossCases, rewardCases, tileRewardCases } from "./wo10/m2-rewards";
+import { shopAndCasinoCases } from "./wo10/m3-cases";
+import { mapEventCases } from "./wo10/m3-map-events";
+import { pvpCases } from "./wo10/m3-pvp";
 import type { Attempt } from "./wo10/policy";
 import { canonical, config, hasher, play, SEEDS, snapshot, VERSION, type Point, type Step } from "./wo10/trace";
 
@@ -36,6 +39,7 @@ type Observation = ReturnType<typeof snapshot>;
 // independent frozen matrix and must reach victory regardless of native coverage.
 const FAST_PREFIXES = [
   [108, 2, 6], [175, 2, 2],
+  [0xffffffff, 2, 40], // Occupied event tile, PvP through round 16, penalty returns to the event.
   [0x6d2b79f5, 3, 2], [175, 3, 2],
   [3470057595, 4, 2], [72, 4, 2],
 ] as const;
@@ -80,6 +84,9 @@ function fast() {
   const witnessCount = authorityFixtures();
   save("rewards.json", [...rewardCases(), ...tileRewardCases()]);
   save("bosses.json", bossCases());
+  save("commerce.json", shopAndCasinoCases());
+  save("map-events.json", mapEventCases());
+  save("pvp.json", pvpCases());
   const prefixes = [];
   for (const [seed, count, length] of FAST_PREFIXES) {
     const initial = config(seed, count);

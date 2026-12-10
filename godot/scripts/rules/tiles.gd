@@ -1,9 +1,12 @@
 extends RefCounted
 
 const State = preload("res://scripts/rules/state.gd")
+const MapEvents = preload("res://scripts/rules/map_events.gd")
 const Treasure = preload("res://scripts/rules/treasure.gd")
+const Shop = preload("res://scripts/rules/shop.gd")
 const Blessings = preload("res://scripts/rules/blessings.gd")
 const Pve = preload("res://scripts/rules/pve.gd")
+const Encounters = preload("res://scripts/rules/encounters.gd")
 const Handlers = preload("res://scripts/rules/handlers.gd")
 
 
@@ -16,17 +19,30 @@ static func settle_tile_debt(state: Dictionary, result: Variant, data: Dictionar
 static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: bool, data: Dictionary) -> bool:
 	var player: Dictionary = state.players[state.activePlayerId]
 	if check_encounter and not tile.get("safeZone", false):
+		var opponents := []
 		for other: Dictionary in state.players.values():
 			if other.id != player.id and other.position == player.position and other.id not in state.unavailablePlayerIds:
-				return Handlers.reject(state, Handlers.Registry.rejection("Unsupported player encounter"))
+				opponents.append(other.id)
+		if opponents.size() == 1:
+			Encounters.start_encounter_decision(state, player, state.players[opponents[0]], tile.id, data)
+			return true
+		if opponents.size() > 1:
+			state.phase = {"kind": "encounterChoice", "choice": {"challengerId": player.id, "opponentIds": opponents, "tileIndex": tile.id}}
+			State.add_history(state, "%s遇到多名旅者，需要选择一名对手。" % player.name, {}, data.limits.history)
+			return true
 	state.phase = {"kind": "turnComplete"}
 	match tile.type:
 		"battle", "elite", "boss":
 			return Pve.encounter(state, player, tile, data)
 		"treasure":
 			return Treasure.open_treasure(state, player, tile, data)
+		"event":
+			return MapEvents.new(state, data).resolve_random_map_event(player, tile.region)
 		"blessing":
 			_resolve_blessing(state, player, tile, data)
+		"shop":
+			state.phase = {"kind": "shop", "shop": Shop.roll_shop_stock(state, player, data)}
+			State.add_history(state, "%s走进「%s」，货架已经摆好。" % [player.name, tile.label], {}, data.limits.history)
 		"start", "gate":
 			State.add_history(state, "%s来到「%s」。" % [player.name, tile.label], {}, data.limits.history)
 		"spring":

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Affixes = preload("res://scripts/rules/content/affixes.gd")
 const Enemies = preload("res://scripts/rules/content/enemies.gd")
+const Events = preload("res://scripts/rules/content/events.gd")
 const Scrolls = preload("res://scripts/rules/content/scrolls.gd")
 const Weapons = preload("res://scripts/rules/content/equipment_weapons.gd")
 const Shoes = preload("res://scripts/rules/content/equipment_shoes.gd")
@@ -10,6 +11,41 @@ const Accessories = preload("res://scripts/rules/content/equipment_accessories.g
 
 class Registry:
 	var _callbacks: Dictionary = {
+		"events.campfire.effects.0.narration": Events.campfire,
+		"events.casinoRoulette.effects.0.narration": Events.casino_roulette,
+		"events.coinRain.effects.0.narration": Events.coin_rain,
+		"events.commerceOutpost.effects.0.narration": Events.commerce_outpost,
+		"events.commerceOutpost.effects.0.acceptedNarration": Events.commerce_outpost_accepted,
+		"events.commerceOutpost.effects.0.declinedNarration": Events.commerce_outpost_declined,
+		"events.commerceOutpost.effects.0.emptyNarration": Events.commerce_outpost_empty,
+		"events.doomPossession.effects.0.narration": Events.doom_possession,
+		"events.eliteHunter.effects.0.narration": Events.elite_hunter,
+		"events.eliteHunter.effects.0.emptyNarration": Events.elite_hunter_empty,
+		"events.fallenAdventurer.effects.0.narration": Events.fallen_adventurer,
+		"events.fallingRocks.effects.0.narration": Events.falling_rocks,
+		"events.guardianInscription.effects.0.narration": Events.guardian_inscription,
+		"events.harmony.effects.0.narration": Events.harmony,
+		"events.harmony.effects.0.convertedNarration": Events.harmony_converted,
+		"events.harmony.effects.0.declinedNarration": Events.harmony_declined,
+		"events.hotSpring.effects.0.narration": Events.hot_spring,
+		"events.impulseBuy.effects.0.narration": Events.impulse_buy_cost,
+		"events.impulseBuy.effects.1.narration": Events.impulse_buy_attack,
+		"events.impulseBuy.effects.2.narration": Events.impulse_buy_damage,
+		"events.lostPurse.effects.0.narration": Events.lost_purse,
+		"events.mire.effects.0.narration": Events.mire,
+		"events.requisition.effects.0.narration": Events.requisition,
+		"events.requisition.effects.0.emptyNarration": Events.requisition_empty,
+		"events.roadsideRespite.effects.0.narration": Events.roadside_respite,
+		"events.travelerGift.effects.0.narration": Events.traveler_gift,
+		"events.twinSlayer.effects.0.narration": Events.twin_slayer,
+		"events.twinSlayer.effects.0.selectedNarration": Events.twin_slayer_selected,
+		"events.twinSlayer.effects.0.emptyNarration": Events.twin_slayer_empty,
+		"events.veteranGuidance.effects.0.narration": Events.veteran_guidance,
+		"events.weaponCollector.effects.0.narration": Events.weapon_collector,
+		"events.weaponCollector.effects.0.acceptedNarration": Events.weapon_collector_accepted,
+		"events.weaponCollector.effects.0.declinedNarration": Events.weapon_collector_declined,
+		"events.weaponCollector.effects.0.emptyNarration": Events.weapon_collector_empty,
+		"events.weaponInStone.effects.0.narration": Events.weapon_in_stone,
 		"affixes.cornered.effects.beforeRoll": Affixes.cornered_before_roll,
 		"affixes.venomous.effects.afterRoll": Affixes.venomous_after_roll,
 		"enemies.bioSlug.effects.beforeDamage": Enemies.bio_slug_before_damage,

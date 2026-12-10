@@ -5,17 +5,21 @@ const Rarity = preload("res://scripts/rules/content/rarity.gd")
 const Handlers = preload("res://scripts/rules/handlers.gd")
 
 
+static func pick_scroll(state: Dictionary, data: Dictionary, tier: String = "") -> String:
+	var weights: Dictionary = data.rarity.tiers[data.rarity.defaultTier if tier.is_empty() else tier]
+	return Rarity.pick_by_rarity(state, data.pools.scrolls, data.scrolls, data.rarity.order, weights)
+
+
 static func grant_scroll(state: Dictionary, player: Dictionary, data: Dictionary, kind: String = "", tier: String = "") -> Dictionary:
 	if kind.is_empty():
-		var weights: Dictionary = data.rarity.tiers[data.rarity.defaultTier if tier.is_empty() else tier]
-		kind = Rarity.pick_by_rarity(state, data.pools.scrolls, data.scrolls, data.rarity.order, weights)
+		kind = pick_scroll(state, data, tier)
 	var item := {"instanceId": State.make_instance_id(state, "scroll"), "kind": kind}
 	player.scrolls.append(item)
 	State.emit(state, item.merged({"type": "scrollGranted", "playerId": player.id}))
 	return {"resourceType": "scroll", "name": data.scrolls[kind].name, "publicName": "一张卷轴"}
 
 
-static func pick_equipment(state: Dictionary, data: Dictionary, tier: String, min_rarity: String = "") -> String:
+static func pick_equipment(state: Dictionary, data: Dictionary, tier: String, min_rarity: String = "", category: String = "") -> String:
 	var weights: Dictionary = data.rarity.tiers[tier]
 	if not min_rarity.is_empty():
 		weights = weights.duplicate()
@@ -23,7 +27,17 @@ static func pick_equipment(state: Dictionary, data: Dictionary, tier: String, mi
 			if rarity == min_rarity:
 				break
 			weights[rarity] = 0
-	return Rarity.pick_by_rarity(state, data.pools.equipment, data.equipment, data.rarity.order, weights)
+	var pool: Array = data.pools.equipment if category.is_empty() else data.pools.equipmentByCategory[category]
+	return Rarity.pick_by_rarity(state, pool, data.equipment, data.rarity.order, weights)
+
+
+static func has_free_equipment_slot(player: Dictionary, kind: String, data: Dictionary) -> bool:
+	var category: String = data.equipment[kind].category
+	var used := 0
+	for owned: Dictionary in player.equipment:
+		if data.equipment[owned.kind].category == category:
+			used += 1
+	return used < data.slots[category]
 
 
 static func grant_equipment(state: Dictionary, player: Dictionary, data: Dictionary, kind: String = "",
@@ -33,11 +47,7 @@ static func grant_equipment(state: Dictionary, player: Dictionary, data: Diction
 	var info: Dictionary = data.equipment[kind]
 	var item := {"instanceId": State.make_instance_id(state, "equipment"), "kind": kind}
 	var reward := {"resourceType": "equipment", "name": info.name, "publicName": info.name}
-	var used := 0
-	for owned: Dictionary in player.equipment:
-		if data.equipment[owned.kind].category == info.category:
-			used += 1
-	if used >= data.slots[info.category]:
+	if not has_free_equipment_slot(player, kind, data):
 		var choice := {"playerId": player.id, "offered": item, "source": "reward", "resume": resume}
 		if not state.lastEvents.is_empty():
 			choice.revealAfterEventId = state.lastEvents.back().id
@@ -55,6 +65,16 @@ static func grant_random_resource_reward(state: Dictionary, player: Dictionary, 
 	if State.roll_die(state, data.limits.resourceDie) == data.limits.scrollFace:
 		return grant_scroll(state, player, data)
 	return grant_equipment(state, player, data, pick_equipment(state, data, equipment_tier), resume)
+
+
+static func grant_map_event_resource(state: Dictionary, player: Dictionary, resource: String, data: Dictionary) -> Dictionary:
+	match resource:
+		"scroll": return grant_scroll(state, player, data)
+		"equipment": return grant_equipment(state, player, data)
+		"random": return grant_random_resource_reward(state, player, data, data.rarity.sources.eventDefault)
+		_:
+			Handlers.reject(state, Handlers.Registry.rejection("Unsupported map event resource: " + resource))
+			return {}
 
 
 static func apply_equipment_stats(state: Dictionary, player: Dictionary, item: Dictionary, data: Dictionary, heal_for_max_hp: bool = true) -> bool:
@@ -108,5 +128,30 @@ static func reward_secret(player: Dictionary, private_line: String, public_line:
 	return {} if private_line == public_line else {"owner": player.id, "publicText": public_line}
 
 
+static func announce_reward(state: Dictionary, player: Dictionary, prefix: String, reward: Dictionary, data: Dictionary) -> void:
+	var line: String = prefix + reward.name + "。"
+	var public_line: String = prefix + reward.publicName + "。"
+	State.add_history(state, line, reward_secret(player, line, public_line), data.limits.history)
+
+
 static func notice_item(reward: Dictionary, source: String) -> Dictionary:
 	return {"source": source, "resourceType": reward.resourceType, "name": reward.name, "publicName": reward.publicName}
+
+
+static func consume_scroll(state: Dictionary, player: Dictionary, instance_id: String) -> String:
+	for i in player.scrolls.size():
+		var card: Dictionary = player.scrolls[i]
+		if card.instanceId == instance_id:
+			player.scrolls.remove_at(i)
+			State.emit(state, {"type": "scrollConsumed", "playerId": player.id, "instanceId": instance_id, "kind": card.kind})
+			return card.kind
+	return ""
+
+
+static func consume_scrolls(state: Dictionary, player: Dictionary, instance_ids: Array) -> Array:
+	var kinds := []
+	for id: String in instance_ids:
+		var kind := consume_scroll(state, player, id)
+		if not kind.is_empty():
+			kinds.append(kind)
+	return kinds

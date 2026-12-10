@@ -9,6 +9,7 @@ const Movement = preload("res://scripts/rules/movement.gd")
 const Result = preload("res://scripts/rules/action_result.gd")
 const Handlers = preload("res://scripts/rules/handlers.gd")
 const MapActions = preload("res://scripts/rules/map_actions.gd")
+const MapEvents = preload("res://scripts/rules/map_events.gd")
 const Pve = preload("res://scripts/rules/pve.gd")
 const BattleRound = preload("res://scripts/rules/battle_round.gd")
 const Tiles = preload("res://scripts/rules/tiles.gd")
@@ -32,6 +33,9 @@ func _run() -> void:
 	var movement = _read(directory, "movement.json")
 	var boss_fixtures = _read(directory, "bosses.json")
 	var reward_fixtures = _read(directory, "rewards.json")
+	var commerce_fixtures = _read(directory, "commerce.json")
+	var event_fixtures = _read(directory, "map-events.json")
+	var pvp_fixtures = _read(directory, "pvp.json")
 	var started := Time.get_ticks_msec()
 	if anchors is not Array or anchors.size() != 7 or authority is not Dictionary or prefixes is not Array or restart is not Dictionary or movement is not Dictionary:
 		failure = "Missing M1 fixture set; see WO10 M1 reproduction commands"
@@ -53,12 +57,19 @@ func _run() -> void:
 			if failure.is_empty(): _enemy_skills()
 			if failure.is_empty(): _combat_scrolls()
 			if failure.is_empty(): _equipment_and_combat_blessings()
-			if failure.is_empty(): _reward_sequences(reward_fixtures)
+			if failure.is_empty(): _directed_sequences(reward_fixtures)
 			if failure.is_empty(): _unsupported_reward_resume(reward_fixtures)
-			if failure.is_empty(): _invalid_growth_and_pvp_blessing()
-			if failure.is_empty(): _reward_sequences(boss_fixtures)
+			if failure.is_empty(): _invalid_growth()
+			if failure.is_empty(): _directed_sequences(boss_fixtures)
 			if failure.is_empty(): _boss_restart_at_host(boss_fixtures)
+			if failure.is_empty(): _directed_sequences(commerce_fixtures)
+			if failure.is_empty(): _map_event_sequences(event_fixtures)
+			if failure.is_empty(): _map_event_rollback(event_fixtures.sequences)
+			if failure.is_empty(): _directed_sequences(pvp_fixtures)
+			if failure.is_empty(): _pvp_at_host(pvp_fixtures)
 			if not failure.is_empty(): break
+			print("WO10 M3 pass %d: %d shop and casino sequences, %d encounter and PvP sequences matched TS state and all seat views" %
+				[repetition + 1, commerce_fixtures.size(), pvp_fixtures.size()])
 			print("M2b pass %d: %d reward sequences, %d gate and boss sequences matched TS state and seat views" %
 				[repetition + 1, reward_fixtures.size(), boss_fixtures.size()])
 			print("M1 pass %d: 7 anchors, %d witnesses, %d authorization checks (%d allowed), %d seat views, %d prefixes, %d inputs" %
@@ -183,9 +194,12 @@ func _handlers_and_rollback(prefixes: Array) -> void:
 	if not registered.ok or registry.dispatch(condition, [], data) != {"ok": true, "value": false}:
 		failure = "A registered condition returning false was rejected"
 		return
-	var missing := "events.campfire.effects.0.narration"
+	var missing := "test.unbound.beforeDamage"
+	var probe := data.duplicate(true)
+	probe.handlers[missing] = {}
+	probe.enemies.slime.effects = {"beforeDamage": {"handler": missing}}
 	for id: String in ["unknown.test.hook", missing]:
-		var result := registry.dispatch(id, [], data)
+		var result := registry.dispatch(id, [], probe)
 		var reason := "Unimplemented handler: " if id == missing else "Unknown handler: "
 		if result != {"ok": false, "reason": reason + id, "handlerId": id}:
 			failure = "Incorrect handler diagnostic for " + id
@@ -197,17 +211,13 @@ func _handlers_and_rollback(prefixes: Array) -> void:
 		for i in range(1, fixture.steps.size()):
 			var step: Dictionary = fixture.steps[i]
 			if step.input.accepted and step.input.action.type == "rollMovement":
-				_check_rejected_roll(fixture.steps[i - 1].expected, step, data, missing)
+				_check_rejected_roll(fixture.steps[i - 1].expected, step.input.action, step.expected, data, probe, missing)
 				return
 	failure = "Missing seed 108 two-seat TS movement baseline"
 
 
-func _check_rejected_roll(before: Dictionary, step: Dictionary, data: Dictionary, missing: String) -> void:
+func _check_rejected_roll(before: Dictionary, action: Dictionary, expected: Dictionary, data: Dictionary, probe: Dictionary, missing: String) -> void:
 	var state: Dictionary = before.state.duplicate(true)
-	var action: Dictionary = step.input.action
-	# The real prefix encounters a slime. Only the rejection probe attaches an unported hook.
-	var probe := data.duplicate(true)
-	probe.enemies.slime.effects = {"beforeDamage": {"handler": missing}}
 	var draft := state.duplicate(true)
 	draft.lastEvents = []
 	if MapActions.roll_movement(draft, probe) or draft.rngSeed == state.rngSeed or draft.nextEventId <= state.nextEventId or draft.lastEvents.is_empty():
@@ -224,12 +234,72 @@ func _check_rejected_roll(before: Dictionary, step: Dictionary, data: Dictionary
 	if is_same(accepted, state) or not rejection.is_empty():
 		failure = "A legal retry inherited the previous rejection"
 		return
-	failure = Diff.compare(step.expected, _observe_state(accepted, data), "TS movement after handler rejection", step.sha256)
+	failure = Diff.compare(expected, _observe_state(accepted, data), "TS movement after handler rejection")
 
 
-func _reward_sequences(fixtures: Variant) -> void:
+func _map_event_sequences(fixtures: Variant) -> void:
+	if fixtures is not Dictionary or fixtures.get("effects", []).is_empty():
+		failure = "Missing map event fixtures"
+		return
+	var data := RulesData.load_rules()
+	var original := Handlers.registry
+	var traced := Handlers.Registry.new()
+	var seen := {}
+	var narrations := []
+	for id: String in data.handlers:
+		var binding := original.lookup(id, data)
+		if not binding.ok:
+			failure = "Missing declared handler: " + id
+			return
+		if id.begins_with("events."):
+			narrations.append(id)
+			traced.register_handler(id, _record_narration.bind(id, binding.callback, seen), data)
+	Handlers.registry = traced
+	_directed_sequences(fixtures.get("sequences"))
+	Handlers.registry = original
+	if not failure.is_empty(): return
+	for id: String in narrations:
+		if not seen.has(id):
+			failure = "No TS-matched event sequence invoked " + id
+			return
+	for sample: Dictionary in fixtures.effects:
+		var state := State.clone_game_state(sample.initial)
+		var effect: Dictionary = sample.declaration.merged({"narration": data.events[sample.kind].effects[0].narration})
+		var source := {"eventKind": sample.kind, "effectIndex": 0}
+		var player: Dictionary = state.players[state.activePlayerId]
+		var result: Variant = MapEvents.new(state, data).apply_map_event_effect(player, effect, source)
+		if result != sample.result or state.has("_ruleRejection"):
+			failure = "Unexpected map event effect result: " + str(sample.declaration)
+			return
+		failure = Diff.compare(sample.expected, _observe_state(state, data), "event effect " + str(sample.declaration))
+		if not failure.is_empty(): return
+	print("WO10 map events: %d TS sequences, %d effect variants, %d narration handlers invoked, %d declared handlers bound" %
+		[fixtures.sequences.size(), fixtures.effects.size(), seen.size(), data.handlers.size()])
+
+
+func _record_narration(context: Dictionary, id: String, callback: Callable, seen: Dictionary) -> String:
+	seen[id] = true
+	return callback.call(context)
+
+
+func _map_event_rollback(fixtures: Array) -> void:
+	var data := RulesData.load_rules()
+	for fixture: Dictionary in fixtures:
+		var first: Dictionary = fixture.steps[0]
+		var after: Dictionary = first.expected.state
+		if after.phase.kind == "mapEventNotice" and after.phase.notice.kind == "campfire":
+			var missing := "test.unbound.eventNarration"
+			var probe := data.duplicate(true)
+			probe.handlers[missing] = {}
+			probe.events.campfire.effects[0].narration = {"handler": missing}
+			_check_rejected_roll(_observe_state(fixture.initial, data), first.action, first.expected, data, probe, missing)
+			return
+	failure = "Missing campfire narration rollback witness"
+
+
+func _directed_sequences(fixtures: Variant) -> void:
 	if fixtures is not Array or fixtures.is_empty():
-		failure = "Missing directed reward sequences"
+		failure = "Missing directed reducer sequences"
 		return
 	var data := RulesData.load_rules()
 	for fixture: Dictionary in fixtures:
@@ -255,17 +325,21 @@ func _unsupported_reward_resume(fixtures: Array) -> void:
 	if state.is_empty():
 		failure = "Missing pending equipment choice for rollback probe"
 		return
-	for kind: String in ["shop", "casino"]:
-		state.phase.choice.resume = {"kind": kind}
-		var before := Diff.digest(_observe_state(state, data))
-		var rejection := {}
-		var next := EngineRules.game_reducer(state, {"type": "chooseEquipment"}, data, 0, rejection)
-		if not is_same(next, state) or rejection.get("reason") != "Unsupported equipment resume: " + kind or Diff.digest(_observe_state(next, data)) != before:
-			failure = kind + " equipment resume kept draft salvage or lost its rejection"
-			return
+	var resume: Dictionary = state.phase.choice.resume
+	state.phase.choice.resume = {"kind": "unknown"}
+	var before := Diff.digest(_observe_state(state, data))
+	var rejection := {}
+	var action := {"type": "chooseEquipment"}
+	var next := EngineRules.game_reducer(state, action, data, 0, rejection)
+	if not is_same(next, state) or rejection.get("reason") != "Unsupported equipment resume: unknown" or Diff.digest(_observe_state(next, data)) != before:
+		failure = "Unknown equipment resume kept draft salvage or lost its rejection"
+		return
+	state.phase.choice.resume = resume
+	if is_same(EngineRules.game_reducer(state, action, data, 0, rejection), state) or not rejection.is_empty():
+		failure = "Legal equipment resume failed after the rejected salvage"
 
 
-func _invalid_growth_and_pvp_blessing() -> void:
+func _invalid_growth() -> void:
 	var data := RulesData.load_rules()
 	var state := State.create_initial_game(108, {}, ["player1", "player2"], data)
 	state.phase = {"kind": "statGrowthChoice", "choice": {"playerId": state.activePlayerId, "stageId": "mountainside"}}
@@ -275,12 +349,70 @@ func _invalid_growth_and_pvp_blessing() -> void:
 		if not is_same(next, state) or Diff.digest(next) != before:
 			failure = "Invalid growth changed the state"
 			return
-	state.phase = {"kind": "blessingChoice", "choice": {"source": "pvp", "winnerId": state.activePlayerId}}
-	before = Diff.digest(state)
+
+
+func _pvp_at_host(fixtures: Array) -> void:
+	var data := RulesData.load_rules()
+	var trade_rollback := false
+	var counts := {}
+	for fixture: Dictionary in fixtures:
+		if not fixture.has("host"):
+			continue
+		var seats: Array = fixture.initial.players.keys()
+		counts[seats.size()] = int(counts.get(seats.size(), 0)) + 1
+		var game := Game.new(108, {}, seats, data)
+		game._state = State.clone_game_state(fixture.initial)
+		var host := Host.new(game)
+		for seat: String in seats:
+			if not host.bind_peer(seat, seat):
+				failure = "Could not bind PvP peer " + seat
+				return
+		for i in fixture.steps.size():
+			var step: Dictionary = fixture.steps[i]
+			var request: Dictionary = fixture.host[i]
+			var label := "%s / input %d" % [fixture.label, i]
+			var before := game.snapshot()
+			for seat: String in seats:
+				var allowed: bool = seat in request.allowed
+				if Multi.can_act(before, step.action, seat) != allowed:
+					failure = label + " / wrong canAct for " + seat
+					return
+				if not allowed and seat != request.seat and host.submit(seat, str(i), step.action):
+					failure = label + " / unauthorized peer accepted: " + seat
+					return
+			# Until the trade phase lands, only the second trade intent rolls back.
+			if step.action.get("intent") == "greet" and step.accepted and before.phase.kind == "encounterDecision":
+				var other := "choiceB" if step.action.side == "a" else "choiceA"
+				if before.phase.encounter[other].get("intent") == "trade":
+					_check_second_trade(host, request.seat, step.action.side, before, fixture.steps[i - 1].expected, data)
+					if not failure.is_empty(): return
+					trade_rollback = true
+			if before != game.snapshot():
+				failure = label + " / rejected host requests changed the state"
+				return
+			for attempt in 2:
+				if host.submit(request.seat, str(i), step.action) != step.accepted:
+					failure = "%s / receipt %d" % [label, attempt]
+					return
+				var observed := {"state": game.snapshot(), "actor": host.current_actor(), "views": {}}
+				for seat: String in seats:
+					observed.views[seat] = host.room_for_peer(seat).state
+				failure = Diff.compare(step.expected, observed, label + " / peer views and retry")
+				if not failure.is_empty(): return
+	if not trade_rollback or not counts.has(3) or not counts.has(4):
+		failure = "Missing host witnesses for suspended trade or three/four-seat PvP"
+		return
+	print("WO10 PvP host: %d three-seat and %d four-seat sequences matched authorization, receipts and peer views" % [counts[3], counts[4]])
+
+
+func _check_second_trade(host: Host, seat: String, side: String, before: Dictionary, expected: Dictionary, data: Dictionary) -> void:
+	var trade := {"type": "chooseEncounterIntent", "side": side, "intent": "trade"}
 	var rejection := {}
-	var next := EngineRules.game_reducer(state, {"type": "chooseBlessing", "replace": false}, data, 0, rejection)
-	if not is_same(next, state) or rejection.get("reason") != "Unsupported blessing source: pvp" or Diff.digest(next) != before:
-		failure = "PvP blessing choice did not roll back with a diagnostic"
+	var next := EngineRules.game_reducer(before, trade, data, 0, rejection)
+	if not is_same(next, before) or rejection.get("reason") != "Unsupported trade offer" or host.submit(seat, "trade", trade):
+		failure = "Second trade intent did not roll back"
+		return
+	failure = Diff.compare(expected, _observe_state(next, data), "second trade intent rollback")
 
 
 func _observe_state(state: Dictionary, data: Dictionary) -> Dictionary:

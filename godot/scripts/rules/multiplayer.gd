@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Economy = preload("res://scripts/rules/economy.gd")
+const Casino = preload("res://scripts/rules/casino.gd")
 const Stages = preload("res://scripts/rules/stages.gd")
 const Selectors = preload("res://scripts/rules/selectors.gd")
 
@@ -152,22 +153,19 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 			if not phase.penalty.get("waived", false):
 				var winner: Dictionary = state.players[phase.penalty.winnerId]
 				var loser: Dictionary = state.players[phase.penalty.loserId]
-				view.pvpPenaltyAmounts = {"gold": floori(maxi(0, loser.gold) * float(data.economy.pvpTransferPercent) / 100),
-					"hp": maxi(0, mini(int(data.limits.hpTransfer), mini(winner.maxHp - winner.hp, loser.hp - 1)))}
+				view.pvpPenaltyAmounts = {"gold": Economy.pvp_gold_transfer_amount(loser, data),
+					"hp": Selectors.pvp_hp_transfer_amount(winner, loser, data)}
 		"awaitingRoll", "turnComplete":
 			if viewer == state.activePlayerId:
 				view.viewerPlayableScrollIds = {"map": Selectors.playable_scrolls(player, "map", {}, data)}
-				var tile: Dictionary = state.map.tiles[player.position]
-				if phase.kind == "turnComplete" and tile.type in ["gate", "start"]:
+				if Economy.can_use_shop(state, player):
 					view.canUseCampShop = true
 				if Stages.can_open_boss_gate(state, player):
 					view.canOpenBossGate = true
 		"bossGateChoice":
 			view.bossGateKeyPrice = Economy.boss_key_price(state.map, phase.choice.stageId, data)
 		"casino":
-			var price: float = data.casino.prices.base * pow(data.casino.prices.multiplier, maxi(0, phase.casino.spins))
-			var scale: int = data.economy.goldScale
-			view.casinoSpinPrice = floori(price / scale + 0.5) * scale
+			view.casinoSpinPrice = Casino.casino_spin_price(phase.casino.spins, data)
 	view.phase = redact_phase(phase, viewer)
 	view.message = _log_entry(view.message, viewer)
 	view.history = view.history.map(func(entry: Dictionary) -> Dictionary: return _log_entry(entry, viewer))

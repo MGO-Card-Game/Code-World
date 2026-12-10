@@ -22,6 +22,21 @@ export function snapshot(state: GameState, seats: PlayerId[]) {
   return { actor: currentActor(state), state, views };
 }
 
+export type SequenceInput = [action: GameAction, phase: GameState["phase"]["kind"], accepted?: boolean];
+
+// Directed starts exercise rule paths that the short policy prefixes do not reach.
+export function sequence(label: string, initial: GameState, inputs: SequenceInput[]) {
+  let state = initial;
+  const steps = inputs.map(([action, phase, accepted = true]) => {
+    const next = gameReducer(state, action);
+    assert.equal(next !== state, accepted, label + " " + action.type);
+    assert.equal(next.phase.kind, phase, label + " " + action.type);
+    state = next;
+    return { action, accepted, expected: snapshot(state, state.turnOrder) };
+  });
+  return { label, initial, steps };
+}
+
 // Integral state uses the pinned WO10 JSON convention. For fractional values
 // a lossless binary64 token avoids differences in JS/Godot decimal printers.
 // Escape that namespace in user strings. The actual snapshots stay ordinary JSON.

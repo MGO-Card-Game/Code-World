@@ -89,6 +89,15 @@ static func apply_blessing(state: Dictionary, player: Dictionary, item: Dictiona
 	_change_max_hp(state, player, item, true, data)
 
 
+static func receive_transferred_blessing(state: Dictionary, winner: Dictionary, loser_id: String, item: Dictionary, data: Dictionary) -> bool:
+	if not has_free_blessing_slot(winner):
+		return false
+	apply_blessing(state, winner, item, data)
+	State.emit(state, {"type": "blessingTransferred", "fromId": loser_id, "toId": winner.id,
+		"instanceId": item.instanceId, "kind": item.kind})
+	return true
+
+
 static func remove_blessing(state: Dictionary, player: Dictionary, item: Dictionary, data: Dictionary) -> void:
 	_change_max_hp(state, player, item, false, data)
 

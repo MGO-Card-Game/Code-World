@@ -11,14 +11,18 @@ const MAX_ON_ONE_PAGE := 10
 const PAGE_SIZE := 8
 const ARROW_WIDTH := 18.0
 const PARKED_X := -4000.0
+const BATTLE_GAP := 6.0
 
 var page := 0
 var previous := Button.new()
 var next := Button.new()
+var _battle_hand: bool
 
 
-func _init() -> void:
-	custom_minimum_size.y = ScrollCardNode.CARD_SIZE.y + ScrollCardNode.LIFT + 1
+func _init(battle_hand := false) -> void:
+	_battle_hand = battle_hand
+	var headroom := ScrollCardNode.CHOSEN_LIFT + 2 * ScrollCardNode.OUTLINE_WIDTH if battle_hand else ScrollCardNode.LIFT + 1
+	custom_minimum_size.y = ScrollCardNode.CARD_SIZE.y + headroom
 	clip_contents = true
 
 
@@ -67,17 +71,30 @@ func _arrange() -> void:
 	previous.text = "◀\n%d" % first
 	next.text = "▶\n%d" % (cards.size() - first - count)
 	var arrow_width := maxf(ARROW_WIDTH, maxf(previous.get_combined_minimum_size().x, next.get_combined_minimum_size().x))
-	var area := size.x - (arrow_width + 4.0) * 2.0 if paged else size.x
+	var inset := arrow_width + 4.0 if paged else 0.0
+	if _battle_hand:
+		inset += ScrollCardNode.OUTLINE_WIDTH
+	var area := size.x - 2.0 * inset
 	var slots := PAGE_SIZE if paged else count
 	var narrow := paged or width + (count - 1) * FULL_STEP > area
 	var step := (area - width) / maxf(1.0, slots - 1) if narrow else FULL_STEP
 	var x := arrow_width + 4.0 if paged else floorf((area - width - maxi(0, count - 1) * step) * 0.5)
 	var y := size.y - ScrollCardNode.CARD_SIZE.y
+	if _battle_hand:
+		# 少量牌沿用独立排布。密集时缩短牌与牌之间的步距，每张仍是完整卡面。
+		if not paged and count <= 6 and width + maxi(0, count - 1) * (width + BATTLE_GAP) <= area:
+			step = width + BATTLE_GAP
+		else:
+			step = minf(FULL_STEP, (area - width) / maxf(1.0, slots - 1))
+		narrow = step < FULL_STEP
+		x = floorf((size.x - width - maxi(slots - 1, 0) * step) * 0.5)
+		y = floorf((size.y - ScrollCardNode.CARD_SIZE.y + ScrollCardNode.CHOSEN_LIFT) * 0.5)
 
 	for index in cards.size():
 		var card := cards[index]
 		var on_page := index >= first and index < first + count
-		card.set_narrow(narrow)
+		var covered := _battle_hand and on_page and index < first + count - 1
+		card.set_narrow(narrow and (not _battle_hand or covered), floorf(step) if covered else width)
 		card.focus_mode = Control.FOCUS_ALL if on_page else Control.FOCUS_NONE
 		card.focus_previous = NodePath("")
 		card.focus_next = NodePath("")

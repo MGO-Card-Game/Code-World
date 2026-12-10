@@ -104,7 +104,7 @@ func _seed_108() -> void:
 	await _snapshot("02-land")
 	if not await _at(7, 0.55):
 		return
-	if not panel.visible or panel.side_a.roll.text != "先攻骰  3" or panel.side_b.roll.text != "先攻骰  2" or not panel.initiative.text.contains("苍潮旅者先行动"):
+	if not panel.visible or panel.side_a.roll.text != "先攻骰" or panel.side_a.total.text != "3" or panel.side_b.total.text != "2" or not panel.initiative.text.contains("苍潮旅者先行动"):
 		failure = "initiative not readable"
 		return
 	await _snapshot("03-initiative")
@@ -122,8 +122,12 @@ func _seed_108() -> void:
 		var guards := [2, 6, 2]
 		var changes := ["-6", "防住", "-5"]
 		var hp := ["8 → 2 / 8", "20 → 20 / 20", "2 → 0 / 8"]
-		if not attack.roll.text.ends_with("合计 %d" % totals[round_index]) or not target.roll.text.ends_with("合计 %d" % guards[round_index]) or not attack.roll.text.contains("基础"):
-			failure = "round %d missing attack/defense breakdown" % round_index
+		if attack.roll.text != "攻击 · D6" or target.roll.text != "防御 · D6" or attack.total.text != str(totals[round_index]) or target.total.text != str(guards[round_index]):
+			failure = "round %d should show the roll roles and totals in the arena" % round_index
+			return
+		var damage_lines := ["攻 8 − 防 2 = 6", "攻 2 对 防 6 · 防住", "攻 7 − 防 2 = 5"]
+		if not panel.log_text.text.contains(damage_lines[round_index]) or not panel.log_text.text.contains("基础"):
+			failure = "round %d missing roll or damage calculation in the journal" % round_index
 			return
 		if target.change.text != changes[round_index] or not target.health.text.contains(hp[round_index]) or main.outcome_overlay.visible:
 			failure = "round %d early reward or wrong damage/health" % round_index

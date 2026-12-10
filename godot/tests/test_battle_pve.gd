@@ -95,7 +95,7 @@ func _test_hand() -> void:
 	var blade: ScrollCardNode = panel.hand.get_child(0)
 	var med: ScrollCardNode = panel.hand.get_child(1)
 	_check.call(blade.card_name == "力量卷轴" and blade.sigil_label.text == "攻" and blade.tooltip_text.contains("本次攻击 +3") and med.sigil_label.text == "疗", "pixel scroll faces expose name, category and full effect")
-	_check.call(panel.prompt.text.contains("对方已提交") and panel.confirm.disabled and blade.disabled, "enemy submitted, inputs locked during opening")
+	_check.call(not panel.journal_note.visible and panel.confirm.disabled and blade.disabled, "no generic choice hint and inputs locked during PvE opening")
 	panel.skip.pressed.emit()
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": []})
 	med.pressed.emit()
@@ -152,14 +152,14 @@ func _test_hand() -> void:
 	panel.hand.get_child(0).pressed.emit()
 	battle.choiceA = {"status": "chosen", "instanceIds": ["med"]}
 	_broadcast()
-	_check.call(panel.prompt.text == "等待白石决定是否使用卷轴……" and not panel.confirm.visible and panel.hand.get_child_count() == 0, "choice handoff removes own hand and submit")
+	_check.call(panel.beat_text.text == "等待白石决定是否使用卷轴……" and not panel.confirm.visible and panel.hand.get_child_count() == 0, "choice handoff removes own hand and submit")
 	battle.choiceA = {"status": "pending"}
 	_broadcast()
 	_check.call(panel.confirm.text == "直接投骰" and not panel.hand.get_child(0).button_pressed, "same-round handoff clears previous draft")
 	room.seat = "player3"
 	state.erase("viewerPlayableScrollIds")
 	_broadcast()
-	_check.call(panel.kicker.text == "旅者相遇战" and panel.prompt.text == "等待青岚决定是否使用卷轴……", "spectator waits for named participant")
+	_check.call(panel.kicker.text == "旅者相遇战" and panel.beat_text.text == "等待青岚决定是否使用卷轴……", "spectator waits for named participant")
 	_check.call(panel.hand.get_child_count() == 0 and not panel.confirm.is_visible_in_tree(), "spectator has no cards or submit even with legacy fixture")
 	_check.call(panel.get_instance_id() == panel_id, "one mounted panel through choices, events and battles")
 	room.seat = "player1"
@@ -168,13 +168,14 @@ func _test_hand() -> void:
 func _test_visuals() -> void:
 	var battle := _battle()
 	battle.merge({"round": 2, "attacker": "b", "enemyAffix": "venomous", "nextPlayerAttackPenalty": 2, "enemyAttacksPerformed": 2}, true)
+	battle.log.push_front("一席先前收到的日志")
 	state.phase = {"kind": "battle", "battle": battle}
 	state.viewerPlayableScrollIds = {"beforeAttackRoll": ["blade", "med", "elite"], "beforeDefenseRoll": ["med", "shield"]}
 	state.battleEnemy = {"name": "淬毒的诡异肉块", "maxHp": 102, "attack": 3, "defense": 4}
 	state.lastEvents = [
 		{"id": 10, "type": "battleStarted"},
 		{"id": 11, "type": "attackRolled", "side": "b", "sides": 8, "dice": [7], "total": 10},
-		{"id": 12, "type": "attackRolled", "side": "a", "sides": 20, "dice": [17, 2], "total": 22},
+		{"id": 12, "type": "attackRolled", "side": "a", "sides": 20, "dice": [17, 2], "base": 5, "flatBonus": -2, "total": 22},
 		{"id": 13, "type": "defenseRolled", "side": "b", "sides": 6, "dice": [3], "total": 7},
 		{"id": 14, "type": "battleHealed", "targetSide": "a", "amount": 2, "hpBefore": 14, "hpAfter": 16},
 		{"id": 15, "type": "battleDamage", "targetSide": "b", "amount": 4, "hpBefore": 9, "hpAfter": 5},
@@ -189,30 +190,45 @@ func _test_visuals() -> void:
 	_check.call(panel.side_b.status.text.contains("R · 怪物词条 · 淬毒的") and panel.side_b.status.text.contains("【无视防御】") and panel.side_b.status.text.contains("额外造成 1 点伤害"), "affix rarity, name, keyword, description")
 	_check.call(panel.log_text.text.is_empty() and panel.log_text.get_parent() is ScrollContainer, "new battle with queued rolls does not disclose the settled log")
 	_step()
-	_check.call(panel.side_a.roll.text.ends_with("合计 —") and panel.side_b.roll.text.ends_with("合计 —"), "side mismatch never assigns opponent's roll")
+	_check.call(panel.side_a.total.text == "—" and panel.side_b.total.text == "—", "side mismatch never assigns opponent's roll")
 	_step()
 	_check.call(panel.side_a.roll.text == "掷骰中…", "attacker tosses before showing the result")
 	main._process(0.25)
-	_check.call(panel.side_a.roll.text == "攻击 · D20   17 + 2   合计 22" and panel.side_b.roll.text.ends_with("合计 —"), "attack faces precede defense")
+	_check.call(panel.side_a.roll.text == "攻击 · D20" and panel.side_a.total.text == "22" and panel.side_b.total.text == "—", "arena shows the attack role and total before the defense")
+	_check.call(panel.log_text.text.contains("攻击 D20 · 基础 5 + 骰 17 + 2 − 修正 2 = 22") and not panel.log_text.text.contains("防御 D6"), "revealed roll arithmetic stays in the log without revealing the defense")
 	_step()
 	main._process(0.25)
-	_check.call(panel.side_b.roll.text == "防御 · D6   3   合计 7", "defense displayed on defender")
+	_check.call(panel.side_b.roll.text == "防御 · D6" and panel.side_b.total.text == "7" and panel.log_text.text.contains("防御 D6 · 骰 3 · 合计 7"), "legacy rolls show only supplied terms and total")
 	_step()
 	_check.call(panel.side_a.change.text == "+2" and panel.side_a.bar.value == 16 and not panel.side_b.change.visible, "healing highlights target")
 	_step()
 	_check.call(panel.side_b.change.text == "-4" and panel.side_b.bar.value == 5 and not panel.side_a.change.visible, "damage highlights target")
-	_check.call(panel.result.visible and panel.result_text.text == "攻 22   防 7   ·   伤害 4", "modified damage uses the resolved amount")
+	_check.call(panel.log_text.text.contains("攻 22 对 防 7 · 实际伤害 4") and not panel.log_text.text.contains("防 7 = 4"), "modified damage reports the actual result without manufacturing a subtraction")
 	var log_at_impact := panel.log_text.text
 	main._process(0.02)
 	_check.call(log_at_impact.contains("9 → 5") and log_at_impact == panel.log_text.text, "the log records each visible hit once")
 	_step()
-	_check.call(panel.round_label.text == "第 2 轮" and panel.side_b.heading.text.ends_with("攻击方") and panel.side_a.roll.text.ends_with("合计 —"), "round advance swaps roles and clears dice")
+	_check.call(panel.round_label.text == "第 2 轮" and panel.side_b.heading.text.ends_with("攻击方") and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
 	_check.call(panel.confirm.visible and panel.confirm.disabled, "decision visible but locked until presentation finishes")
 	_step()
 	_check.call(not panel.confirm.disabled and not panel.skip.visible, "input restored after natural completion")
+	_check.call(panel.log_text.text.contains("攻 22 对 防 7") and panel.log_text.text.contains("遭遇诡异肉块"), "after playback the log retains the calculations and the server's original notes")
+	state.lastEvents = [{"id": 17, "type": "attackRolled", "side": "b", "sides": 6, "base": 4, "flatBonus": 1, "dice": [4], "total": 9}]
+	_broadcast()
+	_check.call(not panel.log_text.text.contains("基础 4 + 骰 4"), "queued roll is held until landing")
+	state.lastEvents = []
+	room.seat = "player2"
+	battle.log = ["二席当前收到的日志"]
+	_broadcast()
+	_check.call(panel.log_text.text.contains("攻击 D20 · 基础 5 + 骰 17 + 2 − 修正 2 = 22")
+		and panel.log_text.text.contains("基础 4 + 骰 4 + 修正 1 = 9") and panel.log_text.text.contains("二席当前收到的日志")
+		and not panel.log_text.text.contains("一席先前收到的日志"), "empty-event seat handoff drains only public beats and replaces the previous seat's notes")
+	room.seat = "player1"
+	_broadcast()
 
 
 func _test_ending(equipment_first: bool) -> void:
+	var equipment_frame: StyleBox
 	var battle := _battle()
 	battle.enemyAffix = "vigorous"
 	state.phase = {"kind": "battle", "battle": battle}
@@ -221,6 +237,7 @@ func _test_ending(equipment_first: bool) -> void:
 	state.lastEvents = [{"id": 20, "type": "battleStarted"}]
 	_broadcast()
 	panel.skip.pressed.emit()
+	_check.call(not panel.log_text.text.contains("攻击 D20") and not panel.log_text.text.contains("二席当前收到的日志"), "a fresh battle begins with its own log")
 	var old_panel_id := panel.get_instance_id()
 	var notice := {"playerId": "player1", "enemyName": "生命旺盛的诡异肉块", "elite": true,
 		"revealAfterEventId": 24, "rewards": [
@@ -248,18 +265,19 @@ func _test_ending(equipment_first: bool) -> void:
 	]
 	_broadcast()
 	_check.call(panel.is_visible_in_tree() and panel.get_instance_id() == old_panel_id and not outcome.visible, "end broadcast keeps existing battle in front")
-	_check.call(not panel.prompt.visible and not panel.confirm.visible and not panel.hand.visible, "no input during killing blow")
+	_check.call(not panel.journal_note.visible and not panel.confirm.visible and not panel.hand.visible, "no input during killing blow")
 	_check.call(panel.side_b.health.text.contains("5 / 107") and panel.title.text.contains("生命旺盛的诡异肉块"), "terminal broadcast retains authoritative enemy")
 	state.lastEvents = []
 	_broadcast()
 	_step()
-	_check.call(panel.side_b.health.text.contains("0 / 107") and panel.side_b.change.text == "-5" and panel.side_a.roll.text.contains("D20   19   合计 23"), "lethal HP, damage and dice survive later empty broadcast")
+	_check.call(panel.side_b.health.text.contains("0 / 107") and panel.side_b.change.text == "-5" and panel.side_a.total.text == "23" and panel.log_text.text.contains("攻击 D20 · 骰 19 · 合计 23"), "lethal HP, damage and dice survive later empty broadcast")
 	_step()
 	_check.call(main.playback.queue.current_event().type == "battleEnded" and panel.visible and not outcome.visible, "battleEnded still owns overlay even with earlier reveal boundary")
 	if equipment_first:
 		panel.skip.pressed.emit()
 		_check.call(not panel.visible and outcome.is_visible_in_tree() and not outcome.skip.visible, "in-battle skip opens equipment exit")
 		_test_equipment_options()
+		equipment_frame = outcome.get_theme_stylebox("panel")
 		notice.statGrowth = true
 		notice.rewards.append({"source": "boss", "name": "铁匠围裙", "publicName": "铁匠围裙", "resourceType": "equipment"})
 		state.phase = {"kind": "pveReward", "notice": notice}
@@ -275,6 +293,9 @@ func _test_ending(equipment_first: bool) -> void:
 		_check.call(outcome.kicker.text == "精英讨伐成功" and outcome.options.get_child(0).text == "收下奖励", "elite reward and ordinary acknowledgement")
 	_check.call(main.playback.lingering_battle_enemy.is_empty(), "enemy memory released with battle")
 	var first_card := outcome.loot.get_child(0)
+	_check.call(outcome.get_theme_stylebox("panel") is StyleBoxEmpty, "victory backdrop is visible through the reward overlay")
+	_check.call(outcome.loot.get_children().all(func(card: PanelContainer) -> bool:
+		return card.get_theme_stylebox("panel") is StyleBoxTexture), "each reward card keeps its pixel frame")
 	_check.call(outcome.title.text == "青岚击败了生命旺盛的诡异肉块" and outcome.loot.is_visible_in_tree()
 		and outcome.loot.get_child_count() == notice.rewards.size() and outcome.loot.columns == 2, "owner sees every reward card")
 	_check.call(first_card.find_child("CardName", true, false).text == "力量卷轴"
@@ -296,6 +317,7 @@ func _test_ending(equipment_first: bool) -> void:
 		_broadcast()
 		_check.call(outcome.is_visible_in_tree() and outcome.title.text == "青岚的永久成长" and main.router.guidance.text.contains("永久成长")
 			and not outcome.loot.is_visible_in_tree() and outcome.details.is_visible_in_tree() and outcome.options.get_child_count() == 3, "boss acknowledgement restores growth choices")
+		_check.call(equipment_frame is StyleBoxTexture and outcome.get_theme_stylebox("panel") == equipment_frame, "growth restores the same decision frame used by equipment")
 	else:
 		state.phase = {"kind": "turnComplete"}
 		_broadcast()
@@ -353,11 +375,22 @@ func _test_restart() -> void:
 
 func _test_skip_damage() -> void:
 	state.phase = {"kind": "battle", "battle": _battle()}
+	state.phase.battle.log.push_front("先攻 3 : 2，青岚先攻。")
 	state.viewerPlayableScrollIds = {"beforeAttackRoll": [], "beforeDefenseRoll": []}
-	state.lastEvents = [{"id": 51, "type": "attackRolled", "side": "a", "sides": 6, "base": 5, "dice": [3], "total": 8}]
+	state.lastEvents = [
+		{"id": 47, "type": "initiativeRolled", "rollA": 3, "rollB": 2, "firstAttacker": "a"},
+		{"id": 48, "type": "attackRolled", "side": "a", "sides": 6, "base": 5, "dice": [3], "total": 8},
+		{"id": 49, "type": "defenseRolled", "side": "b", "sides": 6, "base": 0, "dice": [2], "total": 2},
+		{"id": 50, "type": "battleDamage", "targetSide": "b", "amount": 6, "hpBefore": 12, "hpAfter": 6},
+		{"id": 51, "type": "battleDamage", "targetSide": "a", "amount": 1, "hpBefore": 17, "hpAfter": 16},
+	]
 	_broadcast()
 	panel.skip.pressed.emit()
 	_check.call(not main.event_audio.playing and not panel.confirm.disabled, "skip before die lands stays quiet and unlocks the choice")
+	_check.call(panel.log_text.text.count("基础 5 + 骰 3 = 8") == 1 and panel.log_text.text.contains("遭遇诡异肉块"), "skip reveals the pending roll and keeps the authoritative log")
+	_check.call(panel.log_text.text.count("先攻 3 : 2") == 1 and panel.log_text.text.count("攻 8 − 防 2 = 6") == 1 and panel.log_text.text.contains("青岚 · 实际伤害 1 · 生命 17 → 16"), "skipped initiative is recorded once and a second direct hit cannot reuse an attack calculation")
+	_broadcast()
+	_check.call(panel.log_text.text.count("基础 5 + 骰 3 = 8") == 1, "resending a skipped roll does not duplicate it")
 	var notice := {"playerId": "player1", "enemyName": "史莱姆", "elite": false, "rewards": [], "revealAfterEventId": 54}
 	state.phase = {"kind": "pveReward", "notice": notice}
 	state.lastEvents = [
@@ -435,11 +468,17 @@ func _test_pointer_input() -> void:
 
 
 static func click_button(button: Button) -> void:
-	var viewport := button.get_viewport()
-	var point := button.get_global_rect().get_center()
+	_click_at(button.get_viewport(), button.get_global_rect().get_center())
+
+
+static func _hover_at(viewport: Viewport, point: Vector2) -> void:
 	var hover := InputEventMouseMotion.new()
 	hover.position = point
 	viewport.push_input(hover, true)
+
+
+static func _click_at(viewport: Viewport, point: Vector2) -> void:
+	_hover_at(viewport, point)
 	for down in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.position = point
@@ -456,33 +495,68 @@ func _test_paged_hand() -> void:
 		var id := "tactical-%d" % index
 		state.players.player1.scrolls.append({"kind": "might", "instanceId": id})
 		allowed.append(id)
-	state.viewerPlayableScrollIds = {"beforeAttackRoll": allowed}
+	var rail := panel.hand
+	state.viewerPlayableScrollIds = {"beforeAttackRoll": allowed.slice(0, 10)}
 	_broadcast()
 	await main.get_tree().process_frame
 	await main.get_tree().process_frame
-	var rail := panel.hand
+	_check.call(rail.get_child_count() == 10 and not rail.next.visible and _all_full_size(rail)
+		and rail.get_child(0).get_global_rect().intersects(rail.get_child(1).get_global_rect()), "ten unpaged cards overlap at their original size")
+	state.viewerPlayableScrollIds.beforeAttackRoll = allowed
+	_broadcast()
+	await main.get_tree().process_frame
+	await main.get_tree().process_frame
 	var first: ScrollCardNode = rail.get_child(0)
+	var second: ScrollCardNode = rail.get_child(1)
+	var third: ScrollCardNode = rail.get_child(2)
 	var eighth: ScrollCardNode = rail.get_child(7)
 	var ninth: ScrollCardNode = rail.get_child(8)
 	_check.call(rail.next.is_visible_in_tree() and rail.previous.disabled and ninth.focus_mode == Control.FOCUS_NONE, "long battle hand shows eight focusable cards")
-	first.pressed.emit()
-	_check.call(first.button_pressed and first.face.position.y < 0, "selected pixel card stays raised")
+	var hit_rect := first.get_global_rect()
+	var overlap := hit_rect.intersection(second.get_global_rect())
+	_check.call(_all_full_size(rail) and overlap.size.x > 0 and overlap.size.x < hit_rect.size.x, "paged cards retain 66x92 faces with a shared horizontal strip")
+	var viewport := first.get_viewport()
+	var first_strip := Vector2((hit_rect.position.x + second.global_position.x) * 0.5, hit_rect.end.y - 9)
+	var second_strip := Vector2((second.global_position.x + third.global_position.x) * 0.5, hit_rect.end.y - 9)
+	_hover_at(viewport, first_strip)
+	var hover_y := first.face.position.y
+	_click_at(viewport, first_strip)
+	_check.call(first.button_pressed and hover_y < 0 and first.face.position.y < hover_y and first._selection_outline.is_visible_in_tree()
+		and first._selection_outline.get_global_rect().encloses(first.face.get_global_rect())
+		and rail.get_global_rect().encloses(first._selection_outline.get_global_rect()) and first.get_global_rect() == hit_rect, "selection lifts above hover with its entire outline visible and hit area fixed")
+	# Under this visible edge, the next card also owns the same horizontal coordinates.
+	_hover_at(viewport, second_strip)
+	_check.call(viewport.gui_get_hovered_control() == second and not second.button_pressed, "neighbor's exposed strip takes hover without changing the draft")
+	var raised_top := Vector2(lerpf(overlap.position.x, overlap.end.x, 0.75), first.face.global_position.y + 4)
+	_check.call(raised_top.x > hit_rect.get_center().x and first.face.get_global_rect().has_point(raised_top)
+		and second.get_global_rect().has_point(Vector2(raised_top.x, hit_rect.get_center().y)), "raised-edge click is over the next card's column")
+	_click_at(viewport, raised_top)
+	_check.call(not hit_rect.has_point(raised_top) and not first.button_pressed and not second.button_pressed and not first._selection_outline.visible
+		and first.face.position.y == hover_y and first.get_global_rect() == hit_rect, "clicking the raised top deselects the card without moving its hit area")
+	_click_at(viewport, first_strip)
+	_click_at(viewport, second_strip)
+	_check.call(first.button_pressed and second.button_pressed and not third.button_pressed and panel.confirm.text == "打出并确认 · 2", "clicking adjacent exposed strips selects exactly those two cards")
 	eighth.grab_focus()
 	_check.call(eighth.find_next_valid_focus() == rail.next, "keyboard can reach next page after its last card")
 	rail.next.grab_focus()
 	_press_space()
 	_check.call(rail.page == 1 and ninth.has_focus() and first.focus_mode == Control.FOCUS_NONE, "turning page focuses a visible card and skips parked cards")
-	_check.call(panel.prompt.text.contains("本次攻击 +3"), "keyboard focus reveals the full card effect")
+	_check.call(panel.journal_note.is_visible_in_tree() and panel.journal_note.text.contains("本次攻击 +3"), "keyboard focus reveals the full card effect")
 	_press_space()
 	_broadcast()
-	_check.call(rail.page == 1 and ninth.has_focus() and first.button_pressed and ninth.button_pressed, "rebroadcast preserves a multi-page draft and keyboard focus")
-	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": ["tactical-0", "tactical-8"]})
+	_check.call(rail.page == 1 and ninth.has_focus() and first.button_pressed and second.button_pressed and ninth.button_pressed and _all_full_size(rail), "rebroadcast preserves full-size cards, a multi-page draft and keyboard focus")
+	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": ["tactical-0", "tactical-1", "tactical-8"]})
 	room.seat = "player3"
 	_broadcast()
-	_check.call(not rail.next.is_visible_in_tree() and rail.get_child_count() == 0 and not panel.prompt.text.contains("本次攻击"), "handover clears card details and pager for spectators")
+	_check.call(not rail.next.is_visible_in_tree() and rail.get_child_count() == 0 and not panel.journal_note.text.contains("本次攻击"), "handover clears card details and pager for spectators")
 	room.seat = "player1"
 	state.phase = {"kind": "turnComplete"}
 	_broadcast()
+
+
+func _all_full_size(rail: Container) -> bool:
+	return rail.get_children().all(func(card: ScrollCardNode) -> bool:
+		return card.size == Vector2(66, 92) and card.face.size == Vector2(66, 92))
 
 
 func _press_space() -> void:

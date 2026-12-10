@@ -111,7 +111,7 @@ func _check_private_text() -> void:
 
 
 func _check_waiting_for(player_name: String) -> void:
-	check.call(panel.prompt.is_visible_in_tree() and panel.prompt.text == "等待%s决定是否使用卷轴……" % player_name, "waiting for " + player_name)
+	check.call(panel.beat_text.is_visible_in_tree() and panel.beat_text.text == "等待%s决定是否使用卷轴……" % player_name, "waiting for " + player_name)
 	check.call(panel.hand.get_child_count() == 0 and not panel.confirm.is_visible_in_tree(), "waiting seat has no hand or submit")
 
 
@@ -132,7 +132,7 @@ func _test_choices() -> void:
 	_check_waiting_for("白石")
 	_check_private_text()
 	_broadcast(B)
-	check.call(room.state.phase.battle.choiceA == {"status": "submitted"} and panel.prompt.text.contains("对方已提交"), "B sees only A's submission status")
+	check.call(room.state.phase.battle.choiceA == {"status": "submitted"} and panel.journal_note.is_visible_in_tree() and panel.journal_note.text == "对方已提交", "B sees only A's submission status")
 	check.call(panel.hand.get_child_count() == 2, "B sees only two defense candidates")
 	for card: ScrollCardNode in panel.hand.get_children():
 		check.call(card.card_name == "护盾卷轴", "defense choice belongs to B")

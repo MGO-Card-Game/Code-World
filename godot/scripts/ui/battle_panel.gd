@@ -23,18 +23,24 @@ const KIND_LABELS := {"pve": "山路遭遇", "boss": "最终决战", "pvp": "旅
 @onready var round_label: Label = %Round
 @onready var side_a: Combatant = %SideA
 @onready var side_b: Combatant = %SideB
-@onready var prompt: Label = %Prompt
+@onready var journal_note: Label = %JournalNote
+@onready var beat_text: Label = %BeatText
 @onready var skip: Button = %Skip
-var hand := HandRailNode.new()
+var hand := HandRailNode.new(true)
 @onready var confirm: Button = %Confirm
 @onready var log_text: Label = %LogText
-@onready var result: PanelContainer = %Result
-@onready var result_text: Label = %ResultText
 var _log_key: Array = []
-var _last_log_event := -1
+var _last_queued_id := -1
+var _queued_public_beats: Array[Dictionary] = []
+var _event_lines := PackedStringArray()
+var _settled_log := PackedStringArray()
+var _represented_notes: Dictionary[String, int] = {}
+var _log_names := {}
+var _logged_attack: Dictionary = {}
+var _logged_defense: Dictionary = {}
 var _buttons: Dictionary[String, ScrollCardNode] = {}
 var _selected: Array[String] = []
-var _choice_hint := ""
+var _submission_note := ""
 var _peeked_card := ""
 var _draft_key: Array = []
 var _choosing_side := ""
@@ -46,9 +52,9 @@ func _ready() -> void:
 	%Arena.add_theme_stylebox_override("panel", Palette.flat_box(Palette.INK, Palette.INK, 2, 2))
 	%Actions.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.WOOD, Palette.DOCK_FRAME, 8))
 	%Beat.add_theme_stylebox_override("panel", Palette.flat_box(Palette.WOOD_DARK, Palette.BORDER, 1, 5))
-	result.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.INK, Palette.GOLD, 8))
 	%Journal.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PARCHMENT, Palette.PARCHMENT_LINE, 10))
 	%LogHeading.add_theme_color_override("font_color", Palette.PARCHMENT_TITLE)
+	journal_note.add_theme_color_override("font_color", Palette.PARCHMENT_LATEST)
 	log_text.add_theme_color_override("font_color", Palette.PARCHMENT_TEXT)
 	log_text.add_theme_constant_override("line_spacing", 4)
 	%EncounterIcon.texture = Sprites.scaled("sword", 24)
@@ -81,8 +87,10 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 	visible = not battle.is_empty()
 	if not visible:
 		_draft_key.clear()
-		_log_key.clear()
+		if not _log_key.is_empty():
+			_reset_log([])
 		_selected.clear()
+		_submission_note = ""
 		_sync_cards({}, false)
 		return
 	var players: Dictionary = state.get("players", {})
@@ -127,14 +135,20 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 	side_a.show_stats(a, Visual.visual_battle_hp(battle, "a", pending), "a", attacker, current, attack if attacker == "a" else defense)
 	side_b.show_stats(b, Visual.visual_battle_hp(battle, "b", pending), "b", attacker, current, attack if attacker == "b" else defense)
 	_show_status(battle)
-	_update_result(current, attack, defense)
+	_log_names = {"a": a.get("name", "旅者"), "b": b.get("name", "对手")}
 	var log_key := [playback.battle_instance, viewer]
-	if _log_key != log_key:
+	var log_events: Array = state.get("lastEvents", [])
+	if _log_key.is_empty() or _log_key[0] != log_key[0]:
+		_reset_log(log_key)
+		if not current.is_empty() and (log_events.is_empty() or int(log_events.front().id) > int(current.id)):
+			log_events = [current] + pending
+		log_events = Visual.battle_timeline(log_events)
+	elif _log_key != log_key:
+		# Combat dice and HP changes are public. The server's prose belongs to the
+		# individual RoomView and must be replaced when control moves to another seat.
 		_log_key = log_key
-		_last_log_event = -1
-		log_text.text = ""
-	if not playback.is_playing():
-		log_text.text = "\n".join(battle.get("log", []))
+		_settled_log.clear()
+	_update_log(log_events, current, battle.get("log", []))
 	animate(current, playback.queue.progress())
 	skip.visible = playback.is_playing()
 
@@ -152,17 +166,13 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 		_peeked_card = ""
 		_draft_key = key
 	_choosing_side = choosing_side
+	var actor_name: String = (a if attacker == "a" else b).get("name", "旅者")
+	beat_text.text = _beat_caption(current, actor_name)
+	%BeatIcon.texture = Sprites.scaled("sword", 24)
 	_show_choice(state, battle, viewer, playback.is_playing())
 	%Beat.visible = not hand.visible
-	var actor_name: String = (a if attacker == "a" else b).get("name", "旅者")
-	%BeatText.text = "%s进攻" % actor_name
-	%BeatIcon.texture = Sprites.scaled("sword", 24)
-	if not prompt.visible:
-		%BeatText.text = _beat_caption(current, actor_name)
-	elif confirm.visible and not hand.visible:
-		%BeatIcon.texture = Sprites.scaled("scroll", 24)
-	var beat_width := Palette.FONT.get_string_size(%BeatText.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	%BeatText.add_theme_font_size_override("font_size", 24 if beat_width < 360 else 12)
+	var beat_width := Palette.FONT.get_string_size(beat_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	beat_text.add_theme_font_size_override("font_size", 24 if beat_width < 360 else 12)
 
 
 func animate(event: Dictionary, progress: float) -> void:
@@ -176,22 +186,60 @@ func animate(event: Dictionary, progress: float) -> void:
 		else:
 			var first := side_a if event.get("firstAttacker") == "a" else side_b
 			initiative.text = "先攻 %d : %d   ·   %s先行动" % [int(event.get("rollA", 0)), int(event.get("rollB", 0)), first.heading.text.get_slice(" · ", 0)]
-	_record_beat(event, progress)
+	var is_roll: bool = event.get("type") in ["initiativeRolled", "attackRolled", "defenseRolled"]
+	if (not is_roll or progress >= Face.LAND_AT) and _reveal_beats(int(event.get("id", -1))):
+		_render_log()
 
 
-func _update_result(event: Dictionary, attack: Dictionary, defense: Dictionary) -> void:
-	result.visible = event.get("type") == "battleDamage"
-	if not result.visible:
-		return
-	var amount := int(event.get("amount", 0))
-	result_text.text = "防住" if amount == 0 else "伤害 %d" % amount
-	if attack.has("total") and defense.has("total") and defense.get("side") == event.get("targetSide") and attack.get("side") != defense.get("side"):
-		var offense := int(attack.total)
-		var guard := int(defense.total)
-		if amount > 0 and offense - guard == amount:
-			result_text.text = "攻 %d − 防 %d = %d" % [offense, guard, amount]
+func _reset_log(key: Array) -> void:
+	_log_key = key
+	_last_queued_id = -1
+	_queued_public_beats.clear()
+	_event_lines.clear()
+	_settled_log.clear()
+	_represented_notes.clear()
+	_logged_attack = {}
+	_logged_defense = {}
+	log_text.text = ""
+
+
+func _update_log(events: Array, current: Dictionary, authority: Array) -> void:
+	# Keep only the public fields needed for calculations. Seat handoff drains the
+	# playback queue, and the next RoomView may already have an empty lastEvents.
+	const FIELDS := ["id", "type", "side", "targetSide", "firstAttacker", "rollA", "rollB", "sides", "dice", "base", "flatBonus", "total", "amount", "hpBefore", "hpAfter", "outcome"]
+	for event: Dictionary in events:
+		var id := int(event.id)
+		if id <= _last_queued_id:
+			continue
+		_last_queued_id = id
+		if event.type in ["battleStarted", "initiativeRolled", "attackRolled", "defenseRolled", "battleDamage", "battleHealed", "battleRoundAdvanced", "battleEnded"]:
+			var beat := {}
+			for field: String in FIELDS:
+				if event.has(field):
+					beat[field] = event[field]
+			_queued_public_beats.append(beat)
+	_reveal_beats(_last_queued_id if current.is_empty() else int(current.id) - 1)
+	if current.is_empty():
+		_settled_log = PackedStringArray(authority)
+	_render_log()
+
+
+func _reveal_beats(through: int) -> bool:
+	var changed := false
+	while not _queued_public_beats.is_empty() and int(_queued_public_beats.front().id) <= through:
+		changed = _record_beat(_queued_public_beats.pop_front()) or changed
+	return changed
+
+
+func _render_log() -> void:
+	var lines := _event_lines.duplicate()
+	var represented := _represented_notes.duplicate()
+	for note in _settled_log:
+		if represented.get(note, 0) > 0:
+			represented[note] -= 1
 		else:
-			result_text.text = "攻 %d   防 %d   ·   %s" % [offense, guard, result_text.text]
+			lines.append(note)
+	log_text.text = "\n".join(lines)
 
 
 func _beat_caption(event: Dictionary, actor_name: String) -> String:
@@ -208,31 +256,84 @@ func _beat_caption(event: Dictionary, actor_name: String) -> String:
 	return "等待战斗结算"
 
 
-## RoomView 中的完整日志可能已经包含下一击，播放时只写入已揭示的结果。
-func _record_beat(event: Dictionary, progress: float) -> void:
-	var id := int(event.get("id", -1))
-	if id <= _last_log_event:
-		return
+func _record_beat(event: Dictionary) -> bool:
 	var line := ""
+	var represented_note := ""
 	match event.get("type"):
 		"initiativeRolled":
-			if progress < Face.LAND_AT:
-				return
-			line = initiative.text
+			line = "先攻 %d : %d，%s先攻。" % [int(event.rollA), int(event.rollB), _log_names.get(event.firstAttacker, "旅者")]
+			represented_note = line
 		"attackRolled", "defenseRolled":
-			if progress < Face.LAND_AT:
-				return
-			var roller := side_a if event.get("side") == "a" else side_b
-			var role := "攻击" if event.type == "attackRolled" else "防御"
-			line = "%s · %s合计 %d" % [roller.heading.text.get_slice(" · ", 0), role, int(event.total)]
-		"battleDamage", "battleHealed":
-			var target := side_a if event.get("targetSide") == "a" else side_b
-			line = "%s · %s" % [target.heading.text.get_slice(" · ", 0), target.health.text]
+			if event.type == "attackRolled":
+				_logged_attack = event
+				_logged_defense = {}
+			else:
+				_logged_defense = event
+			line = "%s · %s" % [_log_names.get(event.side, "旅者"), _roll_breakdown(event)]
+		"battleDamage":
+			line = "%s · %s · 生命 %d → %d" % [_log_names.get(event.targetSide, "旅者"), _damage_breakdown(event), int(event.hpBefore), int(event.hpAfter)]
+			if _has_defended_roll(event):
+				represented_note = "%s 攻击 %d 对 防御 %d，%s受到 %d 点伤害。" % [
+					_log_names[_logged_attack.side], int(_logged_attack.total), int(_logged_defense.total), _log_names[event.targetSide], int(event.amount)]
+			# An equipment cost or reflected hit must never reuse this exchange.
+			_logged_attack = {}
+			_logged_defense = {}
+		"battleHealed":
+			line = "%s · 治疗 %d · 生命 %d → %d" % [_log_names.get(event.targetSide, "旅者"), int(event.amount), int(event.hpBefore), int(event.hpAfter)]
+		"battleStarted", "battleRoundAdvanced":
+			_logged_attack = {}
+			_logged_defense = {}
 		"battleEnded":
 			line = "战斗胜利" if event.get("outcome") == "playerWon" else "战斗结束"
-	_last_log_event = id
+	if not represented_note.is_empty():
+		_represented_notes[represented_note] = _represented_notes.get(represented_note, 0) + 1
 	if not line.is_empty():
-		log_text.text = line if log_text.text.is_empty() else line + "\n" + log_text.text
+		_event_lines.insert(0, line)
+	return not line.is_empty()
+
+
+static func _roll_breakdown(event: Dictionary) -> String:
+	var faces := PackedStringArray()
+	var dice_sum := 0
+	for face in event.get("dice", []):
+		faces.append(str(int(face)))
+		dice_sum += int(face)
+	var role := "攻击" if event.type == "attackRolled" else "防御"
+	if event.has("sides"):
+		role += " D%d" % int(event.sides)
+	var dice := "骰 %s" % " + ".join(faces)
+	var bonus := int(event.get("flatBonus", 0))
+	var amount := int(event.total)
+	if not faces.is_empty() and event.has("base") and int(event.base) + dice_sum + bonus == amount:
+		var expression := "基础 %d + %s" % [int(event.base), dice]
+		if bonus != 0:
+			expression += " %s 修正 %d" % ["+" if bonus > 0 else "−", absi(bonus)]
+		return "%s · %s = %d" % [role, expression, amount]
+	var parts := PackedStringArray([role])
+	if event.has("base"):
+		parts.append("基础 %d" % int(event.base))
+	if not faces.is_empty():
+		parts.append(dice)
+	if bonus != 0:
+		parts.append("修正 %+d" % bonus)
+	parts.append("合计 %d" % amount)
+	return " · ".join(parts)
+
+
+func _damage_breakdown(event: Dictionary) -> String:
+	var amount := int(event.amount)
+	var result := "防住（0）" if amount == 0 else "实际伤害 %d" % amount
+	if not _has_defended_roll(event):
+		return result
+	var offense := int(_logged_attack.total)
+	var guard := int(_logged_defense.total)
+	if amount > 0 and offense - guard == amount:
+		return "攻 %d − 防 %d = %d" % [offense, guard, amount]
+	return "攻 %d 对 防 %d · %s" % [offense, guard, result]
+
+
+func _has_defended_roll(event: Dictionary) -> bool:
+	return not _logged_attack.is_empty() and _logged_defense.get("side") == event.targetSide and _logged_attack.side != event.targetSide
 
 
 func _show_status(battle: Dictionary) -> void:
@@ -261,20 +362,21 @@ func _show_choice(state: Dictionary, battle: Dictionary, viewer: String, playing
 	var owner: String = battle.get(_choosing_side + "PlayerId", "")
 	var mine := not _choosing_side.is_empty() and owner == viewer and not viewer.is_empty()
 	var cards := {}
-	prompt.visible = not _choosing_side.is_empty()
-	_choice_hint = ""
+	_submission_note = ""
 	if mine:
 		var timing := "beforeAttackRoll" if _choosing_side == battle.attacker else "beforeDefenseRoll"
 		var allowed: Array = state.get("viewerPlayableScrollIds", {}).get(timing, [])
 		for scroll: Dictionary in state.players[viewer].scrolls:
 			if not scroll.get("hidden", false) and scroll.instanceId in allowed:
 				cards[scroll.instanceId] = Catalog.scroll_info(scroll.kind)
-		_choice_hint = "选择本轮卷轴，可多选。" if not cards.is_empty() else "本轮无可用卷轴"
+		if cards.is_empty():
+			beat_text.text = "本轮无可用卷轴"
+			%BeatIcon.texture = Sprites.scaled("scroll", 24)
 		var other := "choiceB" if _choosing_side == "a" else "choiceA"
-		if battle.get(other, {}).get("status", "pending") != "pending":
-			_choice_hint += "  对方已提交"
-	elif prompt.visible:
-		_choice_hint = "等待%s决定是否使用卷轴……" % state.players.get(owner, {}).get("name", "旅者")
+		if battle.get("kind") == "pvp" and battle.get(other, {}).get("status", "pending") != "pending":
+			_submission_note = "对方已提交"
+	elif not _choosing_side.is_empty():
+		beat_text.text = "等待%s决定是否使用卷轴……" % state.players.get(owner, {}).get("name", "旅者")
 	_sync_cards(cards, playing)
 	hand.visible = mine and not cards.is_empty()
 	confirm.visible = mine
@@ -331,7 +433,8 @@ func _unpeek(id: String) -> void:
 
 func _update_hand_hint() -> void:
 	var card := _buttons.get(_peeked_card) as ScrollCardNode
-	prompt.text = card.tooltip_text if card != null else _choice_hint
+	journal_note.text = card.tooltip_text if card != null else _submission_note
+	journal_note.visible = not journal_note.text.is_empty()
 
 
 func _toggle(id: String) -> void:

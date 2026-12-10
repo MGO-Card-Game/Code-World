@@ -397,7 +397,6 @@ func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
 		_minimized_decision_key = ""
 	router.restore.text = restore_label
 	router.restore.visible = not restore_label.is_empty()
-	overlay_host.color = THEME_FACTORY.MAP_REWARD_DIM if outcome_overlay.visible and state.phase.kind == "pveReward" else THEME_FACTORY.OVERLAY_DIM
 	if inspect_overlay.visible and (decision_open or state.phase.kind == "scrollTargetChoice"):
 		inspect_overlay.dismiss()
 	inspect_overlay.sync(state, viewer, playback, router.restore.visible)

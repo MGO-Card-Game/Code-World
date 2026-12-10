@@ -18,7 +18,7 @@ var _hud := PanelContainer.new()
 var _role_icon := Sprites.icon()
 var _actor_slot := Control.new()
 var _dice_stack := VBoxContainer.new()
-var _sum := Label.new()
+var total := Label.new()
 var _side := "a"
 var _accent := Color.TRANSPARENT
 var _face := 0
@@ -54,10 +54,10 @@ func _init() -> void:
 	roll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	roll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	equation.add_child(roll)
-	_sum.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sum.add_theme_font_size_override("font_size", 24)
-	Palette.apply_text_shadow(_sum, 2)
-	equation.add_child(_sum)
+	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	total.add_theme_font_size_override("font_size", 24)
+	Palette.apply_text_shadow(total, 2)
+	equation.add_child(total)
 
 	add_child(_hud)
 	var stats := VBoxContainer.new()
@@ -167,18 +167,11 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 
 	if dice.get("side") != side:
 		dice = {}
-	var faces := PackedStringArray()
-	for face in dice.get("dice", []):
-		faces.append(str(int(face)))
+	var faces: Array = dice.get("dice", [])
 	_face = 0 if faces.is_empty() else int(faces[0])
 	_sides = int(dice.get("sides", 6))
 	_subtotal = "—" if faces.is_empty() else str(int(dice.total))
-	var terms := "—" if faces.is_empty() else " + ".join(faces)
-	if dice.has("base"):
-		terms = "基础 %d + 骰 %s" % [int(dice.base), terms]
-		if int(dice.get("flatBonus", 0)) != 0:
-			terms += "  修正 %+d" % int(dice.flatBonus)
-	_roll_text = "%s · D%d   %s   合计 %s" % ["攻击" if attacking else "防御", _sides, terms, _subtotal]
+	_roll_text = "%s · D%d" % ["攻击" if attacking else "防御", _sides]
 
 
 func animate(side: String, event: Dictionary, progress: float) -> void:
@@ -191,16 +184,12 @@ func animate(side: String, event: Dictionary, progress: float) -> void:
 	var landed := not rolling or progress >= Face.LAND_AT
 	if not landed and face > 0:
 		roll.text = "掷骰中…"
-		roll.visible_characters = -1
 	elif initiative:
-		roll.text = "先攻骰  %d" % face
-		roll.visible_characters = 3
+		roll.text = "先攻骰"
 	else:
 		roll.text = _roll_text
-		# The subtotal is set in large type under the expression.
-		roll.visible_characters = _roll_text.find("   合计")
-	_sum.visible = landed
-	_sum.text = str(face) if initiative else _subtotal
+	total.visible = landed
+	total.text = str(face) if initiative else _subtotal
 	var first: bool = initiative and landed and event.get("firstAttacker") == side
 	var name_color := Palette.GOLD_BRIGHT if first else _accent.lightened(0.36)
 	if heading.get_theme_color("font_color") != name_color:

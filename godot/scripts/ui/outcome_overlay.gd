@@ -13,6 +13,7 @@ var options := ActionList.new()
 var loot := LootCards.new()
 var _reward_footer := VBoxContainer.new()
 var _reward_layout := false
+@onready var _decision_frame := get_theme_stylebox("panel")
 
 
 func _ready() -> void:
@@ -227,10 +228,15 @@ func _set_reward_layout(active: bool) -> void:
 		return
 	_reward_layout = active
 	loot.visible = active
+	divider.visible = not active
 	_reward_footer.visible = active
-	kicker.add_theme_font_size_override("font_size", 36 if active else Palette.FONT_SIZE)
-	for button in [minimize, skip]:
-		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER if active else Control.SIZE_FILL
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new() if active else _decision_frame)
+	header.alignment = BoxContainer.ALIGNMENT_END if active else BoxContainer.ALIGNMENT_BEGIN
+	var heading_parent: BoxContainer = column if active else header
+	kicker.reparent(heading_parent, false)
+	heading_parent.move_child(kicker, 1 if active else 0)
+	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if active else HORIZONTAL_ALIGNMENT_LEFT
+	kicker.add_theme_font_size_override("font_size", 48 if active else Palette.FONT_SIZE)
 	if active:
 		Palette.apply_text_shadow(kicker, 3)
 		kicker.add_theme_color_override("font_shadow_color", Palette.WOOD)
@@ -238,6 +244,7 @@ func _set_reward_layout(active: bool) -> void:
 		kicker.remove_theme_color_override("font_shadow_color")
 		for setting in ["shadow_outline_size", "shadow_offset_x", "shadow_offset_y"]:
 			kicker.remove_theme_constant_override(setting)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if active else HORIZONTAL_ALIGNMENT_LEFT
 	title.add_theme_font_size_override("font_size", Palette.FONT_SIZE if active else Palette.FONT_SIZE_TITLE)
 	var footer := _reward_footer if active else body
 	waiting.reparent(footer, false)

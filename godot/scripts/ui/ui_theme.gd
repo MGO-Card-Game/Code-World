@@ -31,7 +31,6 @@ const CLEAR_BACKGROUND := Color("1b1528")
 const BACKGROUND_GRADIENT: Array[Color] = [Color("1f182d"), Color("1b1528"), Color("140f1d")]
 const TOP_GLOW := Color("f7c948ad")
 const OVERLAY_DIM := Color("0d0914d6")
-const MAP_REWARD_DIM := Color("0d091466")
 
 # main.tscn 里的标签，节点用 theme_type_variation 选用
 const LABEL_VARIATIONS := {

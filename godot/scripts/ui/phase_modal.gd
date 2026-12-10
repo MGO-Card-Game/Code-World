@@ -12,6 +12,9 @@ var title := Label.new()
 var skip := Button.new()
 var minimize := Button.new()
 var phase_key: Array = []
+var column := VBoxContainer.new()
+var header := HBoxContainer.new()
+var divider := HSeparator.new()
 var body_scroll := ScrollContainer.new()
 var body := VBoxContainer.new()
 
@@ -54,10 +57,8 @@ func _init() -> void:
 	for edge in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
 		style.set_content_margin(edge, 16)
 	add_theme_stylebox_override("panel", style)
-	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 7)
 	add_child(column)
-	var header := HBoxContainer.new()
 	column.add_child(header)
 	kicker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kicker.add_theme_color_override("font_color", Palette.GOLD)
@@ -72,7 +73,7 @@ func _init() -> void:
 	title.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(title)
-	column.add_child(HSeparator.new())
+	column.add_child(divider)
 	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body_scroll)

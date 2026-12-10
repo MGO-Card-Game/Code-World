@@ -2,7 +2,7 @@ class_name HandRail
 extends Container
 
 ## 把手牌排成一排。张数少时轻微交叠、露出完整卡面；多了改用窄卡面叠紧；
-## 超过 MAX_ON_ONE_PAGE 张按页翻。子节点只放卷轴和“暂无卷轴”提示，翻页按钮挂在父节点上。
+## 超过 MAX_ON_ONE_PAGE 张按页翻。翻页按钮是内部节点，不参与手牌排序。
 
 const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
 
@@ -17,11 +17,15 @@ var previous := Button.new()
 var next := Button.new()
 
 
+func _init() -> void:
+	custom_minimum_size.y = ScrollCardNode.CARD_SIZE.y + ScrollCardNode.LIFT + 1
+	clip_contents = true
+
+
 func _ready() -> void:
 	for arrow: Button in [previous, next]:
 		arrow.hide()
-		arrow.size = Vector2(ARROW_WIDTH, ScrollCardNode.CARD_SIZE.y)
-		get_parent().add_child.call_deferred(arrow)
+		add_child(arrow, false, Node.INTERNAL_MODE_BACK)
 	previous.tooltip_text = "查看前面的卷轴"
 	next.tooltip_text = "查看后面的卷轴"
 	previous.pressed.connect(_turn.bind(-1))
@@ -29,8 +33,15 @@ func _ready() -> void:
 
 
 func _turn(delta: int) -> void:
+	if (delta < 0 and previous.disabled) or (delta > 0 and next.disabled):
+		return
 	page += delta
-	queue_sort()
+	_arrange()
+	# 翻页后焦点回到新页第一张牌；末页禁用的箭头不能继续占着焦点。
+	for child in get_children():
+		if child is ScrollCardNode and child.visible and child.focus_mode == Control.FOCUS_ALL:
+			child.grab_focus()
+			break
 
 
 func _notification(what: int) -> void:
@@ -53,11 +64,14 @@ func _arrange() -> void:
 	var first := page * PAGE_SIZE if paged else 0
 	var count := mini(PAGE_SIZE, cards.size() - first) if paged else cards.size()
 	var width := ScrollCardNode.CARD_SIZE.x
-	var area := size.x - (ARROW_WIDTH + 4.0) * 2.0 if paged else size.x
+	previous.text = "◀\n%d" % first
+	next.text = "▶\n%d" % (cards.size() - first - count)
+	var arrow_width := maxf(ARROW_WIDTH, maxf(previous.get_combined_minimum_size().x, next.get_combined_minimum_size().x))
+	var area := size.x - (arrow_width + 4.0) * 2.0 if paged else size.x
 	var slots := PAGE_SIZE if paged else count
 	var narrow := paged or width + (count - 1) * FULL_STEP > area
 	var step := (area - width) / maxf(1.0, slots - 1) if narrow else FULL_STEP
-	var x := ARROW_WIDTH + 4.0 if paged else floorf((area - width - maxi(0, count - 1) * step) * 0.5)
+	var x := arrow_width + 4.0 if paged else floorf((area - width - maxi(0, count - 1) * step) * 0.5)
 	var y := size.y - ScrollCardNode.CARD_SIZE.y
 
 	for index in cards.size():
@@ -65,15 +79,26 @@ func _arrange() -> void:
 		var on_page := index >= first and index < first + count
 		card.set_narrow(narrow)
 		card.focus_mode = Control.FOCUS_ALL if on_page else Control.FOCUS_NONE
+		card.focus_previous = NodePath("")
+		card.focus_next = NodePath("")
+		card.focus_neighbor_left = NodePath("")
+		card.focus_neighbor_right = NodePath("")
 		var left := roundf(x + (index - first) * step) if on_page else PARKED_X
 		fit_child_in_rect(card, Rect2(Vector2(left, y), ScrollCardNode.CARD_SIZE))
 
 	previous.visible = paged
 	next.visible = paged
 	if paged:
-		previous.position = Vector2(0, y)
-		next.position = Vector2(size.x - ARROW_WIDTH, y)
-		previous.text = "◀\n%d" % first
-		next.text = "▶\n%d" % (cards.size() - first - count)
+		fit_child_in_rect(previous, Rect2(0, y, arrow_width, ScrollCardNode.CARD_SIZE.y))
+		fit_child_in_rect(next, Rect2(size.x - arrow_width, y, arrow_width, ScrollCardNode.CARD_SIZE.y))
 		previous.disabled = first == 0
 		next.disabled = first + count >= cards.size()
+		# 内部翻页按钮也纳入 Tab 和左右方向键的导航路径。
+		var left := cards[first]
+		var right := cards[first + count - 1]
+		left.focus_previous = left.get_path_to(previous) if not previous.disabled else NodePath("")
+		left.focus_neighbor_left = left.focus_previous
+		right.focus_next = right.get_path_to(next) if not next.disabled else NodePath("")
+		right.focus_neighbor_right = right.focus_next
+		previous.focus_next = previous.get_path_to(left)
+		next.focus_previous = next.get_path_to(right)

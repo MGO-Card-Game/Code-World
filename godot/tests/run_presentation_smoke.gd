@@ -22,7 +22,7 @@ func _play() -> void:
 	process_frame.connect(_measure)
 	await _seed_108()
 	if failure.is_empty():
-		print("Seed 108: movement 1/2/3, initiative 3:2, HP 8/2/0, block 20/20, reward acknowledged; muted=", muted, ", audio peaks by event=", peaks)
+		print("Seed 108: movement 1/2/3, initiative 3:2, HP 8/2/0, block 20/20, reward hidden, inspected, restored and acknowledged; muted=", muted, ", audio peaks by event=", peaks)
 		if local_first_battle:
 			await _local_handoff()
 		else:
@@ -82,7 +82,7 @@ func _seed_108() -> void:
 	await _idle()
 	var panel = main.battle_panel
 	var board = main.board
-	panel.log_text.hide()
+	panel.log_text.visible = not captures.is_empty()
 	if not await _update(Pointer.click_button.bind(main.router.primary_action), "battle"):
 		return
 	if not await _at(3, 0.55):
@@ -139,13 +139,23 @@ func _seed_108() -> void:
 		return
 	await _idle()
 	var reward = main.outcome_overlay
-	if not reward.visible or not reward.details.text.contains("坚守卷轴") or not reward.details.text.contains("25 金币"):
-		failure = "reward details missing"
+	if not reward.visible or not _has_seed_108_loot():
+		failure = "expected 坚守卷轴 and +25 金币 on the victory cards"
 		return
 	await _snapshot("07-reward")
+	if not await _inspect_pending_reward():
+		return
+	var winner_id: String = client.room.state.phase.notice.playerId
+	var winner: Dictionary = client.room.state.players[winner_id]
+	var gold_before := int(winner.gold)
+	var scrolls_before: Array = winner.scrolls.duplicate(true)
 	if not await _update(Pointer.click_button.bind(reward.options.get_child(0)), "turnComplete"):
 		return
-	if main.overlay_host.visible or main.router.primary_action.disabled:
+	winner = client.room.state.players[winner_id]
+	if int(winner.gold) != gold_before or winner.scrolls != scrolls_before:
+		failure = "acknowledging the restored reward changed the granted loot"
+		return
+	if main.overlay_host.visible or main.router.restore.is_visible_in_tree() or main.router.primary_action.disabled:
 		failure = "acknowledgement did not restore board input"
 		return
 	if muted:
@@ -157,6 +167,55 @@ func _seed_108() -> void:
 			if float(peaks.get(id, 0)) < 0.01:
 				failure = "no mixed audio during event %d" % id
 				return
+
+
+func _has_seed_108_loot() -> bool:
+	var names := PackedStringArray()
+	for card in main.outcome_overlay.loot.get_children():
+		var label := card.find_child("CardName", true, false) as Label
+		if label != null:
+			names.append(label.text)
+	return names == PackedStringArray(["坚守卷轴", "+25 金币"]) and main.outcome_overlay.loot.get_child_count() == 2
+
+
+func _inspect_pending_reward() -> bool:
+	var pending: Dictionary = client.room.state.phase.duplicate(true)
+	var seat: String = client.room.seat
+	var reward = main.outcome_overlay
+	if not reward.minimize.is_visible_in_tree():
+		failure = "victory reward cannot be temporarily hidden"
+		return false
+	Pointer.click_button(reward.minimize)
+	await process_frame
+	if client.room.state.phase != pending or main.overlay_host.visible or not main.board.is_visible_in_tree():
+		failure = "hiding the reward did not expose the map with the same pending decision"
+		return false
+	if not main.router.restore.is_visible_in_tree() or main.router.restore.text != "查看战斗奖励":
+		failure = "map has no way back to the pending reward"
+		return false
+	await _snapshot("07a-reward-hidden-map")
+	Pointer.click_button(main.roster._cards[seat])
+	await process_frame
+	var inspect_ui = main.inspect_overlay
+	if client.room.state.phase != pending or not inspect_ui.is_visible_in_tree() or inspect_ui.title.text != client.room.state.players[seat].name:
+		failure = "winner's player card did not open their resources during the pending reward"
+		return false
+	if not inspect_ui.restore.is_visible_in_tree() or inspect_ui.restore.text != "返回战斗奖励" or inspect_ui.scrolls.get_child_count() != 1 or inspect_ui.scrolls.get_child(0).text != "坚守卷轴":
+		failure = "winner's resources did not show the granted scroll and return control"
+		return false
+	Pointer.click_button(inspect_ui.restore)
+	await process_frame
+	if client.room.state.phase != pending or inspect_ui.visible or not reward.is_visible_in_tree() or main.battle_panel.visible or not main.board.is_visible_in_tree():
+		failure = "returning from resources did not reopen the same pending reward"
+		return false
+	if not _has_seed_108_loot():
+		failure = "restored reward changed its loot cards"
+		return false
+	var claim: Button = reward.options.get_child(0)
+	if not claim.is_visible_in_tree() or claim.disabled:
+		failure = "restored reward cannot be acknowledged"
+		return false
+	return true
 
 
 func _local_handoff() -> void:

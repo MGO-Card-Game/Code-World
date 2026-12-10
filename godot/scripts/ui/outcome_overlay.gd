@@ -3,22 +3,29 @@ extends "res://scripts/ui/phase_modal.gd"
 
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const Router = preload("res://scripts/ui/phase_overlay_router.gd")
-const SOURCES := {"battle": "战斗奖励", "affix": "词条额外奖励", "elite": "精英额外奖励", "boss": "首领战利品", "blessing": "战争财阀"}
+const LootCards = preload("res://scripts/ui/pve_loot_cards.gd")
 const RESOURCES := {"scroll": "卷轴", "equipment": "装备", "gold": "金币"}
 const TREASURE_SOURCES := {"treasure": "宝箱收获", "blessing": "宝物猎人"}
 
 var details := Label.new()
 var waiting := Label.new()
 var options := ActionList.new()
+var loot := LootCards.new()
+var _reward_footer := VBoxContainer.new()
+var _reward_layout := false
 
 
 func _ready() -> void:
+	body.add_child(loot)
+	loot.hide()
 	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_theme_constant_override("line_spacing", 6)
 	body.add_child(details)
 	waiting.add_theme_color_override("font_color", Palette.MUTED)
 	body.add_child(waiting)
 	body.add_child(options)
+	column.add_child(_reward_footer)
+	_reward_footer.hide()
 	options.chosen.connect(action_requested.emit)
 
 
@@ -72,6 +79,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			owner = state.phase.winnerId
 			key = [kind, state.turn, owner, viewer, can_restart]
 	_set_phase_key(key)
+	_set_reward_layout(kind == "pveReward")
 	visible = not key.is_empty() and ready_to_show and playback.lingering_battle.is_empty() and not playback.waiting_for_landing()
 	if not visible:
 		return
@@ -85,7 +93,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		"pvpPenalty":
 			_show_penalty(player, state.players[decision.winnerId].name, state.pvpPenaltyAmounts, mine)
 		"pveReward":
-			_show_reward(decision, player.name, mine)
+			_show_reward(decision, player.name, mine, playback)
 		"equipmentChoice":
 			_show_equipment(decision, player, player.name, mine)
 		"scrollDiscardChoice":
@@ -214,19 +222,55 @@ func _show_growth(choice: Dictionary, regions: Array, player: Dictionary, mine: 
 		options.set_action(option, labels[option], {"type": "chooseStatGrowth", "option": option})
 
 
-func _show_reward(notice: Dictionary, player_name: String, mine: bool) -> void:
+func _set_reward_layout(active: bool) -> void:
+	if active == _reward_layout:
+		return
+	_reward_layout = active
+	loot.visible = active
+	_reward_footer.visible = active
+	kicker.add_theme_font_size_override("font_size", 36 if active else Palette.FONT_SIZE)
+	for button in [minimize, skip]:
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER if active else Control.SIZE_FILL
+	if active:
+		Palette.apply_text_shadow(kicker, 3)
+		kicker.add_theme_color_override("font_shadow_color", Palette.WOOD)
+	else:
+		kicker.remove_theme_color_override("font_shadow_color")
+		for setting in ["shadow_outline_size", "shadow_offset_x", "shadow_offset_y"]:
+			kicker.remove_theme_constant_override(setting)
+	title.add_theme_font_size_override("font_size", Palette.FONT_SIZE if active else Palette.FONT_SIZE_TITLE)
+	var footer := _reward_footer if active else body
+	waiting.reparent(footer, false)
+	options.reparent(footer, false)
+	waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if active else HORIZONTAL_ALIGNMENT_LEFT
+	options.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if active else Control.SIZE_FILL
+	body.alignment = BoxContainer.ALIGNMENT_CENTER if active else BoxContainer.ALIGNMENT_BEGIN
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL if active else Control.SIZE_FILL
+	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if active else HORIZONTAL_ALIGNMENT_LEFT
+	details.visible = not active
+	if not active:
+		loot.clear()
+
+
+func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback: Playback) -> void:
 	title.text = "%s击败了%s" % [player_name, notice.enemyName]
-	kicker.text = "精英讨伐成功" if notice.get("elite", false) else "战斗胜利"
-	var lines := PackedStringArray()
+	kicker.text = "精英讨伐成功" if notice.get("elite", false) else "胜利！"
 	for reward: Dictionary in notice.get("rewards", []):
 		if reward.source == "boss":
 			kicker.text = "阶段首领已倒下"
-		lines.append("%s · %s · %s" % [SOURCES[reward.source], reward.name, RESOURCES[reward.resourceType]])
-	details.text = "\n".join(lines)
+			break
+	loot.show_loot(notice, mine, playback.queue.seen_events(), int(playback.queue.current_event().get("id", 0)))
+	details.visible = loot.get_child_count() == 0
+	details.text = "本场没有战利品。" if details.visible else ""
 	waiting.text = "等待%s确认奖励……" % player_name
 	if mine:
 		var label := "收下奖励并加点" if notice.get("statGrowth", false) else "收下奖励"
+		var new_button := not options.buttons.has("acknowledge")
 		options.set_action("acknowledge", label, {"type": "acknowledgePveReward"})
+		if new_button:
+			var button := options.buttons["acknowledge"]
+			button.custom_minimum_size.x = 198 if notice.get("statGrowth", false) else 154
+			Palette.style_primary_button(button)
 
 
 func _show_equipment(choice: Dictionary, player: Dictionary, player_name: String, mine: bool) -> void:

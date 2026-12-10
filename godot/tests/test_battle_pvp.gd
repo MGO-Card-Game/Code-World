@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Battle = preload("res://scripts/ui/battle_panel.gd")
+const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
 const Outcome = preload("res://scripts/ui/outcome_overlay.gd")
 const A := "player1"
 const B := "player2"
@@ -116,7 +117,7 @@ func _check_waiting_for(player_name: String) -> void:
 
 func _test_choices() -> void:
 	_broadcast(A)
-	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).text.begins_with("力量卷轴"), "A sees only attack candidate")
+	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).card_name == "力量卷轴", "A sees only attack candidate")
 	for viewer: String in [B, C]:
 		_broadcast(viewer)
 		_check_waiting_for("青岚")
@@ -133,8 +134,8 @@ func _test_choices() -> void:
 	_broadcast(B)
 	check.call(room.state.phase.battle.choiceA == {"status": "submitted"} and panel.prompt.text.contains("对方已提交"), "B sees only A's submission status")
 	check.call(panel.hand.get_child_count() == 2, "B sees only two defense candidates")
-	for card: Button in panel.hand.get_children():
-		check.call(card.text.begins_with("护盾卷轴"), "defense choice belongs to B")
+	for card: ScrollCardNode in panel.hand.get_children():
+		check.call(card.card_name == "护盾卷轴", "defense choice belongs to B")
 	_check_private_text()
 	panel.hand.get_child(1).pressed.emit()
 	panel.hand.get_child(0).pressed.emit()
@@ -159,10 +160,10 @@ func _test_handover() -> void:
 	_broadcast(B)
 	for event: Dictionary in state.lastEvents:
 		check.call(main.playback.queue.current_event().type == event.type, "playing " + event.type)
-		check.call(panel.initiative.text.contains("第 1 轮") and panel.side_a.heading.text.ends_with("攻击方") and not panel.confirm.visible, "round one held throughout " + event.type)
+		check.call(panel.round_label.text == "第 1 轮" and panel.side_a.heading.text.ends_with("攻击方") and not panel.confirm.visible, "round one held throughout " + event.type)
 		main._process(main.playback.queue.remaining_ms() / 1000.0)
-	check.call(panel.initiative.text.contains("第 2 轮") and panel.side_b.heading.text.ends_with("攻击方"), "round two begins with B attacking")
-	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).text.begins_with("痛击") and panel.confirm.text == "直接投骰", "B starts round two with clean attack draft")
+	check.call(panel.round_label.text == "第 2 轮" and panel.side_b.heading.text.ends_with("攻击方"), "round two begins with B attacking")
+	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).card_name == "痛击" and panel.confirm.text == "直接投骰", "B starts round two with clean attack draft")
 	panel.hand.get_child(0).pressed.emit()
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "b", "instanceIds": ["scroll-5"]})
 	battle.choiceB = {"status": "chosen", "instanceIds": ["scroll-5"]}

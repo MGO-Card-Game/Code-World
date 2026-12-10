@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Battle = preload("res://scripts/ui/battle_panel.gd")
+const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
 const Outcome = preload("res://scripts/ui/outcome_overlay.gd")
 
 var _check: Callable
@@ -35,8 +36,10 @@ func run() -> void:
 	_test_ending(false)
 	_test_ending(true)
 	_test_skip_damage()
+	await _test_many_rewards()
 	_test_restart()
 	await _test_pointer_input()
+	await _test_paged_hand()
 
 
 func _capture(action: Dictionary) -> void:
@@ -89,9 +92,9 @@ func _test_hand() -> void:
 	_check.call(panel.is_visible_in_tree() and not outcome.visible and panel.skip.visible, "battle owns overlay and skip")
 	_check.call(panel.side_b.health.text.contains("5 / 100"), "monster maximum from authoritative view")
 	_check.call(panel.hand.get_child_count() == 2, "intersect authority with visible hand, excluding elite-only scroll")
-	var blade: Button = panel.hand.get_child(0)
-	var med: Button = panel.hand.get_child(1)
-	_check.call(blade.text.contains("力量卷轴 · N · 攻") and blade.text.contains("本次攻击 +3") and med.text.contains("疗"), "scroll name, rarity, sigil and effect")
+	var blade: ScrollCardNode = panel.hand.get_child(0)
+	var med: ScrollCardNode = panel.hand.get_child(1)
+	_check.call(blade.card_name == "力量卷轴" and blade.sigil_label.text == "攻" and blade.tooltip_text.contains("本次攻击 +3") and med.sigil_label.text == "疗", "pixel scroll faces expose name, category and full effect")
 	_check.call(panel.prompt.text.contains("对方已提交") and panel.confirm.disabled and blade.disabled, "enemy submitted, inputs locked during opening")
 	panel.skip.pressed.emit()
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": []})
@@ -136,7 +139,7 @@ func _test_hand() -> void:
 	state.battleEnemy = {"name": "生命旺盛的诡异肉块", "maxHp": 107, "attack": 3, "defense": 4}
 	state.viewerPlayableScrollIds.beforeAttackRoll = ["blade", "med", "elite"]
 	_broadcast()
-	_check.call(panel.hand.get_child_count() == 3 and panel.hand.get_child(2).text.contains("【精英与首领限定】"), "authorized elite scroll shows localized keywords")
+	_check.call(panel.hand.get_child_count() == 3 and panel.hand.get_child(2).tooltip_text.contains("【精英与首领限定】"), "authorized elite scroll shows localized keywords")
 
 	battle.kind = "pvp"
 	state.erase("battleEnemy")
@@ -180,11 +183,11 @@ func _test_visuals() -> void:
 	_broadcast()
 	_check.call(panel.kicker.text == "山路遭遇" and panel.title.text == "青岚 VS 淬毒的诡异肉块", "authoritative encounter title")
 	_check.call(panel.side_a.heading.text == "青岚 · 攻击方" and panel.side_b.heading.text.ends_with("防守方"), "roles held before handover")
-	_check.call(panel.initiative.text.contains("先攻 6 : 3") and panel.initiative.text.contains("第 1 轮") and not panel.confirm.visible, "initiative and held round preclude future decisions")
+	_check.call(panel.initiative.text.contains("先攻 6 : 3") and panel.round_label.text == "第 1 轮" and not panel.confirm.visible, "initiative and held round preclude future decisions")
 	_check.call(panel.side_a.bar.value == 14 and panel.side_b.bar.value == 9 and panel.side_b.bar.max_value == 102, "pending HP on both sides, affixed maximum")
 	_check.call(panel.side_a.status.text == "霜冻侵蚀 · 下一次攻击 -2" and panel.side_b.status.text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
 	_check.call(panel.side_b.status.text.contains("R · 怪物词条 · 淬毒的") and panel.side_b.status.text.contains("【无视防御】") and panel.side_b.status.text.contains("额外造成 1 点伤害"), "affix rarity, name, keyword, description")
-	_check.call(panel.log_text.text == "遭遇诡异肉块\n青岚取得先攻" and panel.log_text.get_parent() is ScrollContainer, "scrollable multiline battle log")
+	_check.call(panel.log_text.text.is_empty() and panel.log_text.get_parent() is ScrollContainer, "new battle with queued rolls does not disclose the settled log")
 	_step()
 	_check.call(panel.side_a.roll.text.ends_with("合计 —") and panel.side_b.roll.text.ends_with("合计 —"), "side mismatch never assigns opponent's roll")
 	_step()
@@ -198,8 +201,12 @@ func _test_visuals() -> void:
 	_check.call(panel.side_a.change.text == "+2" and panel.side_a.bar.value == 16 and not panel.side_b.change.visible, "healing highlights target")
 	_step()
 	_check.call(panel.side_b.change.text == "-4" and panel.side_b.bar.value == 5 and not panel.side_a.change.visible, "damage highlights target")
+	_check.call(panel.result.visible and panel.result_text.text == "攻 22   防 7   ·   伤害 4", "modified damage uses the resolved amount")
+	var log_at_impact := panel.log_text.text
+	main._process(0.02)
+	_check.call(log_at_impact.contains("9 → 5") and log_at_impact == panel.log_text.text, "the log records each visible hit once")
 	_step()
-	_check.call(panel.initiative.text.contains("第 2 轮") and panel.side_b.heading.text.ends_with("攻击方") and panel.side_a.roll.text.ends_with("合计 —"), "round advance swaps roles and clears dice")
+	_check.call(panel.round_label.text == "第 2 轮" and panel.side_b.heading.text.ends_with("攻击方") and panel.side_a.roll.text.ends_with("合计 —"), "round advance swaps roles and clears dice")
 	_check.call(panel.confirm.visible and panel.confirm.disabled, "decision visible but locked until presentation finishes")
 	_step()
 	_check.call(not panel.confirm.disabled and not panel.skip.visible, "input restored after natural completion")
@@ -267,22 +274,28 @@ func _test_ending(equipment_first: bool) -> void:
 		outcome.skip.pressed.emit()
 		_check.call(outcome.kicker.text == "精英讨伐成功" and outcome.options.get_child(0).text == "收下奖励", "elite reward and ordinary acknowledgement")
 	_check.call(main.playback.lingering_battle_enemy.is_empty(), "enemy memory released with battle")
-	_check.call(outcome.title.text == "青岚击败了生命旺盛的诡异肉块" and outcome.details.text.contains("词条额外奖励 · 力量卷轴 · 卷轴") and outcome.details.text.contains("战斗奖励 · 12 金币 · 金币"), "localized owner reward details")
+	var first_card := outcome.loot.get_child(0)
+	_check.call(outcome.title.text == "青岚击败了生命旺盛的诡异肉块" and outcome.loot.is_visible_in_tree()
+		and outcome.loot.get_child_count() == notice.rewards.size() and outcome.loot.columns == 2, "owner sees every reward card")
+	_check.call(first_card.find_child("CardName", true, false).text == "力量卷轴"
+		and outcome.loot.get_child(1).find_child("CardName", true, false).text == "+12 金币", "owner sees card and gold faces")
+	_check.call(not first_card.tooltip_text.is_empty(), "owner card contains its catalog effect")
 	var ack: Button = outcome.options.get_child(0)
 	_broadcast()
-	_check.call(outcome.options.get_child(0) == ack, "ack button survives repeat roomState")
+	_check.call(outcome.options.get_child(0) == ack and outcome.loot.get_child(0) == first_card, "reward faces and confirm survive repeat roomState")
 	_press(ack, {"type": "acknowledgePveReward"})
 	room.seat = "player3"
-	notice.rewards[0].name = notice.rewards[0].publicName
 	_broadcast()
 	_check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待青岚确认奖励……" and outcome.options.get_child_count() == 0, "spectator reward is read-only")
-	_check.call(outcome.details.text.contains("一张卷轴") and not outcome.details.text.contains("力量卷轴"), "render server-redacted spectator reward")
+	var back := outcome.loot.get_child(0)
+	_check.call(back.find_child("CardName", true, false).text == "一张卷轴" and back.tooltip_text.is_empty(), "spectator card uses public name and conceals its effect")
 	room.seat = "player1"
 	state.lastEvents = []
 	if notice.get("statGrowth", false):
 		state.phase = {"kind": "statGrowthChoice", "choice": {"playerId": "player1", "stageId": "foothill"}}
 		_broadcast()
-		_check.call(outcome.is_visible_in_tree() and outcome.title.text == "青岚的永久成长" and main.router.guidance.text.contains("永久成长"), "boss acknowledgement yields to stat growth phase")
+		_check.call(outcome.is_visible_in_tree() and outcome.title.text == "青岚的永久成长" and main.router.guidance.text.contains("永久成长")
+			and not outcome.loot.is_visible_in_tree() and outcome.details.is_visible_in_tree() and outcome.options.get_child_count() == 3, "boss acknowledgement restores growth choices")
 	else:
 		state.phase = {"kind": "turnComplete"}
 		_broadcast()
@@ -357,7 +370,43 @@ func _test_skip_damage() -> void:
 	panel.skip.pressed.emit()
 	_broadcast()
 	_check.call(not main.event_audio.playing and main.event_audio.stream == main.event_audio.IMPACT and not panel.visible, "skipping lethal impact stops the sound and suppresses queued victory even on duplicate")
-	_check.call(outcome.visible and not outcome.options.get_child(0).disabled, "skipped terminal hit reveals an actionable reward")
+	_check.call(outcome.visible and not outcome.options.get_child(0).disabled and outcome.details.is_visible_in_tree()
+		and outcome.details.text == "本场没有战利品。" and outcome.loot.get_child_count() == 0, "empty reward has a visible message and can be acknowledged after skip")
+
+
+func _test_many_rewards() -> void:
+	var rewards := [
+		{"resourceType": "gold", "source": "battle", "name": "25 金币", "publicName": "25 金币"},
+		{"resourceType": "gold", "source": "affix", "name": "5 金币", "publicName": "5 金币"},
+	]
+	var long_name := "名字特别长的未知卷轴仍需保留在奖励卡面上"
+	for i in 6:
+		rewards.append({"resourceType": "scroll", "source": "blessing", "name": long_name, "publicName": "一张卷轴"})
+	state.phase = {"kind": "pveReward", "notice": {"playerId": "player1", "enemyName": "山匪",
+		"revealAfterEventId": 54, "rewards": rewards}}
+	state.lastEvents = [
+		{"id": 55, "type": "goldChanged", "reason": "pveReward", "playerId": "player1", "from": 50, "to": 75},
+		{"id": 56, "type": "goldChanged", "reason": "pveReward", "playerId": "player1", "from": 75, "to": 80},
+	]
+	_broadcast()
+	_check.call(outcome.loot.get_child(0).tooltip_text == "50 → 75" and outcome.loot.get_child(1).tooltip_text.is_empty(), "balances follow their authoritative gold events")
+	outcome.skip.pressed.emit()
+	await main.get_tree().process_frame
+	await main.get_tree().process_frame
+	var ack: Button = outcome.options.get_child(0)
+	var position := ack.global_position
+	var caption: Label = outcome.loot.get_child(7).find_child("CardName", true, false)
+	_check.call(outcome.loot.get_child_count() == 8 and outcome.body_scroll.get_v_scroll_bar().visible
+		and caption.text == long_name and caption.get_line_count() > 1, "large hauls scroll and long names wrap")
+	_check.call(outcome.loot.get_child(1).tooltip_text == "75 → 80", "skip shows the correct second gold balance")
+	outcome.body_scroll.scroll_vertical = 1000
+	await main.get_tree().process_frame
+	_check.call(ack.global_position == position and outcome.get_global_rect().encloses(ack.get_global_rect()), "claim remains accessible while inspecting later reward rows")
+	outcome.minimize.pressed.emit()
+	_check.call(not outcome.is_visible_in_tree() and main.router.restore.is_visible_in_tree(), "minimize returns to the board without claiming rewards")
+	main.router.restore.pressed.emit()
+	_check.call(outcome.is_visible_in_tree() and outcome.options.get_child(0) == ack, "restoring the haul preserves the claim action")
+	_press(ack, {"type": "acknowledgePveReward"})
 
 
 func _test_pointer_input() -> void:
@@ -397,3 +446,48 @@ static func click_button(button: Button) -> void:
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = down
 		viewport.push_input(event, true)
+
+
+func _test_paged_hand() -> void:
+	state.phase = {"kind": "battle", "battle": _battle()}
+	state.players.player1.scrolls = []
+	var allowed: Array[String] = []
+	for index in 12:
+		var id := "tactical-%d" % index
+		state.players.player1.scrolls.append({"kind": "might", "instanceId": id})
+		allowed.append(id)
+	state.viewerPlayableScrollIds = {"beforeAttackRoll": allowed}
+	_broadcast()
+	await main.get_tree().process_frame
+	await main.get_tree().process_frame
+	var rail := panel.hand
+	var first: ScrollCardNode = rail.get_child(0)
+	var eighth: ScrollCardNode = rail.get_child(7)
+	var ninth: ScrollCardNode = rail.get_child(8)
+	_check.call(rail.next.is_visible_in_tree() and rail.previous.disabled and ninth.focus_mode == Control.FOCUS_NONE, "long battle hand shows eight focusable cards")
+	first.pressed.emit()
+	_check.call(first.button_pressed and first.face.position.y < 0, "selected pixel card stays raised")
+	eighth.grab_focus()
+	_check.call(eighth.find_next_valid_focus() == rail.next, "keyboard can reach next page after its last card")
+	rail.next.grab_focus()
+	_press_space()
+	_check.call(rail.page == 1 and ninth.has_focus() and first.focus_mode == Control.FOCUS_NONE, "turning page focuses a visible card and skips parked cards")
+	_check.call(panel.prompt.text.contains("本次攻击 +3"), "keyboard focus reveals the full card effect")
+	_press_space()
+	_broadcast()
+	_check.call(rail.page == 1 and ninth.has_focus() and first.button_pressed and ninth.button_pressed, "rebroadcast preserves a multi-page draft and keyboard focus")
+	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": ["tactical-0", "tactical-8"]})
+	room.seat = "player3"
+	_broadcast()
+	_check.call(not rail.next.is_visible_in_tree() and rail.get_child_count() == 0 and not panel.prompt.text.contains("本次攻击"), "handover clears card details and pager for spectators")
+	room.seat = "player1"
+	state.phase = {"kind": "turnComplete"}
+	_broadcast()
+
+
+func _press_space() -> void:
+	for down in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_SPACE
+		key.pressed = down
+		main.get_viewport().push_input(key, true)

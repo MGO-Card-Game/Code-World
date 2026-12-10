@@ -20,7 +20,17 @@ var name_label := Label.new()
 var art := TextureRect.new()
 var _inset := ColorRect.new()
 var _plate := ColorRect.new()
+var _selection_mark := SelectionMark.new()
 var _raised := false
+
+
+class SelectionMark extends Control:
+	func _draw() -> void:
+		draw_rect(Rect2(4, 2, size.x - 8, 3), Palette.GOLD_BRIGHT)
+		# 紧叠时只露出牌面左边，把勾记放在类别字旁而不是右上角。
+		draw_rect(Rect2(23, 6, 12, 12), Palette.INK)
+		draw_rect(Rect2(24, 7, 10, 10), Palette.GOLD_BRIGHT)
+		draw_polyline(PackedVector2Array([Vector2(25, 12), Vector2(28, 15), Vector2(33, 9)]), Palette.INK, 2.0)
 
 
 func _init() -> void:
@@ -55,6 +65,9 @@ func _init() -> void:
 	sigil_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_place(sigil_label, Rect2(6, 6, 16, 17))
 	face.add_child(sigil_label)
+	_place(_selection_mark, Rect2(Vector2.ZERO, CARD_SIZE))
+	_selection_mark.hide()
+	face.add_child(_selection_mark)
 	_ignore_mouse(face)
 	_arrange()
 
@@ -84,6 +97,13 @@ func set_narrow(value: bool) -> void:
 	if narrow != value:
 		narrow = value
 		_arrange()
+
+
+## 战斗可以同时选择多张。选中的上沿始终露出；焦点或悬停只临时把卡面带到最前。
+func set_chosen(chosen: bool) -> void:
+	set_pressed_no_signal(chosen)
+	_selection_mark.visible = chosen
+	_set_raised(_raised)
 
 
 func _arrange() -> void:
@@ -118,7 +138,7 @@ static func _wrap(text: String, per_line: int) -> String:
 
 func _set_raised(value: bool) -> void:
 	_raised = value
-	face.position.y = -LIFT if _raised else 0
+	face.position.y = -LIFT if _raised or button_pressed else 0
 	z_index = 10 if _raised else 0
 
 

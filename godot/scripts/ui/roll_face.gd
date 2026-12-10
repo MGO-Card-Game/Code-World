@@ -7,6 +7,7 @@ const LAND_AT := 0.32
 var _face := 0
 var _sides := 6
 var _lift := 0
+var art_size := 32
 
 
 func _init() -> void:
@@ -33,9 +34,13 @@ func _draw() -> void:
 		return
 	var center := (size * 0.5).floor() + Vector2(0, 2 - _lift)
 	if _sides == 6 and _face <= 6:
-		var art := Sprites.scaled("d%d" % _face, 32)
+		var art := Sprites.scaled("d%d" % _face, art_size)
 		draw_texture(art, (center - art.get_size() / 2).floor())
 	else:
-		draw_rect(Rect2(center - Vector2(15, 13), Vector2(30, 26)), Palette.WOOD)
-		draw_rect(Rect2(center - Vector2(15, 13), Vector2(30, 26)), Palette.GOLD, false, 2)
-		draw_string(Palette.FONT, center + Vector2(-15, 5), str(_face), HORIZONTAL_ALIGNMENT_CENTER, 30, 12, Palette.TEXT)
+		var extent := Vector2(art_size - 2, art_size - 6)
+		var bounds := Rect2((center - extent * 0.5).floor(), extent)
+		draw_rect(bounds, Palette.WOOD)
+		draw_rect(bounds, Palette.GOLD, false, 2)
+		var font_size := 24 if art_size >= 48 else 12
+		var baseline := center.y + floorf((Palette.FONT.get_ascent(font_size) - Palette.FONT.get_descent(font_size)) * 0.5)
+		draw_string(Palette.FONT, Vector2(bounds.position.x, baseline), str(_face), HORIZONTAL_ALIGNMENT_CENTER, extent.x, font_size, Palette.TEXT)

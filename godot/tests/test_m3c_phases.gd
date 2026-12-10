@@ -343,10 +343,15 @@ func _test_phases() -> void:
 			var action_visible: bool = main.router.primary_action.is_visible_in_tree() or main.router.choices.is_visible_in_tree()
 			check.call(action_visible and not main.overlay_host.visible and not main.router.restore.visible, "dock owns actions: " + kind)
 			continue
-		var modals: Array = main.overlay_host.get_children().filter(func(node: Control) -> bool: return node.is_visible_in_tree())
+		var modals: Array = main.overlay_host.get_children().filter(func(node: Control) -> bool: return node is PanelContainer and node.is_visible_in_tree())
+		if kind == "pveReward":
+			check.call(main.board.is_visible_in_tree() and not main.battle_panel.visible and main.outcome_overlay.is_visible_in_tree(), "PvE rewards open above the board")
 		check.call(modals.size() == 1, "one phase modal: " + kind)
 		if modals.size() == 1:
-			check.call(modals[0].minimize.visible == (kind not in ["tradeOffer", "battle", "gameOver"]), "minimize policy: " + kind)
+			if kind == "battle":
+				check.call(modals[0] == main.battle_panel and not main.router.restore.visible, "battle owns the full screen")
+			else:
+				check.call(modals[0].minimize.visible == (kind not in ["tradeOffer", "gameOver"]), "minimize policy: " + kind)
 	state.phase = phases.battle
 	_broadcast()
 	state.lastEvents = [{"id": main.playback.queue.watermark() + 1, "type": "battleEnded", "battleKind": "pvp", "winnerSide": "a", "outcome": "pvpDecided"}]

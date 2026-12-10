@@ -357,6 +357,7 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	var viewer: String = _current_room.get("seat", "")
 	var solo_debug: bool = _current_room.get("soloDebug", false)
 	debug_seat.visible = solo_debug
+	battle_panel.reserve_seat_banner(solo_debug)
 	if solo_debug:
 		var mode := "本机双席" if _current_room.get("localFirstBattle", false) else "单人调试"
 		debug_seat.text = "%s · %s席 %s" % [mode, "一" if viewer == "player1" else "二", players[viewer].name]
@@ -396,6 +397,7 @@ func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
 		_minimized_decision_key = ""
 	router.restore.text = restore_label
 	router.restore.visible = not restore_label.is_empty()
+	overlay_host.color = THEME_FACTORY.MAP_REWARD_DIM if outcome_overlay.visible and state.phase.kind == "pveReward" else THEME_FACTORY.OVERLAY_DIM
 	if inspect_overlay.visible and (decision_open or state.phase.kind == "scrollTargetChoice"):
 		inspect_overlay.dismiss()
 	inspect_overlay.sync(state, viewer, playback, router.restore.visible)

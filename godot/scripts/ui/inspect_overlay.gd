@@ -45,7 +45,6 @@ func _ready() -> void:
 		footer.add_child(button)
 	back.text = "返回资源"
 	close_button.text = "关闭"
-	restore.text = "返回当前决策"
 	close_button.pressed.connect(close_requested.emit)
 	restore.pressed.connect(restore_requested.emit)
 	back.pressed.connect(func() -> void: open_resources(_player_id, _selected_id))
@@ -97,6 +96,7 @@ func sync(state: Dictionary, viewer: String, playback: Playback, can_restore: bo
 	_viewer = viewer
 	_playback = playback
 	restore.visible = can_restore
+	restore.text = "返回战斗奖励" if state.get("phase", {}).get("kind") == "pveReward" else "返回当前决策"
 	if visible:
 		_render()
 

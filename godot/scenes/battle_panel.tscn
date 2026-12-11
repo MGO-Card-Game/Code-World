@@ -39,60 +39,64 @@ theme_override_constants/margin_bottom = 10
 [node name="Layout" type="VBoxContainer" parent="Stage/Margin"]
 theme_override_constants/separation = 6
 
-[node name="Header" type="MarginContainer" parent="Stage/Margin/Layout"]
+[node name="Header" type="Control" parent="Stage/Margin/Layout"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 62)
 
-[node name="Row" type="HBoxContainer" parent="Stage/Margin/Layout/Header"]
-theme_override_constants/separation = 8
-
-[node name="EncounterIcon" type="TextureRect" parent="Stage/Margin/Layout/Header/Row"]
-unique_name_in_owner = true
-mouse_filter = 2
-stretch_mode = 3
-
-[node name="Encounter" type="VBoxContainer" parent="Stage/Margin/Layout/Header/Row"]
-size_flags_horizontal = 3
+[node name="Encounter" type="VBoxContainer" parent="Stage/Margin/Layout/Header"]
+anchor_left = 0.16
+anchor_right = 0.84
+anchor_bottom = 1.0
 alignment = 1
 theme_override_constants/separation = 0
 
-[node name="Title" type="Label" parent="Stage/Margin/Layout/Header/Row/Encounter"]
+[node name="TitleRow" type="HBoxContainer" parent="Stage/Margin/Layout/Header/Encounter"]
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Stage/Margin/Layout/Header/Encounter/TitleRow"]
 unique_name_in_owner = true
 theme_type_variation = &"BrandTitleLabel"
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 36
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="Kicker" type="Label" parent="Stage/Margin/Layout/Header/Row/Encounter"]
-unique_name_in_owner = true
-theme_type_variation = &"StatusLabel"
+[node name="Separator" type="Label" parent="Stage/Margin/Layout/Header/Encounter/TitleRow"]
+text = "·"
+theme_override_font_sizes/font_size = 24
 
-[node name="Round" type="Label" parent="Stage/Margin/Layout/Header/Row"]
+[node name="Round" type="Label" parent="Stage/Margin/Layout/Header/Encounter/TitleRow"]
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 24
-horizontal_alignment = 1
 
-[node name="Tools" type="HBoxContainer" parent="Stage/Margin/Layout/Header/Row"]
-size_flags_horizontal = 3
-alignment = 2
+[node name="Subtitle" type="HBoxContainer" parent="Stage/Margin/Layout/Header/Encounter"]
+alignment = 1
 theme_override_constants/separation = 12
 
-[node name="Initiative" type="Label" parent="Stage/Margin/Layout/Header/Row/Tools"]
+[node name="Kicker" type="Label" parent="Stage/Margin/Layout/Header/Encounter/Subtitle"]
 unique_name_in_owner = true
 theme_type_variation = &"StatusLabel"
-size_flags_horizontal = 3
-horizontal_alignment = 2
-clip_text = true
-text_overrun_behavior = 3
 
-[node name="Speed" type="Button" parent="Stage/Margin/Layout/Header/Row/Tools"]
+[node name="Initiative" type="Label" parent="Stage/Margin/Layout/Header/Encounter/Subtitle"]
+unique_name_in_owner = true
+theme_type_variation = &"StatusLabel"
+
+[node name="Tools" type="HBoxContainer" parent="Stage/Margin/Layout/Header"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+alignment = 2
+theme_override_constants/separation = 8
+
+[node name="Speed" type="Button" parent="Stage/Margin/Layout/Header/Tools"]
 unique_name_in_owner = true
 size_flags_vertical = 4
 toggle_mode = true
 text = "1×"
 tooltip_text = "切换战斗倍速，按住空格临时加速"
 
-[node name="Skip" type="Button" parent="Stage/Margin/Layout/Header/Row/Tools"]
+[node name="Skip" type="Button" parent="Stage/Margin/Layout/Header/Tools"]
 unique_name_in_owner = true
 size_flags_vertical = 4
 text = "跳过演出"
@@ -124,8 +128,8 @@ script = ExtResource("3_actor")
 unique_name_in_owner = true
 anchor_left = 0.5
 anchor_right = 0.5
-anchor_top = 0.17
-anchor_bottom = 0.17
+anchor_top = 0.30
+anchor_bottom = 0.30
 offset_left = -100
 offset_right = 100
 offset_bottom = 42
@@ -194,47 +198,50 @@ theme_type_variation = &"StatusLabel"
 
 [node name="Confirm" type="Button" parent="Stage/Margin/Layout/Footer/Actions/ActionColumn/Choices"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(146, 48)
+custom_minimum_size = Vector2(152, 48)
+theme_override_font_sizes/font_size = 24
 size_flags_vertical = 4
 
 [node name="JournalSpace" type="Control" parent="Stage/Margin/Layout/Footer"]
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Journal" type="PanelContainer" parent="Stage"]
+[node name="JournalDock" type="VBoxContainer" parent="Stage"]
 unique_name_in_owner = true
-anchor_left = 0.69
-anchor_top = 1.0
+anchor_left = 1.0
+anchor_top = 0.38
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -100
+offset_left = -246
 offset_right = -10
 offset_bottom = -10
-grow_vertical = 0
+alignment = 2
+mouse_filter = 2
 
-[node name="Column" type="VBoxContainer" parent="Stage/Journal"]
+[node name="Journal" type="PanelContainer" parent="Stage/JournalDock"]
+unique_name_in_owner = true
+
+[node name="Column" type="VBoxContainer" parent="Stage/JournalDock/Journal"]
 theme_override_constants/separation = 4
 
-[node name="LogHeading" type="Button" parent="Stage/Journal/Column"]
+[node name="LogHeading" type="Button" parent="Stage/JournalDock/Journal/Column"]
 unique_name_in_owner = true
 flat = true
 toggle_mode = true
 alignment = 0
 text = "战斗记录"
 
-[node name="LogPreview" type="Label" parent="Stage/Journal/Column"]
+[node name="LogPreview" type="VBoxContainer" parent="Stage/JournalDock/Journal/Column"]
 unique_name_in_owner = true
-autowrap_mode = 3
-max_lines_visible = 3
-text_overrun_behavior = 3
+theme_override_constants/separation = 1
 
-[node name="LogScroll" type="ScrollContainer" parent="Stage/Journal/Column"]
+[node name="LogScroll" type="ScrollContainer" parent="Stage/JournalDock/Journal/Column"]
 unique_name_in_owner = true
 visible = false
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="LogText" type="Label" parent="Stage/Journal/Column/LogScroll"]
+[node name="LogText" type="Label" parent="Stage/JournalDock/Journal/Column/LogScroll"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 size_flags_vertical = 0

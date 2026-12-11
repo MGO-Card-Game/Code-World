@@ -64,6 +64,8 @@ func _init() -> void:
 	Palette.apply_text_outline(change, 3)
 	change.add_child(actual_loss)
 	actual_loss.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	actual_loss.offset_top = 1
+	actual_loss.offset_bottom = 17
 	actual_loss.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Palette.apply_text_outline(actual_loss, 1)
 	add_child(_dice_stack)
@@ -83,21 +85,23 @@ func _init() -> void:
 	stats.add_theme_constant_override("separation", 3)
 	_hud.add_child(stats)
 	var names := HBoxContainer.new()
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
 	names.add_theme_constant_override("separation", 5)
 	stats.add_child(names)
 	names.add_child(role_icon)
-	heading.size_flags_horizontal = SIZE_EXPAND_FILL
+	heading.size_flags_horizontal = SIZE_SHRINK_CENTER
 	heading.clip_text = true
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	Palette.apply_text_outline(heading, 1)
 	names.add_child(heading)
 	var hit_points := HBoxContainer.new()
+	hit_points.alignment = BoxContainer.ALIGNMENT_CENTER
 	hit_points.add_theme_constant_override("separation", 5)
 	stats.add_child(hit_points)
 	hit_points.add_child(Sprites.icon(Sprites.scaled("heart", 12)))
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(30, 10)
-	bar.size_flags_horizontal = SIZE_EXPAND_FILL
+	bar.custom_minimum_size = Vector2(112, 12)
+	bar.size_flags_horizontal = SIZE_SHRINK_CENTER
 	bar.size_flags_vertical = SIZE_SHRINK_CENTER
 	var hp_fill := Palette.flat_box(Palette.HEALTH_FILL, Palette.HEALTH_FILL_BORDER, 0, 0)
 	hp_fill.border_width_top = 2
@@ -110,7 +114,9 @@ func _init() -> void:
 	hp_trail.hide()
 	hit_points.add_child(health)
 	stats.add_child(status)
-	stats.add_child(status_hint)
+	status.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(status_hint)
+	status_hint.z_index = 1
 	status_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_hint.mouse_filter = MOUSE_FILTER_IGNORE
 	status_hint.hide()
@@ -119,7 +125,7 @@ func _init() -> void:
 	status.hide()
 	_dice_stack.hide()
 	resized.connect(_layout)
-	_hud.minimum_size_changed.connect(_fit_hud_height)
+	_hud.minimum_size_changed.connect(_place_hud)
 
 
 func setup_side(side: String) -> void:
@@ -128,29 +134,30 @@ func setup_side(side: String) -> void:
 	_layout()
 
 
-func _fit_hud_height() -> void:
-	_hud.size.y = _hud.get_combined_minimum_size().y
+func _place_hud() -> void:
+	var center := floorf(_actor_slot.position.x + _actor_slot.size.x * 0.5)
+	_hud.size = Vector2(220, _hud.get_combined_minimum_size().y)
+	_hud.position = Vector2(center - 110, _actor_slot.position.y - _hud.size.y - 2)
+	_change_origin = Vector2(center - 70, _hud.position.y - 54)
+	change.position = _change_origin
+	change.size = Vector2(140, 0)
+	status_hint.position = Vector2(4 if _side == "a" else size.x - 174, _actor_slot.position.y + 14)
+	status_hint.size = Vector2(170, 0)
 
 
 func _layout() -> void:
 	if size.x < 1 or size.y < 1:
 		return
 	var left := _side == "a"
-	var margin := 10.0
-	var hud_width := minf(size.x - margin * 2, maxf(250, floorf(size.x * 0.66)))
-	_hud.position = Vector2(margin if left else size.x - margin - hud_width, 8)
-	_hud.size = Vector2(hud_width, 0)
-	var actor_size := clampf(floorf(size.y * 0.50 / 16) * 16, 64, 144)
-	var actor_center := floorf(size.x * (0.35 if left else 0.65))
-	var feet := floorf(size.y * 0.90)
+	var actor_size := clampf(floorf(size.y * 0.60 / 16) * 16, 64, 160)
+	var actor_center := floorf(size.x * (0.38 if left else 0.62))
+	var feet := minf(size.y, roundf(get_viewport_rect().size.y * 0.715) - global_position.y)
 	_actor_slot.position = Vector2(actor_center - actor_size / 2, feet - actor_size)
 	_actor_slot.size = Vector2(actor_size, actor_size)
 	portrait.size = _actor_slot.size
-	_change_origin = Vector2(actor_center - 70, feet - actor_size - 20)
-	change.position = _change_origin
-	change.size = Vector2(140, 0)
+	_place_hud()
 	var plate_width := minf(196, floorf(size.x * 0.38))
-	_dice_stack.position = Vector2(size.x - plate_width - 36 if left else 36.0, floorf(size.y * 0.31))
+	_dice_stack.position = Vector2(size.x - plate_width - 36 if left else 36.0, floorf(size.y * 0.48))
 	_dice_stack.size = Vector2(plate_width, 0)
 	queue_redraw()
 
@@ -158,17 +165,17 @@ func _layout() -> void:
 func _draw() -> void:
 	var feet := _actor_slot.position + Vector2(_actor_slot.size.x / 2, _actor_slot.size.y - 3)
 	var width := floorf(_actor_slot.size.x * 0.55)
-	var shadow := Palette.LOBBY_PINE
+	var shadow := Palette.INK.darkened(0.48)
 	draw_rect(Rect2(feet.x - width / 2, feet.y, width, 4), shadow)
 	draw_rect(Rect2(feet.x - width / 2 + 6, feet.y - 2, width - 12, 8), shadow)
 
 
-func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, event: Dictionary, dice: Dictionary) -> void:
+func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, event: Dictionary, dice: Dictionary, enemy := false) -> void:
 	if _side != side:
 		setup_side(side)
 	var attacking := side == attacker
 	var fallback: Color = Palette.SEAT_COLORS[1 if side == "a" else 2]
-	var accent := Color.from_string(actor.get("color", ""), fallback)
+	var accent := Palette.ENEMY_NAME if enemy else Color.from_string(actor.get("color", ""), fallback)
 	if _accent != accent:
 		_accent = accent
 		roll.add_theme_color_override("font_color", accent.lightened(0.6))
@@ -178,7 +185,8 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	heading.text = actor.get("name", "—")
 	inspect_button.accessibility_name = "查看%s详情" % heading.text
 	var name_width := Palette.FONT.get_string_size(heading.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	var font_size := 24 if name_width <= _hud.size.x - 40 else 12
+	var font_size := 24 if name_width <= 192 else 12
+	heading.custom_minimum_size.x = minf(192, ceilf(name_width * font_size / 24.0))
 	if heading.get_theme_font_size("font_size") != font_size:
 		heading.add_theme_font_size_override("font_size", font_size)
 	bar.max_value = maxi(1, int(actor.get("maxHp", 1)))
@@ -226,10 +234,8 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 		roll.text = _roll_text
 	total.visible = landed
 	total.text = str(faces[0]) if initiative else _subtotal
-	var first: bool = initiative and landed and event.get("firstAttacker") == side
-	var name_color := Palette.GOLD_BRIGHT if first else _accent.lightened(0.36)
-	if heading.get_theme_color("font_color") != name_color:
-		heading.add_theme_color_override("font_color", name_color)
+	if heading.get_theme_color("font_color") != _accent:
+		heading.add_theme_color_override("font_color", _accent)
 	_animate_health(event, progress)
 	if cast.visible:
 		cast.size = Vector2(220, 26)

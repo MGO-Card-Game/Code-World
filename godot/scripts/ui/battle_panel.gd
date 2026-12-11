@@ -56,8 +56,16 @@ func _ready() -> void:
 	%LogHeading.toggled.connect(_set_journal_expanded)
 	_set_journal_expanded(false)
 	log_text.add_theme_constant_override("line_spacing", 4)
-	%EncounterIcon.texture = Sprites.scaled("sword", 24)
-	for label: Label in [title, kicker, initiative, round_label, beat_text, journal_note, log_text, %LogPreview]:
+	resized.connect(_fit_title)
+	beat_text.add_theme_font_size_override("font_size", 12)
+	for i in 3:
+		var entry := Label.new()
+		entry.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		entry.clip_text = true
+		entry.hide()
+		Palette.apply_text_outline(entry, 1)
+		%LogPreview.add_child(entry)
+	for label: Label in [title, kicker, initiative, round_label, beat_text, journal_note, log_text]:
 		Palette.apply_text_outline(label, 1)
 	Palette.apply_text_outline(duel, 2)
 	duel.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
@@ -81,9 +89,15 @@ func _ready() -> void:
 func _set_journal_expanded(expanded: bool) -> void:
 	%LogScroll.visible = expanded
 	%LogPreview.visible = not expanded
-	%Journal.anchor_top = 0.38 if expanded else 1.0
-	%Journal.offset_top = 0 if expanded else -100
+	%JournalDock.anchor_left = 0.69 if expanded else 1.0
+	%JournalDock.offset_left = 0 if expanded else -246
+	%Journal.size_flags_vertical = SIZE_EXPAND_FILL if expanded else SIZE_SHRINK_END
 	%Journal.add_theme_stylebox_override("panel", Palette.flat_box(Color(Palette.INK, 0.8 if expanded else 0.55), Palette.INK, 0, 6))
+
+
+func _fit_title() -> void:
+	var natural := ceilf(Palette.FONT.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x)
+	title.custom_minimum_size.x = minf(natural, maxf(0, floorf(size.x * 0.66) - 138))
 
 
 func reserve_seat_banner(enabled: bool) -> void:
@@ -129,13 +143,13 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 	var timeline := Visual.battle_timeline(playback.queue.seen_events())
 	var attacker := Visual.visual_attacker(battle, pending)
 	var shown_round := Visual.visual_battle_round(battle, pending)
-	side_a.portrait.texture = Sprites.traveler(Color.from_string(a.get("color", ""), Palette.PIECE_FALLBACK), 128)
+	side_a.portrait.texture = Sprites.traveler(Color.from_string(a.get("color", ""), Palette.PIECE_FALLBACK), 160)
 	if not battle.has("enemyId"):
-		side_b.portrait.texture = Sprites.traveler(Color.from_string(b.get("color", ""), Palette.PIECE_FALLBACK), 128)
+		side_b.portrait.texture = Sprites.traveler(Color.from_string(b.get("color", ""), Palette.PIECE_FALLBACK), 160)
 	elif battle.enemyId == "slime":
-		side_b.portrait.texture = Sprites.scaled("slime", 128)
+		side_b.portrait.texture = Sprites.scaled("slime", 160)
 	else:
-		side_b.portrait.texture = Sprites.boss(battle.enemyId, 128) if battle.kind == "boss" else Sprites.scaled("skull", 128)
+		side_b.portrait.texture = Sprites.boss(battle.enemyId, 160) if battle.kind == "boss" else Sprites.scaled("skull", 160)
 	kicker.text = KIND_LABELS.get(battle.get("kind", ""), "山路遭遇")
 	title.text = "%s VS %s" % [a.get("name", "—"), b.get("name", "—")]
 	if battle.has("tileIndex"):
@@ -144,6 +158,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 				title.text = tile.get("label", title.text)
 				break
 	title.tooltip_text = title.text
+	_fit_title()
+	initiative.visible = shown_round == 1 or current.get("type") == "initiativeRolled"
 	round_label.text = "第 %d 轮" % shown_round
 	initiative.text = "先攻 %d : %d" % [battle.get("initiativeA", 0), battle.get("initiativeB", 0)]
 	if not Visual.first_of_type(pending, "initiativeRolled").is_empty():
@@ -158,7 +174,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 	var attack := Visual.visual_roll("attack", timeline, pending)
 	var defense := Visual.visual_roll("defense", timeline, pending)
 	side_a.show_stats(a, Visual.visual_battle_hp(battle, "a", pending), "a", attacker, current, attack if attacker == "a" else defense)
-	side_b.show_stats(b, Visual.visual_battle_hp(battle, "b", pending), "b", attacker, current, attack if attacker == "b" else defense)
+	side_b.show_stats(b, Visual.visual_battle_hp(battle, "b", pending), "b", attacker, current, attack if attacker == "b" else defense, battle.has("enemyId"))
 	_show_status(battle)
 	_log_names = {"a": a.get("name", "旅者"), "b": b.get("name", "对手")}
 	var log_key := [playback.battle_instance, viewer]
@@ -195,8 +211,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 	%BeatIcon.texture = Sprites.scaled("sword", 24)
 	_show_choice(state, battle, viewer, playback.is_playing())
 	%Beat.visible = not hand.visible and not beat_text.text.is_empty()
-	var beat_width := Palette.FONT.get_string_size(beat_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	beat_text.add_theme_font_size_override("font_size", 24 if beat_width < 360 else 12)
 
 
 func animate(event: Dictionary, progress: float) -> void:
@@ -232,7 +246,9 @@ func animate(event: Dictionary, progress: float) -> void:
 
 func _reset_log(key: Array) -> void:
 	%LogHeading.button_pressed = false
-	%LogPreview.text = ""
+	for entry: Label in %LogPreview.get_children():
+		entry.hide()
+		entry.text = ""
 	_log_key = key
 	_paired_damage_id = -1
 	_last_queued_id = -1
@@ -282,7 +298,10 @@ func _render_log() -> void:
 		else:
 			lines.append(note)
 	log_text.text = "\n".join(lines)
-	%LogPreview.text = "\n".join(lines.slice(0, 3))
+	for entry: Label in %LogPreview.get_children():
+		var index := entry.get_index()
+		entry.visible = index < lines.size()
+		entry.text = lines[index] if entry.visible else ""
 
 
 func _record_beat(event: Dictionary) -> bool:

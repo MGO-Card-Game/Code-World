@@ -23,12 +23,13 @@ func _draw() -> void:
 	var sample_origin := Vector2(floorf((PANORAMA.get_width() - sample_size.x) / 2), maxf(0, minf(16, SKYLINE_BOTTOM - sample_size.y)))
 	var dest := Rect2(Vector2(floorf((size.x - sample_size.x * pixel) / 2), 0), sample_size * pixel)
 	draw_texture_rect_region(PANORAMA, dest, Rect2(sample_origin, sample_size))
+	draw_rect(dest, Color(Palette.INK, 0.27))
 
 	# The distant grass catches the last light. Shorter, darker strokes make the
 	# foreground readable under the feet and the result banner.
-	var mid := Palette.LOBBY_GRASS_RIM.darkened(0.17)
+	var mid := Palette.LOBBY_GRASS_RIM.darkened(0.23)
 	var rim := Palette.REGION_PALETTES.foothill[2] as Color
-	var front := Palette.LOBBY_GRASS.darkened(0.12)
+	var front := Palette.LOBBY_GRASS.darkened(0.18)
 	var step_width := pixel * 10
 	var foreground := floorf(size.y * 0.77)
 	for index in ceili(size.x / step_width):

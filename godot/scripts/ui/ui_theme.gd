@@ -27,6 +27,7 @@ const DANGER := Color("ff8a70")
 const HEALING := Color("8fe6a8")
 
 # 窗口背景与遮罩。project.godot 里的清屏色只在启动瞬间可见，进入主场景后以这里为准。
+const ENEMY_NAME := Color("ff997e")
 const CLEAR_BACKGROUND := Color("1b1528")
 const BACKGROUND_GRADIENT: Array[Color] = [Color("1f182d"), Color("1b1528"), Color("140f1d")]
 const TOP_GLOW := Color("f7c948ad")

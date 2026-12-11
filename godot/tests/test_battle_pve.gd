@@ -197,6 +197,8 @@ func _test_visuals() -> void:
 	]
 	_broadcast()
 	_check.call(panel.kicker.text == "山路遭遇" and panel.title.text == "青岚 VS 淬毒的诡异肉块", "authoritative encounter title")
+	_check.call(panel.side_a.heading.get_theme_color("font_color") == Color(state.players.player1.color) and panel.side_b.heading.get_theme_color("font_color") == panel.Palette.ENEMY_NAME, "traveler and enemy names use distinct faction colors")
+	_check.call(panel.confirm.get_theme_font_size("font_size") == 24 and panel.beat_text.get_theme_font_size("font_size") == 12, "action button is more prominent than its hint")
 	_check.call(panel.side_a.heading.text == "青岚" and panel.side_a.role_icon.tooltip_text == "攻击方" and panel.side_b.role_icon.tooltip_text == "防守方", "roles held before handover")
 	_check.call(panel.initiative.text.contains("先攻 6 : 3") and panel.round_label.text == "第 1 轮" and not panel.confirm.visible, "initiative and held round preclude future decisions")
 	_check.call(panel.side_a.bar.value == 14 and panel.side_b.bar.value == 9 and panel.side_b.bar.max_value == 102, "pending HP on both sides, affixed maximum")
@@ -245,9 +247,9 @@ func _test_visuals() -> void:
 	_check.call(panel.side_b.change.text == "-4" and panel.side_b.bar.value == 5 and not panel.side_a.change.visible, "damage highlights target")
 	_check.call(panel.log_text.text.contains("攻 22 对 防 7 · 实际伤害 4") and not panel.log_text.text.contains("防 7 = 4"), "modified damage reports the actual result without manufacturing a subtraction")
 	_check.call(panel.duel.text == "命中！" and panel.side_b.hp_trail.visible and panel.beat_text.text.is_empty(), "paired damage highlights the hit on the field")
-	var preview: Label = panel.get_node("%LogPreview")
+	var preview: VBoxContainer = panel.get_node("%LogPreview")
 	var journal_toggle: Button = panel.get_node("%LogHeading")
-	_check.call(preview.is_visible_in_tree() and preview.text.split("\n").size() == 3 and not panel.log_text.is_visible_in_tree(), "journal opens with the three latest entries")
+	_check.call(preview.is_visible_in_tree() and preview.get_children().filter(func(line: Label) -> bool: return line.visible).size() == 3 and preview.get_child(0).text == panel.log_text.text.get_slice("\n", 0) and not panel.log_text.is_visible_in_tree(), "journal opens with the three latest entries")
 	journal_toggle.button_pressed = true
 	_check.call(panel.log_text.is_visible_in_tree() and not preview.visible, "journal expands to full scrollback")
 	journal_toggle.button_pressed = false
@@ -258,6 +260,7 @@ func _test_visuals() -> void:
 	main._process(0.02)
 	_check.call(log_at_impact.contains("9 → 5") and log_at_impact == panel.log_text.text, "the log records each visible hit once")
 	_step()
+	_check.call(not panel.initiative.visible, "initiative leaves the header after round one")
 	_check.call(panel.round_label.text == "第 2 轮" and panel.side_b.role_icon.tooltip_text == "攻击方" and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
 	_check.call(panel.confirm.visible and panel.confirm.disabled, "decision visible but locked until presentation finishes")
 	_step()
@@ -571,6 +574,7 @@ func _test_paged_hand() -> void:
 	_broadcast()
 	await main.get_tree().process_frame
 	await main.get_tree().process_frame
+	await _check_hand_layout()
 	var first: ScrollCardNode = rail.get_child(0)
 	var second: ScrollCardNode = rail.get_child(1)
 	var third: ScrollCardNode = rail.get_child(2)
@@ -617,6 +621,33 @@ func _test_paged_hand() -> void:
 	room.seat = "player1"
 	state.phase = {"kind": "turnComplete"}
 	_broadcast()
+
+
+func _check_hand_layout() -> void:
+	var window := panel.get_window()
+	var original_size := window.size
+	var original_mode := window.content_scale_mode
+	var original_name: String = state.players.player1.name
+	state.players.player1.name = "踏雪穿林渡过北境山谷的远征队旅者"
+	_broadcast()
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	for canvas: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		window.size = canvas
+		await main.get_tree().process_frame
+		await main.get_tree().process_frame
+		var controls: Array[Control] = [panel.side_a.heading, panel.side_a.bar, panel.side_b.heading, panel.side_b.bar, panel.duel, panel.hand, panel.confirm]
+		var clear := Vector2i(panel.size) == canvas
+		for i in controls.size():
+			clear = clear and panel.get_global_rect().encloses(controls[i].get_global_rect())
+			for j in range(i + 1, controls.size()):
+				clear = clear and not controls[i].get_global_rect().intersects(controls[j].get_global_rect())
+		_check.call(clear and panel.side_a.heading.get_theme_font_size("font_size") == 12, "long name, health, duel area and playable hand fit %s" % canvas)
+	window.size = original_size
+	window.content_scale_mode = original_mode
+	state.players.player1.name = original_name
+	_broadcast()
+	await main.get_tree().process_frame
+	await main.get_tree().process_frame
 
 
 func _all_full_size(rail: Container) -> bool:

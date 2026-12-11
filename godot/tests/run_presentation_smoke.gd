@@ -112,7 +112,7 @@ func _seed_108() -> void:
 	for round_index in 3:
 		await _idle()
 		if round_index == 0 and not captures.is_empty():
-			await _capture_battle_sizes()
+			await _capture_battle_sizes("choice")
 		var phase := "pveReward" if round_index == 2 else "battle"
 		if not await _update(Pointer.click_button.bind(panel.confirm), phase):
 			return
@@ -123,6 +123,8 @@ func _seed_108() -> void:
 		if panel.duel.text != exchanges[round_index] or not panel.duel.is_visible_in_tree():
 			failure = "missing revealed attack and defense in round %d" % round_index
 			return
+		if round_index == 0 and not captures.is_empty():
+			await _capture_battle_sizes("duel")
 		await _snapshot("duel-%d" % (round_index + 1))
 		if not await _at(hit, 0.22):
 			return
@@ -187,7 +189,9 @@ func _seed_108() -> void:
 				return
 
 
-func _capture_battle_sizes() -> void:
+func _capture_battle_sizes(beat: String) -> void:
+	var battle = main.battle_panel
+	main.set_process(false)
 	var original_size := root.size
 	var original_mode := root.content_scale_mode
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -202,11 +206,19 @@ func _capture_battle_sizes() -> void:
 			if not main.battle_panel.get_global_rect().encloses(control.get_global_rect()):
 				failure = "%s outside battle canvas %s" % [control.name, canvas]
 				break
-		await _snapshot("layout-%dx%d" % [canvas.x, canvas.y])
+		var controls: Array[Control] = [battle.side_a.heading, battle.side_a.bar, battle.side_b.heading, battle.side_b.bar, battle.get_node("%Cards")]
+		if battle.duel.visible:
+			controls.append(battle.duel)
+		for i in controls.size():
+			for j in range(i + 1, controls.size()):
+				if controls[i].get_global_rect().intersects(controls[j].get_global_rect()):
+					failure = "%s and %s overlap at %s" % [controls[i].name, controls[j].name, canvas]
+		await _snapshot("%s-%dx%d" % [beat, canvas.x, canvas.y])
 	root.size = original_size
 	root.content_scale_mode = original_mode
 	await process_frame
 	await process_frame
+	main.set_process(true)
 
 
 func _has_seed_108_loot() -> bool:

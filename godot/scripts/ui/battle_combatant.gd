@@ -29,6 +29,7 @@ var _change_origin := Vector2.ZERO
 var is_attacking := false
 var attack_ring_visible := false
 var _stance_x := 0
+var _shadow_radius := 32
 var _portrait_top := 0
 var _actor_slot := Control.new()
 var _dice_stack := VBoxContainer.new()
@@ -137,7 +138,13 @@ func set_portrait(texture: Texture2D) -> void:
 		portrait.texture = texture
 		portrait.size = texture.get_size()
 		_actor_slot.size = portrait.size
-		_portrait_top = texture.get_image().get_used_rect().position.y
+		var image := texture.get_image()
+		var body := image.get_used_rect()
+		_portrait_top = body.position.y
+		# Measure the lowest tenth of the silhouette, independent of the wingspan.
+		var depth := maxi(1, body.size.y / 10)
+		var feet := image.get_region(Rect2i(body.position.x, body.end.y - depth, body.size.x, depth)).get_used_rect()
+		_shadow_radius = clampi(ceili(feet.size.x * 0.5), 18, 54)
 		_layout()
 
 
@@ -186,9 +193,9 @@ func _layout() -> void:
 func _draw() -> void:
 	if portrait.texture == null:
 		return
-	# Both 80px and 96px ground sprites have two clear texel rows below their feet.
+	# All grounded sprites have two clear texel rows below their feet.
 	var feet := Vector2i(_actor_slot.position + Vector2(_actor_slot.size.x / 2, _actor_slot.size.y - 3 * Palette.UNIT - 1))
-	var radius := floori(_actor_slot.size.x * 0.275)
+	var radius := _shadow_radius
 	var shadow := Palette.INK.darkened(0.48)
 	draw_rect(Rect2i(feet.x - radius, feet.y, radius * 2, 4), shadow)
 	draw_rect(Rect2i(feet.x - radius + 6, feet.y - 2, radius * 2 - 12, 8), shadow)
@@ -196,8 +203,7 @@ func _draw() -> void:
 		# Mirror four two-pixel steps around the shadow's horizontal and vertical axes.
 		var center := feet + Vector2i(0, 2)
 		var inner := 0
-		# The slime's lowest sprite rows span almost the whole portrait.
-		var ring_radius := ceili(_actor_slot.size.x * 0.54)
+		var ring_radius := radius + 10
 		var widths := [roundi(ring_radius * 0.50), roundi(ring_radius * 0.80), ring_radius - 6, ring_radius]
 		for row in widths.size():
 			var outer: int = widths[row]

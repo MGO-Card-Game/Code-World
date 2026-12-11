@@ -184,13 +184,12 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 			attacker = current.get("fromAttacker", attacker)
 	var timeline := Visual.battle_timeline(playback.queue.seen_events())
 	var shown_round := Visual.visual_battle_round(battle, pending)
-	side_a.set_portrait(Sprites.battle_traveler(Color.from_string(a.get("color", ""), Palette.PIECE_FALLBACK), 160))
+	side_a.set_portrait(Sprites.battle_traveler(Color.from_string(a.get("color", ""), Palette.PIECE_FALLBACK)))
 	if not battle.has("enemyId"):
-		side_b.set_portrait(Sprites.battle_traveler(Color.from_string(b.get("color", ""), Palette.PIECE_FALLBACK), 160, true))
+		side_b.set_portrait(Sprites.battle_traveler(Color.from_string(b.get("color", ""), Palette.PIECE_FALLBACK), true))
 	else:
 		var is_boss: bool = battle.get("kind") == "boss"
-		var art_size := 96 if is_boss else 80
-		side_b.set_portrait(Sprites.battle_enemy(battle.enemyId, art_size * Palette.UNIT, is_boss))
+		side_b.set_portrait(Sprites.battle_enemy(battle.enemyId, is_boss))
 	kicker.text = KIND_LABELS.get(battle.get("kind", ""), "山路遭遇")
 	%MatchupA.text = a.get("name", "—")
 	%MatchupB.text = b.get("name", "—")

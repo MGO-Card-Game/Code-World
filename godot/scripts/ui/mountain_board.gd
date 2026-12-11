@@ -119,7 +119,7 @@ class BossCard extends Button:
 		row.offset_top = 8
 		row.offset_bottom = -8
 		row.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
-		portrait.custom_minimum_size = Vector2(96, 96)
+		portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(portrait)
 		var column := VBoxContainer.new()
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -429,7 +429,7 @@ func _update_boss(region: Dictionary) -> void:
 		return
 	var enemy_id: String = region.get("bossEnemyId", "")
 	var enemy := Catalog.enemy_info(enemy_id)
-	_boss_button.portrait.texture = Sprites.boss(enemy_id, 96)
+	_boss_button.portrait.texture = Sprites.boss(enemy_id)
 	_boss_button.name_label.text = Catalog.enemy_name(enemy_id)
 	_boss_button.stats_label.text = "生命 %d   攻击 %d   防御 %d" % [
 		enemy.get("maxHp", 0), enemy.get("attack", 0), enemy.get("defense", 0)]

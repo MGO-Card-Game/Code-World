@@ -1,6 +1,7 @@
 """Prepare generated art before Godot import. Requires Python 3.10+ and Pillow."""
 
 import argparse
+import json
 import math
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageEnhance, ImageFil
 
 INK = (13, 9, 20)
 NEAREST = Image.Resampling.NEAREST
-FLYING = {"caveBats", "frostWraith", "thunderEagle", "thunderRoc", "watcherWyvern"}
+SPECS = json.loads(Path(__file__).with_name("enemy_art_specs.json").read_text(encoding="utf-8"))
 
 
 def isolated(mask):
@@ -40,15 +41,18 @@ def sprite(source, args):
         raise ValueError("sprite source must contain a subject on real transparency")
     rgba.putalpha(alpha)
     rgba = rgba.crop(alpha.getbbox())
-    size = args.size
-    baseline = args.baseline if args.baseline is not None else size - 3
-    align_feet = args.align == "feet"
+    spec = SPECS[args.enemy] if args.enemy else {}
+    width, height = args.canvas or spec.get("canvas", (args.size, args.size))
+    baseline = args.baseline if args.baseline is not None else height - spec.get("bottom_margin", 2) - 1
+    align_feet = (args.align or spec.get("align", "feet")) == "feet"
     center = foot_center(rgba.getchannel("A")) if align_feet else rgba.width / 2
-    use_baseline = align_feet or args.baseline is not None
-    height = baseline if use_baseline else size - 2
-    scale = min((size / 2 - 1) / max(center, rgba.width - center),
-                min(args.height or height, height) / rgba.height)
-    if not 0 < baseline < size or scale <= 0:
+    use_baseline = align_feet or args.baseline is not None or bool(spec)
+    available_height = baseline if use_baseline else height - 2
+    body_height = args.height or spec.get("body_height", available_height)
+    body_width = args.body_width or spec.get("body_width", width - 2)
+    scale = min((width / 2 - 1) / max(center, rgba.width - center),
+                body_width / rgba.width, min(body_height, available_height) / rgba.height)
+    if not 0 < baseline < height or scale <= 0:
         raise ValueError("invalid baseline or inner height")
     small = rgba.resize((max(1, round(rgba.width * scale)), max(1, round(rgba.height * scale))), NEAREST)
     mask = small.getchannel("A")
@@ -72,11 +76,11 @@ def sprite(source, args):
         palette[closest:closest+3] = accent
         indexed.putpalette(palette)
     rgb = indexed.convert("RGB")
-    x = round(size / 2 - foot_center(mask)) if align_feet else (size - small.width) // 2
+    x = round(width / 2 - foot_center(mask)) if align_feet else (width - small.width) // 2
     # Sampling can shift the center of the lowest row by a pixel.
-    x = max(1, min(x, size - small.width - 1))
-    y = baseline + 1 - small.height if use_baseline else (size - small.height) // 2
-    canvas = Image.new("RGBA", (size, size))
+    x = max(1, min(x, width - small.width - 1))
+    y = baseline + 1 - small.height if use_baseline else (height - small.height) // 2
+    canvas = Image.new("RGBA", (width, height))
     canvas.paste(rgb, (x, y), mask)
     if args.outline:
         shape = canvas.getchannel("A")
@@ -116,7 +120,8 @@ def files(paths):
 
 def check(path):
     with Image.open(path) as image:
-        mask = image.convert("RGBA").getchannel("A")
+        rgba = image.convert("RGBA")
+        mask = rgba.getchannel("A")
     width, height = mask.size
     histogram = mask.histogram()
     partial = sum(histogram[1:255])
@@ -128,23 +133,29 @@ def check(path):
     if partial:
         errors.append("non-binary alpha")
     group = path.parent.name
-    if group == "backgrounds" or (group not in {"icons", "enemies", "travelers"} and width != height):
+    if group == "backgrounds" or mask.size == (480, 270):
         if mask.size != (480, 270) or histogram[255] != width * height:
             errors.append("expected opaque 480x270 background")
     else:
-        valid_sizes = {"icons": {16, 24}, "travelers": {80}, "enemies": {80, 96}}.get(group, {16, 24, 80, 96})
-        if width != height or width not in valid_sizes or histogram[0] == 0 or min(left, top, width-right, height-bottom) < 1:
+        spec = SPECS.get(path.stem, {})
+        if group == "enemies" and not spec:
+            errors.append("missing enemy specification")
+        sizes = [tuple(spec["canvas"])] if spec else [(16, 16), (24, 24), (80, 80)]
+        if group == "travelers":
+            sizes = [(80, 80)]
+        elif group == "icons":
+            sizes = [(16, 16), (24, 24)]
+        if mask.size not in sizes or histogram[0] == 0 or min(left, top, width-right, height-bottom) < 1:
             errors.append("invalid sprite size or transparent margin")
-        if width >= 80:
-            margin = height - bottom
-            flying = path.stem in FLYING
-            low, high = (8, 14) if flying else (1, 3)
-            offset = abs(foot_center(mask) - width / 2)
-            if flying:
-                # A gliding silhouette may be centered above the shadow even with swept-back talons.
-                offset = min(offset, abs((left + right - width) / 2))
-            if not low <= margin <= high or offset > 2:
+        if spec or group == "travelers":
+            center = (left + right) / 2 if spec.get("align") == "center" else foot_center(mask)
+            if height - bottom != spec.get("bottom_margin", 2) or abs(center - width / 2) > 2:
                 errors.append("misaligned sprite")
+        if spec or group == "icons":
+            edge = ImageChops.subtract(mask, mask.filter(ImageFilter.MinFilter(3)))
+            diff = ImageChops.difference(rgba.convert("RGB"), Image.new("RGB", mask.size, INK))
+            if Image.composite(diff, Image.new("RGB", mask.size), edge).getbbox():
+                errors.append("incorrect ink outline")
         if any(isolated(mask)):
             errors.append("isolated opaque pixel")
     print(f"{path}: {width}x{height}, translucent={partial}, "
@@ -157,23 +168,24 @@ def sheet(paths):
     groups = {}
     for path in paths:
         with Image.open(path) as image:
-            groups.setdefault(image.width > image.height, []).append((path.stem, image.convert("RGBA")))
+            groups.setdefault(image.size == (480, 270), []).append((path.stem, image.convert("RGBA")))
     sections = []
     for landscape, items in sorted(groups.items()):
         columns = min(len(items), 3 if landscape else 5)
         cell_w, cell_h = (496, 302) if landscape else (192, 220)
-        large_sprites = not landscape and any(image.width == 96 for _, image in items)
+        large_sprites = not landscape and any(image.width > 80 or image.height > 80 for _, image in items)
         if large_sprites:
-            cell_w, cell_h = 208, 236
+            cell_w = max(im.width for _, im in items) * 2 + 16
+            cell_h = max(im.height for _, im in items) * 2 + 44
         section = Image.new("RGB", (columns * cell_w, math.ceil(len(items) / columns) * cell_h), "#222033")
         draw = ImageDraw.Draw(section)
         for index, (name, image) in enumerate(items):
-            zoom = 1 if landscape else max(2, 160 // image.width)
+            zoom = 1 if landscape else 2
             image = image.resize((image.width * zoom, image.height * zoom), NEAREST)
             x = (index % columns) * cell_w + (cell_w - image.width) // 2
             y = (index // columns) * cell_h + 8
             if large_sprites:
-                y += 192 - image.height
+                y += cell_h - 44 - image.height
             section.paste(image, (x, y), image)
             draw.text((x, y + image.height + 5), name, fill="#efe5c6")
         sections.append(section)
@@ -182,6 +194,28 @@ def sheet(paths):
     for section in sections:
         result.paste(section, ((result.width - section.width) // 2, y))
         y += section.height
+    return result
+
+
+def lineup(paths):
+    """Native texels on one ground line, with an art-pixel height scale."""
+    sprites = []
+    for path in paths:
+        with Image.open(path) as image:
+            sprites.append((path.stem, image.convert("RGBA")))
+    widths = [max(image.width + 8, len(name) * 6 + 6) for name, image in sprites]
+    ground = max(im.height for _, im in sprites) + 8
+    result = Image.new("RGB", (30 + sum(widths), ground + 29), "#222033")
+    draw = ImageDraw.Draw(result)
+    for height in range(0, ground, 20):
+        y = ground - height
+        draw.line((26, y, result.width - 4, y), fill="#514960")
+        draw.text((2, y - 7), str(height), fill="#b4aabf")
+    x = 30
+    for (name, im), width in zip(sprites, widths):
+        result.paste(im, (x + (width - im.width) // 2, ground + 3 - im.height), im)
+        draw.text((x + width // 2, ground + 11), name, anchor="mt", fill="#eadfca")
+        x += width
     return result
 
 
@@ -194,7 +228,10 @@ def main():
         cmd.add_argument("output", type=Path)
         if name == "sprite":
             cmd.add_argument("--size", type=int, choices=[16, 24, 80, 96], default=80)
-            cmd.add_argument("--align", choices=["feet", "center"], default="feet")
+            cmd.add_argument("--canvas", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"))
+            cmd.add_argument("--enemy", choices=SPECS, help="apply the named enemy specification")
+            cmd.add_argument("--body-width", type=int, help="maximum subject width")
+            cmd.add_argument("--align", choices=["feet", "center"])
             cmd.add_argument("--baseline", type=int, help="zero-based final opaque row")
             cmd.add_argument("--height", type=int, help="maximum inner height")
             cmd.add_argument("--accent", help="exact cloth highlight color, e.g. #55bde8")
@@ -203,13 +240,16 @@ def main():
         else:
             cmd.add_argument("--horizon", type=float, default=0.6, help="fraction of cropped source height")
     commands.add_parser("check").add_argument("paths", type=Path, nargs="+")
-    contact = commands.add_parser("sheet")
-    contact.add_argument("output", type=Path)
-    contact.add_argument("paths", type=Path, nargs="+")
+    for name in ("sheet", "lineup"):
+        contact = commands.add_parser(name)
+        contact.add_argument("output", type=Path)
+        contact.add_argument("paths", type=Path, nargs="+")
     args = cli.parse_args()
     if args.command == "check":
         return int(not all([check(path) for path in files(args.paths)]))
-    if args.command == "sheet":
+    if args.command == "lineup":
+        result = lineup(files(args.paths))
+    elif args.command == "sheet":
         result = sheet(files(args.paths))
     else:
         with Image.open(args.input) as source:

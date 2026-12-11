@@ -1,8 +1,7 @@
 class_name PixelSprites
 extends RefCounted
 
-## 像素图的取用口。调用方只说想要多大，放大倍数由图片的原生尺寸推出，且只取整数，
-## 所以把占位图换成更高精度的同名文件时不用改布局。
+## 战斗立绘统一使用 UNIT，棋盘首领牌使用原生尺寸，小图标按需整倍放大。
 
 const Palette = preload("res://scripts/ui/ui_theme.gd")
 const PATH := "res://assets/sprites/%s.png"
@@ -45,31 +44,35 @@ static func traveler(color: Color, size: int) -> Texture2D:
 	return _cache[key]
 
 
-static func boss(enemy_id: String, size: int) -> Texture2D:
-	return battle_enemy(enemy_id, size, true)
+static func boss(enemy_id: String) -> Texture2D:
+	return _enemy_texture(enemy_id, 1, true)
 
 
-static func battle_traveler(color: Color, size: int, flip := false) -> Texture2D:
+static func battle_traveler(color: Color, flip := false) -> Texture2D:
 	var seat := maxi(0, Palette.SEAT_COLORS.find(color))
-	return _battle_texture("res://assets/battle/travelers/seat_%d.png" % seat, size, flip)
+	return _battle_texture("res://assets/battle/travelers/seat_%d.png" % seat, Palette.UNIT, flip)
 
 
-static func battle_enemy(enemy_id: String, size: int, is_boss := false) -> Texture2D:
+static func battle_enemy(enemy_id: String, is_boss := false) -> Texture2D:
+	return _enemy_texture(enemy_id, Palette.UNIT, is_boss)
+
+
+static func _enemy_texture(enemy_id: String, factor: int, is_boss: bool) -> Texture2D:
 	var path := "res://assets/battle/enemies/%s.png" % enemy_id
 	if ResourceLoader.exists(path):
-		return _battle_texture(path, size)
+		return _battle_texture(path, factor)
 	if is_boss or ContentCatalog.enemy_info(enemy_id).get("tier") == "boss":
-		return scaled(BOSS_SPRITES.get(enemy_id, "crown"), size)
-	return scaled("slime" if enemy_id == "slime" else "skull", size)
+		return _battle_texture(PATH % BOSS_SPRITES.get(enemy_id, "crown"), factor)
+	return _battle_texture(PATH % ("slime" if enemy_id == "slime" else "skull"), factor)
 
 
-static func _battle_texture(path: String, size: int, flip := false) -> Texture2D:
-	var key := "%s@%d:%s" % [path, size, flip]
+static func _battle_texture(path: String, factor: int, flip := false) -> Texture2D:
+	var key := "%s@%d:%s" % [path, factor, flip]
 	if not _cache.has(key):
 		var image := (load(path) as Texture2D).get_image()
 		if flip:
 			image.flip_x()
-		_cache[key] = _enlarge(image, size)
+		_cache[key] = _multiply(image, factor)
 	return _cache[key]
 
 
@@ -89,7 +92,10 @@ static func _source(sprite: String) -> Image:
 
 
 static func _enlarge(image: Image, size: int) -> ImageTexture:
-	var factor := maxi(1, size / image.get_width())
+	return _multiply(image, maxi(1, size / image.get_width()))
+
+
+static func _multiply(image: Image, factor: int) -> ImageTexture:
 	if factor > 1:
 		image.resize(image.get_width() * factor, image.get_height() * factor, Image.INTERPOLATE_NEAREST)
 	return ImageTexture.create_from_image(image)

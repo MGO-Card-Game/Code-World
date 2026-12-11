@@ -1,0 +1,23 @@
+{
+  "slime": {"canvas": [64, 56], "body_height": 34, "body_width": 57},
+  "razorbackAlpha": {"canvas": [96, 72], "body_height": 56},
+  "watcherWyvern": {"canvas": [112, 88], "body_height": 76, "bottom_margin": 11, "align": "center"},
+  "banditChief": {"canvas": [96, 96], "body_height": 84},
+  "frostFang": {"canvas": [96, 96], "body_height": 87},
+  "dragon": {"canvas": [120, 104], "body_height": 101},
+  "mireHexer": {"canvas": [80, 80], "body_height": 70},
+  "cliffOgre": {"canvas": [80, 80], "body_height": 77},
+  "frostWraith": {"canvas": [80, 80], "body_height": 68, "bottom_margin": 11},
+  "thunderRoc": {"canvas": [88, 88], "body_height": 76, "bottom_margin": 11},
+  "obsidianSentinel": {"canvas": [88, 88], "body_height": 83},
+  "wolf": {"canvas": [84, 64], "body_height": 44},
+  "caveBats": {"canvas": [72, 72], "body_height": 48, "bottom_margin": 11, "align": "center"},
+  "thornbackBoar": {"canvas": [80, 68], "body_height": 46},
+  "bioSlug": {"canvas": [72, 56], "body_height": 37},
+  "golem": {"canvas": [80, 80], "body_height": 66},
+  "mistSpider": {"canvas": [88, 68], "body_height": 47},
+  "thunderEagle": {"canvas": [88, 72], "body_height": 51, "bottom_margin": 11, "align": "center"},
+  "ragingBear": {"canvas": [88, 84], "body_height": 72},
+  "iceShellLizard": {"canvas": [88, 68], "body_height": 48},
+  "uncannyFlesh": {"canvas": [96, 84], "body_height": 74}
+}

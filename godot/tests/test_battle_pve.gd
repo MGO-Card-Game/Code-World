@@ -200,24 +200,24 @@ func _test_battle_art() -> void:
 		var background := load("res://assets/battle/backgrounds/%s.png" % region) as Texture2D
 		_check.call(scenery._backdrop.texture == background and background.get_size() == Vector2(480, 270), "battle tile selects the native panorama for " + region)
 	var slime := load("res://assets/battle/enemies/slime.png").get_image() as Image
-	slime.resize(160, 160, Image.INTERPOLATE_NEAREST)
+	slime.resize(128, 112, Image.INTERPOLATE_NEAREST)
 	_check.call(not panel.side_b.portrait.flip_h and panel.side_b.portrait.texture.get_image().get_data() == slime.get_data(), "slime uses the left-facing battle portrait at exactly 2x")
 	for seat in 4:
 		var original := load("res://assets/battle/travelers/seat_%d.png" % seat).get_image() as Image
 		original.resize(160, 160, Image.INTERPOLATE_NEAREST)
-		var texture := Battle.Sprites.battle_traveler(Battle.Palette.SEAT_COLORS[seat], 160)
+		var texture := Battle.Sprites.battle_traveler(Battle.Palette.SEAT_COLORS[seat])
 		_check.call(texture.get_image().get_data() == original.get_data(), "seat %d uses its authored right-facing portrait at 2x" % seat)
-	_check.call(Battle.Sprites.battle_traveler(Color.WHITE, 160) == Battle.Sprites.battle_traveler(Battle.Palette.SEAT_COLORS[0], 160), "unknown seat color uses the first traveler")
-	_check.call(Battle.Sprites.battle_enemy("unknown", 160) == Battle.Sprites.scaled("skull", 160)
-		and Battle.Sprites.battle_enemy("unknown", 160, true) == Battle.Sprites.scaled("crown", 160), "missing battle art retains ordinary and boss fallbacks")
+	_check.call(Battle.Sprites.battle_traveler(Color.WHITE) == Battle.Sprites.battle_traveler(Battle.Palette.SEAT_COLORS[0]), "unknown seat color uses the first traveler")
+	_check.call(Battle.Sprites.battle_enemy("unknown").get_image().get_data() == Battle.Sprites.scaled("skull", 24).get_image().get_data()
+		and Battle.Sprites.battle_enemy("unknown", true).get_image().get_data() == Battle.Sprites.scaled("crown", 24).get_image().get_data(), "missing battle art retains ordinary and boss fallbacks")
 	for elite: String in ["razorbackAlpha", "mireHexer", "cliffOgre", "frostWraith", "watcherWyvern", "thunderRoc", "obsidianSentinel"]:
 		battle.enemyId = elite
 		_broadcast()
-		_check_enemy_portrait(elite, 160)
+		_check_enemy_portrait(elite)
 		if elite == "watcherWyvern":
 			var silhouette := panel.side_b.portrait.texture.get_image().get_used_rect()
-			_check.call(silhouette.size.x >= 152 and silhouette.size.y >= 112 and silhouette.end.y == 138
-				and absf(silhouette.get_center().x - 80) <= 1, "gliding wyvern fills its battle width and retains the 11px native hover gap")
+			_check.call(silhouette.size.x >= 200 and silhouette.size.y >= 148 and silhouette.end.y == 154
+				and absf(silhouette.get_center().x - 112) <= 1, "gliding wyvern fills its battle width and retains the 11px native hover gap")
 	battle.kind = "boss"
 	battle.erase("tileIndex")
 	var boss_regions := {"banditChief": "foothill", "frostFang": "mountainside", "dragon": "summit"}
@@ -225,10 +225,15 @@ func _test_battle_art() -> void:
 		battle.enemyId = boss
 		_broadcast()
 		_check.call(scenery.region == boss_regions[boss], "boss without tile context retains the scenery for " + boss)
-		_check_enemy_portrait(boss, 192)
+		_check_enemy_portrait(boss)
 		var native := load("res://assets/battle/enemies/%s.png" % boss) as Texture2D
-		var card := Battle.Sprites.boss(boss, 96)
-		_check.call(card.get_size() == Vector2(96, 96) and card.get_image().get_data() == native.get_image().get_data(), "boss card uses the complete native image at 1x for " + boss)
+		var card := Battle.Sprites.boss(boss)
+		_check.call(card.get_size() == native.get_size() and card.get_image().get_data() == native.get_image().get_data(), "boss card uses the complete native image at 1x for " + boss)
+	await main.get_tree().process_frame
+	await main.get_tree().process_frame
+	var slot_ground := panel.side_a._actor_slot.get_global_rect().end.y
+	_check.call(panel.side_b._actor_slot.get_global_rect().end.y == slot_ground and panel.side_b.portrait.texture.get_image().get_used_rect().end.y == 204, "dragon and traveler share the ground line with two native texels below the feet")
+	_check.call(panel.side_b._shadow_radius <= 54 and panel.side_b._shadow_radius < panel.side_b.portrait.size.x / 4, "wingspan does not determine the ground shadow or ring")
 	var window := panel.get_window()
 	var restore_size := window.size
 	var restore_mode := window.content_scale_mode
@@ -241,17 +246,17 @@ func _test_battle_art() -> void:
 		var field := fighter.get_global_rect()
 		var art := fighter.portrait.get_global_rect()
 		var hud := fighter._hud.get_global_rect()
-		_check.call(art.size == Vector2(192, 192) and field.encloses(art) and field.encloses(hud)
+		_check.call(art.size == Vector2(240, 208) and field.encloses(art) and field.encloses(hud)
 			and hud.position.y >= art.end.y + 7 and not hud.intersects(panel.get_node("%Cards").get_global_rect()), "full boss, ring and underfoot HP row fit at %s" % canvas)
 	window.size = restore_size
 	window.content_scale_mode = restore_mode
 	state.map = original_map
 
 
-func _check_enemy_portrait(enemy: String, display_size: int) -> void:
+func _check_enemy_portrait(enemy: String) -> void:
 	var image := (load("res://assets/battle/enemies/%s.png" % enemy) as Texture2D).get_image()
-	_check.call(image.get_width() * 2 == display_size and panel.side_b.portrait.size == Vector2(display_size, display_size), "native portrait and its battle slot agree at 2x for " + enemy)
-	image.resize(display_size, display_size, Image.INTERPOLATE_NEAREST)
+	_check.call(panel.side_b._actor_slot.size == Vector2(image.get_size() * 2) and panel.side_b.portrait.size == panel.side_b._actor_slot.size, "native portrait and its battle slot agree at 2x for " + enemy)
+	image.resize(image.get_width() * 2, image.get_height() * 2, Image.INTERPOLATE_NEAREST)
 	_check.call(not panel.side_b.portrait.flip_h and panel.side_b.portrait.texture.get_image().get_data() == image.get_data(), "battle presents the authored left-facing portrait at 2x for " + enemy)
 
 

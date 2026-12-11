@@ -395,6 +395,10 @@ func _test_restore_input() -> void:
 	await _click(inspect_ui.close_button)
 	main.board.region_tabs.get_child(2).pressed.emit()
 	await _click(main.board._boss_button)
+	var card = main.board._boss_button
+	var art: Rect2 = card.portrait.get_global_rect()
+	check.call(card.portrait.texture.get_size() == Vector2(120, 104) and card.get_global_rect().encloses(art)
+		and not art.intersects(card.name_label.get_global_rect()), "summit board card fits the full native dragon beside its name")
 	check.call(inspect_ui.title.text == "峰顶巨龙" and inspect_ui.details.text.contains("防御骰 D8")
 		and inspect_ui.details.text.contains("胜利即赢得本局"), "selected summit tab uses its boss dice and victory condition")
 	state.phase.notice.kind = "coinRain"

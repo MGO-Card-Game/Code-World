@@ -119,17 +119,20 @@ func _seed_108() -> void:
 		var hit := 11 + round_index * 4
 		if not await _at(hit - 1, 0.45):
 			return
-		var exchanges := ["8 ⚔ 2", "2 ⚔ 6", "7 ⚔ 2"]
+		var exchanges := ["8 » 2", "6 « 2", "7 » 2"]
 		if panel.duel.text != exchanges[round_index] or not panel.duel.is_visible_in_tree():
 			failure = "missing revealed attack and defense in round %d" % round_index
+			return
+		var target = panel.side_a if round_index == 1 else panel.side_b
+		var attack = panel.side_b if round_index == 1 else panel.side_a
+		if not attack.attack_ring_visible or target.attack_ring_visible:
+			failure = "attacker ring disagrees with the revealed duel in round %d" % (round_index + 1)
 			return
 		if round_index == 0 and not captures.is_empty():
 			await _capture_battle_sizes("duel")
 		await _snapshot("duel-%d" % (round_index + 1))
 		if not await _at(hit, 0.22):
 			return
-		var target = panel.side_a if round_index == 1 else panel.side_b
-		var attack = panel.side_b if round_index == 1 else panel.side_a
 		var totals := [8, 2, 7]
 		var guards := [2, 6, 2]
 		var changes := ["-6", "防住", "-5"]

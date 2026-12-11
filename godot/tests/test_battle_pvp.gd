@@ -183,9 +183,13 @@ func _test_handover() -> void:
 	_broadcast(B)
 	for event: Dictionary in state.lastEvents:
 		check.call(main.playback.queue.current_event().type == event.type, "playing " + event.type)
-		check.call(panel.round_label.text == "第 1 轮" and panel.side_a.role_icon.tooltip_text == "攻击方" and not panel.confirm.visible, "round one held throughout " + event.type)
+		var handover: bool = event.type == "battleRoundAdvanced"
+		var attacker := panel.side_b if handover else panel.side_a
+		var defender := panel.side_a if handover else panel.side_b
+		check.call(panel.round_label.text == "第 1 轮" and attacker.is_attacking and not defender.is_attacking and not panel.confirm.visible, "round one and its input lock are held while stances follow " + event.type)
+		check.call(attacker.attack_ring_visible and not defender.attack_ring_visible and attacker.inspect_button.tooltip_text == "攻击方" and defender.inspect_button.accessibility_description == "防守方", "PvP ring and accessible roles during " + event.type)
 		main._process(main.playback.queue.remaining_ms() / 1000.0)
-	check.call(panel.round_label.text == "第 2 轮" and panel.side_b.role_icon.tooltip_text == "攻击方", "round two begins with B attacking")
+	check.call(panel.round_label.text == "第 2 轮" and panel.side_b.is_attacking and panel.side_b.inspect_button.accessibility_description == "攻击方", "round two begins with B attacking")
 	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).card_name == "痛击" and panel.confirm.text == "直接投骰", "B starts round two with clean attack draft")
 	panel.hand.get_child(0).pressed.emit()
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "b", "instanceIds": ["scroll-5"]})
@@ -208,6 +212,7 @@ func _test_ending(skip: bool) -> void:
 	check.call(panel.is_visible_in_tree() and not outcome.visible, "killing blow holds battle over penalty")
 	main._process(main.playback.queue.remaining_ms() / 1000.0)
 	check.call(main.playback.queue.current_event().type == "battleEnded" and panel.visible and not outcome.visible, "battleEnded owns full slot")
+	check.call(not panel.side_a.attack_ring_visible and not panel.side_b.attack_ring_visible and not panel.side_a.is_attacking and not panel.side_b.is_attacking, "battleEnded clears the attack stance for both PvP seats")
 	check.call(main.event_audio.stream == main.event_audio.DEFEAT, "losing PvP seat hears defeat")
 	panel.speed.button_pressed = true
 	if skip:

@@ -6,6 +6,7 @@ const Visual = preload("res://scripts/anim/visual_state.gd")
 const Face = preload("res://scripts/ui/roll_face.gd")
 
 const FLASH_SHADER := preload("res://scripts/ui/impact_flash.gdshader")
+const STANCE_STEP := 5
 
 var flash := ShaderMaterial.new()
 var cast := HBoxContainer.new()
@@ -25,7 +26,9 @@ var roll := Label.new()
 var _hud := MarginContainer.new()
 var hp_trail := ColorRect.new()
 var _change_origin := Vector2.ZERO
-var role_icon := Sprites.icon()
+var is_attacking := false
+var attack_ring_visible := false
+var _stance_x := 0
 var _actor_slot := Control.new()
 var _dice_stack := VBoxContainer.new()
 var total := Label.new()
@@ -84,16 +87,11 @@ func _init() -> void:
 	var stats := VBoxContainer.new()
 	stats.add_theme_constant_override("separation", 3)
 	_hud.add_child(stats)
-	var names := HBoxContainer.new()
-	names.alignment = BoxContainer.ALIGNMENT_CENTER
-	names.add_theme_constant_override("separation", 5)
-	stats.add_child(names)
-	names.add_child(role_icon)
 	heading.size_flags_horizontal = SIZE_SHRINK_CENTER
 	heading.clip_text = true
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	Palette.apply_text_outline(heading, 1)
-	names.add_child(heading)
+	stats.add_child(heading)
 	var hit_points := HBoxContainer.new()
 	hit_points.alignment = BoxContainer.ALIGNMENT_CENTER
 	hit_points.add_theme_constant_override("separation", 5)
@@ -150,8 +148,9 @@ func _layout() -> void:
 		return
 	var left := _side == "a"
 	var actor_size := clampf(floorf(size.y * 0.60 / 16) * 16, 64, 160)
-	var actor_center := floorf(size.x * (0.38 if left else 0.62))
-	var feet := minf(size.y, roundf(get_viewport_rect().size.y * 0.715) - global_position.y)
+	var actor_center := floorf(size.x * (0.38 if left else 0.62)) + _stance_x
+	# Field clips at the footer. Keep the front edge of the ring inside the arena.
+	var feet := minf(size.y - 10, roundf(get_viewport_rect().size.y * 0.715) - global_position.y)
 	_actor_slot.position = Vector2(actor_center - actor_size / 2, feet - actor_size)
 	_actor_slot.size = Vector2(actor_size, actor_size)
 	portrait.size = _actor_slot.size
@@ -163,11 +162,47 @@ func _layout() -> void:
 
 
 func _draw() -> void:
-	var feet := _actor_slot.position + Vector2(_actor_slot.size.x / 2, _actor_slot.size.y - 3)
-	var width := floorf(_actor_slot.size.x * 0.55)
+	var feet := Vector2i(_actor_slot.position + Vector2(_actor_slot.size.x / 2, _actor_slot.size.y - 3))
+	var radius := floori(_actor_slot.size.x * 0.275)
 	var shadow := Palette.INK.darkened(0.48)
-	draw_rect(Rect2(feet.x - width / 2, feet.y, width, 4), shadow)
-	draw_rect(Rect2(feet.x - width / 2 + 6, feet.y - 2, width - 12, 8), shadow)
+	draw_rect(Rect2i(feet.x - radius, feet.y, radius * 2, 4), shadow)
+	draw_rect(Rect2i(feet.x - radius + 6, feet.y - 2, radius * 2 - 12, 8), shadow)
+	if attack_ring_visible:
+		# Mirror four two-pixel steps around the shadow's horizontal and vertical axes.
+		var center := feet + Vector2i(0, 2)
+		var inner := 0
+		# The slime's lowest sprite rows span almost the whole portrait.
+		var ring_radius := ceili(_actor_slot.size.x * 0.54)
+		var widths := [roundi(ring_radius * 0.50), roundi(ring_radius * 0.80), ring_radius - 6, ring_radius]
+		for row in widths.size():
+			var outer: int = widths[row]
+			for y: int in [center.y - 8 + 2 * row, center.y + 6 - 2 * row]:
+				draw_rect(Rect2i(center.x - outer, y, outer - inner, 2), Palette.GOLD_BRIGHT)
+				draw_rect(Rect2i(center.x + inner, y, outer - inner, 2), Palette.GOLD_BRIGHT)
+			inner = outer - 2
+
+
+func set_stance(attacker: String, both_standing: bool, from_attacker := "", progress := 1.0) -> void:
+	is_attacking = _side == attacker
+	var role := ""
+	if not attacker.is_empty():
+		role = "攻击方" if is_attacking else "防守方"
+	if inspect_button.tooltip_text != role:
+		inspect_button.tooltip_text = role
+		inspect_button.accessibility_description = role
+	var ring := is_attacking and both_standing
+	if attack_ring_visible != ring:
+		attack_ring_visible = ring
+		queue_redraw()
+	var step := STANCE_STEP if is_attacking else 0
+	if not from_attacker.is_empty():
+		step = roundi(lerpf(STANCE_STEP if from_attacker == _side else 0, step, progress))
+	var offset := step if _side == "a" else -step
+	if offset != _stance_x:
+		_actor_slot.position.x += offset - _stance_x
+		_stance_x = offset
+		_place_hud()
+		queue_redraw()
 
 
 func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, event: Dictionary, dice: Dictionary, enemy := false) -> void:
@@ -179,9 +214,6 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	if _accent != accent:
 		_accent = accent
 		roll.add_theme_color_override("font_color", accent.lightened(0.6))
-	role_icon.texture = Sprites.scaled("sword" if attacking else "shield", 16)
-	role_icon.tooltip_text = "攻击方" if attacking else "防守方"
-	role_icon.mouse_filter = MOUSE_FILTER_PASS
 	heading.text = actor.get("name", "—")
 	inspect_button.accessibility_name = "查看%s详情" % heading.text
 	var name_width := Palette.FONT.get_string_size(heading.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
@@ -244,7 +276,9 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 	var offset_x := 0
 	var offset_y := 0
 	var tint := Color.WHITE
-	if kind == "battleDamage":
+	if kind == "battleRoundAdvanced":
+		offset_y = -roundi(STANCE_STEP * sin(PI * progress))
+	elif kind == "battleDamage":
 		var direction := 1 if side == "a" else -1
 		var pulse := sin(PI * minf(progress * 2, 1.0))
 		if paired_hit and event.get("targetSide") != side:

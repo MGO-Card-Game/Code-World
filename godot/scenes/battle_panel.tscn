@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/battle_panel.gd" id="1_panel"]
 [ext_resource type="Script" path="res://scripts/ui/battle_scenery.gd" id="2_scenery"]
 [ext_resource type="Script" path="res://scripts/ui/battle_combatant.gd" id="3_actor"]
+[ext_resource type="Script" path="res://scripts/ui/battle_duel.gd" id="4_duel"]
 
 [node name="BattlePanel" type="Control"]
 anchors_preset = 15
@@ -125,6 +126,7 @@ anchor_bottom = 1.0
 script = ExtResource("3_actor")
 
 [node name="Duel" type="Label" parent="Stage/Margin/Layout/Arena/Field"]
+script = ExtResource("4_duel")
 unique_name_in_owner = true
 anchor_left = 0.5
 anchor_right = 0.5

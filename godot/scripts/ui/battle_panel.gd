@@ -9,6 +9,7 @@ const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Modal = preload("res://scripts/ui/phase_modal.gd")
 const Catalog = preload("res://scripts/data/content_catalog.gd")
 const Combatant = preload("res://scripts/ui/battle_combatant.gd")
+const BattleDuel = preload("res://scripts/ui/battle_duel.gd")
 
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const Visual = preload("res://scripts/anim/visual_state.gd")
@@ -26,7 +27,7 @@ const KIND_LABELS := {"pve": "山路遭遇", "boss": "最终决战", "pvp": "旅
 @onready var side_b: Combatant = %SideB
 @onready var journal_note: Label = %JournalNote
 @onready var beat_text: Label = %BeatText
-@onready var duel: Label = %Duel
+@onready var duel: BattleDuel = %Duel
 @onready var speed: Button = %Speed
 @onready var skip: Button = %Skip
 var hand := HandRailNode.new(true)
@@ -49,6 +50,8 @@ var _peeked_card := ""
 var _draft_key: Array = []
 var viewer_side := ""
 var _choosing_side := ""
+var _round_attacker := ""
+var _both_standing := false
 
 
 func _ready() -> void:
@@ -113,6 +116,9 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 		$Stage.position = Vector2.ZERO
 		side_a.cast.hide()
 		side_b.cast.hide()
+		for fighter: Combatant in [side_a, side_b]:
+			fighter.set_stance("", false)
+			fighter.portrait.position = Vector2.ZERO
 		viewer_side = ""
 		_draft_key.clear()
 		if not _log_key.is_empty():
@@ -137,11 +143,15 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 
 	var pending := playback.queue.pending_events()
 	var current := playback.queue.current_event()
-	# In PvP the next player takes over only after the handover finishes.
-	if current.get("type") == "battleRoundAdvanced" and battle.kind == "pvp":
-		pending.push_front(current)
-	var timeline := Visual.battle_timeline(playback.queue.seen_events())
 	var attacker := Visual.visual_attacker(battle, pending)
+	_round_attacker = attacker
+	if current.get("type") == "battleRoundAdvanced":
+		_round_attacker = current.get("attacker", attacker)
+		# The stance changes on the beat. PvP keeps the outgoing round's dice and input lock until landing.
+		if battle.kind == "pvp":
+			pending.push_front(current)
+			attacker = current.get("fromAttacker", attacker)
+	var timeline := Visual.battle_timeline(playback.queue.seen_events())
 	var shown_round := Visual.visual_battle_round(battle, pending)
 	side_a.portrait.texture = Sprites.traveler(Color.from_string(a.get("color", ""), Palette.PIECE_FALLBACK), 160)
 	if not battle.has("enemyId"):
@@ -162,7 +172,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 	initiative.visible = shown_round == 1 or current.get("type") == "initiativeRolled"
 	round_label.text = "第 %d 轮" % shown_round
 	initiative.text = "先攻 %d : %d" % [battle.get("initiativeA", 0), battle.get("initiativeB", 0)]
-	if not Visual.first_of_type(pending, "initiativeRolled").is_empty():
+	var initiative_pending := not Visual.first_of_type(pending, "initiativeRolled").is_empty()
+	if initiative_pending:
 		initiative.text = "准备掷先攻骰"
 	if current.get("type") == "battleEnded" and current.get("outcome") == "playerWon":
 		initiative.text = "战斗胜利"
@@ -173,8 +184,15 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 			actor.cast_name.text = Catalog.scroll_name(current.kind)
 	var attack := Visual.visual_roll("attack", timeline, pending)
 	var defense := Visual.visual_roll("defense", timeline, pending)
-	side_a.show_stats(a, Visual.visual_battle_hp(battle, "a", pending), "a", attacker, current, attack if attacker == "a" else defense)
-	side_b.show_stats(b, Visual.visual_battle_hp(battle, "b", pending), "b", attacker, current, attack if attacker == "b" else defense, battle.has("enemyId"))
+	var hp_a := Visual.visual_battle_hp(battle, "a", pending)
+	var hp_b := Visual.visual_battle_hp(battle, "b", pending)
+	_both_standing = hp_a > 0 and hp_b > 0
+	if initiative_pending or current.get("type") in ["battleStarted", "battleEnded"]:
+		_round_attacker = ""
+	elif current.get("type") == "initiativeRolled":
+		_round_attacker = current.get("firstAttacker", "")
+	side_a.show_stats(a, hp_a, "a", attacker, current, attack if attacker == "a" else defense)
+	side_b.show_stats(b, hp_b, "b", attacker, current, attack if attacker == "b" else defense, battle.has("enemyId"))
 	_show_status(battle)
 	_log_names = {"a": a.get("name", "旅者"), "b": b.get("name", "对手")}
 	var log_key := [playback.battle_instance, viewer]
@@ -225,6 +243,12 @@ func animate(event: Dictionary, progress: float) -> void:
 	if (not is_roll or progress >= Face.LAND_AT) and _reveal_beats(int(event.get("id", -1))):
 		_render_log()
 	var paired_hit: bool = event.get("type") == "battleDamage" and _paired_damage_id == int(event.id)
+	var attacker := _round_attacker
+	if event.get("type") == "initiativeRolled" and progress < Face.LAND_AT:
+		attacker = ""
+	var from_attacker: String = event.get("fromAttacker", "") if event.get("type") == "battleRoundAdvanced" else ""
+	side_a.set_stance(attacker, _both_standing, from_attacker, progress)
+	side_b.set_stance(attacker, _both_standing, from_attacker, progress)
 	side_a.animate("a", event, progress, paired_hit)
 	side_b.animate("b", event, progress, paired_hit)
 	if event.get("type") == "initiativeRolled":
@@ -233,15 +257,18 @@ func animate(event: Dictionary, progress: float) -> void:
 		else:
 			var first := side_a if event.get("firstAttacker") == "a" else side_b
 			initiative.text = "先攻 %d : %d   ·   %s先行动" % [int(event.get("rollA", 0)), int(event.get("rollB", 0)), first.heading.text]
-	duel.text = ""
 	if event.get("type") == "defenseRolled" and progress >= Face.LAND_AT and _logged_defense.get("id") == event.id and not _logged_attack.is_empty() and _logged_attack.side != event.side:
-		duel.text = "%d ⚔ %d" % [_logged_attack.total, event.total]
+		if _logged_attack.side == "a":
+			duel.show_exchange(_logged_attack.total, event.total, true)
+		else:
+			duel.show_exchange(event.total, _logged_attack.total, false)
 	elif paired_hit:
 		if int(event.hpAfter) == 0:
-			duel.text = "最后一击"
+			duel.show_result("最后一击")
 		else:
-			duel.text = "命中！" if int(event.amount) > 0 else "防住了！"
-	duel.visible = not duel.text.is_empty()
+			duel.show_result("命中！" if int(event.amount) > 0 else "防住了！")
+	else:
+		duel.show_result("")
 
 
 func _reset_log(key: Array) -> void:

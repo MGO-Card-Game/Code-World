@@ -33,6 +33,7 @@ func run() -> void:
 	_check.call(not main.overlay_host.is_visible_in_tree(), "idle overlay leaves the board accessible")
 	_test_hand()
 	_test_dice_faces()
+	_test_attack_stance()
 	await _test_visuals()
 	_test_ending(false)
 	_test_ending(true)
@@ -179,6 +180,50 @@ func _test_hand() -> void:
 	room.seat = "player1"
 
 
+func _test_attack_stance() -> void:
+	var battle := _battle()
+	battle.round = 2
+	state.phase = {"kind": "battle", "battle": battle}
+	state.lastEvents = [
+		{"id": 4, "type": "battleStarted"},
+		{"id": 5, "type": "initiativeRolled", "rollA": 2, "rollB": 4, "firstAttacker": "b"},
+		{"id": 6, "type": "attackRolled", "side": "b", "dice": [2], "total": 2},
+		{"id": 7, "type": "defenseRolled", "side": "a", "dice": [6], "total": 6},
+		{"id": 8, "type": "battleRoundAdvanced", "fromRound": 1, "fromAttacker": "b", "round": 2, "attacker": "a"},
+	]
+	_broadcast()
+	var a := panel.side_a
+	var b := panel.side_b
+	var rest_a := a._actor_slot.position
+	var rest_b := b._actor_slot.position
+	_check.call(not a.attack_ring_visible and not b.attack_ring_visible, "battle opening has no attacker ring")
+	_step()
+	var roll_ms: float = main.playback.queue.remaining_ms()
+	main._process((roll_ms * panel.Face.LAND_AT - 1.0) / 1000.0)
+	_check.call(not a.attack_ring_visible and not b.attack_ring_visible and a._actor_slot.position == rest_a and b._actor_slot.position == rest_b, "both stand at rest one millisecond before initiative lands")
+	_check.call(a.inspect_button.tooltip_text.is_empty() and b.inspect_button.accessibility_description.is_empty(), "initiative is concealed in role descriptions too")
+	main._process(0.001)
+	_check.call(b.is_attacking and b.attack_ring_visible and not a.is_attacking and not a.attack_ring_visible and panel.initiative.text.contains(b.heading.text + "先行动"), "initiative landing reveals the first attacker and its ring together")
+	_check.call(a._actor_slot.position == rest_a and b._actor_slot.position == rest_b + Vector2(-5, 0), "only the first attacker steps toward the center")
+	_step()
+	_step()
+	_check.call(not panel.duel.visible, "right-to-left duel waits for defense landing")
+	main._process(0.25)
+	_check.call(panel.duel.visible and panel.duel.text == "6 « 2", "left guard stays on the left when the right attacker rolls")
+	_step()
+	_check.call(a.attack_ring_visible and not b.attack_ring_visible, "round advance immediately passes the ring to the new attacker")
+	main._process(0.15)
+	_check.call(a.portrait.position.y == -5 and b.portrait.position.y == -5, "both combatants reach the hop apex halfway through handover")
+	var mid_a := a._actor_slot.position
+	var mid_b := b._actor_slot.position
+	_check.call(mid_a.x > rest_a.x and mid_a.x < rest_a.x + 5 and mid_b.x > rest_b.x - 5 and mid_b.x < rest_b.x, "both grounded stances travel during the hop")
+	_broadcast()
+	_check.call(a._actor_slot.position == mid_a and b._actor_slot.position == mid_b and a.portrait.position.y == -5 and b.portrait.position.y == -5, "repeat broadcast preserves hop progress")
+	panel.skip.pressed.emit()
+	_check.call(a.attack_ring_visible and not b.attack_ring_visible and a._actor_slot.position == rest_a + Vector2(5, 0) and b._actor_slot.position == rest_b, "skip settles both stances on the authoritative side")
+	_check.call(a.portrait.position == Vector2.ZERO and b.portrait.position == Vector2.ZERO and not main.event_audio.playing, "skipped hop lands immediately and silently")
+
+
 func _test_visuals() -> void:
 	var battle := _battle()
 	battle.merge({"round": 2, "attacker": "b", "enemyAffix": "venomous", "nextPlayerAttackPenalty": 2, "enemyAttacksPerformed": 2}, true)
@@ -199,7 +244,6 @@ func _test_visuals() -> void:
 	_check.call(panel.kicker.text == "山路遭遇" and panel.title.text == "青岚 VS 淬毒的诡异肉块", "authoritative encounter title")
 	_check.call(panel.side_a.heading.get_theme_color("font_color") == Color(state.players.player1.color) and panel.side_b.heading.get_theme_color("font_color") == panel.Palette.ENEMY_NAME, "traveler and enemy names use distinct faction colors")
 	_check.call(panel.confirm.get_theme_font_size("font_size") == 24 and panel.beat_text.get_theme_font_size("font_size") == 12, "action button is more prominent than its hint")
-	_check.call(panel.side_a.heading.text == "青岚" and panel.side_a.role_icon.tooltip_text == "攻击方" and panel.side_b.role_icon.tooltip_text == "防守方", "roles held before handover")
 	_check.call(panel.initiative.text.contains("先攻 6 : 3") and panel.round_label.text == "第 1 轮" and not panel.confirm.visible, "initiative and held round preclude future decisions")
 	_check.call(panel.side_a.bar.value == 14 and panel.side_b.bar.value == 9 and panel.side_b.bar.max_value == 102, "pending HP on both sides, affixed maximum")
 	_check.call(panel.side_a.status.get_node("drop").tooltip_text == "霜冻侵蚀 · 下一次攻击 -2" and panel.side_b.status.get_node("skull").tooltip_text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
@@ -218,6 +262,9 @@ func _test_visuals() -> void:
 	_check.call(inspect.is_visible_in_tree() and inspect.title.text == "淬毒的诡异肉块" and inspect.details.text.contains("攻击 3 · 防御 4") and inspect.details.text.contains("崩解") and inspect.details.text.contains("无视防御"), "portrait opens authoritative elite stats, abilities and affix")
 	_step()
 	_broadcast()
+	_check.call(panel.side_a.heading.text == "青岚" and panel.side_a.is_attacking and not panel.side_b.is_attacking
+		and panel.side_a.inspect_button.tooltip_text == "攻击方" and panel.side_a.inspect_button.accessibility_description == "攻击方"
+		and panel.side_b.inspect_button.tooltip_text == "防守方" and panel.side_b.inspect_button.accessibility_description == "防守方", "portrait descriptions match the attack and defense roles")
 	_check.call(inspect.is_visible_in_tree() and main.playback.queue.current_event().id == 11, "battle detail remains open across event and room refresh")
 	inspect.close_button.pressed.emit()
 	_check.call(panel.is_visible_in_tree() and not inspect.visible and main.playback.queue.current_event().id == 11, "closing resumes interaction at the same event")
@@ -254,16 +301,21 @@ func _test_visuals() -> void:
 	_check.call(panel.log_text.is_visible_in_tree() and not preview.visible, "journal expands to full scrollback")
 	journal_toggle.button_pressed = false
 	var trail_width := panel.side_b.hp_trail.size.x
-	main._process(0.43)
+	var attacker_feet := panel.side_a._actor_slot.position
+	main._process(0.14)
+	_check.call(panel.side_a._actor_slot.position == attacker_feet and panel.side_a.portrait.position == Vector2(20, -4) and panel.side_b.portrait.position == Vector2(12, 0), "lunge and recoil add to the grounded stance")
+	main._process(0.29)
 	_check.call(panel.side_b.hp_trail.size.x < trail_width and panel.side_b.change.modulate.a < 1.0, "trail shrinks and damage fades before the event ends")
 	var log_at_impact := panel.log_text.text
 	main._process(0.02)
 	_check.call(log_at_impact.contains("9 → 5") and log_at_impact == panel.log_text.text, "the log records each visible hit once")
 	_step()
 	_check.call(not panel.initiative.visible, "initiative leaves the header after round one")
-	_check.call(panel.round_label.text == "第 2 轮" and panel.side_b.role_icon.tooltip_text == "攻击方" and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
+	_check.call(panel.round_label.text == "第 2 轮" and panel.side_b.is_attacking and panel.side_b.inspect_button.tooltip_text == "攻击方" and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
 	_check.call(panel.confirm.visible and panel.confirm.disabled, "decision visible but locked until presentation finishes")
 	_step()
+	_check.call(panel.side_a.portrait.position == Vector2.ZERO and panel.side_b.portrait.position == Vector2.ZERO
+		and panel.side_b.attack_ring_visible and not panel.side_a.attack_ring_visible and panel.side_a._actor_slot.position == attacker_feet - Vector2(5, 0), "natural handover settles the new attacker and returns the defender to rest")
 	_check.call(not panel.confirm.disabled and not panel.skip.visible, "input restored after natural completion")
 	_check.call(panel.log_text.text.contains("攻 22 对 防 7") and panel.log_text.text.contains("遭遇诡异肉块"), "after playback the log retains the calculations and the server's original notes")
 	state.lastEvents = [{"id": 17, "type": "attackRolled", "side": "b", "sides": 6, "base": 4, "flatBonus": 1, "dice": [4], "total": 9}]
@@ -324,6 +376,7 @@ func _test_ending(equipment_first: bool) -> void:
 	_broadcast()
 	_step()
 	_check.call(panel.side_b.health.text.contains("0 / 107") and panel.side_b.change.text == "-5" and panel.side_a.total.text == "23" and panel.log_text.text.contains("攻击 D20 · 骰 19 · 合计 23"), "lethal HP, damage and dice survive later empty broadcast")
+	_check.call(not panel.side_a.attack_ring_visible and not panel.side_b.attack_ring_visible, "lethal damage removes both rings on impact")
 	_step()
 	_check.call(main.playback.queue.current_event().type == "battleEnded" and panel.visible and not outcome.visible, "battleEnded still owns overlay even with earlier reveal boundary")
 	if equipment_first:
@@ -642,6 +695,9 @@ func _check_hand_layout() -> void:
 			for j in range(i + 1, controls.size()):
 				clear = clear and not controls[i].get_global_rect().intersects(controls[j].get_global_rect())
 		_check.call(clear and panel.side_a.heading.get_theme_font_size("font_size") == 12, "long name, health, duel area and playable hand fit %s" % canvas)
+		var field_bottom := panel.side_a.get_parent_control().get_global_rect().end.y
+		for fighter: Battle.Combatant in [panel.side_a, panel.side_b]:
+			_check.call(fighter._actor_slot.get_global_rect().end.y + 7 <= field_bottom, "front edge of the attack ring fits above the footer at %s" % canvas)
 	window.size = original_size
 	window.content_scale_mode = original_mode
 	state.players.player1.name = original_name

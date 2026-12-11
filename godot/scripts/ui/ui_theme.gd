@@ -304,6 +304,12 @@ class ButtonCaption extends Label:
 		offset_bottom = -box.get_margin(SIDE_BOTTOM)
 
 
+static func apply_text_outline(label: Label, pixels: int) -> void:
+	label.add_theme_constant_override("outline_size", pixels)
+	label.add_theme_color_override("font_outline_color", INK)
+	label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+
+
 static func apply_text_shadow(label: Label, pixels: int) -> void:
 	label.add_theme_color_override("font_shadow_color", INK)
 	label.add_theme_constant_override("shadow_outline_size", 0)

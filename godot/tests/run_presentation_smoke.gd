@@ -82,7 +82,6 @@ func _seed_108() -> void:
 	await _idle()
 	var panel = main.battle_panel
 	var board = main.board
-	panel.log_text.visible = not captures.is_empty()
 	if not await _update(Pointer.click_button.bind(main.router.primary_action), "battle"):
 		return
 	if not await _at(3, 0.55):
@@ -110,6 +109,8 @@ func _seed_108() -> void:
 	await _snapshot("03-initiative")
 	for round_index in 3:
 		await _idle()
+		if round_index == 0 and not captures.is_empty():
+			await _capture_battle_sizes()
 		var phase := "pveReward" if round_index == 2 else "battle"
 		if not await _update(Pointer.click_button.bind(panel.confirm), phase):
 			return
@@ -171,6 +172,24 @@ func _seed_108() -> void:
 			if float(peaks.get(id, 0)) < 0.01:
 				failure = "no mixed audio during event %d" % id
 				return
+
+
+func _capture_battle_sizes() -> void:
+	var original_size := root.size
+	var original_mode := root.content_scale_mode
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	for canvas: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = canvas
+		await process_frame
+		await process_frame
+		if Vector2i(main.battle_panel.size) != canvas:
+			failure = "battle panel did not fill %s" % canvas
+			break
+		await _snapshot("layout-%dx%d" % [canvas.x, canvas.y])
+	root.size = original_size
+	root.content_scale_mode = original_mode
+	await process_frame
+	await process_frame
 
 
 func _has_seed_108_loot() -> bool:

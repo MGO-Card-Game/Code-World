@@ -14,7 +14,7 @@ var change := Label.new()
 var status := Label.new()
 var roll := Label.new()
 
-var _hud := PanelContainer.new()
+var _hud := MarginContainer.new()
 var _role_icon := Sprites.icon()
 var _actor_slot := Control.new()
 var _dice_stack := VBoxContainer.new()
@@ -39,24 +39,18 @@ func _init() -> void:
 	add_child(change)
 	change.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	change.add_theme_font_size_override("font_size", 36)
-	Palette.apply_text_shadow(change, 3)
+	Palette.apply_text_outline(change, 3)
 	add_child(_dice_stack)
 	_dice_stack.add_theme_constant_override("separation", 4)
 	dice_grid.size_flags_horizontal = SIZE_SHRINK_CENTER
 	_dice_stack.add_child(dice_grid)
-	var plate := PanelContainer.new()
-	plate.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.BOSS_BG, Palette.STATUS_FRAME, 6))
-	_dice_stack.add_child(plate)
-	var equation := VBoxContainer.new()
-	equation.add_theme_constant_override("separation", 0)
-	plate.add_child(equation)
 	roll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	roll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	equation.add_child(roll)
+	_dice_stack.add_child(roll)
 	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	total.add_theme_font_size_override("font_size", 24)
-	Palette.apply_text_shadow(total, 2)
-	equation.add_child(total)
+	Palette.apply_text_outline(total, 2)
+	_dice_stack.add_child(total)
 
 	add_child(_hud)
 	var stats := VBoxContainer.new()
@@ -67,8 +61,9 @@ func _init() -> void:
 	stats.add_child(names)
 	names.add_child(_role_icon)
 	heading.size_flags_horizontal = SIZE_EXPAND_FILL
-	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	Palette.apply_text_shadow(heading, 1)
+	heading.clip_text = true
+	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	Palette.apply_text_outline(heading, 1)
 	names.add_child(heading)
 	var hit_points := HBoxContainer.new()
 	hit_points.add_theme_constant_override("separation", 5)
@@ -86,6 +81,8 @@ func _init() -> void:
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	stats.add_child(status)
+	for label: Label in [roll, health, status]:
+		Palette.apply_text_outline(label, 1)
 	status.hide()
 	_dice_stack.hide()
 	resized.connect(_layout)
@@ -118,8 +115,8 @@ func _layout() -> void:
 	portrait.size = _actor_slot.size
 	change.position = Vector2(actor_center - 70, feet - actor_size - 20)
 	change.size = Vector2(140, 0)
-	var plate_width := minf(196, floorf(size.x * 0.44))
-	_dice_stack.position = Vector2(size.x - plate_width - 5 if left else 5.0, floorf(size.y * 0.31))
+	var plate_width := minf(196, floorf(size.x * 0.38))
+	_dice_stack.position = Vector2(size.x - plate_width - 36 if left else 36.0, floorf(size.y * 0.31))
 	_dice_stack.size = Vector2(plate_width, 0)
 	queue_redraw()
 
@@ -140,7 +137,6 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	var accent := Color.from_string(actor.get("color", ""), fallback)
 	if _accent != accent:
 		_accent = accent
-		_hud.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.BOSS_BG, accent, 8))
 		roll.add_theme_color_override("font_color", accent.lightened(0.6))
 	_role_icon.texture = Sprites.scaled("sword" if attacking else "shield", 16)
 	heading.text = "%s · %s方" % [actor.get("name", "—"), "攻击" if attacking else "防守"]

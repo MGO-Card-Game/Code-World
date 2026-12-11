@@ -16,7 +16,7 @@ func _init() -> void:
 func _draw() -> void:
 	if size.x < 2 or size.y < 2:
 		return
-	var horizon := floorf(size.y * 0.70)
+	var horizon := floorf(size.y * 0.60)
 	var pixel := maxi(1, ceili(maxf(size.x / PANORAMA.get_width(), (horizon + 8) / SKYLINE_BOTTOM)))
 	var sample_size := Vector2(ceilf(size.x / pixel), ceilf((horizon + 6 * pixel) / pixel))
 	sample_size.y = minf(sample_size.y, SKYLINE_BOTTOM)
@@ -30,7 +30,7 @@ func _draw() -> void:
 	var rim := Palette.REGION_PALETTES.foothill[2] as Color
 	var front := Palette.LOBBY_GRASS.darkened(0.12)
 	var step_width := pixel * 10
-	var foreground := floorf(size.y * 0.85)
+	var foreground := floorf(size.y * 0.77)
 	for index in ceili(size.x / step_width):
 		var x := index * step_width
 		var y: float = horizon + MEADOW_EDGE[index % MEADOW_EDGE.size()] * pixel
@@ -52,3 +52,6 @@ func _draw() -> void:
 		draw_rect(Rect2(x, y, 4 * pixel, pixel), Palette.LOBBY_PINE)
 		draw_rect(Rect2(x + pixel, y - 2 * pixel, pixel, 2 * pixel), Palette.LOBBY_PINE_HI)
 		draw_rect(Rect2(x + 3 * pixel, y - pixel, pixel, pixel), Palette.LOBBY_PINE_HI)
+	# A stepped ink wash anchors the hand to the meadow.
+	for band in 30:
+		draw_rect(Rect2(0, size.y - 150 + band * 5, size.x, 5), Color(Palette.INK, (band + 1) * 0.7 / 30))

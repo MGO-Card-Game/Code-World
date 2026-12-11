@@ -1,5 +1,5 @@
 class_name BattlePanel
-extends PanelContainer
+extends Control
 
 signal action_requested(action: Dictionary)
 signal skip_requested
@@ -47,21 +47,13 @@ var _choosing_side := ""
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", Palette.flat_box(Palette.CLEAR_BACKGROUND, Palette.INK, 0, 0))
-	%Header.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.WOOD, Palette.STATUS_FRAME, 8))
-	%Arena.add_theme_stylebox_override("panel", Palette.flat_box(Palette.INK, Palette.INK, 2, 2))
-	%Actions.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.WOOD, Palette.DOCK_FRAME, 8))
-	%Beat.add_theme_stylebox_override("panel", Palette.flat_box(Palette.WOOD_DARK, Palette.BORDER, 1, 5))
-	%Journal.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PARCHMENT, Palette.PARCHMENT_LINE, 10))
-	%LogHeading.add_theme_color_override("font_color", Palette.PARCHMENT_TITLE)
-	journal_note.add_theme_color_override("font_color", Palette.PARCHMENT_LATEST)
-	log_text.add_theme_color_override("font_color", Palette.PARCHMENT_TEXT)
+	%LogHeading.icon = Sprites.scaled("scroll", 12)
+	%LogHeading.toggled.connect(_set_journal_expanded)
+	_set_journal_expanded(false)
 	log_text.add_theme_constant_override("line_spacing", 4)
 	%EncounterIcon.texture = Sprites.scaled("sword", 24)
-	%LogIcon.texture = Sprites.scaled("scroll", 12)
-	Palette.apply_text_shadow(title, 2)
-	Palette.apply_text_shadow(round_label, 2)
-	Palette.apply_text_shadow(%BeatText, 1)
+	for label: Label in [title, kicker, initiative, round_label, beat_text, journal_note, log_text, %LogPreview]:
+		Palette.apply_text_outline(label, 1)
 	side_a.setup_side("a")
 	side_b.setup_side("b")
 	%Cards.add_child(hand)
@@ -74,6 +66,14 @@ func _ready() -> void:
 	Palette.add_shadowed_caption(confirm, 1, {&"font_color": Palette.PRIMARY_TEXT, &"font_pressed_color": Palette.PRIMARY_PRESSED_TEXT})
 	confirm.pressed.connect(_submit)
 	skip.pressed.connect(skip_requested.emit)
+
+
+func _set_journal_expanded(expanded: bool) -> void:
+	%LogScroll.visible = expanded
+	%LogPreview.visible = not expanded
+	%Journal.anchor_top = 0.38 if expanded else 1.0
+	%Journal.offset_top = 0 if expanded else -100
+	%Journal.add_theme_stylebox_override("panel", Palette.flat_box(Color(Palette.INK, 0.8 if expanded else 0.55), Palette.INK, 0, 6))
 
 
 func reserve_seat_banner(enabled: bool) -> void:
@@ -192,6 +192,8 @@ func animate(event: Dictionary, progress: float) -> void:
 
 
 func _reset_log(key: Array) -> void:
+	%LogHeading.button_pressed = false
+	%LogPreview.text = ""
 	_log_key = key
 	_last_queued_id = -1
 	_queued_public_beats.clear()
@@ -240,6 +242,7 @@ func _render_log() -> void:
 		else:
 			lines.append(note)
 	log_text.text = "\n".join(lines)
+	%LogPreview.text = "\n".join(lines.slice(0, 3))
 
 
 func _beat_caption(event: Dictionary, actor_name: String) -> String:

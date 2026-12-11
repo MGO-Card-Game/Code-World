@@ -343,7 +343,7 @@ func _test_phases() -> void:
 			var action_visible: bool = main.router.primary_action.is_visible_in_tree() or main.router.choices.is_visible_in_tree()
 			check.call(action_visible and not main.overlay_host.visible and not main.router.restore.visible, "dock owns actions: " + kind)
 			continue
-		var modals: Array = main.overlay_host.get_children().filter(func(node: Control) -> bool: return node is PanelContainer and node.is_visible_in_tree())
+		var modals: Array = main.overlay_host.get_children().filter(func(node: Control) -> bool: return (node is PanelContainer or node == main.battle_panel) and node.is_visible_in_tree())
 		if kind == "pveReward":
 			check.call(main.board.is_visible_in_tree() and not main.battle_panel.visible and main.outcome_overlay.is_visible_in_tree(), "PvE rewards open above the board")
 		check.call(modals.size() == 1, "one phase modal: " + kind)

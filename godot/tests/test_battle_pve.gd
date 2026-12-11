@@ -218,6 +218,12 @@ func _test_visuals() -> void:
 	_step()
 	_check.call(panel.side_b.change.text == "-4" and panel.side_b.bar.value == 5 and not panel.side_a.change.visible, "damage highlights target")
 	_check.call(panel.log_text.text.contains("攻 22 对 防 7 · 实际伤害 4") and not panel.log_text.text.contains("防 7 = 4"), "modified damage reports the actual result without manufacturing a subtraction")
+	var preview: Label = panel.get_node("%LogPreview")
+	var journal_toggle: Button = panel.get_node("%LogHeading")
+	_check.call(preview.is_visible_in_tree() and preview.text.split("\n").size() == 3 and not panel.log_text.is_visible_in_tree(), "journal opens with the three latest entries")
+	journal_toggle.button_pressed = true
+	_check.call(panel.log_text.is_visible_in_tree() and not preview.visible, "journal expands to full scrollback")
+	journal_toggle.button_pressed = false
 	var log_at_impact := panel.log_text.text
 	main._process(0.02)
 	_check.call(log_at_impact.contains("9 → 5") and log_at_impact == panel.log_text.text, "the log records each visible hit once")

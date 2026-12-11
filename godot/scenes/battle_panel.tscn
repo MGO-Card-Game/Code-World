@@ -4,13 +4,23 @@
 [ext_resource type="Script" path="res://scripts/ui/battle_scenery.gd" id="2_scenery"]
 [ext_resource type="Script" path="res://scripts/ui/battle_combatant.gd" id="3_actor"]
 
-[node name="BattlePanel" type="PanelContainer"]
+[node name="BattlePanel" type="Control"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_panel")
 
+[node name="Scenery" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2_scenery")
+
 [node name="Margin" type="MarginContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
 theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 10
@@ -19,7 +29,7 @@ theme_override_constants/margin_bottom = 10
 [node name="Layout" type="VBoxContainer" parent="Margin"]
 theme_override_constants/separation = 6
 
-[node name="Header" type="PanelContainer" parent="Margin/Layout"]
+[node name="Header" type="MarginContainer" parent="Margin/Layout"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
 
@@ -70,21 +80,13 @@ unique_name_in_owner = true
 size_flags_vertical = 4
 text = "跳过演出"
 
-[node name="Arena" type="PanelContainer" parent="Margin/Layout"]
+[node name="Arena" type="MarginContainer" parent="Margin/Layout"]
 unique_name_in_owner = true
 size_flags_vertical = 3
 
 [node name="Field" type="Control" parent="Margin/Layout/Arena"]
 clip_contents = true
 mouse_filter = 1
-
-[node name="Scenery" type="Control" parent="Margin/Layout/Arena/Field"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("2_scenery")
 
 [node name="SideA" type="Control" parent="Margin/Layout/Arena/Field"]
 unique_name_in_owner = true
@@ -105,7 +107,7 @@ script = ExtResource("3_actor")
 custom_minimum_size = Vector2(0, 146)
 theme_override_constants/separation = 6
 
-[node name="Actions" type="PanelContainer" parent="Margin/Layout/Footer"]
+[node name="Actions" type="MarginContainer" parent="Margin/Layout/Footer"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 2.15
@@ -121,7 +123,7 @@ size_flags_horizontal = 3
 clip_contents = true
 mouse_filter = 1
 
-[node name="Beat" type="PanelContainer" parent="Margin/Layout/Footer/Actions/Choices/Cards"]
+[node name="Beat" type="MarginContainer" parent="Margin/Layout/Footer/Actions/Choices/Cards"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -148,37 +150,51 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(146, 48)
 size_flags_vertical = 4
 
-[node name="Journal" type="PanelContainer" parent="Margin/Layout/Footer"]
-unique_name_in_owner = true
+[node name="JournalSpace" type="Control" parent="Margin/Layout/Footer"]
 size_flags_horizontal = 3
+mouse_filter = 2
 
-[node name="Column" type="VBoxContainer" parent="Margin/Layout/Footer/Journal"]
+[node name="Journal" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.69
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -100
+offset_right = -10
+offset_bottom = -10
+grow_vertical = 0
+
+[node name="Column" type="VBoxContainer" parent="Journal"]
 theme_override_constants/separation = 4
 
-[node name="Heading" type="HBoxContainer" parent="Margin/Layout/Footer/Journal/Column"]
-theme_override_constants/separation = 5
-
-[node name="LogIcon" type="TextureRect" parent="Margin/Layout/Footer/Journal/Column/Heading"]
+[node name="LogHeading" type="Button" parent="Journal/Column"]
 unique_name_in_owner = true
-mouse_filter = 2
-stretch_mode = 3
-
-[node name="LogHeading" type="Label" parent="Margin/Layout/Footer/Journal/Column/Heading"]
-unique_name_in_owner = true
+flat = true
+toggle_mode = true
+alignment = 0
 text = "战斗记录"
 
-[node name="JournalNote" type="Label" parent="Margin/Layout/Footer/Journal/Column"]
+[node name="JournalNote" type="Label" parent="Journal/Column"]
 unique_name_in_owner = true
 visible = false
 autowrap_mode = 3
 max_lines_visible = 3
 text_overrun_behavior = 3
 
-[node name="LogScroll" type="ScrollContainer" parent="Margin/Layout/Footer/Journal/Column"]
+[node name="LogPreview" type="Label" parent="Journal/Column"]
+unique_name_in_owner = true
+autowrap_mode = 3
+max_lines_visible = 3
+text_overrun_behavior = 3
+
+[node name="LogScroll" type="ScrollContainer" parent="Journal/Column"]
+unique_name_in_owner = true
+visible = false
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="LogText" type="Label" parent="Margin/Layout/Footer/Journal/Column/LogScroll"]
+[node name="LogText" type="Label" parent="Journal/Column/LogScroll"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 size_flags_vertical = 0

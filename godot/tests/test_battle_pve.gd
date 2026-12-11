@@ -339,7 +339,15 @@ func _test_visuals() -> void:
 	main.set_process(processing)
 	click_button(panel.side_b.inspect_button)
 	var inspect = main.inspect_overlay
-	_check.call(inspect.is_visible_in_tree() and inspect.title.text == "淬毒的诡异肉块" and inspect.details.text.contains("攻击 3 · 防御 4") and inspect.details.text.contains("崩解") and inspect.details.text.contains("无视防御"), "portrait opens authoritative elite stats, abilities and affix")
+	var traits := PackedStringArray()
+	for label: Label in inspect.get_node("%EnemyEntries").find_children("*", "Label", true, false):
+		if label.is_visible_in_tree():
+			traits.append(label.text)
+	_check.call(inspect.is_visible_in_tree() and inspect.title.text == "淬毒的诡异肉块" and inspect.get_node("%EnemyStats").text.contains("攻击 3 · 防御 4")
+		and "\n".join(traits).contains("崩解") and "\n".join(traits).contains("无视防御"), "portrait opens authoritative elite stats, abilities and affix")
+	var affix_card: PanelContainer = inspect.get_node("%EnemyEntries").get_child(1)
+	_check.call(affix_card.get_theme_stylebox("panel").border_color == panel.Palette.RARITY_LINE.R
+		and traits.has("淬毒的 · R") and "\n".join(traits).contains(ContentCatalog.keyword_info("ignoreDefense").rule), "identified affix card carries its rarity border and complete keyword rule")
 	_step()
 	_broadcast()
 	_check.call(panel.side_a.heading.text == "青岚" and panel.side_a.is_attacking and not panel.side_b.is_attacking

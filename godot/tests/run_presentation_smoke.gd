@@ -261,9 +261,16 @@ func _inspect_pending_reward() -> bool:
 	if client.room.state.phase != pending or not inspect_ui.is_visible_in_tree() or inspect_ui.title.text != client.room.state.players[seat].name:
 		failure = "winner's player card did not open their resources during the pending reward"
 		return false
-	if not inspect_ui.restore.is_visible_in_tree() or inspect_ui.restore.text != "返回战斗奖励" or inspect_ui.scrolls.get_child_count() != 1 or inspect_ui.scrolls.get_child(0).text != "坚守卷轴":
+	var cards: Array = inspect_ui.inventory.scroll_buttons.values()
+	if not inspect_ui.restore.is_visible_in_tree() or inspect_ui.restore.text != "返回战斗奖励" or cards.size() != 1 or cards[0].card_name != "坚守卷轴" or not cards[0].is_visible_in_tree():
 		failure = "winner's resources did not show the granted scroll and return control"
 		return false
+	Pointer.click_button(cards[0])
+	await process_frame
+	if inspect_ui.get_node("%DetailTitle").text != "坚守卷轴" or not inspect_ui.use_card.disabled or inspect_ui.portrait.texture.get_size() != Vector2(80, 80):
+		failure = "reward inspection did not present the native traveler and the selected battle scroll"
+		return false
+	await _snapshot("07b-reward-inventory")
 	Pointer.click_button(inspect_ui.restore)
 	await process_frame
 	if client.room.state.phase != pending or inspect_ui.visible or not reward.is_visible_in_tree() or main.battle_panel.visible or not main.board.is_visible_in_tree():

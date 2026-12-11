@@ -49,12 +49,31 @@ static func boss(enemy_id: String) -> Texture2D:
 
 
 static func battle_traveler(color: Color, flip := false) -> Texture2D:
+	return _traveler_texture(color, Palette.UNIT, flip)
+
+
+static func traveler_portrait(color: Color) -> Texture2D:
+	return _traveler_texture(color, 1, false)
+
+
+static func _traveler_texture(color: Color, factor: int, flip: bool) -> Texture2D:
 	var seat := maxi(0, Palette.SEAT_COLORS.find(color))
-	return _battle_texture("res://assets/battle/travelers/seat_%d.png" % seat, Palette.UNIT, flip)
+	return _battle_texture("res://assets/battle/travelers/seat_%d.png" % seat, factor, flip)
 
 
 static func battle_enemy(enemy_id: String, is_boss := false) -> Texture2D:
 	return _enemy_texture(enemy_id, Palette.UNIT, is_boss)
+
+
+static func enemy_portrait(enemy_id: String) -> Texture2D:
+	return _enemy_texture(enemy_id, 1, false)
+
+
+static func equipment_icon(category: String) -> Texture2D:
+	var path := "res://assets/icons/eq_%s.png" % category
+	if ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	return scaled({"weapon": "sword", "armor": "shield", "shoes": "bag", "accessory": "star"}.get(category, "bag"), 24)
 
 
 static func _enemy_texture(enemy_id: String, factor: int, is_boss: bool) -> Texture2D:

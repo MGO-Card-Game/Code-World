@@ -52,6 +52,7 @@ func run() -> void:
 	main.roster.dispatch_callable = capture
 	_test_events()
 	await _test_resources()
+	await _test_combatant_profiles()
 	_test_phases()
 	await _test_restore_input()
 	main.get_node("/root/GameClient").room_closed.emit("已关闭")
@@ -187,6 +188,10 @@ func _open_hand(id: String) -> void:
 func _test_resources() -> void:
 	state.phase = {"kind": "awaitingRoll"}
 	hero.position = 62
+	hero.color = "#55bde8"
+	state.playerDerived[A].attack = 13
+	state.playerDerived[A].defense = 7
+	state.playerDerived[A].movementDiceCount = 2
 	state.playerDerived[A].movementSides = 9
 	_broadcast()
 	for entry: Array in [["s-2", 1, 9, 5, 35], ["shortRangeTeleportCharm", 1, 3, 3, 33], ["anywhereDoor", 32, 63, 44, 44]]:
@@ -218,7 +223,6 @@ func _test_resources() -> void:
 		var expected := {"type": "useMapScroll", "instanceId": id}
 		if id == "anywhereDoor":
 			expected.targetPosition = 45
-			inspect_ui.body_scroll.ensure_control_visible(inspect_ui.use_card)
 			actions.clear()
 			await _click(inspect_ui.use_card)
 			check.call(actions == [expected], "pointer confirmation sends typed absolute target")
@@ -228,18 +232,41 @@ func _test_resources() -> void:
 		check.call(not main.overlay_host.visible, "confirm closes configuration")
 	_press(main.roster._buttons.gameMeat, {"type": "useMapScroll", "instanceId": "gameMeat"})
 	main.roster._cards[A].pressed.emit()
-	check.call(inspect_ui.blessings.text.contains("1/2") and inspect_ui.blessings.text.contains(Catalog.blessing_info("giantStrength").description), "blessing slots and description")
-	inspect_ui.scrolls.buttons.gameMeat.pressed.emit()
+	var bag := inspect_ui.inventory
+	check.call(inspect_ui.get_node("%BlessingHeading").text.contains("1/2")
+		and _labels(inspect_ui.get_node("%Blessings")).contains(Catalog.blessing_info("giantStrength").description), "blessing slots and description")
+	check.call(inspect_ui.get_node("%Blessings").get_child(0) is PanelContainer and _labels(inspect_ui.get_node("%Blessings")).contains("空赐福槽 · 1"), "blessing card and empty slot")
+	check.call(inspect_ui._attack.text == "攻击 13（基础 4）" and inspect_ui._defense.text == "防御 7（基础 2）"
+		and inspect_ui._movement.text == "移动 2D9", "profile uses effective stats and movement dice from the inspected seat")
+	check.call(inspect_ui.get_node("%Location").text == "山腰 · 62 山道62" and inspect_ui._gold.text == "金币 %d" % hero.gold
+		and inspect_ui.get_node("%HP").text == "%d/%d" % [hero.hp, hero.maxHp], "profile location, HP and gold")
+	check.call(inspect_ui.portrait.texture.get_image().get_data() == load("res://assets/battle/travelers/seat_1.png").get_image().get_data(), "inspected seat uses its complete original 1x portrait")
+	bag.scroll_buttons.gameMeat.pressed.emit()
 	_press(inspect_ui.use_card, {"type": "useMapScroll", "instanceId": "gameMeat"})
-	inspect_ui.equipment.buttons.armor.pressed.emit()
+	bag.gear_buttons.armor.pressed.emit()
 	var rule: String = Catalog.keyword_info("ignoreDefense").rule
-	check.call(inspect_ui.kicker.text == "防具 · SR" and inspect_ui.details.text.contains(rule), "equipment rarity, category and full keyword rule")
-	inspect_ui.back.pressed.emit()
-	check.call(inspect_ui.title.text == hero.name and inspect_ui.scrolls.is_visible_in_tree(), "return to player's resources")
+	check.call(inspect_ui.get_node("%DetailType").text == "防具 · SR" and inspect_ui.details.text.contains(rule)
+		and inspect_ui.details.text.contains(Catalog.equipment_info("bloodthirstyBattleplate").description), "equipment rarity, category, effect and full keyword rule")
+	check.call(inspect_ui.title.text == hero.name and bag.scroll_buttons.gameMeat.is_visible_in_tree()
+		and bag.gear_buttons.armor.button_pressed and not inspect_ui.use_card.visible, "equipment inspection preserves the player's resources and highlights the equipped item")
+	await _test_inventory_sizes()
+	bag.scroll_buttons.anywhereDoor.pressed.emit()
+	inspect_ui.sync(state, B, main.playback, false)
+	check.call(bag.scroll_buttons.is_empty() and bag.back_face.visible and inspect_ui.preview.text.is_empty()
+		and not inspect_ui.use_card.visible and not _labels(inspect_ui).contains(Catalog.scroll_name("anywhereDoor")), "changing viewer removes previous faces, parameter, preview and rules immediately")
 	inspect_ui.close_button.pressed.emit()
 	main.roster._cards[B].pressed.emit()
-	check.call(inspect_ui.scroll_heading.text.contains("1 张暗牌") and inspect_ui.scrolls.buttons.is_empty()
+	check.call(inspect_ui.get_node("%ScrollHeading").text.contains("1 张暗牌") and bag.scroll_buttons.is_empty()
 		and not inspect_ui.use_card.visible, "opponent hand is count-only")
+	check.call(bag.back_face.is_visible_in_tree() and bag.back_face.disabled and bag.back_face.sigil_label.text == "?"
+		and bag.back_face.tooltip_text.is_empty() and bag.hand_hint.is_visible_in_tree(), "anonymous card back has no identifying tooltip or input")
+	# Even an unredacted input and an explicitly requested opponent instance cannot identify it.
+	inspect_ui.sync(state, A, main.playback, false)
+	inspect_ui.open_resources(B, "theirs")
+	check.call(bag.scroll_buttons.is_empty() and bag.back_face.card_name == "未知卷轴" and not inspect_ui.parameter.visible
+		and inspect_ui.get_node("%DetailType").text.is_empty() and not _labels(inspect_ui).contains(Catalog.scroll_name("guard")), "opponent identity is never bound to the hand or detail")
+	check.call(inspect_ui._movement.text == "移动 1D6" and inspect_ui._attack.text == "攻击 4"
+		and inspect_ui._gold.text == "金币 %d" % state.players[B].gold, "opponent profile uses opponent derived values")
 	inspect_ui.close_button.pressed.emit()
 
 	hero.hp = hero.maxHp
@@ -269,14 +296,20 @@ func _test_resources() -> void:
 
 	var id: int = main.playback.queue.watermark() + 1
 	state.lastEvents = [{"id": id, "type": "narration", "text": "途中"},
-		{"id": id + 1, "type": "scrollGranted", "instanceId": "s-1", "kind": "plunder", "playerId": A}]
+		{"id": id + 1, "type": "scrollGranted", "instanceId": "s-1", "kind": "plunder", "playerId": A},
+		{"id": id + 2, "type": "playerHpChanged", "playerId": A, "from": 11, "to": hero.hp},
+		{"id": id + 3, "type": "maxHpChanged", "playerId": A, "from": 16, "to": hero.maxHp},
+		{"id": id + 4, "type": "goldChanged", "playerId": A, "from": 40, "to": hero.gold}]
 	_broadcast()
 	main.roster._cards[A].pressed.emit()
-	check.call(not inspect_ui.scrolls.buttons.has("s-1"), "resource hand waits for reveal")
-	inspect_ui.scrolls.buttons.gameMeat.pressed.emit()
+	check.call(not bag.scroll_buttons.has("s-1"), "resource hand waits for reveal")
+	check.call(inspect_ui.get_node("%HP").text == "11/16" and inspect_ui.get_node("%HPBar").value == 11
+		and inspect_ui._gold.text == "金币 40", "profile holds health and gold until their presentation events")
+	bag.scroll_buttons.gameMeat.pressed.emit()
 	_locked(inspect_ui.use_card)
 	main._skip_playback()
-	check.call(inspect_ui.scrolls.buttons.has("s-1") and not inspect_ui.use_card.disabled, "open resource hand updates after playback")
+	check.call(bag.scroll_buttons.has("s-1") and not inspect_ui.use_card.disabled, "open resource hand updates after playback")
+	check.call(inspect_ui.get_node("%HP").text == "%d/%d" % [hero.hp, hero.maxHp] and inspect_ui._gold.text == "金币 %d" % hero.gold, "open profile settles HP, maximum HP and gold on skip")
 	state.lastEvents = []
 	state.phase = _phase_fixtures().scrollTargetChoice
 	_broadcast()
@@ -288,9 +321,135 @@ func _test_resources() -> void:
 
 func _check_reason(id: String, reason: String) -> void:
 	_open_hand(id)
-	check.call(inspect_ui.details.text.contains(reason) and not inspect_ui.parameter.visible, "readable reason: " + reason)
+	check.call(inspect_ui.get_node("%Reason").is_visible_in_tree() and inspect_ui.get_node("%Reason").text.contains(reason) and not inspect_ui.parameter.visible, "readable reason: " + reason)
 	_locked(inspect_ui.use_card)
 	inspect_ui.close_button.pressed.emit()
+
+
+static func _labels(parent: Control) -> String:
+	var lines := PackedStringArray()
+	for label: Label in parent.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree():
+			lines.append(label.text)
+	return "\n".join(lines)
+
+
+func _settle_layout() -> void:
+	await main.get_tree().process_frame
+	await main.get_tree().process_frame
+
+
+func _test_inventory_sizes() -> void:
+	var original_gear: Array = hero.equipment.duplicate()
+	for kind: String in ["oldKnightSword", "oldLeatherBoots", "fateCrown", "huntersPointer"]:
+		hero.equipment.append({"instanceId": kind, "kind": kind})
+	hero.scrolls.append({"instanceId": "hunt", "kind": "headhuntOrder"})
+	_broadcast()
+	var window := inspect_ui.get_window()
+	var original_size := window.size
+	var original_mode := window.content_scale_mode
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	var bag := inspect_ui.inventory
+	var hand: ScrollContainer = inspect_ui.get_node("%HandScroll")
+	var frame: PanelContainer = inspect_ui.get_node("%DetailFrame")
+	var profile: VBoxContainer = inspect_ui.get_node("%Profile")
+	for canvas: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		window.size = canvas
+		await _settle_layout()
+		var upper := hand.get_global_rect()
+		var lower := frame.get_global_rect()
+		var face := bag.scroll_buttons.anywhereDoor.face.get_global_rect()
+		check.call(Rect2(Vector2.ZERO, canvas).encloses(inspect_ui.get_global_rect())
+			and inspect_ui.get_global_rect().encloses(bag.get_global_rect()) and not profile.get_global_rect().intersects(bag.get_global_rect())
+			and profile.size.x / (bag.size.x + profile.size.x) > 0.33 and profile.size.x / (bag.size.x + profile.size.x) < 0.39,
+			"viewport and two-column proportions at %s" % canvas)
+		check.call(inspect_ui.get_node("%PortraitFrame").get_global_rect().encloses(inspect_ui.portrait.get_global_rect())
+			and inspect_ui.portrait.size == Vector2(80, 80) and bag.scroll_buttons.anywhereDoor.art.texture != null
+			and bag.scroll_buttons.anywhereDoor.sigil_label.text == "通", "native traveler art and pixel card face at %s" % canvas)
+		var gear_area: Rect2 = inspect_ui.get_node("%GearScroll").get_global_rect()
+		check.call(bag.gear_buttons.size() == 5 and bag.gear_buttons.values().all(func(item: Button) -> bool: return gear_area.encloses(item.get_global_rect()))
+			and bag.gear_buttons.oldLeatherBoots.text.contains("鞋履") and bag.gear_buttons.armor.icon != null
+			and bag.gear_buttons.armor.get_theme_stylebox("normal").border_color == inspect_ui.Palette.RARITY_LINE.SR,
+			"five complete equipment cells, category art and rarity edge at %s" % canvas)
+		bag.scroll_buttons.anywhereDoor.pressed.emit()
+		await _settle_layout()
+		var info := Catalog.scroll_info("anywhereDoor")
+		var full_effect := inspect_ui.details.text.contains(info.description)
+		for keyword: String in info.keywords:
+			full_effect = full_effect and inspect_ui.details.text.contains(Catalog.keyword_info(keyword).rule)
+		check.call(full_effect and inspect_ui.get_node("%DetailType").text == "通用牌 · PR" and bag.scroll_buttons.anywhereDoor.button_pressed
+			and not bag.gear_buttons.armor.button_pressed, "selected scroll shows every rule at %s" % canvas)
+		check.call(hand.get_global_rect() == upper and frame.get_global_rect() == lower and not lower.intersects(upper)
+			and bag.scroll_buttons.anywhereDoor.face.get_global_rect() == face and upper.encloses(face), "switching from gear to scroll keeps hand and detail in place at %s" % canvas)
+		for control: Control in [inspect_ui.parameter, inspect_ui.preview, inspect_ui.use_card]:
+			check.call(control.is_visible_in_tree() and lower.encloses(control.get_global_rect()), "visible map action fits detail at %s: %s" % [canvas, control.name])
+		check.call(not inspect_ui.parameter.get_global_rect().intersects(inspect_ui.preview.get_global_rect())
+			and not inspect_ui.preview.get_global_rect().intersects(inspect_ui.use_card.get_global_rect()), "map input, destination and use button do not overlap at %s" % canvas)
+		bag.scroll_buttons.anywhereDoor.pressed.emit()
+		await _settle_layout()
+		check.call(not inspect_ui.use_card.visible and inspect_ui.details.text.contains("选择装备或卷轴")
+			and hand.get_global_rect() == upper and frame.get_global_rect() == lower, "deselect keeps fixed detail and hand geometry at %s" % canvas)
+		var last := bag.scroll_buttons["hunt"]
+		last.grab_focus()
+		await _settle_layout()
+		check.call(hand.get_global_rect().encloses(last.face.get_global_rect())
+			and inspect_ui.get_global_rect().encloses(inspect_ui.close_button.get_global_rect()), "keyboard can reveal the last card in full and close remains accessible at %s" % canvas)
+		Pointer.click_button(last)
+		await _settle_layout()
+		check.call(inspect_ui.use_card.disabled and inspect_ui.get_node("%DetailScroll").size.y >= inspect_ui.details.size.y
+			and inspect_ui.details.text.contains(Catalog.keyword_info("eliteOnly").rule) and frame.get_global_rect() == lower,
+			"restricted scroll fits both full keyword rules above its disabled action at %s" % canvas)
+		bag.scroll_buttons["s-1"].grab_focus()
+		bag.gear_buttons.armor.pressed.emit()
+	window.size = original_size
+	window.content_scale_mode = original_mode
+	hero.equipment = original_gear
+	hero.scrolls.pop_back()
+	_broadcast()
+	await _settle_layout()
+
+
+func _test_enemy_sizes(id: String) -> void:
+	var window := inspect_ui.get_window()
+	var original_size := window.size
+	var original_mode := window.content_scale_mode
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	var texture := load("res://assets/battle/enemies/%s.png" % id) as Texture2D
+	for canvas: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		window.size = canvas
+		await _settle_layout()
+		var image := inspect_ui.portrait.get_global_rect()
+		var mat: Rect2 = inspect_ui.get_node("%Landscape").get_global_rect()
+		var intel: Rect2 = inspect_ui.get_node("%IntelFrame").get_global_rect()
+		check.call(Rect2(Vector2.ZERO, canvas).encloses(inspect_ui.get_global_rect()) and inspect_ui.get_global_rect().encloses(intel)
+			and not mat.intersects(intel) and mat.encloses(image) and mat.get_center().distance_to(image.get_center()) < 1.0
+			and image.size == texture.get_size() and inspect_ui.portrait.texture.get_image().get_data() == texture.get_image().get_data(),
+			"native %s portrait is centered beside the intel at %s" % [id, canvas])
+	window.size = original_size
+	window.content_scale_mode = original_mode
+	await _settle_layout()
+
+
+func _test_combatant_profiles() -> void:
+	var battle: Dictionary = _phase_fixtures().battle.battle
+	battle.erase("bPlayerId")
+	battle.merge({"kind": "pve", "enemyId": "watcherWyvern", "stageId": "summit", "tileIndex": 80, "hpB": 20}, true)
+	state.phase = {"kind": "battle", "battle": battle}
+	state.battleEnemy = {"name": "看守者飞龙", "maxHp": 30, "attack": 5, "defense": 4}
+	_broadcast()
+	var before: Dictionary = main._current_room.state.phase.duplicate(true)
+	await _click(main.battle_panel.side_a.inspect_button)
+	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == hero.name and inspect_ui.inventory.visible
+		and inspect_ui.portrait.texture.get_size() == Vector2(80, 80), "left combatant opens the traveler profile")
+	await _click(inspect_ui.close_button)
+	await _click(main.battle_panel.side_b.inspect_button)
+	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "看守者飞龙" and inspect_ui.kicker.text == "精英敌人"
+		and inspect_ui.get_node("%Location").text == "山巅" and inspect_ui.get_node("%EnemyStats").text.contains("20/30")
+		and _labels(inspect_ui.get_node("%EnemyEntries")).contains("负伤狂怒"), "right combatant opens this elite's terrain, live HP, and ability")
+	await _test_enemy_sizes("watcherWyvern")
+	await _click(inspect_ui.close_button)
+	check.call(not inspect_ui.visible and main.battle_panel.is_visible_in_tree() and main._current_room.state.phase == before, "both portrait inspections preserve the battle decision")
+	state.erase("battleEnemy")
 
 
 func _phase_fixtures() -> Dictionary:
@@ -381,7 +540,8 @@ func _test_restore_input() -> void:
 	check.call(event.is_visible_in_tree() and not main.router.restore.visible, "dock pointer restores decision")
 	await _click(event.minimize)
 	await _click(main.roster._cards[A])
-	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.restore.is_visible_in_tree() and not inspect_ui.minimize.visible, "released player card opens inspect")
+	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.restore.is_visible_in_tree() and inspect_ui.close_button.is_visible_in_tree()
+		and inspect_ui.find_children("*", "Button", true, false).all(func(b: Button) -> bool: return b.text != "暂时隐藏"), "released player card opens inspect with restore and no second minimize")
 	await _click(inspect_ui.restore)
 	check.call(event.is_visible_in_tree() and not inspect_ui.visible and not main.router.restore.visible, "real click restores directly from detail")
 	await _click(event.minimize)
@@ -389,9 +549,10 @@ func _test_restore_input() -> void:
 	await _click(main.board._boss_button)
 	var rule: String = Catalog.keyword_info("ignoreDefense").rule
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "山匪头目" and inspect_ui.kicker.text.contains("山脚"), "board boss opens displayed region")
-	check.call(inspect_ui.details.text.contains("攻击骰 D6 · 防御骰 D6") and inspect_ui.details.text.contains("生命 28")
-		and inspect_ui.details.text.contains("重斧") and inspect_ui.details.text.contains(rule)
-		and inspect_ui.details.text.contains("山脚环数") and inspect_ui.details.text.contains("半血"), "boss stats, ability rules, requirements and defeat rules")
+	var intel := _labels(inspect_ui.get_node("%IntelFrame"))
+	check.call(intel.contains("攻击骰 D6 · 防御骰 D6") and intel.contains("生命 28")
+		and intel.contains("重斧") and intel.contains(rule)
+		and intel.contains("山脚环数") and intel.contains("半血") and intel.contains("钥匙"), "boss stats, ability rules, requirements and defeat rules")
 	await _click(inspect_ui.close_button)
 	main.board.region_tabs.get_child(2).pressed.emit()
 	await _click(main.board._boss_button)
@@ -399,8 +560,10 @@ func _test_restore_input() -> void:
 	var art: Rect2 = card.portrait.get_global_rect()
 	check.call(card.portrait.texture.get_size() == Vector2(120, 104) and card.get_global_rect().encloses(art)
 		and not art.intersects(card.name_label.get_global_rect()), "summit board card fits the full native dragon beside its name")
-	check.call(inspect_ui.title.text == "峰顶巨龙" and inspect_ui.details.text.contains("防御骰 D8")
-		and inspect_ui.details.text.contains("胜利即赢得本局"), "selected summit tab uses its boss dice and victory condition")
+	intel = _labels(inspect_ui.get_node("%IntelFrame"))
+	check.call(inspect_ui.title.text == "峰顶巨龙" and intel.contains("防御骰 D8")
+		and intel.contains("胜利即赢得本局"), "selected summit tab uses its boss dice and victory condition")
+	await _test_enemy_sizes("dragon")
 	state.phase.notice.kind = "coinRain"
 	_broadcast()
 	check.call(event.is_visible_in_tree() and not inspect_ui.visible and not main.router.restore.visible, "new instance of same phase preempts inspection")

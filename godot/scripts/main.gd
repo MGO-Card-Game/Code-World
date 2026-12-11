@@ -474,9 +474,7 @@ func _inspect_combatant(side: String) -> void:
 					break
 		inspect_overlay.open_boss(region_id)
 	else:
-		var enemy := Catalog.enemy_info(battle.enemyId).merged(playback.lingering_battle_enemy, true)
-		enemy["affix"] = Catalog.affix_info(battle.get("enemyAffix", ""))
-		inspect_overlay.open_enemy(enemy)
+		inspect_overlay.open_enemy(Catalog.enemy_info(battle.enemyId), battle.enemyId)
 	_inspect_battle_instance = playback.battle_instance
 	_set_overlay_visible(true)
 	inspect_overlay.close_button.grab_focus()

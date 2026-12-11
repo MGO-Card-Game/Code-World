@@ -14,6 +14,7 @@ const OUTLINE_WIDTH := 2
 
 var card_name := ""
 var narrow := false
+var lift_face := true
 var _exposed_width := CARD_SIZE.x
 var _icon := "scroll"
 
@@ -147,7 +148,8 @@ static func _wrap(text: String, per_line: int) -> String:
 func _set_raised(value: bool) -> void:
 	var hover_changed := _raised != value
 	_raised = value
-	face.position.y = -CHOSEN_LIFT if button_pressed else (-LIFT if _raised else 0)
+	if lift_face:
+		face.position.y = -CHOSEN_LIFT if button_pressed else (-LIFT if _raised else 0)
 	# 选中的牌只上抬，保持叠放顺序，让相邻牌的名称始终有一段露在外面。
 	z_index = 10 if _raised else 0
 	if toggle_mode and narrow and hover_changed:

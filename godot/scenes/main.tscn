@@ -10,7 +10,7 @@
 [ext_resource type="Script" path="res://scripts/ui/shop_casino_overlay.gd" id="8_shop"]
 
 [ext_resource type="Script" path="res://scripts/ui/map_event_overlay.gd" id="9_event"]
-[ext_resource type="Script" path="res://scripts/ui/inspect_overlay.gd" id="10_inspect"]
+[ext_resource type="PackedScene" path="res://scenes/inspect_overlay.tscn" id="10_inspect"]
 [ext_resource type="Script" path="res://scripts/ui/journal_panel.gd" id="11_journal"]
 [ext_resource type="Script" path="res://scripts/ui/hand_rail.gd" id="12_hand"]
 [ext_resource type="Script" path="res://scripts/ui/lobby_scenery.gd" id="13_scenery"]
@@ -408,14 +408,15 @@ anchor_right = 0.77
 anchor_bottom = 0.86
 script = ExtResource("9_event")
 
-[node name="InspectOverlay" type="PanelContainer" parent="OverlayHost"]
+[node name="InspectOverlay" parent="OverlayHost" instance=ExtResource("10_inspect")]
 visible = false
 layout_mode = 1
-anchor_left = 0.18
-anchor_top = 0.08
-anchor_right = 0.82
-anchor_bottom = 0.92
-script = ExtResource("10_inspect")
+anchor_left = 0.075
+anchor_top = 0.05
+anchor_right = 0.925
+anchor_bottom = 0.95
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="DebugSeat" type="Label" parent="OverlayHost"]
 visible = false

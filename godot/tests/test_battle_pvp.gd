@@ -160,9 +160,9 @@ func _test_handover() -> void:
 	_broadcast(B)
 	for event: Dictionary in state.lastEvents:
 		check.call(main.playback.queue.current_event().type == event.type, "playing " + event.type)
-		check.call(panel.round_label.text == "第 1 轮" and panel.side_a.heading.text.ends_with("攻击方") and not panel.confirm.visible, "round one held throughout " + event.type)
+		check.call(panel.round_label.text == "第 1 轮" and panel.side_a.role_icon.tooltip_text == "攻击方" and not panel.confirm.visible, "round one held throughout " + event.type)
 		main._process(main.playback.queue.remaining_ms() / 1000.0)
-	check.call(panel.round_label.text == "第 2 轮" and panel.side_b.heading.text.ends_with("攻击方"), "round two begins with B attacking")
+	check.call(panel.round_label.text == "第 2 轮" and panel.side_b.role_icon.tooltip_text == "攻击方", "round two begins with B attacking")
 	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).card_name == "痛击" and panel.confirm.text == "直接投骰", "B starts round two with clean attack draft")
 	panel.hand.get_child(0).pressed.emit()
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "b", "instanceIds": ["scroll-5"]})

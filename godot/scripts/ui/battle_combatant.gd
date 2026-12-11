@@ -15,7 +15,9 @@ var status := Label.new()
 var roll := Label.new()
 
 var _hud := MarginContainer.new()
-var _role_icon := Sprites.icon()
+var hp_trail := ColorRect.new()
+var _change_origin := Vector2.ZERO
+var role_icon := Sprites.icon()
 var _actor_slot := Control.new()
 var _dice_stack := VBoxContainer.new()
 var total := Label.new()
@@ -59,7 +61,7 @@ func _init() -> void:
 	var names := HBoxContainer.new()
 	names.add_theme_constant_override("separation", 5)
 	stats.add_child(names)
-	names.add_child(_role_icon)
+	names.add_child(role_icon)
 	heading.size_flags_horizontal = SIZE_EXPAND_FILL
 	heading.clip_text = true
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -76,7 +78,12 @@ func _init() -> void:
 	var hp_fill := Palette.flat_box(Palette.HEALTH_FILL, Palette.HEALTH_FILL_BORDER, 0, 0)
 	hp_fill.border_width_top = 2
 	bar.add_theme_stylebox_override("fill", hp_fill)
+	bar.step = 0
 	hit_points.add_child(bar)
+	hp_trail.color = Palette.GOLD_BRIGHT
+	hp_trail.mouse_filter = MOUSE_FILTER_IGNORE
+	bar.add_child(hp_trail)
+	hp_trail.hide()
 	hit_points.add_child(health)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
@@ -113,7 +120,8 @@ func _layout() -> void:
 	_actor_slot.position = Vector2(actor_center - actor_size / 2, feet - actor_size)
 	_actor_slot.size = Vector2(actor_size, actor_size)
 	portrait.size = _actor_slot.size
-	change.position = Vector2(actor_center - 70, feet - actor_size - 20)
+	_change_origin = Vector2(actor_center - 70, feet - actor_size - 20)
+	change.position = _change_origin
 	change.size = Vector2(140, 0)
 	var plate_width := minf(196, floorf(size.x * 0.38))
 	_dice_stack.position = Vector2(size.x - plate_width - 36 if left else 36.0, floorf(size.y * 0.31))
@@ -138,15 +146,17 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	if _accent != accent:
 		_accent = accent
 		roll.add_theme_color_override("font_color", accent.lightened(0.6))
-	_role_icon.texture = Sprites.scaled("sword" if attacking else "shield", 16)
-	heading.text = "%s · %s方" % [actor.get("name", "—"), "攻击" if attacking else "防守"]
+	role_icon.texture = Sprites.scaled("sword" if attacking else "shield", 16)
+	role_icon.tooltip_text = "攻击方" if attacking else "防守方"
+	role_icon.mouse_filter = MOUSE_FILTER_PASS
+	heading.text = actor.get("name", "—")
 	var name_width := Palette.FONT.get_string_size(heading.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var font_size := 24 if name_width <= _hud.size.x - 40 else 12
 	if heading.get_theme_font_size("font_size") != font_size:
 		heading.add_theme_font_size_override("font_size", font_size)
 	bar.max_value = maxi(1, int(actor.get("maxHp", 1)))
 	bar.value = hp
-	health.text = "生命  %d / %d" % [hp, bar.max_value]
+	health.text = "%d / %d" % [hp, bar.max_value]
 	var hit := Visual.active_damage(event)
 	var heal := Visual.active_healing(event)
 	change.text = ""
@@ -154,7 +164,6 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 		var amount := int(hit.get("amount", 0))
 		change.text = "-%d" % amount if amount > 0 else "防住"
 		change.add_theme_color_override("font_color", Palette.DANGER if amount > 0 else Palette.GOLD_BRIGHT)
-		health.text = "生命  %d → %d / %d" % [hit.hpBefore, hit.hpAfter, bar.max_value]
 	elif heal.get("targetSide") == side and heal.get("amount", 0) > 0:
 		change.text = "+%d" % heal.amount
 		change.add_theme_color_override("font_color", Palette.HEALING)
@@ -189,6 +198,7 @@ func animate(side: String, event: Dictionary, progress: float) -> void:
 	var name_color := Palette.GOLD_BRIGHT if first else _accent.lightened(0.36)
 	if heading.get_theme_color("font_color") != name_color:
 		heading.add_theme_color_override("font_color", name_color)
+	_animate_health(event, progress)
 	var offset_x := 0
 	var offset_y := 0
 	var tint := Color.WHITE
@@ -223,3 +233,24 @@ func _present_dice(faces: Array, sides: int, progress: float) -> void:
 		die.art_size = art
 		die.custom_minimum_size = Vector2(art + 4, art + 6)
 		die.present(int(faces[i]), sides, progress, i)
+
+
+func _animate_health(event: Dictionary, progress: float) -> void:
+	hp_trail.hide()
+	if not change.visible:
+		return
+	change.position = _change_origin - Vector2(0, roundi(14 * progress))
+	change.modulate.a = clampf((1.0 - progress) * 4.0, 0.0, 1.0)
+	var start := float(event.hpBefore)
+	var end := float(event.hpAfter)
+	var travel := clampf(2.0 * progress - 1.0, 0.0, 1.0)
+	var moving := lerpf(start, end, travel)
+	if event.type == "battleHealed":
+		bar.value = moving
+	else:
+		bar.value = end
+	var left := roundi(minf(moving, end) / bar.max_value * bar.size.x)
+	var right := roundi(maxf(moving, end) / bar.max_value * bar.size.x)
+	hp_trail.position = Vector2(left, 1)
+	hp_trail.size = Vector2(right - left, maxf(0, bar.size.y - 2))
+	hp_trail.visible = right > left

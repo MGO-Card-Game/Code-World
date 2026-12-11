@@ -25,6 +25,7 @@ const KIND_LABELS := {"pve": "山路遭遇", "boss": "最终决战", "pvp": "旅
 @onready var side_b: Combatant = %SideB
 @onready var journal_note: Label = %JournalNote
 @onready var beat_text: Label = %BeatText
+@onready var duel: Label = %Duel
 @onready var skip: Button = %Skip
 var hand := HandRailNode.new(true)
 @onready var confirm: Button = %Confirm
@@ -36,6 +37,7 @@ var _event_lines := PackedStringArray()
 var _settled_log := PackedStringArray()
 var _represented_notes: Dictionary[String, int] = {}
 var _log_names := {}
+var _paired_damage_id := -1
 var _logged_attack: Dictionary = {}
 var _logged_defense: Dictionary = {}
 var _buttons: Dictionary[String, ScrollCardNode] = {}
@@ -54,6 +56,8 @@ func _ready() -> void:
 	%EncounterIcon.texture = Sprites.scaled("sword", 24)
 	for label: Label in [title, kicker, initiative, round_label, beat_text, journal_note, log_text, %LogPreview]:
 		Palette.apply_text_outline(label, 1)
+	Palette.apply_text_outline(duel, 2)
+	duel.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	side_a.setup_side("a")
 	side_b.setup_side("b")
 	%Cards.add_child(hand)
@@ -166,11 +170,10 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 		_peeked_card = ""
 		_draft_key = key
 	_choosing_side = choosing_side
-	var actor_name: String = (a if attacker == "a" else b).get("name", "旅者")
-	beat_text.text = _beat_caption(current, actor_name)
+	beat_text.text = ""
 	%BeatIcon.texture = Sprites.scaled("sword", 24)
 	_show_choice(state, battle, viewer, playback.is_playing())
-	%Beat.visible = not hand.visible
+	%Beat.visible = not hand.visible and not beat_text.text.is_empty()
 	var beat_width := Palette.FONT.get_string_size(beat_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	beat_text.add_theme_font_size_override("font_size", 24 if beat_width < 360 else 12)
 
@@ -185,16 +188,26 @@ func animate(event: Dictionary, progress: float) -> void:
 			initiative.text = "掷先攻骰…"
 		else:
 			var first := side_a if event.get("firstAttacker") == "a" else side_b
-			initiative.text = "先攻 %d : %d   ·   %s先行动" % [int(event.get("rollA", 0)), int(event.get("rollB", 0)), first.heading.text.get_slice(" · ", 0)]
+			initiative.text = "先攻 %d : %d   ·   %s先行动" % [int(event.get("rollA", 0)), int(event.get("rollB", 0)), first.heading.text]
 	var is_roll: bool = event.get("type") in ["initiativeRolled", "attackRolled", "defenseRolled"]
 	if (not is_roll or progress >= Face.LAND_AT) and _reveal_beats(int(event.get("id", -1))):
 		_render_log()
+	duel.text = ""
+	if event.get("type") == "defenseRolled" and progress >= Face.LAND_AT and _logged_defense.get("id") == event.id and not _logged_attack.is_empty() and _logged_attack.side != event.side:
+		duel.text = "%d ⚔ %d" % [_logged_attack.total, event.total]
+	elif event.get("type") == "battleDamage" and _paired_damage_id == int(event.id):
+		if int(event.hpAfter) == 0:
+			duel.text = "最后一击"
+		else:
+			duel.text = "命中！" if int(event.amount) > 0 else "防住了！"
+	duel.visible = not duel.text.is_empty()
 
 
 func _reset_log(key: Array) -> void:
 	%LogHeading.button_pressed = false
 	%LogPreview.text = ""
 	_log_key = key
+	_paired_damage_id = -1
 	_last_queued_id = -1
 	_queued_public_beats.clear()
 	_event_lines.clear()
@@ -245,20 +258,6 @@ func _render_log() -> void:
 	%LogPreview.text = "\n".join(lines.slice(0, 3))
 
 
-func _beat_caption(event: Dictionary, actor_name: String) -> String:
-	match event.get("type"):
-		"battleStarted", "initiativeRolled": return "双方正在决定先攻"
-		"attackRolled": return "%s掷攻击骰" % actor_name
-		"defenseRolled": return "防守方掷防御骰"
-		"battleDamage":
-			var target := side_a if event.get("targetSide") == "a" else side_b
-			var actor := target.heading.text.get_slice(" · ", 0)
-			return "%s挡住了这一击" % actor if event.get("amount", 0) == 0 else "%s受到 %d 点伤害" % [actor, event.amount]
-		"battleHealed": return "恢复生命"
-		"battleEnded": return "战斗结束"
-	return "等待战斗结算"
-
-
 func _record_beat(event: Dictionary) -> bool:
 	var line := ""
 	var represented_note := ""
@@ -276,6 +275,7 @@ func _record_beat(event: Dictionary) -> bool:
 		"battleDamage":
 			line = "%s · %s · 生命 %d → %d" % [_log_names.get(event.targetSide, "旅者"), _damage_breakdown(event), int(event.hpBefore), int(event.hpAfter)]
 			if _has_defended_roll(event):
+				_paired_damage_id = int(event.id)
 				represented_note = "%s 攻击 %d 对 防御 %d，%s受到 %d 点伤害。" % [
 					_log_names[_logged_attack.side], int(_logged_attack.total), int(_logged_defense.total), _log_names[event.targetSide], int(event.amount)]
 			# An equipment cost or reflected hit must never reuse this exchange.

@@ -197,7 +197,7 @@ func _test_visuals() -> void:
 	]
 	_broadcast()
 	_check.call(panel.kicker.text == "山路遭遇" and panel.title.text == "青岚 VS 淬毒的诡异肉块", "authoritative encounter title")
-	_check.call(panel.side_a.heading.text == "青岚 · 攻击方" and panel.side_b.heading.text.ends_with("防守方"), "roles held before handover")
+	_check.call(panel.side_a.heading.text == "青岚" and panel.side_a.role_icon.tooltip_text == "攻击方" and panel.side_b.role_icon.tooltip_text == "防守方", "roles held before handover")
 	_check.call(panel.initiative.text.contains("先攻 6 : 3") and panel.round_label.text == "第 1 轮" and not panel.confirm.visible, "initiative and held round preclude future decisions")
 	_check.call(panel.side_a.bar.value == 14 and panel.side_b.bar.value == 9 and panel.side_b.bar.max_value == 102, "pending HP on both sides, affixed maximum")
 	_check.call(panel.side_a.status.text == "霜冻侵蚀 · 下一次攻击 -2" and panel.side_b.status.text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
@@ -214,21 +214,25 @@ func _test_visuals() -> void:
 	main._process(0.25)
 	_check.call(panel.side_b.roll.text == "防御 · D6" and panel.side_b.total.text == "7" and panel.log_text.text.contains("防御 D6 · 骰 3 · 合计 7"), "legacy rolls show only supplied terms and total")
 	_step()
-	_check.call(panel.side_a.change.text == "+2" and panel.side_a.bar.value == 16 and not panel.side_b.change.visible, "healing highlights target")
+	_check.call(panel.side_a.change.text == "+2" and panel.side_a.bar.value == 14 and panel.side_a.health.text.begins_with("16 /") and panel.side_a.hp_trail.visible and not panel.side_b.change.visible, "healing highlights target")
 	_step()
 	_check.call(panel.side_b.change.text == "-4" and panel.side_b.bar.value == 5 and not panel.side_a.change.visible, "damage highlights target")
 	_check.call(panel.log_text.text.contains("攻 22 对 防 7 · 实际伤害 4") and not panel.log_text.text.contains("防 7 = 4"), "modified damage reports the actual result without manufacturing a subtraction")
+	_check.call(panel.duel.text == "命中！" and panel.side_b.hp_trail.visible and panel.beat_text.text.is_empty(), "paired damage highlights the hit on the field")
 	var preview: Label = panel.get_node("%LogPreview")
 	var journal_toggle: Button = panel.get_node("%LogHeading")
 	_check.call(preview.is_visible_in_tree() and preview.text.split("\n").size() == 3 and not panel.log_text.is_visible_in_tree(), "journal opens with the three latest entries")
 	journal_toggle.button_pressed = true
 	_check.call(panel.log_text.is_visible_in_tree() and not preview.visible, "journal expands to full scrollback")
 	journal_toggle.button_pressed = false
+	var trail_width := panel.side_b.hp_trail.size.x
+	main._process(0.43)
+	_check.call(panel.side_b.hp_trail.size.x < trail_width and panel.side_b.change.modulate.a < 1.0, "trail shrinks and damage fades before the event ends")
 	var log_at_impact := panel.log_text.text
 	main._process(0.02)
 	_check.call(log_at_impact.contains("9 → 5") and log_at_impact == panel.log_text.text, "the log records each visible hit once")
 	_step()
-	_check.call(panel.round_label.text == "第 2 轮" and panel.side_b.heading.text.ends_with("攻击方") and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
+	_check.call(panel.round_label.text == "第 2 轮" and panel.side_b.role_icon.tooltip_text == "攻击方" and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
 	_check.call(panel.confirm.visible and panel.confirm.disabled, "decision visible but locked until presentation finishes")
 	_step()
 	_check.call(not panel.confirm.disabled and not panel.skip.visible, "input restored after natural completion")

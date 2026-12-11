@@ -115,6 +115,13 @@ func _seed_108() -> void:
 		if not await _update(Pointer.click_button.bind(panel.confirm), phase):
 			return
 		var hit := 11 + round_index * 4
+		if not await _at(hit - 1, 0.45):
+			return
+		var exchanges := ["8 ⚔ 2", "2 ⚔ 6", "7 ⚔ 2"]
+		if panel.duel.text != exchanges[round_index] or not panel.duel.is_visible_in_tree():
+			failure = "missing revealed attack and defense in round %d" % round_index
+			return
+		await _snapshot("duel-%d" % (round_index + 1))
 		if not await _at(hit, 0.22):
 			return
 		var target = panel.side_a if round_index == 1 else panel.side_b
@@ -122,7 +129,8 @@ func _seed_108() -> void:
 		var totals := [8, 2, 7]
 		var guards := [2, 6, 2]
 		var changes := ["-6", "防住", "-5"]
-		var hp := ["8 → 2 / 8", "20 → 20 / 20", "2 → 0 / 8"]
+		var hp := ["2 / 8", "20 / 20", "0 / 8"]
+		var verdicts := ["命中！", "防住了！", "最后一击"]
 		if attack.roll.text != "攻击 · D6" or target.roll.text != "防御 · D6" or attack.total.text != str(totals[round_index]) or target.total.text != str(guards[round_index]):
 			failure = "round %d should show the roll roles and totals in the arena" % round_index
 			return
@@ -130,7 +138,7 @@ func _seed_108() -> void:
 		if not panel.log_text.text.contains(damage_lines[round_index]) or not panel.log_text.text.contains("基础"):
 			failure = "round %d missing roll or damage calculation in the journal" % round_index
 			return
-		if target.change.text != changes[round_index] or not target.health.text.contains(hp[round_index]) or main.outcome_overlay.visible:
+		if panel.duel.text != verdicts[round_index] or target.change.text != changes[round_index] or not target.health.text.contains(hp[round_index]) or main.outcome_overlay.visible:
 			failure = "round %d early reward or wrong damage/health" % round_index
 			return
 		if (target.portrait.position.x == 0) != (round_index == 1):

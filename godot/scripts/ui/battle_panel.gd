@@ -2,6 +2,7 @@ class_name BattlePanel
 extends Control
 
 signal action_requested(action: Dictionary)
+signal inspected(side: String)
 signal skip_requested
 
 const Palette = preload("res://scripts/ui/ui_theme.gd")
@@ -26,6 +27,7 @@ const KIND_LABELS := {"pve": "山路遭遇", "boss": "最终决战", "pvp": "旅
 @onready var journal_note: Label = %JournalNote
 @onready var beat_text: Label = %BeatText
 @onready var duel: Label = %Duel
+@onready var speed: Button = %Speed
 @onready var skip: Button = %Skip
 var hand := HandRailNode.new(true)
 @onready var confirm: Button = %Confirm
@@ -59,6 +61,9 @@ func _ready() -> void:
 		Palette.apply_text_outline(label, 1)
 	Palette.apply_text_outline(duel, 2)
 	duel.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+	speed.toggled.connect(func(fast: bool) -> void: speed.text = "2×" if fast else "1×")
+	side_a.inspect_button.pressed.connect(inspected.emit.bind("a"))
+	side_b.inspect_button.pressed.connect(inspected.emit.bind("b"))
 	side_a.setup_side("a")
 	side_b.setup_side("b")
 	%Cards.add_child(hand)
@@ -202,21 +207,22 @@ func animate(event: Dictionary, progress: float) -> void:
 		var steps := [Vector2(2, 0), Vector2(-2, 1), Vector2(1, -1), Vector2(-1, 0)]
 		shake = steps[floori(progress * 560 / 30)]
 	$Stage.position = shake
-	side_a.animate("a", event, progress)
-	side_b.animate("b", event, progress)
+	var is_roll: bool = event.get("type") in ["initiativeRolled", "attackRolled", "defenseRolled"]
+	if (not is_roll or progress >= Face.LAND_AT) and _reveal_beats(int(event.get("id", -1))):
+		_render_log()
+	var paired_hit: bool = event.get("type") == "battleDamage" and _paired_damage_id == int(event.id)
+	side_a.animate("a", event, progress, paired_hit)
+	side_b.animate("b", event, progress, paired_hit)
 	if event.get("type") == "initiativeRolled":
 		if progress < Face.LAND_AT:
 			initiative.text = "掷先攻骰…"
 		else:
 			var first := side_a if event.get("firstAttacker") == "a" else side_b
 			initiative.text = "先攻 %d : %d   ·   %s先行动" % [int(event.get("rollA", 0)), int(event.get("rollB", 0)), first.heading.text]
-	var is_roll: bool = event.get("type") in ["initiativeRolled", "attackRolled", "defenseRolled"]
-	if (not is_roll or progress >= Face.LAND_AT) and _reveal_beats(int(event.get("id", -1))):
-		_render_log()
 	duel.text = ""
 	if event.get("type") == "defenseRolled" and progress >= Face.LAND_AT and _logged_defense.get("id") == event.id and not _logged_attack.is_empty() and _logged_attack.side != event.side:
 		duel.text = "%d ⚔ %d" % [_logged_attack.total, event.total]
-	elif event.get("type") == "battleDamage" and _paired_damage_id == int(event.id):
+	elif paired_hit:
 		if int(event.hpAfter) == 0:
 			duel.text = "最后一击"
 		else:
@@ -362,16 +368,16 @@ func _has_defended_roll(event: Dictionary) -> bool:
 
 func _show_status(battle: Dictionary) -> void:
 	var penalty := int(battle.get("nextPlayerAttackPenalty", 0))
-	side_a.status.visible = penalty > 0
-	side_a.status.text = "霜冻侵蚀 · 下一次攻击 -%d" % penalty if penalty > 0 else ""
-	var lines := PackedStringArray()
-	if battle.get("enemyId") == "uncannyFlesh":
-		lines.append("崩解倒计时 %d / 3 次攻击" % mini(3, int(battle.get("enemyAttacksPerformed", 0))))
+	var frost := "霜冻侵蚀 · 下一次攻击 -%d" % penalty if penalty > 0 else ""
+	side_a.set_status("drop", frost, str(penalty))
+	var count := mini(3, int(battle.get("enemyAttacksPerformed", 0)))
+	var countdown := "崩解倒计时 %d / 3 次攻击" % count if battle.get("enemyId") == "uncannyFlesh" else ""
+	side_b.set_status("skull", countdown, str(count))
 	var affix := Catalog.affix_info(battle.get("enemyAffix", ""))
+	var description := ""
 	if not affix.is_empty():
-		lines.append("%s · 怪物词条 · %s  %s" % [affix.rarity, affix.name, Modal.card_description(affix)])
-	side_b.status.text = "\n".join(lines)
-	side_b.status.visible = not lines.is_empty()
+		description = "%s · 怪物词条 · %s  %s" % [affix.rarity, affix.name, Modal.card_description(affix)]
+	side_b.set_status("star", description, "", affix.get("rarity", "N"))
 
 
 func _pending_side(battle: Dictionary) -> String:

@@ -198,6 +198,18 @@ func save_muted(muted: bool) -> void:
 	config.save(identity_path)
 
 
+func load_fast_battle() -> bool:
+	var config := ConfigFile.new()
+	return config.load(identity_path) == OK and bool(config.get_value("presentation", "fast_battle", false))
+
+
+func save_fast_battle(fast: bool) -> void:
+	var config := ConfigFile.new()
+	config.load(identity_path)
+	config.set_value("presentation", "fast_battle", fast)
+	config.save(identity_path)
+
+
 func _connect_to_server() -> void:
 	_reconnect_remaining = -1.0
 	_set_status("connecting")

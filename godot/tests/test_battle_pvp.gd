@@ -89,6 +89,29 @@ func run() -> void:
 	state.lastEvents = []
 	_broadcast(A)
 	check.call(not main.overlay_host.visible and main.router.primary_action.is_visible_in_tree(), "penalty exit restores board")
+	_test_public_casts()
+
+
+func _test_public_casts() -> void:
+	for viewer: String in [A, B, C]:
+		room.code = "CAST" + viewer
+		state.phase = {"kind": "battle", "battle": battle}
+		state.lastEvents = [
+			{"id": 1, "type": "scrollConsumed", "playerId": A, "kind": "might"},
+			{"id": 2, "type": "scrollConsumed", "playerId": B, "kind": "guard"},
+			{"id": 3, "type": "battleEnded", "outcome": "pvpDecided", "winnerSide": "b"},
+		]
+		_broadcast(viewer)
+		check.call(panel.side_a.cast_name.text == "力量卷轴" and panel.side_a.cast.visible and not panel.side_b.cast.visible, "A's first public cast is visible to " + viewer)
+		main._process(0.44)
+		check.call(panel.side_b.cast_name.text == "护盾卷轴" and panel.side_b.cast.visible and not panel.side_a.cast.visible, "B's next public cast is visible to " + viewer)
+		main._process(0.44)
+		if viewer == C:
+			check.call(main.event_audio._played_id == 2, "spectator hears neither winner nor loser cue")
+		else:
+			var sound = main.event_audio.VICTORY if viewer == B else main.event_audio.DEFEAT
+			check.call(main.event_audio.stream == sound, "PvP outcome matches the receiving seat")
+	main._skip_playback()
 
 
 func _press(button: Button, expected: Dictionary) -> void:
@@ -185,10 +208,15 @@ func _test_ending(skip: bool) -> void:
 	check.call(panel.is_visible_in_tree() and not outcome.visible, "killing blow holds battle over penalty")
 	main._process(main.playback.queue.remaining_ms() / 1000.0)
 	check.call(main.playback.queue.current_event().type == "battleEnded" and panel.visible and not outcome.visible, "battleEnded owns full slot")
+	check.call(main.event_audio.stream == main.event_audio.DEFEAT, "losing PvP seat hears defeat")
+	panel.speed.button_pressed = true
 	if skip:
 		panel.skip.pressed.emit()
 	else:
-		main._process(main.playback.queue.remaining_ms() / 1000.0)
+		# 350 ms ends the battle at 2×. The remaining 50 ms belongs to a normal-speed map narration.
+		main._process(0.4)
+		check.call(is_equal_approx(main.playback.queue.remaining_ms(), 370.0), "a frame crossing out of combat restores normal map timing")
+	panel.speed.button_pressed = false
 	check.call(not panel.visible and outcome.is_visible_in_tree(), "penalty revealed after battleEnded")
 	check.call(outcome.kicker.text == "相遇战代价" and outcome.title.text == "青岚选择交付" and outcome.details.text == "胜者是白石。生命已经回溯，战斗中消耗的卷轴不会返还。", "penalty copy matches PenaltyPanel")
 	if skip:

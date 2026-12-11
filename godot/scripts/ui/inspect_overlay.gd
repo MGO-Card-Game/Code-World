@@ -21,6 +21,7 @@ var back := Button.new()
 var close_button := Button.new()
 var restore := Button.new()
 
+var _enemy: Dictionary = {}
 var _page := ""
 var _player_id := ""
 var _selected_id := ""
@@ -73,6 +74,14 @@ func open_resources(player_id: String, selected_id := "") -> void:
 	_render()
 
 
+func open_enemy(enemy: Dictionary) -> void:
+	_page = "enemy"
+	_enemy = enemy
+	body_scroll.scroll_vertical = 0
+	show()
+	_render()
+
+
 func open_boss(region_id: String) -> void:
 	_page = "boss"
 	_region_id = region_id
@@ -84,6 +93,7 @@ func open_boss(region_id: String) -> void:
 func dismiss() -> void:
 	hide()
 	_page = ""
+	_enemy = {}
 	_selected_id = ""
 	_configured_id = ""
 	_config = ""
@@ -118,6 +128,16 @@ func _render() -> void:
 			kicker.text = "%s · %s" % [info.categoryName, info.rarity]
 			title.text = info.name
 			details.text = "\n".join(PackedStringArray([info.description]) + _keyword_rules(info.keywords))
+		"enemy":
+			var affix: Dictionary = _enemy.get("affix", {})
+			kicker.text = "精英敌人" if not affix.is_empty() else "山路敌人"
+			title.text = _enemy.get("name", "对手")
+			var lines := _enemy_stats(_enemy)
+			if not affix.is_empty():
+				lines.append("%s · %s" % [affix.rarity, affix.name])
+				lines.append(card_description(affix))
+				lines.append_array(_keyword_rules(affix.get("keywords", [])))
+			details.text = "\n".join(lines)
 		"boss":
 			_show_boss()
 
@@ -247,16 +267,7 @@ func _show_boss() -> void:
 		var boss := Catalog.enemy_info(region.bossEnemyId)
 		kicker.text = "%s · 首领情报" % region.name
 		title.text = boss.name
-		var lines := PackedStringArray([
-			"生命 %d · 攻击 %d · 防御 %d" % [boss.maxHp, boss.attack, boss.defense],
-			"攻击骰 %s · 防御骰 %s" % [_dice(boss.attackDice, boss.attackSides), _dice(boss.defenseDice, boss.defenseSides)],
-			"特殊能力",
-		])
-		for ability: Dictionary in boss.abilities:
-			lines.append("%s · %s" % [ability.name, ability.description])
-			lines.append_array(_keyword_rules(ability.keywords))
-		if boss.abilities.is_empty():
-			lines.append("无特殊能力")
+		var lines := _enemy_stats(boss)
 		lines.append("挑战条件")
 		for req: Dictionary in region.requirements:
 			lines.append(req.label)
@@ -266,6 +277,23 @@ func _show_boss() -> void:
 		lines.append("胜利即赢得本局。" if region.id == "summit" else "胜利后进入下一阶段。")
 		details.text = "\n".join(lines)
 		return
+
+
+static func _stat(enemy: Dictionary, key: String) -> String:
+	return str(int(enemy[key])) if enemy.has(key) else "—"
+
+
+static func _enemy_stats(enemy: Dictionary) -> PackedStringArray:
+	var lines := PackedStringArray(["生命 %s · 攻击 %s · 防御 %s" % [_stat(enemy, "maxHp"), _stat(enemy, "attack"), _stat(enemy, "defense")]])
+	if enemy.has("attackDice") and enemy.has("defenseDice"):
+		lines.append("攻击骰 %s · 防御骰 %s" % [_dice(enemy.attackDice, enemy.attackSides), _dice(enemy.defenseDice, enemy.defenseSides)])
+	lines.append("特殊能力")
+	for ability: Dictionary in enemy.get("abilities", []):
+		lines.append("%s · %s" % [ability.name, ability.description])
+		lines.append_array(_keyword_rules(ability.get("keywords", [])))
+	if enemy.get("abilities", []).is_empty():
+		lines.append("无特殊能力")
+	return lines
 
 
 static func _keyword_rules(keywords: Array) -> PackedStringArray:

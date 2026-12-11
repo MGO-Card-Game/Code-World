@@ -10,13 +10,16 @@ const FLASH_SHADER := preload("res://scripts/ui/impact_flash.gdshader")
 var flash := ShaderMaterial.new()
 var cast := HBoxContainer.new()
 var cast_name := Label.new()
+var inspect_button := Button.new()
 var portrait := Sprites.icon()
 var dice_grid := GridContainer.new()
 var heading := Label.new()
 var health := Label.new()
 var bar := ProgressBar.new()
 var change := Label.new()
-var status := Label.new()
+var actual_loss := Label.new()
+var status := HBoxContainer.new()
+var status_hint := Label.new()
 var roll := Label.new()
 
 var _hud := MarginContainer.new()
@@ -43,6 +46,10 @@ func _init() -> void:
 	_actor_slot.add_child(portrait)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_actor_slot.add_child(inspect_button)
+	inspect_button.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	inspect_button.flat = true
+	inspect_button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	flash.shader = FLASH_SHADER
 	add_child(cast)
 	cast.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -55,6 +62,10 @@ func _init() -> void:
 	change.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	change.add_theme_font_size_override("font_size", 36)
 	Palette.apply_text_outline(change, 3)
+	change.add_child(actual_loss)
+	actual_loss.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	actual_loss.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Palette.apply_text_outline(actual_loss, 1)
 	add_child(_dice_stack)
 	_dice_stack.add_theme_constant_override("separation", 4)
 	dice_grid.size_flags_horizontal = SIZE_SHRINK_CENTER
@@ -98,10 +109,12 @@ func _init() -> void:
 	bar.add_child(hp_trail)
 	hp_trail.hide()
 	hit_points.add_child(health)
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	stats.add_child(status)
-	for label: Label in [roll, health, status]:
+	stats.add_child(status_hint)
+	status_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_hint.mouse_filter = MOUSE_FILTER_IGNORE
+	status_hint.hide()
+	for label: Label in [roll, health, status_hint]:
 		Palette.apply_text_outline(label, 1)
 	status.hide()
 	_dice_stack.hide()
@@ -163,6 +176,7 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	role_icon.tooltip_text = "攻击方" if attacking else "防守方"
 	role_icon.mouse_filter = MOUSE_FILTER_PASS
 	heading.text = actor.get("name", "—")
+	inspect_button.accessibility_name = "查看%s详情" % heading.text
 	var name_width := Palette.FONT.get_string_size(heading.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var font_size := 24 if name_width <= _hud.size.x - 40 else 12
 	if heading.get_theme_font_size("font_size") != font_size:
@@ -173,8 +187,13 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	var hit := Visual.active_damage(event)
 	var heal := Visual.active_healing(event)
 	change.text = ""
+	actual_loss.hide()
 	if hit.get("targetSide") == side:
 		var amount := int(hit.get("amount", 0))
+		var lost := int(hit.hpBefore) - int(hit.hpAfter)
+		if lost < amount:
+			actual_loss.text = "实扣 %d" % lost
+			actual_loss.show()
 		change.text = "-%d" % amount if amount > 0 else "防住"
 		change.add_theme_color_override("font_color", Palette.DANGER if amount > 0 else Palette.GOLD_BRIGHT)
 	elif heal.get("targetSide") == side and heal.get("amount", 0) > 0:
@@ -191,7 +210,7 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	_roll_text = "%s · D%d" % ["攻击" if attacking else "防御", _sides]
 
 
-func animate(side: String, event: Dictionary, progress: float) -> void:
+func animate(side: String, event: Dictionary, progress: float, paired_hit := false) -> void:
 	var kind: String = event.get("type", "")
 	var initiative := kind == "initiativeRolled"
 	var rolling: bool = initiative or (kind in ["attackRolled", "defenseRolled"] and event.get("side") == side)
@@ -222,10 +241,10 @@ func animate(side: String, event: Dictionary, progress: float) -> void:
 	if kind == "battleDamage":
 		var direction := 1 if side == "a" else -1
 		var pulse := sin(PI * minf(progress * 2, 1.0))
-		if event.get("targetSide") != side:
+		if paired_hit and event.get("targetSide") != side:
 			offset_x = direction * roundi(20 * pulse)
 			offset_y = -roundi(4 * pulse)
-		elif int(event.get("amount", 0)) > 0:
+		elif event.get("targetSide") == side and int(event.get("amount", 0)) > 0:
 			offset_x = -direction * roundi(12 * pulse)
 			tint = Color.WHITE.lerp(Palette.DANGER, pulse * 0.6)
 	var flashing: bool = kind == "battleDamage" and event.get("targetSide") == side and int(event.get("amount", 0)) > 0 and progress < (2.0 / 60.0) / 0.56
@@ -277,3 +296,34 @@ func _animate_health(event: Dictionary, progress: float) -> void:
 	hp_trail.position = Vector2(left, 1)
 	hp_trail.size = Vector2(right - left, maxf(0, bar.size.y - 2))
 	hp_trail.visible = right > left
+
+
+func set_status(sprite: String, description: String, badge := "", rarity := "N") -> void:
+	var button := status.get_node_or_null(NodePath(sprite)) as Button
+	if button == null:
+		if description.is_empty():
+			return
+		button = Button.new()
+		button.name = sprite
+		button.icon = Sprites.scaled(sprite, 16)
+		status.add_child(button)
+		button.focus_entered.connect(_status_focus.bind(button))
+		button.focus_exited.connect(status_hint.hide)
+	button.visible = not description.is_empty()
+	button.text = badge
+	button.tooltip_text = description
+	button.accessibility_name = description
+	if button.visible:
+		var ground: Color = Palette.RARITY_GROUND.get(rarity, Palette.INK)
+		if button.get_meta("rarity", "") != rarity:
+			button.set_meta("rarity", rarity)
+			for style: String in ["normal", "hover", "pressed"]:
+				button.add_theme_stylebox_override(style, Palette.flat_box(ground, ground, 0, 2))
+	if button.has_focus():
+		_status_focus(button)
+	status.visible = status.get_children().any(func(child: Button) -> bool: return child.visible)
+
+
+func _status_focus(button: Button) -> void:
+	status_hint.text = button.tooltip_text
+	status_hint.visible = button.visible and not status_hint.text.is_empty()

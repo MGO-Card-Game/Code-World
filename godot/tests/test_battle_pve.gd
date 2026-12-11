@@ -33,7 +33,7 @@ func run() -> void:
 	_check.call(not main.overlay_host.is_visible_in_tree(), "idle overlay leaves the board accessible")
 	_test_hand()
 	_test_dice_faces()
-	_test_visuals()
+	await _test_visuals()
 	_test_ending(false)
 	_test_ending(true)
 	_test_skip_damage()
@@ -200,14 +200,40 @@ func _test_visuals() -> void:
 	_check.call(panel.side_a.heading.text == "青岚" and panel.side_a.role_icon.tooltip_text == "攻击方" and panel.side_b.role_icon.tooltip_text == "防守方", "roles held before handover")
 	_check.call(panel.initiative.text.contains("先攻 6 : 3") and panel.round_label.text == "第 1 轮" and not panel.confirm.visible, "initiative and held round preclude future decisions")
 	_check.call(panel.side_a.bar.value == 14 and panel.side_b.bar.value == 9 and panel.side_b.bar.max_value == 102, "pending HP on both sides, affixed maximum")
-	_check.call(panel.side_a.status.text == "霜冻侵蚀 · 下一次攻击 -2" and panel.side_b.status.text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
-	_check.call(panel.side_b.status.text.contains("R · 怪物词条 · 淬毒的") and panel.side_b.status.text.contains("【无视防御】") and panel.side_b.status.text.contains("额外造成 1 点伤害"), "affix rarity, name, keyword, description")
+	_check.call(panel.side_a.status.get_node("drop").tooltip_text == "霜冻侵蚀 · 下一次攻击 -2" and panel.side_b.status.get_node("skull").tooltip_text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
+	_check.call(panel.side_b.status.get_node("star").tooltip_text.contains("R · 怪物词条 · 淬毒的") and panel.side_b.status.get_node("star").tooltip_text.contains("【无视防御】") and panel.side_b.status.get_node("star").tooltip_text.contains("额外造成 1 点伤害"), "affix rarity, name, keyword, description")
 	_check.call(panel.log_text.text.is_empty() and panel.log_text.get_parent() is ScrollContainer, "new battle with queued rolls does not disclose the settled log")
+	var affix_button: Button = panel.side_b.status.get_node("star")
+	affix_button.grab_focus()
+	_check.call(panel.side_b.status_hint.visible and panel.side_b.status_hint.text == affix_button.tooltip_text, "keyboard focus reveals the full affix description")
+	var processing: bool = main.is_processing()
+	main.set_process(false)
+	await main.get_tree().process_frame
+	await main.get_tree().process_frame
+	main.set_process(processing)
+	click_button(panel.side_b.inspect_button)
+	var inspect = main.inspect_overlay
+	_check.call(inspect.is_visible_in_tree() and inspect.title.text == "淬毒的诡异肉块" and inspect.details.text.contains("攻击 3 · 防御 4") and inspect.details.text.contains("崩解") and inspect.details.text.contains("无视防御"), "portrait opens authoritative elite stats, abilities and affix")
 	_step()
+	_broadcast()
+	_check.call(inspect.is_visible_in_tree() and main.playback.queue.current_event().id == 11, "battle detail remains open across event and room refresh")
+	inspect.close_button.pressed.emit()
+	_check.call(panel.is_visible_in_tree() and not inspect.visible and main.playback.queue.current_event().id == 11, "closing resumes interaction at the same event")
 	_check.call(panel.side_a.total.text == "—" and panel.side_b.total.text == "—", "side mismatch never assigns opponent's roll")
-	_step()
+	panel.speed.button_pressed = true
+	_check.call(main.get_node("/root/GameClient").load_fast_battle() and panel.speed.text == "2×", "battle speed saved in the existing profile")
+	main._process(0.32)
+	panel.speed.button_pressed = false
+	_check.call(main.playback.queue.current_event().id == 12 and not main.get_node("/root/GameClient").load_fast_battle(), "already queued 640ms roll finishes in 320ms at double speed")
 	_check.call(panel.side_a.roll.text == "掷骰中…", "attacker tosses before showing the result")
-	main._process(0.25)
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	main.get_viewport().push_input(space, true)
+	main._process(0.125)
+	space.pressed = false
+	main.get_viewport().push_input(space, true)
+	_check.call(is_equal_approx(main.playback.queue.progress(), 250.0 / 640.0) and not panel.speed.button_pressed and not main._space_fast, "holding space temporarily doubles battle speed")
 	_check.call(panel.side_a.roll.text == "攻击 · D20" and panel.side_a.total.text == "22" and panel.side_b.total.text == "—", "arena shows the attack role and total before the defense")
 	_check.call(panel.log_text.text.contains("攻击 D20 · 基础 5 + 骰 17 + 2 − 修正 2 = 22") and not panel.log_text.text.contains("防御 D6"), "revealed roll arithmetic stays in the log without revealing the defense")
 	_step()

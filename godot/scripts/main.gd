@@ -23,6 +23,7 @@ const Outcome = preload("res://scripts/ui/outcome_overlay.gd")
 const Trade = preload("res://scripts/ui/trade_overlay.gd")
 const Modal = preload("res://scripts/ui/phase_modal.gd")
 const MapEvent = preload("res://scripts/ui/map_event_overlay.gd")
+const Catalog = preload("res://scripts/data/content_catalog.gd")
 const Inspect = preload("res://scripts/ui/inspect_overlay.gd")
 const ShopCasino = preload("res://scripts/ui/shop_casino_overlay.gd")
 const Scenery = preload("res://scripts/ui/lobby_scenery.gd")
@@ -68,6 +69,8 @@ var start_button: Button
 @onready var inspect_overlay: Inspect = $OverlayHost/InspectOverlay
 @onready var decision_modals: Array[Modal] = [outcome_overlay, trade_overlay, shop_casino_overlay, map_event_overlay]
 
+var _inspect_battle_instance := -1
+var _space_fast := false
 var _minimized_decision_key := ""
 var _current_room: Dictionary = {}
 var _notice_timeout := -1.0
@@ -102,6 +105,17 @@ func _fit_window() -> void:
 	if window.size.x > usable.size.x or window.size.y + title_bar > usable.size.y:
 		window.size = SMALL_WINDOW
 		window.position = usable.position + (usable.size - SMALL_WINDOW) / 2
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.keycode == KEY_SPACE:
+		if not event.pressed and _space_fast:
+			_space_fast = false
+			get_viewport().set_input_as_handled()
+			return
+		if playback.is_playing() and is_instance_valid(battle_panel) and battle_panel.is_visible_in_tree() and not inspect_overlay.visible:
+			_space_fast = event.pressed
+			get_viewport().set_input_as_handled()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -150,6 +164,10 @@ func _ready() -> void:
 	board.region_tabs = $Margin/Root/Screens/Game/StatusBar/Margin/Content/RegionTabs
 	roster.card_peeked.connect(router.show_card_detail)
 	router.skip_requested.connect(_skip_playback)
+	battle_panel.speed.button_pressed = GameClient.load_fast_battle()
+	battle_panel.speed.toggled.connect(GameClient.save_fast_battle)
+	battle_panel.inspected.connect(_inspect_combatant)
+	get_window().focus_exited.connect(func() -> void: _space_fast = false)
 	battle_panel.skip_requested.connect(_skip_playback)
 	outcome_overlay.skip_requested.connect(_skip_playback)
 	trade_overlay.skip_requested.connect(_skip_playback)
@@ -325,13 +343,26 @@ func _process(delta: float) -> void:
 		if _notice_timeout <= 0.0:
 			_clear_notice()
 	if playback.is_playing():
-		if playback.advance(delta * 1000.0):
+		if _advance_playback(delta * 1000.0):
 			_show_game(_current_room.state)
 		else:
 			var progress := playback.queue.progress()
 			board.animate(progress)
 			battle_panel.animate(playback.queue.current_event(), progress)
 			_present_audio()
+
+
+func _advance_playback(delta_ms: float) -> bool:
+	if not _space_fast and not battle_panel.speed.button_pressed:
+		return playback.advance(delta_ms)
+	var changed := false
+	# A long frame can cross from combat to the map. Charge time at each event's own rate.
+	while delta_ms > 0 and playback.is_playing():
+		var rate := 1.0 if playback.lingering_battle.is_empty() else 2.0
+		var step := minf(delta_ms, float(playback.queue.remaining_ms()) / rate)
+		changed = playback.advance(step * rate) or changed
+		delta_ms -= step
+	return changed
 
 
 func _present_audio() -> void:
@@ -401,8 +432,13 @@ func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
 		_minimized_decision_key = ""
 	router.restore.text = restore_label
 	router.restore.visible = not restore_label.is_empty()
-	if inspect_overlay.visible and (decision_open or state.phase.kind == "scrollTargetChoice"):
+	var battle_detail := battle_panel.visible and _inspect_battle_instance == playback.battle_instance
+	if inspect_overlay.visible and ((_inspect_battle_instance >= 0 and not battle_detail) or (decision_open and not battle_detail) or state.phase.kind == "scrollTargetChoice"):
 		inspect_overlay.dismiss()
+	if not inspect_overlay.visible:
+		_inspect_battle_instance = -1
+	if not battle_panel.visible:
+		_space_fast = false
 	inspect_overlay.sync(state, viewer, playback, router.restore.visible)
 	_set_overlay_visible(decision_open or inspect_overlay.visible)
 
@@ -419,6 +455,30 @@ func _restore_decision() -> void:
 	_minimized_decision_key = ""
 	inspect_overlay.dismiss()
 	_show_game(_current_room.state)
+
+
+func _inspect_combatant(side: String) -> void:
+	var battle := playback.lingering_battle
+	if not battle_panel.is_visible_in_tree() or inspect_overlay.visible or battle.is_empty():
+		return
+	var player_id: String = battle.get(side + "PlayerId", "")
+	if not player_id.is_empty():
+		inspect_overlay.open_resources(player_id)
+	elif battle.kind == "boss":
+		var region_id: String = battle.get("stageId", "")
+		if region_id.is_empty():
+			for region: Dictionary in _current_room.state.map.regions:
+				if region.bossEnemyId == battle.enemyId:
+					region_id = region.id
+					break
+		inspect_overlay.open_boss(region_id)
+	else:
+		var enemy := Catalog.enemy_info(battle.enemyId).merged(playback.lingering_battle_enemy, true)
+		enemy["affix"] = Catalog.affix_info(battle.get("enemyAffix", ""))
+		inspect_overlay.open_enemy(enemy)
+	_inspect_battle_instance = playback.battle_instance
+	_set_overlay_visible(true)
+	inspect_overlay.close_button.grab_focus()
 
 
 func _can_inspect() -> bool:
@@ -452,10 +512,14 @@ func _set_camp_shop_open(open: bool) -> void:
 
 func _set_overlay_visible(is_open: bool) -> void:
 	overlay_host.visible = is_open
+	battle_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if inspect_overlay.visible else Control.MOUSE_BEHAVIOR_INHERITED
+	battle_panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if inspect_overlay.visible else Control.FOCUS_BEHAVIOR_INHERITED
 	$Margin.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if is_open else Control.FOCUS_BEHAVIOR_INHERITED
 
 
 func _reset_presentation() -> void:
+	_space_fast = false
+	_inspect_battle_instance = -1
 	event_audio.reset()
 	_minimized_decision_key = ""
 	roster.journal.reset()

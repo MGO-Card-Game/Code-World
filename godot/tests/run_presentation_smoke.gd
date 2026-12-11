@@ -82,6 +82,8 @@ func _seed_108() -> void:
 	await _idle()
 	var panel = main.battle_panel
 	var board = main.board
+	if muted:
+		panel.get_node("%Journal").hide()
 	if not await _update(Pointer.click_button.bind(main.router.primary_action), "battle"):
 		return
 	if not await _at(3, 0.55):
@@ -141,6 +143,9 @@ func _seed_108() -> void:
 		if panel.duel.text != verdicts[round_index] or target.change.text != changes[round_index] or not target.health.text.contains(hp[round_index]) or main.outcome_overlay.visible:
 			failure = "round %d early reward or wrong damage/health" % round_index
 			return
+		if round_index == 2 and (target.actual_loss.text != "实扣 2" or not target.actual_loss.is_visible_in_tree()):
+			failure = "overkill did not distinguish attack damage from HP lost"
+			return
 		if (target.portrait.position.x == 0) != (round_index == 1):
 			failure = "target recoil does not match the blow"
 			return
@@ -193,6 +198,10 @@ func _capture_battle_sizes() -> void:
 		if Vector2i(main.battle_panel.size) != canvas:
 			failure = "battle panel did not fill %s" % canvas
 			break
+		for control: Control in [main.battle_panel.title, main.battle_panel.speed, main.battle_panel.side_a.inspect_button, main.battle_panel.side_b.inspect_button, main.battle_panel.confirm, main.battle_panel.get_node("%Journal")]:
+			if not main.battle_panel.get_global_rect().encloses(control.get_global_rect()):
+				failure = "%s outside battle canvas %s" % [control.name, canvas]
+				break
 		await _snapshot("layout-%dx%d" % [canvas.x, canvas.y])
 	root.size = original_size
 	root.content_scale_mode = original_mode

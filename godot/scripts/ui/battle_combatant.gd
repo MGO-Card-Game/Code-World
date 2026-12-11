@@ -29,6 +29,7 @@ var _change_origin := Vector2.ZERO
 var is_attacking := false
 var attack_ring_visible := false
 var _stance_x := 0
+var _portrait_top := 0
 var _actor_slot := Control.new()
 var _dice_stack := VBoxContainer.new()
 var total := Label.new()
@@ -128,14 +129,20 @@ func _init() -> void:
 
 func setup_side(side: String) -> void:
 	_side = side
-	portrait.flip_h = side == "b"
 	_layout()
+
+
+func set_portrait(texture: Texture2D) -> void:
+	if portrait.texture != texture:
+		portrait.texture = texture
+		_portrait_top = texture.get_image().get_used_rect().position.y
+		_place_hud()
 
 
 func _place_hud() -> void:
 	var center := floorf(_actor_slot.position.x + _actor_slot.size.x * 0.5)
 	_hud.size = Vector2(220, _hud.get_combined_minimum_size().y)
-	_hud.position = Vector2(center - 110, _actor_slot.position.y - _hud.size.y - 2)
+	_hud.position = Vector2(center - 110, _actor_slot.position.y + _portrait_top - _hud.size.y - 2)
 	_change_origin = Vector2(center - 70, _hud.position.y - 54)
 	change.position = _change_origin
 	change.size = Vector2(140, 0)
@@ -147,7 +154,7 @@ func _layout() -> void:
 	if size.x < 1 or size.y < 1:
 		return
 	var left := _side == "a"
-	var actor_size := clampf(floorf(size.y * 0.60 / 16) * 16, 64, 160)
+	var actor_size := 80 * Palette.UNIT
 	var actor_center := floorf(size.x * (0.38 if left else 0.62)) + _stance_x
 	# Field clips at the footer. Keep the front edge of the ring inside the arena.
 	var feet := minf(size.y - 10, roundf(get_viewport_rect().size.y * 0.715) - global_position.y)
@@ -162,7 +169,8 @@ func _layout() -> void:
 
 
 func _draw() -> void:
-	var feet := Vector2i(_actor_slot.position + Vector2(_actor_slot.size.x / 2, _actor_slot.size.y - 3))
+	# Ground sprites end on native row 77. Center the ground marks under that row.
+	var feet := Vector2i(_actor_slot.position + Vector2(_actor_slot.size.x / 2, 77 * Palette.UNIT - 1))
 	var radius := floori(_actor_slot.size.x * 0.275)
 	var shadow := Palette.INK.darkened(0.48)
 	draw_rect(Rect2i(feet.x - radius, feet.y, radius * 2, 4), shadow)

@@ -49,6 +49,30 @@ static func boss(enemy_id: String, size: int) -> Texture2D:
 	return scaled(BOSS_SPRITES.get(enemy_id, "crown"), size)
 
 
+static func battle_traveler(color: Color, size: int, flip := false) -> Texture2D:
+	var seat := maxi(0, Palette.SEAT_COLORS.find(color))
+	return _battle_texture("res://assets/battle/travelers/seat_%d.png" % seat, size, flip)
+
+
+static func battle_enemy(enemy_id: String, size: int, is_boss := false) -> Texture2D:
+	var path := "res://assets/battle/enemies/%s.png" % enemy_id
+	if ResourceLoader.exists(path):
+		return _battle_texture(path, size)
+	if is_boss or ContentCatalog.enemy_info(enemy_id).get("tier") == "boss":
+		return boss(enemy_id, size)
+	return scaled("slime" if enemy_id == "slime" else "skull", size)
+
+
+static func _battle_texture(path: String, size: int, flip := false) -> Texture2D:
+	var key := "%s@%d:%s" % [path, size, flip]
+	if not _cache.has(key):
+		var image := (load(path) as Texture2D).get_image()
+		if flip:
+			image.flip_x()
+		_cache[key] = _enlarge(image, size)
+	return _cache[key]
+
+
 ## 固定尺寸、不拦截鼠标的图标节点。
 static func icon(texture: Texture2D = null) -> TextureRect:
 	var node := TextureRect.new()

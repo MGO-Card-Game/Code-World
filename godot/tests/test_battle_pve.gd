@@ -33,6 +33,7 @@ func run() -> void:
 	_check.call(not main.overlay_host.is_visible_in_tree(), "idle overlay leaves the board accessible")
 	_test_hand()
 	_test_dice_faces()
+	_test_battle_art()
 	_test_attack_stance()
 	await _test_visuals()
 	_test_ending(false)
@@ -178,6 +179,43 @@ func _test_hand() -> void:
 	_check.call(panel.hand.get_child_count() == 0 and not panel.confirm.is_visible_in_tree(), "spectator has no cards or submit even with legacy fixture")
 	_check.call(panel.get_instance_id() == panel_id, "one mounted panel through choices, events and battles")
 	room.seat = "player1"
+
+
+func _test_battle_art() -> void:
+	var battle := _battle()
+	battle.enemyId = "slime"
+	state.phase = {"kind": "battle", "battle": battle}
+	state.lastEvents = []
+	var original_map: Dictionary = state.map
+	state.map = original_map.duplicate(true)
+	var tiles: Array = state.map.tiles
+	# Keep the rest of the board fixture intact while moving the battle between real tiles.
+	var scenery = panel.get_node("Stage/Scenery")
+	for region: String in ["foothill", "mountainside", "summit"]:
+		tiles[1].region = region
+		battle.tileIndex = tiles[1].id
+		_broadcast()
+		var background := load("res://assets/battle/backgrounds/%s.png" % region) as Texture2D
+		_check.call(scenery._backdrop.texture == background and background.get_size() == Vector2(480, 270), "battle tile selects the native panorama for " + region)
+	var slime := load("res://assets/battle/enemies/slime.png").get_image() as Image
+	slime.resize(160, 160, Image.INTERPOLATE_NEAREST)
+	_check.call(not panel.side_b.portrait.flip_h and panel.side_b.portrait.texture.get_image().get_data() == slime.get_data(), "slime uses the left-facing battle portrait at exactly 2x")
+	for seat in 4:
+		var original := load("res://assets/battle/travelers/seat_%d.png" % seat).get_image() as Image
+		original.resize(160, 160, Image.INTERPOLATE_NEAREST)
+		var texture := Battle.Sprites.battle_traveler(Battle.Palette.SEAT_COLORS[seat], 160)
+		_check.call(texture.get_image().get_data() == original.get_data(), "seat %d uses its authored right-facing portrait at 2x" % seat)
+	_check.call(Battle.Sprites.battle_traveler(Color.WHITE, 160) == Battle.Sprites.battle_traveler(Battle.Palette.SEAT_COLORS[0], 160), "unknown seat color uses the first traveler")
+	_check.call(Battle.Sprites.battle_enemy("unknown", 160) == Battle.Sprites.scaled("skull", 160)
+		and Battle.Sprites.battle_enemy("unknown", 160, true) == Battle.Sprites.scaled("crown", 160), "missing battle art retains ordinary and boss fallbacks")
+	battle.kind = "boss"
+	battle.erase("tileIndex")
+	var boss_regions := {"banditChief": "foothill", "frostFang": "mountainside", "dragon": "summit"}
+	for boss: String in boss_regions:
+		battle.enemyId = boss
+		_broadcast()
+		_check.call(scenery.region == boss_regions[boss], "boss without tile context retains the scenery for " + boss)
+	state.map = original_map
 
 
 func _test_attack_stance() -> void:

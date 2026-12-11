@@ -1,0 +1,68 @@
+{
+  "tool": "image_gen",
+  "referenced_image_paths": [
+    "godot/assets/lobby/summit-camp.png",
+    "godot/assets/lobby/camp-travelers.png"
+  ],
+  "prompt_order": [
+    "style",
+    "template",
+    "subject"
+  ],
+  "style": "Original 16-bit fantasy pixel art for a single consistent side-view JRPG. Input 1 summit-camp is the palette/landscape brush reference and input 2 camp-travelers is the character design reference. Crisp stepped pixel clusters, limited grouped colors, darkest linework #0d0914, avoid antialiasing, smooth gradients, lettering, logos or frames.",
+  "templates": {
+    "traveler": "One single full-body traveler battle sprite centered on true transparent background, boots on the same horizontal baseline with empty padding. Strong 3/4 profile facing screen RIGHT: hood opening, nose, gaze, bent leading knee and weapon point to the RIGHT. Closely match the selected figure of camp-travelers: compact broad hood, chibi 2.5-head proportions, leather straps and belt, ochre boot highlights, small face in shadow, a ready grounded readable silhouette for an 80x80 tile. One simple short sword or short wand held ready in front. No cast shadow, ground, glow, floating effects, UI, extra characters or outline halo. Large flat clusters and 4-value cloth folds.",
+    "enemy": "",
+    "background": "Single wide full-bleed 16:9 landscape battle background, composed to reduce to exactly 480x270 pixels. Match the first reference’s hand-placed square pixel clusters and woodcut-like pine silhouettes. Fixed side-view JRPG battlefield: top 60% layered sky and distant ridge, continuous nearly horizontal front edge of flat walkable platform at y=60%, lower 40% quiet flat terrain; especially 62%-78% empty flat standing strip across full width. Horizon/platform horizontally level, not a vanishing-point path. Moody and subdued, darkest foreground, atmospheric layers. No figures, houses, camp equipment, tents, fires, foreground trees, giant rocks or items interrupting staging area."
+  },
+  "assets": [
+    {
+      "file": "godot/assets/battle/travelers/seat_0.png",
+      "template": "traveler",
+      "subject": "The FIRST reference-sheet traveler, warm red-orange hood and cloak #ff7a4d, brown short boots, short dark wood wand.",
+      "transparent_background": true
+    },
+    {
+      "file": "godot/assets/battle/travelers/seat_1.png",
+      "template": "traveler",
+      "subject": "The SECOND reference-sheet traveler, blue-cyan pointed hood and cloak #55bde8, ochre leather boots, simple short sword.",
+      "transparent_background": true
+    },
+    {
+      "file": "godot/assets/battle/travelers/seat_2.png",
+      "template": "traveler",
+      "subject": "The THIRD reference-sheet traveler, pine green hood and cloak #8fc58a, tan leather straps, short staff.",
+      "transparent_background": true
+    },
+    {
+      "file": "godot/assets/battle/travelers/seat_3.png",
+      "template": "traveler",
+      "subject": "The FOURTH reference-sheet traveler, violet hood and cloak #c89bff, brown leather boots, short wand.",
+      "transparent_background": true
+    },
+    {
+      "file": "godot/assets/battle/enemies/slime.png",
+      "template": "enemy",
+      "subject": "Single full-body emerald green jelly slime, facing screen LEFT, on genuinely transparent background. Low asymmetric domed jelly body, broad flat centered base, a tilted crest toward the left, glint on upper left and two small lively dark eyes on its LEFT-facing cheek. Gem-green internal refractions rendered as 3-5 opaque stepped color clusters. Compact iconic silhouette, clear #0d0914 outer contour, body wider than tall. Same pixel detail density as the reference travelers. Centered in a square with margin, no cast shadow, no ground, no UI, drips, scattered particles or letters.",
+      "transparent_background": true
+    },
+    {
+      "file": "godot/assets/battle/backgrounds/foothill.png",
+      "template": "background",
+      "subject": "Foothill forest trail at dusk: muted teal-green grassy plateau, distant indigo pine ridges, sparse salmon sunset on the mountain edges. Quiet middle silhouette and grassy ground.",
+      "transparent_background": false
+    },
+    {
+      "file": "godot/assets/battle/backgrounds/mountainside.png",
+      "template": "background",
+      "subject": "Misty mountainside: slate blue tall crags, layered low banks of blue fog and sparse dark conifers, flat gray-blue ledge with muted snow patches. Chilly muted blue-teal dusk, subtle stone joint clusters.",
+      "transparent_background": false
+    },
+    {
+      "file": "godot/assets/battle/backgrounds/summit.png",
+      "template": "background",
+      "subject": "Storm summit: dark violet cloud banks and high jagged snow peaks catching a few restrained lavender highlights, flat fractured violet basalt plateau; small hints of distant thunder in clouds. Keep the playable foreground very quiet.",
+      "transparent_background": false
+    }
+  ]
+}

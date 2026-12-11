@@ -153,20 +153,24 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 			attacker = current.get("fromAttacker", attacker)
 	var timeline := Visual.battle_timeline(playback.queue.seen_events())
 	var shown_round := Visual.visual_battle_round(battle, pending)
-	side_a.portrait.texture = Sprites.traveler(Color.from_string(a.get("color", ""), Palette.PIECE_FALLBACK), 160)
+	side_a.set_portrait(Sprites.battle_traveler(Color.from_string(a.get("color", ""), Palette.PIECE_FALLBACK), 160))
 	if not battle.has("enemyId"):
-		side_b.portrait.texture = Sprites.traveler(Color.from_string(b.get("color", ""), Palette.PIECE_FALLBACK), 160)
-	elif battle.enemyId == "slime":
-		side_b.portrait.texture = Sprites.scaled("slime", 160)
+		side_b.set_portrait(Sprites.battle_traveler(Color.from_string(b.get("color", ""), Palette.PIECE_FALLBACK), 160, true))
 	else:
-		side_b.portrait.texture = Sprites.boss(battle.enemyId, 160) if battle.kind == "boss" else Sprites.scaled("skull", 160)
+		side_b.set_portrait(Sprites.battle_enemy(battle.enemyId, 160, battle.get("kind") == "boss"))
 	kicker.text = KIND_LABELS.get(battle.get("kind", ""), "山路遭遇")
 	title.text = "%s VS %s" % [a.get("name", "—"), b.get("name", "—")]
-	if battle.has("tileIndex"):
-		for tile: Dictionary in state.get("map", {}).get("tiles", []):
-			if int(tile.id) == int(battle.tileIndex):
+	var region: String = battle.get("stageId", "foothill")
+	var tile_id := int(battle.get("tileIndex", a.get("position", -1)))
+	for tile: Dictionary in state.get("map", {}).get("tiles", []):
+		if int(tile.id) == tile_id:
+			region = tile.get("region", region)
+			if battle.has("tileIndex"):
 				title.text = tile.get("label", title.text)
-				break
+			break
+	if battle.get("kind") == "boss":
+		region = $Stage/Scenery.BOSS_REGIONS.get(battle.get("enemyId"), region)
+	$Stage/Scenery.set_region(region)
 	title.tooltip_text = title.text
 	_fit_title()
 	initiative.visible = shown_round == 1 or current.get("type") == "initiativeRolled"

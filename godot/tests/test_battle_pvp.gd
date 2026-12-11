@@ -140,6 +140,10 @@ func _check_waiting_for(player_name: String) -> void:
 
 func _test_choices() -> void:
 	_broadcast(A)
+	var color := Color.from_string(state.players[B].color, Color.WHITE)
+	var expected := Battle.Sprites.battle_traveler(color, 160).get_image()
+	expected.flip_x()
+	check.call(not panel.side_b.portrait.flip_h and panel.side_b.portrait.texture.get_image().get_data() == expected.get_data(), "right PvP traveler faces left through exactly one pixel flip")
 	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).card_name == "力量卷轴", "A sees only attack candidate")
 	for viewer: String in [B, C]:
 		_broadcast(viewer)

@@ -503,7 +503,7 @@ func _show_choice(state: Dictionary, battle: Dictionary, viewer: String, playing
 		var allowed: Array = state.get("viewerPlayableScrollIds", {}).get(timing, [])
 		for scroll: Dictionary in state.players[viewer].scrolls:
 			if not scroll.get("hidden", false) and scroll.instanceId in allowed:
-				cards[scroll.instanceId] = Catalog.scroll_info(scroll.kind)
+				cards[scroll.instanceId] = scroll.kind
 		if cards.is_empty():
 			beat_text.text = "本轮无可用卷轴"
 			%BeatIcon.texture = Sprites.scaled("scroll", 24)
@@ -542,9 +542,9 @@ func _sync_cards(cards: Dictionary, playing: bool) -> void:
 			hand.add_child(button)
 			_buttons[id] = button
 		var button := _buttons[id]
-		var info: Dictionary = cards[id]
-		button.show_card(info, not playing)
-		button.tooltip_text = "%s · %s · %s\n%s" % [info.name, info.rarity, info.categorySigil, Modal.card_description(info)]
+		var info := Catalog.scroll_info(cards[id])
+		button.show_card(info, not playing, cards[id])
+		button.tooltip_text = "%s · %s · %s\n%s" % [info.name, info.rarity, info.categoryName, Modal.card_description(info)]
 		button.accessibility_name = info.name
 		button.accessibility_description = button.tooltip_text
 		button.disabled = playing

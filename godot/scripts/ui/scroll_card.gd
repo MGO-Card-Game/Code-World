@@ -7,22 +7,24 @@ extends Button
 const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 
-const CARD_SIZE := Vector2(66, 92)
+const CARD_SIZE := Vector2(72, 92)
+const ART_RECT := Rect2(4, 4, 64, 64)
+const ICON_RECT := Rect2(6, 6, 12, 12)
+const NAME_HEIGHT := 18
+const LINE_HEIGHT := 14
 const LIFT := 5
-const CHOSEN_LIFT := 16
+const CHOSEN_LIFT := 10
 const OUTLINE_WIDTH := 2
 
 var card_name := ""
-var narrow := false
 var lift_face := true
 var _exposed_width := CARD_SIZE.x
-var _icon := "scroll"
 
 var face := Panel.new()
-var sigil_label := Label.new()
+var category_icon := Sprites.icon()
+var back_mark := Label.new()
 var name_label := Label.new()
-var art := TextureRect.new()
-var _inset := ColorRect.new()
+var art := Sprites.icon()
 var _plate := ColorRect.new()
 var _selection_outline := Panel.new()
 var _raised := false
@@ -37,29 +39,28 @@ func _init() -> void:
 
 	var shadow := ColorRect.new()
 	shadow.color = Palette.CARD_SHADOW
-	_place(shadow, Rect2(-3, 3, CARD_SIZE.x, CARD_SIZE.y - 3))
+	_place(shadow, Rect2(-2, 2, CARD_SIZE.x, CARD_SIZE.y - 2))
 	face.add_child(shadow)
 	shadow.show_behind_parent = true
 	_place(face, Rect2(Vector2.ZERO, CARD_SIZE))
 	add_child(face)
-	_inset.color = Palette.CARD_INSET
-	face.add_child(_inset)
-	art.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_place(art, ART_RECT)
 	face.add_child(art)
-	_plate.color = Palette.CARD_NAME_PLATE
-	_place(_plate, Rect2(6, 54, 54, 32))
+	# 素材自带一像素描边，直接叠在卡图上。
+	_place(category_icon, ICON_RECT)
+	face.add_child(category_icon)
+	back_mark.text = "?"
+	back_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	back_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	back_mark.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+	back_mark.hide()
+	face.add_child(back_mark)
 	face.add_child(_plate)
-	name_label.add_theme_constant_override("line_spacing", -1)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.add_theme_constant_override("line_spacing", -2)
 	Palette.apply_text_shadow(name_label, 1)
 	face.add_child(name_label)
-	var badge := ColorRect.new()
-	badge.color = Palette.INK
-	_place(badge, Rect2(6, 6, 16, 17))
-	face.add_child(badge)
-	sigil_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sigil_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_place(sigil_label, Rect2(6, 6, 16, 17))
-	face.add_child(sigil_label)
 	var outline := StyleBoxFlat.new()
 	outline.draw_center = false
 	outline.anti_aliasing = false
@@ -79,25 +80,24 @@ func _init() -> void:
 
 
 ## info 为内容目录里的卷轴条目；暗牌传空字典。
-func show_card(info: Dictionary, usable: bool) -> void:
+func show_card(info: Dictionary, usable: bool, kind := "") -> void:
 	var hidden := info.is_empty()
 	card_name = "未知卷轴" if hidden else str(info.get("name", ""))
 	var rarity: String = info.get("rarity", "")
-	face.add_theme_stylebox_override("panel", Palette.pixel_box(
-		Palette.RARITY_GROUND.get(rarity, Palette.CARD_BACK_GROUND),
-		Palette.RARITY_LINE.get(rarity, Palette.CARD_BACK_LINE), 0))
-	var sigil: String = info.get("categorySigil", "")
-	sigil_label.text = "?" if hidden else sigil
-	_icon = Sprites.SCROLL_ICONS.get(sigil, "scroll")
+	var ground: Color = Palette.RARITY_GROUND.get(rarity, Palette.CARD_BACK_GROUND)
+	var edge: Color = Palette.RARITY_LINE.get(rarity, Palette.CARD_BACK_LINE)
+	face.add_theme_stylebox_override("panel", Palette.flat_box(ground, edge, Palette.UNIT, 0))
+	_plate.color = Palette.INK.lerp(ground, Palette.CARD_NAME_TINT)
+	back_mark.visible = hidden
+	art.texture = null if hidden else Sprites.scroll_art(kind, info.get("category", ""))
+	category_icon.texture = null if hidden else Sprites.scaled(Sprites.scroll_icon(info), int(ICON_RECT.size.x))
 	face.modulate = Color.WHITE if usable or hidden else Palette.CARD_UNUSABLE_TINT
 	_arrange()
 
 
-## 叠得紧时只露出左边一条，名称改成每行两个字靠左竖排。
-func set_narrow(value: bool, exposed_width := CARD_SIZE.x) -> void:
-	if narrow != value or _exposed_width != exposed_width:
-		narrow = value
-		_exposed_width = exposed_width
+func set_exposed_width(width: float) -> void:
+	if _exposed_width != width:
+		_exposed_width = width
 		_arrange()
 
 
@@ -109,30 +109,18 @@ func set_chosen(chosen: bool) -> void:
 
 
 func _arrange() -> void:
-	var compact := narrow and not (toggle_mode and _raised)
-	var map_strip := compact and not toggle_mode
-	_plate.visible = not map_strip
-	_inset.visible = not map_strip
-	art.texture = Sprites.scaled(_icon, 12 if map_strip else 24)
-	if map_strip:
-		# 图标缩到左下角，保证整个落在露出的那一条里
-		_place(art, Rect2(7, 74, 12, 12))
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		name_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		name_label.text = _wrap(card_name, 2)
-		_place(name_label, Rect2(7, 25, 26, 48))
-	else:
-		# 战斗中保留原大的插图与牌框，把名称和图标排在露出的部分。
-		var readable_width := clampf(_exposed_width, 30, CARD_SIZE.x) if compact else CARD_SIZE.x
-		_place(_inset, Rect2(6, 6, 54, 46))
-		_place(art, Rect2(floorf((readable_width - 24) / 2), 22 if compact else 18, 28, 28))
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		var caption_width := readable_width - 7 if compact else 54.0
-		var per_line := clampi(floori(caption_width / Palette.FONT_SIZE), 2, 4)
-		var wrap_at := 2 if card_name.length() == 4 else mini(per_line, 3)
-		name_label.text = _wrap(card_name, wrap_at) if card_name.length() > per_line else card_name
-		_place(name_label, Rect2(6, 54, caption_width, 32))
+	# 卡图和图标始终固定。叠放时牌名避开邻牌的阴影，放不下才按两字换行。
+	var width := ART_RECT.size.x
+	if not _raised:
+		width = clampf(_exposed_width - ART_RECT.position.x - 3, 2 * Palette.FONT_SIZE, width)
+	var text_width := Palette.FONT.get_string_size(card_name, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE).x
+	name_label.text = _wrap(card_name, 2) if text_width > width else card_name
+	var height := NAME_HEIGHT + LINE_HEIGHT * name_label.text.count("\n")
+	var rect := Rect2(ART_RECT.position.x, CARD_SIZE.y - ART_RECT.position.y - height, width, height)
+	_place(_plate, rect)
+	_place(name_label, rect)
+	if back_mark.visible:
+		_place(back_mark, Rect2(ART_RECT.position, Vector2(width, rect.position.y - ART_RECT.position.y)))
 
 
 ## 纯英文数字的名称（如 D20）不拆开。
@@ -152,7 +140,7 @@ func _set_raised(value: bool) -> void:
 		face.position.y = -CHOSEN_LIFT if button_pressed else (-LIFT if _raised else 0)
 	# 选中的牌只上抬，保持叠放顺序，让相邻牌的名称始终有一段露在外面。
 	z_index = 10 if _raised else 0
-	if toggle_mode and narrow and hover_changed:
+	if hover_changed and _exposed_width < CARD_SIZE.x:
 		_arrange()
 
 
@@ -173,7 +161,8 @@ func _has_point(point: Vector2) -> bool:
 
 
 func _face_rect() -> Rect2:
-	return Rect2(face.position, CARD_SIZE).grow(OUTLINE_WIDTH if button_pressed else 0)
+	# 金色描边只作装饰，不能截走相邻牌底部露出的点击区域。
+	return Rect2(face.position, CARD_SIZE)
 
 
 static func _place(node: Control, rect: Rect2) -> void:

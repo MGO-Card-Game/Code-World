@@ -233,14 +233,35 @@ func _test_hand_layouts() -> void:
 	_deal(5)
 	await _settle()
 	var shown := _on_page()
-	check.call(shown.size() == 5 and shown.all(func(card) -> bool: return not card.narrow) and _exposed(shown) == 58.0, "five cards keep full faces with a slight overlap")
+	check.call(shown.size() == 5 and shown.all(func(card) -> bool: return card.name_label.text == card.card_name)
+		and _exposed(shown) == 64.0, "five cards keep single-line names with a slight overlap")
 	check.call(not main.roster.hand_list.next.is_visible_in_tree(), "no pager for a short hand")
-	check.call(shown.all(func(card) -> bool: return card.sigil_label.text.length() == 1), "card faces show the type sigil and no rarity text")
+	for card: ScrollCardNode in shown:
+		check.call(card.face.size == Vector2(72, 92) and card.art.get_rect() == Rect2(4, 4, 64, 64)
+			and card.art.texture.get_size() == Vector2(64, 64) and card.category_icon.get_rect() == Rect2(6, 6, 12, 12)
+			and not card.back_mark.visible, "square art and corner icon geometry for %s" % card.card_name)
+	check.call(shown[0].category_icon.texture == Sprites.scaled("scroll", 12)
+		and shown[2].category_icon.texture == Sprites.scaled("sword", 12)
+		and shown[3].category_icon.texture == Sprites.scaled("shield", 12)
+		and shown[4].category_icon.texture == Sprites.scaled("d6", 12), "map, attack, defense and dual timing have distinct icons")
 
 	_deal(10)
 	await _settle()
 	shown = _on_page()
-	check.call(shown.size() == 10 and shown.all(func(card) -> bool: return card.narrow) and _exposed(shown) >= 30.0, "ten cards switch to narrow faces and keep their names exposed")
+	check.call(shown.size() == 10 and _exposed(shown) >= 34.0 and shown.back().name_label.size == Vector2(64, 18), "ten cards keep the last face fully exposed")
+	for index in shown.size() - 1:
+		var card: ScrollCardNode = shown[index]
+		check.call(card.category_icon.get_global_rect().end.x <= shown[index + 1].global_position.x
+			and card.name_label.get_global_rect().end.x <= shown[index + 1].global_position.x
+			and card.name_label.text.replace("\n", "") == card.card_name, "stacked name and icon fit the exposed strip of %s" % card.card_name)
+	var long_card: ScrollCardNode = shown[7]
+	var full_art := long_card.art.get_rect()
+	check.call(long_card.name_label.text == "短程\n传送\n符" and shown[4].name_label.text == "D20", "five Chinese characters wrap without splitting D20")
+	long_card.mouse_entered.emit()
+	check.call(long_card.name_label.text == "短程传送符" and long_card.name_label.get_rect() == Rect2(4, 70, 64, 18)
+		and long_card.art.get_rect() == full_art, "hover restores the full name without moving the artwork")
+	long_card.mouse_exited.emit()
+	check.call(long_card.name_label.text.count("\n") == 2, "leaving restores the compact name")
 
 	_deal(14)
 	await _settle()

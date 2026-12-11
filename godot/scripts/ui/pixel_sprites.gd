@@ -11,7 +11,10 @@ const TILE_ICONS := {
 	"treasure": "chest", "blessing": "star", "spring": "drop", "shop": "bag", "tunnel": "cave", "boss": "crown",
 }
 const BOSS_SPRITES := {"banditChief": "bandit"}
-const SCROLL_ICONS := {"攻": "sword", "防": "shield", "通": "scroll", "疗": "heart"}
+const SCROLL_ICONS := {"attack": "sword", "defense": "shield", "healing": "heart"}
+const SCROLL_LANDSCAPES := {
+	"attack": "scroll_sunset", "defense": "scroll_frost", "healing": "scroll_forest", "universal": "scroll_twilight",
+}
 # 占位旅者图里代表斗篷的两种颜色，换玩家识别色时替换它们
 const CLOAK := Color("55bde8")
 const CLOAK_SHADE := Color("2c6e9c")
@@ -25,6 +28,25 @@ static func scaled(sprite: String, size: int) -> Texture2D:
 	if not _cache.has(key):
 		_cache[key] = _enlarge(_source(sprite), size)
 	return _cache[key]
+
+
+## 通用牌中，地图专用画卷轴，攻防都能打的画骰子。疗牌始终画爱心。
+static func scroll_icon(info: Dictionary) -> String:
+	var category: String = info.get("category", "")
+	if category == "universal" and "beforeAttackRoll" in info.get("timings", []):
+		return "d6"
+	return SCROLL_ICONS.get(category, "scroll")
+
+
+## 正式卡图到位前共用四幅山景。同一张卷轴在手牌和背包里使用同一张图。
+static func scroll_art(kind: String, category: String) -> Texture2D:
+	var sprite: String = SCROLL_LANDSCAPES.get(category, "scroll_twilight")
+	match kind:
+		"frostNail", "leapForward": sprite = "scroll_frost"
+		"thickArmor": sprite = "scroll_forest"
+		"firstAidBandage": sprite = "scroll_sunset"
+		"throneBreakerStrike": sprite = "scroll_twilight"
+	return scaled(sprite, 64)
 
 
 ## 旅者棋子与头像，斗篷换成该玩家的识别色。

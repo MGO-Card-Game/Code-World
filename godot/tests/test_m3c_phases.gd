@@ -258,7 +258,8 @@ func _test_resources() -> void:
 	main.roster._cards[B].pressed.emit()
 	check.call(inspect_ui.get_node("%ScrollHeading").text.contains("1 张暗牌") and bag.scroll_buttons.is_empty()
 		and not inspect_ui.use_card.visible, "opponent hand is count-only")
-	check.call(bag.back_face.is_visible_in_tree() and bag.back_face.disabled and bag.back_face.sigil_label.text == "?"
+	check.call(bag.back_face.is_visible_in_tree() and bag.back_face.disabled and bag.back_face.back_mark.visible
+		and bag.back_face.category_icon.texture == null and bag.back_face.art.texture == null
 		and bag.back_face.tooltip_text.is_empty() and bag.hand_hint.is_visible_in_tree(), "anonymous card back has no identifying tooltip or input")
 	# Even an unredacted input and an explicitly requested opponent instance cannot identify it.
 	inspect_ui.sync(state, A, main.playback, false)
@@ -365,7 +366,7 @@ func _test_inventory_sizes() -> void:
 			"viewport and two-column proportions at %s" % canvas)
 		check.call(inspect_ui.get_node("%PortraitFrame").get_global_rect().encloses(inspect_ui.portrait.get_global_rect())
 			and inspect_ui.portrait.size == Vector2(80, 80) and bag.scroll_buttons.anywhereDoor.art.texture != null
-			and bag.scroll_buttons.anywhereDoor.sigil_label.text == "通", "native traveler art and pixel card face at %s" % canvas)
+			and bag.scroll_buttons.anywhereDoor.category_icon.texture == bag.Sprites.scaled("scroll", 12), "native traveler art and pixel card face at %s" % canvas)
 		var gear_area: Rect2 = inspect_ui.get_node("%GearScroll").get_global_rect()
 		check.call(bag.gear_buttons.size() == 5 and bag.gear_buttons.values().all(func(item: Button) -> bool: return gear_area.encloses(item.get_global_rect()))
 			and bag.gear_buttons.oldLeatherBoots.text.contains("鞋履") and bag.gear_buttons.armor.icon != null

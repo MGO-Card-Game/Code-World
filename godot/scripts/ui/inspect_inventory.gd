@@ -77,7 +77,7 @@ func show_items(player: Dictionary, mine: bool, pending: Array, selected_id: Str
 			scroll_buttons[id] = face
 		var face := scroll_buttons[id]
 		if face.get_meta(&"kind", "") != card.kind:
-			face.show_card(info, true)
+			face.show_card(info, true, card.kind)
 			face.tooltip_text = "%s · %s · %s" % [info.name, info.rarity, info.categoryName]
 			face.accessibility_name = face.tooltip_text
 			face.set_meta(&"kind", card.kind)

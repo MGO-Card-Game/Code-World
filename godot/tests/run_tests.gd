@@ -296,7 +296,9 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 	_check(_child_ids(roster.players_list) == [cards[1], cards[0]], "reordered players keep cards")
 	var updated_hand := _child_ids(roster.hand_list)
 	_check(updated_hand[0] == hand[1] and not hand.has(updated_hand[1]), "only changed scroll replaced")
-	_check(movement.card_name == "未知卷轴" and movement.sigil_label.text == "?" and movement.disabled, "hidden scroll redacted")
+	_check(movement.card_name == "未知卷轴" and movement.disabled and movement.back_mark.visible
+		and movement.art.texture == null and movement.category_icon.texture == null
+		and movement.accessibility_name == "未知卷轴" and movement.accessibility_description.is_empty(), "reused hidden card clears art, icon and accessible details")
 
 
 func _test_phases(router: Router, state: Dictionary) -> void:

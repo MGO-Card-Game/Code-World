@@ -111,7 +111,9 @@ func _test_hand() -> void:
 	_check.call(panel.hand.get_child_count() == 2, "intersect authority with visible hand, excluding elite-only scroll")
 	var blade: ScrollCardNode = panel.hand.get_child(0)
 	var med: ScrollCardNode = panel.hand.get_child(1)
-	_check.call(blade.card_name == "力量卷轴" and blade.sigil_label.text == "攻" and blade.tooltip_text.contains("本次攻击 +3") and med.sigil_label.text == "疗", "pixel scroll faces expose name, category and full effect")
+	_check.call(blade.card_name == "力量卷轴" and blade.category_icon.texture == Battle.Sprites.scaled("sword", 12)
+		and blade.tooltip_text.contains("攻击牌") and blade.tooltip_text.contains("本次攻击 +3")
+		and med.category_icon.texture == Battle.Sprites.scaled("heart", 12), "battle cards use category art with full text in the tooltip")
 	_check.call(not panel.journal_note.visible and panel.confirm.disabled and blade.disabled, "no generic choice hint and inputs locked during PvE opening")
 	panel.skip.pressed.emit()
 	_check.call(not panel.side_a.heading.visible and not panel.side_b.heading.visible, "skipping the opening removes both names immediately")
@@ -724,14 +726,14 @@ func _test_paged_hand() -> void:
 	_check.call(rail.next.is_visible_in_tree() and rail.previous.disabled and ninth.focus_mode == Control.FOCUS_NONE, "long battle hand shows eight focusable cards")
 	var hit_rect := first.get_global_rect()
 	var overlap := hit_rect.intersection(second.get_global_rect())
-	_check.call(_all_full_size(rail) and overlap.size.x > 0 and overlap.size.x < hit_rect.size.x, "paged cards retain 66x92 faces with a shared horizontal strip")
+	_check.call(_all_full_size(rail) and overlap.size.x > 0 and overlap.size.x < hit_rect.size.x, "paged cards retain 72x92 faces with a shared horizontal strip")
 	var viewport := first.get_viewport()
 	var first_strip := Vector2((hit_rect.position.x + second.global_position.x) * 0.5, hit_rect.end.y - 9)
 	var second_strip := Vector2((second.global_position.x + third.global_position.x) * 0.5, hit_rect.end.y - 9)
 	_hover_at(viewport, first_strip)
 	var hover_y := first.face.position.y
 	_click_at(viewport, first_strip)
-	_check.call(first.button_pressed and hover_y < 0 and first.face.position.y < hover_y and first._selection_outline.is_visible_in_tree()
+	_check.call(first.button_pressed and hover_y == -5 and first.face.position.y == -10 and first._selection_outline.is_visible_in_tree()
 		and first._selection_outline.get_global_rect().encloses(first.face.get_global_rect())
 		and rail.get_global_rect().encloses(first._selection_outline.get_global_rect()) and first.get_global_rect() == hit_rect, "selection lifts above hover with its entire outline visible and hit area fixed")
 	# Under this visible edge, the next card also owns the same horizontal coordinates.
@@ -777,7 +779,7 @@ func _check_hand_layout() -> void:
 		await main.get_tree().process_frame
 		await main.get_tree().process_frame
 		var controls: Array[Control] = [panel.side_a.heading, panel.side_a.bar, panel.side_b.heading, panel.side_b.bar, panel.duel, panel.hand, panel.confirm]
-		var clear := Vector2i(panel.size) == canvas
+		var clear := Vector2i(panel.size) == canvas and panel.hand.get_parent_control().get_global_rect().encloses(panel.hand.get_global_rect())
 		for i in controls.size():
 			clear = clear and panel.get_global_rect().encloses(controls[i].get_global_rect())
 			for j in range(i + 1, controls.size()):
@@ -853,7 +855,7 @@ func _test_opening_names() -> void:
 
 func _all_full_size(rail: Container) -> bool:
 	return rail.get_children().all(func(card: ScrollCardNode) -> bool:
-		return card.size == Vector2(66, 92) and card.face.size == Vector2(66, 92))
+		return card.size == Vector2(72, 92) and card.face.size == Vector2(72, 92))
 
 
 func _press_space() -> void:

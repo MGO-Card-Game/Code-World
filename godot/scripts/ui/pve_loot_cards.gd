@@ -83,7 +83,7 @@ func _card(entry: Dictionary) -> PanelContainer:
 	elif kind == "equipment":
 		icon = "shield" if info.get("category") == "armor" else "sword"
 	else:
-		icon = Sprites.SCROLL_ICONS.get(info.get("categorySigil"), "scroll")
+		icon = Sprites.scroll_icon(info)
 	frame.add_theme_stylebox_override("panel", Palette.pixel_box(fill, edge, 9))
 	var face := VBoxContainer.new()
 	face.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -116,8 +116,7 @@ const RARITY_GROUND := {"N": Color("565c6b"), "R": Color("1d6aa3"), "SR": Color(
 const RARITY_LINE := {"N": Color("cdd5e0"), "R": Color("6cc8ff"), "SR": Color("cfa0ff"), "PR": Color("ffd257")}
 const CARD_BACK_GROUND := Color("2c2419")
 const CARD_BACK_LINE := Color("6a5a44")
-const CARD_INSET := Color(0, 0, 0, 0.24)
-const CARD_NAME_PLATE := Color(0, 0, 0, 0.45)
+const CARD_NAME_TINT := 0.22
 const CARD_SHADOW := Color(0, 0, 0, 0.5)
 const CARD_UNUSABLE_TINT := Color(0.66, 0.66, 0.66)
 

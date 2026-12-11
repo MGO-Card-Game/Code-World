@@ -190,11 +190,15 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 			_direct_play[id] = reason.is_empty() and info.mapConfig == "none"
 			var hint: String = reason if not reason.is_empty() else ("立即使用" if _direct_play[id] else "选择使用参数")
 			button.tooltip_text = hint
-			button.show_card(info, reason.is_empty())
+			button.show_card(info, reason.is_empty(), kind)
+			button.accessibility_name = "%s · %s" % [info.name, info.categoryName]
 			_details[id] = "%s：%s（%s）" % [info.name, info.description, hint]
+			button.accessibility_description = _details[id]
 		else:
 			button.tooltip_text = ""
 			button.show_card({}, false)
+			button.accessibility_name = button.card_name
+			button.accessibility_description = ""
 		if button.get_index() != visible_count:
 			hand_list.move_child(button, visible_count)
 		visible_count += 1

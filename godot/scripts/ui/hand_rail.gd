@@ -1,12 +1,12 @@
 class_name HandRail
 extends Container
 
-## 把手牌排成一排。张数少时轻微交叠、露出完整卡面；多了改用窄卡面叠紧；
+## 把手牌排成一排。张数多时缩短步距，卡图和角标保持原位，牌名按露出的宽度换行。
 ## 超过 MAX_ON_ONE_PAGE 张按页翻。翻页按钮是内部节点，不参与手牌排序。
 
 const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
 
-const FULL_STEP := 58.0
+const FULL_STEP := ScrollCardNode.CARD_SIZE.x - 8.0
 const MAX_ON_ONE_PAGE := 10
 const PAGE_SIZE := 8
 const ARROW_WIDTH := 18.0
@@ -76,31 +76,25 @@ func _arrange() -> void:
 		inset += ScrollCardNode.OUTLINE_WIDTH
 	var area := size.x - 2.0 * inset
 	var slots := PAGE_SIZE if paged else count
-	var narrow := paged or width + (count - 1) * FULL_STEP > area
-	var step := (area - width) / maxf(1.0, slots - 1) if narrow else FULL_STEP
-	var x := arrow_width + 4.0 if paged else floorf((area - width - maxi(0, count - 1) * step) * 0.5)
+	var step := minf(FULL_STEP, (area - width) / maxf(1.0, slots - 1))
 	var y := size.y - ScrollCardNode.CARD_SIZE.y
 	if _battle_hand:
-		# 少量牌沿用独立排布。密集时缩短牌与牌之间的步距，每张仍是完整卡面。
 		if not paged and count <= 6 and width + maxi(0, count - 1) * (width + BATTLE_GAP) <= area:
 			step = width + BATTLE_GAP
-		else:
-			step = minf(FULL_STEP, (area - width) / maxf(1.0, slots - 1))
-		narrow = step < FULL_STEP
-		x = floorf((size.x - width - maxi(slots - 1, 0) * step) * 0.5)
 		y = floorf((size.y - ScrollCardNode.CARD_SIZE.y + ScrollCardNode.CHOSEN_LIFT) * 0.5)
+	var x := floorf((size.x - width - maxi(slots - 1, 0) * step) * 0.5)
 
 	for index in cards.size():
 		var card := cards[index]
 		var on_page := index >= first and index < first + count
-		var covered := _battle_hand and on_page and index < first + count - 1
-		card.set_narrow(narrow and (not _battle_hand or covered), floorf(step) if covered else width)
+		var left := roundf(x + (index - first) * step) if on_page else PARKED_X
+		var covered := on_page and index < first + count - 1 and step < width
+		card.set_exposed_width(roundf(x + (index - first + 1) * step) - left if covered else width)
 		card.focus_mode = Control.FOCUS_ALL if on_page else Control.FOCUS_NONE
 		card.focus_previous = NodePath("")
 		card.focus_next = NodePath("")
 		card.focus_neighbor_left = NodePath("")
 		card.focus_neighbor_right = NodePath("")
-		var left := roundf(x + (index - first) * step) if on_page else PARKED_X
 		fit_child_in_rect(card, Rect2(Vector2(left, y), ScrollCardNode.CARD_SIZE))
 
 	previous.visible = paged

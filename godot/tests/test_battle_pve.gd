@@ -43,6 +43,7 @@ func run() -> void:
 	_test_restart()
 	await _test_pointer_input()
 	await _test_paged_hand()
+	await _test_opening_names()
 
 
 func _capture(action: Dictionary) -> void:
@@ -113,6 +114,7 @@ func _test_hand() -> void:
 	_check.call(blade.card_name == "力量卷轴" and blade.sigil_label.text == "攻" and blade.tooltip_text.contains("本次攻击 +3") and med.sigil_label.text == "疗", "pixel scroll faces expose name, category and full effect")
 	_check.call(not panel.journal_note.visible and panel.confirm.disabled and blade.disabled, "no generic choice hint and inputs locked during PvE opening")
 	panel.skip.pressed.emit()
+	_check.call(not panel.side_a.heading.visible and not panel.side_b.heading.visible, "skipping the opening removes both names immediately")
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": []})
 	med.pressed.emit()
 	blade.pressed.emit()
@@ -212,6 +214,10 @@ func _test_battle_art() -> void:
 		battle.enemyId = elite
 		_broadcast()
 		_check_enemy_portrait(elite, 160)
+		if elite == "watcherWyvern":
+			var silhouette := panel.side_b.portrait.texture.get_image().get_used_rect()
+			_check.call(silhouette.size.x >= 152 and silhouette.size.y >= 112 and silhouette.end.y == 138
+				and absf(silhouette.get_center().x - 80) <= 1, "gliding wyvern fills its battle width and retains the 11px native hover gap")
 	battle.kind = "boss"
 	battle.erase("tileIndex")
 	var boss_regions := {"banditChief": "foothill", "frostFang": "mountainside", "dragon": "summit"}
@@ -270,7 +276,7 @@ func _test_attack_stance() -> void:
 	var roll_ms: float = main.playback.queue.remaining_ms()
 	main._process((roll_ms * panel.Face.LAND_AT - 1.0) / 1000.0)
 	_check.call(not a.attack_ring_visible and not b.attack_ring_visible and a._actor_slot.position == rest_a and b._actor_slot.position == rest_b, "both stand at rest one millisecond before initiative lands")
-	_check.call(a.inspect_button.tooltip_text.is_empty() and b.inspect_button.accessibility_description.is_empty(), "initiative is concealed in role descriptions too")
+	_check.call(a.inspect_button.tooltip_text == a.heading.text and b.inspect_button.accessibility_description == b.heading.text, "portraits identify both combatants without disclosing initiative early")
 	main._process(0.001)
 	_check.call(b.is_attacking and b.attack_ring_visible and not a.is_attacking and not a.attack_ring_visible and panel.initiative.text.contains(b.heading.text + "先行动"), "initiative landing reveals the first attacker and its ring together")
 	_check.call(a._actor_slot.position == rest_a and b._actor_slot.position == rest_b + Vector2(-5, 0), "only the first attacker steps toward the center")
@@ -310,7 +316,7 @@ func _test_visuals() -> void:
 		{"id": 16, "type": "battleRoundAdvanced", "fromRound": 1, "fromAttacker": "a"},
 	]
 	_broadcast()
-	_check.call(panel.kicker.text == "山路遭遇" and panel.title.text == "青岚 VS 淬毒的诡异肉块", "authoritative encounter title")
+	_check.call(panel.title.text == "山路遭遇" and panel.get_node("%MatchupA").text == "青岚" and panel.get_node("%MatchupB").text == "淬毒的诡异肉块", "encounter without a tile keeps both authoritative names on the matchup line")
 	_check.call(panel.side_a.heading.get_theme_color("font_color") == Color(state.players.player1.color) and panel.side_b.heading.get_theme_color("font_color") == panel.Palette.ENEMY_NAME, "traveler and enemy names use distinct faction colors")
 	_check.call(panel.confirm.get_theme_font_size("font_size") == 24 and panel.beat_text.get_theme_font_size("font_size") == 12, "action button is more prominent than its hint")
 	_check.call(panel.initiative.text.contains("先攻 6 : 3") and panel.round_label.text == "第 1 轮" and not panel.confirm.visible, "initiative and held round preclude future decisions")
@@ -332,8 +338,8 @@ func _test_visuals() -> void:
 	_step()
 	_broadcast()
 	_check.call(panel.side_a.heading.text == "青岚" and panel.side_a.is_attacking and not panel.side_b.is_attacking
-		and panel.side_a.inspect_button.tooltip_text == "攻击方" and panel.side_a.inspect_button.accessibility_description == "攻击方"
-		and panel.side_b.inspect_button.tooltip_text == "防守方" and panel.side_b.inspect_button.accessibility_description == "防守方", "portrait descriptions match the attack and defense roles")
+		and panel.side_a.inspect_button.tooltip_text == "青岚 · 攻击方" and panel.side_a.inspect_button.accessibility_description == "青岚 · 攻击方"
+		and panel.side_b.inspect_button.tooltip_text == "淬毒的诡异肉块 · 防守方" and panel.side_b.inspect_button.accessibility_description == "淬毒的诡异肉块 · 防守方", "portrait descriptions match the names and roles")
 	_check.call(inspect.is_visible_in_tree() and main.playback.queue.current_event().id == 11, "battle detail remains open across event and room refresh")
 	inspect.close_button.pressed.emit()
 	_check.call(panel.is_visible_in_tree() and not inspect.visible and main.playback.queue.current_event().id == 11, "closing resumes interaction at the same event")
@@ -380,7 +386,7 @@ func _test_visuals() -> void:
 	_check.call(log_at_impact.contains("9 → 5") and log_at_impact == panel.log_text.text, "the log records each visible hit once")
 	_step()
 	_check.call(not panel.initiative.visible, "initiative leaves the header after round one")
-	_check.call(panel.round_label.text == "第 2 轮" and panel.side_b.is_attacking and panel.side_b.inspect_button.tooltip_text == "攻击方" and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
+	_check.call(panel.round_label.text == "第 2 轮" and panel.side_b.is_attacking and panel.side_b.inspect_button.tooltip_text == "淬毒的诡异肉块 · 攻击方" and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
 	_check.call(panel.confirm.visible and panel.confirm.disabled, "decision visible but locked until presentation finishes")
 	_step()
 	_check.call(panel.side_a.portrait.position == Vector2.ZERO and panel.side_b.portrait.position == Vector2.ZERO
@@ -440,7 +446,7 @@ func _test_ending(equipment_first: bool) -> void:
 	_broadcast()
 	_check.call(panel.is_visible_in_tree() and panel.get_instance_id() == old_panel_id and not outcome.visible, "end broadcast keeps existing battle in front")
 	_check.call(not panel.journal_note.visible and not panel.confirm.visible and not panel.hand.visible, "no input during killing blow")
-	_check.call(panel.side_b.health.text.contains("5 / 107") and panel.title.text.contains("生命旺盛的诡异肉块"), "terminal broadcast retains authoritative enemy")
+	_check.call(panel.side_b.health.text.contains("5 / 107") and panel.get_node("%MatchupB").text == "生命旺盛的诡异肉块", "terminal broadcast retains authoritative enemy")
 	state.lastEvents = []
 	_broadcast()
 	_step()
@@ -768,6 +774,9 @@ func _check_hand_layout() -> void:
 		for fighter: Battle.Combatant in [panel.side_a, panel.side_b]:
 			_check.call(fighter._actor_slot.get_global_rect().end.y + 7 <= field_bottom, "front edge of the attack ring fits above the footer at %s" % canvas)
 			var hud := fighter._hud.get_global_rect()
+			_check.call(absf(hud.get_center().x - fighter._actor_slot.get_global_rect().get_center().x) <= 0.5
+				and hud.size.x < 220 and not fighter._hud.is_ancestor_of(fighter.heading)
+				and fighter.get_global_rect().encloses(hud) and not hud.intersects(panel.hand.get_global_rect()), "compact HP and status row stays centered away from edges and hand at %s" % canvas)
 			_check.call(hud.position.y >= fighter._actor_slot.get_global_rect().end.y + 7 and hud.end.y <= field_bottom
 				and hud.encloses(fighter.bar.get_global_rect()), "HP row clears the ring and the footer at %s" % canvas)
 	window.size = original_size
@@ -776,6 +785,57 @@ func _check_hand_layout() -> void:
 	_broadcast()
 	await main.get_tree().process_frame
 	await main.get_tree().process_frame
+
+
+func _test_opening_names() -> void:
+	var battle := _battle()
+	battle.kind = "boss"
+	battle.enemyId = "dragon"
+	state.phase = {"kind": "battle", "battle": battle}
+	state.battleEnemy = panel.Catalog.enemy_info("dragon")
+	var a := panel.side_a
+	var b := panel.side_b
+	for pass_index in 3:
+		var id := 120 + 2 * pass_index
+		state.lastEvents = [
+			{"id": id, "type": "battleStarted"},
+			{"id": id + 1, "type": "initiativeRolled", "rollA": 6, "rollB": 3, "firstAttacker": "a"},
+		]
+		_broadcast()
+		await main.get_tree().process_frame
+		await main.get_tree().process_frame
+		_check.call(a.heading.is_visible_in_tree() and b.heading.is_visible_in_tree() and b.heading.text == "峰顶巨龙", "boss opening introduces both names")
+		for actor: Battle.Combatant in [a, b]:
+			var name_rect := actor.heading.get_global_rect()
+			_check.call(actor.get_global_rect().encloses(name_rect) and not name_rect.intersects(panel.duel.get_global_rect())
+				and not name_rect.intersects(actor._hud.get_global_rect()), "intro name fits the field outside the duel and foot HUD")
+		_step()
+		main._process(0.3)
+		_check.call(a.heading.visible and b.heading.modulate.a == 1.0 and panel.is_processing(), "initiative landing starts the independent name clock")
+		if pass_index != 1:
+			_step()
+			_check.call(not main.playback.is_playing(), "first choice may idle while the names are still on screen")
+		panel._process(0.95)
+		_check.call(a.heading.modulate.a == 1.0 and b.heading.modulate.a == 1.0, "both names stay opaque for the post-landing hold")
+		panel._process(0.2)
+		var alpha := a.heading.modulate.a
+		_broadcast()
+		_check.call(alpha > 0 and alpha < 1 and a.heading.modulate.a == alpha and b.heading.modulate.a == alpha, "rebroadcast preserves a partially faded intro")
+		match pass_index:
+			0: panel._process(0.2)
+			1: panel.skip.pressed.emit()
+			2:
+				room.seat = "player3"
+				_broadcast()
+		_broadcast()
+		_check.call(not a.heading.visible and not b.heading.visible and a.heading.modulate.a == 0.0
+			and b.heading.modulate.a == 0.0 and not panel.is_processing(), "finished, skipped and seat-switched names stay fully hidden")
+		_check.call(panel.get_node("%MatchupA").text == a.heading.text and panel.get_node("%MatchupB").text == b.heading.text
+			and panel.get_node("%MatchupB").is_visible_in_tree(), "matchup remains readable for the active seat and spectator")
+		b.inspect_button.grab_focus()
+		_check.call(b.status_hint.is_visible_in_tree() and b.status_hint.text == "峰顶巨龙 · 防守方"
+			and b.inspect_button.accessibility_description == b.status_hint.text, "keyboard focus and assistive technology expose full name and role")
+		b.inspect_button.release_focus()
 
 
 func _all_full_size(rail: Container) -> bool:

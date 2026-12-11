@@ -370,6 +370,7 @@ func _present_audio() -> void:
 
 
 func _skip_playback() -> void:
+	battle_panel.dismiss_opening_names()
 	var events := playback.queue.pending_events()
 	events.push_front(playback.queue.current_event())
 	var destination := board.region_after_skip(events)

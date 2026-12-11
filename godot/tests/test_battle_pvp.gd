@@ -147,6 +147,7 @@ func _test_choices() -> void:
 	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).card_name == "力量卷轴", "A sees only attack candidate")
 	for viewer: String in [B, C]:
 		_broadcast(viewer)
+		check.call(panel.get_node("%MatchupA").text == "青岚" and panel.get_node("%MatchupB").text == "白石" and not panel.side_a.heading.visible, "PvP seats and spectators retain the same matchup without replaying names")
 		_check_waiting_for("青岚")
 		_check_private_text()
 	_broadcast(A)
@@ -191,9 +192,11 @@ func _test_handover() -> void:
 		var attacker := panel.side_b if handover else panel.side_a
 		var defender := panel.side_a if handover else panel.side_b
 		check.call(panel.round_label.text == "第 1 轮" and attacker.is_attacking and not defender.is_attacking and not panel.confirm.visible, "round one and its input lock are held while stances follow " + event.type)
-		check.call(attacker.attack_ring_visible and not defender.attack_ring_visible and attacker.inspect_button.tooltip_text == "攻击方" and defender.inspect_button.accessibility_description == "防守方", "PvP ring and accessible roles during " + event.type)
+		check.call(attacker.attack_ring_visible and not defender.attack_ring_visible and attacker.inspect_button.tooltip_text == attacker.heading.text + " · 攻击方" and defender.inspect_button.accessibility_description == defender.heading.text + " · 防守方", "PvP ring and accessible roles during " + event.type)
 		main._process(main.playback.queue.remaining_ms() / 1000.0)
-	check.call(panel.round_label.text == "第 2 轮" and panel.side_b.is_attacking and panel.side_b.inspect_button.accessibility_description == "攻击方", "round two begins with B attacking")
+	check.call(panel.round_label.text == "第 2 轮" and panel.side_b.is_attacking and panel.side_b.inspect_button.accessibility_description == "白石 · 攻击方" and not panel.side_b.heading.visible, "round two begins with B attacking and the intro dismissed")
+	_broadcast(B)
+	check.call(not panel.side_a.heading.visible and not panel.side_b.heading.visible and not panel.is_processing(), "a repeated round-two broadcast keeps both names dismissed")
 	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).card_name == "痛击" and panel.confirm.text == "直接投骰", "B starts round two with clean attack draft")
 	panel.hand.get_child(0).pressed.emit()
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "b", "instanceIds": ["scroll-5"]})

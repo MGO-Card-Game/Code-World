@@ -18,6 +18,8 @@ const Face = preload("res://scripts/ui/roll_face.gd")
 const HandRailNode = preload("res://scripts/ui/hand_rail.gd")
 const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
 const KIND_LABELS := {"pve": "山路遭遇", "boss": "最终决战", "pvp": "旅者相遇战"}
+const NAME_HOLD := 1.0
+const NAME_FADE := 0.3
 
 @onready var title: Label = %Title
 @onready var kicker: Label = %Kicker
@@ -52,9 +54,12 @@ var viewer_side := ""
 var _choosing_side := ""
 var _round_attacker := ""
 var _both_standing := false
+var _awaiting_intro := false
+var _name_age := 0.0
 
 
 func _ready() -> void:
+	set_process(false)
 	%LogHeading.icon = Sprites.scaled("scroll", 12)
 	%LogHeading.toggled.connect(_set_journal_expanded)
 	_set_journal_expanded(false)
@@ -69,6 +74,9 @@ func _ready() -> void:
 		Palette.apply_text_outline(entry, 1)
 		%LogPreview.add_child(entry)
 	for label: Label in [title, kicker, initiative, round_label, beat_text, journal_note, log_text]:
+		Palette.apply_text_outline(label, 1)
+	for label: Label in %MatchupA.get_parent().get_children():
+		label.add_theme_color_override("font_color", Palette.MUTED)
 		Palette.apply_text_outline(label, 1)
 	Palette.apply_text_outline(duel, 2)
 	duel.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
@@ -109,10 +117,33 @@ func reserve_seat_banner(enabled: bool) -> void:
 		$Stage/Margin.add_theme_constant_override("margin_top", inset)
 
 
+func _set_name_alpha(value: float) -> void:
+	for fighter: Combatant in [side_a, side_b]:
+		fighter.heading.modulate.a = value
+		fighter.heading.visible = value > 0.0
+
+
+func dismiss_opening_names() -> void:
+	set_process(false)
+	_awaiting_intro = false
+	_name_age = 0.0
+	_set_name_alpha(0.0)
+
+
+func _process(delta: float) -> void:
+	# The queue may already be idle while the player considers their first hand.
+	_name_age += delta
+	var fade := smoothstep(NAME_HOLD, NAME_HOLD + NAME_FADE, _name_age)
+	_set_name_alpha(1.0 - fade)
+	if fade >= 1.0:
+		set_process(false)
+
+
 func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> void:
 	var battle := playback.lingering_battle
 	visible = not battle.is_empty()
 	if not visible:
+		dismiss_opening_names()
 		$Stage.position = Vector2.ZERO
 		side_a.cast.hide()
 		side_b.cast.hide()
@@ -161,7 +192,11 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 		var art_size := 96 if is_boss else 80
 		side_b.set_portrait(Sprites.battle_enemy(battle.enemyId, art_size * Palette.UNIT, is_boss))
 	kicker.text = KIND_LABELS.get(battle.get("kind", ""), "山路遭遇")
-	title.text = "%s VS %s" % [a.get("name", "—"), b.get("name", "—")]
+	%MatchupA.text = a.get("name", "—")
+	%MatchupB.text = b.get("name", "—")
+	%MatchupA.tooltip_text = %MatchupA.text
+	%MatchupB.tooltip_text = %MatchupB.text
+	title.text = kicker.text
 	var region: String = battle.get("stageId", "foothill")
 	var tile_id := int(battle.get("tileIndex", a.get("position", -1)))
 	for tile: Dictionary in state.get("map", {}).get("tiles", []):
@@ -173,6 +208,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 	if battle.get("kind") == "boss":
 		region = $Stage/Scenery.BOSS_REGIONS.get(battle.get("enemyId"), region)
 	$Stage/Scenery.set_region(region)
+	kicker.visible = title.text != kicker.text
 	title.tooltip_text = title.text
 	_fit_title()
 	initiative.visible = shown_round == 1 or current.get("type") == "initiativeRolled"
@@ -204,15 +240,24 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 	var log_key := [playback.battle_instance, viewer]
 	var log_events: Array = state.get("lastEvents", [])
 	if _log_key.is_empty() or _log_key[0] != log_key[0]:
+		var same_viewer: bool = _log_key.is_empty() or _log_key[1] == viewer
+		dismiss_opening_names()
+		_awaiting_intro = same_viewer and shown_round == 1
 		_reset_log(log_key)
 		if not current.is_empty() and (log_events.is_empty() or int(log_events.front().id) > int(current.id)):
 			log_events = [current] + pending
 		log_events = Visual.battle_timeline(log_events)
 	elif _log_key != log_key:
+		dismiss_opening_names()
 		# Combat dice and HP changes are public. The server's prose belongs to the
 		# individual RoomView and must be replaced when control moves to another seat.
 		_log_key = log_key
 		_settled_log.clear()
+	if shown_round > 1:
+		dismiss_opening_names()
+	elif side_a.heading.visible and not initiative_pending and current.get("type", "") in ["", "narration"]:
+		# A long frame can advance past the landing directly to the next beat.
+		set_process(true)
 	_update_log(log_events, current, battle.get("log", []))
 	animate(current, playback.queue.progress())
 	skip.visible = playback.is_playing()
@@ -240,6 +285,15 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 func animate(event: Dictionary, progress: float) -> void:
 	if not visible:
 		return
+	var kind: String = event.get("type", "")
+	if _awaiting_intro and kind in ["battleStarted", "initiativeRolled"]:
+		_awaiting_intro = false
+		_set_name_alpha(1.0)
+	if side_a.heading.visible or _awaiting_intro:
+		if kind == "initiativeRolled" and progress >= Face.LAND_AT:
+			set_process(true)
+		elif kind not in ["", "narration", "battleStarted", "initiativeRolled"]:
+			dismiss_opening_names()
 	var shake := Vector2.ZERO
 	if event.get("type") == "battleDamage" and int(event.get("amount", 0)) > 0 and progress * 560 < 120:
 		var steps := [Vector2(2, 0), Vector2(-2, 1), Vector2(1, -1), Vector2(-1, 0)]

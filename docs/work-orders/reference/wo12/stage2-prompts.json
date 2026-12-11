@@ -55,7 +55,8 @@
       "file": "godot/assets/battle/enemies/watcherWyvern.png",
       "complete_prompt": "Original stylized-concept transparent single full-body game sprite of the airborne watcher wyvern facing screen LEFT. Use the first reference summit camp for limited twilight palette and pixel cluster shading, second camp travelers for #0d0914 contour and retro fantasy world, third approved traveler for 80x80 sprite brushwork. Slim dark jade teal winged reptile shown in STRICT SIDE PROFILE, forward-looking angular beaked reptilian head at left, wings bent upwards with warm mauve membranes, one long curved tail with an ivory spike at right. ANATOMY: two wings are its forelimbs; exactly TWO HIND LEGS attached to the belly, with exactly TWO small feet visible total dangling below the body, each foot connected clearly to its own leg. NO separate forearms, NO forepaws, NO third limb below belly, no talons on the leading edge of the wings. Separate the two feet left and right under the middle of the body. Clear cutout silhouette, classic hand-built 16-bit pixel art at 74 by 74 effective pixels, 3 solid colors per material, clean left-facing profile, no shadow, no text, no scene, no sparkles. Leave full padding for the complete wings and tail.",
       "baseline": 68,
-      "size": 80
+      "size": 80,
+      "align": "center"
     },
     {
       "file": "godot/assets/battle/enemies/thunderRoc.png",
@@ -71,7 +72,7 @@
     }
   ],
   "postprocessing": {
-    "command": "sprite --size <size> --baseline <baseline> [--height <height>] --outline --preserve-accents",
+    "command": "sprite --size <size> --baseline <baseline> [--align <align>] [--height <height>] --outline --preserve-accents",
     "retouch": "razorbackAlpha: extend the generated scarlet eye to (15,59) using the color at (16,59), plus a #ab223a brow glint at (17,58)."
   }
 }

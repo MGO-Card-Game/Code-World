@@ -108,6 +108,9 @@ func _seed_108() -> void:
 	if not panel.visible or panel.side_a.roll.text != "先攻骰" or panel.side_a.total.text != "3" or panel.side_b.total.text != "2" or not panel.initiative.text.contains("苍潮旅者先行动"):
 		failure = "initiative not readable"
 		return
+	if not panel.side_a.heading.is_visible_in_tree() or not panel.side_b.heading.is_visible_in_tree():
+		failure = "opening names missing at initiative landing"
+		return
 	await _snapshot("03-initiative")
 	for round_index in 3:
 		await _idle()
@@ -122,6 +125,9 @@ func _seed_108() -> void:
 		var exchanges := ["8 » 2", "6 « 2", "7 » 2"]
 		if panel.duel.text != exchanges[round_index] or not panel.duel.is_visible_in_tree():
 			failure = "missing revealed attack and defense in round %d" % round_index
+			return
+		if panel.side_a.heading.visible or panel.side_b.heading.visible or panel.get_node("%MatchupB").text != "史莱姆":
+			failure = "duel must retain the matchup after dismissing opening names"
 			return
 		var target = panel.side_a if round_index == 1 else panel.side_b
 		var attack = panel.side_b if round_index == 1 else panel.side_a

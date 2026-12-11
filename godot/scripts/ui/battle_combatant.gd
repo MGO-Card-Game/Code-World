@@ -23,7 +23,7 @@ var status := HBoxContainer.new()
 var status_hint := Label.new()
 var roll := Label.new()
 
-var _hud := MarginContainer.new()
+var _hud := HBoxContainer.new()
 var hp_trail := ColorRect.new()
 var _change_origin := Vector2.ZERO
 var is_attacking := false
@@ -54,6 +54,8 @@ func _init() -> void:
 	inspect_button.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	inspect_button.flat = true
 	inspect_button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	inspect_button.focus_entered.connect(_status_focus.bind(inspect_button))
+	inspect_button.focus_exited.connect(status_hint.hide)
 	flash.shader = FLASH_SHADER
 	add_child(cast)
 	cast.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -84,21 +86,17 @@ func _init() -> void:
 	Palette.apply_text_outline(total, 2)
 	_dice_stack.add_child(total)
 
-	add_child(_hud)
-	var stats := HBoxContainer.new()
-	stats.alignment = BoxContainer.ALIGNMENT_CENTER
-	stats.add_theme_constant_override("separation", 6)
-	_hud.add_child(stats)
-	heading.size_flags_horizontal = SIZE_SHRINK_CENTER
+	add_child(heading)
+	heading.hide()
+	heading.mouse_filter = MOUSE_FILTER_IGNORE
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.clip_text = true
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	Palette.apply_text_outline(heading, 1)
-	stats.add_child(heading)
-	var hit_points := HBoxContainer.new()
-	hit_points.alignment = BoxContainer.ALIGNMENT_CENTER
-	hit_points.add_theme_constant_override("separation", 5)
-	stats.add_child(hit_points)
-	hit_points.add_child(Sprites.icon(Sprites.scaled("heart", 12)))
+	add_child(_hud)
+	_hud.alignment = BoxContainer.ALIGNMENT_CENTER
+	_hud.add_theme_constant_override("separation", 5)
+	_hud.add_child(Sprites.icon(Sprites.scaled("heart", 12)))
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(112, 12)
 	bar.size_flags_horizontal = SIZE_SHRINK_CENTER
@@ -107,13 +105,13 @@ func _init() -> void:
 	hp_fill.border_width_top = 2
 	bar.add_theme_stylebox_override("fill", hp_fill)
 	bar.step = 0
-	hit_points.add_child(bar)
+	_hud.add_child(bar)
 	hp_trail.color = Palette.GOLD_BRIGHT
 	hp_trail.mouse_filter = MOUSE_FILTER_IGNORE
 	bar.add_child(hp_trail)
 	hp_trail.hide()
-	hit_points.add_child(health)
-	stats.add_child(status)
+	_hud.add_child(health)
+	_hud.add_child(status)
 	status.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(status_hint)
 	status_hint.z_index = 1
@@ -126,6 +124,7 @@ func _init() -> void:
 	_dice_stack.hide()
 	resized.connect(_layout)
 	_hud.minimum_size_changed.connect(_place_hud)
+	heading.visibility_changed.connect(_place_hint)
 
 
 func setup_side(side: String) -> void:
@@ -147,12 +146,26 @@ func _place_hud() -> void:
 	_hud.size = _hud.get_combined_minimum_size().ceil()
 	var hud_x := clampf(center - floorf(_hud.size.x / 2), 0, maxf(0, size.x - _hud.size.x))
 	_hud.position = Vector2(hud_x, _actor_slot.position.y + _actor_slot.size.y + 7)
+	heading.size = Vector2(220, 32)
+	heading.position = Vector2(center - 110, maxf(0, _actor_slot.position.y + _portrait_top - 38))
 	# Leave room for both rising damage and the actual-loss caption above the sprite.
 	_change_origin = Vector2(center - 70, maxf(16, _actor_slot.position.y + _portrait_top - 64))
 	change.position = _change_origin
 	change.size = Vector2(140, 0)
-	status_hint.position = Vector2(4 if _side == "a" else size.x - 174, _actor_slot.position.y + 14)
-	status_hint.size = Vector2(170, 0)
+	_place_hint()
+
+
+func _place_hint() -> void:
+	if inspect_button.has_focus():
+		status_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		status_hint.size = Vector2(minf(300, size.x), 0)
+		var center := _actor_slot.position.x + _actor_slot.size.x / 2
+		var top := heading.position.y if heading.visible else _actor_slot.position.y + _portrait_top
+		status_hint.position = Vector2(clampf(floorf(center - status_hint.size.x / 2), 0, maxf(0, size.x - status_hint.size.x)), maxf(0, top - status_hint.size.y - 4))
+	else:
+		status_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		status_hint.position = Vector2(4 if _side == "a" else size.x - 174, _actor_slot.position.y + 14)
+		status_hint.size = Vector2(170, 0)
 
 
 func _layout() -> void:
@@ -160,7 +173,7 @@ func _layout() -> void:
 		return
 	var left := _side == "a"
 	var actor_center := floorf(size.x * (0.38 if left else 0.62)) + _stance_x
-	# Both sides share one ground line, with a row for the name, HP and status below the ring.
+	# Both sides share one ground line, with HP and status below the ring.
 	var feet := minf(size.y - 42, roundf(get_viewport_rect().size.y * 0.715) - global_position.y)
 	_actor_slot.position = Vector2(actor_center - _actor_slot.size.x / 2, feet - _actor_slot.size.y)
 	_place_hud()
@@ -196,12 +209,14 @@ func _draw() -> void:
 
 func set_stance(attacker: String, both_standing: bool, from_attacker := "", progress := 1.0) -> void:
 	is_attacking = _side == attacker
-	var role := ""
+	var description := heading.text
 	if not attacker.is_empty():
-		role = "攻击方" if is_attacking else "防守方"
-	if inspect_button.tooltip_text != role:
-		inspect_button.tooltip_text = role
-		inspect_button.accessibility_description = role
+		description += " · 攻击方" if is_attacking else " · 防守方"
+	if inspect_button.tooltip_text != description:
+		inspect_button.tooltip_text = description
+		inspect_button.accessibility_description = description
+		if inspect_button.has_focus():
+			_status_focus(inspect_button)
 	var ring := is_attacking and both_standing
 	if attack_ring_visible != ring:
 		attack_ring_visible = ring
@@ -378,4 +393,5 @@ func set_status(sprite: String, description: String, badge := "", rarity := "N")
 
 func _status_focus(button: Button) -> void:
 	status_hint.text = button.tooltip_text
+	_place_hint()
 	status_hint.visible = button.visible and not status_hint.text.is_empty()

@@ -44,7 +44,8 @@ def sprite(source, args):
     baseline = args.baseline if args.baseline is not None else size - 3
     align_feet = args.align == "feet"
     center = foot_center(rgba.getchannel("A")) if align_feet else rgba.width / 2
-    height = baseline if align_feet else size - 2
+    use_baseline = align_feet or args.baseline is not None
+    height = baseline if use_baseline else size - 2
     scale = min((size / 2 - 1) / max(center, rgba.width - center),
                 min(args.height or height, height) / rgba.height)
     if not 0 < baseline < size or scale <= 0:
@@ -74,7 +75,7 @@ def sprite(source, args):
     x = round(size / 2 - foot_center(mask)) if align_feet else (size - small.width) // 2
     # Sampling can shift the center of the lowest row by a pixel.
     x = max(1, min(x, size - small.width - 1))
-    y = baseline + 1 - small.height if align_feet else (size - small.height) // 2
+    y = baseline + 1 - small.height if use_baseline else (size - small.height) // 2
     canvas = Image.new("RGBA", (size, size))
     canvas.paste(rgb, (x, y), mask)
     if args.outline:
@@ -136,9 +137,14 @@ def check(path):
             errors.append("invalid sprite size or transparent margin")
         if width >= 80:
             margin = height - bottom
-            low, high = (8, 14) if path.stem in FLYING else (1, 3)
-            if not low <= margin <= high or abs(foot_center(mask) - width / 2) > 2:
-                errors.append("misaligned feet")
+            flying = path.stem in FLYING
+            low, high = (8, 14) if flying else (1, 3)
+            offset = abs(foot_center(mask) - width / 2)
+            if flying:
+                # A gliding silhouette may be centered above the shadow even with swept-back talons.
+                offset = min(offset, abs((left + right - width) / 2))
+            if not low <= margin <= high or offset > 2:
+                errors.append("misaligned sprite")
         if any(isolated(mask)):
             errors.append("isolated opaque pixel")
     print(f"{path}: {width}x{height}, translucent={partial}, "

@@ -42,7 +42,7 @@ theme_override_constants/separation = 6
 
 [node name="Header" type="Control" parent="Stage/Margin/Layout"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 62)
+custom_minimum_size = Vector2(0, 80)
 
 [node name="Encounter" type="VBoxContainer" parent="Stage/Margin/Layout/Header"]
 anchor_left = 0.16
@@ -69,6 +69,31 @@ theme_override_font_sizes/font_size = 24
 [node name="Round" type="Label" parent="Stage/Margin/Layout/Header/Encounter/TitleRow"]
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 24
+
+[node name="Matchup" type="HBoxContainer" parent="Stage/Margin/Layout/Header/Encounter"]
+theme_override_constants/separation = 5
+
+[node name="MatchupA" type="Label" parent="Stage/Margin/Layout/Header/Encounter/Matchup"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"SubtleLabel"
+theme_override_font_sizes/font_size = 12
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 2
+
+[node name="Versus" type="Label" parent="Stage/Margin/Layout/Header/Encounter/Matchup"]
+theme_type_variation = &"SubtleLabel"
+theme_override_font_sizes/font_size = 12
+text = "vs"
+
+[node name="MatchupB" type="Label" parent="Stage/Margin/Layout/Header/Encounter/Matchup"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"SubtleLabel"
+theme_override_font_sizes/font_size = 12
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="Subtitle" type="HBoxContainer" parent="Stage/Margin/Layout/Header/Encounter"]
 alignment = 1

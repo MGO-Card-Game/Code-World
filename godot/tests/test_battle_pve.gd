@@ -32,6 +32,7 @@ func run() -> void:
 	_broadcast()
 	_check.call(not main.overlay_host.is_visible_in_tree(), "idle overlay leaves the board accessible")
 	_test_hand()
+	_test_dice_faces()
 	_test_visuals()
 	_test_ending(false)
 	_test_ending(true)
@@ -75,6 +76,19 @@ func _battle() -> Dictionary:
 		"choiceA": {"status": "pending"}, "choiceB": {"status": "declined"},
 		"log": ["遭遇诡异肉块", "青岚取得先攻"],
 	}
+
+
+func _test_dice_faces() -> void:
+	var actor := panel.side_a
+	for faces: Array in [[3, 4], [6], [2, 5, 6]]:
+		var sum := 5
+		for face: int in faces:
+			sum += face
+		var event := {"type": "attackRolled", "side": "a", "dice": faces, "base": 5, "total": sum}
+		actor.show_stats({}, 1, "a", "a", event, event)
+		actor.animate("a", event, 0.32)
+		var visible_faces := actor.dice_grid.get_children().map(func(die: Node): return die._face)
+		_check.call(visible_faces == faces and actor.total.text == str(sum), "all rolled faces land with the authoritative total")
 
 
 func _test_hand() -> void:

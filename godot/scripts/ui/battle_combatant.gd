@@ -6,7 +6,7 @@ const Visual = preload("res://scripts/anim/visual_state.gd")
 const Face = preload("res://scripts/ui/roll_face.gd")
 
 var portrait := Sprites.icon()
-var die := Face.new()
+var dice_grid := GridContainer.new()
 var heading := Label.new()
 var health := Label.new()
 var bar := ProgressBar.new()
@@ -21,7 +21,7 @@ var _dice_stack := VBoxContainer.new()
 var total := Label.new()
 var _side := "a"
 var _accent := Color.TRANSPARENT
-var _face := 0
+var _faces: Array[int] = []
 var _sides := 6
 var _roll_text := ""
 var _subtotal := ""
@@ -42,9 +42,8 @@ func _init() -> void:
 	Palette.apply_text_shadow(change, 3)
 	add_child(_dice_stack)
 	_dice_stack.add_theme_constant_override("separation", 4)
-	die.art_size = 48
-	die.custom_minimum_size = Vector2(52, 54)
-	_dice_stack.add_child(die)
+	dice_grid.size_flags_horizontal = SIZE_SHRINK_CENTER
+	_dice_stack.add_child(dice_grid)
 	var plate := PanelContainer.new()
 	plate.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.BOSS_BG, Palette.STATUS_FRAME, 6))
 	_dice_stack.add_child(plate)
@@ -168,7 +167,7 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	if dice.get("side") != side:
 		dice = {}
 	var faces: Array = dice.get("dice", [])
-	_face = 0 if faces.is_empty() else int(faces[0])
+	_faces.assign(faces)
 	_sides = int(dice.get("sides", 6))
 	_subtotal = "—" if faces.is_empty() else str(int(dice.total))
 	_roll_text = "%s · D%d" % ["攻击" if attacking else "防御", _sides]
@@ -178,18 +177,18 @@ func animate(side: String, event: Dictionary, progress: float) -> void:
 	var kind: String = event.get("type", "")
 	var initiative := kind == "initiativeRolled"
 	var rolling: bool = initiative or (kind in ["attackRolled", "defenseRolled"] and event.get("side") == side)
-	var face := int(event.get("rollA" if side == "a" else "rollB", 0)) if initiative else _face
-	die.present(face, 6 if initiative else _sides, progress if rolling else 1.0)
-	_dice_stack.visible = face > 0
+	var faces: Array = [int(event.get("rollA" if side == "a" else "rollB", 0))] if initiative else _faces
+	_present_dice(faces, 6 if initiative else _sides, progress if rolling else 1.0)
+	_dice_stack.visible = not faces.is_empty()
 	var landed := not rolling or progress >= Face.LAND_AT
-	if not landed and face > 0:
+	if not landed and not faces.is_empty():
 		roll.text = "掷骰中…"
 	elif initiative:
 		roll.text = "先攻骰"
 	else:
 		roll.text = _roll_text
 	total.visible = landed
-	total.text = str(face) if initiative else _subtotal
+	total.text = str(faces[0]) if initiative else _subtotal
 	var first: bool = initiative and landed and event.get("firstAttacker") == side
 	var name_color := Palette.GOLD_BRIGHT if first else _accent.lightened(0.36)
 	if heading.get_theme_color("font_color") != name_color:
@@ -208,3 +207,23 @@ func animate(side: String, event: Dictionary, progress: float) -> void:
 			tint = Color.WHITE.lerp(Palette.DANGER, pulse * 0.6)
 	portrait.position = Vector2(offset_x, offset_y)
 	portrait.modulate = tint.darkened(0.4) if bar.value == 0 and kind != "battleDamage" else tint
+
+
+func _present_dice(faces: Array, sides: int, progress: float) -> void:
+	var art := 48 if faces.size() <= 2 else 32
+	var gap := dice_grid.get_theme_constant("h_separation")
+	dice_grid.columns = maxi(1, mini(faces.size(), floori((_dice_stack.size.x + gap) / (art + 4 + gap))))
+	while dice_grid.get_child_count() > faces.size():
+		var old := dice_grid.get_child(-1)
+		dice_grid.remove_child(old)
+		old.queue_free()
+	for i in faces.size():
+		var die: Face
+		if i == dice_grid.get_child_count():
+			die = Face.new()
+			dice_grid.add_child(die)
+		else:
+			die = dice_grid.get_child(i)
+		die.art_size = art
+		die.custom_minimum_size = Vector2(art + 4, art + 6)
+		die.present(int(faces[i]), sides, progress, i)

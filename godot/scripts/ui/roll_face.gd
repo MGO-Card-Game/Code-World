@@ -16,11 +16,11 @@ func _init() -> void:
 
 
 ## Both the map and battle dice settle on the same beat as the landing sound.
-func present(face: int, sides: int, progress := 1.0) -> void:
+func present(face: int, sides: int, progress := 1.0, spin_offset := 0) -> void:
 	var lift := 0
 	if progress < LAND_AT and face > 0:
 		var spin := progress / LAND_AT
-		face = 1 + posmod(face + floori(spin * 7), maxi(1, sides))
+		face = 1 + posmod(face + spin_offset + floori(spin * 7), maxi(1, sides))
 		lift = roundi(sin(PI * spin) * 5)
 	if _face != face or _sides != sides or _lift != lift:
 		_face = face

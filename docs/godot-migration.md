@@ -39,6 +39,8 @@ WO10 首验复测通过 60 个 Vitest 文件中的 687 项测试，以及 965 �
 
 ## 当前工单顺序
 
+- **WO12 · 正式像素美术（阶段一已实现）。** 四席旅者、史莱姆与三区域战斗背景已接入。资产统一使用 2× 美术像素，并通过脚底基线和透明边校验。下一阶段覆盖首领与精英怪。[工单与验收记录](work-orders/wo12-pixel-art-assets.md)
+
 - **WO11 · 战斗画面精修（已实现）。** 攻击方前移并亮起脚下金圈，双方在换轮时小跳交接。对决数字对应左右角色，箭头指向防守方。战场按事件展示多骰、生命变化和出牌，支持敌情查看与战斗倍速。[工单与验收记录](work-orders/wo11-battle-screen-polish.md)
 
 - **WO10 已完成 M1 + M2，下一步进入 M3 整局收口。** 补齐地图事件（35 个 `events.*` handler）、赌场、商店、地图卷轴、相遇/交易/PvP，以 `check-wo10.ps1 -Tier Acceptance` 48 局双遍零差异验收。[WO10 工单](work-orders/wo10-godot-rules-engine.md) · [M2 审阅记录](work-orders/wo10-m2.md)

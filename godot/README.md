@@ -27,6 +27,17 @@
 - 字体：[缝合像素字体](https://github.com/TakWolf/fusion-pixel-font) 12px 比例版简体中文，发布版本 2026.11.10，SIL OFL 1.1。许可与上游字体许可见 [`assets/fonts/`](assets/fonts/)。发行包需要一并附上这些许可文件。
 - `assets/sprites/` 是从[设计稿源文件](../docs/design/pixel-ui/README.md)导出的占位像素图，1 像素对应 1 个美术像素。界面通过 [`scripts/ui/pixel_sprites.gd`](scripts/ui/pixel_sprites.gd) 取图，按原生尺寸推出整数放大倍数，换更高精度的同名图片时不用改布局。旅者棋子靠替换 `hero.png` 的两种斗篷颜色套用玩家识别色，换这张图时要同步更新脚本里的色值。
 
+战斗使用 `assets/battle/` 下的独立资产。四席旅者与史莱姆采用 80×80 透明立绘，脚底位于从 0 起算的第 77 行。旅者原图朝右，PvP 右侧旅者使用水平翻转的副本，史莱姆原图朝左。山脚、山腰、峰顶各有一张 480×270 背景。背景与立绘的每个美术像素占 2×2 画布像素，大画布向两侧延展山景。[阶段一实机截图](../docs/work-orders/reference/wo12/stage1-seed108.png)
+
+WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为风格参考生成原创图。原图保存在项目外。仓库根目录下的后处理脚本使用 Python 3.10+ 和 Pillow，将角色按脚底居中、最近邻采样并清理透明边。背景按 16:9 居中裁切，`--horizon` 指定原图中平台起始高度的比例。以下命令分别处理单张素材、检查游戏资产和生成验收合图。[生成提示词](../docs/work-orders/reference/wo12/stage1-prompts.json) · [后处理脚本](../scripts/pixelize_asset.py)
+
+```powershell
+python scripts/pixelize_asset.py sprite raw-traveler.png traveler.png --size 80 --baseline 77 --height 68 --outline --accent "#55bde8"
+python scripts/pixelize_asset.py background raw-landscape.png landscape.png --horizon 0.63
+python scripts/pixelize_asset.py check godot/assets/battle
+python scripts/pixelize_asset.py sheet stage1-sheet.png godot/assets/battle/travelers godot/assets/battle/enemies godot/assets/battle/backgrounds
+```
+
 战斗音效 `block.wav`、`cast_scroll.wav` 和 `defeat.wav` 是本项目用正弦波及三次谐波合成的原创占位音效，可随项目商用。
 
 ## 主界面

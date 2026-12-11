@@ -5,6 +5,10 @@ const LAND = preload("res://assets/audio/dice_land.wav")
 const IMPACT = preload("res://assets/audio/impact.wav")
 const VICTORY = preload("res://assets/audio/victory.wav")
 
+const BLOCK = preload("res://assets/audio/block.wav")
+const CAST = preload("res://assets/audio/cast_scroll.wav")
+const DEFEAT = preload("res://assets/audio/defeat.wav")
+
 var _played_id := -1
 
 
@@ -13,7 +17,7 @@ func reset() -> void:
 	_played_id = -1
 
 
-func present(event: Dictionary, progress: float) -> void:
+func present(event: Dictionary, progress: float, in_battle: bool, viewer_side: String) -> void:
 	if event.is_empty() or int(event.id) == _played_id:
 		return
 	match event.get("type"):
@@ -22,13 +26,20 @@ func present(event: Dictionary, progress: float) -> void:
 				return
 			stream = LAND
 		"battleDamage":
-			if int(event.get("amount", 0)) <= 0:
+			stream = IMPACT if int(event.get("amount", 0)) > 0 else BLOCK
+		"scrollConsumed":
+			if not in_battle:
 				return
-			stream = IMPACT
+			stream = CAST
 		"battleEnded":
-			if event.get("outcome") != "playerWon":
-				return
-			stream = VICTORY
+			match event.get("outcome"):
+				"playerWon": stream = VICTORY
+				"playerLost": stream = DEFEAT
+				"pvpDecided":
+					if viewer_side.is_empty():
+						return
+					stream = VICTORY if viewer_side == event.get("winnerSide") else DEFEAT
+				_: return
 		_:
 			return
 	_played_id = int(event.id)

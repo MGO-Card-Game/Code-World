@@ -176,7 +176,7 @@ func _seed_108() -> void:
 			if peak > 0.0001:
 				failure = "muted output produced audio"
 	else:
-		for id: int in [3, 7, 9, 10, 11, 13, 14, 17, 18, 19, 20]:
+		for id: int in [3, 7, 9, 10, 11, 13, 14, 15, 17, 18, 19, 20]:
 			if float(peaks.get(id, 0)) < 0.01:
 				failure = "no mixed audio during event %d" % id
 				return

@@ -27,6 +27,8 @@
 - 字体：[缝合像素字体](https://github.com/TakWolf/fusion-pixel-font) 12px 比例版简体中文，发布版本 2026.11.10，SIL OFL 1.1。许可与上游字体许可见 [`assets/fonts/`](assets/fonts/)。发行包需要一并附上这些许可文件。
 - `assets/sprites/` 是从[设计稿源文件](../docs/design/pixel-ui/README.md)导出的占位像素图，1 像素对应 1 个美术像素。界面通过 [`scripts/ui/pixel_sprites.gd`](scripts/ui/pixel_sprites.gd) 取图，按原生尺寸推出整数放大倍数，换更高精度的同名图片时不用改布局。旅者棋子靠替换 `hero.png` 的两种斗篷颜色套用玩家识别色，换这张图时要同步更新脚本里的色值。
 
+战斗音效 `block.wav`、`cast_scroll.wav` 和 `defeat.wav` 是本项目用正弦波及三次谐波合成的原创占位音效，可随项目商用。
+
 ## 主界面
 
 顶部是阶段页签和回合信息，左栏是玩家卡与冒险手记，中间是一圈棋盘和首领牌，底部从左到右是手牌、阶段提示和主按钮。

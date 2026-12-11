@@ -5,6 +5,11 @@ const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const Visual = preload("res://scripts/anim/visual_state.gd")
 const Face = preload("res://scripts/ui/roll_face.gd")
 
+const FLASH_SHADER := preload("res://scripts/ui/impact_flash.gdshader")
+
+var flash := ShaderMaterial.new()
+var cast := HBoxContainer.new()
+var cast_name := Label.new()
 var portrait := Sprites.icon()
 var dice_grid := GridContainer.new()
 var heading := Label.new()
@@ -38,6 +43,14 @@ func _init() -> void:
 	_actor_slot.add_child(portrait)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	flash.shader = FLASH_SHADER
+	add_child(cast)
+	cast.alignment = BoxContainer.ALIGNMENT_CENTER
+	cast.mouse_filter = MOUSE_FILTER_IGNORE
+	cast.add_child(Sprites.icon(Sprites.scaled("scroll", 24)))
+	cast.add_child(cast_name)
+	Palette.apply_text_outline(cast_name, 1)
+	cast.hide()
 	add_child(change)
 	change.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	change.add_theme_font_size_override("font_size", 36)
@@ -199,6 +212,10 @@ func animate(side: String, event: Dictionary, progress: float) -> void:
 	if heading.get_theme_color("font_color") != name_color:
 		heading.add_theme_color_override("font_color", name_color)
 	_animate_health(event, progress)
+	if cast.visible:
+		cast.size = Vector2(220, 26)
+		cast.position = _change_origin + Vector2(-40, -roundi(14 * progress))
+		cast.modulate.a = clampf((1.0 - progress) * 3, 0, 1)
 	var offset_x := 0
 	var offset_y := 0
 	var tint := Color.WHITE
@@ -211,6 +228,12 @@ func animate(side: String, event: Dictionary, progress: float) -> void:
 		elif int(event.get("amount", 0)) > 0:
 			offset_x = -direction * roundi(12 * pulse)
 			tint = Color.WHITE.lerp(Palette.DANGER, pulse * 0.6)
+	var flashing: bool = kind == "battleDamage" and event.get("targetSide") == side and int(event.get("amount", 0)) > 0 and progress < (2.0 / 60.0) / 0.56
+	portrait.material = flash if flashing else null
+	if kind == "battleEnded" and bar.value == 0:
+		offset_y = roundi(8 * progress)
+		if progress < 0.75 and floori(progress * 8) % 2 == 1:
+			tint.a = 0.25
 	portrait.position = Vector2(offset_x, offset_y)
 	portrait.modulate = tint.darkened(0.4) if bar.value == 0 and kind != "battleDamage" else tint
 

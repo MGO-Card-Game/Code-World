@@ -8,17 +8,27 @@
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+clip_contents = true
 script = ExtResource("1_panel")
 
-[node name="Scenery" type="Control" parent="."]
+[node name="Stage" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Scenery" type="Control" parent="Stage"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = -2
+offset_top = -2
+offset_right = 2
+offset_bottom = 2
 mouse_filter = 2
 script = ExtResource("2_scenery")
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="Stage"]
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme_override_constants/margin_left = 10
@@ -26,48 +36,48 @@ theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 10
 
-[node name="Layout" type="VBoxContainer" parent="Margin"]
+[node name="Layout" type="VBoxContainer" parent="Stage/Margin"]
 theme_override_constants/separation = 6
 
-[node name="Header" type="MarginContainer" parent="Margin/Layout"]
+[node name="Header" type="MarginContainer" parent="Stage/Margin/Layout"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
 
-[node name="Row" type="HBoxContainer" parent="Margin/Layout/Header"]
+[node name="Row" type="HBoxContainer" parent="Stage/Margin/Layout/Header"]
 theme_override_constants/separation = 8
 
-[node name="EncounterIcon" type="TextureRect" parent="Margin/Layout/Header/Row"]
+[node name="EncounterIcon" type="TextureRect" parent="Stage/Margin/Layout/Header/Row"]
 unique_name_in_owner = true
 mouse_filter = 2
 stretch_mode = 3
 
-[node name="Encounter" type="VBoxContainer" parent="Margin/Layout/Header/Row"]
+[node name="Encounter" type="VBoxContainer" parent="Stage/Margin/Layout/Header/Row"]
 size_flags_horizontal = 3
 alignment = 1
 theme_override_constants/separation = 0
 
-[node name="Title" type="Label" parent="Margin/Layout/Header/Row/Encounter"]
+[node name="Title" type="Label" parent="Stage/Margin/Layout/Header/Row/Encounter"]
 unique_name_in_owner = true
 theme_type_variation = &"BrandTitleLabel"
 theme_override_font_sizes/font_size = 24
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="Kicker" type="Label" parent="Margin/Layout/Header/Row/Encounter"]
+[node name="Kicker" type="Label" parent="Stage/Margin/Layout/Header/Row/Encounter"]
 unique_name_in_owner = true
 theme_type_variation = &"StatusLabel"
 
-[node name="Round" type="Label" parent="Margin/Layout/Header/Row"]
+[node name="Round" type="Label" parent="Stage/Margin/Layout/Header/Row"]
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
-[node name="Tools" type="HBoxContainer" parent="Margin/Layout/Header/Row"]
+[node name="Tools" type="HBoxContainer" parent="Stage/Margin/Layout/Header/Row"]
 size_flags_horizontal = 3
 alignment = 2
 theme_override_constants/separation = 12
 
-[node name="Initiative" type="Label" parent="Margin/Layout/Header/Row/Tools"]
+[node name="Initiative" type="Label" parent="Stage/Margin/Layout/Header/Row/Tools"]
 unique_name_in_owner = true
 theme_type_variation = &"StatusLabel"
 size_flags_horizontal = 3
@@ -75,27 +85,27 @@ horizontal_alignment = 2
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="Skip" type="Button" parent="Margin/Layout/Header/Row/Tools"]
+[node name="Skip" type="Button" parent="Stage/Margin/Layout/Header/Row/Tools"]
 unique_name_in_owner = true
 size_flags_vertical = 4
 text = "跳过演出"
 
-[node name="Arena" type="MarginContainer" parent="Margin/Layout"]
+[node name="Arena" type="MarginContainer" parent="Stage/Margin/Layout"]
 unique_name_in_owner = true
 size_flags_vertical = 3
 
-[node name="Field" type="Control" parent="Margin/Layout/Arena"]
+[node name="Field" type="Control" parent="Stage/Margin/Layout/Arena"]
 clip_contents = true
 mouse_filter = 1
 
-[node name="SideA" type="Control" parent="Margin/Layout/Arena/Field"]
+[node name="SideA" type="Control" parent="Stage/Margin/Layout/Arena/Field"]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 0.5
 anchor_bottom = 1.0
 script = ExtResource("3_actor")
 
-[node name="SideB" type="Control" parent="Margin/Layout/Arena/Field"]
+[node name="SideB" type="Control" parent="Stage/Margin/Layout/Arena/Field"]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_left = 0.5
@@ -103,7 +113,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("3_actor")
 
-[node name="Duel" type="Label" parent="Margin/Layout/Arena/Field"]
+[node name="Duel" type="Label" parent="Stage/Margin/Layout/Arena/Field"]
 unique_name_in_owner = true
 anchor_left = 0.5
 anchor_right = 0.5
@@ -117,27 +127,27 @@ vertical_alignment = 1
 theme_override_font_sizes/font_size = 36
 mouse_filter = 2
 
-[node name="Footer" type="HBoxContainer" parent="Margin/Layout"]
+[node name="Footer" type="HBoxContainer" parent="Stage/Margin/Layout"]
 custom_minimum_size = Vector2(0, 146)
 theme_override_constants/separation = 6
 
-[node name="Actions" type="MarginContainer" parent="Margin/Layout/Footer"]
+[node name="Actions" type="MarginContainer" parent="Stage/Margin/Layout/Footer"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 2.15
 
-[node name="Choices" type="HBoxContainer" parent="Margin/Layout/Footer/Actions"]
+[node name="Choices" type="HBoxContainer" parent="Stage/Margin/Layout/Footer/Actions"]
 size_flags_vertical = 3
 theme_override_constants/separation = 8
 
-[node name="Cards" type="Control" parent="Margin/Layout/Footer/Actions/Choices"]
+[node name="Cards" type="Control" parent="Stage/Margin/Layout/Footer/Actions/Choices"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 98)
 size_flags_horizontal = 3
 clip_contents = true
 mouse_filter = 1
 
-[node name="Beat" type="MarginContainer" parent="Margin/Layout/Footer/Actions/Choices/Cards"]
+[node name="Beat" type="MarginContainer" parent="Stage/Margin/Layout/Footer/Actions/Choices/Cards"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -145,30 +155,30 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="BeatRow" type="HBoxContainer" parent="Margin/Layout/Footer/Actions/Choices/Cards/Beat"]
+[node name="BeatRow" type="HBoxContainer" parent="Stage/Margin/Layout/Footer/Actions/Choices/Cards/Beat"]
 alignment = 1
 theme_override_constants/separation = 10
 mouse_filter = 2
 
-[node name="BeatIcon" type="TextureRect" parent="Margin/Layout/Footer/Actions/Choices/Cards/Beat/BeatRow"]
+[node name="BeatIcon" type="TextureRect" parent="Stage/Margin/Layout/Footer/Actions/Choices/Cards/Beat/BeatRow"]
 unique_name_in_owner = true
 mouse_filter = 2
 stretch_mode = 3
 
-[node name="BeatText" type="Label" parent="Margin/Layout/Footer/Actions/Choices/Cards/Beat/BeatRow"]
+[node name="BeatText" type="Label" parent="Stage/Margin/Layout/Footer/Actions/Choices/Cards/Beat/BeatRow"]
 unique_name_in_owner = true
 theme_type_variation = &"StatusLabel"
 
-[node name="Confirm" type="Button" parent="Margin/Layout/Footer/Actions/Choices"]
+[node name="Confirm" type="Button" parent="Stage/Margin/Layout/Footer/Actions/Choices"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(146, 48)
 size_flags_vertical = 4
 
-[node name="JournalSpace" type="Control" parent="Margin/Layout/Footer"]
+[node name="JournalSpace" type="Control" parent="Stage/Margin/Layout/Footer"]
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Journal" type="PanelContainer" parent="."]
+[node name="Journal" type="PanelContainer" parent="Stage"]
 unique_name_in_owner = true
 anchor_left = 0.69
 anchor_top = 1.0
@@ -179,36 +189,36 @@ offset_right = -10
 offset_bottom = -10
 grow_vertical = 0
 
-[node name="Column" type="VBoxContainer" parent="Journal"]
+[node name="Column" type="VBoxContainer" parent="Stage/Journal"]
 theme_override_constants/separation = 4
 
-[node name="LogHeading" type="Button" parent="Journal/Column"]
+[node name="LogHeading" type="Button" parent="Stage/Journal/Column"]
 unique_name_in_owner = true
 flat = true
 toggle_mode = true
 alignment = 0
 text = "战斗记录"
 
-[node name="JournalNote" type="Label" parent="Journal/Column"]
+[node name="JournalNote" type="Label" parent="Stage/Journal/Column"]
 unique_name_in_owner = true
 visible = false
 autowrap_mode = 3
 max_lines_visible = 3
 text_overrun_behavior = 3
 
-[node name="LogPreview" type="Label" parent="Journal/Column"]
+[node name="LogPreview" type="Label" parent="Stage/Journal/Column"]
 unique_name_in_owner = true
 autowrap_mode = 3
 max_lines_visible = 3
 text_overrun_behavior = 3
 
-[node name="LogScroll" type="ScrollContainer" parent="Journal/Column"]
+[node name="LogScroll" type="ScrollContainer" parent="Stage/Journal/Column"]
 unique_name_in_owner = true
 visible = false
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="LogText" type="Label" parent="Journal/Column/LogScroll"]
+[node name="LogText" type="Label" parent="Stage/Journal/Column/LogScroll"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 size_flags_vertical = 0

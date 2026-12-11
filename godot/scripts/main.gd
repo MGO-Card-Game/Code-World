@@ -331,7 +331,11 @@ func _process(delta: float) -> void:
 			var progress := playback.queue.progress()
 			board.animate(progress)
 			battle_panel.animate(playback.queue.current_event(), progress)
-			event_audio.present(playback.queue.current_event(), progress)
+			_present_audio()
+
+
+func _present_audio() -> void:
+	event_audio.present(playback.queue.current_event(), playback.queue.progress(), battle_panel.visible, battle_panel.viewer_side)
 
 
 func _skip_playback() -> void:
@@ -376,7 +380,7 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	shop_casino_overlay.set_game_state(state, viewer, playback)
 	map_event_overlay.set_game_state(state, viewer, playback, router)
 	_sync_overlay_visibility(state, viewer)
-	event_audio.present(playback.queue.current_event(), playback.queue.progress())
+	_present_audio()
 
 
 func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:

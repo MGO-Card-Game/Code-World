@@ -415,15 +415,30 @@ func _test_skip_damage() -> void:
 	_check.call(panel.log_text.text.count("先攻 3 : 2") == 1 and panel.log_text.text.count("攻 8 − 防 2 = 6") == 1 and panel.log_text.text.contains("青岚 · 实际伤害 1 · 生命 17 → 16"), "skipped initiative is recorded once and a second direct hit cannot reuse an attack calculation")
 	_broadcast()
 	_check.call(panel.log_text.text.count("基础 5 + 骰 3 = 8") == 1, "resending a skipped roll does not duplicate it")
-	var notice := {"playerId": "player1", "enemyName": "史莱姆", "elite": false, "rewards": [], "revealAfterEventId": 54}
+	state.lastEvents = [{"id": 52, "type": "scrollConsumed", "playerId": "player1", "kind": "might"}]
+	_broadcast()
+	var cast_audio: AudioStreamPlayback = main.event_audio.get_stream_playback()
+	_check.call(panel.side_a.cast.visible and panel.side_a.cast_name.text == "力量卷轴" and not panel.side_b.cast.visible and main.event_audio.stream == main.event_audio.CAST, "the caster reveals the public card and plays the cast cue")
+	main._process(0.21)
+	var cast_position := panel.side_a.cast.position
+	_broadcast()
+	_check.call(panel.side_a.cast.position == cast_position and main.event_audio.get_stream_playback() == cast_audio, "repeat cast broadcast preserves the animation and sound")
+	panel.skip.pressed.emit()
+	_check.call(not panel.side_a.cast.visible and not main.event_audio.playing, "skip clears casting immediately")
+	var notice := {"playerId": "player1", "enemyName": "史莱姆", "elite": false, "rewards": [], "revealAfterEventId": 55}
 	state.phase = {"kind": "pveReward", "notice": notice}
 	state.lastEvents = [
-		{"id": 52, "type": "battleDamage", "targetSide": "b", "amount": 5, "hpBefore": 2, "hpAfter": 0},
-		{"id": 53, "type": "battleEnded", "outcome": "playerWon"},
-		{"id": 54, "type": "narration", "text": "领取战利品"},
+		{"id": 53, "type": "battleDamage", "targetSide": "b", "amount": 5, "hpBefore": 2, "hpAfter": 0},
+		{"id": 54, "type": "battleEnded", "outcome": "playerWon"},
+		{"id": 55, "type": "narration", "text": "领取战利品"},
 	]
 	_broadcast()
 	_check.call(panel.visible and panel.side_b.change.text == "-5" and panel.side_b.bar.value == 0 and main.event_audio.stream == main.event_audio.IMPACT, "terminal hit shows full damage and zero HP with impact")
+	_check.call(panel.side_b.portrait.material == panel.side_b.flash and not panel.duel.visible, "direct lethal hit flashes without borrowing an exchange")
+	var hit_audio: AudioStreamPlayback = main.event_audio.get_stream_playback()
+	main._process(0.08)
+	_broadcast()
+	_check.call(panel.side_b.portrait.material == null and main.event_audio.get_stream_playback() == hit_audio, "repeat damage after the flash does not replay the flash or sound")
 	panel.skip.pressed.emit()
 	_broadcast()
 	_check.call(not main.event_audio.playing and main.event_audio.stream == main.event_audio.IMPACT and not panel.visible, "skipping lethal impact stops the sound and suppresses queued victory even on duplicate")
@@ -440,10 +455,10 @@ func _test_many_rewards() -> void:
 	for i in 6:
 		rewards.append({"resourceType": "scroll", "source": "blessing", "name": long_name, "publicName": "一张卷轴"})
 	state.phase = {"kind": "pveReward", "notice": {"playerId": "player1", "enemyName": "山匪",
-		"revealAfterEventId": 54, "rewards": rewards}}
+		"revealAfterEventId": 55, "rewards": rewards}}
 	state.lastEvents = [
-		{"id": 55, "type": "goldChanged", "reason": "pveReward", "playerId": "player1", "from": 50, "to": 75},
-		{"id": 56, "type": "goldChanged", "reason": "pveReward", "playerId": "player1", "from": 75, "to": 80},
+		{"id": 56, "type": "goldChanged", "reason": "pveReward", "playerId": "player1", "from": 50, "to": 75},
+		{"id": 57, "type": "goldChanged", "reason": "pveReward", "playerId": "player1", "from": 75, "to": 80},
 	]
 	_broadcast()
 	_check.call(outcome.loot.get_child(0).tooltip_text == "50 → 75" and outcome.loot.get_child(1).tooltip_text.is_empty(), "balances follow their authoritative gold events")

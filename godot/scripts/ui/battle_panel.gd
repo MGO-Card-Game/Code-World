@@ -45,6 +45,7 @@ var _selected: Array[String] = []
 var _submission_note := ""
 var _peeked_card := ""
 var _draft_key: Array = []
+var viewer_side := ""
 var _choosing_side := ""
 
 
@@ -82,14 +83,18 @@ func _set_journal_expanded(expanded: bool) -> void:
 
 func reserve_seat_banner(enabled: bool) -> void:
 	var inset := 20 if enabled else 8
-	if $Margin.get_theme_constant("margin_top") != inset:
-		$Margin.add_theme_constant_override("margin_top", inset)
+	if $Stage/Margin.get_theme_constant("margin_top") != inset:
+		$Stage/Margin.add_theme_constant_override("margin_top", inset)
 
 
 func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> void:
 	var battle := playback.lingering_battle
 	visible = not battle.is_empty()
 	if not visible:
+		$Stage.position = Vector2.ZERO
+		side_a.cast.hide()
+		side_b.cast.hide()
+		viewer_side = ""
 		_draft_key.clear()
 		if not _log_key.is_empty():
 			_reset_log([])
@@ -97,6 +102,12 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 		_submission_note = ""
 		_sync_cards({}, false)
 		return
+	viewer_side = ""
+	if not viewer.is_empty():
+		if viewer == battle.get("aPlayerId"):
+			viewer_side = "a"
+		elif viewer == battle.get("bPlayerId"):
+			viewer_side = "b"
 	var players: Dictionary = state.get("players", {})
 	var a: Dictionary = players.get(battle.get("aPlayerId", ""), {})
 	var b: Dictionary = players.get(battle.get("bPlayerId", ""), {})
@@ -134,6 +145,11 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 		initiative.text = "准备掷先攻骰"
 	if current.get("type") == "battleEnded" and current.get("outcome") == "playerWon":
 		initiative.text = "战斗胜利"
+	for side: String in ["a", "b"]:
+		var actor := side_a if side == "a" else side_b
+		actor.cast.visible = current.get("type") == "scrollConsumed" and current.has("playerId") and current.playerId == battle.get(side + "PlayerId")
+		if actor.cast.visible:
+			actor.cast_name.text = Catalog.scroll_name(current.kind)
 	var attack := Visual.visual_roll("attack", timeline, pending)
 	var defense := Visual.visual_roll("defense", timeline, pending)
 	side_a.show_stats(a, Visual.visual_battle_hp(battle, "a", pending), "a", attacker, current, attack if attacker == "a" else defense)
@@ -181,6 +197,11 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 func animate(event: Dictionary, progress: float) -> void:
 	if not visible:
 		return
+	var shake := Vector2.ZERO
+	if event.get("type") == "battleDamage" and int(event.get("amount", 0)) > 0 and progress * 560 < 120:
+		var steps := [Vector2(2, 0), Vector2(-2, 1), Vector2(1, -1), Vector2(-1, 0)]
+		shake = steps[floori(progress * 560 / 30)]
+	$Stage.position = shake
 	side_a.animate("a", event, progress)
 	side_b.animate("b", event, progress)
 	if event.get("type") == "initiativeRolled":

@@ -46,7 +46,7 @@ static func traveler(color: Color, size: int) -> Texture2D:
 
 
 static func boss(enemy_id: String, size: int) -> Texture2D:
-	return scaled(BOSS_SPRITES.get(enemy_id, "crown"), size)
+	return battle_enemy(enemy_id, size, true)
 
 
 static func battle_traveler(color: Color, size: int, flip := false) -> Texture2D:
@@ -59,7 +59,7 @@ static func battle_enemy(enemy_id: String, size: int, is_boss := false) -> Textu
 	if ResourceLoader.exists(path):
 		return _battle_texture(path, size)
 	if is_boss or ContentCatalog.enemy_info(enemy_id).get("tier") == "boss":
-		return boss(enemy_id, size)
+		return scaled(BOSS_SPRITES.get(enemy_id, "crown"), size)
 	return scaled("slime" if enemy_id == "slime" else "skull", size)
 
 

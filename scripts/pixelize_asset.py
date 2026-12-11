@@ -60,7 +60,9 @@ def sprite(source, args):
     mask = small.getchannel("A")
     rgb = Image.new("RGB", small.size, INK)
     rgb.paste(small.convert("RGB"), mask=mask)
-    indexed = rgb.quantize(colors=24, dither=Image.Dither.NONE)
+    # Maximum coverage keeps rare colors such as an eye or a lantern in a large dark silhouette.
+    method = Image.Quantize.MAXCOVERAGE if args.preserve_accents else Image.Quantize.MEDIANCUT
+    indexed = rgb.quantize(colors=24, method=method, dither=Image.Dither.NONE)
     if args.accent:
         accent = ImageColor.getrgb(args.accent)
         palette = indexed.getpalette()
@@ -70,6 +72,8 @@ def sprite(source, args):
         indexed.putpalette(palette)
     rgb = indexed.convert("RGB")
     x = round(size / 2 - foot_center(mask)) if align_feet else (size - small.width) // 2
+    # Sampling can shift the center of the lowest row by a pixel.
+    x = max(1, min(x, size - small.width - 1))
     y = baseline + 1 - small.height if align_feet else (size - small.height) // 2
     canvas = Image.new("RGBA", (size, size))
     canvas.paste(rgb, (x, y), mask)
@@ -152,13 +156,18 @@ def sheet(paths):
     for landscape, items in sorted(groups.items()):
         columns = min(len(items), 3 if landscape else 5)
         cell_w, cell_h = (496, 302) if landscape else (192, 220)
+        large_sprites = not landscape and any(image.width == 96 for _, image in items)
+        if large_sprites:
+            cell_w, cell_h = 208, 236
         section = Image.new("RGB", (columns * cell_w, math.ceil(len(items) / columns) * cell_h), "#222033")
         draw = ImageDraw.Draw(section)
         for index, (name, image) in enumerate(items):
-            zoom = 1 if landscape else max(1, 160 // image.width)
+            zoom = 1 if landscape else max(2, 160 // image.width)
             image = image.resize((image.width * zoom, image.height * zoom), NEAREST)
             x = (index % columns) * cell_w + (cell_w - image.width) // 2
             y = (index // columns) * cell_h + 8
+            if large_sprites:
+                y += 192 - image.height
             section.paste(image, (x, y), image)
             draw.text((x, y + image.height + 5), name, fill="#efe5c6")
         sections.append(section)
@@ -183,6 +192,7 @@ def main():
             cmd.add_argument("--baseline", type=int, help="zero-based final opaque row")
             cmd.add_argument("--height", type=int, help="maximum inner height")
             cmd.add_argument("--accent", help="exact cloth highlight color, e.g. #55bde8")
+            cmd.add_argument("--preserve-accents", action="store_true", help="retain rare hues when selecting the sprite palette")
             cmd.add_argument("--outline", action="store_true")
         else:
             cmd.add_argument("--horizon", type=float, default=0.6, help="fraction of cropped source height")

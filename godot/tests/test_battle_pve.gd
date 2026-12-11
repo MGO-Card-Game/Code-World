@@ -33,7 +33,7 @@ func run() -> void:
 	_check.call(not main.overlay_host.is_visible_in_tree(), "idle overlay leaves the board accessible")
 	_test_hand()
 	_test_dice_faces()
-	_test_battle_art()
+	await _test_battle_art()
 	_test_attack_stance()
 	await _test_visuals()
 	_test_ending(false)
@@ -208,6 +208,10 @@ func _test_battle_art() -> void:
 	_check.call(Battle.Sprites.battle_traveler(Color.WHITE, 160) == Battle.Sprites.battle_traveler(Battle.Palette.SEAT_COLORS[0], 160), "unknown seat color uses the first traveler")
 	_check.call(Battle.Sprites.battle_enemy("unknown", 160) == Battle.Sprites.scaled("skull", 160)
 		and Battle.Sprites.battle_enemy("unknown", 160, true) == Battle.Sprites.scaled("crown", 160), "missing battle art retains ordinary and boss fallbacks")
+	for elite: String in ["razorbackAlpha", "mireHexer", "cliffOgre", "frostWraith", "watcherWyvern", "thunderRoc", "obsidianSentinel"]:
+		battle.enemyId = elite
+		_broadcast()
+		_check_enemy_portrait(elite, 160)
 	battle.kind = "boss"
 	battle.erase("tileIndex")
 	var boss_regions := {"banditChief": "foothill", "frostFang": "mountainside", "dragon": "summit"}
@@ -215,7 +219,34 @@ func _test_battle_art() -> void:
 		battle.enemyId = boss
 		_broadcast()
 		_check.call(scenery.region == boss_regions[boss], "boss without tile context retains the scenery for " + boss)
+		_check_enemy_portrait(boss, 192)
+		var native := load("res://assets/battle/enemies/%s.png" % boss) as Texture2D
+		var card := Battle.Sprites.boss(boss, 96)
+		_check.call(card.get_size() == Vector2(96, 96) and card.get_image().get_data() == native.get_image().get_data(), "boss card uses the complete native image at 1x for " + boss)
+	var window := panel.get_window()
+	var restore_size := window.size
+	var restore_mode := window.content_scale_mode
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	for canvas: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		window.size = canvas
+		await main.get_tree().process_frame
+		await main.get_tree().process_frame
+		var fighter := panel.side_b
+		var field := fighter.get_global_rect()
+		var art := fighter.portrait.get_global_rect()
+		var hud := fighter._hud.get_global_rect()
+		_check.call(art.size == Vector2(192, 192) and field.encloses(art) and field.encloses(hud)
+			and hud.position.y >= art.end.y + 7 and not hud.intersects(panel.get_node("%Cards").get_global_rect()), "full boss, ring and underfoot HP row fit at %s" % canvas)
+	window.size = restore_size
+	window.content_scale_mode = restore_mode
 	state.map = original_map
+
+
+func _check_enemy_portrait(enemy: String, display_size: int) -> void:
+	var image := (load("res://assets/battle/enemies/%s.png" % enemy) as Texture2D).get_image()
+	_check.call(image.get_width() * 2 == display_size and panel.side_b.portrait.size == Vector2(display_size, display_size), "native portrait and its battle slot agree at 2x for " + enemy)
+	image.resize(display_size, display_size, Image.INTERPOLATE_NEAREST)
+	_check.call(not panel.side_b.portrait.flip_h and panel.side_b.portrait.texture.get_image().get_data() == image.get_data(), "battle presents the authored left-facing portrait at 2x for " + enemy)
 
 
 func _test_attack_stance() -> void:
@@ -736,6 +767,9 @@ func _check_hand_layout() -> void:
 		var field_bottom := panel.side_a.get_parent_control().get_global_rect().end.y
 		for fighter: Battle.Combatant in [panel.side_a, panel.side_b]:
 			_check.call(fighter._actor_slot.get_global_rect().end.y + 7 <= field_bottom, "front edge of the attack ring fits above the footer at %s" % canvas)
+			var hud := fighter._hud.get_global_rect()
+			_check.call(hud.position.y >= fighter._actor_slot.get_global_rect().end.y + 7 and hud.end.y <= field_bottom
+				and hud.encloses(fighter.bar.get_global_rect()), "HP row clears the ring and the footer at %s" % canvas)
 	window.size = original_size
 	window.content_scale_mode = original_mode
 	state.players.player1.name = original_name

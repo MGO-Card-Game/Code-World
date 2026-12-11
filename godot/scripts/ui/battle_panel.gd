@@ -157,7 +157,9 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 	if not battle.has("enemyId"):
 		side_b.set_portrait(Sprites.battle_traveler(Color.from_string(b.get("color", ""), Palette.PIECE_FALLBACK), 160, true))
 	else:
-		side_b.set_portrait(Sprites.battle_enemy(battle.enemyId, 160, battle.get("kind") == "boss"))
+		var is_boss: bool = battle.get("kind") == "boss"
+		var art_size := 96 if is_boss else 80
+		side_b.set_portrait(Sprites.battle_enemy(battle.enemyId, art_size * Palette.UNIT, is_boss))
 	kicker.text = KIND_LABELS.get(battle.get("kind", ""), "山路遭遇")
 	title.text = "%s VS %s" % [a.get("name", "—"), b.get("name", "—")]
 	var region: String = battle.get("stageId", "foothill")

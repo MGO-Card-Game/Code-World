@@ -1,0 +1,77 @@
+{
+  "tool": "image_gen",
+  "referenced_image_paths": [
+    "godot/assets/lobby/summit-camp.png",
+    "godot/assets/lobby/camp-travelers.png",
+    "godot/assets/battle/travelers/seat_1.png"
+  ],
+  "transparent_background": true,
+  "style": "Original stylized-concept game sprite for a 16-bit fantasy mountain RPG; a single full-bodied subject in a square transparent PNG cutout. Reference 1 summit camp dictates twilight hues and clustered pixel brushwork, reference 2 camp travelers dictates anatomy and #0d0914 deep ink outline, and reference 3 is the approved 80x80 ally sprite for detail scale only. Make a different enemy, facing screen LEFT towards that ally: distinct nose, face, or beak on LEFT side; fully visible and unclipped, keep empty padding. Draw directly as if using a native 74x74 pixel grid, nearest-neighbor magnified, deliberate stair steps, bold connected silhouette and clean interior clusters, 3-4 shades per material, readable at actual 80px. Avoid airbrushing, noise, type, shadows on ground, detached effects, vignette, UI, labels, logos or environments. Use true transparent alpha. Balanced composition: feet (or floating lower body) below the horizontal center of mass. ",
+  "assets": [
+    {
+      "file": "godot/assets/battle/enemies/banditChief.png",
+      "subject": "Mountain bandit chieftain. Broad stocky scarred human in oxblood torn half-cape, rust-metal pauldron and battered brigandine, leather boots, black eye patch and grizzled beard. One massive curved single-edged cleaver held upright just left of the body. Powerful planted feet, hunched battle-ready three-quarter left profile, lower boot soles on a shared baseline.",
+      "baseline": 93,
+      "size": 96,
+      "height": 78
+    },
+    {
+      "file": "godot/assets/battle/enemies/frostFang.png",
+      "baseline": 93,
+      "size": 96,
+      "complete_prompt": "Original stylized-concept game sprite for a 16-bit fantasy mountain RPG; a single full-bodied subject in a square transparent PNG cutout. Reference 1 summit camp dictates twilight hues and clustered pixel brushwork, reference 2 camp travelers dictates anatomy and #0d0914 deep ink outline, and reference 3 is the approved 80x80 ally sprite for detail scale only. Make a different enemy, facing screen LEFT towards that ally: distinct nose, face, or beak on LEFT side; fully visible and unclipped, keep empty padding. Draw directly as if using a native 92x92 pixel grid, nearest-neighbor magnified, deliberate stair steps, bold connected silhouette and clean interior clusters, 3-4 shades per material, readable at actual 96px. Avoid airbrushing, noise, type, shadows on ground, detached effects, vignette, UI, labels, logos or environments. Use true transparent alpha. Balanced composition: feet (or floating lower body) below the horizontal center of mass. Design a towering SQUARE silhouette for the enormous frost-fang boss, much heavier than the human reference. A spined glacial saber-fanged wolf beast viewed in three-quarter profile facing LEFT. Compact tall muscular forequarters; arched neck, very high shoulder hump with upright cyan ice spires, lifted regal head above its chest; large saber teeth, bulky torso above huge planted forepaws. One near forepaw steps onto a slightly raised invisible footing, the other legs stand solidly. Compress the horizontal silhouette by curling tail UP towards its rump, head kept near the upper torso, NOT a long low running wolf. Grounded weight-bearing body on center feet, no rock, no ground, no snow base. Occupy almost the entire square in BOTH height and width, no excess detail, use clear areas of cobalt midtone, icy pale crest, deep shadow and muted amber eyes."
+    },
+    {
+      "file": "godot/assets/battle/enemies/dragon.png",
+      "baseline": 93,
+      "size": 96,
+      "complete_prompt": "Original stylized-concept game sprite for a 16-bit fantasy mountain RPG; a single full-bodied subject in a square transparent PNG cutout. Reference 1 summit camp dictates twilight hues and clustered pixel brushwork, reference 2 camp travelers dictates anatomy and #0d0914 deep ink outline, and reference 3 is the approved 80x80 ally sprite for detail scale only. Make a different enemy, facing screen LEFT towards that ally: distinct nose, face, or beak on LEFT side; fully visible and unclipped, keep empty padding. Draw directly as if using a native 92x92 pixel grid, nearest-neighbor magnified, deliberate stair steps, bold connected silhouette and clean interior clusters, 3-4 shades per material, readable at actual 96px. Avoid airbrushing, noise, type, shadows on ground, detached effects, vignette, UI, labels, logos or environments. Use true transparent alpha. Balanced composition: feet (or floating lower body) below the horizontal center of mass. Imposing tall-bodied final boss: a massive dragon standing high on its hind legs and thick bent forelegs, heel and claw footprint at the very bottom centered. Purple obsidian scales with antique-gold ridges, arched neck, prominent LEFT-facing angular head lifted high, golden eye and golden horns. Semi-spread wings rise in a dramatic high V like a cathedral, broad at the shoulders but fitting inside a square with every wing tip. Head at upper left in clear silhouette in front of wings. Tail curls tightly behind the rear foot, not out to the side. Balanced nearly square bounding silhouette almost as tall as it is wide; native 92px high dragon body plus wings, chest must be massive. Use calmer broad amethyst shadow masses and limited gold lightning motifs within its wing membranes. No environment, pedestals or ground shadows. Elegant graphic flat pixel-art planes, legible face and separate legs."
+    },
+    {
+      "file": "godot/assets/battle/enemies/razorbackAlpha.png",
+      "subject": "Elite razorback alpha wolf, a thickset feral charcoal gray quadruped, prowling left. Triangular steel-colored bone blades rise from its spine in a visible serrated ridge, bright crimson eye, silver muzzle. Clear wolf anatomy, heavy paws on shared ground line, compact tail at right; no ice or crystals.",
+      "baseline": 77,
+      "size": 80
+    },
+    {
+      "file": "godot/assets/battle/enemies/mireHexer.png",
+      "subject": "Elite swamp hexer creature, hunched bipedal beast shaman in ragged moss-green shawl and mushroom-brown patchwork cloak. Distinct carved ivory mask with long hooked nose facing left, short bone staff held to its left with a luminous poison-green droplet attached to the tip. Two splayed grounded feet, compact back and coiled hanging moss, upright iconic silhouette.",
+      "baseline": 77,
+      "size": 80
+    },
+    {
+      "file": "godot/assets/battle/enemies/cliffOgre.png",
+      "subject": "Elite cliff ogre with craggy warm gray-brown stone hide, massive shoulders, one short horn, two tusks and deep-set amber eye. Left-facing brutish head, broad planted feet; carry a single giant weathered stone club across the shoulder in a compact readable pose. A stone-skinned living monster, distinct from a metal golem.",
+      "baseline": 77,
+      "size": 80
+    },
+    {
+      "file": "godot/assets/battle/enemies/frostWraith.png",
+      "subject": "Airborne frost wraith: slender floating ghost with an ice-blue ragged cowl and face hollow turned LEFT, glowing cyan eyes, torn flowing mantle in subdued blue-violet shadows, one spectral hand holds a faceted cold lantern on the left. Hovering lower body ends in soft pointed cloth tatters centered underneath. Hard-edged opaque color clusters suggest transparency, no actual translucent fill; no specks, ground or cast shadow.",
+      "baseline": 68,
+      "size": 80
+    },
+    {
+      "file": "godot/assets/battle/enemies/watcherWyvern.png",
+      "complete_prompt": "Original stylized-concept transparent single full-body game sprite of the airborne watcher wyvern facing screen LEFT. Use the first reference summit camp for limited twilight palette and pixel cluster shading, second camp travelers for #0d0914 contour and retro fantasy world, third approved traveler for 80x80 sprite brushwork. Slim dark jade teal winged reptile shown in STRICT SIDE PROFILE, forward-looking angular beaked reptilian head at left, wings bent upwards with warm mauve membranes, one long curved tail with an ivory spike at right. ANATOMY: two wings are its forelimbs; exactly TWO HIND LEGS attached to the belly, with exactly TWO small feet visible total dangling below the body, each foot connected clearly to its own leg. NO separate forearms, NO forepaws, NO third limb below belly, no talons on the leading edge of the wings. Separate the two feet left and right under the middle of the body. Clear cutout silhouette, classic hand-built 16-bit pixel art at 74 by 74 effective pixels, 3 solid colors per material, clean left-facing profile, no shadow, no text, no scene, no sparkles. Leave full padding for the complete wings and tail.",
+      "baseline": 68,
+      "size": 80
+    },
+    {
+      "file": "godot/assets/battle/enemies/thunderRoc.png",
+      "baseline": 68,
+      "size": 80,
+      "complete_prompt": "Original stylized-concept game sprite for a 16-bit fantasy mountain RPG; a single full-bodied subject in a square transparent PNG cutout. Reference 1 summit camp dictates twilight hues and clustered pixel brushwork, reference 2 camp travelers dictates anatomy and #0d0914 deep ink outline, and reference 3 is the approved 80x80 ally sprite for detail scale only. Make a different enemy, facing screen LEFT towards that ally: distinct nose, face, or beak on LEFT side; fully visible and unclipped, keep empty padding. Draw directly as if using a native 74x74 pixel grid, nearest-neighbor magnified, deliberate stair steps, bold connected silhouette and clean interior clusters, 3-4 shades per material, readable at actual 80px. Avoid airbrushing, noise, type, shadows on ground, detached effects, vignette, UI, labels, logos or environments. Use true transparent alpha. Balanced composition: feet (or floating lower body) below the horizontal center of mass. Enormous deep indigo thunder roc eagle, seen in three-quarter LEFT-facing midair pose, a proud hooked gold beak and broad bright ivory feathered head, enormous puffed chest and a pair of heavy curled golden talons centered under it. Wings reach upward and outward in a high V framing the shoulders (not stretched out in a narrow horizontal stripe). Body and head are large and visually dominant between the wings, short fan of tail feathers curls up behind. Make a nearly square silhouette with clear broad flight feathers tipped with gold-white lightning, saturated dark sapphire midtones, large bold 3-tone plane clusters, fully opaque plumage. Aim for the stature of a giant raptor rather than a small bird with long wings. The hovering body is suspended in empty transparency."
+    },
+    {
+      "file": "godot/assets/battle/enemies/obsidianSentinel.png",
+      "baseline": 77,
+      "size": 80,
+      "complete_prompt": "Original stylized-concept game sprite for a 16-bit fantasy mountain RPG; a single full-bodied subject in a square transparent PNG cutout. Reference 1 summit camp dictates twilight hues and clustered pixel brushwork, reference 2 camp travelers dictates anatomy and #0d0914 deep ink outline, and reference 3 is the approved 80x80 ally sprite for detail scale only. Make a different enemy, facing screen LEFT towards that ally: distinct nose, face, or beak on LEFT side; fully visible and unclipped, keep empty padding. Draw directly as if using a native 74x74 pixel grid, nearest-neighbor magnified, deliberate stair steps, bold connected silhouette and clean interior clusters, 3-4 shades per material, readable at actual 80px. Avoid airbrushing, noise, type, shadows on ground, detached effects, vignette, UI, labels, logos or environments. Use true transparent alpha. Balanced composition: feet (or floating lower body) below the horizontal center of mass. A tall, massively built bipedal obsidian sentinel golem. Its silhouette is almost square and nearly fills the height: towering helm with single glowing gold visor, broad layered shoulders and a very deep chest, articulated black-violet volcanic plates, visible antique gold runes. Three-quarter LEFT-facing profile, weight planted solidly on two thick rectangular feet centered under the torso. Tall vertical tower shield at its left shoulder and a thick cleaver held upright close to the right side of the body, not extending sideways; weapons stay inside the compact silhouette. Clearly much bulkier than a traveler. Big simple graphite, violet and muted gold clusters in broad plate planes; violet reflected highlights on black edges. Avoid clutter or realistic texture."
+    }
+  ],
+  "postprocessing": {
+    "command": "sprite --size <size> --baseline <baseline> [--height <height>] --outline --preserve-accents",
+    "retouch": "razorbackAlpha: extend the generated scarlet eye to (15,59) using the color at (16,59), plus a #ab223a brow glint at (17,58)."
+  }
+}

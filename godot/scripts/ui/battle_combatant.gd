@@ -49,7 +49,7 @@ func _init() -> void:
 	_actor_slot.mouse_filter = MOUSE_FILTER_IGNORE
 	_actor_slot.add_child(portrait)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	_actor_slot.add_child(inspect_button)
 	inspect_button.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	inspect_button.flat = true
@@ -85,8 +85,9 @@ func _init() -> void:
 	_dice_stack.add_child(total)
 
 	add_child(_hud)
-	var stats := VBoxContainer.new()
-	stats.add_theme_constant_override("separation", 3)
+	var stats := HBoxContainer.new()
+	stats.alignment = BoxContainer.ALIGNMENT_CENTER
+	stats.add_theme_constant_override("separation", 6)
 	_hud.add_child(stats)
 	heading.size_flags_horizontal = SIZE_SHRINK_CENTER
 	heading.clip_text = true
@@ -135,15 +136,19 @@ func setup_side(side: String) -> void:
 func set_portrait(texture: Texture2D) -> void:
 	if portrait.texture != texture:
 		portrait.texture = texture
+		portrait.size = texture.get_size()
+		_actor_slot.size = portrait.size
 		_portrait_top = texture.get_image().get_used_rect().position.y
-		_place_hud()
+		_layout()
 
 
 func _place_hud() -> void:
 	var center := floorf(_actor_slot.position.x + _actor_slot.size.x * 0.5)
-	_hud.size = Vector2(220, _hud.get_combined_minimum_size().y)
-	_hud.position = Vector2(center - 110, _actor_slot.position.y + _portrait_top - _hud.size.y - 2)
-	_change_origin = Vector2(center - 70, _hud.position.y - 54)
+	_hud.size = _hud.get_combined_minimum_size().ceil()
+	var hud_x := clampf(center - floorf(_hud.size.x / 2), 0, maxf(0, size.x - _hud.size.x))
+	_hud.position = Vector2(hud_x, _actor_slot.position.y + _actor_slot.size.y + 7)
+	# Leave room for both rising damage and the actual-loss caption above the sprite.
+	_change_origin = Vector2(center - 70, maxf(16, _actor_slot.position.y + _portrait_top - 64))
 	change.position = _change_origin
 	change.size = Vector2(140, 0)
 	status_hint.position = Vector2(4 if _side == "a" else size.x - 174, _actor_slot.position.y + 14)
@@ -154,13 +159,10 @@ func _layout() -> void:
 	if size.x < 1 or size.y < 1:
 		return
 	var left := _side == "a"
-	var actor_size := 80 * Palette.UNIT
 	var actor_center := floorf(size.x * (0.38 if left else 0.62)) + _stance_x
-	# Field clips at the footer. Keep the front edge of the ring inside the arena.
-	var feet := minf(size.y - 10, roundf(get_viewport_rect().size.y * 0.715) - global_position.y)
-	_actor_slot.position = Vector2(actor_center - actor_size / 2, feet - actor_size)
-	_actor_slot.size = Vector2(actor_size, actor_size)
-	portrait.size = _actor_slot.size
+	# Both sides share one ground line, with a row for the name, HP and status below the ring.
+	var feet := minf(size.y - 42, roundf(get_viewport_rect().size.y * 0.715) - global_position.y)
+	_actor_slot.position = Vector2(actor_center - _actor_slot.size.x / 2, feet - _actor_slot.size.y)
 	_place_hud()
 	var plate_width := minf(196, floorf(size.x * 0.38))
 	_dice_stack.position = Vector2(size.x - plate_width - 36 if left else 36.0, floorf(size.y * 0.48))
@@ -169,8 +171,10 @@ func _layout() -> void:
 
 
 func _draw() -> void:
-	# Ground sprites end on native row 77. Center the ground marks under that row.
-	var feet := Vector2i(_actor_slot.position + Vector2(_actor_slot.size.x / 2, 77 * Palette.UNIT - 1))
+	if portrait.texture == null:
+		return
+	# Both 80px and 96px ground sprites have two clear texel rows below their feet.
+	var feet := Vector2i(_actor_slot.position + Vector2(_actor_slot.size.x / 2, _actor_slot.size.y - 3 * Palette.UNIT - 1))
 	var radius := floori(_actor_slot.size.x * 0.275)
 	var shadow := Palette.INK.darkened(0.48)
 	draw_rect(Rect2i(feet.x - radius, feet.y, radius * 2, 4), shadow)

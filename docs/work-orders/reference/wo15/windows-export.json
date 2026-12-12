@@ -1,0 +1,83 @@
+{
+  "debug": {
+    "cards": 156,
+    "debug": true,
+    "devTools": false,
+    "gear": 5,
+    "local": true,
+    "open": true,
+    "release": false,
+    "scripts": [
+      "local_debug_game",
+      "local_debug_panel",
+      "debug_picker"
+    ],
+    "version": "4.8-stable (official)"
+  },
+  "release": {
+    "battle": true,
+    "blocked": 14,
+    "debug": false,
+    "devTools": false,
+    "f3Closed": true,
+    "local": true,
+    "locked": true,
+    "noEntry": true,
+    "release": true,
+    "scripts": [],
+    "unchanged": true,
+    "version": "4.8-stable (official)"
+  },
+  "release-dev-tools": {
+    "battle": true,
+    "blocked": 14,
+    "debug": false,
+    "devTools": true,
+    "f3Closed": true,
+    "local": true,
+    "locked": true,
+    "noEntry": true,
+    "release": true,
+    "scripts": [],
+    "unchanged": true,
+    "version": "4.8-stable (official)"
+  },
+  "release-with-scripts": {
+    "battle": true,
+    "blocked": 14,
+    "debug": false,
+    "devTools": false,
+    "directBlocked": true,
+    "f3Closed": true,
+    "local": true,
+    "locked": true,
+    "noEntry": true,
+    "release": true,
+    "scripts": [
+      "local_debug_game",
+      "local_debug_panel",
+      "debug_picker"
+    ],
+    "unchanged": true,
+    "version": "4.8-stable (official)"
+  },
+  "release-with-scripts-dev-tools": {
+    "battle": true,
+    "blocked": 14,
+    "debug": false,
+    "devTools": true,
+    "directBlocked": true,
+    "f3Closed": true,
+    "local": true,
+    "locked": true,
+    "noEntry": true,
+    "release": true,
+    "scripts": [
+      "local_debug_game",
+      "local_debug_panel",
+      "debug_picker"
+    ],
+    "unchanged": true,
+    "version": "4.8-stable (official)"
+  }
+}

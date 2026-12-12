@@ -1,0 +1,87 @@
+{
+  "games": [
+    {
+      "accepted": 1882,
+      "inputHash": "d9963e300da0b9da73e6c86f31d430206d7dbc5670fafb36345b658d15ce1837",
+      "maxPacketBytes": 13145,
+      "replayMatches": true,
+      "requests": 2120,
+      "restartAndMove": true,
+      "seats": 2,
+      "seed": 3082780638,
+      "winner": "player2"
+    },
+    {
+      "accepted": 1518,
+      "inputHash": "d604b2f9e120589bc7603bc329893cf2c58f1347745ba0b8589a399acb238441",
+      "maxPacketBytes": 12979,
+      "replayMatches": true,
+      "requests": 1628,
+      "restartAndMove": true,
+      "seats": 2,
+      "seed": 46,
+      "winner": "player1"
+    },
+    {
+      "accepted": 1074,
+      "inputHash": "6ab08fbd0b8ab71d308fde300251792979ac22dd19f6553eebe1ea28f7715fd1",
+      "maxPacketBytes": 14785,
+      "replayMatches": true,
+      "requests": 1163,
+      "restartAndMove": true,
+      "seats": 3,
+      "seed": 108,
+      "winner": "player2"
+    },
+    {
+      "accepted": 2327,
+      "inputHash": "75d6b93fb8ac30442f1795477c4504be3c47e1bf379a55a38052238a071935be",
+      "maxPacketBytes": 14622,
+      "replayMatches": true,
+      "requests": 2497,
+      "restartAndMove": true,
+      "seats": 3,
+      "seed": 815621826,
+      "winner": "player3"
+    },
+    {
+      "accepted": 2238,
+      "inputHash": "09b4d40ec9c52f2955ef8297d9f69dde01e7c1529e1d9b53100730a1420fdb92",
+      "maxPacketBytes": 16161,
+      "replayMatches": true,
+      "requests": 2407,
+      "restartAndMove": true,
+      "seats": 4,
+      "seed": 1829526068,
+      "winner": "player2"
+    },
+    {
+      "accepted": 2049,
+      "inputHash": "d9c57afe5d9a75a3d0e48cafa1f067e9c880c8a81f1ae00027b1efcb2501e0e6",
+      "maxPacketBytes": 15570,
+      "replayMatches": true,
+      "requests": 2176,
+      "restartAndMove": true,
+      "seats": 4,
+      "seed": 108,
+      "winner": "player4"
+    }
+  ],
+  "godot": "4.8-stable (steam)",
+  "graceMs": 30000,
+  "hostChecks": 69,
+  "mode": "simulation",
+  "orphanNodes": 0,
+  "platform": "Windows",
+  "runtimeErrors": 0,
+  "timeouts": {
+    "changed": 675,
+    "phases": 25,
+    "unchanged": 749
+  },
+  "versions": {
+    "content": "95d6507ee9e5db81568c6ea8aeda9ba3ebf570fcb4f889aa6b6355370bed1b9c",
+    "protocol": 1
+  },
+  "node": "v24.18.1"
+}

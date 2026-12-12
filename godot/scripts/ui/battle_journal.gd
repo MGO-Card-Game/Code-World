@@ -1,0 +1,188 @@
+extends RefCounted
+
+## 只缓存已公开的攻防事件。当前席位的规则说明单独保存，交接时整批替换。
+const Visual = preload("res://scripts/anim/visual_state.gd")
+const Face = preload("res://scripts/ui/roll_face.gd")
+
+var _log_key: Array = []
+var _last_queued_id := -1
+var _queued_public_beats: Array[Dictionary] = []
+var _event_lines := PackedStringArray()
+var _settled_log := PackedStringArray()
+var _represented_notes: Dictionary[String, int] = {}
+var _log_names := {}
+var attack: Dictionary = {}
+var defense: Dictionary = {}
+var hit: Dictionary = {}
+var latest := ""
+
+
+func reset() -> void:
+	_log_key = []
+	_last_queued_id = -1
+	_queued_public_beats.clear()
+	_event_lines.clear()
+	_settled_log.clear()
+	_represented_notes.clear()
+	attack = {}
+	defense = {}
+	hit = {}
+	latest = ""
+
+
+func sync(instance: int, viewer: String, names: Dictionary, events: Array, current: Dictionary, pending: Array, authority: Array, progress: float) -> bool:
+	var key := [instance, viewer]
+	var changed_view := _log_key != key
+	if _log_key.is_empty() or _log_key[0] != instance:
+		reset()
+		if not current.is_empty() and (events.is_empty() or int(events.front().id) > int(current.id)):
+			events = [current] + pending
+		events = Visual.battle_timeline(events)
+	elif changed_view:
+		_settled_log.clear()
+	_log_key = key
+	_log_names = names
+	const FIELDS := ["id", "type", "side", "targetSide", "firstAttacker", "rollA", "rollB", "sides", "dice", "base", "flatBonus", "total", "amount", "hpBefore", "hpAfter", "outcome"]
+	for event: Dictionary in events:
+		var id := int(event.id)
+		if id <= _last_queued_id:
+			continue
+		_last_queued_id = id
+		if event.type in ["battleStarted", "initiativeRolled", "attackRolled", "defenseRolled", "battleDamage", "battleHealed", "battleRoundAdvanced", "battleEnded"]:
+			var beat := {}
+			for field: String in FIELDS:
+				if event.has(field):
+					beat[field] = event[field]
+			_queued_public_beats.append(beat)
+	if current.is_empty():
+		_reveal_beats(_last_queued_id)
+		_settled_log = PackedStringArray(authority)
+	else:
+		_reveal_beats(int(current.id) - 1)
+		reveal(current, progress)
+	return changed_view
+
+
+func reveal(event: Dictionary, progress: float) -> bool:
+	if event.get("type") in ["initiativeRolled", "attackRolled", "defenseRolled"] and progress < Face.LAND_AT:
+		return false
+	return _reveal_beats(int(event.get("id", -1)))
+
+
+func _reveal_beats(through: int) -> bool:
+	var changed := false
+	while not _queued_public_beats.is_empty() and int(_queued_public_beats.front().id) <= through:
+		changed = _record_beat(_queued_public_beats.pop_front()) or changed
+	return changed
+
+
+func full_text() -> String:
+	var lines := _event_lines.duplicate()
+	var represented := _represented_notes.duplicate()
+	for note in _settled_log:
+		if represented.get(note, 0) > 0:
+			represented[note] -= 1
+		else:
+			lines.append(note)
+	return "\n".join(lines)
+
+
+func _record_beat(event: Dictionary) -> bool:
+	var line := ""
+	var represented_note := ""
+	match event.get("type"):
+		"initiativeRolled":
+			var winner: String = _log_names.get(event.firstAttacker, "旅者")
+			line = "先攻 %d : %d · %s先手" % [int(event.rollA), int(event.rollB), winner]
+			represented_note = "先攻 %d : %d，%s先攻。" % [int(event.rollA), int(event.rollB), winner]
+		"attackRolled", "defenseRolled":
+			if event.type == "attackRolled":
+				attack = event
+				defense = {}
+			else:
+				defense = event
+			line = "%s · %s" % [_log_names.get(event.side, "旅者"), _roll_breakdown(event)]
+		"battleDamage":
+			hit = damage_result(event, attack, defense)
+			line = "%s · %s · 生命 %d → %d" % [_log_names.get(event.targetSide, "旅者"), hit.detail, int(event.hpBefore), int(event.hpAfter)]
+			latest = line
+			if hit.paired:
+				represented_note = "%s 攻击 %d 对 防御 %d，%s受到 %d 点伤害。" % [
+					_log_names[attack.side], int(attack.total), int(defense.total), _log_names[event.targetSide], int(event.amount)]
+			# 一次攻防只对应一笔伤害，后续反伤、生命代价等独立结算。
+			attack = {}
+			defense = {}
+		"battleHealed":
+			line = "%s · 治疗 %d · 生命 %d → %d" % [_log_names.get(event.targetSide, "旅者"), int(event.amount), int(event.hpBefore), int(event.hpAfter)]
+			latest = line
+		"battleStarted", "battleRoundAdvanced":
+			attack = {}
+			defense = {}
+		"battleEnded":
+			line = "战斗胜利" if event.get("outcome") == "playerWon" else "战斗结束"
+	if not represented_note.is_empty():
+		_represented_notes[represented_note] = _represented_notes.get(represented_note, 0) + 1
+	if not line.is_empty():
+		_event_lines.insert(0, line)
+	return not line.is_empty()
+
+
+static func _roll_breakdown(event: Dictionary) -> String:
+	var faces := PackedStringArray()
+	var dice_sum := 0
+	for face in event.get("dice", []):
+		faces.append(str(int(face)))
+		dice_sum += int(face)
+	var role := "攻击" if event.type == "attackRolled" else "防御"
+	if event.has("sides"):
+		role += " D%d" % int(event.sides)
+	var dice := "骰 %s" % " + ".join(faces)
+	var bonus := int(event.get("flatBonus", 0))
+	var amount := int(event.total)
+	if not faces.is_empty() and event.has("base") and int(event.base) + dice_sum + bonus == amount:
+		var expression := "基础 %d + %s" % [int(event.base), dice]
+		if bonus != 0:
+			expression += " %s 修正 %d" % ["+" if bonus > 0 else "−", absi(bonus)]
+		return "%s · %s = %d" % [role, expression, amount]
+	var parts := PackedStringArray([role])
+	if event.has("base"):
+		parts.append("基础 %d" % int(event.base))
+	if not faces.is_empty():
+		parts.append(dice)
+	if bonus != 0:
+		parts.append("修正 %+d" % bonus)
+	parts.append("合计 %d" % amount)
+	return " · ".join(parts)
+
+
+## 伤害用规则结算值，生命变化另记。溢出伤害、保命与减伤都不能从骰差反推。
+static func damage_result(event: Dictionary, offense: Dictionary, guard: Dictionary) -> Dictionary:
+	var amount := int(event.amount)
+	var paired: bool = offense.has("total") and guard.has("total") and guard.get("side") == event.targetSide \
+		and offense.get("side") in ["a", "b"] and offense.side != event.targetSide
+	var atk := int(offense.get("total", 0))
+	var def := int(guard.get("total", 0))
+	var defeated := int(event.hpBefore) > 0 and int(event.hpAfter) == 0
+	var verdict := "击倒" if defeated else "命中"
+	var floating := "−%d" % amount
+	var detail := "实际伤害 %d" % amount
+	if amount == 0:
+		verdict = "未受伤害"
+		floating = "0"
+		if paired:
+			if atk <= def:
+				verdict = "防御成功"
+				floating = "格挡"
+				detail = "伤害 0"
+			else:
+				verdict = "伤害抵消"
+	if defeated:
+		detail = "造成 %d 点伤害" % amount
+	if paired:
+		if amount > 0 and atk - def == amount:
+			detail = "攻 %d − 防 %d = %d" % [atk, def, amount]
+			if defeated:
+				detail += " · 造成 %d 点伤害" % amount
+		else:
+			detail = "攻 %d 对 防 %d · %s" % [atk, def, detail]
+	return {"id": int(event.get("id", -1)), "paired": paired, "verdict": verdict, "floating": floating, "detail": detail}

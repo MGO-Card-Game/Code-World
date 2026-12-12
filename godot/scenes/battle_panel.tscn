@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/ui/battle_combatant.gd" id="3_actor"]
 [ext_resource type="Script" path="res://scripts/ui/battle_duel.gd" id="4_duel"]
 
+[ext_resource type="Script" path="res://scripts/ui/battle_opening.gd" id="5_opening"]
+
 [node name="BattlePanel" type="Control"]
 anchors_preset = 15
 anchor_right = 1.0
@@ -41,71 +43,21 @@ theme_override_constants/margin_bottom = 10
 theme_override_constants/separation = 6
 
 [node name="Header" type="Control" parent="Stage/Margin/Layout"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 40)
+mouse_filter = 2
 
-[node name="Encounter" type="VBoxContainer" parent="Stage/Margin/Layout/Header"]
-anchor_left = 0.16
-anchor_right = 0.84
+[node name="Round" type="Label" parent="Stage/Margin/Layout/Header"]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_right = 0.5
 anchor_bottom = 1.0
-alignment = 1
-theme_override_constants/separation = 0
-
-[node name="TitleRow" type="HBoxContainer" parent="Stage/Margin/Layout/Header/Encounter"]
-alignment = 1
-theme_override_constants/separation = 8
-
-[node name="Title" type="Label" parent="Stage/Margin/Layout/Header/Encounter/TitleRow"]
-unique_name_in_owner = true
-theme_type_variation = &"BrandTitleLabel"
-theme_override_font_sizes/font_size = 36
-clip_text = true
-text_overrun_behavior = 3
-
-[node name="Separator" type="Label" parent="Stage/Margin/Layout/Header/Encounter/TitleRow"]
-text = "·"
+offset_left = -100.0
+offset_right = 100.0
+theme_type_variation = &"HeadingLabel"
 theme_override_font_sizes/font_size = 24
-
-[node name="Round" type="Label" parent="Stage/Margin/Layout/Header/Encounter/TitleRow"]
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 24
-
-[node name="Matchup" type="HBoxContainer" parent="Stage/Margin/Layout/Header/Encounter"]
-theme_override_constants/separation = 5
-
-[node name="MatchupA" type="Label" parent="Stage/Margin/Layout/Header/Encounter/Matchup"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-theme_type_variation = &"SubtleLabel"
-theme_override_font_sizes/font_size = 12
-clip_text = true
-text_overrun_behavior = 3
-horizontal_alignment = 2
-
-[node name="Versus" type="Label" parent="Stage/Margin/Layout/Header/Encounter/Matchup"]
-theme_type_variation = &"SubtleLabel"
-theme_override_font_sizes/font_size = 12
-text = "vs"
-
-[node name="MatchupB" type="Label" parent="Stage/Margin/Layout/Header/Encounter/Matchup"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-theme_type_variation = &"SubtleLabel"
-theme_override_font_sizes/font_size = 12
-clip_text = true
-text_overrun_behavior = 3
-
-[node name="Subtitle" type="HBoxContainer" parent="Stage/Margin/Layout/Header/Encounter"]
-alignment = 1
-theme_override_constants/separation = 12
-
-[node name="Kicker" type="Label" parent="Stage/Margin/Layout/Header/Encounter/Subtitle"]
-unique_name_in_owner = true
-theme_type_variation = &"StatusLabel"
-
-[node name="Initiative" type="Label" parent="Stage/Margin/Layout/Header/Encounter/Subtitle"]
-unique_name_in_owner = true
-theme_type_variation = &"StatusLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
 
 [node name="Arena" type="MarginContainer" parent="Stage/Margin/Layout"]
 unique_name_in_owner = true
@@ -135,8 +87,6 @@ script = ExtResource("4_duel")
 unique_name_in_owner = true
 anchor_left = 0.5
 anchor_right = 0.5
-anchor_top = 0.30
-anchor_bottom = 0.30
 offset_left = -100
 offset_right = 100
 offset_bottom = 42
@@ -145,43 +95,69 @@ vertical_alignment = 1
 theme_override_font_sizes/font_size = 36
 mouse_filter = 2
 
-[node name="Footer" type="HBoxContainer" parent="Stage/Margin/Layout"]
-custom_minimum_size = Vector2(0, 146)
-theme_override_constants/separation = 6
-
-[node name="Actions" type="MarginContainer" parent="Stage/Margin/Layout/Footer"]
+[node name="Initiative" type="Label" parent="Stage/Margin/Layout/Arena/Field"]
 unique_name_in_owner = true
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 2.15
-
-[node name="ActionColumn" type="VBoxContainer" parent="Stage/Margin/Layout/Footer/Actions"]
-theme_override_constants/separation = 0
-
-[node name="HintSlot" type="Control" parent="Stage/Margin/Layout/Footer/Actions/ActionColumn"]
-custom_minimum_size = Vector2(0, 40)
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -174.0
+offset_right = 174.0
+offset_top = -12.0
+offset_bottom = 44.0
+theme_override_font_sizes/font_size = 24
+theme_type_variation = &"HighlightLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
 mouse_filter = 2
 
-[node name="JournalNote" type="Label" parent="Stage/Margin/Layout/Footer/Actions/ActionColumn/HintSlot"]
+[node name="Opening" type="Control" parent="Stage/Margin/Layout/Arena/Field"]
 unique_name_in_owner = true
+visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("5_opening")
+
+[node name="Actions" type="Control" parent="Stage/Margin/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 148)
+mouse_filter = 2
+
+[node name="JournalNote" type="Label" parent="Stage/Margin/Layout/Actions"]
+unique_name_in_owner = true
+anchor_right = 1.0
+offset_left = 84.0
+offset_right = -84.0
+offset_bottom = 40.0
 autowrap_mode = 3
-vertical_alignment = 2
+vertical_alignment = 1
 horizontal_alignment = 1
 mouse_filter = 2
 
-[node name="Choices" type="HBoxContainer" parent="Stage/Margin/Layout/Footer/Actions/ActionColumn"]
-size_flags_vertical = 3
-theme_override_constants/separation = 8
-
-[node name="Cards" type="Control" parent="Stage/Margin/Layout/Footer/Actions/ActionColumn/Choices"]
+[node name="LogPreview" type="Label" parent="Stage/Margin/Layout/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 98)
-size_flags_horizontal = 3
+anchor_right = 1.0
+offset_left = 84.0
+offset_right = -84.0
+offset_bottom = 40.0
+autowrap_mode = 3
+theme_type_variation = &"StatusLabel"
+vertical_alignment = 1
+horizontal_alignment = 1
+mouse_filter = 2
+
+[node name="Cards" type="Control" parent="Stage/Margin/Layout/Actions"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 40.0
+offset_left = 94.0
+offset_right = -94.0
 clip_contents = true
 mouse_filter = 1
 
-[node name="Beat" type="MarginContainer" parent="Stage/Margin/Layout/Footer/Actions/ActionColumn/Choices/Cards"]
+[node name="Beat" type="MarginContainer" parent="Stage/Margin/Layout/Actions/Cards"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -189,67 +165,107 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="BeatRow" type="HBoxContainer" parent="Stage/Margin/Layout/Footer/Actions/ActionColumn/Choices/Cards/Beat"]
+[node name="BeatRow" type="HBoxContainer" parent="Stage/Margin/Layout/Actions/Cards/Beat"]
 alignment = 1
 theme_override_constants/separation = 10
 mouse_filter = 2
 
-[node name="BeatIcon" type="TextureRect" parent="Stage/Margin/Layout/Footer/Actions/ActionColumn/Choices/Cards/Beat/BeatRow"]
+[node name="BeatIcon" type="TextureRect" parent="Stage/Margin/Layout/Actions/Cards/Beat/BeatRow"]
 unique_name_in_owner = true
 mouse_filter = 2
 stretch_mode = 3
 
-[node name="BeatText" type="Label" parent="Stage/Margin/Layout/Footer/Actions/ActionColumn/Choices/Cards/Beat/BeatRow"]
+[node name="BeatText" type="Label" parent="Stage/Margin/Layout/Actions/Cards/Beat/BeatRow"]
 unique_name_in_owner = true
 theme_type_variation = &"StatusLabel"
 
-[node name="Confirm" type="Button" parent="Stage/Margin/Layout/Footer/Actions/ActionColumn/Choices"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(152, 48)
-theme_override_font_sizes/font_size = 24
-size_flags_vertical = 4
-
-[node name="JournalSpace" type="Control" parent="Stage/Margin/Layout/Footer"]
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="JournalDock" type="VBoxContainer" parent="Stage"]
+[node name="Confirm" type="Button" parent="Stage/Margin/Layout/Actions"]
 unique_name_in_owner = true
 anchor_left = 1.0
-anchor_top = 0.38
 anchor_right = 1.0
+anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = -246
-offset_right = -10
-offset_bottom = -10
-alignment = 2
-mouse_filter = 2
+offset_left = -80.0
+offset_top = -90.0
+offset_right = -4.0
+offset_bottom = -14.0
+icon_alignment = 1
 
-[node name="Journal" type="PanelContainer" parent="Stage/JournalDock"]
-unique_name_in_owner = true
-
-[node name="Column" type="VBoxContainer" parent="Stage/JournalDock/Journal"]
-theme_override_constants/separation = 4
-
-[node name="LogHeading" type="Button" parent="Stage/JournalDock/Journal/Column"]
-unique_name_in_owner = true
-flat = true
-toggle_mode = true
-alignment = 0
-text = "战斗记录"
-
-[node name="LogPreview" type="VBoxContainer" parent="Stage/JournalDock/Journal/Column"]
-unique_name_in_owner = true
-theme_override_constants/separation = 1
-
-[node name="LogScroll" type="ScrollContainer" parent="Stage/JournalDock/Journal/Column"]
+[node name="Count" type="Label" parent="Stage/Margin/Layout/Actions/Confirm"]
 unique_name_in_owner = true
 visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -24.0
+offset_top = -4.0
+offset_right = 4.0
+offset_bottom = 22.0
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="LogHeading" type="Button" parent="."]
+unique_name_in_owner = true
+toggle_mode = true
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -138.0
+offset_right = -106.0
+offset_top = 12.0
+offset_bottom = 44.0
+
+[node name="Journal" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -180.0
+offset_right = 180.0
+offset_top = 58.0
+offset_bottom = 180.0
+
+[node name="Column" type="VBoxContainer" parent="Journal"]
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="Journal/Column"]
+theme_type_variation = &"HighlightLabel"
+text = "战斗记录"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 24
+
+[node name="Divider" type="HSeparator" parent="Journal/Column"]
+
+[node name="LogScroll" type="ScrollContainer" parent="Journal/Column"]
+unique_name_in_owner = true
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="LogText" type="Label" parent="Stage/JournalDock/Journal/Column/LogScroll"]
+[node name="LogText" type="Label" parent="Journal/Column/LogScroll"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 size_flags_vertical = 0
 autowrap_mode = 3
+
+[node name="RoomLeave" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -138.0
+offset_right = -12.0
+offset_top = 52.0
+offset_bottom = 88.0
+text = "离开房间"
+
+[node name="ToolHint" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -410.0
+offset_top = 50.0
+offset_right = -12.0
+offset_bottom = 80.0
+horizontal_alignment = 2
+vertical_alignment = 1
+mouse_filter = 2

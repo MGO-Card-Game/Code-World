@@ -445,8 +445,16 @@ func run_scene(main: Node, client: Client) -> void:
 	var battle = main.battle_panel
 	Pointer.click_button(battle._buttons["scroll-2"])
 	check.call(battle.has_selected_cards() and not battle._buttons.has("scroll-1"), "防守席不能看到攻方选择")
+	client._in_flight_request = str(client.room.nextRequestId)
+	check.call(battle.confirm.disabled and battle._buttons["scroll-2"].disabled, "请求发送后锁定确认与选牌")
+	client._clear_in_flight()
+	check.call(not battle.confirm.disabled and battle.has_selected_cards() and not battle._buttons["scroll-2"].disabled,
+		"请求解除后可保留草稿重试")
+	Pointer.click_button(battle.log_button)
 	duel.reconnect("b", "defender")
-	await _deliver(main, client, duel, "defender")
+	client._handle_message(JSON.parse_string(duel.packets.defender.get_string_from_utf8()))
+	check.call(not main.playback.is_playing() and not battle.opening.visible and not battle.initiative.visible
+		and battle.round_label.visible and not battle.log_button.button_pressed, "回座时直接恢复战斗回合，不重播开场或先攻")
 	check.call(not battle.has_selected_cards() and battle.confirm.is_visible_in_tree()
 		and client.room.state.phase.battle.choiceA == {"status":"submitted"}, "同轮重连只恢复提交状态，清空未提交的选牌")
 	main.router.dispatch_callable = original

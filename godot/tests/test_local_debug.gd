@@ -238,8 +238,8 @@ func _test_full_hand() -> void:
 	Pointer.click_button(panel.commands.clear)
 	_key(KEY_F3)
 	await _settle()
-	check.call(battle._buttons.is_empty() and battle._selected.is_empty() and battle.confirm.text == "直接投骰"
-		and main.roster._buttons.is_empty(), "清空后同步移除地图及战斗手牌，仍可直接投骰")
+	check.call(battle._buttons.is_empty() and battle._selected.is_empty() and battle.confirm.accessibility_name == "直接掷骰" and not battle.count_badge.visible
+		and main.roster._buttons.is_empty(), "清空后同步移除地图及战斗手牌，仍可直接掷骰")
 	Pointer.click_button(battle.side_a.inspect_button)
 	await _settle()
 	var archive = main.inspect_overlay

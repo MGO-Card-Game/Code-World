@@ -24,14 +24,14 @@ var _active_style := Palette.pixel_box(Palette.WOOD, Palette.GOLD_BRIGHT, 2)
 
 
 func _ready() -> void:
-	_tool(zoom_out, "zoom_out", "缩小棋盘")
-	_tool(zoom_in, "zoom_in", "放大棋盘")
-	_tool(overview, "overview", "总览", "还原本区完整环路")
-	_tool(locate, "locate", "定位行动者", "返回行动者所在地区并跟随移动")
-	_tool(focus_toggle, "focus", "专注模式", "隐藏旅者头像")
-	_tool(journal, "journal", "冒险手记", "查看回合数和本席日志")
-	_tool(view_toggle, "view", "视角", "缩放、总览和专注模式")
-	_tool(menu, "menu", "菜单", "房间操作")
+	style_tool(zoom_out, "zoom_out", "缩小棋盘")
+	style_tool(zoom_in, "zoom_in", "放大棋盘")
+	style_tool(overview, "overview", "总览", "还原本区完整环路")
+	style_tool(locate, "locate", "定位行动者", "返回行动者所在地区并跟随移动")
+	style_tool(focus_toggle, "focus", "专注模式", "隐藏旅者头像")
+	style_tool(journal, "journal", "冒险手记", "查看回合数和本席日志")
+	style_tool(view_toggle, "view", "视角", "缩放、总览和专注模式")
+	style_tool(menu, "menu", "菜单", "房间操作")
 	Palette.style_ghost_button(leave)
 	leave.icon = Icons.get_icon("leave")
 	leave.add_theme_color_override("font_color", Palette.DANGER)
@@ -47,7 +47,7 @@ func _ready() -> void:
 	$Region/Title.accessibility_description = $Region/Title.tooltip_text
 
 
-func _tool(button: Button, glyph: String, title: String, hint := "") -> void:
+func style_tool(button: Button, glyph: String, title: String, hint := "") -> void:
 	button.custom_minimum_size = Vector2(32, 32)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

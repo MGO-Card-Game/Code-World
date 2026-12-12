@@ -104,8 +104,9 @@ func _arrange() -> void:
 	previous.visible = paged
 	next.visible = paged
 	if paged:
-		var left_edge := 0.0 if _battle_hand else x - inset
-		var right_edge := size.x if _battle_hand else roundf(x + span + inset)
+		# 始终以一整页为准，末页不足八张时两个箭头仍在原位。
+		var left_edge := x - inset
+		var right_edge := roundf(x + span + inset)
 		fit_child_in_rect(previous, Rect2(left_edge, y, arrow_width, ScrollCardNode.CARD_SIZE.y))
 		fit_child_in_rect(next, Rect2(right_edge - arrow_width, y, arrow_width, ScrollCardNode.CARD_SIZE.y))
 		previous.disabled = first == 0

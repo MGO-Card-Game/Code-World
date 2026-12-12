@@ -15,7 +15,12 @@ var cast_name := Label.new()
 var inspect_button := Button.new()
 var portrait := Sprites.icon()
 var dice_grid := GridContainer.new()
-var heading := Label.new()
+var actor_name := ""
+var stacked_initiative := false:
+	set(value):
+		if stacked_initiative != value:
+			stacked_initiative = value
+			_layout()
 var health := Label.new()
 var bar := ProgressBar.new()
 var change := Label.new()
@@ -36,7 +41,7 @@ var _actor_slot := Control.new()
 var _dice_stack := VBoxContainer.new()
 var total := Label.new()
 var _side := "a"
-var _accent := Color.TRANSPARENT
+var accent := Color.TRANSPARENT
 var _faces: Array[int] = []
 var _sides := 6
 var _roll_text := ""
@@ -88,13 +93,6 @@ func _init() -> void:
 	Palette.apply_text_outline(total, 2)
 	_dice_stack.add_child(total)
 
-	add_child(heading)
-	heading.hide()
-	heading.mouse_filter = MOUSE_FILTER_IGNORE
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.clip_text = true
-	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	Palette.apply_text_outline(heading, 1)
 	add_child(_hud)
 	_hud.alignment = BoxContainer.ALIGNMENT_CENTER
 	_hud.add_theme_constant_override("separation", 5)
@@ -126,7 +124,6 @@ func _init() -> void:
 	_dice_stack.hide()
 	resized.connect(_layout)
 	_hud.minimum_size_changed.connect(_place_hud)
-	heading.visibility_changed.connect(_place_hint)
 
 
 func setup_side(side: String) -> void:
@@ -154,8 +151,6 @@ func _place_hud() -> void:
 	_hud.size = _hud.get_combined_minimum_size().ceil()
 	var hud_x := clampf(center - floorf(_hud.size.x / 2), 0, maxf(0, size.x - _hud.size.x))
 	_hud.position = Vector2(hud_x, _actor_slot.position.y + _actor_slot.size.y + 7)
-	heading.size = Vector2(220, 32)
-	heading.position = Vector2(center - 110, maxf(0, _actor_slot.position.y + _portrait_top - 38))
 	# Leave room for both rising damage and the actual-loss caption above the sprite.
 	_change_origin = Vector2(center - 70, maxf(16, _actor_slot.position.y + _portrait_top - 64))
 	change.position = _change_origin
@@ -168,7 +163,7 @@ func _place_hint() -> void:
 		status_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		status_hint.size = Vector2(minf(300, size.x), 0)
 		var center := _actor_slot.position.x + _actor_slot.size.x / 2
-		var top := heading.position.y if heading.visible else _actor_slot.position.y + _portrait_top
+		var top := _actor_slot.position.y + _portrait_top
 		status_hint.position = Vector2(clampf(floorf(center - status_hint.size.x / 2), 0, maxf(0, size.x - status_hint.size.x)), maxf(0, top - status_hint.size.y - 4))
 	else:
 		status_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -180,13 +175,20 @@ func _layout() -> void:
 	if size.x < 1 or size.y < 1:
 		return
 	var left := _side == "a"
-	var actor_center := floorf(size.x * (0.38 if left else 0.62)) + _stance_x
+	# 大画布只扩展山景，避免两人和中央的骰子越隔越远。
+	var distance := minf(400, floorf(size.x * 0.62))
+	var actor_center := (size.x - distance if left else distance) + _stance_x
 	# Both sides share one ground line, with HP and status below the ring.
 	var feet := minf(size.y - 42, roundf(get_viewport_rect().size.y * 0.715) - global_position.y)
 	_actor_slot.position = Vector2(actor_center - _actor_slot.size.x / 2, feet - _actor_slot.size.y)
 	_place_hud()
 	var plate_width := minf(196, floorf(size.x * 0.38))
-	_dice_stack.position = Vector2(size.x - plate_width - 36 if left else 36.0, floorf(size.y * 0.48))
+	if stacked_initiative:
+		# 两场高大首领的开场与先攻共用上敌下我的次序。
+		_dice_stack.position = Vector2((size.x if left else 0.0) - floorf(plate_width / 2), floorf(size.y / 2) + (36 if left else -144))
+	else:
+		var dice_top := minf(feet - 126, floorf(size.y / 2) + 82)
+		_dice_stack.position = Vector2(size.x - plate_width - 36 if left else 36.0, dice_top)
 	_dice_stack.size = Vector2(plate_width, 0)
 	queue_redraw()
 
@@ -216,7 +218,7 @@ func _draw() -> void:
 
 func set_stance(attacker: String, both_standing: bool, from_attacker := "", progress := 1.0) -> void:
 	is_attacking = _side == attacker
-	var description := heading.text
+	var description := actor_name
 	if not attacker.is_empty():
 		description += " · 攻击方" if is_attacking else " · 防守方"
 	if inspect_button.tooltip_text != description:
@@ -239,22 +241,17 @@ func set_stance(attacker: String, both_standing: bool, from_attacker := "", prog
 		queue_redraw()
 
 
-func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, event: Dictionary, dice: Dictionary, enemy := false) -> void:
+func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, event: Dictionary, dice: Dictionary, enemy := false, result: Dictionary = {}) -> void:
 	if _side != side:
 		setup_side(side)
 	var attacking := side == attacker
 	var fallback: Color = Palette.SEAT_COLORS[1 if side == "a" else 2]
-	var accent := Palette.ENEMY_NAME if enemy else Color.from_string(actor.get("color", ""), fallback)
-	if _accent != accent:
-		_accent = accent
+	var color := Palette.ENEMY_NAME if enemy else Color.from_string(actor.get("color", ""), fallback)
+	if accent != color:
+		accent = color
 		roll.add_theme_color_override("font_color", accent.lightened(0.6))
-	heading.text = actor.get("name", "—")
-	inspect_button.accessibility_name = "查看%s详情" % heading.text
-	var name_width := Palette.FONT.get_string_size(heading.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	var font_size := 24 if name_width <= 192 else 12
-	heading.custom_minimum_size.x = minf(192, ceilf(name_width * font_size / 24.0))
-	if heading.get_theme_font_size("font_size") != font_size:
-		heading.add_theme_font_size_override("font_size", font_size)
+	actor_name = actor.get("name", "—")
+	inspect_button.accessibility_name = "查看%s详情" % actor_name
 	bar.max_value = maxi(1, int(actor.get("maxHp", 1)))
 	bar.value = hp
 	health.text = "%d / %d" % [hp, bar.max_value]
@@ -268,7 +265,7 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 		if lost < amount:
 			actual_loss.text = "实扣 %d" % lost
 			actual_loss.show()
-		change.text = "-%d" % amount if amount > 0 else "防住"
+		change.text = result.floating
 		change.add_theme_color_override("font_color", Palette.DANGER if amount > 0 else Palette.GOLD_BRIGHT)
 	elif heal.get("targetSide") == side and heal.get("amount", 0) > 0:
 		change.text = "+%d" % heal.amount
@@ -291,6 +288,7 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 	var faces: Array = [int(event.get("rollA" if side == "a" else "rollB", 0))] if initiative else _faces
 	_present_dice(faces, 6 if initiative else _sides, progress if rolling else 1.0)
 	_dice_stack.visible = not faces.is_empty()
+	_dice_stack.modulate.a = 1.0 - smoothstep(0.76, 1.0, progress) if initiative else 1.0
 	var landed := not rolling or progress >= Face.LAND_AT
 	if not landed and not faces.is_empty():
 		roll.text = "掷骰中…"
@@ -299,9 +297,7 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 	else:
 		roll.text = _roll_text
 	total.visible = landed
-	total.text = str(faces[0]) if initiative else _subtotal
-	if heading.get_theme_color("font_color") != _accent:
-		heading.add_theme_color_override("font_color", _accent)
+	total.text = (str(faces[0]) if initiative else _subtotal) if landed or faces.is_empty() else ""
 	_animate_health(event, progress)
 	if cast.visible:
 		cast.size = Vector2(220, 26)

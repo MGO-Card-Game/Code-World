@@ -121,11 +121,11 @@ func _test_hand() -> void:
 		and med.category_icon.texture == Battle.Sprites.scaled("heart", 12), "battle cards use category art with full text in the tooltip")
 	_check.call(not panel.journal_note.visible and panel.confirm.disabled and blade.disabled, "no generic choice hint and inputs locked during PvE opening")
 	main._skip_playback()
-	_check.call(not panel.side_a.heading.visible and not panel.side_b.heading.visible, "skipping the opening removes both names immediately")
+	_check.call(not panel.opening.visible and not panel.initiative.visible, "skipping the opening removes both names immediately")
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": []})
 	med.pressed.emit()
 	blade.pressed.emit()
-	_check.call(panel.confirm.text == "打出并确认 · 2", "multiselect count")
+	_check.call(panel.count_badge.visible and panel.count_badge.text == "2" and panel.confirm.accessibility_name == "出牌并提交", "multiselect count")
 	_broadcast()
 	_check.call(panel.hand.get_child(0) == blade and panel.hand.get_child(1) == med and med.button_pressed and blade.button_pressed, "rebroadcast preserves button identities and draft")
 	state.lastEvents = [{"id": 2, "type": "narration", "text": "战斗中"}]
@@ -136,7 +136,7 @@ func _test_hand() -> void:
 	_step()
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": ["med", "blade"]})
 	med.pressed.emit()
-	_check.call(not med.button_pressed and panel.confirm.text == "打出并确认 · 1", "second click deselects")
+	_check.call(not med.button_pressed and panel.count_badge.visible and panel.count_badge.text == "1" and panel.confirm.accessibility_name == "出牌并提交", "second click deselects")
 	med.pressed.emit()
 	state.viewerPlayableScrollIds.beforeAttackRoll = ["med"]
 	_broadcast()
@@ -146,17 +146,17 @@ func _test_hand() -> void:
 	battle.round = 2
 	battle.attacker = "b"
 	_broadcast()
-	_check.call(panel.hand.get_child_count() == 2 and not med.button_pressed and panel.confirm.text == "直接投骰", "defense timing and round change reset draft")
+	_check.call(panel.hand.get_child_count() == 2 and not med.button_pressed and panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible, "defense timing and round change reset draft")
 	med.pressed.emit()
 	state.lastEvents = [{"id": 3, "type": "battleStarted"}]
 	_broadcast()
-	_check.call(panel.confirm.text == "直接投骰" and not med.button_pressed, "distinct battle with identical participants and round resets draft")
+	_check.call(panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible and not med.button_pressed, "distinct battle with identical participants and round resets draft")
 	main._skip_playback()
 	battle.attacker = "a"
 	state.players.player1.equipment = [{"kind": "warcasterPauldron", "instanceId": "armor"}]
 	state.viewerPlayableScrollIds.beforeAttackRoll = []
 	_broadcast()
-	_check.call(panel.hand.get_child_count() == 0 and panel.confirm.text == "直接投骰", "blocked attack timing permits empty submission only")
+	_check.call(panel.hand.get_child_count() == 0 and panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible, "blocked attack timing permits empty submission only")
 	_broadcast()
 	_check.call(panel.hand.get_child_count() == 0, "empty authority list survives rebroadcast")
 	state.players.player1.equipment = []
@@ -177,14 +177,14 @@ func _test_hand() -> void:
 	panel.hand.get_child(0).pressed.emit()
 	battle.choiceA = {"status": "chosen", "instanceIds": ["med"]}
 	_broadcast()
-	_check.call(panel.beat_text.text == "等待白石决定是否使用卷轴……" and not panel.confirm.visible and panel.hand.get_child_count() == 0, "choice handoff removes own hand and submit")
+	_check.call(panel.beat_text.text == "已提交 · 等待白石选牌" and not panel.confirm.visible and panel.hand.get_child_count() == 0, "choice handoff removes own hand and submit")
 	battle.choiceA = {"status": "pending"}
 	_broadcast()
-	_check.call(panel.confirm.text == "直接投骰" and not panel.hand.get_child(0).button_pressed, "same-round handoff clears previous draft")
+	_check.call(panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible and not panel.hand.get_child(0).button_pressed, "same-round handoff clears previous draft")
 	room.seat = "player3"
 	state.erase("viewerPlayableScrollIds")
 	_broadcast()
-	_check.call(panel.kicker.text == "旅者相遇战" and panel.beat_text.text == "等待青岚决定是否使用卷轴……", "spectator waits for named participant")
+	_check.call(panel.round_label.text == "第 2 回合" and panel.beat_text.text == "等待青岚选牌", "spectator waits for named participant")
 	_check.call(panel.hand.get_child_count() == 0 and not panel.confirm.is_visible_in_tree(), "spectator has no cards or submit even with legacy fixture")
 	_check.call(panel.get_instance_id() == panel_id, "one mounted panel through choices, events and battles")
 	room.seat = "player1"
@@ -380,9 +380,9 @@ func _test_attack_stance() -> void:
 	var roll_ms: float = main.playback.queue.remaining_ms()
 	main._process((roll_ms * panel.Face.LAND_AT - 1.0) / 1000.0)
 	_check.call(not a.attack_ring_visible and not b.attack_ring_visible and a._actor_slot.position == rest_a and b._actor_slot.position == rest_b, "both stand at rest one millisecond before initiative lands")
-	_check.call(a.inspect_button.tooltip_text == a.heading.text and b.inspect_button.accessibility_description == b.heading.text, "portraits identify both combatants without disclosing initiative early")
+	_check.call(a.inspect_button.tooltip_text == a.actor_name and b.inspect_button.accessibility_description == b.actor_name, "portraits identify both combatants without disclosing initiative early")
 	main._process(0.001)
-	_check.call(b.is_attacking and b.attack_ring_visible and not a.is_attacking and not a.attack_ring_visible and panel.initiative.text.contains(b.heading.text + "先行动"), "initiative landing reveals the first attacker and its ring together")
+	_check.call(b.is_attacking and b.attack_ring_visible and not a.is_attacking and not a.attack_ring_visible and panel.initiative.text == b.actor_name + "先攻", "initiative landing reveals the first attacker and its ring together")
 	_check.call(a._actor_slot.position == rest_a and b._actor_slot.position == rest_b + Vector2(-5, 0), "only the first attacker steps toward the center")
 	_step()
 	_step()
@@ -420,10 +420,13 @@ func _test_visuals() -> void:
 		{"id": 16, "type": "battleRoundAdvanced", "fromRound": 1, "fromAttacker": "a"},
 	]
 	_broadcast()
-	_check.call(panel.title.text == "山路遭遇" and panel.get_node("%MatchupA").text == "青岚" and panel.get_node("%MatchupB").text == "淬毒的诡异肉块", "encounter without a tile keeps both authoritative names on the matchup line")
-	_check.call(panel.side_a.heading.get_theme_color("font_color") == Color(state.players.player1.color) and panel.side_b.heading.get_theme_color("font_color") == panel.Palette.ENEMY_NAME, "traveler and enemy names use distinct faction colors")
-	_check.call(panel.confirm.get_theme_font_size("font_size") == 24 and panel.beat_text.get_theme_font_size("font_size") == 12, "action button is more prominent than its hint")
-	_check.call(panel.initiative.text.contains("先攻 6 : 3") and panel.round_label.text == "第 1 轮" and not panel.confirm.visible, "initiative and held round preclude future decisions")
+	_check.call(panel.opening.visible and panel.opening.name_a.text == "青岚" and panel.opening.name_b.text == "淬毒的诡异肉块",
+		"入场显示双方完整姓名和怪物词条")
+	_check.call(panel.opening.name_a.get_theme_color("font_color") == Color(state.players.player1.color).lightened(0.38)
+		and panel.opening.name_b.get_theme_color("font_color") == panel.Palette.ENEMY_NAME.lightened(0.38), "敌我按阵营着色")
+	_check.call(panel.confirm.size == Vector2(76, 76) and panel.confirm.text.is_empty() and panel.beat_text.get_theme_font_size("font_size") == 12, "方形图标操作键")
+	_check.call(not panel.initiative.visible and not panel.round_label.visible and panel.round_label.text == "第 1 回合" and not panel.confirm.visible,
+		"入场不显示常驻标题、未来回合或预选操作")
 	_check.call(panel.side_a.bar.value == 14 and panel.side_b.bar.value == 9 and panel.side_b.bar.max_value == 102, "pending HP on both sides, affixed maximum")
 	_check.call(panel.side_a.status.get_node("frost").tooltip_text == "霜冻侵蚀 · 下一次攻击 -2" and panel.side_b.status.get_node("disintegrate").tooltip_text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
 	var affix_button: Button = panel.side_b.status.get_node("affix")
@@ -451,7 +454,7 @@ func _test_visuals() -> void:
 		and traits.has("淬毒的 · R") and "\n".join(traits).contains(ContentCatalog.keyword_info("ignoreDefense").rule), "identified affix card carries its rarity border and complete keyword rule")
 	_step()
 	_broadcast()
-	_check.call(panel.side_a.heading.text == "青岚" and panel.side_a.is_attacking and not panel.side_b.is_attacking
+	_check.call(panel.side_a.actor_name == "青岚" and panel.side_a.is_attacking and not panel.side_b.is_attacking
 		and panel.side_a.inspect_button.tooltip_text == "青岚 · 攻击方" and panel.side_a.inspect_button.accessibility_description == "青岚 · 攻击方"
 		and panel.side_b.inspect_button.tooltip_text == "淬毒的诡异肉块 · 防守方" and panel.side_b.inspect_button.accessibility_description == "淬毒的诡异肉块 · 防守方", "portrait descriptions match the names and roles")
 	_check.call(inspect.is_visible_in_tree() and main.playback.queue.current_event().id == 11, "battle detail remains open across event and room refresh")
@@ -485,12 +488,13 @@ func _test_visuals() -> void:
 	_step()
 	_check.call(panel.side_a.change.text == "+2" and panel.side_a.bar.value == 14 and panel.side_a.health.text.begins_with("16 /") and panel.side_a.hp_trail.visible and not panel.side_b.change.visible, "healing highlights target")
 	_step()
-	_check.call(panel.side_b.change.text == "-4" and panel.side_b.bar.value == 5 and not panel.side_a.change.visible, "damage highlights target")
+	_check.call(panel.side_b.change.text == "−4" and panel.side_b.bar.value == 5 and not panel.side_a.change.visible, "damage highlights target")
 	_check.call(panel.log_text.text.contains("攻 22 对 防 7 · 实际伤害 4") and not panel.log_text.text.contains("防 7 = 4"), "modified damage reports the actual result without manufacturing a subtraction")
-	_check.call(panel.duel.text == "命中！" and panel.side_b.hp_trail.visible and panel.beat_text.text.is_empty(), "paired damage highlights the hit on the field")
-	var preview: VBoxContainer = panel.get_node("%LogPreview")
-	var journal_toggle: Button = panel.get_node("%LogHeading")
-	_check.call(preview.is_visible_in_tree() and preview.get_children().filter(func(line: Label) -> bool: return line.visible).size() == 3 and preview.get_child(0).text == panel.log_text.text.get_slice("\n", 0) and not panel.log_text.is_visible_in_tree(), "journal opens with the three latest entries")
+	_check.call(panel.duel.text == "命中" and panel.side_b.hp_trail.visible and panel.beat_text.text.is_empty(), "paired damage highlights the hit on the field")
+	var preview := panel.log_preview
+	var journal_toggle := panel.log_button
+	_check.call(preview.is_visible_in_tree() and preview.text == panel.log_text.text.get_slice("\n", 0)
+		and not preview.text.contains("\n") and not panel.log_text.is_visible_in_tree(), "默认只显示最近一次结算")
 	journal_toggle.button_pressed = true
 	_check.call(panel.log_text.is_visible_in_tree() and not preview.visible, "journal expands to full scrollback")
 	journal_toggle.button_pressed = false
@@ -505,7 +509,7 @@ func _test_visuals() -> void:
 	_check.call(log_at_impact.contains("9 → 5") and log_at_impact == panel.log_text.text, "the log records each visible hit once")
 	_step()
 	_check.call(not panel.initiative.visible, "initiative leaves the header after round one")
-	_check.call(panel.round_label.text == "第 2 轮" and panel.side_b.is_attacking and panel.side_b.inspect_button.tooltip_text == "淬毒的诡异肉块 · 攻击方" and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
+	_check.call(panel.round_label.text == "第 2 回合" and panel.side_b.is_attacking and panel.side_b.inspect_button.tooltip_text == "淬毒的诡异肉块 · 攻击方" and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
 	_check.call(panel.confirm.visible and panel.confirm.disabled, "decision visible but locked until presentation finishes")
 	_step()
 	_check.call(panel.side_a.portrait.position == Vector2.ZERO and panel.side_b.portrait.position == Vector2.ZERO
@@ -565,11 +569,11 @@ func _test_ending(equipment_first: bool) -> void:
 	_broadcast()
 	_check.call(panel.is_visible_in_tree() and panel.get_instance_id() == old_panel_id and not outcome.visible, "end broadcast keeps existing battle in front")
 	_check.call(not panel.journal_note.visible and not panel.confirm.visible and not panel.hand.visible, "no input during killing blow")
-	_check.call(panel.side_b.health.text.contains("5 / 107") and panel.get_node("%MatchupB").text == "生命旺盛的诡异肉块", "terminal broadcast retains authoritative enemy")
+	_check.call(panel.side_b.health.text.contains("5 / 107") and panel.side_b.actor_name == "生命旺盛的诡异肉块", "terminal broadcast retains authoritative enemy")
 	state.lastEvents = []
 	_broadcast()
 	_step()
-	_check.call(panel.side_b.health.text.contains("0 / 107") and panel.side_b.change.text == "-5" and panel.side_a.total.text == "23" and panel.log_text.text.contains("攻击 D20 · 骰 19 · 合计 23"), "lethal HP, damage and dice survive later empty broadcast")
+	_check.call(panel.side_b.health.text.contains("0 / 107") and panel.side_b.change.text == "−5" and panel.side_a.total.text == "23" and panel.log_text.text.contains("攻击 D20 · 骰 19 · 合计 23"), "lethal HP, damage and dice survive later empty broadcast")
 	_check.call(not panel.side_a.attack_ring_visible and not panel.side_b.attack_ring_visible, "lethal damage removes both rings on impact")
 	_step()
 	_check.call(main.playback.queue.current_event().type == "battleEnded" and panel.visible and not outcome.visible, "battleEnded still owns overlay even with earlier reveal boundary")
@@ -583,14 +587,14 @@ func _test_ending(equipment_first: bool) -> void:
 		state.phase = {"kind": "pveReward", "notice": notice}
 		state.lastEvents = []
 		_broadcast()
-		_check.call(outcome.kicker.text == "阶段首领已倒下" and outcome.options.get_child(0).text == "收下奖励并加点", "equipment resumes boss reward with growth")
+		_check.call(outcome.kicker.text == "首领战胜利" and outcome.options.get_child(0).text == "收下奖励并选择成长", "equipment resumes boss reward with growth")
 	else:
 		_step()
 		_check.call(not panel.visible and not outcome.visible and not main.overlay_host.visible and main.playback.is_playing() and main.playback_speed.is_visible_in_tree(), "reward boundary still playing after battle exits")
 		_step()
 		_check.call(outcome.is_visible_in_tree() and main.playback.is_playing() and outcome.options.get_child(0).disabled, "later narration runs inside revealed reward")
 		main._skip_playback()
-		_check.call(outcome.kicker.text == "精英讨伐成功" and outcome.options.get_child(0).text == "收下奖励", "elite reward and ordinary acknowledgement")
+		_check.call(outcome.kicker.text == "精英战胜利" and outcome.options.get_child(0).text == "收下奖励", "elite reward and ordinary acknowledgement")
 	_check.call(main.playback.lingering_battle_enemy.is_empty(), "enemy memory released with battle")
 	var first_card := outcome.loot.get_child(0)
 	_check.call(outcome.get_theme_stylebox("panel") is StyleBoxEmpty, "victory backdrop is visible through the reward overlay")
@@ -615,7 +619,7 @@ func _test_ending(equipment_first: bool) -> void:
 	_press(ack, {"type": "acknowledgePveReward"})
 	room.seat = "player3"
 	_broadcast()
-	_check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待青岚确认奖励……" and outcome.options.get_child_count() == 0, "spectator reward is read-only")
+	_check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待青岚确认奖励" and outcome.options.get_child_count() == 0, "spectator reward is read-only")
 	var back := outcome.loot.get_child(0)
 	var hidden_face := back.get_node("Stage/Art/Scroll") as ScrollCard
 	_check.call(hidden_face.name_label.text == "一张卷轴" and hidden_face.back_mark.visible and back.tooltip_text.is_empty()
@@ -731,8 +735,8 @@ func _test_skip_damage() -> void:
 		{"id": 55, "type": "narration", "text": "领取战利品"},
 	]
 	_broadcast()
-	_check.call(panel.visible and panel.side_b.change.text == "-5" and panel.side_b.bar.value == 0 and main.event_audio.stream == main.event_audio.IMPACT, "terminal hit shows full damage and zero HP with impact")
-	_check.call(panel.side_b.portrait.material == panel.side_b.flash and not panel.duel.visible, "direct lethal hit flashes without borrowing an exchange")
+	_check.call(panel.visible and panel.side_b.change.text == "−5" and panel.side_b.bar.value == 0 and main.event_audio.stream == main.event_audio.IMPACT, "terminal hit shows full damage and zero HP with impact")
+	_check.call(panel.side_b.portrait.material == panel.side_b.flash and panel.duel.text == "击倒" and not panel.journal.hit.paired, "直伤击倒不借用上一组攻防骰")
 	var hit_audio: AudioStreamPlayback = main.event_audio.get_stream_playback()
 	main._process(0.08)
 	_broadcast()
@@ -809,7 +813,7 @@ func _test_pointer_input() -> void:
 		and not main.board_controls.leave.visible, "battle intercepts the map menu without toggling speed")
 	var blade: Button = panel.hand.get_child(0)
 	click_button(blade)
-	_check.call(blade.button_pressed and panel.confirm.text == "打出并确认 · 1", "pointer click selects the laid-out card")
+	_check.call(blade.button_pressed and panel.count_badge.visible and panel.count_badge.text == "1" and panel.confirm.accessibility_name == "出牌并提交", "pointer click selects the laid-out card")
 	actions.clear()
 	click_button(main.playback_speed)
 	_check.call(main.playback_speed.button_pressed and blade.button_pressed and panel.has_selected_cards()
@@ -895,7 +899,7 @@ func _test_paged_hand() -> void:
 		and first.face.position.y == hover_y and first.get_global_rect() == hit_rect, "clicking the raised top deselects the card without moving its hit area")
 	_click_at(viewport, first_strip)
 	_click_at(viewport, second_strip)
-	_check.call(first.button_pressed and second.button_pressed and not third.button_pressed and panel.confirm.text == "打出并确认 · 2", "clicking adjacent exposed strips selects exactly those two cards")
+	_check.call(first.button_pressed and second.button_pressed and not third.button_pressed and panel.count_badge.visible and panel.count_badge.text == "2" and panel.confirm.accessibility_name == "出牌并提交", "clicking adjacent exposed strips selects exactly those two cards")
 	eighth.grab_focus()
 	_check.call(eighth.find_next_valid_focus() == rail.next, "keyboard can reach next page after its last card")
 	rail.next.grab_focus()
@@ -926,19 +930,20 @@ func _check_hand_layout() -> void:
 		window.size = canvas
 		await main.get_tree().process_frame
 		await main.get_tree().process_frame
-		var controls: Array[Control] = [panel.side_a.heading, panel.side_a.bar, panel.side_b.heading, panel.side_b.bar, panel.duel, panel.hand, panel.confirm]
+		var controls: Array[Control] = [panel.round_label, panel.side_a.bar, panel.side_b.bar, panel.duel, panel.hand, panel.confirm,
+			panel.log_button, main.overlay_menu_button, main.playback_speed]
 		var clear := Vector2i(panel.size) == canvas and panel.hand.get_parent_control().get_global_rect().encloses(panel.hand.get_global_rect())
 		for i in controls.size():
 			clear = clear and panel.get_global_rect().encloses(controls[i].get_global_rect())
 			for j in range(i + 1, controls.size()):
 				clear = clear and not controls[i].get_global_rect().intersects(controls[j].get_global_rect())
-		_check.call(clear and panel.side_a.heading.get_theme_font_size("font_size") == 12, "long name, health, duel area and playable hand fit %s" % canvas)
+		_check.call(clear and panel.side_a.inspect_button.tooltip_text.begins_with(state.players.player1.name), "long name, health, duel area and playable hand fit %s" % canvas)
 		var field_bottom := panel.side_a.get_parent_control().get_global_rect().end.y
 		for fighter: Battle.Combatant in [panel.side_a, panel.side_b]:
 			_check.call(fighter._actor_slot.get_global_rect().end.y + 7 <= field_bottom, "front edge of the attack ring fits above the footer at %s" % canvas)
 			var hud := fighter._hud.get_global_rect()
 			_check.call(absf(hud.get_center().x - fighter._actor_slot.get_global_rect().get_center().x) <= 0.5
-				and hud.size.x < 220 and not fighter._hud.is_ancestor_of(fighter.heading)
+				and hud.size.x < 220
 				and fighter.get_global_rect().encloses(hud) and not hud.intersects(panel.hand.get_global_rect()), "compact HP and status row stays centered away from edges and hand at %s" % canvas)
 			_check.call(hud.position.y >= fighter._actor_slot.get_global_rect().end.y + 7 and hud.end.y <= field_bottom
 				and hud.encloses(fighter.bar.get_global_rect()), "HP row clears the ring and the footer at %s" % canvas)
@@ -953,55 +958,69 @@ func _check_hand_layout() -> void:
 func _test_opening_names() -> void:
 	var battle := _battle()
 	battle.kind = "boss"
-	battle.enemyId = "dragon"
 	state.phase = {"kind": "battle", "battle": battle}
-	state.battleEnemy = panel.Catalog.enemy_info("dragon")
 	var a := panel.side_a
 	var b := panel.side_b
+	var was_processing := main.is_processing()
+	main.set_process(false)
+	var original_name: String = state.players.player1.name
+	state.players.player1.name = "踏雪穿林渡过北境山谷的远征队旅者"
 	for pass_index in 3:
 		var id := 120 + 2 * pass_index
+		battle.enemyId = ["banditChief", "frostFang", "dragon"][pass_index]
+		state.battleEnemy = panel.Catalog.enemy_info(battle.enemyId)
 		state.lastEvents = [
 			{"id": id, "type": "battleStarted"},
-			{"id": id + 1, "type": "initiativeRolled", "rollA": 6, "rollB": 3, "firstAttacker": "a"},
+			{"id": id + 1, "type": "initiativeRolled", "rollA": 8, "rollB": 3, "firstAttacker": "a"},
 		]
+		main.playback_speed.button_pressed = pass_index == 0
+		var rate := 2.0 if pass_index == 0 else 1.0
 		_broadcast()
 		await main.get_tree().process_frame
 		await main.get_tree().process_frame
-		_check.call(a.heading.is_visible_in_tree() and b.heading.is_visible_in_tree() and b.heading.text == "峰顶巨龙", "boss opening introduces both names")
-		for actor: Battle.Combatant in [a, b]:
-			var name_rect := actor.heading.get_global_rect()
-			_check.call(actor.get_global_rect().encloses(name_rect) and not name_rect.intersects(panel.duel.get_global_rect())
-				and not name_rect.intersects(actor._hud.get_global_rect()), "intro name fits the field outside the duel and foot HUD")
-		_step()
-		main._process(0.3)
-		_check.call(a.heading.visible and b.heading.modulate.a == 1.0 and panel.is_processing(), "initiative landing starts the independent name clock")
-		if pass_index != 1:
-			_step()
-			_check.call(not main.playback.is_playing(), "first choice may idle while the names are still on screen")
-		var scale := 2.0 if pass_index == 0 else 1.0
-		main.playback_speed.button_pressed = scale == 2.0
-		panel._process(0.95 / scale)
-		_check.call(a.heading.modulate.a == 1.0 and b.heading.modulate.a == 1.0, "both names stay opaque for the post-landing hold")
-		panel._process(0.2 / scale)
-		var alpha := a.heading.modulate.a
+		var intro := panel.opening
+		_check.call(intro.is_visible_in_tree() and intro.name_a.text == a.actor_name and intro.name_b.text == b.actor_name
+			and intro.versus.text == "VS" and not panel.initiative.visible and not panel.round_label.visible
+			and not a.attack_ring_visible and not b.attack_ring_visible and not panel.confirm.visible,
+			"开场只用一组对阵名，隐藏回合、先攻和操作")
+		for name_label: Label in [intro.name_a, intro.name_b]:
+			var rect := name_label.get_global_rect()
+			_check.call(intro.get_global_rect().encloses(rect) and not rect.intersects(intro.versus.get_global_rect())
+				and name_label.get_visible_line_count() == name_label.get_line_count(), "长名不裁切、不与 VS 相交")
+		_check.call((intro.name_b.position.y < intro.name_a.position.y) == (pass_index > 0), "山匪头目左右排列，两场高大首领上敌下我")
+		main._process(0.6 / rate)
+		var alpha := intro.modulate.a
 		_broadcast()
-		_check.call(alpha > 0 and alpha < 1 and a.heading.modulate.a == alpha and b.heading.modulate.a == alpha, "rebroadcast preserves a partially faded intro")
+		_check.call(alpha > 0 and alpha < 1 and intro.modulate.a == alpha, "重复广播不重播淡出")
+		main._process(0.1 / rate)
+		_check.call(not intro.visible and panel.initiative.visible and not a.total.visible and not b.total.visible
+			and not a.attack_ring_visible and not b.attack_ring_visible and panel.log_text.text.is_empty(),
+			"700ms 后先攻骰同时滚动，落定前不透露胜方和修正结果")
+		main._process(0.35 / rate)
+		_check.call(a.total.text == "8" and b.total.text == "3" and a.attack_ring_visible and not b.attack_ring_visible
+			and panel.log_text.text.count("先攻 8 : 3") == 1 and not panel.round_label.visible, "先攻含修正并在落定后显示金圈")
+		_check.call((b._dice_stack.global_position.y < a._dice_stack.global_position.y) == (pass_index > 0), "先攻骰位置与对阵名一致")
+		main._process(0.33 / rate)
+		_check.call(panel.initiative.modulate.a > 0.0 and panel.initiative.modulate.a < 1.0
+			and panel.initiative.modulate.a == a._dice_stack.modulate.a and b._dice_stack.modulate.a == a._dice_stack.modulate.a,
+			"落定后提示、骰面和总点数一起淡出")
 		match pass_index:
-			0: panel._process(0.2 / scale)
+			0: main._process(0.081 / rate)
 			1: main._skip_playback()
 			2:
 				room.seat = "player3"
 				_broadcast()
 		main.playback_speed.button_pressed = false
 		_broadcast()
-		_check.call(not a.heading.visible and not b.heading.visible and a.heading.modulate.a == 0.0
-			and b.heading.modulate.a == 0.0 and not panel.is_processing(), "finished, skipped and seat-switched names stay fully hidden")
-		_check.call(panel.get_node("%MatchupA").text == a.heading.text and panel.get_node("%MatchupB").text == b.heading.text
-			and panel.get_node("%MatchupB").is_visible_in_tree(), "matchup remains readable for the active seat and spectator")
+		_check.call(not intro.visible and not panel.initiative.visible and not a._dice_stack.visible and not b._dice_stack.visible
+			and not main.playback.is_playing() and panel.round_label.visible and panel.round_label.text == "第 1 回合"
+			and a.attack_ring_visible, "自然结束、内部收尾或切席后均只留回合与金圈")
 		b.inspect_button.grab_focus()
-		_check.call(b.status_hint.is_visible_in_tree() and b.status_hint.text == "峰顶巨龙 · 防守方"
-			and b.inspect_button.accessibility_description == b.status_hint.text, "keyboard focus and assistive technology expose full name and role")
+		_check.call(b.status_hint.is_visible_in_tree() and b.status_hint.text == b.actor_name + " · 防守方"
+			and b.inspect_button.accessibility_description == b.status_hint.text, "键盘聚焦和读屏提示完整姓名和攻守方")
 		b.inspect_button.release_focus()
+	state.players.player1.name = original_name
+	main.set_process(was_processing)
 
 
 func _all_full_size(rail: Container) -> bool:

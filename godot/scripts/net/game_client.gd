@@ -7,6 +7,7 @@ signal room_changed(room: Dictionary)
 signal error_received(message: String)
 signal room_closed(reason: String)
 signal local_debug_edited(seat: String, command: String)
+signal action_pending_changed(pending: bool)
 
 const IDENTITY_PATH := "user://dicebound_identity.cfg"
 const ACTION_TIMEOUT_SECONDS := 5.0
@@ -36,7 +37,12 @@ var _pending_message: Dictionary = {}
 var _last_join: Dictionary = {}
 var _player_name := ""
 var _reconnect_remaining := -1.0
-var _in_flight_request := ""
+var _in_flight_request := "":
+	set(value):
+		var was_pending := not _in_flight_request.is_empty()
+		_in_flight_request = value
+		if was_pending != has_pending_action():
+			action_pending_changed.emit(has_pending_action())
 var _action_timeout_remaining := -1.0
 var _connect_timeout_remaining := -1.0
 var _pending_frame := PackedByteArray()
@@ -444,6 +450,10 @@ func _set_status(next_status: String) -> void:
 		return
 	status = next_status
 	status_changed.emit(status)
+
+
+func has_pending_action() -> bool:
+	return not _in_flight_request.is_empty()
 
 
 func _clear_in_flight() -> void:

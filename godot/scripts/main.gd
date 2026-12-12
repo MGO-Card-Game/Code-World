@@ -68,6 +68,11 @@ var start_button: Button
 @onready var debug_seat: Label = $OverlayHost/DebugSeat
 @onready var overlay_menu_button: Button = $OverlayHost/LocalMenuButton
 @onready var playback_speed: Button = $PlaybackSpeed
+@onready var speed_badge := THEME_FACTORY.ButtonCaption.new(playback_speed, {
+	&"font_color": THEME_FACTORY.TEXT, &"font_focus_color": THEME_FACTORY.GOLD_BRIGHT,
+	&"font_hover_color": THEME_FACTORY.GOLD_BRIGHT, &"font_pressed_color": THEME_FACTORY.GOLD_BRIGHT,
+	&"font_hover_pressed_color": THEME_FACTORY.GOLD_BRIGHT,
+})
 @onready var local_menu: LocalMenu = $LocalMenu
 @onready var battle_panel: Battle = $OverlayHost/BattlePanel
 @onready var outcome_overlay: Outcome = $OverlayHost/OutcomeOverlay
@@ -147,6 +152,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_close_inspect()
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed("ui_cancel") and battle_panel.is_visible_in_tree() and battle_panel.close_popups():
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel") and playback.is_playing() \
 			and (outcome_overlay.can_finish_playback() or map_event_overlay.is_visible_in_tree()):
 		_skip_playback()
@@ -216,6 +224,8 @@ func _ready() -> void:
 	game_menu.pressed.connect(_on_game_menu)
 	board_controls.leave.pressed.connect(_on_leave_room)
 	overlay_menu_button.pressed.connect(_on_game_menu)
+	battle_panel.room_leave.pressed.connect(_on_leave_room)
+	GameClient.action_pending_changed.connect(battle_panel.set_request_pending)
 	local_menu.resume.pressed.connect(_set_local_menu.bind(false))
 	local_menu.restart.pressed.connect(_restart_local_game)
 	local_menu.leave.pressed.connect(_on_leave_room)
@@ -239,6 +249,7 @@ func _ready() -> void:
 	playback_speed.set_pressed_no_signal(GameClient.load_fast_playback())
 	playback_speed.toggled.connect(GameClient.save_fast_playback)
 	playback_speed.toggled.connect(_set_playback_speed)
+	battle_panel.bind_tools(overlay_menu_button, playback_speed)
 	_set_playback_speed(playback_speed.button_pressed)
 	game_panel.visibility_changed.connect(_sync_speed_button)
 	battle_panel.inspected.connect(_inspect_combatant)
@@ -279,6 +290,8 @@ func _apply_surface_styles() -> void:
 	plain_body.set_color("font_shadow_color", &"Label", Color.TRANSPARENT)
 	game_panel.theme = plain_body
 	battle_panel.theme = plain_body
+	board_controls.style_tool(battle_panel.log_button, "journal", "战斗记录", "查看完整战斗记录")
+	battle_panel.room_leave.icon = BoardControls.Icons.get_icon("leave")
 	THEME_FACTORY.style_map_button(overlay_menu_button)
 	overlay_menu_button.icon = BoardControls.Icons.get_icon("menu")
 	overlay_menu_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -291,8 +304,10 @@ func _apply_surface_styles() -> void:
 	var fast := THEME_FACTORY.pixel_box(THEME_FACTORY.WOOD, THEME_FACTORY.GOLD_BRIGHT, 4)
 	playback_speed.add_theme_stylebox_override("pressed", fast)
 	playback_speed.add_theme_stylebox_override("hover_pressed", fast)
-	playback_speed.add_theme_color_override("font_pressed_color", THEME_FACTORY.GOLD_BRIGHT)
-	playback_speed.add_theme_color_override("font_hover_pressed_color", THEME_FACTORY.GOLD_BRIGHT)
+	speed_badge.corner_badge = true
+	speed_badge.add_theme_stylebox_override("normal", THEME_FACTORY.pixel_box(THEME_FACTORY.WOOD_DARK, THEME_FACTORY.BORDER_WARM, 2))
+	THEME_FACTORY.apply_text_outline(speed_badge, 1)
+	playback_speed.add_child(speed_badge)
 	for label: Label in [game_room_code, game_connection]:
 		THEME_FACTORY.apply_text_shadow(label, 1)
 	var chip_style := THEME_FACTORY.flat_box(THEME_FACTORY.LOBBY_CHIP_BG, THEME_FACTORY.LOBBY_CHIP_LINE, THEME_FACTORY.UNIT, 4)
@@ -401,6 +416,8 @@ func _on_game_menu() -> void:
 	roster.close_info()
 	if GameClient.is_local_game():
 		_set_local_menu(true)
+	elif battle_panel.is_visible_in_tree():
+		battle_panel.toggle_room_menu()
 	else:
 		board_controls.toggle_room_menu()
 
@@ -408,8 +425,9 @@ func _on_game_menu() -> void:
 ## 只改变本机演出的时间，保留事件顺序、当前进度和玩家输入。
 func _set_playback_speed(fast: bool) -> void:
 	playback_speed.text = "2×" if fast else "1×"
+	speed_badge.text = playback_speed.text
 	playback_speed.accessibility_name = "演出倍速 %s" % playback_speed.text
-	playback_speed.accessibility_description = "切换至 %s，适用于投骰、走格、战斗和领奖" % ("1×" if fast else "2×")
+	playback_speed.accessibility_description = "切换至 %s，适用于掷骰、走格、战斗和领奖" % ("1×" if fast else "2×")
 	playback_speed.tooltip_text = playback_speed.accessibility_name + " · " + playback_speed.accessibility_description
 	_sync_presentation_rate()
 
@@ -427,6 +445,30 @@ func _sync_presentation_rate() -> void:
 func _sync_speed_button() -> void:
 	# 地图、战斗和领奖共用右上角同一控件，切场景时不移动点击区域。
 	playback_speed.visible = game_panel.visible and not local_menu.visible and not inspect_overlay.visible
+	overlay_menu_button.visible = not inspect_overlay.visible and (GameClient.is_local_game() or battle_panel.visible)
+
+
+func _sync_battle_menu(local: bool) -> void:
+	var fighting := battle_panel.visible
+	if (overlay_menu_button.anchor_left == 1.0) == fighting:
+		return
+	if fighting:
+		board_controls.style_tool(overlay_menu_button, "menu", "菜单", "暂停、重新开局或返回大厅" if local else "房间操作")
+		overlay_menu_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		overlay_menu_button.offset_left = -98
+		overlay_menu_button.offset_right = -66
+		overlay_menu_button.offset_top = 12
+		overlay_menu_button.offset_bottom = 44
+	else:
+		THEME_FACTORY.style_map_button(overlay_menu_button)
+		overlay_menu_button.custom_minimum_size = Vector2.ZERO
+		overlay_menu_button.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		overlay_menu_button.offset_left = 90
+		overlay_menu_button.offset_right = 140
+		overlay_menu_button.offset_top = 0
+		overlay_menu_button.offset_bottom = 20
+		overlay_menu_button.tooltip_text = "重新开局或返回大厅"
+		overlay_menu_button.accessibility_description = overlay_menu_button.tooltip_text
 
 
 func _set_local_menu(open: bool) -> void:
@@ -444,6 +486,7 @@ func _set_local_menu(open: bool) -> void:
 	game_panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if open or overlay_host.visible else Control.FOCUS_BEHAVIOR_INHERITED
 	overlay_host.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if open else Control.FOCUS_BEHAVIOR_INHERITED
 	if open:
+		battle_panel.close_popups()
 		board_controls.close_popups()
 		roster.close_info()
 		local_menu.resume.grab_focus()
@@ -598,7 +641,6 @@ func _present_audio() -> void:
 
 
 func _skip_playback() -> void:
-	battle_panel.dismiss_opening_names()
 	var events := playback.queue.pending_events()
 	events.push_front(playback.queue.current_event())
 	var destination := board.region_after_skip(events)
@@ -624,9 +666,6 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	board_controls.set_local(local)
 	game_room_code.visible = not same_screen
 	game_room_code.text = "" if same_screen else "房间 %s" % str(_current_room.get("code", "-----"))
-	overlay_menu_button.visible = local
-	debug_seat.visible = same_screen
-	battle_panel.reserve_seat_banner(same_screen)
 	if same_screen:
 		var seat_name := "%s席 %s" % ["一" if viewer == "player1" else "二", players[viewer].name]
 		debug_seat.text = seat_name if local else "单人调试 · " + seat_name
@@ -641,7 +680,9 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	router.set_game_state(state, viewer, playback, true)
 	if inspect_overlay.visible and router.choices.visible and not had_choices:
 		inspect_overlay.dismiss()
-	battle_panel.set_game_state(state, viewer, playback)
+	battle_panel.set_game_state(state, viewer, playback, same_screen, GameClient.has_pending_action())
+	debug_seat.visible = same_screen and not battle_panel.visible
+	_sync_battle_menu(local)
 	outcome_overlay.set_game_state(state, viewer, playback, router, same_screen or viewer == _current_room.get("hostSeat", ""))
 	trade_overlay.set_game_state(state, viewer, playback)
 	shop_casino_overlay.set_game_state(state, viewer, playback)
@@ -698,6 +739,7 @@ func _inspect_combatant(side: String) -> void:
 	var battle := playback.lingering_battle
 	if not battle_panel.is_visible_in_tree() or inspect_overlay.visible or battle.is_empty():
 		return
+	battle_panel.close_popups()
 	var player_id: String = battle.get(side + "PlayerId", "")
 	if not player_id.is_empty():
 		inspect_overlay.open_resources(player_id)

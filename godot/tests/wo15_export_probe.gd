@@ -28,7 +28,8 @@ func _verify() -> void:
 	var previous := speed.button_pressed
 	speed.button_pressed = not previous
 	report.speed = speed.is_visible_in_tree() and client.load_fast_playback() == (not previous) \
-		and speed.text == ("1×" if previous else "2×") and client._local_host._game.snapshot() == before
+		and speed.text == ("1×" if previous else "2×") and main.speed_badge.text == speed.text \
+		and client._local_host._game.snapshot() == before
 	speed.button_pressed = previous
 	for down in [true, false]:
 		var event := InputEventKey.new()
@@ -68,5 +69,16 @@ func _verify() -> void:
 		main._skip_playback()
 		report.battle = client.room.state.phase.kind == "battle" and client.room.state.phase.battle.enemyId == "slime"
 		valid = valid and report.locked and report.f3Closed and report.noEntry and report.blocked == 14 and report.unchanged and report.battle
+	if debug:
+		client.start_local_game(108)
+		main._skip_playback()
+		client.dispatch({"type":"rollMovement"})
+		main._skip_playback()
+	await get_tree().process_frame
+	var battle = main.battle_panel
+	report.battleUI = battle.is_visible_in_tree() and battle.confirm.is_visible_in_tree() and battle.confirm.text.is_empty() \
+		and battle.confirm.icon != null and battle.round_label.text == "第 1 回合" and battle.log_button.is_visible_in_tree() \
+		and not main.debug_seat.visible and main.speed_badge.is_visible_in_tree()
+	valid = valid and report.battleUI
 	print("WO15 export %s %s" % ["PASS" if valid else "FAIL", JSON.stringify(report)])
 	get_tree().quit(0 if valid else 1)

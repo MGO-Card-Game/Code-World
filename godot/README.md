@@ -10,11 +10,11 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 - 本机双人时，点击棋盘或战斗顶部的「菜单」可以暂停当前演出，选择「继续游戏」「重新开局」或「返回大厅」。后两项会放弃本局进度。[菜单截图](../docs/work-orders/reference/wo14/menu-960x540.png)
 - 房主可以创建 2–4 人房间，玩家凭房间码加入。等待页显示在线状态，断线后客户端会用原玩家身份尝试回到座位。
 - Godot 已覆盖对局的 25 种阶段。玩家可在三阶段棋盘移动，配置地图卷轴的距离或目标格，处理相遇、交易、地图事件、宝箱、赐福、商店和赌场。
-- 战斗支持 PvE/PvP 选牌或直接投骰，显示先攻、攻守骰、伤害和生命值，并能处理战利品、战败代价、首领挑战和终局重开。点头像展开旅者信息卡，点守关门查看首领情报。
+- 战斗支持 PvE/PvP 选牌或直接掷骰，显示先攻、攻守骰、伤害和生命值，并能处理战利品、战败代价、首领挑战和终局重开。点头像展开旅者信息卡，点守关门查看首领情报。
 - 底栏按本机房主或房间服发来的事件顺序播放旁白。棋子、生命、金币和新获得的手牌在相应事件播到时更新。重复广播会按事件 ID 去重。
-- 点右上角的双箭头可在 1× 和 2× 之间切换。[投骰和走格](../docs/work-orders/reference/wo15.5/travel-960x540.png)、[战斗](../docs/work-orders/reference/wo15.5/battle-speed-960x540.png)、旁白、换手和[领奖](../docs/work-orders/reference/wo15.5/reward-speed-960x540.png)共用本机倍率，演出中途切换会从当前进度继续。首次沿用原来的战斗倍速，此后自动记住选择。联机时各自调速，选牌、决定和领奖仍需本人操作。
+- 点右上角的双箭头可在 1× 和 2× 之间切换。[掷骰和走格](../docs/work-orders/reference/wo15.5/travel-960x540.png)、[战斗](../docs/work-orders/reference/wo15.5/battle/guard-960x540.png)、旁白、换手和[领奖](../docs/work-orders/reference/wo15.5/reward-speed-960x540.png)共用本机倍率，演出中途切换会从当前进度继续。首次沿用原来的战斗倍速，此后自动记住选择。联机时各自调速，选牌、决定和领奖仍需本人操作。
 
-移动骰落定后，棋子逐格行进。传送和撤回只展示起点与终点。落点提示结束后进入遭遇或事件。战斗双方各自展示全部骰面和合计，基础值与修正可在战斗记录中回看。命中时同步显示角色动作、伤害和血量。「防住」与胜利都有文字反馈。[WO8 验收记录](../docs/work-orders/wo8-slime-combat.md) · [WO9 路线与验收](../docs/godot-migration.md)
+移动骰落定后，棋子逐格行进。传送和撤回只展示起点与终点。落点提示结束后进入遭遇或事件。战斗双方各自展示全部骰面和合计，基础值与修正可在战斗记录中回看。命中时同步显示角色动作、伤害和血量。中央判定区分防御成功、伤害抵消、命中和击倒。[WO8 验收记录](../docs/work-orders/wo8-slime-combat.md) · [WO9 路线与验收](../docs/godot-migration.md)
 
 ## 画面与素材
 
@@ -37,7 +37,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 点击玩家头像展开信息卡，再点卡片查看旅者档案。左栏以 1× 显示本席立绘、生命、金币、有效攻防、移动骰、所在格与赐福。右栏可选择装备或卷轴，底部固定显示效果与关键字规则。地图卷轴在这里配置距离或目标格，对手手牌只显示张数与牌背。点击战斗立绘或棋盘上的守关门可打开对应详情。[阶段 2.6 实机合图](../docs/work-orders/reference/wo12/stage2.6-inspect.png)
 
-开场时，双方姓名显示在各自立绘上方。1× 时，先攻落定后停留 1 秒，再用 0.3 秒淡出。2× 时这两段时间减半，切席会立即收起姓名。脚下的心形、血条、生命数值和状态图标始终居中，标题下方的小字保留完整对阵信息。悬停或聚焦立绘可查看姓名与当前攻守身份，点击可查看详情。[峰顶巨龙开场、手牌与对决实机对照](../docs/work-orders/reference/wo12/stage2-names.png)
+[开场](../docs/work-orders/reference/wo15.5/battle/opening-960x540.png)先显示一组对阵名，随后双方同时掷[先攻骰](../docs/work-orders/reference/wo15.5/battle/initiative-960x540.png)。1× 时这两段分别用时 0.70 秒、0.76 秒，2× 时减半。先攻点数落定后，先行动的一方亮起金圈。姓名和先攻点数不常驻，悬停或聚焦立绘可查看姓名与攻守身份。霜牙巨兽和峰顶巨龙的开场名称和先攻骰上下排列，立绘暂时沿用侧身图。
 
 WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为风格参考生成原创图。原图保存在项目外。仓库根目录下的后处理脚本使用 Python 3.10+ 和 Pillow，将角色按脚底居中、最近邻采样并清理透明边。背景按 16:9 居中裁切，`--horizon` 指定原图中平台起始高度的比例。以下命令分别处理单张素材、检查游戏资产和生成验收合图。[生成提示词](../docs/work-orders/reference/wo12/stage1-prompts.json) · [后处理脚本](../scripts/pixelize_asset.py)
 
@@ -70,7 +70,7 @@ python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/trav
 - 可移动时，点棋盘中央的骰子。骰面落定后显示移动路线。步行和后退只点亮已走的路，传送、撤回和穿越地道只标出起终点。按 Esc 可跳过地图演出。
 - 点守关门打开[首领情报](../docs/work-orders/reference/wo15.5/party-gate-960x540.png)，查看挑战条件、本席进度、立绘、属性和技能。回合开始时若已达标并站在门上，点移动骰下方的[首领入口](../docs/work-orders/reference/wo15.5/gate-action-960x540.png)可购买钥匙或发起挑战。
 - 顶部地区名两侧的箭头切换地区。点地区名可查看各区玩家并跳转。联机时显示房间号，断线时提示重连。
-- 右上角依次为定位、冒险手记、视角、菜单和演出倍速。红色图钉定位并跟随行动者，联机离开操作在菜单内。[视角菜单](../docs/work-orders/reference/wo15.5/foothill-zoom-960x540.png)提供缩放、总览和专注。也可以滚轮缩放，放大后按住左键拖动。专注模式隐藏头像，保留投骰、手牌和待办。
+- 右上角依次为定位、冒险手记、视角、菜单和演出倍速。红色图钉定位并跟随行动者，联机离开操作在菜单内。[视角菜单](../docs/work-orders/reference/wo15.5/foothill-zoom-960x540.png)提供缩放、总览和专注。也可以滚轮缩放，放大后按住左键拖动。专注模式隐藏头像，保留掷骰、手牌和待办。
 - 按 Tab 聚焦门格、头像、顶部工具、移动骰和手牌等控件，按 Enter 操作。按 Esc 可收起信息卡、详情、手记、地区列表和视角菜单，或退出专注。
 - 地图、战斗和背包共用 72×92 的卷轴卡面。[52 种卷轴](../docs/work-orders/reference/wo13/scroll-gallery.png)各有一张 64×64 插图。常态的 12×12 角标用剑、盾、骰子、卷轴和爱心区分攻击、防守、攻防通用、地图专用与治疗。悬停、键盘聚焦、战斗公开出牌与[领奖](../docs/work-orders/reference/wo12/stage4-categories.png)时，24×24 卷轴图标用火焰、盾牌、星和爱心表示攻击、防守、通用与治疗。底色和边框表示稀有度，选中时右上角显示金色勾。
 - 商店、事件和交易在明牌选项中显示缩略图。商店退出和交易按钮固定在滚动区外。
@@ -86,17 +86,19 @@ python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/trav
 
 ### 战斗
 
-战斗使用全屏山景。先攻骰落定时，先行动的一方前移 5px，脚下亮起金色光圈。换轮时双方小跳交接站位，悬停立绘或使用读屏可查看攻守身份。防御骰落定后，中央数字按角色站位从左到右排列，双箭头指向防守方。随后中央显示命中、防住或最后一击。飘字显示伤害，血条残影显示生命的实际变化。出牌方头顶会亮出公开的卷轴。右下角保留最近三行记录，点「战斗记录」可展开完整算式。
+战斗顶部中央只显示本场的「第 1 回合」等回合数。金圈标出攻击方，攻守交接时与回合数一起更新。点战斗立绘可查看玩家资源、敌人技能或首领详情。悬停或聚焦状态图标可读词条说明。战斗演出期间按住空格可临时加速至 2×，松开恢复右上角所选的倍率。
 
-点战斗立绘可查看玩家资源、敌人技能或首领详情。悬停或聚焦状态图标可读词条说明，卡牌说明出现在手牌上方。战斗演出期间按住空格可临时加速至 2×，松开恢复右上角所选的倍率。已经选择 2× 时，按住空格不会再加速。
-
-战斗卷轴牌少时平铺，牌多时保持原尺寸交叠。超过 10 张后每页显示 8 张。点选一张或多张牌后，选中的卡面会抬高并亮起外框，再点一次可取消选择。按「打出并确认」出牌，空选时按「直接投骰」。PvE 胜利演出结束后回到地图，战利品在棋盘上弹出。点「暂时隐藏」可以查看地图和玩家资源，从底栏点「查看战斗奖励」可返回同一份奖励，点「收下奖励」继续对局。
+- 右下角的骰子按钮用于[直接掷骰](../docs/work-orders/reference/wo15.5/battle/choice-960x540.png)。选择一张或多张卷轴后，同一位置显示[卷轴叠骰子和已选张数](../docs/work-orders/reference/wo15.5/battle/cards-960x540.png)，点击即可出牌并提交。再点选中的牌可取消选择。超过 10 张牌后每页显示 8 张，跨页保留选择。
+- 本机双人对战在底部[提示接手人及其攻守身份](../docs/work-orders/reference/wo15.5/battle/handoff-960x540.png)。联机对战提交后锁定本次操作。公开出牌前，对方只能看到是否已提交。
+- [防御骰落定](../docs/work-orders/reference/wo15.5/battle/duel-1920x1080.png)后，中央数字按双方位置排列，箭头指向防守方。防御足够时显示「防御成功」和「格挡」。攻击超过防御却没造成伤害时，显示「伤害抵消」和「0」。击倒时若伤害超过剩余生命，飘字下方会标明实际扣除的生命。
+- 手牌上方默认只显示最近一次结算。点右上角的卷轴图标，展开[战斗记录](../docs/work-orders/reference/wo15.5/battle/journal-960x540.png)查看先攻、攻防算式和装备效果。用滚轮或 Page Up / Page Down 翻看，按 Esc、点图标或点外部收起。悬停或聚焦手牌时，这一行临时显示卡牌说明。
+- PvE 胜利后回到地图，[战利品](../docs/work-orders/reference/wo15.5/battle/victory-960x540.png)在棋盘上弹出。点「暂时隐藏」可以查看地图和玩家资源，从「查看战斗奖励」返回原来的结果，点「收下奖励」继续对局。
 
 ## 启动与双人联调
 
-**本机双人**由 Godot 在本机结算，全程可关闭 Node 房间服。窗口自动切到当前需要操作的席位，包括相遇意向、交易双方、战斗攻守方和缴械弃牌者。只有该席可见自己的手牌，战斗和交易等弹层标明需要操作的席位。
+**本机双人**由 Godot 在本机结算，全程可关闭 Node 房间服。窗口自动切到当前需要操作的席位，包括相遇意向、交易双方、战斗攻守方和缴械弃牌者。只有该席可见自己的手牌，战斗换席时会在操作区提示，交易等弹层标明需要操作的席位。
 
-要复现史莱姆首战，可在仓库根目录运行 `godot --path godot -- --local-seed=108`，再选择「本机双人」。二席先动，投骰后进入史莱姆战。这个参数只固定本次进程中的本机开局与重开种子。去掉参数即可恢复随机开局。
+要复现史莱姆首战，可在仓库根目录运行 `godot --path godot -- --local-seed=108`，再选择「本机双人」。二席先动，掷骰后进入史莱姆战。这个参数只固定本次进程中的本机开局与重开种子。去掉参数即可恢复随机开局。
 
 **本机调试**只在编辑器或 Debug 包的「本机双人」里可用。按 `F3` 或从「菜单 → 本机调试」展开[面板](../docs/work-orders/reference/wo15/panel.png)，选择一席或二席即可发牌、清空手牌、补装备、设为 1 点生命、回满或直接定位到全图 96 格中的一格。切换目标保留当前操作席。定位不会结算落点。按 `F3` 收起，`Esc` 会先退出搜索。[WO15 验收记录](../docs/work-orders/wo15-local-debug.md)
 
@@ -130,13 +132,14 @@ npm.cmd test
 
 地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/ui/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、9 种赐福、金币、空宝箱与转盘。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json)
 
-Godot 的无界面测试覆盖主场景、32 格环路、卡图与暗牌、座位操作、事件去重、演出中途切速、Esc 快捷键和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，最后一条在桌面窗口回放本机首战。追加 `--double-speed` 可用 2× 复跑，详见 [WO15.5 第二步验收](../docs/work-orders/wo15.5-improvements.md#第二步验收)。
+Godot 的无界面测试覆盖主场景、32 格环路、卡图与暗牌、座位操作、事件去重、演出中途切速、Esc 快捷键和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，最后两条在桌面窗口回放本机首战并检查战斗操作。首战命令追加 `--double-speed` 可用 2× 复跑，详见 [WO15.5 第三步验收](../docs/work-orders/wo15.5-improvements.md#第三步验收)。
 
 ```powershell
 python scripts/pixelize_asset.py check godot/assets/map godot/assets/scrolls godot/assets/rewards
 godot --headless --path godot --import
 godot --headless --path godot --script res://tests/run_tests.gd
 godot --path godot --script res://tests/run_presentation_smoke.gd -- --local-first-battle --muted
+godot --path godot --resolution 960x540 --script res://tests/run_presentation_smoke.gd -- --battle-controls
 ```
 
 [WO14 桌面回放](../docs/work-orders/wo14-local-game.md#复测命令)覆盖三种画布下的棋盘输入。可选的 12 局整局对照经过主场景和客户端，逐步核对两席视图，最后点击「再来一局」和新局移动骰。

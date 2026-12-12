@@ -57,6 +57,9 @@ func set_game_state(state: Dictionary, room: String, viewer: String, playback: P
 	var turn := current
 	for entry: Dictionary in state.get("history", []):
 		var text: String = entry.get("text", "")
+		if text.begins_with("先攻投骰 ") and text.ends_with("先行动。"):
+			# 兼容原房主记录，区分棋盘开局与战斗先攻。
+			text = "开局掷骰 · " + text.trim_prefix("先攻投骰 ")
 		if turn > 0 and _starts_turn(text):
 			text = "第 %d 回合 · %s" % [turn, text]
 			turn -= 1
@@ -69,7 +72,7 @@ func set_game_state(state: Dictionary, room: String, viewer: String, playback: P
 ## 座位视图中的历史只有文字，每回合有且仅有一条开局、交接或跳过移动记录。
 ## 倒序读取当下的完整列表，换席、重连和重复广播都不依赖上一席的本地缓存。
 static func _starts_turn(text: String) -> bool:
-	return ((text.begins_with("先攻投骰 ") and text.ends_with("先行动。"))
+	return ((text.begins_with("开局掷骰 · ") and text.ends_with("先行动。"))
 		or (text.begins_with("轮到") and text.ends_with("行动。"))
 		or text.ends_with("影响，本回合无法移动。"))
 

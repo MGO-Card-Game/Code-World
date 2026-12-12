@@ -100,7 +100,7 @@ func _step() -> void:
 
 func _test_dock_and_gate() -> void:
 	_broadcast()
-	check.call(dock.movement_die.accessibility_name == "投掷 D6" and not dock.boss_gate.visible, "default movement die, gate unavailable")
+	check.call(dock.movement_die.accessibility_name == "掷移动骰 · D6" and not dock.boss_gate.visible, "default movement die, gate unavailable")
 	hero.equipment = [{"instanceId": "boots", "kind": "postRoadBoots"}, {"instanceId": "bracelet", "kind": "inkBambooBracelet"}]
 	state.playerDerived[A].movementSides = 8
 	state.playerDerived[A].movementDiceCount = 2
@@ -113,7 +113,7 @@ func _test_dock_and_gate() -> void:
 	_broadcast()
 	check.call(not dock.boss_gate.visible and dock.movement_die.disabled, "gate waits during playback")
 	_step()
-	check.call(dock.movement_die.accessibility_name == "投掷 2D8" and dock.boss_gate.text == "首领入口", "dock reads published dice")
+	check.call(dock.movement_die.accessibility_name == "掷移动骰 · 2D8" and dock.boss_gate.text == "首领入口", "dock reads published dice")
 	actions.clear()
 	main.board._tile_buttons[0].pressed.emit()
 	check.call(main.inspect_overlay.visible and main.inspect_overlay.title.text == "山匪头目" and actions.is_empty()
@@ -137,11 +137,11 @@ func _test_dock_and_gate() -> void:
 	check.call(not outcome.visible, "gate modal waits for playback")
 	_step()
 	check.call(outcome.is_visible_in_tree() and outcome.kicker.text.contains("山脚") and outcome.title.text.contains("山匪头目"), "gate names stage and boss")
-	check.call(outcome.details.text.contains("尚未购买钥匙") and outcome.details.text.contains("山脚环数 · 2/2")
+	check.call(outcome.details.text.contains("先购买首领钥匙") and outcome.details.text.contains("山脚环数 · 2/2")
 		and outcome.details.text.contains("精英胜场 · 1/1"), "both requirement types and key status")
 	var buy: Button = outcome.options.get_child(0)
 	var decline: Button = outcome.options.get_child(1)
-	check.call(buy.text == "金币不足 · 需要 100" and decline.text == "暂不购买", "gate shortfall")
+	check.call(buy.text == "还差 %d 金币" % (state.bossGateKeyPrice - hero.gold) and outcome.details.text.contains("100 金币") and decline.text == "暂不购买", "gate shortfall")
 	_locked(buy)
 	_press(decline, {"type": "chooseBossChallenge", "challenge": false})
 	hero.gold = state.bossGateKeyPrice
@@ -151,13 +151,13 @@ func _test_dock_and_gate() -> void:
 	progress.bossKeyPurchased = true
 	_broadcast()
 	var challenge: Button = outcome.options.get_child(0)
-	check.call(challenge.text == "挑战山匪头目" and decline.text == "暂不进入" and outcome.details.text.contains("已购钥匙"), "purchased key changes actions")
+	check.call(challenge.text == "挑战山匪头目" and decline.text == "暂不挑战" and outcome.details.text.contains("已取得首领钥匙"), "purchased key changes actions")
 	_broadcast()
 	check.call(outcome.options.get_children() == [challenge, decline], "purchased gate buttons persist")
 	_press(challenge, {"type": "chooseBossChallenge", "challenge": true})
 	_press(decline, {"type": "chooseBossChallenge", "challenge": false})
 	_broadcast(B)
-	check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待青岚处理首领入口……" and not outcome.options.visible, "spectator waits at gate")
+	check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待青岚决定是否挑战山匪头目" and not outcome.options.visible, "spectator waits at gate")
 	state.erase("bossGateKeyPrice")
 
 

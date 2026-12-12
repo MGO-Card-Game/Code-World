@@ -9,7 +9,7 @@ const Playback = preload("res://scripts/anim/playback_controller.gd")
 const Visual = preload("res://scripts/anim/visual_state.gd")
 
 const PHASE_GUIDANCE := {
-	"awaitingRoll": "移动阶段 · 投掷移动骰",
+	"awaitingRoll": "移动阶段 · 掷移动骰",
 	"turnComplete": "行动完成 · 结束当前回合",
 	"encounterChoice": "旅者相遇 · 选择相遇对象",
 	"scrollTargetChoice": "干扰卷轴 · 选择一名玩家",
@@ -41,7 +41,7 @@ const RESTORE_LABELS := {
 	"treasureReward": "查看宝箱收获", "blessingReward": "查看新赐福", "mapEventNotice": "查看事件结果",
 	"mapEventScrollChoice": "继续选择卷轴", "mapEventEquipmentChoice": "继续收藏家交易",
 	"mapEventTravelChoice": "继续商会驿站行程", "mapEventHarmonyChoice": "继续调和攻防",
-	"statGrowthChoice": "继续永久成长", "bossGateChoice": "继续首领入口", "pvpPenalty": "继续交付代价",
+	"statGrowthChoice": "继续永久成长", "bossGateChoice": "返回首领入口", "pvpPenalty": "继续交付代价",
 	"scrollDiscardChoice": "继续选择弃牌", "tradeConfirmation": "继续核对交易",
 	"shop": "回到商栈", "casino": "回到赌场",
 }
@@ -163,7 +163,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 		var event := playback.queue.current_event()
 		match event.get("type"):
 			"movementRolled":
-				guidance.text = "投掷移动骰"
+				guidance.text = "掷移动骰"
 			"playerMoved", "playerRetreated":
 				guidance.text = "棋盘移动"
 			"turnStarted":
@@ -190,7 +190,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 			if kind == "awaitingRoll":
 				var dice: Dictionary = state.playerDerived[active]
 				var count_text := "%d" % dice.movementDiceCount if dice.movementDiceCount > 1 else ""
-				movement_die.accessibility_name = "投掷 %sD%d" % [count_text, dice.movementSides]
+				movement_die.accessibility_name = "掷移动骰 · %sD%d" % [count_text, dice.movementSides]
 		"scrollTargetChoice":
 			var ids: Array = choice.get("candidateIds", [])
 			key.append_array([turn, choice.get("playerId"), choice.get("scrollKind"), choice.get("effectIndex"), choice.get("resume"), ids])

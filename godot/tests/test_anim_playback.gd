@@ -367,9 +367,10 @@ func _test_room_resets(main: Node, client: Node, room: Dictionary) -> void:
 			"closed":
 				client.room_closed.emit("关闭")
 			"leave":
-				main.game_menu.pressed.emit()
-				_check.call(main.game_panel.visible and main.board_controls.leave.visible, "opening menu does not immediately leave room")
-				main.board_controls.leave.pressed.emit()
+				main.overlay_menu_button.pressed.emit()
+				_check.call(main.game_panel.visible and main.battle_panel.room_leave.is_visible_in_tree()
+					and not main.board_controls.leave.visible, "联机战斗菜单在战场内展开，不直接离开房间")
+				main.battle_panel.room_leave.pressed.emit()
 		var q: Queue = main.playback.queue
 		_check.call(not q.is_playing() and q.seen_events().is_empty() and q.watermark() == 0 and main.playback.lingering_battle.is_empty(), "reset queue, history and battle on " + destination)
 		_check.call(not main.game_panel.visible, "game view hidden on " + destination)

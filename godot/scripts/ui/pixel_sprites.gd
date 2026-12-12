@@ -50,6 +50,21 @@ static func scaled(sprite: String, size: int) -> Texture2D:
 	return _cache[key]
 
 
+## 两种状态沿用同一组像素素材。卷轴垫在骰子下，右上角留给选牌数量。
+static func battle_action(with_scrolls: bool) -> Texture2D:
+	if not with_scrolls:
+		return scaled("d6", 48)
+	const KEY := "battle_roll_with_scrolls"
+	if not _cache.has(KEY):
+		var image := Image.create(56, 56, false, Image.FORMAT_RGBA8)
+		var scroll := scaled("scroll", 48).get_image()
+		var die := scaled("d6", 36).get_image()
+		image.blend_rect(scroll, Rect2i(Vector2i.ZERO, scroll.get_size()), Vector2i.ZERO)
+		image.blend_rect(die, Rect2i(Vector2i.ZERO, die.get_size()), image.get_size() - die.get_size())
+		_cache[KEY] = ImageTexture.create_from_image(image)
+	return _cache[KEY]
+
+
 ## 去除画布的透明留白，地标绘制范围与路点的点击范围分别计算。
 static func landmark(kind: String) -> Texture2D:
 	var key := "landmark:" + kind

@@ -244,11 +244,11 @@ func _test_pvp() -> void:
 	var submitted: Dictionary = client.room.state.phase.battle["choice" + attacker.to_upper()]
 	check.call(not hint.is_empty() and submitted == {"status":"submitted"} and panel.viewer_side == defender
 		and panel._buttons.has(defend_id) and not panel._buttons.has(attack_id) and panel._selected.is_empty()
-		and panel.journal_note.text != hint and panel.confirm.text == "直接投骰", "防守席看不到攻方选牌、卡图和悬停提示")
+		and panel.journal_note.text != hint and panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible, "防守席看不到攻方选牌、卡图和悬停提示")
 	_check_seating("PvP 防守")
 	Pointer.click_button(panel.confirm)
 	check.call(client.room.state.lastEvents.any(func(event: Dictionary) -> bool: return event.type == "defenseRolled"),
-		"防守席可直接投骰，结算本轮")
+		"防守席可直接掷骰，结算本回合")
 
 
 func _test_discard() -> void:

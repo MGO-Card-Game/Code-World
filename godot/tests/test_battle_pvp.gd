@@ -134,7 +134,7 @@ func _check_private_text() -> void:
 
 
 func _check_waiting_for(player_name: String) -> void:
-	check.call(panel.beat_text.is_visible_in_tree() and panel.beat_text.text == "等待%s决定是否使用卷轴……" % player_name, "waiting for " + player_name)
+	check.call(panel.beat_text.is_visible_in_tree() and panel.beat_text.text.ends_with("等待%s选牌" % player_name), "waiting for " + player_name)
 	check.call(panel.hand.get_child_count() == 0 and not panel.confirm.is_visible_in_tree(), "waiting seat has no hand or submit")
 
 
@@ -147,12 +147,14 @@ func _test_choices() -> void:
 	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).card_name == "力量卷轴", "A sees only attack candidate")
 	for viewer: String in [B, C]:
 		_broadcast(viewer)
-		check.call(panel.get_node("%MatchupA").text == "青岚" and panel.get_node("%MatchupB").text == "白石" and not panel.side_a.heading.visible, "PvP seats and spectators retain the same matchup without replaying names")
+		check.call(panel.side_a.actor_name == "青岚" and panel.side_b.actor_name == "白石" and not panel.opening.visible, "PvP seats and spectators retain the same matchup without replaying names")
 		_check_waiting_for("青岚")
 		_check_private_text()
 	_broadcast(A)
 	panel.hand.get_child(0).pressed.emit()
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": ["scroll-1"]})
+	panel.confirm.pressed.emit()
+	check.call(panel.confirm.disabled and panel.hand.get_child(0).disabled and actions.size() == 1, "PvP 点击后立即锁定手牌和确认键，收到回包前不重复提交")
 	battle.choiceA = {"status": "chosen", "instanceIds": ["scroll-1"]}
 	_broadcast(A)
 	_check_waiting_for("白石")
@@ -168,7 +170,7 @@ func _test_choices() -> void:
 	panel.hand.get_child(1).pressed.emit()
 	panel.hand.get_child(0).pressed.emit()
 	_broadcast(B)
-	check.call(panel.confirm.text == "打出并确认 · 2" and panel.hand.get_child(0).button_pressed and panel.hand.get_child(1).button_pressed, "B keeps multi-select draft on rebroadcast")
+	check.call(panel.count_badge.visible and panel.count_badge.text == "2" and panel.confirm.accessibility_name == "出牌并提交" and panel.hand.get_child(0).button_pressed and panel.hand.get_child(1).button_pressed, "B keeps multi-select draft on rebroadcast")
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "b", "instanceIds": ["scroll-4", "scroll-3"]})
 
 
@@ -191,13 +193,15 @@ func _test_handover() -> void:
 		var handover: bool = event.type == "battleRoundAdvanced"
 		var attacker := panel.side_b if handover else panel.side_a
 		var defender := panel.side_a if handover else panel.side_b
-		check.call(panel.round_label.text == "第 1 轮" and attacker.is_attacking and not defender.is_attacking and not panel.confirm.visible, "round one and its input lock are held while stances follow " + event.type)
-		check.call(attacker.attack_ring_visible and not defender.attack_ring_visible and attacker.inspect_button.tooltip_text == attacker.heading.text + " · 攻击方" and defender.inspect_button.accessibility_description == defender.heading.text + " · 防守方", "PvP ring and accessible roles during " + event.type)
+		var round_text := "第 2 回合" if handover else "第 1 回合"
+		check.call(panel.round_label.text == round_text and attacker.is_attacking and not defender.is_attacking and not panel.confirm.visible,
+			"攻守交接与回合号同步，动画结束前仍锁定操作 " + event.type)
+		check.call(attacker.attack_ring_visible and not defender.attack_ring_visible and attacker.inspect_button.tooltip_text == attacker.actor_name + " · 攻击方" and defender.inspect_button.accessibility_description == defender.actor_name + " · 防守方", "PvP ring and accessible roles during " + event.type)
 		main._process(main.playback.queue.remaining_ms() / 1000.0)
-	check.call(panel.round_label.text == "第 2 轮" and panel.side_b.is_attacking and panel.side_b.inspect_button.accessibility_description == "白石 · 攻击方" and not panel.side_b.heading.visible, "round two begins with B attacking and the intro dismissed")
+	check.call(panel.round_label.text == "第 2 回合" and panel.side_b.is_attacking and panel.side_b.inspect_button.accessibility_description == "白石 · 攻击方" and not panel.opening.visible, "round two begins with B attacking and the intro dismissed")
 	_broadcast(B)
-	check.call(not panel.side_a.heading.visible and not panel.side_b.heading.visible and not panel.is_processing(), "a repeated round-two broadcast keeps both names dismissed")
-	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).card_name == "痛击" and panel.confirm.text == "直接投骰", "B starts round two with clean attack draft")
+	check.call(not panel.opening.visible and not panel.initiative.visible and not panel.is_processing(), "a repeated round-two broadcast keeps both names dismissed")
+	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).card_name == "痛击" and panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible, "B starts round two with clean attack draft")
 	panel.hand.get_child(0).pressed.emit()
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "b", "instanceIds": ["scroll-5"]})
 	battle.choiceB = {"status": "chosen", "instanceIds": ["scroll-5"]}

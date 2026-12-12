@@ -1,5 +1,8 @@
 extends "res://tests/run_solo_debug_smoke.gd"
 
+const BattleControls = preload("res://tests/test_battle_controls.gd")
+var checks := 0
+
 ## Real RoomView + main scene, input, event clock and audio mixer. --muted silences the
 ## cue player. --captures=<directory> writes rendered checkpoints.
 var muted := false
@@ -20,6 +23,12 @@ func _play() -> void:
 			double_speed = true
 		if arg.begins_with("--captures="):
 			captures = arg.trim_prefix("--captures=")
+	if "--battle-controls" in OS.get_cmdline_user_args():
+		var suite := BattleControls.new(_check, main, client)
+		suite.capture = _snapshot
+		await suite.run()
+		print("WO15.5 battle: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
+		return
 	if muted:
 		main.event_audio.volume_linear = 0.0
 	process_frame.connect(_measure)
@@ -32,6 +41,14 @@ func _play() -> void:
 		else:
 			await _tunnel()
 	process_frame.disconnect(_measure)
+
+
+func _check(ok: bool, label: String) -> void:
+	checks += 1
+	if not ok:
+		print("FAIL: ", label)
+		if failure.is_empty():
+			failure = label
 
 
 func _measure() -> void:
@@ -93,8 +110,6 @@ func _seed_108() -> void:
 	await _idle()
 	var panel = main.battle_panel
 	var board = main.board
-	if muted:
-		panel.get_node("%Journal").hide()
 	if not await _update(Pointer.click_button.bind(main.router.movement_die), "battle"):
 		return
 	if not await _at(3, 0.55):
@@ -117,22 +132,43 @@ func _seed_108() -> void:
 		failure = "missing landing before battle"
 		return
 	await _snapshot("02-land")
+	if not await _at(6, 0.40):
+		return
+	if (not panel.opening.is_visible_in_tree() or panel.opening.name_a.text != "苍潮旅者" or panel.opening.name_b.text != "史莱姆"
+			or panel.round_label.visible or panel.side_a.attack_ring_visible or panel.side_b.attack_ring_visible or main.debug_seat.visible):
+		failure = "the opening must show both names without the seat, round or initiative"
+		return
+	if not captures.is_empty():
+		await _capture_battle_sizes("opening")
 	if not await _at(7, 0.55):
 		return
 	if main.playback_speed.button_pressed != double_speed or not main.playback_speed.is_visible_in_tree():
 		failure = "speed did not carry over from the map to initiative"
 		return
-	if not panel.visible or panel.side_a.roll.text != "先攻骰" or panel.side_a.total.text != "3" or panel.side_b.total.text != "2" or not panel.initiative.text.contains("苍潮旅者先行动"):
+	if not panel.visible or panel.side_a.roll.text != "先攻骰" or panel.side_a.total.text != "3" or panel.side_b.total.text != "2" or panel.initiative.text != "苍潮旅者先攻":
 		failure = "initiative not readable"
 		return
-	if not panel.side_a.heading.is_visible_in_tree() or not panel.side_b.heading.is_visible_in_tree():
-		failure = "opening names missing at initiative landing"
+	if panel.opening.visible or panel.round_label.visible or not panel.side_a.attack_ring_visible or panel.side_b.attack_ring_visible:
+		failure = "initiative should replace the opening and mark only its winner"
 		return
 	await _snapshot("03-initiative")
+	if not captures.is_empty():
+		await _capture_battle_sizes("initiative")
 	for round_index in 3:
 		await _idle()
+		if not panel.round_label.visible or panel.round_label.text != "第 %d 回合" % (round_index + 1) or panel.initiative.visible or panel.opening.visible:
+			failure = "wrong battle round or persistent intro"
+			return
 		if round_index == 0 and not captures.is_empty():
 			await _capture_battle_sizes("choice")
+		if round_index == 2:
+			Pointer.click_button(panel.log_button)
+			if not panel.log_text.is_visible_in_tree() or panel.log_preview.visible or not panel.log_text.text.contains("先攻 3 : 2"):
+				failure = "full journal should retain the initiative result"
+				return
+			if not captures.is_empty():
+				await _capture_battle_sizes("journal")
+			Pointer.click_button(panel.log_button)
 		var phase := "pveReward" if round_index == 2 else "battle"
 		if not await _update(Pointer.click_button.bind(panel.confirm), phase):
 			return
@@ -143,8 +179,8 @@ func _seed_108() -> void:
 		if panel.duel.text != exchanges[round_index] or not panel.duel.is_visible_in_tree():
 			failure = "missing revealed attack and defense in round %d" % round_index
 			return
-		if panel.side_a.heading.visible or panel.side_b.heading.visible or panel.get_node("%MatchupB").text != "史莱姆":
-			failure = "duel must retain the matchup after dismissing opening names"
+		if panel.opening.visible or panel.initiative.visible or not panel.side_b.inspect_button.tooltip_text.contains("史莱姆"):
+			failure = "duel must retain the opponent's name on the portrait"
 			return
 		var target = panel.side_a if round_index == 1 else panel.side_b
 		var attack = panel.side_b if round_index == 1 else panel.side_a
@@ -158,14 +194,14 @@ func _seed_108() -> void:
 			return
 		var totals := [8, 2, 7]
 		var guards := [2, 6, 2]
-		var changes := ["-6", "防住", "-5"]
+		var changes := ["−6", "格挡", "−5"]
 		var hp := ["2 / 8", "20 / 20", "0 / 8"]
-		var verdicts := ["命中！", "防住了！", "最后一击"]
+		var verdicts := ["命中", "防御成功", "击倒"]
 		if attack.roll.text != "攻击 · D6" or target.roll.text != "防御 · D6" or attack.total.text != str(totals[round_index]) or target.total.text != str(guards[round_index]):
 			failure = "round %d should show the roll roles and totals in the arena" % round_index
 			return
-		var damage_lines := ["攻 8 − 防 2 = 6", "攻 2 对 防 6 · 防住", "攻 7 − 防 2 = 5"]
-		if not panel.log_text.text.contains(damage_lines[round_index]) or not panel.log_text.text.contains("基础"):
+		var damage_lines := ["攻 8 − 防 2 = 6", "攻 2 对 防 6 · 伤害 0", "造成 5 点伤害 · 生命 2 → 0"]
+		if not panel.log_text.text.contains(damage_lines[round_index]) or not panel.log_text.text.contains("基础") or not panel.log_preview.text.contains(damage_lines[round_index]):
 			failure = "round %d missing roll or damage calculation in the journal" % round_index
 			return
 		if panel.duel.text != verdicts[round_index] or target.change.text != changes[round_index] or not target.health.text.contains(hp[round_index]) or main.outcome_overlay.visible:
@@ -180,7 +216,7 @@ func _seed_108() -> void:
 		await _snapshot("0%d-hit" % (4 + round_index))
 	if not await _at(20, 0.45):
 		return
-	if panel.initiative.text != "战斗胜利" or main.outcome_overlay.visible:
+	if panel.duel.text != "战斗胜利" or main.outcome_overlay.visible:
 		failure = "victory did not precede reward"
 		return
 	await _idle()
@@ -231,20 +267,25 @@ func _capture_battle_sizes(beat: String) -> void:
 		if Vector2i(main.battle_panel.size) != canvas:
 			failure = "battle panel did not fill %s" % canvas
 			break
-		for control: Control in [main.battle_panel.title, main.playback_speed, main.battle_panel.side_a.inspect_button, main.battle_panel.side_b.inspect_button, main.battle_panel.confirm, main.battle_panel.get_node("%Journal")]:
-			if not main.battle_panel.get_global_rect().encloses(control.get_global_rect()):
-				failure = "%s outside battle canvas %s" % [control.name, canvas]
+		var controls: Array[Control] = []
+		for control: Control in [battle.round_label, battle.log_button, main.overlay_menu_button, main.playback_speed,
+				battle.side_a.inspect_button, battle.side_b.inspect_button, battle.side_a.bar, battle.side_b.bar,
+				battle.get_node("%Cards"), battle.confirm, battle.get_node("%Journal"), battle.log_preview,
+				battle.opening.name_a, battle.opening.versus, battle.opening.name_b, battle.initiative, battle.duel]:
+			if not control.is_visible_in_tree():
+				continue
+			if not battle.get_global_rect().encloses(control.get_global_rect()):
+				failure = "%s %s outside battle canvas %s" % [control.name, control.get_global_rect(), canvas]
 				break
-		var controls: Array[Control] = [battle.side_a.heading, battle.side_a.bar, battle.side_b.heading, battle.side_b.bar,
-			battle.get_node("%Cards"), main.playback_speed, battle.title]
-		if main.overlay_menu_button.visible:
-			controls.append(main.overlay_menu_button)
-		if battle.duel.visible:
-			controls.append(battle.duel)
+			controls.append(control)
+		for centered: Control in [battle.duel, battle.initiative, battle.round_label]:
+			if centered.visible and absf(centered.get_global_rect().get_center().x - canvas.x * 0.5) > 1:
+				failure = "%s not centered at %s" % [centered.name, canvas]
+				break
 		for i in controls.size():
 			for j in range(i + 1, controls.size()):
 				if controls[i].get_global_rect().intersects(controls[j].get_global_rect()):
-					failure = "%s and %s overlap at %s" % [controls[i].name, controls[j].name, canvas]
+					failure = "%s %s %s intersects %s %s at %s" % [beat, controls[i].name, controls[i].get_global_rect(), controls[j].name, controls[j].get_global_rect(), canvas]
 		await _snapshot("%s-%dx%d" % [beat, canvas.x, canvas.y])
 	root.size = original_size
 	root.content_scale_mode = original_mode

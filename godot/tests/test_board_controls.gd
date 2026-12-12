@@ -113,7 +113,7 @@ func _test_header(resolution: String) -> void:
 	check.call(not tools.has_node("Turn") and not main.game_room_code.visible and main.game_room_code.text.is_empty()
 		and not main.game_connection.visible and main.game_menu.accessibility_name == "菜单",
 		"本机顶栏不显示回合、昵称和本机席位 " + resolution)
-	check.call(main.roster.journal.texts().front().begins_with("第 1 回合 · 先攻投骰 ")
+	check.call(main.roster.journal.texts().front().begins_with("第 1 回合 · 开局掷骰 · ")
 		and not client.room.state.message.text.contains("第 1 回合"), "开局回合号只写入手记 " + resolution)
 
 
@@ -305,7 +305,7 @@ func _test_actions(resolution: String) -> void:
 	await _settle()
 	var journal: JournalPanel = main.roster.journal
 	check.call(journal.is_visible_in_tree() and journal.lines.get_child(0).text.begins_with("第 2 回合 · 轮到")
-		and journal.texts().back().begins_with("第 1 回合 · 先攻投骰 "), "交接后手记保留连续回合号 " + resolution)
+		and journal.texts().back().begins_with("第 1 回合 · 开局掷骰 · "), "交接后手记保留连续回合号 " + resolution)
 	await _shot("journal-" + resolution)
 	Pointer.click_button(main.journal_toggle)
 

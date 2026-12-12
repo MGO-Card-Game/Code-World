@@ -149,25 +149,29 @@ func _show_gate(choice: Dictionary, state: Dictionary, player: Dictionary, mine:
 	var progress: Dictionary = player.stageProgress[choice.stageId]
 	var purchased: bool = progress.bossKeyPurchased
 	var boss := Catalog.enemy_name(choice.bossEnemyId)
-	var lines := PackedStringArray(["已购钥匙" if purchased else "尚未购买钥匙"])
+	var lines := PackedStringArray()
+	if purchased:
+		lines.append("已取得首领钥匙，可以挑战%s。" % boss)
+	else:
+		lines.append("挑战前请先购买首领钥匙，价格为 %d 金币。" % int(state.bossGateKeyPrice))
 	for region: Dictionary in state.map.regions:
 		if region.id == choice.stageId:
-			kicker.text = "%s · 守关挑战" % region.name
+			kicker.text = "%s · 首领挑战" % region.name
 			for req: Dictionary in region.requirements:
 				lines.append("%s · %d/%d" % [req.label, mini(progress[req.type], req.target), req.target])
 			break
-	title.text = "%s正在门后等待" % boss
+	title.text = boss
 	details.text = "\n".join(lines)
-	waiting.text = "等待%s处理首领入口……" % player.name
+	waiting.text = "等待%s决定是否挑战%s" % [player.name, boss] if purchased else "等待%s决定是否购买钥匙" % player.name
 	if not mine:
 		return
 	if purchased:
 		options.set_action("challenge", "挑战%s" % boss, {"type": "chooseBossChallenge", "challenge": true})
 	else:
 		var price: int = state.bossGateKeyPrice
-		var label := "金币不足 · 需要 %d" % price if player.gold < price else "购买钥匙 · %d 金币" % price
+		var label := "还差 %d 金币" % (price - int(player.gold)) if player.gold < price else "购买钥匙 · %d 金币" % price
 		options.set_action("buy", label, {"type": "buyBossKey"}, player.gold < price)
-	options.set_action("decline", "暂不进入" if purchased else "暂不购买", {"type": "chooseBossChallenge", "challenge": false})
+	options.set_action("decline", "暂不挑战" if purchased else "暂不购买", {"type": "chooseBossChallenge", "challenge": false})
 	options.keep_order(["challenge" if purchased else "buy", "decline"])
 
 
@@ -243,17 +247,17 @@ func _show_growth(choice: Dictionary, regions: Array, player: Dictionary, mine: 
 
 func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback: Playback) -> void:
 	title.text = "%s击败了%s" % [player_name, notice.enemyName]
-	kicker.text = "精英讨伐成功" if notice.get("elite", false) else "胜利！"
+	kicker.text = "精英战胜利" if notice.get("elite", false) else "战斗胜利"
 	for reward: Dictionary in notice.get("rewards", []):
 		if reward.source == "boss":
-			kicker.text = "阶段首领已倒下"
+			kicker.text = "首领战胜利"
 			break
 	loot.show_loot(notice, mine, playback.queue.seen_events(), int(playback.queue.current_event().get("id", 0)))
 	details.visible = loot.get_child_count() == 0
 	details.text = "本场没有战利品。" if details.visible else ""
-	waiting.text = "等待%s确认奖励……" % player_name
+	waiting.text = "等待%s确认奖励" % player_name
 	if mine:
-		var label := "收下奖励并加点" if notice.get("statGrowth", false) else "收下奖励"
+		var label := "收下奖励并选择成长" if notice.get("statGrowth", false) else "收下奖励"
 		_claim("acknowledgePveReward", label)
 
 

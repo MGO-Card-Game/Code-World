@@ -8,7 +8,7 @@
 
 | 工单 | 待交付内容 | 关键验收 |
 |---|---|---|
-| [WO15.5 · 游戏改进](work-orders/wo15.5-improvements.md) | [棋盘与玩家布局](work-orders/wo15.5-improvements.md#第一步验收)、[全局演出倍速](work-orders/wo15.5-improvements.md#第二步验收)已完成。后续处理战斗界面与文案、首领战构图和音频。 | 已移除跳过演出按钮。下一步核对战斗判定、飘字与记录，精简开场、回合数和操作按钮。 |
+| [WO15.5 · 游戏改进](work-orders/wo15.5-improvements.md) | [棋盘与玩家布局](work-orders/wo15.5-improvements.md#第一步验收)、[全局演出倍速](work-orders/wo15.5-improvements.md#第二步验收)、[战斗界面与文案](work-orders/wo15.5-improvements.md#第三步验收)已完成。 | 下一步先对照霜牙巨兽的近景构图，再处理峰顶巨龙。两场首领战完成后处理音频。 |
 | [WO16 · Steam 好友联机](work-orders/wo16-steam-multiplayer.md) | 好友邀请、身份验证、网络传输与实机回座。独立房主已通过本地模拟。 | 关闭 Node 房间服后完成双机整局，补测 3、4 人房间及秘密信息保护。 |
 | [WO17 · 桌面导出与发行](work-orders/wo17-desktop-release.md) | 已有 Windows 联机测试包，待补齐干净环境、设置与日志、正式发行验收 | 干净环境离线启动，按实际发行包复验完整对局与好友联机。 |
 

@@ -273,8 +273,12 @@ func _test_hand_layouts() -> void:
 	long_card.mouse_entered.emit()
 	check.call(long_card.name_label.text == "短程传送符" and long_card.name_label.get_rect() == Rect2(4, 70, 64, 18)
 		and long_card.art.get_rect() == full_art, "hover restores the full name without moving the artwork")
+	check.call(long_card.category_icon.get_rect() == Rect2(6, 6, 24, 24)
+		and long_card.category_icon.texture.resource_path.ends_with("/scroll_utility.png"),
+		"悬停展开卡面时按原尺寸显示 24px 卷轴类别")
 	long_card.mouse_exited.emit()
-	check.call(long_card.name_label.text.count("\n") == 2, "leaving restores the compact name")
+	check.call(long_card.name_label.text.count("\n") == 2 and long_card.category_icon.size == Vector2(12, 12)
+		and long_card.category_icon.texture == Sprites.scaled("scroll", 12), "leaving restores the compact name and map icon")
 
 	_deal(14)
 	await _settle()

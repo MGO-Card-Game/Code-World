@@ -34,12 +34,14 @@ func run() -> void:
 	_test_hand()
 	_test_dice_faces()
 	await _test_battle_art()
+	_test_status_icons()
 	_test_attack_stance()
 	await _test_visuals()
 	_test_ending(false)
 	_test_ending(true)
 	_test_skip_damage()
 	await _test_many_rewards()
+	_test_reward_categories()
 	_test_restart()
 	await _test_pointer_input()
 	await _test_paged_hand()
@@ -291,6 +293,71 @@ func _check_enemy_portrait(enemy: String) -> void:
 	_check.call(not panel.side_b.portrait.flip_h and panel.side_b.portrait.texture.get_image().get_data() == image.get_data(), "battle presents the authored left-facing portrait at 2x for " + enemy)
 
 
+func _test_status_icons() -> void:
+	var art := {}
+	var affixes: Dictionary = Battle.Catalog.load_catalog().eliteAffixes
+	var button: Button
+	for kind: String in affixes:
+		panel._show_status({"enemyId": "slime", "enemyAffix": kind})
+		var current := panel.side_b.status.get_node("affix") as Button
+		var path := "res://assets/icons/affix_%s.png" % kind
+		var signature := hash(current.icon.get_image().get_data())
+		_check.call((button == null or current == button) and current.icon.resource_path == path
+			and current.icon.get_size() == Vector2(16, 16) and not art.has(signature)
+			and current.tooltip_text.contains(affixes[kind].name) and current.accessibility_name == current.tooltip_text,
+			"词条在同一个按钮上同步更新图标、提示及读屏 " + kind)
+		button = current
+		art[signature] = true
+	panel._show_status({"enemyId": "uncannyFlesh", "nextPlayerAttackPenalty": 3, "enemyAttacksPerformed": 2})
+	var frost := panel.side_a.status.get_node("frost") as Button
+	var countdown := panel.side_b.status.get_node("disintegrate") as Button
+	for status: Button in [frost, countdown]:
+		var signature := hash(status.icon.get_image().get_data())
+		_check.call(status.icon.resource_path == "res://assets/icons/status_%s.png" % status.name
+			and status.icon.get_size() == Vector2(16, 16) and not art.has(signature)
+			and status.text == ("3" if status == frost else "2"), "状态图标与原计数同时显示 " + status.name)
+		art[signature] = true
+	_check.call(art.size() == 9 and not button.visible and button.icon == null and button.tooltip_text.is_empty(),
+		"七个词条、两个状态互不重复，无词条时清除上场图标")
+	panel._show_status({})
+	_check.call(not panel.side_a.status.visible and not panel.side_b.status.visible and frost.icon == null and countdown.icon == null,
+		"新战斗无状态时不保留霜冻与崩解")
+	_check.call(Battle.Sprites.affix_icon("missing") == Battle.Sprites.scaled("star", 16)
+		and Battle.Sprites.equipment_icon("missing") == Battle.Sprites.scaled("bag", 24),
+		"未收录的词条和类别仍可显示通用图标")
+
+
+func _test_reward_categories() -> void:
+	var gear := {"sword": "weapon", "borderLeather": "armor", "postRoadBoots": "shoes", "inkBambooBracelet": "accessory"}
+	var scrolls := {"might": "attack", "guard": "defense", "anywhereDoor": "utility", "firstAidBandage": "heal"}
+	var entries := []
+	for kind: String in gear:
+		entries.append(Outcome.LootCards.item("equipment", kind, "战斗奖励"))
+	for kind: String in scrolls:
+		entries.append(Outcome.LootCards.item("scroll", kind, "战斗奖励"))
+	outcome.loot.present(entries)
+	var images := {}
+	for i in entries.size():
+		var slot := outcome.loot.get_child(i)
+		var kind: String = entries[i].kind
+		var texture: Texture2D
+		var name: String
+		if gear.has(kind):
+			var category: String = gear[kind]
+			name = "eq_" + category
+			texture = Battle.Sprites.equipment_icon(category)
+			_check.call(slot.get_node("Stage/Art/Icon").texture == Battle.Sprites.reward_icon(category),
+				"领奖大图与背包图标匹配同一装备类别 " + category)
+		else:
+			name = "scroll_" + scrolls[kind]
+			texture = slot.get_node("Stage/Art/Scroll").category_icon.texture
+		var signature := hash(texture.get_image().get_data())
+		_check.call(texture.get_size() == Vector2(24, 24) and not images.has(signature)
+			and texture.resource_path == "res://assets/icons/%s.png" % name, "独立类别图标 " + name)
+		images[signature] = true
+	outcome.loot.clear()
+
+
 func _test_attack_stance() -> void:
 	var battle := _battle()
 	battle.round = 2
@@ -357,10 +424,10 @@ func _test_visuals() -> void:
 	_check.call(panel.confirm.get_theme_font_size("font_size") == 24 and panel.beat_text.get_theme_font_size("font_size") == 12, "action button is more prominent than its hint")
 	_check.call(panel.initiative.text.contains("先攻 6 : 3") and panel.round_label.text == "第 1 轮" and not panel.confirm.visible, "initiative and held round preclude future decisions")
 	_check.call(panel.side_a.bar.value == 14 and panel.side_b.bar.value == 9 and panel.side_b.bar.max_value == 102, "pending HP on both sides, affixed maximum")
-	_check.call(panel.side_a.status.get_node("drop").tooltip_text == "霜冻侵蚀 · 下一次攻击 -2" and panel.side_b.status.get_node("skull").tooltip_text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
-	_check.call(panel.side_b.status.get_node("star").tooltip_text.contains("R · 怪物词条 · 淬毒的") and panel.side_b.status.get_node("star").tooltip_text.contains("【无视防御】") and panel.side_b.status.get_node("star").tooltip_text.contains("额外造成 1 点伤害"), "affix rarity, name, keyword, description")
+	_check.call(panel.side_a.status.get_node("frost").tooltip_text == "霜冻侵蚀 · 下一次攻击 -2" and panel.side_b.status.get_node("disintegrate").tooltip_text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
+	var affix_button: Button = panel.side_b.status.get_node("affix")
+	_check.call(affix_button.tooltip_text.contains("R · 怪物词条 · 淬毒的") and affix_button.tooltip_text.contains("【无视防御】") and affix_button.tooltip_text.contains("额外造成 1 点伤害"), "affix rarity, name, keyword, description")
 	_check.call(panel.log_text.text.is_empty() and panel.log_text.get_parent() is ScrollContainer, "new battle with queued rolls does not disclose the settled log")
-	var affix_button: Button = panel.side_b.status.get_node("star")
 	affix_button.grab_focus()
 	_check.call(panel.side_b.status_hint.visible and panel.side_b.status_hint.text == affix_button.tooltip_text, "keyboard focus reveals the full affix description")
 	var processing: bool = main.is_processing()
@@ -377,6 +444,8 @@ func _test_visuals() -> void:
 	_check.call(inspect.is_visible_in_tree() and inspect.title.text == "淬毒的诡异肉块" and inspect.get_node("%EnemyStats").text.contains("攻击 3 · 防御 4")
 		and "\n".join(traits).contains("崩解") and "\n".join(traits).contains("无视防御"), "portrait opens authoritative elite stats, abilities and affix")
 	var affix_card: PanelContainer = inspect.get_node("%EnemyEntries").get_child(1)
+	_check.call(affix_card.find_children("*", "TextureRect", true, false)[0].texture == affix_button.icon,
+		"战斗和敌情页展示同一词条图标")
 	_check.call(affix_card.get_theme_stylebox("panel").border_color == panel.Palette.RARITY_LINE.R
 		and traits.has("淬毒的 · R") and "\n".join(traits).contains(ContentCatalog.keyword_info("ignoreDefense").rule), "identified affix card carries its rarity border and complete keyword rule")
 	_step()
@@ -528,7 +597,7 @@ func _test_ending(equipment_first: bool) -> void:
 		and outcome.loot.get_child(1).find_child("CardName", true, false).text == "+12 金币", "owner sees card and gold faces")
 	var face := first_card.get_node("Stage/Art/Scroll") as ScrollCard
 	_check.call(face.art.texture == Battle.Sprites.scroll_art("might", "attack")
-		and face.category_icon.texture == Battle.Sprites.scaled("sword", 12)
+		and face.category_icon.texture == Battle.Sprites.scroll_badge(ContentCatalog.scroll_info("might"))
 		and face.face.size == ScrollCard.CARD_SIZE * 2 and face.disabled and face.focus_mode == Control.FOCUS_NONE,
 		"战利品展示原生卡面与分类角标，放大两倍且不能点击使用")
 	_check.call(not main.router.info.is_visible_in_tree() and not main.board.summary.is_visible_in_tree() and not main.roster.hand_list.visible
@@ -573,7 +642,8 @@ func _test_equipment_options() -> void:
 	_check.call(outcome.options.get_child_count() == 2, "only same-category equipment plus decline")
 	var replace: Button = outcome.options.get_child(0)
 	var decline: Button = outcome.options.get_child(1)
-	_check.call(replace.text == "替换边境皮甲" and decline.text == "放弃新装备", "equipment option labels")
+	_check.call(replace.text == "替换边境皮甲" and replace.icon == Battle.Sprites.equipment_icon("armor")
+		and decline.text == "放弃新装备", "equipment option labels and category artwork")
 	state.lastEvents = [{"id": 26, "type": "narration", "text": "获得装备"}]
 	_broadcast()
 	_broadcast()
@@ -638,13 +708,15 @@ func _test_skip_damage() -> void:
 	state.lastEvents = [{"id": 52, "type": "scrollConsumed", "playerId": "player1", "kind": "might"}]
 	_broadcast()
 	var cast_audio: AudioStreamPlayback = main.event_audio.get_stream_playback()
-	_check.call(panel.side_a.cast.visible and panel.side_a.cast_name.text == "力量卷轴" and not panel.side_b.cast.visible and main.event_audio.stream == main.event_audio.CAST, "the caster reveals the public card and plays the cast cue")
+	_check.call(panel.side_a.cast.visible and panel.side_a.cast_name.text == "力量卷轴"
+		and panel.side_a.cast_icon.texture == Battle.Sprites.scroll_badge(ContentCatalog.scroll_info("might"))
+		and not panel.side_b.cast.visible and main.event_audio.stream == main.event_audio.CAST, "the caster reveals the public card and plays the cast cue")
 	main._process(0.21)
 	var cast_position := panel.side_a.cast.position
 	_broadcast()
 	_check.call(panel.side_a.cast.position == cast_position and main.event_audio.get_stream_playback() == cast_audio, "repeat cast broadcast preserves the animation and sound")
 	panel.skip.pressed.emit()
-	_check.call(not panel.side_a.cast.visible and not main.event_audio.playing, "skip clears casting immediately")
+	_check.call(not panel.side_a.cast.visible and panel.side_a.cast_icon.texture == null and not main.event_audio.playing, "skip clears casting immediately")
 	var notice := {"playerId": "player1", "enemyName": "史莱姆", "elite": false, "rewards": [], "revealAfterEventId": 55}
 	state.phase = {"kind": "pveReward", "notice": notice}
 	state.lastEvents = [

@@ -10,6 +10,7 @@ const STANCE_STEP := 5
 
 var flash := ShaderMaterial.new()
 var cast := HBoxContainer.new()
+var cast_icon := Sprites.icon()
 var cast_name := Label.new()
 var inspect_button := Button.new()
 var portrait := Sprites.icon()
@@ -61,7 +62,7 @@ func _init() -> void:
 	add_child(cast)
 	cast.alignment = BoxContainer.ALIGNMENT_CENTER
 	cast.mouse_filter = MOUSE_FILTER_IGNORE
-	cast.add_child(Sprites.icon(Sprites.scaled("scroll", 24)))
+	cast.add_child(cast_icon)
 	cast.add_child(cast_name)
 	Palette.apply_text_outline(cast_name, 1)
 	cast.hide()
@@ -371,18 +372,19 @@ func _animate_health(event: Dictionary, progress: float) -> void:
 	hp_trail.visible = right > left
 
 
-func set_status(sprite: String, description: String, badge := "", rarity := "N") -> void:
-	var button := status.get_node_or_null(NodePath(sprite)) as Button
+func set_status(slot: String, texture: Texture2D, description: String, badge := "", rarity := "N") -> void:
+	var button := status.get_node_or_null(NodePath(slot)) as Button
 	if button == null:
 		if description.is_empty():
 			return
 		button = Button.new()
-		button.name = sprite
-		button.icon = Sprites.scaled(sprite, 16)
+		button.name = slot
 		status.add_child(button)
 		button.focus_entered.connect(_status_focus.bind(button))
 		button.focus_exited.connect(status_hint.hide)
+	# 同一词条位置会在多场战斗间复用，稀有度相同时也要同步图标。
 	button.visible = not description.is_empty()
+	button.icon = texture if button.visible else null
 	button.text = badge
 	button.tooltip_text = description
 	button.accessibility_name = description

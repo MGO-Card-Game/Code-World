@@ -238,7 +238,7 @@ func _show_blessings(blessings: Array, capacity: int, pending: Array) -> void:
 	_clear_entries(%Blessings)
 	for kind: String in kinds:
 		var info := Catalog.blessing_info(kind)
-		_add_entry(%Blessings, info.name, info.description, Palette.HEALING, "star")
+		_add_entry(%Blessings, info.name, info.description, Palette.HEALING, Sprites.scaled("star", 12))
 	if capacity > kinds.size() or kinds.is_empty():
 		_add_label(%Blessings, "空赐福槽 · %d" % (capacity - kinds.size()) if capacity > kinds.size() else "暂无赐福槽", Palette.MUTED)
 
@@ -386,7 +386,8 @@ func _show_enemy() -> void:
 	_clear_entries(%EnemyEntries)
 	if not affix.is_empty():
 		_add_label(%EnemyEntries, "精英词条", Palette.GOLD)
-		_add_entry(%EnemyEntries, "%s · %s" % [affix.name, affix.rarity], _effect(affix), Palette.RARITY_LINE[affix.rarity], "star", true)
+		var icon := Sprites.affix_icon(battle.get("enemyAffix", "") if fighting else "")
+		_add_entry(%EnemyEntries, "%s · %s" % [affix.name, affix.rarity], _effect(affix), Palette.RARITY_LINE[affix.rarity], icon, true)
 	_add_label(%EnemyEntries, "特殊能力", Palette.GOLD)
 	for ability: Dictionary in enemy.get("abilities", []):
 		_add_entry(%EnemyEntries, ability.name, _effect(ability), Palette.MUTED)
@@ -397,7 +398,7 @@ func _show_enemy() -> void:
 		for req: Dictionary in region.requirements:
 			conditions.append(req.label)
 		conditions.append("购买首领钥匙后挑战" if not conditions.is_empty() else "无需阶段任务，购买首领钥匙即可挑战")
-		_add_entry(%EnemyEntries, "挑战条件", " · ".join(conditions), Palette.GOLD, "key")
+		_add_entry(%EnemyEntries, "挑战条件", " · ".join(conditions), Palette.GOLD, Sprites.scaled("key", 12))
 		var victory := "胜利即赢得本局。" if region.id == "summit" else "胜利后进入下一阶段。"
 		_add_entry(%EnemyEntries, "挑战结果", victory + "战败后恢复至半血并返回本阶段检查点。", Palette.ENEMY_NAME)
 
@@ -437,7 +438,7 @@ static func _add_label(parent: Container, caption: String, tint: Color) -> void:
 	parent.add_child(label)
 
 
-static func _add_entry(list: VBoxContainer, heading: String, effect: String, edge: Color, icon := "", outlined := false) -> void:
+static func _add_entry(list: VBoxContainer, heading: String, effect: String, edge: Color, icon: Texture2D = null, outlined := false) -> void:
 	var frame := PanelContainer.new()
 	var style := Palette.flat_box(Palette.PANEL_RAISED, edge, Palette.UNIT if outlined else 0, 6)
 	style.border_width_left = Palette.UNIT
@@ -448,7 +449,7 @@ static func _add_entry(list: VBoxContainer, heading: String, effect: String, edg
 	frame.add_child(content)
 	var row := HBoxContainer.new()
 	content.add_child(row)
-	if not icon.is_empty():
-		row.add_child(Sprites.icon(Sprites.scaled(icon, 12)))
+	if icon != null:
+		row.add_child(Sprites.icon(icon))
 	_add_label(row, heading, edge)
 	_add_label(content, effect, Palette.TEXT)

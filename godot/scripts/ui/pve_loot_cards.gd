@@ -218,7 +218,7 @@ func _create_item(entry: Dictionary) -> VBoxContainer:
 
 func _glyph(entry: Dictionary) -> Texture2D:
 	if entry.resource == "equipment":
-		return Sprites.reward_icon(entry.info.get("category", ""))
+		return Sprites.equipment_icon(entry.info.get("category", ""), true)
 	if entry.resource == "blessing":
 		return Sprites.reward_icon(entry.kind)
 	return Sprites.reward_icon(entry.resource)

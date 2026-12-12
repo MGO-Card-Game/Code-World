@@ -41,7 +41,7 @@ WO10 首验复测通过 60 个 Vitest 文件中的 687 项测试，以及 965 �
 
 - **WO13 · 地图界面优化（七个阶段已完成）。** 三地各有独立场景和守关门，玩家分坐四角，棋盘中央用于掷骰、查看路线或确认所在位置。52 种卷轴在地图、背包、战斗和领奖时共用各自的卡面。领奖时地图压暗，装备与赐福可并排比较。双客户端重连、本机首战和联机回放已验证。[工单与验收记录](work-orders/wo13-map-ui-polish.md) · [四人局动图](work-orders/reference/wo13/reward-turn.png) · [卷轴图鉴](work-orders/reference/wo13/scroll-gallery.png)
 
-- **WO12 · 正式像素美术（阶段三已实现）。** 4 位旅者、3 个地区战斗背景、11 种普通怪、7 种精英和 3 位首领全部就绪。战斗按两倍像素显示，旅者档案和敌情页按原尺寸取图。阶段四补齐战斗状态、词条和类别图标。[工单与验收记录](work-orders/wo12-pixel-art-assets.md) · [全部敌人比例尺](work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](work-orders/reference/wo12/stage3-live.png)
+- **WO12 · 正式像素美术（已实现）。** 4 位旅者、3 张区域背景、11 种普通怪、7 种精英和 3 位首领已接入。战斗按两倍像素显示，档案和敌情页展示原图。7 个词条、2 个状态、4 类装备和 4 类卷轴有专属图标。[工单与验收记录](work-orders/wo12-pixel-art-assets.md) · [全部敌人比例尺](work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](work-orders/reference/wo12/stage3-live.png) · [图标对照](work-orders/reference/wo12/stage4-icons.png)
 
 - **WO11 · 战斗画面精修（已实现）。** 攻击方前移并亮起脚下金圈，双方在换轮时小跳交接。对决数字对应左右角色，箭头指向防守方。战场按事件展示多骰、生命变化和出牌，支持敌情查看与战斗倍速。[工单与验收记录](work-orders/wo11-battle-screen-polish.md)
 

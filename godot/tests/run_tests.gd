@@ -145,10 +145,11 @@ func _test_scroll_art() -> void:
 				and card.face.get_theme_stylebox("panel").border_color == card.Palette.RARITY_LINE[info.rarity]
 				and Sprites.scroll_thumbnail(kind).get_size() == Vector2(32, 32), "独立插图、角标留白和稀有度 " + kind)
 			reward.show_card(info, true, kind)
-			_check(reward.art.texture == art and reward.category_icon.texture == card.category_icon.texture
+			_check(reward.art.texture == art and reward.category_icon.texture == Sprites.scroll_badge(info)
+				and reward.category_icon.texture.get_size() == Vector2(24, 24)
 				and reward.art.get_rect() == Rect2(8, 8, 128, 128) and reward.category_icon.get_rect() == Rect2(12, 12, 24, 24)
 				and reward.name_label.text == info.name and reward.face.get_theme_stylebox("panel").border_color == card.Palette.RARITY_LINE[info.rarity],
-				"双倍领奖卡面复用手牌贴图和稀有度 " + kind)
+				"双倍领奖卡面复用手牌插图和稀有度，使用原生 24px 角标 " + kind)
 			pictures[signature] = true
 	_check(kinds.size() == 52 and kinds.size() == Catalog.load_catalog().scrolls.size()
 		and icons.size() == 5 and rarities.size() == 4, "卷轴图集覆盖完整内容目录、五种角标和四档稀有度")

@@ -21,6 +21,17 @@ GATES = {
     "gate_foothill": (20, 28), "gate_mountainside": (20, 28), "gate_summit": (20, 28),
     "campfire": (10, 12), "crystals": (13, 12), "basalt": (14, 12),
 }
+ICON_SHEETS = {
+    "status": (16, 3, (
+        "affix_agile", "affix_cornered", "affix_frenzied",
+        "affix_honed", "affix_ironclad", "affix_venomous",
+        "affix_vigorous", "status_frost", "status_disintegrate",
+    )),
+    "categories": (24, 4, (
+        "eq_weapon", "eq_armor", "eq_shoes", "eq_accessory",
+        "scroll_attack", "scroll_defense", "scroll_utility", "scroll_heal",
+    )),
+}
 
 
 def isolated(mask):
@@ -122,6 +133,14 @@ def backdrop(source, args):
     return image.quantize(colors=64, dither=Image.Dither.NONE).convert("RGB")
 
 
+def outer_ink(art):
+    """Outline narrow stems and slivers without painting over their highlights."""
+    contour = Image.new("RGBA", art.size, INK)
+    contour.putalpha(art.getchannel("A").filter(ImageFilter.MaxFilter(3)))
+    contour.alpha_composite(art)
+    return contour
+
+
 def landmarks(source, output, gates):
     output.mkdir(parents=True, exist_ok=True)
     specs = GATES if gates else LANDMARKS
@@ -136,11 +155,25 @@ def landmarks(source, output, gates):
                                   enemy=None, align="center", baseline=canvas[1] - 3, outline=False,
                                   accent=None, preserve_accents=True)
         # On small landmarks an inset outline would erase the fountain and lantern.
-        body = sprite(source.crop(bounds), args)
-        result = Image.new("RGBA", body.size, INK)
-        result.putalpha(body.getchannel("A").filter(ImageFilter.MaxFilter(3)))
-        result.alpha_composite(body)
-        result.save(output / f"{name}.png")
+        outer_ink(sprite(source.crop(bounds), args)).save(output / f"{name}.png")
+
+
+def icons(source, output, group):
+    """Split a transparent icon sheet and preserve a one-pixel transparent gutter."""
+    size, columns, names = ICON_SHEETS[group]
+    rows = len(names) // columns
+    output.mkdir(parents=True, exist_ok=True)
+    # Insetting ink into 14px of art erases the snowflake's arms and fine blade edges.
+    small = size == 16
+    side = size - (4 if small else 2)
+    args = argparse.Namespace(canvas=(size, size), body_width=side, height=side, enemy=None,
+                              align="center", baseline=None, outline=not small, accent=None, preserve_accents=True)
+    for i, name in enumerate(names):
+        row, col = divmod(i, columns)
+        bounds = (round(source.width * col / columns), round(source.height * row / rows),
+                  round(source.width * (col + 1) / columns), round(source.height * (row + 1) / rows))
+        art = sprite(source.crop(bounds), args)
+        (outer_ink(art) if small else art).save(output / f"{name}.png")
 
 
 def scrolls(source, columns, inset):
@@ -228,7 +261,9 @@ def check(path):
         if group == "travelers":
             sizes = [(80, 80)]
         elif group == "icons":
-            sizes = [(16, 16), (24, 24)]
+            sizes = [(size, size) for size, _, names in ICON_SHEETS.values() if path.stem in names]
+            if not sizes:
+                sizes = [(16, 16), (24, 24)]
         elif group == "landmarks":
             sizes = [(24, 32)] if path.stem.startswith("gate_") else [(24, 24)]
             if path.stem not in (LANDMARKS | GATES) or bottom != height - 1:
@@ -311,7 +346,7 @@ def lineup(paths):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
-    for name in ("sprite", "background", "landmarks", "scrolls", "rewards"):
+    for name in ("sprite", "background", "landmarks", "scrolls", "rewards", "icons"):
         cmd = commands.add_parser(name)
         cmd.add_argument("input", type=Path)
         cmd.add_argument("output", type=Path)
@@ -334,6 +369,8 @@ def main():
             cmd.add_argument("--inset", type=int, default=8, help="exclude a few source pixels around each cell")
         elif name == "landmarks":
             cmd.add_argument("--gates", action="store_true", help="use the 3×2 regional gate and prop atlas")
+        elif name == "icons":
+            cmd.add_argument("--group", choices=ICON_SHEETS, required=True)
     commands.add_parser("check").add_argument("paths", type=Path, nargs="+")
     for name in ("sheet", "lineup"):
         contact = commands.add_parser(name)
@@ -342,9 +379,12 @@ def main():
     args = cli.parse_args()
     if args.command == "check":
         return int(not all([check(path) for path in files(args.paths)]))
-    if args.command == "landmarks":
+    if args.command in ("landmarks", "icons"):
         with Image.open(args.input) as source:
-            landmarks(source, args.output, args.gates)
+            if args.command == "landmarks":
+                landmarks(source, args.output, args.gates)
+            else:
+                icons(source, args.output, args.group)
         return 0
     if args.command == "lineup":
         result = lineup(files(args.paths))

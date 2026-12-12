@@ -19,6 +19,9 @@ const REWARD_GLYPHS := [
 	"windrunner", "gold", "empty", "bust",
 ]
 const SCROLL_ICONS := {"attack": "sword", "defense": "shield", "healing": "heart"}
+const SCROLL_BADGES := {"attack": "scroll_attack", "defense": "scroll_defense", "universal": "scroll_utility", "healing": "scroll_heal"}
+const EQUIPMENT_FALLBACKS := {"weapon": "sword", "armor": "shield", "shoes": "bag", "accessory": "star"}
+const STATUS_FALLBACKS := {"frost": "drop", "disintegrate": "skull"}
 const SCROLL_LANDSCAPES := {
 	"attack": "scroll_sunset", "defense": "scroll_frost", "healing": "scroll_forest", "universal": "scroll_twilight",
 }
@@ -63,6 +66,26 @@ static func scroll_icon(info: Dictionary) -> String:
 	if category == "universal" and "beforeAttackRoll" in info.get("timings", []):
 		return "d6"
 	return SCROLL_ICONS.get(category, "scroll")
+
+
+## 叠放时的窄角标区分地图与攻防通用。领奖大卡及战斗亮牌使用原生 24px 分类图。
+static func scroll_badge(info: Dictionary, compact := false) -> Texture2D:
+	if compact:
+		return scaled(scroll_icon(info), 12)
+	var asset: String = SCROLL_BADGES.get(info.get("category", ""), "scroll_utility")
+	return _category_icon(asset, scroll_icon(info), 24)
+
+
+static func affix_icon(kind: String) -> Texture2D:
+	if ContentCatalog.affix_info(kind).is_empty():
+		return scaled("star", 16)
+	return _category_icon("affix_" + kind, "star", 16)
+
+
+static func status_icon(kind: String) -> Texture2D:
+	if not STATUS_FALLBACKS.has(kind):
+		return scaled("star", 16)
+	return _category_icon("status_" + kind, STATUS_FALLBACKS[kind], 16)
 
 
 ## 地图、战斗、背包共用同一张贴图。新内容或缺失的图集回退到原山景。
@@ -180,11 +203,22 @@ static func enemy_portrait(enemy_id: String) -> Texture2D:
 	return _enemy_texture(enemy_id, 1, false)
 
 
-static func equipment_icon(category: String) -> Texture2D:
-	var path := "res://assets/icons/eq_%s.png" % category
-	if ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	return scaled({"weapon": "sword", "armor": "shield", "shoes": "bag", "accessory": "star"}.get(category, "bag"), 24)
+static func equipment_icon(category: String, detailed := false) -> Texture2D:
+	if not EQUIPMENT_FALLBACKS.has(category):
+		return scaled("bag", 24)
+	# 同一类别有 24px 小图和 48px 领奖立绘，按留白选择原图，避免放大小图损失细节。
+	if detailed and category in REWARD_GLYPHS:
+		return reward_icon(category)
+	return _category_icon("eq_" + category, EQUIPMENT_FALLBACKS[category], 24)
+
+
+static func _category_icon(asset: String, fallback: String, size: int) -> Texture2D:
+	var path := "res://assets/icons/%s.png" % asset
+	if not _cache.has(path):
+		if not ResourceLoader.exists(path):
+			return scaled(fallback, size)
+		_cache[path] = load(path)
+	return _cache[path]
 
 
 static func reward_icon(kind: String) -> Texture2D:

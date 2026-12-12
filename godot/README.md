@@ -37,12 +37,17 @@
 
 WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为风格参考生成原创图。原图保存在项目外。仓库根目录下的后处理脚本使用 Python 3.10+ 和 Pillow，将角色按脚底居中、最近邻采样并清理透明边。背景按 16:9 居中裁切，`--horizon` 指定原图中平台起始高度的比例。以下命令分别处理单张素材、检查游戏资产和生成验收合图。[生成提示词](../docs/work-orders/reference/wo12/stage1-prompts.json) · [后处理脚本](../scripts/pixelize_asset.py)
 
-处理敌人时可加 `--preserve-accents`，让眼睛、毒滴和雷羽等占比很小的亮色进入调色板。阶段二的首领使用 `--size 96 --baseline 93`，地面精英使用 `--size 80 --baseline 77`，三种悬空单位使用 `--size 80 --baseline 68`。看守者飞龙另加 `--align center`，使长尾与身体的完整轮廓水平居中。[阶段二生成提示词与后处理参数](../docs/work-orders/reference/wo12/stage2-prompts.json) · [飞龙同倍率实机对照](../docs/work-orders/reference/wo12/stage2-wyvern-fit.png)
+敌人由 `--enemy` 指定单怪规格，可加 `--preserve-accents` 保留眼睛、毒滴和雷羽等小面积亮色。看守者飞龙按完整轮廓居中，地面怪按脚部居中。[阶段二原始参数](../docs/work-orders/reference/wo12/stage2-prompts.json) · [飞龙对照](../docs/work-orders/reference/wo12/stage2-wyvern-fit.png)
+
+[高频图标](assets/icons/)由两张透明图集拆分。7 种词条、霜冻与崩解使用 16×16 原图，装备与卷轴各 4 类使用 24×24 原图。背包、商栈和取舍操作使用装备小图，领奖时使用相同类别的 48×48 细节图。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
 
 ```powershell
 python scripts/pixelize_asset.py sprite raw-traveler.png traveler.png --size 80 --baseline 77 --height 68 --outline --accent "#55bde8"
 python scripts/pixelize_asset.py background raw-landscape.png landscape.png --horizon 0.63
-python scripts/pixelize_asset.py check godot/assets/battle
+python scripts/pixelize_asset.py sprite raw-wolf.png wolf.png --enemy wolf --outline --preserve-accents
+python scripts/pixelize_asset.py icons raw-status.png godot/assets/icons --group status
+python scripts/pixelize_asset.py icons raw-categories.png godot/assets/icons --group categories
+python scripts/pixelize_asset.py check godot/assets/battle godot/assets/icons
 python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/travelers godot/assets/battle/enemies godot/assets/battle/backgrounds
 ```
 
@@ -62,7 +67,7 @@ python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/trav
 - 点顶部箭头切换地区，点地区名查看各区玩家并直接跳转。点「手记」查看记录。收到需要处理的选项时，手记自动收起。
 - 用 Tab 依次聚焦门旁首领、旅者、顶部工具、移动骰和手牌等可见控件，按 Enter 操作。按 Esc 可关闭详情、手记或地区列表。回合栏昵称过长时保留「你」标记，悬停可看全名。
 - 手牌位于底部中央，行动结束后右侧出现「结束回合」。卷轴说明、手记、地区列表和相遇选项按需占用中央，收起后恢复当前回合对应的内容。
-- 地图、战斗和背包共用 72×92 的卷轴卡面。[52 种卷轴](../docs/work-orders/reference/wo13/scroll-gallery.png)各有一张 64×64 插图。左上角的 12×12 图标中，剑代表攻击，盾代表防守，骰子代表攻防通用，卷轴代表地图专用，爱心代表治疗。底色和边框表示稀有度，选中时右上角显示金色勾。
+- 地图、战斗和背包共用 72×92 的卷轴卡面。[52 种卷轴](../docs/work-orders/reference/wo13/scroll-gallery.png)各有一张 64×64 插图。常态的 12×12 角标用剑、盾、骰子、卷轴和爱心区分攻击、防守、攻防通用、地图专用与治疗。悬停、键盘聚焦、战斗公开出牌与[领奖](../docs/work-orders/reference/wo12/stage4-categories.png)时，24×24 卷轴图标用火焰、盾牌、星和爱心表示攻击、防守、通用与治疗。底色和边框表示稀有度，选中时右上角显示金色勾。
 - 商店、事件和交易在明牌选项中显示缩略图。商店退出和交易按钮固定在滚动区外。
 - 手牌密集时，牌名在露出的左侧换行，悬停或聚焦可查看完整卡面。超过 10 张后每页显示 8 张，同一席刷新时保持页码，换席从第一页开始。在地图上点卡牌可直接使用或打开参数设置。
 - 冒险手记读取房间服按座位裁剪过的 `history`。演出播放期间保持原样，换房间或换座位时清空。

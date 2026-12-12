@@ -20,6 +20,8 @@ var card_name := ""
 var lift_face := true
 var _exposed_width := CARD_SIZE.x
 var _pixel_scale := 1
+var _small_badge: Texture2D
+var _full_badge: Texture2D
 
 var face := Panel.new()
 var category_icon := Sprites.icon()
@@ -50,6 +52,7 @@ func _init(pixel_scale := 1) -> void:
 	_place(art, ART_RECT)
 	face.add_child(art)
 	# 素材自带一像素描边，直接叠在卡图上。
+	category_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_place(category_icon, ICON_RECT)
 	face.add_child(category_icon)
 	back_mark.text = "?"
@@ -105,7 +108,9 @@ func show_card(info: Dictionary, usable: bool, kind := "", back_name := "未知�
 		if toggle_mode:
 			set_chosen(false)
 	art.texture = null if hidden else Sprites.scroll_art(kind, info.get("category", ""))
-	category_icon.texture = null if hidden else Sprites.scaled(Sprites.scroll_icon(info), int(ICON_RECT.size.x))
+	_small_badge = null if hidden else Sprites.scroll_badge(info, true)
+	_full_badge = null if hidden else Sprites.scroll_badge(info)
+	_sync_badge()
 	face.modulate = Color.WHITE if usable or hidden else Palette.CARD_UNUSABLE_TINT
 	_arrange()
 
@@ -131,8 +136,15 @@ func set_chosen(chosen: bool) -> void:
 	_set_raised(_raised)
 
 
+func _sync_badge() -> void:
+	# 单张展开时显示完整卷轴图标。常态保留五种窄角标，尤其区分地图卷轴与攻防通用牌。
+	var large := _pixel_scale > 1 or _raised
+	category_icon.texture = _full_badge if large else _small_badge
+	category_icon.size = ICON_RECT.size * (2 if large else 1)
+
+
 func _arrange() -> void:
-	# 卡图和图标始终固定。叠放时牌名避开邻牌的阴影，放不下才按两字换行。
+	# 卡图始终固定。叠放时牌名避开邻牌的阴影，放不下才按两字换行。
 	var width := ART_RECT.size.x
 	if not _raised:
 		width = clampf(_exposed_width - ART_RECT.position.x - 3, 2 * Palette.FONT_SIZE, width)
@@ -163,8 +175,10 @@ func _set_raised(value: bool) -> void:
 		face.position.y = -CHOSEN_LIFT if button_pressed else (-LIFT if _raised else 0)
 	# 选中的牌只上抬，保持叠放顺序，让相邻牌的名称始终有一段露在外面。
 	z_index = 10 if _raised else 0
-	if hover_changed and _exposed_width < CARD_SIZE.x:
-		_arrange()
+	if hover_changed:
+		_sync_badge()
+		if _exposed_width < CARD_SIZE.x:
+			_arrange()
 
 
 func _has_point(point: Vector2) -> bool:

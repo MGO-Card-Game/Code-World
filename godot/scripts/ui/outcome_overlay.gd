@@ -266,7 +266,8 @@ func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void
 		if mine:
 			var key := "replace-" + str(item.instanceId)
 			keys.append(key)
-			options.set_action(key, "替换%s" % owned.name, {"type": "chooseEquipment", "replaceInstanceId": item.instanceId})
+			options.set_action(key, "替换%s" % owned.name, {"type": "chooseEquipment", "replaceInstanceId": item.instanceId},
+				false, Sprites.equipment_icon(owned.info.category))
 	entries.append(offered)
 	keys.append("decline")
 	if mine:

@@ -145,9 +145,10 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 	if not visible:
 		dismiss_opening_names()
 		$Stage.position = Vector2.ZERO
-		side_a.cast.hide()
-		side_b.cast.hide()
 		for fighter: Combatant in [side_a, side_b]:
+			fighter.cast.hide()
+			fighter.cast_icon.texture = null
+			fighter.cast_name.text = ""
 			fighter.set_stance("", false)
 			fighter.portrait.position = Vector2.ZERO
 		viewer_side = ""
@@ -223,6 +224,10 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 		actor.cast.visible = current.get("type") == "scrollConsumed" and current.has("playerId") and current.playerId == battle.get(side + "PlayerId")
 		if actor.cast.visible:
 			actor.cast_name.text = Catalog.scroll_name(current.kind)
+			actor.cast_icon.texture = Sprites.scroll_badge(Catalog.scroll_info(current.kind))
+		else:
+			actor.cast_icon.texture = null
+			actor.cast_name.text = ""
 	var attack := Visual.visual_roll("attack", timeline, pending)
 	var defense := Visual.visual_roll("defense", timeline, pending)
 	var hp_a := Visual.visual_battle_hp(battle, "a", pending)
@@ -474,15 +479,16 @@ func _has_defended_roll(event: Dictionary) -> bool:
 func _show_status(battle: Dictionary) -> void:
 	var penalty := int(battle.get("nextPlayerAttackPenalty", 0))
 	var frost := "霜冻侵蚀 · 下一次攻击 -%d" % penalty if penalty > 0 else ""
-	side_a.set_status("drop", frost, str(penalty))
+	side_a.set_status("frost", Sprites.status_icon("frost"), frost, str(penalty))
 	var count := mini(3, int(battle.get("enemyAttacksPerformed", 0)))
 	var countdown := "崩解倒计时 %d / 3 次攻击" % count if battle.get("enemyId") == "uncannyFlesh" else ""
-	side_b.set_status("skull", countdown, str(count))
-	var affix := Catalog.affix_info(battle.get("enemyAffix", ""))
+	side_b.set_status("disintegrate", Sprites.status_icon("disintegrate"), countdown, str(count))
+	var affix_id: String = battle.get("enemyAffix", "")
+	var affix := Catalog.affix_info(affix_id)
 	var description := ""
 	if not affix.is_empty():
 		description = "%s · 怪物词条 · %s  %s" % [affix.rarity, affix.name, Modal.card_description(affix)]
-	side_b.set_status("star", description, "", affix.get("rarity", "N"))
+	side_b.set_status("affix", Sprites.affix_icon(affix_id), description, "", affix.get("rarity", "N"))
 
 
 func _pending_side(battle: Dictionary) -> String:

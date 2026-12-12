@@ -1,0 +1,50 @@
+{
+  "tool": "image_gen",
+  "referenced_image_paths": [
+    "godot/assets/lobby/summit-camp.png",
+    "godot/assets/lobby/camp-travelers.png",
+    "godot/assets/battle/travelers/seat_1.png",
+    "godot/assets/rewards/items.png"
+  ],
+  "transparent_background": true,
+  "style": "Use case: stylized-concept. Draw a single precise icon sprite sheet for a fantasy mountain board game's battle and inventory UI. Reference image 1 mountain camp provides warm versus cool color harmony. Images 2 and 3 provide the adventurer pixel style, stair steps and near black outlines. Reference image 4 is our existing large treasure icons atlas for the art direction only. Distill these influences into new, much simpler and very bright compact objects. No people, text, fonts or labels. Use only one large visual idea per icon. Keep them drastically simpler than image 4. True old-school chunky 16-bit fantasy inventory pixel art, very low resolution manually placed square pixel clusters enlarged nearest neighbor. One dark ink #0d0914 outline around objects. Three flat shading tones per material plus a spec of white. Broad readable connected contour, each icon appears as though painted on a native 14x14 pixel grid with absolutely no antialias, no gradients, no tiny details, no loose particles or external glows. All icons centered in precisely equal regular grid cells, with at least 14% transparent space on all four sides inside each cell. ALL BACKGROUND and spacing must be transparent real alpha. No tiles or plates behind objects, no square frames or lines, no grid shown, no shadows or environmental context. Match the exact order and COUNT given below.\n",
+  "assets": [
+    {
+      "id": "status",
+      "size": 16,
+      "columns": 3,
+      "kinds": [
+        "affix_agile",
+        "affix_cornered",
+        "affix_frenzied",
+        "affix_honed",
+        "affix_ironclad",
+        "affix_venomous",
+        "affix_vigorous",
+        "status_frost",
+        "status_disintegrate"
+      ],
+      "subject": "Square PNG, exact uniform grid THREE columns by THREE rows. EXACTLY NINE different isolated game icons for buffs/debuffs. All nine are distinct in silhouette and color, fill about 72% of their own cell. One object per cell.\nRow 1 left to right: (1) a light turquoise mint feather tilted up toward right, little connected curling wind swoosh. (2) A RED heart with a big dark jagged crack down middle, orange fire licking up out of its top. (3) A broad curving crimson scimitar blade slanting up right, with one bright yellow flame attached along its red trailing edge. \nRow 2: (4) an icy silver straight dagger slanting up right with one connected white diamond glint on blade and dark-blue hilt. (5) a heavy iron-gray riveted metal breastplate trimmed bronze at neck, with thick shoulder pads, no head. (6) a round violet glass potion vial, brown cork, full of brilliant lime green poison liquid.\nRow 3: (7) whole vivid emerald green heart, large white shine and two little green leaves sprouting on top. (8) bright icy cyan six-point snowflake with thick strong crystalline branches, white center. (9) a little gold hourglass with a thick pinch waist, glowing purple sand above and below, jagged fracture across lower half.\nUse exactly three by three, every object separate on true transparent alpha. No text.",
+      "source": "exec-f793ef06-784c-411a-854b-733f90fdad54.png",
+      "command": "python scripts/pixelize_asset.py icons exec-f793ef06-784c-411a-854b-733f90fdad54.png godot/assets/icons --group status"
+    },
+    {
+      "id": "categories",
+      "size": 24,
+      "columns": 4,
+      "kinds": [
+        "eq_weapon",
+        "eq_armor",
+        "eq_shoes",
+        "eq_accessory",
+        "scroll_attack",
+        "scroll_defense",
+        "scroll_utility",
+        "scroll_heal"
+      ],
+      "subject": "Wide landscape PNG aspect ratio 2:1. EXACTLY EIGHT chunky sprite icons in a precise invisible grid of FOUR columns by TWO rows. Each icon in its own square cell with equal transparent margins. Design at 22x22 native pixels. Top row equipment category miniatures taken from the first row of image 4, simplifying their shapes for tiny scale. Bottom row four color-coded spell scrolls with different seal silhouettes. Do not include any other items from image 4.\nTop row, left to right: (1) a short bright silver knight sword with gold crossguard and cobalt grip tilted up right. (2) cobalt blue breastplate trimmed with silver and a small red scarf. (3) A single sturdy russet brown traveling boot with a gold buckle and tan cuff. (4) a teal gemstone pendant in a short U-shaped gold chain and gold setting.\nBottom row, left to right: (5) an unrolled scarlet parchment magic scroll with bright gold rollers and a large golden FLAME symbol in center, flames licking top edge. (6) a deep azure parchment spell scroll with two silver rollers and a large bright white SHIELD symbol at center. (7) a yellow-gold parchment scroll with bronze rollers and a large vivid purple FOUR-POINT MAGIC STAR in center. (8) a bright emerald green healing parchment scroll with warm oak rollers and a large pink HEART symbol in center. These last four are unmistakable magic scrolls, two cylindrical rollers visible above and below each short broad colored parchment. Show their faces angled only very slightly. Strong red, blue, gold, green backgrounds within the four individual scrolls. True transparent background between all eight objects.",
+      "source": "exec-acbc0b1c-0602-47a6-b660-64c92ff564d5.png",
+      "command": "python scripts/pixelize_asset.py icons exec-acbc0b1c-0602-47a6-b660-64c92ff564d5.png godot/assets/icons --group categories"
+    }
+  ]
+}

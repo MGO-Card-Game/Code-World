@@ -41,8 +41,10 @@ func run() -> void:
 	await main.get_tree().process_frame
 	await main.get_tree().process_frame
 	_test_path()
+	_test_pawn_sizes()
 	_test_hints()
 	await _test_region_controls()
+	await _test_stage_progress()
 	_test_landmarks()
 	_test_player_effects()
 	_test_crossing_gate()
@@ -72,6 +74,23 @@ func _test_path() -> void:
 		check.call(gate.tooltip_text.contains(state.players[id].name) and pawn.texture.get_size() == Vector2(16, 16),
 			"四人同格显示小棋子和完整昵称 " + id)
 	check.call(colors.size() == 4, "四个同格棋子保留各自斗篷颜色")
+
+
+func _test_pawn_sizes() -> void:
+	var fixture := state.duplicate(true)
+	for count in [1, 2, 3, 4, 1]:
+		for i in 4:
+			fixture.players[fixture.turnOrder[i]].position = 1 if i < count else 0
+		board.set_game_state(fixture, "foothill", null, A)
+		var correct := true
+		for id: String in fixture.turnOrder:
+			var tile: int = fixture.players[id].position
+			var occupants: int = count if tile == 1 else 4 - count
+			var side := 32 if occupants == 1 else 16
+			var pawn: Board.Pawn = board._tile_buttons[tile].get_node(id)
+			correct = correct and pawn.texture == Sprites.traveler(pawn.tint, side) and pawn.size == Vector2.ONE * side
+		check.call(correct, "营地 %d 人时，分开和会合都按本格人数显示同款斗篷小人" % count)
+	board.set_game_state(state, "foothill", null, A)
 
 
 func _test_hints() -> void:
@@ -112,12 +131,19 @@ func _test_region_controls() -> void:
 		check.call(board._region_id == region.id and board.scenery.texture.get_size() == Vector2(480, 270)
 			and board.scenery.texture.resource_path.ends_with("/map/backgrounds/%s.png" % region.id)
 			and board.scenery.prop.mouse_filter == Control.MOUSE_FILTER_IGNORE, "独立地形与装饰 " + region.id)
-		for button: Button in [board._tile_buttons[0], board._boss_button]:
+		# 先从别区预览，再把其他旅者移到门上，门格始终是唯一情报入口。
+		for occupied in [false, true]:
+			state.players[B].position = region.gateIndex if occupied else region.entryIndex
+			client.room_changed.emit(room.duplicate(true))
+			var button := board._tile_buttons[0]
+			check.call(button.has_node(B) == occupied and board.camera.get_child_count() == 32
+				and button.focus_mode == Control.FOCUS_ALL and button.tooltip_text.contains("查看首领情报"),
+				"门格支持键盘，未另设首领标记 " + region.id)
 			Pointer.click_button(button)
 			await main.get_tree().process_frame
-			check.call(main.inspect_overlay.is_visible_in_tree() and main.inspect_overlay.title.text == board._boss_button.name_label.text
+			check.call(main.inspect_overlay.is_visible_in_tree() and main.inspect_overlay.title.text == main.inspect_overlay.Catalog.enemy_name(region.bossEnemyId)
 				and main.inspect_overlay.portrait.texture == Sprites.boss(region.bossEnemyId) and actions.is_empty(),
-				"门格与首领都只查看对应原尺寸情报 " + region.id)
+				"点门只查看对应原尺寸情报 " + region.id)
 			Pointer.click_button(main.inspect_overlay.close_button)
 			await main.get_tree().process_frame
 			check.call(not main.overlay_host.visible and main.router.boss_gate.is_visible_in_tree() != preview
@@ -138,6 +164,58 @@ func _test_region_controls() -> void:
 	state.phase = {"kind":"awaitingRoll"}
 
 
+func _test_stage_progress() -> void:
+	var client := main.get_node("/root/GameClient")
+	var fixture := state.duplicate(true)
+	fixture.lastEvents = []
+	fixture.phase = {"kind":"turnComplete"}
+	var room := {"code":"TASKS", "seat":A, "hostSeat":A, "status":"playing", "state":fixture}
+	var hero: Dictionary = fixture.players[A]
+	var card: Button = main.roster._cards[A]
+	var icons: Control = card.progress_icons
+	var viewport := main.get_viewport()
+	for region: Dictionary in fixture.map.regions:
+		fixture.turn += 1
+		hero.position = region.gateIndex
+		var progress: Dictionary = hero.stageProgress[region.id]
+		var goal: int = {"foothill":2, "mountainside":3, "summit":0}[region.id]
+		progress.laps = maxi(goal - 1, 0)
+		client.room_changed.emit(room.duplicate(true))
+		await main.get_tree().process_frame
+		await main.get_tree().process_frame
+		check.call(icons.is_visible_in_tree() == (goal != 0) and icons.progress.target == goal
+			and icons.progress.laps == progress.laps and card.hp_bar.large and card.accessibility_name.begins_with("本席"),
+			"按本席所在地区显示任务图标 " + region.id)
+		if goal > 0:
+			Pointer._hover_at(viewport, icons.get_global_rect().get_center())
+			check.call(viewport.gui_get_hovered_control() == card and card.tooltip_text.contains(
+				"%s · 已绕场 %d/%d 圈" % [region.name, goal - 1, goal]), "悬停进度图标可读本席实际进度 " + region.id)
+		Pointer._hover_at(viewport, Vector2(4, 4))
+		card.grab_focus()
+		check.call(card.focus_hint.is_visible_in_tree() and card.focus_hint.text.contains(region.name), "键盘聚焦提示进度 " + region.id)
+		var gate := board._tile_buttons[0]
+		gate.grab_focus()
+		check.call(not card.focus_hint.visible and board._gate_hint.is_visible_in_tree()
+			and board._gate_hint.text == "查看首领情报", "焦点移到门格时替换提示 " + region.id)
+		Pointer.click_button(gate)
+		var entries: Control = main.inspect_overlay.get_node("%EnemyEntries")
+		var labels := entries.get_child(0).find_children("*", "Label", true, false)
+		check.call(labels[0].text == "挑战条件" and labels[1].text.contains(region.name)
+			and labels[1].text.contains("无需阶段任务" if goal == 0 else "再绕 1 圈"),
+			"首领情报首先给出当前地区的目标与下一步 " + region.id)
+		progress.laps = goal
+		client.room_changed.emit(room.duplicate(true))
+		labels = entries.get_child(0).find_children("*", "Label", true, false)
+		check.call(labels[1].text.contains("购买钥匙") and not labels[1].text.contains("再绕"), "达标后更新情报 " + region.id)
+		progress.bossKeyPurchased = true
+		client.room_changed.emit(room.duplicate(true))
+		labels = entries.get_child(0).find_children("*", "Label", true, false)
+		check.call(labels[1].text.contains("发起挑战") and not labels[1].text.contains("购买钥匙"), "有钥匙时提示挑战 " + region.id)
+		main.inspect_overlay.close_button.pressed.emit()
+		check.call(icons.is_visible_in_tree() and icons.progress.has_key and icons.custom_minimum_size.x == 16
+			and board.summary.text == fixture.map.tiles[region.gateIndex].label, "钥匙图标替代进度，中央仍只有格名 " + region.id)
+
+
 func _test_landmarks() -> void:
 	var kinds := {}
 	for seed_value in [108, 175, 52, 2026]:
@@ -154,7 +232,7 @@ func _test_landmarks() -> void:
 				var button := board._tile_buttons[i]
 				var art: TextureRect = button.get_node("Art")
 				var box := art.get_global_rect()
-				clear = clear and board.get_global_rect().encloses(box) and not box.intersects(board._boss_button.get_global_rect())
+				clear = clear and board.get_global_rect().encloses(box) and not box.intersects(board.scenery.prop.get_global_rect())
 				if kind == "gate":
 					clear = clear and art.texture == Sprites.landmark("gate_" + region.id)
 				elif kind in Sprites.LANDMARKS:
@@ -167,7 +245,7 @@ func _test_landmarks() -> void:
 				for child in button.get_children():
 					if child is Board.Pawn:
 						pawns += 1
-			check.call(clear and pawns == 4, "地标与首领、相邻格和所有站位互不遮挡 %d %s" % [seed_value, region.id])
+			check.call(clear and pawns == 4, "地标与门外装饰、相邻格和所有站位互不遮挡 %d %s" % [seed_value, region.id])
 	check.call(kinds.size() == 10 and kinds.has("tunnel"), "地图样本覆盖全部十种路点")
 
 
@@ -193,7 +271,7 @@ func _test_player_effects() -> void:
 	playback.sync_state(state)
 	roster.set_game_state(state, A, playback)
 	var gray: Color = card.hp_bar.texture.get_image().get_pixel(22, 22)
-	check.call(card.hp_bar.active and gray.r == gray.g and gray.g == gray.b and card.status_label.text == "掉线",
+	check.call(card.hp_bar.active and gray.r == gray.g and gray.g == gray.b and card.tooltip_text.contains("掉线"),
 		"掉线头像灰化，仍可辨认行动者")
 	playback.advance(240)
 	roster.animate(playback.queue.progress())
@@ -216,7 +294,8 @@ func _test_player_effects() -> void:
 	roster.set_game_state(state, A, playback)
 	check.call(card.effect_line.visible and card.effect_line.text == "+50 金币" and card.gold_value.text == "120"
 		and card.get_global_rect().encloses(card.effect_line.get_global_rect())
-		and not card.effect_line.get_global_rect().intersects(card.gold_value.get_global_rect()), "金币增量在属性下方独立显示")
+		and not card.effect_line.get_global_rect().intersects(card.gold_value.get_global_rect()), "金币增量在属性下方独立显示 %s %s %s %s" % [
+			card.get_global_rect(), card.effect_line.get_global_rect(), card.gold_value.get_global_rect(), card.effect_line.text])
 	playback.drain()
 	playback.sync_state(state)
 	state.unavailablePlayerIds = []
@@ -227,7 +306,7 @@ func _test_player_effects() -> void:
 	hero.erase("skipNextMovement")
 	hero.erase("nextMovementRollPenalty")
 	roster.set_game_state(state, B, playback)
-	check.call(not card.effect_line.visible and not card.viewer_tag.visible and card.gold_value.modulate == Color.WHITE,
+	check.call(not card.effect_line.visible and not card.hp_bar.large and card.gold_value.modulate == Color.WHITE,
 		"切席后无增量残留，无状态空行")
 
 
@@ -247,15 +326,17 @@ func _test_crossing_gate() -> void:
 	client.room_changed.emit(room.duplicate(true))
 	var card: Button = main.roster._cards[A]
 	card.pressed.emit()
+	check.call(main.roster.info_card.task.text.contains("已绕场 1/2 圈"), "信息卡沿用落地前的圈数")
+	main.roster.info_card.pressed.emit()
 	check.call(main.inspect_overlay.get_node("%Location").text.contains("31 ")
-		and card.status_label.text == "◆◇" and board._boss_button.tooltip_text.contains(hero.name + " · 绕场进度 1/2"),
+		and card.progress_icons.progress.laps == 1 and not card.progress_icons.is_visible_in_tree(),
 		"等待席查看档案、圈数或首领提示不会提前获知落点")
 	main.inspect_overlay.close_button.pressed.emit()
 	main._process(0.92)
-	check.call(board.trail.trace[0] == board._points[31] and card.status_label.text == "◆◇",
+	check.call(board.trail.trace[0] == board._points[31] and card.progress_icons.progress.laps == 1,
 		"首尾连接按第 31 格出发，过门前不加圈")
 	main._skip_playback()
-	check.call(card.status_label.text == "◆◆" and board._positions[A] == 0 and board.trail.trace.is_empty(),
+	check.call(card.progress_icons.progress.laps == 2 and board._positions[A] == 0 and board.trail.trace.is_empty(),
 		"落地后同步过门进度和实际位置")
 
 
@@ -274,11 +355,14 @@ func _test_movement() -> void:
 	client.room_changed.emit(room)
 	main._process(0.24)
 	main.roster._cards[A].pressed.emit()
-	check.call(not main.overlay_host.visible and board.travel.dice.visible, "本席掷骰时档案不抢占骰面")
+	check.call(not main.overlay_host.visible and not main.roster.info_card.visible and board.travel.dice.visible, "本席掷骰时档案不抢占骰面")
 	var chest: TextureRect = board._tile_buttons[6].get_node("Art")
 	check.call(board.trail.trace.is_empty() and board.trail.pulse == 0 and not board.scenery.is_processing()
 		and chest.texture == Sprites.landmark("treasure"), "骰子落定前不提示路线、目标和奖励")
 	main._process(1.15)
+	var moving: Board.Pawn = board._tile_buttons[board._positions[A]].get_node(A)
+	check.call(moving.texture == Sprites.traveler(moving.tint, 32) and moving.position != moving.rest_position,
+		"独自行进时仍使用两倍简化棋子并保留跳步")
 	var trail := board.trail
 	var trace := trail.trace.duplicate()
 	check.call(trace.size() > 1 and trace[0] == board._points[1] and trace.size() < 5 * trail.STEPS
@@ -321,7 +405,7 @@ func _test_movement() -> void:
 	room.seat = B
 	client.room_changed.emit(room.duplicate(true))
 	main._process(0.09)
-	check.call(main.roster.hand_list.modulate.a < 1.0 and main.roster._cards[B].viewer_tag.visible
+	check.call(main.roster.hand_list.modulate.a < 1.0 and main.roster._cards[B].hp_bar.large
 		and main.roster._cards[B].hp_bar.active, "换手后新席手牌与头像同步切换")
 	main._skip_playback()
 	check.call(main.roster.hand_list.modulate.a == 1.0 and main.roster._cards[B].hp_bar.emphasis == 1.0

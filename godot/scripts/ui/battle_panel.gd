@@ -3,7 +3,6 @@ extends Control
 
 signal action_requested(action: Dictionary)
 signal inspected(side: String)
-signal skip_requested
 
 const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Modal = preload("res://scripts/ui/phase_modal.gd")
@@ -30,8 +29,7 @@ const NAME_FADE := 0.3
 @onready var journal_note: Label = %JournalNote
 @onready var beat_text: Label = %BeatText
 @onready var duel: BattleDuel = %Duel
-@onready var speed: Button = %Speed
-@onready var skip: Button = %Skip
+var presentation_rate := 1.0
 var hand := HandRailNode.new(true)
 @onready var confirm: Button = %Confirm
 @onready var log_text: Label = %LogText
@@ -80,7 +78,6 @@ func _ready() -> void:
 		Palette.apply_text_outline(label, 1)
 	Palette.apply_text_outline(duel, 2)
 	duel.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-	speed.toggled.connect(func(fast: bool) -> void: speed.text = "2×" if fast else "1×")
 	side_a.inspect_button.pressed.connect(inspected.emit.bind("a"))
 	side_b.inspect_button.pressed.connect(inspected.emit.bind("b"))
 	side_a.setup_side("a")
@@ -94,7 +91,6 @@ func _ready() -> void:
 	confirm.add_theme_stylebox_override("pressed", Palette.primary_button_style(Palette.PRIMARY_PRESSED_BG, Palette.PRIMARY_PRESSED_BG))
 	Palette.add_shadowed_caption(confirm, 1, {&"font_color": Palette.PRIMARY_TEXT, &"font_pressed_color": Palette.PRIMARY_PRESSED_TEXT})
 	confirm.pressed.connect(_submit)
-	skip.pressed.connect(skip_requested.emit)
 
 
 func _set_journal_expanded(expanded: bool) -> void:
@@ -132,7 +128,7 @@ func dismiss_opening_names() -> void:
 
 func _process(delta: float) -> void:
 	# The queue may already be idle while the player considers their first hand.
-	_name_age += delta
+	_name_age += delta * presentation_rate
 	var fade := smoothstep(NAME_HOLD, NAME_HOLD + NAME_FADE, _name_age)
 	_set_name_alpha(1.0 - fade)
 	if fade >= 1.0:
@@ -264,7 +260,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 		set_process(true)
 	_update_log(log_events, current, battle.get("log", []))
 	animate(current, playback.queue.progress())
-	skip.visible = playback.is_playing()
 
 	var choosing_side := ""
 	if state.phase.kind == "battle" and shown_round == int(battle.get("round", 0)):
@@ -591,6 +586,10 @@ func _toggle(id: String) -> void:
 
 func _update_confirm_text() -> void:
 	confirm.text = "直接投骰" if _selected.is_empty() else "打出并确认 · %d" % _selected.size()
+
+
+func has_selected_cards() -> bool:
+	return not _selected.is_empty()
 
 
 func _submit() -> void:

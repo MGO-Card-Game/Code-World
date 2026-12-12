@@ -13,6 +13,7 @@ const Inventory = preload("res://scripts/ui/inspect_inventory.gd")
 const MapUse = preload("res://scripts/ui/map_scroll_use.gd")
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const Visual = preload("res://scripts/anim/visual_state.gd")
+const StageProgress = preload("res://scripts/ui/stage_progress.gd")
 
 @onready var inventory: Inventory = %Inventory
 @onready var portrait: TextureRect = %Portrait
@@ -128,6 +129,10 @@ func _open(page: String) -> void:
 	_render()
 
 
+func has_scroll_selection() -> bool:
+	return not _configured_id.is_empty() or inventory.scroll_buttons.has(_selected_id)
+
+
 func dismiss() -> void:
 	hide()
 	_page = ""
@@ -171,7 +176,7 @@ func _show_resources() -> void:
 	_show_portrait(Sprites.traveler_portrait(color), color, "%s · %02d %s" % [
 		region.get("name", "—"), shown_position, tile.get("label", "—")])
 
-	var hp := Visual.visual_hp(player, pending)
+	var hp := Visual.visual_hp(player, pending, _playback.lingering_battle)
 	var maximum := Visual.visual_max_hp(player, pending)
 	%HPBar.max_value = maxi(1, maximum)
 	%HPBar.value = hp
@@ -379,11 +384,14 @@ func _show_enemy() -> void:
 		life = "%d/%s" % [Visual.visual_battle_hp(battle, "b", _playback.queue.pending_events()), life]
 	%EnemyStats.text = "生命 %s · 攻击 %s · 防御 %s" % [life, _stat(enemy, "attack"), _stat(enemy, "defense")]
 	%EnemyDice.text = "攻击骰 %s · 防御骰 %s" % [_dice(enemy, "attack"), _dice(enemy, "defense")]
-	var key := [_page, _enemy_id, affix, enemy.get("abilities", []), region.get("requirements", [])]
+	var conditions := StageProgress.new(region, _state.players[_viewer]).conditions if boss else ""
+	var key := [_page, _enemy_id, affix, enemy.get("abilities", []), conditions]
 	if _entry_key == key:
 		return
 	_entry_key = key
 	_clear_entries(%EnemyEntries)
+	if boss:
+		_add_entry(%EnemyEntries, "挑战条件", conditions, Palette.GOLD, Sprites.scaled("key", 12))
 	if not affix.is_empty():
 		_add_label(%EnemyEntries, "精英词条", Palette.GOLD)
 		var icon := Sprites.affix_icon(battle.get("enemyAffix", "") if fighting else "")
@@ -394,11 +402,6 @@ func _show_enemy() -> void:
 	if enemy.get("abilities", []).is_empty():
 		_add_label(%EnemyEntries, "无特殊能力", Palette.MUTED)
 	if boss:
-		var conditions := PackedStringArray()
-		for req: Dictionary in region.requirements:
-			conditions.append(req.label)
-		conditions.append("购买首领钥匙后挑战" if not conditions.is_empty() else "无需阶段任务，购买首领钥匙即可挑战")
-		_add_entry(%EnemyEntries, "挑战条件", " · ".join(conditions), Palette.GOLD, Sprites.scaled("key", 12))
 		var victory := "胜利即赢得本局。" if region.id == "summit" else "胜利后进入下一阶段。"
 		_add_entry(%EnemyEntries, "挑战结果", victory + "战败后恢复至半血并返回本阶段检查点。", Palette.ENEMY_NAME)
 

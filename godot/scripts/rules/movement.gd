@@ -6,6 +6,7 @@ const Stages = preload("res://scripts/rules/stages.gd")
 
 static func advance_along_loop(state: Dictionary, player: Dictionary, roll: int) -> Dictionary:
 	var region := BoardMap.region_for_position(state.map, player.position)
+	var laps_before: int = player.stageProgress[region.id].laps
 	var size := int(region.endIndex) - int(region.startIndex) + 1
 	player.previousStopPosition = player.position
 	var passed_camp := false
@@ -22,7 +23,7 @@ static func advance_along_loop(state: Dictionary, player: Dictionary, roll: int)
 				intercepted = true
 				break
 	return {"region": region, "targetTile": state.map.tiles[player.position], "interceptedAtGate": intercepted,
-		"passedCamp": passed_camp, "steps": steps}
+		"passedCamp": passed_camp, "steps": steps, "lapsBefore": laps_before}
 
 
 static func land_directly_at(state: Dictionary, player: Dictionary, region: Dictionary, position: int, data: Dictionary) -> Dictionary:

@@ -221,14 +221,14 @@ func _test_ending(skip: bool) -> void:
 	check.call(main.playback.queue.current_event().type == "battleEnded" and panel.visible and not outcome.visible, "battleEnded owns full slot")
 	check.call(not panel.side_a.attack_ring_visible and not panel.side_b.attack_ring_visible and not panel.side_a.is_attacking and not panel.side_b.is_attacking, "battleEnded clears the attack stance for both PvP seats")
 	check.call(main.event_audio.stream == main.event_audio.DEFEAT, "losing PvP seat hears defeat")
-	panel.speed.button_pressed = true
+	main.playback_speed.button_pressed = true
 	if skip:
-		panel.skip.pressed.emit()
+		main._skip_playback()
 	else:
-		# 350 ms ends the battle at 2×. The remaining 50 ms belongs to a normal-speed map narration.
+		# 350 ms ends the battle at 2×. The last 50 ms advances map narration by another 100 ms.
 		main._process(0.4)
-		check.call(is_equal_approx(main.playback.queue.remaining_ms(), 370.0), "a frame crossing out of combat restores normal map timing")
-	panel.speed.button_pressed = false
+		check.call(is_equal_approx(main.playback.queue.remaining_ms(), 320.0), "a frame crossing out of combat keeps the selected speed")
+	main.playback_speed.button_pressed = false
 	check.call(not panel.visible and outcome.is_visible_in_tree(), "penalty revealed after battleEnded")
 	check.call(outcome.kicker.text == "相遇战代价" and outcome.title.text == "青岚选择交付" and outcome.details.text == "胜者是白石。生命已经回溯，战斗中消耗的卷轴不会返还。", "penalty copy matches PenaltyPanel")
 	if skip:

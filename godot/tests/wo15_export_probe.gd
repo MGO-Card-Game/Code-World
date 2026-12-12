@@ -1,0 +1,72 @@
+extends Node
+
+## 只由 check-wo15-export.ps1 挂到临时工程，随实际游戏主场景启动。
+const DEBUG_DIR := "res://scripts/debug/"
+
+
+func _ready() -> void:
+	_verify.call_deferred()
+
+
+func _verify() -> void:
+	await get_tree().process_frame
+	var args := OS.get_cmdline_user_args()
+	var main = get_tree().current_scene
+	var client = get_node("/root/GameClient")
+	var debug := OS.is_debug_build()
+	var report := {"debug":debug, "release":OS.has_feature("release"), "devTools":args.has("--dev-tools"),
+		"version":Engine.get_version_info().string, "scripts":[]}
+	for stem: String in ["local_debug_game", "local_debug_panel", "debug_picker"]:
+		if ResourceLoader.exists(DEBUG_DIR + stem + ".gd"):
+			report.scripts.append(stem)
+	client.start_local_game(108)
+	main._skip_playback()
+	await get_tree().process_frame
+	var before: Dictionary = client._local_host._game.snapshot()
+	report.local = client.is_local_game() and main.game_panel.is_visible_in_tree() and client.room.seat == "player2"
+	var speed: Button = main.playback_speed
+	var previous := speed.button_pressed
+	speed.button_pressed = not previous
+	report.speed = speed.is_visible_in_tree() and client.load_fast_playback() == (not previous) \
+		and speed.text == ("1×" if previous else "2×") and client._local_host._game.snapshot() == before
+	speed.button_pressed = previous
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_F3
+		event.pressed = down
+		get_viewport().push_input(event, true)
+	await get_tree().process_frame
+	var valid: bool = report.local and report.speed and debug == args.has("--expect-debug") and debug != report.release \
+		and report.scripts.size() == (0 if args.has("--expect-stripped") else 3)
+	if debug:
+		var panel = main.local_menu.debug_panel
+		report.open = client.can_debug_local() and panel != null and panel.is_visible_in_tree()
+		if report.open:
+			panel.commands.stock.pressed.emit()
+			panel.commands.fill.pressed.emit()
+			panel.close_button.pressed.emit()
+		report.cards = client.room.state.players.player2.scrolls.size()
+		report.gear = client.room.state.players.player2.equipment.size()
+		valid = valid and report.open and report.cards == 156 and report.gear == 5 and not main.local_menu.visible
+	else:
+		report.locked = not client.can_debug_local() and not client._local_host._game.has_method("edit")
+		report.f3Closed = not main.local_menu.visible
+		main.game_menu.pressed.emit()
+		report.noEntry = main.local_menu.visible and main.local_menu.debug_button == null and main.local_menu.debug_panel == null
+		main.local_menu.resume.pressed.emit()
+		report.blocked = 0
+		for pair: Array in [["grant", "might"], ["stock", null], ["clear", null], ["one", null], ["heal", null], ["fill", null], ["move", 95]]:
+			for seat: String in ["player1", "player2"]:
+				if not client.edit_local_game(seat, pair[0], pair[1]).is_empty():
+					report.blocked += 1
+		report.unchanged = before == client._local_host._game.snapshot()
+		if report.scripts.has("local_debug_game"):
+			var game = load(DEBUG_DIR + "local_debug_game.gd").new(108)
+			report.directBlocked = not game.edit("player2", "stock").is_empty() and game.snapshot() == before
+			valid = valid and report.directBlocked
+		client.dispatch({"type":"rollMovement"})
+		main._skip_playback()
+		report.battle = client.room.state.phase.kind == "battle" and client.room.state.phase.battle.enemyId == "slime"
+		valid = valid and report.locked and report.f3Closed and report.noEntry and report.blocked == 14 and report.unchanged and report.battle
+	print("WO15 export %s %s" % ["PASS" if valid else "FAIL", JSON.stringify(report)])
+	get_tree().quit(0 if valid else 1)

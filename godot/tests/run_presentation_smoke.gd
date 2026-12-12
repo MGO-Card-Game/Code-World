@@ -4,6 +4,7 @@ extends "res://tests/run_solo_debug_smoke.gd"
 ## cue player. --captures=<directory> writes rendered checkpoints.
 var muted := false
 var local_first_battle := false
+var double_speed := false
 var captures := ""
 var peaks := {}
 var id_offset := 0
@@ -15,6 +16,8 @@ func _play() -> void:
 			local_first_battle = true
 		if arg == "--muted":
 			muted = true
+		if arg == "--double-speed":
+			double_speed = true
 		if arg.begins_with("--captures="):
 			captures = arg.trim_prefix("--captures=")
 	if muted:
@@ -22,6 +25,7 @@ func _play() -> void:
 	process_frame.connect(_measure)
 	await _seed_108()
 	if failure.is_empty():
+		print("Presentation speed: ", main.playback_speed.text)
 		print("Seed 108: movement 1/2/3, initiative 3:2, HP 8/2/0, block 20/20, reward hidden, inspected, restored and acknowledged; muted=", muted, ", audio peaks by event=", peaks)
 		if local_first_battle:
 			await _local_handoff()
@@ -67,6 +71,7 @@ func _snapshot(label: String) -> void:
 
 func _seed_108() -> void:
 	if local_first_battle:
+		client.local_seed_source = func() -> int: return 108
 		if not await _update(Pointer.click_button.bind(main.local_button), "awaitingRoll"):
 			return
 		if client.status != "local" or client._socket != null or client.room.seat != "player2":
@@ -79,6 +84,12 @@ func _seed_108() -> void:
 			return
 	id_offset = int(client.room.state.lastEvents.front().id) - 1
 	peaks.clear()
+	if double_speed:
+		Pointer.click_button(main.playback_speed)
+		Pointer._hover_at(root, Vector2(4, 4))
+		if not client.load_fast_playback():
+			failure = "map control did not save 2×"
+			return
 	await _idle()
 	var panel = main.battle_panel
 	var board = main.board
@@ -90,8 +101,8 @@ func _seed_108() -> void:
 		return
 	if (main.overlay_host.visible or not board.travel.dice.is_visible_in_tree() or board.travel.dice.get_child(0)._face != 2
 			or board.travel.lines.visible or board.summary.visible or main.router.info.visible or board._positions.player2 != 1
-			or not main.turn_label.is_visible_in_tree() or not main.roster.players_list.is_visible_in_tree()
-			or not main.roster.hand_list.is_visible_in_tree() or not board._boss_button.name_label.is_visible_in_tree()):
+			or not main.region_title.is_visible_in_tree() or not main.roster.players_list.is_visible_in_tree()
+			or not main.roster.hand_list.is_visible_in_tree() or not board._tile_buttons[0].is_visible_in_tree()):
 		failure = "movement roll must keep the starting pawn and surrounding HUD visible with only dice in the center"
 		return
 	if not await _at(4, 0.43):
@@ -107,6 +118,9 @@ func _seed_108() -> void:
 		return
 	await _snapshot("02-land")
 	if not await _at(7, 0.55):
+		return
+	if main.playback_speed.button_pressed != double_speed or not main.playback_speed.is_visible_in_tree():
+		failure = "speed did not carry over from the map to initiative"
 		return
 	if not panel.visible or panel.side_a.roll.text != "先攻骰" or panel.side_a.total.text != "3" or panel.side_b.total.text != "2" or not panel.initiative.text.contains("苍潮旅者先行动"):
 		failure = "initiative not readable"
@@ -171,6 +185,9 @@ func _seed_108() -> void:
 		return
 	await _idle()
 	var reward = main.outcome_overlay
+	if main.playback_speed.button_pressed != double_speed or not main.playback_speed.is_visible_in_tree():
+		failure = "speed did not carry over to the pending reward"
+		return
 	if not reward.visible or not _has_seed_108_loot():
 		failure = "expected 坚守卷轴 and +25 金币 on the victory cards"
 		return
@@ -214,11 +231,14 @@ func _capture_battle_sizes(beat: String) -> void:
 		if Vector2i(main.battle_panel.size) != canvas:
 			failure = "battle panel did not fill %s" % canvas
 			break
-		for control: Control in [main.battle_panel.title, main.battle_panel.speed, main.battle_panel.side_a.inspect_button, main.battle_panel.side_b.inspect_button, main.battle_panel.confirm, main.battle_panel.get_node("%Journal")]:
+		for control: Control in [main.battle_panel.title, main.playback_speed, main.battle_panel.side_a.inspect_button, main.battle_panel.side_b.inspect_button, main.battle_panel.confirm, main.battle_panel.get_node("%Journal")]:
 			if not main.battle_panel.get_global_rect().encloses(control.get_global_rect()):
 				failure = "%s outside battle canvas %s" % [control.name, canvas]
 				break
-		var controls: Array[Control] = [battle.side_a.heading, battle.side_a.bar, battle.side_b.heading, battle.side_b.bar, battle.get_node("%Cards")]
+		var controls: Array[Control] = [battle.side_a.heading, battle.side_a.bar, battle.side_b.heading, battle.side_b.bar,
+			battle.get_node("%Cards"), main.playback_speed, battle.title]
+		if main.overlay_menu_button.visible:
+			controls.append(main.overlay_menu_button)
 		if battle.duel.visible:
 			controls.append(battle.duel)
 		for i in controls.size():
@@ -260,6 +280,8 @@ func _inspect_pending_reward() -> bool:
 	await _snapshot("07a-reward-hidden-map")
 	Pointer.click_button(main.roster._cards[seat])
 	await process_frame
+	Pointer.click_button(main.roster.info_card)
+	await process_frame
 	var inspect_ui = main.inspect_overlay
 	if client.room.state.phase != pending or not inspect_ui.is_visible_in_tree() or inspect_ui.title.text != client.room.state.players[seat].name:
 		failure = "winner's player card did not open their resources during the pending reward"
@@ -294,24 +316,35 @@ func _local_handoff() -> void:
 		return
 	await _idle()
 	var state: Dictionary = client.room.state
-	if client.room.seat != "player1" or state.turn != 2 or not main.game_room_code.text.contains(state.players.player1.name):
+	if (client.room.seat != "player1" or state.turn != 2 or main.game_room_code.visible
+			or not main.roster._cards.player1.hp_bar.large or main.router.guidance.text.contains("首战")
+			or not main.roster.journal.texts().front().begins_with("第 2 回合 · ")):
 		failure = "local handoff did not switch the visible seat"
 		return
 	if not main.router.movement_die.is_visible_in_tree() or main.router.movement_die.disabled:
 		failure = "next seat did not regain the movement control"
 		return
+	if main.playback_speed.button_pressed != double_speed or client.load_fast_playback() != double_speed:
+		failure = "local handoff forgot playback speed"
+		return
 	if state.players.player2.scrolls != [{"instanceId": "scroll-1", "hidden": true}] or JSON.stringify(state).contains("坚守卷轴"):
 		failure = "reward was visible after handing the window to seat one"
 		return
 	await _snapshot("08-handoff")
-	Pointer.click_button(main.game_leave)
-	if not main.lobby_panel.visible or not client.room.is_empty() or client.status != "idle":
+	Pointer.click_button(main.game_menu)
+	await process_frame
+	await process_frame
+	Pointer.click_button(main.local_menu.leave)
+	if not main.lobby_panel.visible or main.playback_speed.visible or not client.room.is_empty() or client.status != "idle":
 		failure = "local leave did not restore the lobby"
 		return
 	if not await _update(Pointer.click_button.bind(main.local_button), "awaitingRoll"):
 		return
 	if client.room.state.nextEventId != 3 or client.room.state.players.player2.scrolls.size() != 0:
 		failure = "new local session retained events or cards"
+		return
+	if main.playback_speed.button_pressed != double_speed:
+		failure = "new local session forgot playback speed"
 		return
 	print("Local desktop PASS: turn 2, seat one, reward concealed; left and reopened a fresh game")
 
@@ -353,7 +386,10 @@ func _tunnel() -> void:
 			or not board.trail.trace.is_empty() or board.trail.pulse != 0 or before != _board_snapshot():
 		failure = "rejoining changed the board, controls, or replayed the tunnel"
 		return
-	print("Seed 175: walk 1 to 6, tunnel 6 to 3, position, resources and actions preserved on reconnect")
+	if not main.playback_speed.is_visible_in_tree() or main.playback_speed.button_pressed != double_speed or client.load_fast_playback() != double_speed:
+		failure = "rejoining forgot the local playback speed"
+		return
+	print("Seed 175: walk 1 to 6, tunnel 6 to 3, position, resources, actions and speed preserved on reconnect")
 
 
 func _board_snapshot() -> Array:

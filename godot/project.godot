@@ -31,6 +31,7 @@ window/stretch/scale_mode="integer"
 [network]
 
 dicebound/server_url="ws://127.0.0.1:8787"
+dicebound/pinned_url="wss://212.129.221.32:8787"
 
 [rendering]
 

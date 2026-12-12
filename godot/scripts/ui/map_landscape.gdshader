@@ -3,7 +3,7 @@ render_mode unshaded;
 
 uniform vec2 canvas_size = vec2(960.0, 540.0);
 uniform float unit = 2.0;
-uniform vec2 boss_center = vec2(-100.0);
+uniform vec2 gate_center = vec2(-100.0);
 
 void fragment() {
 	vec2 native = round(1.0 / TEXTURE_PIXEL_SIZE);
@@ -20,7 +20,7 @@ void fragment() {
 	float bottom = 1.0 - smoothstep(30.0, 132.0, canvas_size.y - pos.y);
 	float corners = 1.0 - smoothstep(148.0, 285.0, 0.5 * canvas_size.x - x);
 	float edge = max(top, bottom) * (0.55 + 0.22 * corners);
-	float gate = 0.64 * (1.0 - smoothstep(0.34, 1.0, length((pos - boss_center) / vec2(78.0, 56.0))));
+	float gate = 0.48 * (1.0 - smoothstep(0.34, 1.0, length((pos - gate_center) / vec2(78.0, 56.0))));
 	vec2 offset = (pos - vec2(0.5, 0.46) * canvas_size) / vec2(302.0, 132.0);
 	float center = 0.36 * (1.0 - smoothstep(0.42, 1.13, length(offset)));
 	COLOR = vec4(mix(terrain, vec3(0.040, 0.032, 0.085), max(gate, max(edge, center))), 1.0);

@@ -107,26 +107,6 @@ theme_type_variation = &"StatusLabel"
 unique_name_in_owner = true
 theme_type_variation = &"StatusLabel"
 
-[node name="Tools" type="HBoxContainer" parent="Stage/Margin/Layout/Header"]
-anchor_left = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 0
-alignment = 2
-theme_override_constants/separation = 8
-
-[node name="Speed" type="Button" parent="Stage/Margin/Layout/Header/Tools"]
-unique_name_in_owner = true
-size_flags_vertical = 4
-toggle_mode = true
-text = "1×"
-tooltip_text = "切换战斗倍速，按住空格临时加速"
-
-[node name="Skip" type="Button" parent="Stage/Margin/Layout/Header/Tools"]
-unique_name_in_owner = true
-size_flags_vertical = 4
-text = "跳过演出"
-
 [node name="Arena" type="MarginContainer" parent="Stage/Margin/Layout"]
 unique_name_in_owner = true
 size_flags_vertical = 3

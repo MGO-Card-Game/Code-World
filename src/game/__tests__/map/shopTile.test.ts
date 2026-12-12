@@ -220,6 +220,30 @@ describe("商店格联机与地图语义", () => {
     expect(offerOf(shop.offers, "scroll").stock.kind).toBe(rawScroll.stock.kind);
   });
 
+  it("买卷轴后满槽换装备，暂停的货架也只向买家显示牌面", () => {
+    const state = createInitialGame(3, {}, ["player1", "player2", "player3"]);
+    const buyer = state.activePlayerId;
+    state.players[buyer].equipment = [{ instanceId: "old-weapon", kind: "sword" }];
+    state.players[buyer].gold = 1000;
+    const shopping = gameReducer(state, { type: "rollMovement" });
+    const sold = gameReducer(shopping, { type: "buyShopOffer", offerId: 0 });
+    const choosing = gameReducer(sold, { type: "buyShopOffer", offerId: 1 });
+    const card = choosing.players[buyer].scrolls[0];
+    for (const seat of state.turnOrder) {
+      const view = viewFor(choosing, seat);
+      if (view.phase.kind !== "equipmentChoice" || view.phase.choice.resume.kind !== "shop") {
+        throw new Error("应保留本次商店的返回路径");
+      }
+      const offer = view.phase.choice.resume.shop.offers[0];
+      expect(offer.sold).toBe(true);
+      expect(offer.stock).toEqual(seat === buyer
+        ? { type: "scroll", kind: card.kind } : { type: "scroll" });
+    }
+    const resumed = gameReducer(choosing, { type: "chooseEquipment" });
+    if (resumed.phase.kind !== "shop") throw new Error("应回到原货架");
+    expect(resumed.phase.shop.offers[0].stock).toEqual({ type: "scroll", kind: card.kind });
+  });
+
   it("商店中直接掉线会离店并轮转", () => {
     const { state, playerId } = enterShop(8204);
     state.unavailablePlayerIds = [playerId];

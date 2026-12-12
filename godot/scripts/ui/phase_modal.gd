@@ -1,7 +1,6 @@
 extends PanelContainer
 
 signal action_requested(action: Dictionary)
-signal skip_requested
 signal minimize_requested
 
 const Palette = preload("res://scripts/ui/ui_theme.gd")
@@ -11,7 +10,6 @@ const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 var emblem := Sprites.icon()
 var kicker := Label.new()
 var title := Label.new()
-var skip := Button.new()
 var minimize := Button.new()
 var phase_key: Array = []
 var column := VBoxContainer.new()
@@ -77,9 +75,6 @@ func _init() -> void:
 	minimize.hide()
 	minimize.pressed.connect(minimize_requested.emit)
 	header.add_child(minimize)
-	skip.text = "跳过演出"
-	skip.pressed.connect(skip_requested.emit)
-	header.add_child(skip)
 	title.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Palette.apply_text_shadow(title, 2)
@@ -92,6 +87,10 @@ func _init() -> void:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 7)
 	body_scroll.add_child(body)
+
+
+func set_minimizable(allowed: bool) -> void:
+	minimize.visible = allowed
 
 
 static func card_description(info: Dictionary) -> String:

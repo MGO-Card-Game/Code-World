@@ -123,8 +123,8 @@ func _test_dock_and_gate() -> void:
 	_press(dock.boss_gate, {"type": "openBossGate"})
 	_broadcast(B)
 	check.call(not dock.boss_gate.visible and dock.movement_die.disabled and not dock.movement_die.visible, "other seat has no gate action")
-	check.call(main.board.summary.title.text == "营地" and main.board.summary.location.text.contains("距守关门 31 格"),
-		"waiting seat sees its own position and distance instead of the active player's gate")
+	check.call(main.board.summary.text == "营地",
+		"waiting seat sees only its own tile instead of the active player's gate")
 	main.board._tile_buttons[1].pressed.emit()
 	check.call(not main.inspect_overlay.visible, "ordinary tiles do not open gate intel")
 
@@ -338,7 +338,7 @@ func _test_camp() -> void:
 		{"type": "scrollGranted", "instanceId": "s-camp", "kind": "plunder", "playerId": A}, _narration()])
 	_broadcast()
 	check.call(not shop.camp_shop_open and not shop.visible and not dock.camp_shop.visible, "purchase playback closes camp")
-	dock.skip_playback.pressed.emit()
+	main._skip_playback()
 	var receipt := shop.loot.get_child(0)
 	check.call(shop.is_visible_in_tree() and shop.kicker.text == "获得卷轴" and receipt.get_node("Stage/Art/Scroll").card_name == "搜刮"
 		and receipt.get_node("Note").text == Catalog.scroll_info("plunder").description and shop.get_theme_stylebox("panel") is StyleBoxEmpty,

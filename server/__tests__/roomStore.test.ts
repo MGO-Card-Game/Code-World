@@ -44,6 +44,25 @@ function seatedRoom() {
   return { store, host, guest, code: created.roomCode };
 }
 
+it("房间只广播棋盘和公开局号，随机游标与初始种子留在房主", () => {
+  const { store, host, guest, code } = seatedRoom();
+  for (const gameId of [1, 2]) {
+    if (gameId === 2) expect(store.applyAction(host, { type: "restart", seed: 108 }).ok).toBe(true);
+    const complete = store.peek(code)!.state!;
+    expect(complete.map.seed).toBeTypeOf("number");
+    expect(complete.rngSeed).toBeTypeOf("number");
+    for (const connection of [host, guest]) {
+      const room = JSON.parse(JSON.stringify(connection.lastRoom()));
+      expect(room.state.map).toEqual({
+        gameId, columns: complete.map.columns, regions: complete.map.regions, tiles: complete.map.tiles,
+      });
+      for (const field of ["rngSeed", "nextInstanceId", "nextEventId"]) {
+        expect(room.state).not.toHaveProperty(field);
+      }
+    }
+  }
+});
+
 describe("单人调试", () => {
   function soloRoom() {
     const store = new RoomStore();
@@ -340,6 +359,29 @@ describe("动作授权", () => {
 });
 
 describe("掉线与重连", () => {
+  it("先后重连只更新成员与待办，不把原来的开箱奖励再次放进事件队列", () => {
+    const { store, host, guest, code } = seatedRoom();
+    expect(store.applyAction(host, { type: "restart", seed: 52 }).ok).toBe(true);
+    expect(store.applyAction(guest, { type: "rollMovement" }).ok).toBe(true);
+    const before = guest.lastRoom()!.state!;
+    const hostEvents = structuredClone(store.peek(code)!.state!.lastEvents);
+    expect(before.phase.kind).toBe("treasureReward");
+    expect(before.lastEvents.length).toBeGreaterThan(0);
+    store.disconnect(guest);
+    const rejoined = new FakeConnection();
+    store.joinRoom(rejoined, code, "苍潮", "token-guest");
+    store.disconnect(host);
+    store.joinRoom(new FakeConnection(), code, "赤焰", "token-host");
+    const updates = rejoined.sent.filter(m => m.type === "roomState");
+    expect(updates).toHaveLength(3);
+    for (const { room } of updates) {
+      expect(room.state?.lastEvents).toEqual([]);
+      expect(room.state?.phase).toEqual(before.phase);
+      expect(room.state?.players.player2.scrolls).toEqual(before.players.player2.scrolls);
+    }
+    expect(store.peek(code)?.state?.lastEvents).toEqual(hostEvents);
+  });
+
   it("掉线只标记离线，位子保留", () => {
     const { store, host, guest, code } = seatedRoom();
     store.disconnect(guest);

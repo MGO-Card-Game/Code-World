@@ -14,6 +14,11 @@ const M3cTests = preload("res://tests/test_m3c_phases.gd")
 const EngineErrors = preload("res://tests/engine_errors.gd")
 const MainScreenTests = preload("res://tests/test_main_screen.gd")
 const MapBoardTests = preload("res://tests/test_map_board.gd")
+const BoardControlsTests = preload("res://tests/test_board_controls.gd")
+const LocalGameTests = preload("res://tests/test_local_game.gd")
+const LocalDebugTests = preload("res://tests/test_local_debug.gd")
+const RoomTests = preload("res://tests/test_room_host.gd")
+const RegistryTests = preload("res://tests/test_room_registry.gd")
 const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
 
@@ -39,6 +44,8 @@ func _run() -> void:
 	_test_catalog()
 	_test_scroll_art()
 	_test_config()
+	RoomTests.new(_check).run()
+	RegistryTests.new(_check).run()
 	var profiles := DirAccess.create_temp("dicebound_lobby_")
 	if profiles == null:
 		_check(false, "无法创建大厅测试档案")
@@ -49,6 +56,7 @@ func _run() -> void:
 	_test_first_join(client.identity_path)
 	_check(not client.load_muted(), "旧身份档案默认开启音效")
 	client.save_muted(true)
+	_test_speed_preference(client)
 	var initial_orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	var anim := AnimTests.new(_check)
 	anim.test_queue()
@@ -60,6 +68,17 @@ func _run() -> void:
 	if scene != null and scene.can_instantiate():
 		var main := scene.instantiate()
 		root.add_child(main)
+		var shortcuts := main.find_children("*", "Button", true, false).filter(func(button: Button) -> bool:
+			return button.text.contains("跳过演出") or button.name in ["Skip", "SkipPlayback"])
+		_check(shortcuts.is_empty() and not main.router.has_signal("skip_requested") and not main.battle_panel.has_signal("skip_requested")
+			and main.decision_modals.all(func(modal: Control) -> bool: return not modal.has_signal("skip_requested")),
+			"棋盘、战斗和共用弹层无跳过按钮、隐形焦点或信号")
+		_check(not main.playback_speed.visible and main.playback_speed.text == "1×", "大厅不显示对局内倍速")
+		# 先走实际客户端，再让界面单测接管派发回调。
+		await LocalGameTests.new(_check, main, client).run()
+		await BoardControlsTests.new(_check, main, client).run()
+		await LocalDebugTests.new(_check, main, client).run()
+		await RoomTests.new(_check).run_scene(main, client)
 		_test_scene(main)
 		anim.test_scene(main, _game_state())
 		anim.test_travel(main, _game_state())
@@ -188,6 +207,17 @@ func _test_config() -> void:
 	_check(Client.resolve_server_url("ws://local", ["--server=wss://cli"], "ws://env") == "wss://cli", "CLI server precedence")
 
 
+func _test_speed_preference(client: Client) -> void:
+	_check(not client.load_fast_playback(), "未设置倍速时默认 1×")
+	var old := ConfigFile.new()
+	old.load(client.identity_path)
+	old.set_value("presentation", "fast_battle", true)
+	old.save(client.identity_path)
+	_check(client.load_fast_playback(), "旧战斗倍速作为全局倍速初始值")
+	client.save_fast_playback(false)
+	_check(not client.load_fast_playback() and client.load_muted(), "新选择优先于旧战斗设置，保留原音效偏好")
+
+
 func _test_first_join(path: String) -> void:
 	var client := PendingClient.new()
 	client.identity_path = path
@@ -266,7 +296,8 @@ func _test_scene(main: Node) -> void:
 	room.state = _game_state()
 	client.room_changed.emit(JSON.parse_string(JSON.stringify(room)))
 	_check(main.game_panel.visible and not main.room_panel.visible and not main.lobby_panel.visible, "game view")
-	_check(main.turn_label.text.contains("青岚") and main.router.message.text == "准备登山", "game header and message")
+	_check(main.region_title.is_visible_in_tree() and main.game_room_code.text == "房间 ABCDE"
+		and main.router.message.text == "准备登山", "game header and message")
 	_test_board(main.board, room.state.duplicate(true))
 	_test_roster(main.roster, room.state.duplicate(true))
 	_test_phases(main.router, room.state.duplicate(true))
@@ -283,38 +314,35 @@ func _child_ids(parent: Node) -> Array[int]:
 
 func _test_board(board: Board, state: Dictionary) -> void:
 	board.set_game_state(state, "foothill")
-	var ids := _child_ids(board)
-	_check(ids.size() == 3, "two tiles and boss")
-	var gate: Button = board.get_child(0)
-	var camp: Button = board.get_child(1)
-	var boss: Button = board.get_child(2)
+	var ids := _child_ids(board.camera)
+	_check(ids.size() == 2, "only the two tiles, no separate boss marker")
+	var gate: Button = board.camera.get_child(0)
+	var camp: Button = board.camera.get_child(1)
 	var original_badge := camp.get_node("player2").get_instance_id()
 	_check(gate.has_node("player1") and gate.tooltip_text.contains("青岚"), "initial occupant")
-	_check(boss.name_label.text == "山匪头目" and board.summary.progress.text.contains("1/2") and boss.tooltip_text.contains("青岚"), "gate marker names boss, progress stays in the center")
-	_check(gate.tooltip_text.contains("点击查看首领情报") and board.summary.title.text == "关门"
-		and not board.summary.location.text.contains("距守关门"), "gate offers intel and shows no remaining distance on arrival")
+	_check(gate.focus_mode == Control.FOCUS_ALL and gate.tooltip_text.contains("查看首领情报")
+		and board.summary.text == "关门", "gate is the keyboard and mouse target, center only shows the tile")
 	state.players.player1.position = 1
 	state.players.player1.stageProgress.foothill.bossDefeated = true
 	state.playerDerived.player1.blessingCapacity = 2
 	state.map.tiles[0].label = "空关门"
 	state.map.tiles[0].type = "event"
 	board.set_game_state(state.duplicate(true), "foothill")
-	_check(ids == _child_ids(board), "all tile and boss IDs survive broadcast")
+	_check(ids == _child_ids(board.camera), "all tile IDs survive broadcast")
 	_check(not gate.has_node("player1") and gate.tooltip_text.begins_with("0 · 空关门") and not gate.tooltip_text.contains("驻留"), "old tile loses badge and occupant tooltip")
 	_check(camp.has_node("player1") and camp.tooltip_text.contains("青岚、白石"), "new tile gains badge and tooltip")
 	_check(camp.get_node("player2").get_instance_id() == original_badge, "stationary badge reused")
 	_check(gate.text.is_empty() and gate.accessibility_name.contains("空关门") and gate.get_node("Art").texture == Sprites.scaled("quest", 24) and gate.get_theme_stylebox("normal").corner_radius_top_left == 21, "round tile updates its icon and accessible name")
-	_check(board.summary.progress.text.contains("已击败") and board.summary.title.text == "营地"
-		and board.summary.location.text.contains("距守关门 31 格"), "progress, tile and forward distance update together")
+	_check(board.summary.text == "营地", "center updates without numbering, distance or progress")
 	state.map.tiles.reverse()
 	board.set_game_state(state, "foothill")
-	var reordered := _child_ids(board)
-	_check(reordered.size() == 3 and reordered.all(func(id): return not ids.has(id)), "changed tile ID sequence rebuilds")
+	var reordered := _child_ids(board.camera)
+	_check(reordered.size() == 2 and reordered.all(func(id): return not ids.has(id)), "changed tile ID sequence rebuilds")
 	board.region_tabs.get_child(1).pressed.emit()
-	var next := _child_ids(board)
-	_check(next.size() == 2 and next.all(func(id): return not reordered.has(id)), "region tab rebuilds board")
-	_check(board.get_child(1).name_label.text == "霜牙巨兽", "selected region boss")
-	_check(board.summary.location.text == "地区预览" and board.summary.title.text == "山腰", "region preview omits cross-region distance")
+	var next := _child_ids(board.camera)
+	_check(next.size() == 1 and next.all(func(id): return not reordered.has(id)), "region tab rebuilds board")
+	_check(board.camera.get_child(0).tooltip_text.contains("查看首领情报"), "selected region has a gate")
+	_check(board.summary.text == "地区预览", "region preview omits cross-region distance")
 
 
 func _capture(action: Dictionary) -> void:
@@ -345,7 +373,7 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 	roster.set_game_state(state.duplicate(true), "player1")
 	_check(cards == _child_ids(roster.players_list) and hand == _child_ids(roster.hand_list), "card and hand IDs survive broadcast")
 	_check(card.hp_bar.value == 7 and card.hp_text.text == "7/18" and card.gold_value.text == "31" and card.tooltip_text.contains("HP 7/18"), "HP and gold update")
-	_check(roster.players_list.get_child(1).status_label.text == "掉线", "offline badge updates")
+	_check(roster.players_list.get_child(1).accessibility_name.contains("掉线"), "offline badge updates")
 	_press(playable, {"type": "useMapScroll", "instanceId": "s-1"})
 	state.phase = {"kind": "turnComplete"}
 	roster.set_game_state(state, "player1")

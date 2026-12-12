@@ -120,6 +120,13 @@ func reset() -> void:
 	_clear_presentation()
 
 
+## Reconnecting to the same room should discard stale captions and animation,
+## while keeping the highest event ID already delivered to that device.
+func resume_from_snapshot() -> void:
+	queue.change_viewer()
+	_clear_presentation()
+
+
 ## The next seat receives its own redacted events. Keep the battle for its ending animation.
 func change_viewer(events: Array = []) -> void:
 	_caption = ""

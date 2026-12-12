@@ -298,7 +298,7 @@ export function generateMap(seed: number): GameMap {
   };
 }
 
-export function regionForPosition(map: GameMap, position: number) {
+export function regionForPosition(map: Pick<GameMap, "tiles" | "regions">, position: number) {
   const tile = map.tiles[position];
   if (!tile) throw new Error(`地图位置 ${position} 不存在`);
   return map.regions.find((region) => region.id === tile.region)!;

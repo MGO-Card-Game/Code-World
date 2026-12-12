@@ -6,12 +6,12 @@ extends Container
 
 const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
 
-const FULL_STEP := ScrollCardNode.CARD_SIZE.x - 8.0
+const BATTLE_STACK_STEP := ScrollCardNode.CARD_SIZE.x - 8.0
 const MAX_ON_ONE_PAGE := 10
 const PAGE_SIZE := 8
 const ARROW_WIDTH := 18.0
 const PARKED_X := -4000.0
-const BATTLE_GAP := 6.0
+const CARD_GAP := 6.0
 
 var page := 0
 var previous := Button.new()
@@ -54,13 +54,16 @@ func _notification(what: int) -> void:
 
 
 func _arrange() -> void:
+	# 棋盘手牌区左侧留给头像与展开信息，右侧留给回合按钮。
+	# 牌少时与骰子对齐，空间不够时才向右借用余量。
+	var center := size.x * 0.5 if _battle_hand else get_parent_control().size.x * 0.5 - position.x
 	var cards: Array[ScrollCardNode] = []
 	for child in get_children():
 		if child is ScrollCardNode:
 			if child.visible:
 				cards.append(child)
 		elif child is Control:
-			fit_child_in_rect(child, Rect2(Vector2.ZERO, size))
+			fit_child_in_rect(child, Rect2(0, 0, center * 2, size.y))
 
 	var paged := cards.size() > MAX_ON_ONE_PAGE
 	var pages := ceili(cards.size() / float(PAGE_SIZE)) if paged else 1
@@ -76,13 +79,14 @@ func _arrange() -> void:
 		inset += ScrollCardNode.OUTLINE_WIDTH
 	var area := size.x - 2.0 * inset
 	var slots := PAGE_SIZE if paged else count
-	var step := minf(FULL_STEP, (area - width) / maxf(1.0, slots - 1))
+	var step := minf(width + CARD_GAP, (area - width) / maxf(1.0, slots - 1))
 	var y := size.y - ScrollCardNode.CARD_SIZE.y
 	if _battle_hand:
-		if not paged and count <= 6 and width + maxi(0, count - 1) * (width + BATTLE_GAP) <= area:
-			step = width + BATTLE_GAP
+		if paged or count > 6 or width + maxi(0, count - 1) * (width + CARD_GAP) > area:
+			step = minf(BATTLE_STACK_STEP, step)
 		y = floorf((size.y - ScrollCardNode.CARD_SIZE.y + ScrollCardNode.CHOSEN_LIFT) * 0.5)
-	var x := floorf((size.x - width - maxi(slots - 1, 0) * step) * 0.5)
+	var span := width + maxi(slots - 1, 0) * step
+	var x := floorf(clampf(center - span * 0.5, inset, maxf(inset, size.x - inset - span)))
 
 	for index in cards.size():
 		var card := cards[index]
@@ -100,8 +104,10 @@ func _arrange() -> void:
 	previous.visible = paged
 	next.visible = paged
 	if paged:
-		fit_child_in_rect(previous, Rect2(0, y, arrow_width, ScrollCardNode.CARD_SIZE.y))
-		fit_child_in_rect(next, Rect2(size.x - arrow_width, y, arrow_width, ScrollCardNode.CARD_SIZE.y))
+		var left_edge := 0.0 if _battle_hand else x - inset
+		var right_edge := size.x if _battle_hand else roundf(x + span + inset)
+		fit_child_in_rect(previous, Rect2(left_edge, y, arrow_width, ScrollCardNode.CARD_SIZE.y))
+		fit_child_in_rect(next, Rect2(right_edge - arrow_width, y, arrow_width, ScrollCardNode.CARD_SIZE.y))
 		previous.disabled = first == 0
 		next.disabled = first + count >= cards.size()
 		# 内部翻页按钮也纳入 Tab 和左右方向键的导航路径。

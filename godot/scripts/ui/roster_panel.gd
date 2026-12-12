@@ -1,7 +1,7 @@
 class_name RosterPanel
 extends Control
 
-## 棋盘四角的旅者，以及当前座位的手牌。
+## 左下角跟随当前操作席，其他旅者按座次排在左上角。
 
 signal player_inspected(player_id: String)
 signal scroll_configure_requested(instance_id: String)
@@ -15,6 +15,7 @@ const Catalog = preload("res://scripts/data/content_catalog.gd")
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const Visual = preload("res://scripts/anim/visual_state.gd")
 const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
+const StageProgress = preload("res://scripts/ui/stage_progress.gd")
 
 @onready var players_list: Control = $Players
 @onready var journal: JournalPanel = $Journal
@@ -28,26 +29,38 @@ var _details: Dictionary[String, String] = {}
 var _empty_hand: Label
 var _peeked := ""
 var _hand_owner := ""
-var _first_seat := ""
+var info_card := TravelerInfo.new()
+var _expanded := ""
 var _event: Dictionary = {}
+var presentation_rate := 1.0:
+	set(rate):
+		presentation_rate = rate
+		for card: PlayerCard in _cards.values():
+			card.hp_bar.presentation_rate = rate
 
 
 ## 数值、头像和装饰分别绘制。切换回合只更新圆环内的图，不移动点击区域。
 class PortraitRing extends Range:
 	var texture: Texture2D
+	var large := false
 	var active := false
 	var emphasis := 0.0
 	var painted_ratio := 1.0
 	var healing := 0.0
 	var _tween: Tween
 	var _initialized := false
+	var presentation_rate := 1.0:
+		set(rate):
+			presentation_rate = rate
+			if _tween != null and _tween.is_valid():
+				_tween.set_speed_scale(rate)
 
-	func present(color: Color, facing_left: bool, current: bool, hp: int, maximum: int, offline: bool) -> void:
+	func present(color: Color, current: bool, hp: int, maximum: int, offline: bool) -> void:
 		max_value = maxi(1, maximum)
 		value = hp
 		painted_ratio = ratio
 		healing = 0.0
-		texture = Sprites.map_portrait(color, facing_left, offline)
+		texture = Sprites.map_portrait(color, false, offline)
 		if not _initialized:
 			_initialized = true
 			emphasis = 1.0 if current else 0.0
@@ -55,6 +68,7 @@ class PortraitRing extends Range:
 			if _tween != null:
 				_tween.kill()
 			_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_tween.set_speed_scale(presentation_rate)
 			_tween.tween_method(_animate, emphasis, 1.0 if current else 0.0, 0.24)
 		active = current
 		queue_redraw()
@@ -78,31 +92,54 @@ class PortraitRing extends Range:
 		if texture == null:
 			return
 		var center := size * 0.5
-		var radius := 28.0 * (1.0 + 0.18 * emphasis)
-		var half := roundf(radius - 4.0)
+		var radius := 33.0 if large else 28.0
+		var half := radius - 4.0
 		draw_circle(center, half, Palette.INK)
 		draw_texture_rect(texture, Rect2(center - Vector2.ONE * half, Vector2.ONE * half * 2), false)
-		# 顺时针 270°，下沿给实际血量数字留空。
-		var start := PI * 0.75
-		var span := PI * 1.5
+		# 本席下沿给生命数字留空，其他旅者仅显示完整血环。
+		var start := PI * 0.75 if large else -PI * 0.5
+		var span := PI * 1.5 if large else TAU
 		draw_arc(center, radius, start, start + span, 80, Palette.MAP_HP_TRACK, 4, true)
 		if painted_ratio > 0:
 			var ink := Palette.MAP_HP_LOW if ratio <= 0.25 else Palette.MAP_HP
 			draw_arc(center, radius, start, start + span * painted_ratio, 80, ink.lerp(Palette.HEALING, healing), 4, true)
 		if emphasis > 0.0:
-			var r := radius + 8.0
-			draw_arc(center, r, 0.18, PI - 0.18, 56, Color(Palette.GOLD, 0.16 * emphasis), 6, true)
-			draw_arc(center, r, 0, PI, 56, Color(Palette.GOLD_BRIGHT, emphasis), 1, true)
-			draw_arc(center, r, 0.55, PI - 0.55, 48, Color(Palette.GOLD_BRIGHT, emphasis), 2, true)
+			var r := 40.0 if large else 32.0
+			draw_arc(center, r, 0, TAU, 80, Color(Palette.GOLD, 0.18 * emphasis), 4, true)
+			draw_arc(center, r, 0, TAU, 80, Color(Palette.GOLD_BRIGHT, emphasis), 2, true)
+
+
+class ProgressIcons extends Control:
+	var progress: StageProgress
+
+	func present(value: StageProgress) -> void:
+		progress = value
+		custom_minimum_size = Vector2(16 if progress.has_key else progress.target * 12, 16)
+		visible = custom_minimum_size.x > 0
+		queue_redraw()
+
+	func _draw() -> void:
+		if progress.has_key:
+			draw_texture(Sprites.scaled("key", 12), Vector2(2, 2))
+			return
+		for i in progress.target:
+			var filled := i < progress.laps
+			for y in 5:
+				var inset := absi(2 - y)
+				var row := Rect2(i * 12 + inset * 2, 3 + y * 2, 10 - inset * 4, 2)
+				draw_rect(row, Palette.GOLD_BRIGHT if filled else Palette.GOLD)
+				if not filled and y in [1, 2, 3]:
+					draw_rect(Rect2(row.position + Vector2(2, 0), row.size - Vector2(4, 0)), Palette.INK)
 
 
 class PlayerCard extends Button:
 	const CARD_SIZE := Vector2(210, 88)
+	const SLOT := 68
 	var hp_bar := PortraitRing.new()
 	var hp_text := Label.new()
 	var name_label := Label.new()
-	var viewer_tag := Label.new()
-	var status_label := Label.new()
+	var progress_icons := ProgressIcons.new()
+	var focus_hint := Label.new()
 	var attack_value := Label.new()
 	var defense_value := Label.new()
 	var gold_value := Label.new()
@@ -111,10 +148,7 @@ class PlayerCard extends Button:
 	var _header := HBoxContainer.new()
 
 	func _init() -> void:
-		custom_minimum_size = CARD_SIZE
-		size = CARD_SIZE
 		Palette.style_map_button(self)
-		hp_bar.size = Vector2(88, 88)
 		hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hp_bar.focus_mode = Control.FOCUS_NONE
 		add_child(hp_bar)
@@ -130,15 +164,12 @@ class PlayerCard extends Button:
 		add_child(_info)
 		_header.add_theme_constant_override("separation", 2)
 		_info.add_child(_header)
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_label.clip_text = true
 		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		Palette.apply_text_shadow(name_label, 1)
 		_header.add_child(name_label)
-		viewer_tag.text = "·你"
-		viewer_tag.add_theme_color_override("font_color", Palette.MUTED)
-		_header.add_child(viewer_tag)
-		_header.add_child(status_label)
+		_header.add_child(progress_icons)
+		_info.position = Vector2(91, 22)
 		var stats := HBoxContainer.new()
 		# 两个三位属性与六位金币同时出现时，图标和数字仍能装进 118px。
 		stats.add_theme_constant_override("separation", 2)
@@ -156,43 +187,51 @@ class PlayerCard extends Button:
 		effect_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		Palette.apply_text_outline(effect_line, 1)
 		add_child(effect_line)
+		focus_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		focus_hint.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.TOOLTIP_BG, Palette.BORDER_WARM, 6))
+		focus_hint.hide()
+		add_child(focus_hint)
+		focus_entered.connect(func() -> void: focus_hint.visible = not is_hovered() and not focus_hint.text.is_empty())
+		focus_exited.connect(focus_hint.hide)
+		pressed.connect(focus_hint.hide)
 
-	func place_at(corner: int) -> void:
-		var right := corner >= 2
-		var bottom := corner == 0 or corner == 3
-		var anchor := Vector2(1 if right else 0, 1 if bottom else 0)
-		set_anchors_preset([PRESET_BOTTOM_LEFT, PRESET_TOP_LEFT, PRESET_TOP_RIGHT, PRESET_BOTTOM_RIGHT][corner])
-		position = (get_parent_control().size - CARD_SIZE) * anchor + Vector2(-10 if right else 10, -8 if bottom else 3)
-		hp_bar.position.x = CARD_SIZE.x - hp_bar.size.x if right else 0.0
-		_info.position = Vector2(4 if right else 91, 24)
+	func place_at(local: bool, slot: int) -> void:
+		hp_bar.large = local
+		hp_text.visible = local
+		_info.visible = local
+		size = CARD_SIZE if local else Vector2.ONE * SLOT
+		hp_bar.size = Vector2.ONE * size.y
 		effect_line.size = Vector2(_info.size.x, 18)
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
-		_header.move_child(status_label, 0 if right else 2)
+		set_anchors_preset(PRESET_BOTTOM_LEFT if local else PRESET_TOP_LEFT)
+		position = Vector2(10, get_parent_control().size.y - size.y - 8) if local else Vector2(12 + slot * SLOT, 4)
+		focus_hint.position = Vector2(0, -28 if local else SLOT)
 
-	func update_player(player: Dictionary, id: String, viewer: String, active: bool, offline: bool, pending: Array, laps: String, playing: bool) -> void:
+	func update_player(player: Dictionary, active: bool, offline: bool, pending: Array, progress: StageProgress, playing: bool) -> void:
 		var color := Color.from_string(player.get("color", ""), Palette.ROSTER_PLAYER_FALLBACK)
-		var player_name: String = player.get("name", id)
+		var player_name: String = player.get("name", player.id)
 		name_label.text = player_name
-		viewer_tag.visible = id == viewer
 		name_label.add_theme_color_override("font_color", color.lightened(0.25))
-		status_label.text = "掉线" if offline else laps
-		status_label.add_theme_color_override("font_color", Palette.DANGER if offline else Palette.GOLD)
+		progress_icons.present(progress)
+		var width := name_label.get_theme_font("font").get_string_size(player_name, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE).x
+		name_label.custom_minimum_size.x = minf(width, _info.size.x - progress_icons.custom_minimum_size.x - 2)
+		focus_hint.text = progress.hint
+		focus_hint.reset_size()
 		var hp := Visual.visual_hp(player, pending)
 		var maximum := Visual.visual_max_hp(player, pending)
-		hp_bar.present(color, hp_bar.position.x > 0, active, hp, maximum, offline)
+		hp_bar.present(color, active, hp, maximum, offline)
 		hp_text.text = "%d/%d" % [hp, maximum]
 		hp_text.add_theme_color_override("font_color", Palette.DANGER if hp_bar.ratio <= 0.25 else Palette.TEXT)
 		attack_value.text = str(int(Visual.visual_base_stat(player, "attack", pending)))
 		defense_value.text = str(int(Visual.visual_base_stat(player, "defense", pending)))
 		gold_value.text = str(int(Visual.visual_gold(player, pending)))
 		var status := "掉线" if offline else ("行动中" if active else "待机")
-		tooltip_text = "查看%s的资源 · %s\nHP %s · 攻 %s · 防 %s · 金币 %s" % [
-			player_name, status, hp_text.text, attack_value.text, defense_value.text, gold_value.text]
+		tooltip_text = "%s · %s\n%s\nHP %s · 攻 %s · 防 %s · 金币 %s" % [
+			player_name, status, progress.hint, hp_text.text, attack_value.text, defense_value.text, gold_value.text]
 		for number: Label in [attack_value, defense_value, gold_value, hp_text, effect_line]:
 			number.modulate = Color.WHITE
 		# 这些状态没有单独的生效事件，等本次结算播完再展示，避免透露落点。
 		var effects := PackedStringArray() if playing else _conditions(player)
-		effect_line.visible = not effects.is_empty()
+		effect_line.visible = hp_bar.large and not effects.is_empty()
 		effect_line.text = ""
 		if not effects.is_empty():
 			effect_line.text = effects[0] + (" +%d" % (effects.size() - 1) if effects.size() > 1 else "")
@@ -200,7 +239,8 @@ class PlayerCard extends Button:
 			effect_line.position = Vector2(_info.position.x, 66)
 			effect_line.add_theme_color_override("font_color", Palette.DANGER)
 			tooltip_text += "\n" + "\n".join(effects)
-		accessibility_name = tooltip_text
+		accessibility_name = ("本席 · " if hp_bar.large else "") + tooltip_text
+		accessibility_description = "展开旅者信息"
 
 	func _conditions(player: Dictionary) -> PackedStringArray:
 		var hints := PackedStringArray()
@@ -229,7 +269,7 @@ class PlayerCard extends Button:
 			"goldChanged":
 				number = gold_value
 				var gain := int(event.get("to", number.text)) - int(event.get("from", number.text))
-				if gain > 0:
+				if gain > 0 and hp_bar.large:
 					effect_line.text = "+%d 金币" % gain
 					effect_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 					effect_line.position = Vector2(_info.position.x, 70 - roundi(progress * 6))
@@ -242,28 +282,114 @@ class PlayerCard extends Button:
 		number.modulate = Color.WHITE.lerp(tint, flash)
 
 
+## 整张信息卡都是进入档案的按钮。只复用头像上已公开、已播到的数据。
+class TravelerInfo extends Button:
+	var title := Label.new()
+	var life := Label.new()
+	var gold := Label.new()
+	var attack := Label.new()
+	var defense := Label.new()
+	var task := Label.new()
+
+	func _init() -> void:
+		size = Vector2(156, 74)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for style: String in ["normal", "hover", "pressed"]:
+			var line := Palette.BORDER_WARM if style == "normal" else Palette.GOLD
+			add_theme_stylebox_override(style, Palette.pixel_box(Palette.PANEL if style != "pressed" else Palette.WOOD, line, 4))
+		var link := Label.new()
+		link.text = "档案 ▶"
+		link.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+		_label(title, 8, 6, 94)
+		_label(link, 108, 6, 42)
+		_label(task, 8, 52, 142)
+		task.add_theme_color_override("font_color", Palette.GOLD)
+		for item: Array in [["heart", life, 8, 22], ["coin", gold, 82, 22],
+				["sword", attack, 8, 37], ["shield", defense, 82, 37]]:
+			var icon := Sprites.icon(Sprites.scaled(item[0], 12))
+			icon.position = Vector2(item[2], item[3] + 2)
+			add_child(icon)
+			_label(item[1], item[2] + 16, item[3], 54)
+		hide()
+
+	func _label(label: Label, x: int, y: int, width: int) -> void:
+		label.position = Vector2(x, y)
+		label.size = Vector2(width, 16)
+		label.clip_text = true
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(label)
+
+	func present(card: PlayerCard, count: int) -> void:
+		var local := card.hp_bar.large
+		set_anchors_preset(PRESET_BOTTOM_LEFT if local else PRESET_TOP_LEFT)
+		position = card.position + Vector2(88, 7) if local else Vector2(20 + (count - 1) * PlayerCard.SLOT, 4)
+		title.text = card.name_label.text
+		title.add_theme_color_override("font_color", card.name_label.get_theme_color("font_color"))
+		life.text = card.hp_text.text
+		life.add_theme_color_override("font_color", card.hp_text.get_theme_color("font_color"))
+		attack.text = card.attack_value.text
+		defense.text = card.defense_value.text
+		gold.text = card.gold_value.text
+		task.text = card.progress_icons.progress.short_hint
+		tooltip_text = "查看旅者档案 · " + card.tooltip_text
+		accessibility_name = "查看旅者档案 · " + card.accessibility_name
+		show()
+
+
 func reset_seating() -> void:
-	_first_seat = ""
+	close_info()
 	_hand_owner = ""
 
 
-func _lap_marks(state: Dictionary, player: Dictionary, pending: Array) -> String:
-	var tile := Visual.visual_position(player, pending)
-	for region: Dictionary in state.get("map", {}).get("regions", []):
-		if tile < int(region.startIndex) or tile > int(region.endIndex):
-			continue
-		var progress: Dictionary = player.get("stageProgress", {}).get(region.id, {})
-		if progress.get("bossKeyPurchased", false):
-			return "钥匙"
-		for requirement: Dictionary in region.get("requirements", []):
-			if requirement.type == "laps":
-				var target := int(requirement.target)
-				var done := clampi(int(progress.get("laps", 0)), 0, target)
-				return "◆".repeat(done) + "◇".repeat(target - done)
-	return ""
+func _toggle_info(id: String) -> void:
+	var closing := id == _expanded
+	close_info()
+	var card := _cards[id]
+	if closing or card.disabled or not card.is_visible_in_tree():
+		return
+	_expanded = id
+	card.focus_next = card.get_path_to(info_card)
+	info_card.focus_previous = info_card.get_path_to(card)
+	_sync_info()
+
+
+func _sync_info() -> void:
+	if _expanded.is_empty():
+		return
+	var card := _cards[_expanded]
+	card.accessibility_description = "收起旅者信息"
+	info_card.present(card, _cards.size())
+
+
+func close_info() -> void:
+	if _cards.has(_expanded):
+		var card := _cards[_expanded]
+		card.focus_next = NodePath("")
+		card.accessibility_description = "展开旅者信息"
+	_expanded = ""
+	info_card.hide()
+
+
+func _inspect_expanded() -> void:
+	if info_card.is_visible_in_tree() and _cards.has(_expanded):
+		var id := _expanded
+		close_info()
+		player_inspected.emit(id)
+
+
+func _input(event: InputEvent) -> void:
+	if not info_card.is_visible_in_tree():
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if not info_card.get_global_rect().has_point(event.position) and not _cards[_expanded].get_global_rect().has_point(event.position):
+			close_info()
 
 
 func _ready() -> void:
+	add_child(info_card)
+	info_card.pressed.connect(_inspect_expanded)
+	players_list.visibility_changed.connect(close_info)
 	if not dispatch_callable.is_valid():
 		dispatch_callable = get_node("/root/GameClient").dispatch
 
@@ -276,10 +402,13 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	var order: Array = state.get("turnOrder", [])
 	var active: String = state.get("activePlayerId", "")
 	var unavailable: Array = state.get("unavailablePlayerIds", [])
-	# 用首次入座的本地玩家固定左下角，本机双席交接时不调换座位。
-	if not order.is_empty() and _first_seat not in order:
-		_first_seat = viewer if viewer in order else str(order.front())
-	var start := order.find(_first_seat)
+	# turnOrder 是先攻顺序。头像按座号排列，行动人、调试目标和预览地区不影响位置。
+	var others := order.duplicate()
+	others.erase(viewer)
+	others.sort()
+	var locked: bool = state.phase.kind == "scrollTargetChoice" or (_event.get("type") == "movementRolled" and _event.get("playerId") == viewer)
+	if not _expanded.is_empty() and (viewer != _hand_owner or _expanded not in order or locked):
+		close_info()
 	for id: String in _cards.keys():
 		if not order.has(id):
 			_retire(_cards[id])
@@ -288,17 +417,24 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 		var id: String = order[index]
 		if not _cards.has(id):
 			_cards[id] = PlayerCard.new()
+			_cards[id].hp_bar.presentation_rate = presentation_rate
 			players_list.add_child(_cards[id])
-			_cards[id].pressed.connect(player_inspected.emit.bind(id))
+			_cards[id].pressed.connect(_toggle_info.bind(id))
 		var card := _cards[id]
-		var seat := posmod(index - start, order.size())
-		card.place_at(2 if order.size() == 2 and seat == 1 else seat)
-		var player: Dictionary = players.get(id, {})
-		card.update_player(player, id, viewer, id == active, id in unavailable, pending, _lap_marks(state, player, pending), playing)
-		card.disabled = state.phase.kind == "scrollTargetChoice"
+		card.place_at(id == viewer, others.find(id))
+		var player: Dictionary = players[id]
+		var tile := Visual.visual_position(player, pending)
+		var region := {}
+		for area: Dictionary in state.get("map", {}).get("regions", []):
+			if tile >= int(area.startIndex) and tile <= int(area.endIndex):
+				region = area
+				break
+		card.update_player(player, id == active, id in unavailable, pending, StageProgress.new(region, player), playing)
+		card.disabled = locked
 		if card.get_index() != index:
 			players_list.move_child(card, index)
 
+	_sync_info()
 	hand_list.modulate.a = 1.0
 	if playing:
 		animate(playback.queue.progress())

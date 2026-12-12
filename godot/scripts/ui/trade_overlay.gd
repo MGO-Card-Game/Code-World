@@ -71,7 +71,6 @@ var _own_status := ""
 
 func _ready() -> void:
 	emblem.texture = Sprites.scaled("rival", 24)
-	skip.hide()
 	for label: Label in [details, error_label, summary, waiting]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.add_child(label)
@@ -182,7 +181,8 @@ func _update_submit() -> void:
 func _show_confirmation(state: Dictionary, trade: Dictionary) -> void:
 	kicker.text = "最终确认"
 	title.text = "核对双方报价"
-	details.text = "两人都确认后才会原子交换；任一方取消，所有资源保持原样。"
+	details.text = "你正在旁观交易。金币和装备公开，卷轴只显示张数。" if _side.is_empty() \
+		else "双方确认后才会交换金币和物品。任何一方取消，双方都保留原有资源。"
 	summary.text = "%s\n\n%s" % [
 		_offer_summary(state.players[trade.aPlayerId].name, trade.offerA, trade.confirmationA),
 		_offer_summary(state.players[trade.bPlayerId].name, trade.offerB, trade.confirmationB),

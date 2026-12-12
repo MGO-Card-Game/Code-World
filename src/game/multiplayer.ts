@@ -7,7 +7,9 @@ import {
 } from "./selectors";
 import { canOpenBossGate } from "./stages";
 import type {
+  CasinoState,
   CombatSide,
+  EquipmentChoiceState,
   GameAction,
   GameEvent,
   GamePhase,
@@ -21,6 +23,7 @@ import type {
   PlayerView,
   ScrollChoice,
   ScrollView,
+  ShopState,
   TradeOffer,
   TradeOfferView,
   ViewerPlayableScrollIds,
@@ -276,6 +279,21 @@ function redactChoice(
   return { status: "submitted" };
 }
 
+function redactShop(shop: ShopState, viewer: PlayerId): ShopState {
+  if (shop.playerId === viewer) return shop;
+  return {
+    ...shop,
+    offers: shop.offers.map((offer) => offer.stock.type === "scroll"
+      ? { ...offer, stock: { type: "scroll" } }
+      : offer),
+  };
+}
+
+function redactCasino(casino: CasinoState, viewer: PlayerId): CasinoState {
+  if (casino.playerId === viewer || casino.result?.kind !== "scroll") return casino;
+  return { ...casino, result: { ...casino.result, name: casino.result.publicName } };
+}
+
 function redactPhase(phase: GamePhase, viewer: PlayerId): GamePhaseView {
   const redactRewardNotice = (
     notice: Extract<GamePhase, { kind: "pveReward" }>["notice"],
@@ -300,6 +318,24 @@ function redactPhase(phase: GamePhase, viewer: PlayerId): GamePhaseView {
           name: reward.publicName,
         })),
       };
+
+  // 取舍弹层暂存的货架和领奖通知也会随视图送出。
+  const redactEquipment = (choice: EquipmentChoiceState): EquipmentChoiceState => {
+    const { resume } = choice;
+    switch (resume.kind) {
+      case "shop":
+        return { ...choice, resume: { ...resume, shop: redactShop(resume.shop, viewer) } };
+      case "casino":
+        return { ...choice, resume: { ...resume, casino: redactCasino(resume.casino, viewer) } };
+      case "showPveReward":
+        return { ...choice, resume: { ...resume, notice: redactRewardNotice(resume.notice) } };
+      case "showTreasureReward":
+      case "continueTreasureReward":
+        return { ...choice, resume: { ...resume, notice: redactTreasureNotice(resume.notice) } };
+      default:
+        return choice;
+    }
+  };
 
   switch (phase.kind) {
     case "battle": {
@@ -365,81 +401,38 @@ function redactPhase(phase: GamePhase, viewer: PlayerId): GamePhaseView {
     case "treasureReward":
       return { kind: "treasureReward", notice: redactTreasureNotice(phase.notice) };
     // 事件旁白里可能点名了刚抽到的牌，和 history 走同一套裁剪
-    case "mapEventNotice":
-      return {
-        kind: "mapEventNotice",
-        notice: {
-          ...phase.notice,
-          lines: phase.notice.lines.map((line) => redactLogEntry(line, viewer)),
-        },
+    case "mapEventNotice": {
+      const { resume } = phase.notice;
+      const notice = {
+        ...phase.notice,
+        lines: phase.notice.lines.map((line) => redactLogEntry(line, viewer)),
       };
+      if (resume?.kind === "equipmentChoice") {
+        notice.resume = { ...resume, choice: redactEquipment(resume.choice) };
+      } else if (resume?.kind === "casino") {
+        notice.resume = { ...resume, casino: redactCasino(resume.casino, viewer) };
+      }
+      return { kind: "mapEventNotice", notice };
+    }
     case "equipmentChoice":
-      if (phase.choice.resume.kind === "showPveReward") {
-        return {
-            kind: "equipmentChoice",
-            choice: {
-              ...phase.choice,
-              resume: {
-                kind: "showPveReward",
-                notice: redactRewardNotice(phase.choice.resume.notice),
-              },
-            },
-          };
-      }
-      if (
-        phase.choice.resume.kind === "showTreasureReward" ||
-        phase.choice.resume.kind === "continueTreasureReward"
-      ) {
-        return {
-          kind: "equipmentChoice",
-          choice: {
-            ...phase.choice,
-            resume: {
-              ...phase.choice.resume,
-              notice: redactTreasureNotice(phase.choice.resume.notice),
-            },
-          },
-        };
-      }
-      return phase;
+      return { kind: "equipmentChoice", choice: redactEquipment(phase.choice) };
     case "shop":
-      return phase.shop.playerId === viewer
-        ? phase
-        : {
-            kind: "shop",
-            shop: {
-              ...phase.shop,
-              offers: phase.shop.offers.map((offer) => offer.stock.type === "scroll"
-                ? { ...offer, stock: { type: "scroll" } }
-                : offer),
-            },
-          };
+      return { kind: "shop", shop: redactShop(phase.shop, viewer) };
     case "casino":
-      return phase.casino.playerId === viewer || phase.casino.result?.kind !== "scroll"
-        ? phase
-        : {
-            kind: "casino",
-            casino: {
-              ...phase.casino,
-              result: {
-                ...phase.casino.result,
-                name: phase.casino.result.publicName,
-              },
-            },
-          };
+      return { kind: "casino", casino: redactCasino(phase.casino, viewer) };
     default:
       return phase;
   }
 }
 
 /**
- * 裁剪出发给某位玩家的状态视图。
+ * 本机热座和规则回放使用的席位视图。发送前还要用 networkViewFor 移除随机状态。
  *
  * 四处泄露面都要处理：手牌数组、事件流、文案、以及本回合待结算的卷轴选择。
  * 少裁任何一处，暗牌都等于白做——比如漏掉文案的话，
  * 「打开宝箱，获得力量卷轴」这一句会直接把牌名送出去。
  */
-export function viewFor(state: GameState, viewer: PlayerId): GameStateView {
+export function viewFor(state: GameState, viewer: PlayerId) {
   const players: Record<string, PlayerView> = {};
   const playerDerived: Record<string, PlayerDerivedView> = {};
   for (const id of state.turnOrder) {
@@ -498,7 +491,13 @@ export function viewFor(state: GameState, viewer: PlayerId): GameStateView {
     message: redactLogEntry(state.message, viewer),
     history: state.history.map((entry) => redactLogEntry(entry, viewer)),
     lastEvents: state.lastEvents.map((event) => redactEvent(event, viewer)),
-  };
+  } satisfies GameStateView;
+}
+
+/** 游戏种子也决定后续掷骰、商店和奖励，不能随棋盘发给其他设备。 */
+export function networkViewFor(state: GameState, viewer: PlayerId, gameId: number): GameStateView {
+  const { rngSeed, nextInstanceId, nextEventId, map, ...view } = viewFor(state, viewer);
+  return { ...view, map: { gameId, columns: map.columns, regions: map.regions, tiles: map.tiles } };
 }
 
 /**

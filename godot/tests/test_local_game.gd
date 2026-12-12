@@ -1,0 +1,276 @@
+extends RefCounted
+
+## 走主场景、客户端和本机房主。只在准备终局、相遇和起始手牌时直接设置局面。
+const Client = preload("res://scripts/net/game_client.gd")
+const Pointer = preload("res://tests/test_battle_pve.gd")
+const Encounters = preload("res://scripts/rules/encounters.gd")
+const A := "player1"
+const B := "player2"
+
+var check: Callable
+var main: Node
+var client: Client
+
+
+func _init(check_fn: Callable, scene: Node, game_client: Client) -> void:
+	check = check_fn
+	main = scene
+	client = game_client
+
+
+func _settle() -> void:
+	for frame in 3:
+		await main.get_tree().process_frame
+
+
+func run() -> void:
+	check.call(main.router.dispatch_callable == client.dispatch, "本机回归使用真实 GameClient 派发")
+	var original := client.local_seed_source
+	var seeds := [108, 1, 1, 108]
+	client.local_seed_source = func() -> int: return seeds.pop_front()
+	for winner: String in [A, B]:
+		await _test_victory(winner)
+	check.call(seeds.is_empty(), "每次进大厅开局和终局重开各消费一个种子")
+	await _test_restart_from_preview()
+	_test_host_authority()
+	await _test_menu()
+	await _test_trade()
+	await _test_pvp()
+	await _test_discard()
+	main._on_leave_room()
+	client.local_seed_source = original
+	await _settle()
+
+
+func _test_victory(winner: String) -> void:
+	main.lobby_panel._select_capacity(3 if winner == A else 4)
+	await _settle()
+	Pointer.click_button(main.local_button)
+	check.call(client.is_local_game() and client._socket == null and client.room.capacity == 2
+		and client.room.members.size() == 2 and client.room.state.map.seed == (108 if winner == A else 1),
+		"本机双人独立开局，忽略联机人数 %d" % main.lobby_panel.selected_capacity())
+	main._skip_playback()
+	var state: Dictionary = client._local_host._game._state
+	state.turn = 442 if winner == A else 609
+	state.activePlayerId = winner
+	state.phase = {"kind":"gameOver", "winnerId":winner}
+	state.history = [{"text":"旧局手记"}]
+	state.players[winner].scrolls = [{"kind":"might", "instanceId":"scroll-1"}]
+	state.lastEvents = [{"type":"gameOver", "winnerId":winner, "id":state.nextEventId}]
+	state.nextEventId += 1
+	client._publish_local_room()
+	main._skip_playback()
+	await _settle()
+	var restart: Button = main.outcome_overlay.options.get_child(0)
+	check.call(client.room.seat == winner and restart.text == "再来一局" and restart.is_visible_in_tree()
+		and not restart.disabled and main.roster.journal.texts().has("旧局手记"), "终局显示实际胜者和重开按钮 " + winner)
+	Pointer.click_button(restart)
+	var next: Dictionary = client.room.state
+	check.call(next.phase.kind == "awaitingRoll" and next.turn == 1 and not main.notice.visible
+		and next.map.seed == (1 if winner == A else 108)
+		and next.activePlayerId == client.room.seat and client.room.seat == next.startingPlayerId,
+		"任一席获胜均可重开并交给新局先攻 " + winner)
+	if next.phase.kind == "awaitingRoll":
+		check.call(main.roster.journal.texts().is_empty() and not main.overlay_host.visible
+			and main.roster._buttons.is_empty() and main.playback.queue.current_event().type == "gameStarted"
+			and main.playback.queue.seen_events() == next.lastEvents, "重开立即清除手记、手牌、结算和旧队列 " + winner)
+		main._skip_playback()
+		await _settle()
+		var actor: String = client.room.seat
+		Pointer.click_button(main.router.movement_die)
+		check.call(client.room.state.lastEvents.any(func(event: Dictionary) -> bool:
+			return event.type == "movementRolled" and event.playerId == actor), "新局先攻投出第一手 " + winner)
+	main._on_leave_room()
+
+
+func _test_restart_from_preview() -> void:
+	# 1 和 3 都是一席先攻，回合和房间号也完全相同。
+	client.start_local_game(1)
+	main._skip_playback()
+	await _settle()
+	Pointer.click_button(main.region_next)
+	check.call(main.board.is_preview() and not main.router.movement_die.visible, "开局前预览云雾山腰")
+	client.dispatch({"type":"restart", "seed":3})
+	check.call(main.roster.journal.texts().is_empty(), "同一席重开时先清除手记再播新局")
+	main._skip_playback()
+	await _settle()
+	check.call(client.room.state.map.seed == 3 and not main.board.is_preview() and main.router.movement_die.is_visible_in_tree(),
+		"第一回合同席重开回到山脚，可以立即投骰")
+
+
+func _test_host_authority() -> void:
+	var host := client._local_host
+	var action := {"type":"restart", "seed":108}
+	check.call(not host.submit("local/player2", "retry", action), "本机二席不能直接向房主发起重开")
+	check.call(host.submit("local/player1", "retry", action), "房主允许重开")
+	var after := host._game.snapshot()
+	check.call(host.submit("local/player1", "retry", action) and host._game.snapshot() == after,
+		"房主重试同一请求不会重新结算或再次递增事件号")
+	check.call(not host.submit("local/player1", "retry", {"type":"restart", "seed":1})
+		and host._game.snapshot() == after, "相同请求号不能覆盖已经接受的重开")
+	client._publish_local_room()
+	client.dispatch({"type":"rollMovement"})
+	check.call(client.room.state.lastEvents.front().type == "movementRolled"
+		and client.room.state.lastEvents.front().playerId == B, "二席先攻的普通动作仍按二席提交")
+
+
+func _test_menu() -> void:
+	main._on_leave_room()
+	var seeds := [52, 108, 3]
+	client.local_seed_source = func() -> int: return seeds.pop_front()
+	await _settle()
+	Pointer.click_button(main.local_button)
+	main._skip_playback()
+	await _settle()
+	Pointer.click_button(main.router.movement_die)
+	main._skip_playback()
+	await _settle()
+	var old: Dictionary = client.room.state.duplicate(true)
+	check.call(old.map.seed == 52 and old.phase.kind == "treasureReward" and main.overlay_menu_button.is_visible_in_tree(),
+		"宝箱领奖中也能打开本机菜单")
+	Pointer.click_button(main.overlay_menu_button)
+	await _settle()
+	check.call(main.local_menu.resume.has_focus() and main.local_menu.restart.is_visible_in_tree()
+		and main.local_menu.leave.is_visible_in_tree(), "本机菜单默认聚焦继续游戏")
+	Pointer.click_button(main.local_menu.resume)
+	check.call(not main.local_menu.visible and client.room.state == old and main.outcome_overlay.is_visible_in_tree(),
+		"继续游戏恢复相同待领奖励，不结算或重发")
+	Pointer.click_button(main.overlay_menu_button)
+	Pointer.click_button(main.local_menu.restart)
+	check.call(client.room.state.map.seed == 108 and client.room.seat == B and client.room.state.turn == 1
+		and not main.local_menu.visible and not main.overlay_host.visible and not main.router.restore.visible
+		and main.outcome_overlay.phase_key.is_empty() and main.roster._buttons.is_empty(), "领奖时重开，清除待办和旧手牌")
+	main._skip_playback()
+	await _settle()
+	Pointer.click_button(main.router.movement_die)
+	main._skip_playback()
+	await _settle()
+	check.call(client.room.state.phase.kind == "battle" and client.room.state.phase.battle.enemyId == "slime",
+		"可控种子 108 仍复现史莱姆首战")
+	Pointer.click_button(main.overlay_menu_button)
+	Pointer.click_button(main.local_menu.restart)
+	main._skip_playback()
+	await _settle()
+	check.call(client.room.state.map.seed == 3 and client.room.seat == A and seeds.is_empty()
+		and not main.battle_panel.visible and not main.overlay_host.visible, "二席战斗中重开，按新局先攻回到一席")
+	Pointer.click_button(main.game_menu)
+	Pointer.click_button(main.local_menu.leave)
+	check.call(main.lobby_panel.is_visible_in_tree() and client.room.is_empty() and not client.is_local_game()
+		and not main.local_menu.visible, "从棋盘菜单返回大厅并释放离线对局")
+
+
+func _deal(encounter: bool) -> void:
+	client.start_local_game(1)
+	main._skip_playback()
+	var game := client._local_host._game
+	var state := game._state
+	state.lastEvents = []
+	state.players[A].scrolls = [{"kind":"might", "instanceId":"a-attack"}, {"kind":"guard", "instanceId":"a-block"}]
+	state.players[B].scrolls = [{"kind":"heavyStrike", "instanceId":"b-attack"}, {"kind":"steadfast", "instanceId":"b-block"}]
+	state.history.push_front({"text":"一席的私密记录", "secret":{"owner":A, "publicText":"一席获得卷轴"}})
+	if encounter:
+		state.players[A].position = 2
+		state.players[B].position = 2
+		Encounters.start_encounter_decision(state, state.players[A], state.players[B], 2, game._data)
+	else:
+		state.players[A].scrolls.append({"kind":"disarm", "instanceId":"effect"})
+	client._publish_local_room()
+	main._skip_playback()
+	await _settle()
+
+
+func _check_seating(reason: String) -> void:
+	var viewer := str(client.room.seat)
+	var active := str(client.room.state.activePlayerId)
+	var local: Button = main.roster._cards[viewer]
+	var other: Button = main.roster._cards[A if viewer == B else B]
+	check.call(main.roster._hand_owner == viewer and local.hp_bar.large and not other.hp_bar.large
+		and local.get_rect().end.y == main.game_panel.size.y - 8 and other.position == Vector2(12, 4)
+		and local.accessibility_name.begins_with("本席") and not other.accessibility_name.begins_with("本席")
+		and main.roster._cards[active].hp_bar.active, "左下角与操作席手牌一致，金圈跟随行动者 · " + reason)
+
+
+func _test_trade() -> void:
+	await _deal(true)
+	client.dispatch({"type":"chooseEncounterIntent", "side":"a", "intent":"trade"})
+	main._skip_playback()
+	check.call(client.room.seat == B and client.room.state.phase.encounter.choiceA == {"status":"submitted"}
+		and not main.roster.journal.texts().has("一席的私密记录"), "二席接手相遇，隐藏对方意向和私密手记")
+	client.dispatch({"type":"chooseEncounterIntent", "side":"b", "intent":"trade"})
+	main._skip_playback()
+	await _settle()
+	var trade = main.trade_overlay
+	check.call(client.room.seat == A and trade.editor.is_visible_in_tree(), "双方选择交易，一席先报价")
+	_check_seating("一席报价")
+	Pointer.click_button(trade.scrolls._buttons["a-attack"])
+	Pointer.click_button(trade.primary)
+	main._skip_playback()
+	await _settle()
+	check.call(client.room.seat == B and client.room.state.phase.trade.offerA == {"status":"submitted"}
+		and not trade.scrolls._buttons.has("a-attack") and trade.scrolls.selected_ids.is_empty()
+		and trade.scrolls._buttons.has("b-block") and trade.primary.disabled and trade.summary.text.is_empty(),
+		"二席秘密报价只显示自己可选的资源，清除旧报价")
+	_check_seating("二席报价")
+	# 取消交易对两方都合法。二席交接期间伪造一席的动作，不能借房主身份获得授权。
+	var before := client._local_host._game.snapshot()
+	client.dispatch({"type":"cancelTrade", "side":"a"})
+	check.call(client._local_host._game.snapshot() == before and main.notice.visible, "拒绝二席替一席取消交易")
+	Pointer.click_button(trade.scrolls._buttons["b-block"])
+	Pointer.click_button(trade.primary)
+	main._skip_playback()
+	check.call(client.room.state.phase.kind == "tradeConfirmation" and client.room.seat == A
+		and trade.summary.visible and not main.notice.visible, "两席报价齐全才交回一席核对")
+
+
+func _test_pvp() -> void:
+	await _deal(true)
+	client.dispatch({"type":"chooseEncounterIntent", "side":"a", "intent":"battle"})
+	main._skip_playback()
+	await _settle()
+	var panel = main.battle_panel
+	var attacker: String = client.room.state.phase.battle.attacker
+	var defender := "b" if attacker == "a" else "a"
+	var attack_id := attacker + "-attack"
+	var defend_id := defender + "-block"
+	check.call(panel._buttons.has(attack_id) and panel.viewer_side == attacker, "PvP 先交给攻方选牌")
+	_check_seating("PvP 进攻")
+	var card: Button = panel._buttons[attack_id]
+	card.grab_focus()
+	var hint: String = panel.journal_note.text
+	Pointer.click_button(card)
+	Pointer.click_button(panel.confirm)
+	main._skip_playback()
+	await _settle()
+	var submitted: Dictionary = client.room.state.phase.battle["choice" + attacker.to_upper()]
+	check.call(not hint.is_empty() and submitted == {"status":"submitted"} and panel.viewer_side == defender
+		and panel._buttons.has(defend_id) and not panel._buttons.has(attack_id) and panel._selected.is_empty()
+		and panel.journal_note.text != hint and panel.confirm.text == "直接投骰", "防守席看不到攻方选牌、卡图和悬停提示")
+	_check_seating("PvP 防守")
+	Pointer.click_button(panel.confirm)
+	check.call(client.room.state.lastEvents.any(func(event: Dictionary) -> bool: return event.type == "defenseRolled"),
+		"防守席可直接投骰，结算本轮")
+
+
+func _test_discard() -> void:
+	await _deal(false)
+	var old_card: Button = main.roster._buttons["a-attack"]
+	old_card.grab_focus()
+	check.call(not main.router.card_detail.text.is_empty() and main.roster.journal.texts().has("一席的私密记录"),
+		"一席可查看自己手牌与私密手记")
+	client.dispatch({"type":"useMapScroll", "instanceId":"effect"})
+	main._skip_playback()
+	client.dispatch({"type":"chooseScrollTarget", "targetId":B})
+	main._skip_playback()
+	await _settle()
+	check.call(client.room.seat == B and client.room.state.activePlayerId == A and client.room.state.phase.kind == "scrollDiscardChoice"
+		and main.outcome_overlay.options.buttons.has("b-attack"), "缴械由目标席操作，保留原回合行动者")
+	_check_seating("缴械弃牌")
+	check.call(client.room.state.players[A].scrolls == [{"instanceId":"a-attack","hidden":true},{"instanceId":"a-block","hidden":true}]
+		and not is_instance_valid(old_card) and main.router.card_detail.text.is_empty() and main.roster._peeked.is_empty()
+		and not main.roster.journal.texts().has("一席的私密记录"), "交接清除上席卡图、焦点详情及私密手记")
+	Pointer.click_button(main.outcome_overlay.options.buttons["b-attack"])
+	main._skip_playback()
+	check.call(client.room.seat == A and client.room.state.phase.kind == "awaitingRoll"
+		and client.room.state.players[B].scrolls == [{"instanceId":"b-block","hidden":true}]
+		and main.router.movement_die.is_visible_in_tree(), "目标席弃牌后回到原行动者，只显示剩余暗牌")
+	_check_seating("弃牌后交回")

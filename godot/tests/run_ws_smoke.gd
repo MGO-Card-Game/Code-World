@@ -5,6 +5,7 @@ const Client = preload("res://scripts/net/game_client.gd")
 const EngineErrors = preload("res://tests/engine_errors.gd")
 const TIMEOUT_SECONDS := 15.0
 const REJOIN_STAGE := "访客断线后回座"
+const GUEST_RESTART := "访客重开应被拒绝"
 
 var a := Client.new()
 var b := Client.new()
@@ -12,6 +13,7 @@ var identities: DirAccess
 var errors := EngineErrors.new()
 var stage := "initializing clients"
 var finishing := false
+var guest_rejected := false
 
 
 func _initialize() -> void:
@@ -29,7 +31,11 @@ func _run() -> void:
 		var label := "A" if client == a else "B"
 		client.identity_path = identities.get_current_dir().path_join(label + ".cfg")
 		root.add_child(client)
-		client.error_received.connect(func(message: String) -> void: _finish(label + ": " + message))
+		client.error_received.connect(func(message: String) -> void:
+			if client == b and stage == GUEST_RESTART and message == "只有房主可以重新开局":
+				guest_rejected = true
+			else:
+				_finish(label + ": " + message))
 		client.room_closed.connect(func(reason: String) -> void: _finish(label + ": " + reason))
 		client.status_changed.connect(func(status: String) -> void:
 			if status == "offline" and not (client == b and stage == REJOIN_STAGE):
@@ -66,7 +72,24 @@ func _run() -> void:
 		if client.room.status != "playing" or client.room.state.phase.kind != "awaitingRoll":
 			_finish("expected awaitingRoll on " + client.room.seat)
 			return
+		if client.room.state.has("rngSeed") or client.room.state.map.has("seed") or client.room.state.map.get("gameId") != 1:
+			_finish("room exposed random state or omitted public game number")
+			return
+		var before := client.room.duplicate(true)
+		if client.can_debug_local() or client.edit_local_game(client.room.seat, "stock").is_empty() \
+				or client.room != before or not client._in_flight_request.is_empty():
+			_finish("WebSocket client accepted an offline edit or sent a request")
+			return
 	if not _check_hands(false):
+		return
+	stage = GUEST_RESTART
+	var before_a := a.room
+	var before_b := b.room
+	b.dispatch({"type":"restart", "seed":108})
+	while not finishing and not guest_rejected and is_same(a.room, before_a) and is_same(b.room, before_b):
+		await process_frame
+	if finishing or not guest_rejected or not is_same(a.room, before_a) or not is_same(b.room, before_b):
+		_finish("guest restart changed room state or bypassed the host check")
 		return
 	var actor := _active_client()
 	if a.room.state.activePlayerId != b.room.state.activePlayerId:
@@ -83,7 +106,19 @@ func _run() -> void:
 	# first move, so both redaction checks exercise real, nonempty hands.
 	if not await _exchange("restart for card privacy", a.dispatch.bind({"type": "restart", "seed": 52})):
 		return
-	for action: String in ["rollMovement", "acknowledgeTreasureReward", "endTurn", "rollMovement"]:
+	if not await _exchange("card privacy / first reward", b.dispatch.bind({"type":"rollMovement"})):
+		return
+	var reward := b.room.duplicate(true)
+	if reward.state.map.gameId != 2 or reward.state.phase.kind != "treasureReward" or reward.state.lastEvents.is_empty():
+		_finish("expected a new game and reward events")
+		return
+	if not await _exchange(REJOIN_STAGE, b._socket.close):
+		return
+	if b.room.seat != guest_seat or not b.room.get("resumed", false) or not b.room.state.lastEvents.is_empty() \
+			or reward.state.phase != b.room.state.phase or reward.state.players != b.room.state.players:
+		_finish("reconnecting lost the reward prompt, modified inventory or replayed events")
+		return
+	for action: String in ["acknowledgeTreasureReward", "endTurn", "rollMovement"]:
 		if not await _exchange("card privacy / " + action, _active_client().dispatch.bind({"type": action})):
 			return
 	if _check_hands(true):

@@ -16,8 +16,47 @@ describe("循环阶段地图", () => {
 
     expect(player.stageProgress.foothill.laps).toBe(0); // reducer 不修改旧对象
     expect(state.players[player.id].stageProgress.foothill.laps).toBe(1);
+    const notes = state.history.filter(({ text }) => text.includes("绕场进度"));
+    expect(notes).toHaveLength(1);
+    expect(notes[0].text).toContain(`${player.name}掷出`);
+    expect(notes[0].text).toContain(`${region.name}绕场进度 1/2。`);
     expect(state.phase.kind).not.toBe("bossGateChoice");
     expect(state.map.tiles[state.players[player.id].position].region).toBe("foothill");
+  });
+
+  it.each([
+    ["remoteDice", { distance: 1 }],
+    ["somersault", {}],
+    ["shortRangeTeleportCharm", { distance: 1 }],
+    ["anywhereDoor", { targetPosition: 0 }],
+    ["retrace", {}],
+    ["townPortal", {}],
+  ] as const)("用 %s 完成绕场时，进度和达标提示并入这次行动", (kind, params) => {
+    const state = createInitialGame(103);
+    const player = state.players[state.activePlayerId];
+    const region = state.map.regions[0];
+    player.position = region.endIndex;
+    player.previousStopPosition = region.gateIndex;
+    player.stageProgress.foothill.laps = 1;
+    player.scrolls = [{ kind, instanceId: "journey" }];
+    const next = gameReducer(state, { type: "useMapScroll", instanceId: "journey", ...params });
+    const notes = next.history.filter(({ text }) => text.includes("绕场进度"));
+    expect(notes).toHaveLength(1);
+    expect(notes[0].text).toContain(`${player.name}使用`);
+    expect(notes[0].text).toContain(`${region.name}绕场进度 2/2，已满足首领挑战条件。`);
+    expect(next.lastEvents.filter((e) => e.type === "narration" && e.text === notes[0].text)).toHaveLength(1);
+  });
+
+  it("绕场进度只报到目标圈数，峰顶不报绕场", () => {
+    for (const index of [0, 1, 2]) {
+      const state = createInitialGame(103);
+      const player = state.players[state.activePlayerId];
+      const region = state.map.regions[index];
+      player.position = region.endIndex;
+      player.stageProgress[region.id].laps = region.requirements[0]?.target ?? 0;
+      const next = gameReducer(state, { type: "rollMovement" });
+      expect(next.history.some(({ text }) => text.includes("绕场进度"))).toBe(false);
+    }
   });
 
   it("经过阶段营地就回满生命，不需要正好停在营地上", () => {
@@ -147,6 +186,7 @@ describe("循环阶段地图", () => {
       { type: "laps", target: 3, label: "绕场 3 圈" },
     ]);
     expect(state.players[player.id].stageProgress.mountainside.laps).toBe(3);
+    expect(state.history[0].text).toContain(`${mountainside.name}绕场进度 3/3，已满足首领挑战条件。`);
     expect(state.players[player.id].stageProgress.mountainside.eliteVictories).toBe(0);
     expect(state.players[player.id].position).toBe(mountainside.gateIndex);
     expect(state.phase.kind).toBe("bossGateChoice");

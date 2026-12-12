@@ -103,6 +103,13 @@ static func _redact_notice(notice: Dictionary, viewer: String) -> void:
 
 static func redact_phase(source: Dictionary, viewer: String) -> Dictionary:
 	var phase := source.duplicate(true)
+	_redact_phase(phase, viewer)
+	return phase
+
+
+## A suspended shop still contains the sold scroll. Apply the same visibility
+## rules to continuations as to the phase currently shown on screen.
+static func _redact_phase(phase: Dictionary, viewer: String) -> void:
 	match phase.kind:
 		"battle": _redact_choices(phase.battle, "choice", viewer)
 		"encounterDecision": _redact_choices(phase.encounter, "choice", viewer)
@@ -112,13 +119,14 @@ static func redact_phase(source: Dictionary, viewer: String) -> Dictionary:
 			if viewer != trade.aPlayerId and viewer != trade.bPlayerId:
 				trade.offerA.scrolls = _hidden_scrolls(trade.offerA.scrolls)
 				trade.offerB.scrolls = _hidden_scrolls(trade.offerB.scrolls)
-		"pveReward", "treasureReward": _redact_notice(phase.notice, viewer)
+		"pveReward", "treasureReward", "showPveReward", "showTreasureReward", "continueTreasureReward":
+			_redact_notice(phase.notice, viewer)
 		"mapEventNotice":
 			phase.notice.lines = phase.notice.lines.map(func(line: Dictionary) -> Dictionary: return _log_entry(line, viewer))
+			if phase.notice.has("resume"):
+				_redact_phase(phase.notice.resume, viewer)
 		"equipmentChoice":
-			var resume: Dictionary = phase.choice.resume
-			if resume.kind in ["showPveReward", "showTreasureReward", "continueTreasureReward"]:
-				_redact_notice(resume.notice, viewer)
+			_redact_phase(phase.choice.resume, viewer)
 		"shop":
 			if phase.shop.playerId != viewer:
 				for offer: Dictionary in phase.shop.offers:
@@ -127,7 +135,6 @@ static func redact_phase(source: Dictionary, viewer: String) -> Dictionary:
 		"casino":
 			if phase.casino.playerId != viewer and phase.casino.get("result", {}).get("kind") == "scroll":
 				phase.casino.result.name = phase.casino.result.publicName
-	return phase
 
 
 static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dictionary:
@@ -166,7 +173,7 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 			view.bossGateKeyPrice = Economy.boss_key_price(state.map, phase.choice.stageId, data)
 		"casino":
 			view.casinoSpinPrice = Casino.casino_spin_price(phase.casino.spins, data)
-	view.phase = redact_phase(phase, viewer)
+	_redact_phase(view.phase, viewer)
 	view.message = _log_entry(view.message, viewer)
 	view.history = view.history.map(func(entry: Dictionary) -> Dictionary: return _log_entry(entry, viewer))
 	for event: Dictionary in view.lastEvents:

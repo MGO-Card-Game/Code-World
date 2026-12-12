@@ -6,21 +6,31 @@ signal status_changed(status: String)
 signal room_changed(room: Dictionary)
 signal error_received(message: String)
 signal room_closed(reason: String)
+signal local_debug_edited(seat: String, command: String)
 
 const IDENTITY_PATH := "user://dicebound_identity.cfg"
 const ACTION_TIMEOUT_SECONDS := 5.0
 const RECONNECT_DELAY_SECONDS := 2.0
 const LocalGame = preload("res://scripts/host/local_game.gd")
 const LocalHost = preload("res://scripts/host/local_host.gd")
+const Wire = preload("res://scripts/net/room_protocol.gd")
+const RoomTLS = preload("res://scripts/net/room_tls.gd")
+const CONNECT_TIMEOUT_SECONDS := 12.0
 
 var server_url: String = "ws://127.0.0.1:8787"
+var trusted_cert := ""
 var status: String = "idle"
 var room: Dictionary = {}
 
 var identity_path: String
 var _socket: WebSocketPeer
+var _leaving: WebSocketPeer
+var _leave_remaining := 0.0
 var _local_host: LocalHost
+var _local_debug_game: Variant
 var _local_peer := ""
+# 正常对局每次取新种子。回放可以固定种子或依次提供一组种子。
+var local_seed_source: Callable = func() -> int: return randi()
 var _request_sequence := 0
 var _pending_message: Dictionary = {}
 var _last_join: Dictionary = {}
@@ -28,6 +38,9 @@ var _player_name := ""
 var _reconnect_remaining := -1.0
 var _in_flight_request := ""
 var _action_timeout_remaining := -1.0
+var _connect_timeout_remaining := -1.0
+var _pending_frame := PackedByteArray()
+var _retry_count := 0
 
 
 func _ready() -> void:
@@ -36,6 +49,12 @@ func _ready() -> void:
 		identity_path = resolve_identity_path(args, OS.get_environment("DICEBOUND_PROFILE"))
 	var default_url := str(ProjectSettings.get_setting("network/dicebound/server_url", server_url))
 	server_url = resolve_server_url(default_url, args, OS.get_environment("DICEBOUND_SERVER_URL"))
+	trusted_cert = _option(args, "--trusted-cert=")
+	if trusted_cert.is_empty() and server_url == ProjectSettings.get_setting("network/dicebound/pinned_url", ""):
+		trusted_cert = RoomTLS.BUNDLED_CERT
+	var local_seed := _option(args, "--local-seed=")
+	if local_seed.is_valid_int():
+		local_seed_source = func() -> int: return int(local_seed)
 	_player_name = load_player_name()
 	set_process(true)
 
@@ -64,10 +83,29 @@ static func resolve_server_url(default_url: String, cmdline_args: PackedStringAr
 
 
 func _process(delta: float) -> void:
+	# Flush the final leave before closing TCP. In particular a TLS send may
+	# still be queued when the UI has already returned to the lobby.
+	if _leaving != null:
+		_leaving.poll()
+		_leave_remaining -= delta
+		if _leave_remaining <= 0.0 or _leaving.get_ready_state() == WebSocketPeer.STATE_CLOSED \
+				or _leaving.get_available_packet_count() > 0:
+			_leaving.close()
+			_leaving = null
+	if _connect_timeout_remaining >= 0.0:
+		_connect_timeout_remaining -= delta
+		if _connect_timeout_remaining <= 0.0:
+			_handle_socket_closed("等待房间服响应超时")
 	if _action_timeout_remaining >= 0.0:
 		_action_timeout_remaining -= delta
 		if _action_timeout_remaining <= 0.0:
-			_clear_in_flight()
+			if _pending_frame.is_empty():
+				_clear_in_flight()
+			elif _retry_count < 2 and _send_frame(_pending_frame):
+				_retry_count += 1
+				_action_timeout_remaining = ACTION_TIMEOUT_SECONDS
+			else:
+				_handle_socket_closed("操作确认超时")
 
 	if _reconnect_remaining >= 0.0:
 		_reconnect_remaining -= delta
@@ -98,6 +136,7 @@ func create_room(player_name: String, capacity: int, solo_debug := false) -> voi
 		"requestId": _next_request_id(),
 		"playerName": _player_name,
 		"playerToken": _load_or_create_token(),
+		"versions": Wire.versions(),
 	}
 	if not solo_debug:
 		_pending_message.capacity = clampi(capacity, 2, 4)
@@ -118,31 +157,79 @@ func start_game() -> void:
 	_send({"type": "startGame", "requestId": _next_request_id()})
 
 
-func start_local_game() -> void:
+func is_local_game() -> bool:
+	return _local_host != null
+
+
+func start_local_game(seed_value: Variant = null) -> void:
 	disconnect_from_server()
-	_local_host = LocalHost.new(LocalGame.new(108))
+	var seed_number := int(local_seed_source.call()) if seed_value == null else int(seed_value)
+	var game: LocalGame
+	if OS.is_debug_build():
+		# 只在此处创建可编辑的游戏。Steam 房主和 WebSocket 客户端都没有这个实例。
+		_local_debug_game = load("res://scripts/debug/local_debug_game.gd").new(seed_number)
+		game = _local_debug_game
+	else:
+		game = LocalGame.new(seed_number)
+	_local_host = LocalHost.new(game)
 	for seat: String in ["player1", "player2"]:
 		_local_host.bind_peer("local/" + seat, seat)
 	_set_status("local")
 	_publish_local_room()
 
 
+func can_debug_local() -> bool:
+	return OS.is_debug_build() and status == "local" and _socket == null and _local_host != null and _local_debug_game != null
+
+
+func local_debug_reason(seat: String, command: String, value: Variant = null) -> String:
+	if not can_debug_local():
+		return "仅开发版的本机双人对局可用"
+	return _local_debug_game.edit_reason(seat, command, value)
+
+
+## 本机专用调用。没有网络消息、请求号或正式动作类型。
+func edit_local_game(seat: String, command: String, value: Variant = null) -> String:
+	if not can_debug_local():
+		return "仅开发版的本机双人对局可用"
+	var reason: String = _local_debug_game.edit(seat, command, value)
+	if reason.is_empty():
+		local_debug_edited.emit(seat, command)
+		_publish_local_room()
+	return reason
+
+
 func _publish_local_room() -> void:
 	_local_peer = "local/" + _local_host.current_actor()
 	room = _local_host.room_for_peer(_local_peer)
-	room.soloDebug = true
-	room.localFirstBattle = true
 	room_changed.emit(room)
 
 
 func dispatch(action: Dictionary) -> void:
 	if _local_host != null:
-		if _local_host.submit(_local_peer, _next_request_id(), action):
+		# 同屏设备持有房主连接。只有整局重开由房主发起，其他操作仍由当前待办席提交。
+		var peer := _local_peer
+		if action.get("type") == "restart":
+			peer = "local/" + room.hostSeat
+			if not action.has("seed"):
+				action = action.merged({"seed":int(local_seed_source.call())})
+		if _local_host.submit(peer, _next_request_id(), action):
 			_publish_local_room()
 		else:
 			error_received.emit("当前本机规则无法结算这项操作。")
 		return
 	if not _in_flight_request.is_empty():
+		return
+	if room.has("nextRequestId"):
+		if status != "online" or room.get("state") == null:
+			return
+		var frame := Wire.request(room, action)
+		if _send_frame(frame):
+			_pending_frame = frame
+			_in_flight_request = str(int(room.nextRequestId))
+			_action_timeout_remaining = ACTION_TIMEOUT_SECONDS
+		else:
+			_handle_socket_closed("发送操作失败")
 		return
 	var request_id := _next_request_id()
 	var message := {"type": "action", "requestId": request_id, "action": action}
@@ -154,17 +241,22 @@ func dispatch(action: Dictionary) -> void:
 
 
 func leave_room() -> void:
-	if _local_host == null:
-		_send({"type": "leaveRoom", "requestId": _next_request_id()})
+	if _local_host == null and _send({"type": "leaveRoom", "requestId": _next_request_id()}):
+		_leaving = _socket
+		_socket = null
+		_leave_remaining = 2.0
+		_leaving.poll()
 	disconnect_from_server()
 
 
 func disconnect_from_server() -> void:
 	_local_host = null
+	_local_debug_game = null
 	_local_peer = ""
 	_last_join.clear()
 	_pending_message.clear()
 	_reconnect_remaining = -1.0
+	_connect_timeout_remaining = -1.0
 	_clear_in_flight()
 	room.clear()
 	if _socket != null:
@@ -198,27 +290,39 @@ func save_muted(muted: bool) -> void:
 	config.save(identity_path)
 
 
-func load_fast_battle() -> bool:
+func load_fast_playback() -> bool:
 	var config := ConfigFile.new()
-	return config.load(identity_path) == OK and bool(config.get_value("presentation", "fast_battle", false))
+	if config.load(identity_path) != OK:
+		return false
+	# 老档案只有战斗倍速。首次切换后统一保存为演出倍速。
+	return bool(config.get_value("presentation", "fast_playback", config.get_value("presentation", "fast_battle", false)))
 
 
-func save_fast_battle(fast: bool) -> void:
+func save_fast_playback(fast: bool) -> void:
 	var config := ConfigFile.new()
 	config.load(identity_path)
-	config.set_value("presentation", "fast_battle", fast)
+	config.set_value("presentation", "fast_playback", fast)
 	config.save(identity_path)
 
 
 func _connect_to_server() -> void:
 	_reconnect_remaining = -1.0
+	_connect_timeout_remaining = CONNECT_TIMEOUT_SECONDS
 	_set_status("connecting")
 	if _socket != null and _socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		_send_pending_message()
 		return
 
 	_socket = WebSocketPeer.new()
-	var error := _socket.connect_to_url(server_url)
+	_socket.inbound_buffer_size = 512 * 1024
+	_socket.heartbeat_interval = 5.0
+	var tls: TLSOptions
+	if server_url.begins_with("wss://") and not trusted_cert.is_empty():
+		tls = RoomTLS.trusted_client(trusted_cert)
+		if tls == null:
+			_handle_socket_closed("无法加载服务器证书，请检查客户端版本")
+			return
+	var error := _socket.connect_to_url(server_url, tls)
 	if error != OK:
 		_handle_socket_closed(error_string(error))
 
@@ -230,6 +334,8 @@ func _queue_join(room_code: String, player_name: String) -> void:
 		"roomCode": room_code,
 		"playerName": player_name,
 		"playerToken": _load_or_create_token(),
+		"versions": Wire.versions(),
+		"resume": not _last_join.is_empty(),
 	}
 
 
@@ -250,9 +356,13 @@ func _send_pending_message() -> void:
 
 
 func _send(payload: Dictionary) -> bool:
+	return _send_frame(Wire.encode(payload))
+
+
+func _send_frame(bytes: PackedByteArray) -> bool:
 	if _socket == null or _socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return false
-	return _socket.send_text(JSON.stringify(payload)) == OK
+	return _socket.send(bytes, WebSocketPeer.WRITE_MODE_TEXT) == OK
 
 
 func _receive_packets() -> void:
@@ -267,11 +377,20 @@ func _receive_packets() -> void:
 func _handle_message(message: Dictionary) -> void:
 	match str(message.get("type", "")):
 		"roomState":
-			_clear_in_flight()
 			var next_room: Variant = message.get("room", {})
 			if next_room is not Dictionary or not next_room.get("code") or not next_room.get("seat"):
 				return
+			_connect_timeout_remaining = -1.0
+			# A broadcast from another seat can arrive before our own receipt.
+			if _pending_frame.is_empty() or next_room.get("gameId") != room.get("gameId") \
+					or int(next_room.get("nextRequestId", 0)) > int(_in_flight_request):
+				_clear_in_flight()
 			room = (next_room as Dictionary).duplicate(true)
+			if status == "connecting" and not _last_join.is_empty() and room.get("state") is Dictionary:
+				# A reconnect is a snapshot. Keep the pending choice, not a second
+				# playback of the action that granted the reward.
+				room.resumed = true
+				room.state.lastEvents = []
 			# 只有房间服已确认的座位才可用于断线重连。
 			_last_join = {
 				"roomCode": str(room.get("code", "")),
@@ -281,6 +400,8 @@ func _handle_message(message: Dictionary) -> void:
 			room_changed.emit(room)
 		"error":
 			_clear_in_flight()
+			if message.has("nextRequestId") and room.has("nextRequestId"):
+				room.nextRequestId = message.nextRequestId
 			var reason := str(message.get("message", "服务器拒绝了请求"))
 			if status == "connecting":
 				var was_rejoining := not _last_join.is_empty()
@@ -299,7 +420,10 @@ func _handle_message(message: Dictionary) -> void:
 func _handle_socket_closed(reason := "") -> void:
 	if _socket == null:
 		return
+	if _socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_socket.close()
 	_socket = null
+	_connect_timeout_remaining = -1.0
 	_pending_message.clear()
 	_clear_in_flight()
 	if not _last_join.is_empty():
@@ -325,6 +449,8 @@ func _set_status(next_status: String) -> void:
 func _clear_in_flight() -> void:
 	_in_flight_request = ""
 	_action_timeout_remaining = -1.0
+	_pending_frame = PackedByteArray()
+	_retry_count = 0
 
 
 func _normalized_name(value: String) -> String:

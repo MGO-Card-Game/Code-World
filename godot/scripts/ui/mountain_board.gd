@@ -7,12 +7,12 @@ signal region_chosen
 
 const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
-const Catalog = preload("res://scripts/data/content_catalog.gd")
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const Visual = preload("res://scripts/anim/visual_state.gd")
 const TravelBanner = preload("res://scripts/ui/travel_banner.gd")
 const MapTrail = preload("res://scripts/ui/map_trail.gd")
 const MapScenery = preload("res://scripts/ui/map_scenery.gd")
+const BoardCamera = preload("res://scripts/ui/board_camera.gd")
 const RulesData = preload("res://scripts/data/rules_data.gd")
 
 const TILE_EFFECTS := {
@@ -30,7 +30,6 @@ const TILE_EFFECTS := {
 
 const TILE_SIZE := Vector2(42, 42)
 const TILE_ICON_SIZE := 24
-const BOSS_MARKER_SIZE := Vector2(56, 60)
 const CANVAS := Vector2(960, 540)
 # 按规则中的前进顺序排列。xy 是路点中心，zw 是环路内侧的站位中心。
 # 分别定位可让转角处的棋子避开邻格，三段地图使用同一条道路。
@@ -58,10 +57,13 @@ var _pawn_points := PackedVector2Array()
 var _points := PackedVector2Array()
 var _tile_buttons: Array[Button] = []
 var _gate_index := -1
-var _boss_button: BossMarker
+var camera := BoardCamera.new()
+var _shade := ColorRect.new()
+var _shade_material := ShaderMaterial.new()
 var scenery := MapScenery.new()
 var trail := MapTrail.new()
-var summary := RouteSummary.new()
+var summary := Label.new()
+var _gate_hint := Label.new()
 var travel := TravelBanner.new()
 var _motion: Dictionary = {}
 var _origin: Dictionary = {}
@@ -81,7 +83,7 @@ class Pawn extends TextureRect:
 
 	func _init() -> void:
 		expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		stretch_mode = TextureRect.STRETCH_SCALE
+		stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
@@ -126,55 +128,14 @@ class RegionTab extends Button:
 			(travelers.get_child(index) as TextureRect).texture = Sprites.traveler(colors[index], 16)
 
 
-## 守关门外侧的小型标记与门格共用情报入口，完整立绘留在详情页。
-class BossMarker extends Button:
-	var portrait := Sprites.icon()
-	var name_label := Label.new()
-
-	func _init() -> void:
-		size = BOSS_MARKER_SIZE
-		Palette.style_map_button(self)
-		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		portrait.size = Vector2(size.x, 42)
-		add_child(portrait)
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		name_label.position = Vector2(0, 42)
-		name_label.size = Vector2(size.x, 18)
-		name_label.add_theme_color_override("font_color", Palette.GOLD)
-		Palette.apply_text_shadow(name_label, 1)
-		add_child(name_label)
-		mouse_entered.connect(func() -> void: portrait.modulate = Color(1.2, 1.2, 1.2))
-		mouse_exited.connect(func() -> void: portrait.modulate = Color.WHITE)
-
-
-## 中央只显示当前座位能看到的位置与进度，查看其他地区时不跨区推算距离。
-class RouteSummary extends VBoxContainer:
-	var location := Label.new()
-	var title := Label.new()
-	var progress := Label.new()
-
-	func _init() -> void:
-		size = Vector2(352, 96)
-		alignment = BoxContainer.ALIGNMENT_CENTER
-		mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
-		add_theme_constant_override("separation", 5)
-		location.add_theme_color_override("font_color", Palette.MUTED)
-		title.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
-		progress.add_theme_color_override("font_color", Palette.GOLD)
-		for line: Label in [location, title, progress]:
-			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			line.clip_text = true
-			line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			Palette.apply_text_shadow(line, 1)
-			add_child(line)
-		hide()
-
-
-func set_center_occupied(occupied: bool) -> void:
+func set_center_occupied(occupied: bool, showing_text := false) -> void:
 	_center_occupied = occupied
 	summary.visible = not occupied and not travel.visible and not _selected_region().is_empty()
+	_shade_material.set_shader_parameter("center_text", showing_text or travel.visible or summary.visible)
+
+
+func set_focused(focused: bool) -> void:
+	_shade_material.set_shader_parameter("show_corners", not focused)
 
 
 func is_preview() -> bool:
@@ -189,17 +150,72 @@ func cycle_region(step: int) -> void:
 	var regions: Array = _state.get("map", {}).get("regions", [])
 	for index in regions.size():
 		if regions[index].id == _region_id:
+			camera.overview()
 			_show_region(regions[posmod(index + step, regions.size())].id)
 			scenery.fade_in()
 			return
 
 
+func zoom_by(step: int) -> void:
+	# 营地和跨区预览先保留守关门。其余路段以当前旅者为中心放大。
+	if camera.zoom == 1 and step > 0:
+		var actor_tile: int = _positions.get(_state.get("activePlayerId", ""), -1)
+		if _tile_ids.find(actor_tile) <= 1:
+			camera.zoom_at(2, size * Vector2(0, 0.18))
+		else:
+			locate_actor()
+		return
+	camera.zoom_at(camera.zoom + step, size * 0.5)
+
+
+func locate_actor() -> void:
+	var region := _active_region_id()
+	if _region_id != region:
+		_show_region(region)
+		scenery.fade_in()
+	_locate_tile(_positions.get(_state.get("activePlayerId", ""), -1))
+	region_chosen.emit()
+
+
+func _locate_tile(tile_id: int) -> void:
+	var index := _tile_ids.find(tile_id)
+	if index >= 0 and index < _points.size():
+		camera.follow(camera.tracking_offset(_points[index], _pawn_points[index]))
+
+
 func _ready() -> void:
-	add_child(scenery, false, Node.INTERNAL_MODE_FRONT)
+	add_child(camera)
+	camera.add_child(scenery, false, Node.INTERNAL_MODE_FRONT)
 	scenery.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(trail, false, Node.INTERNAL_MODE_FRONT)
-	add_child(summary, false, Node.INTERNAL_MODE_FRONT)
-	add_child(travel, false, Node.INTERNAL_MODE_FRONT)
+	camera.add_child(trail, false, Node.INTERNAL_MODE_FRONT)
+	gui_input.connect(camera.handle_input.bind(self))
+	add_child(_shade)
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.color = Palette.OVERLAY_DIM
+	_shade.z_index = 2
+	_shade_material.shader = preload("res://scripts/ui/board_shade.gdshader")
+	_shade.material = _shade_material
+	_shade.hide()
+	camera.view_changed.connect(func() -> void: _shade.visible = camera.zoom > 1)
+	summary.size = Vector2(352, 44)
+	summary.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	summary.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	summary.clip_text = true
+	summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	summary.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Palette.apply_text_shadow(summary, 1)
+	summary.hide()
+	add_child(summary)
+	_gate_hint.text = "查看首领情报"
+	_gate_hint.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.TOOLTIP_BG, Palette.BORDER_WARM, 6))
+	_gate_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gate_hint.z_index = 3
+	_gate_hint.hide()
+	add_child(_gate_hint)
+	add_child(travel)
+	summary.z_index = 2
 	travel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	travel.set_anchor(SIDE_TOP, 0.46, true)
 	travel.set_anchor(SIDE_BOTTOM, 0.46, true)
@@ -211,6 +227,7 @@ func _ready() -> void:
 
 
 func reset_selection() -> void:
+	camera.overview()
 	_region_id = ""
 	_motion = {}
 	trail.clear_motion()
@@ -221,6 +238,8 @@ func set_game_state(state: Dictionary, region_id: String = "", playback: Playbac
 	# 从其他人的地区接手时，回到自己的环路。主动切换地区仍可查看预览。
 	var taking_turn: bool = viewer == state.get("activePlayerId") and (viewer != _viewer
 		or viewer != _state.get("activePlayerId") or state.get("turn") != _state.get("turn"))
+	if viewer != _viewer:
+		camera.overview()
 	_state = state
 	_viewer = viewer
 	var pending: Array = playback.queue.pending_events() if playback != null else []
@@ -265,6 +284,9 @@ func set_game_state(state: Dictionary, region_id: String = "", playback: Playbac
 	elif taking_turn and viewer in _positions:
 		region_id = _region_of(_positions[viewer])
 	_show_region(region_id)
+	if camera.zoom > 1 and (taking_turn or not region_id.is_empty()):
+		var target: String = mover if mover in _positions else state.get("activePlayerId", "")
+		_locate_tile(_positions.get(target, -1))
 	var rolling := rolling_own_die()
 	mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if rolling else Control.MOUSE_BEHAVIOR_INHERITED
 	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if rolling else Control.FOCUS_BEHAVIOR_INHERITED
@@ -328,6 +350,12 @@ func animate(progress: float) -> void:
 				_update_tile(_tile_buttons[index], _region_tiles[index])
 	var index := _tile_ids.find(tile_id)
 	if index >= 0:
+		if camera.following:
+			var offset := camera.tracking_offset(_points[index], _pawn_points[index])
+			if _steps != 0 and trip < 1.0:
+				var next := _tile_ids.find(next_id)
+				offset = offset.lerp(camera.tracking_offset(_points[next], _pawn_points[next]), segment - passed)
+			camera.follow(offset)
 		if not _showing_arrival:
 			trail.show_motion(_tile_ids.find(int(_origin.id)), _points[index], _steps, trip, progress, _jump)
 		# 相遇可能先于宝箱结算。只在确认到达并进入开箱阶段时短暂换帧。
@@ -373,7 +401,7 @@ func _show_region(region_id: String) -> void:
 			tiles.append(tile)
 			ids.append(int(tile.id))
 
-	var rebuild := next_region != _region_id or ids != _tile_ids or _boss_button == null
+	var rebuild := next_region != _region_id or ids != _tile_ids
 	_region_tiles = tiles
 	_region_id = next_region
 	var region := _selected_region()
@@ -385,11 +413,10 @@ func _show_region(region_id: String) -> void:
 		_layout_board()
 		region_changed.emit(region.get("name", next_region))
 	else:
-		scenery.set_details(_region_tiles, _points, _boss_button.portrait, not _motion.is_empty())
+		scenery.set_details(_region_tiles, _points, not _motion.is_empty())
 
 	for index in tiles.size():
 		_update_tile(_tile_buttons[index], tiles[index])
-	_update_boss(region)
 	_update_summary(region)
 	if region_tabs != null:
 		_update_tabs(game_map.get("regions", []))
@@ -419,6 +446,8 @@ func _update_tabs(regions: Array) -> void:
 
 func _select_tab(button: Button) -> void:
 	var changed: bool = _region_id != button.get_meta("region")
+	if changed:
+		camera.overview()
 	_show_region(button.get_meta("region"))
 	if changed:
 		scenery.fade_in()
@@ -431,26 +460,40 @@ func _retire(node: Node) -> void:
 
 
 func _rebuild_nodes() -> void:
+	_gate_hint.hide()
 	for button in _tile_buttons:
 		_retire(button)
 	_tile_buttons.clear()
-	if _boss_button != null:
-		_retire(_boss_button)
 	for id in _tile_ids:
 		var button := _make_tile_button()
 		_tile_buttons.append(button)
-		add_child(button)
-	_boss_button = BossMarker.new()
-	_boss_button.pressed.connect(_inspect_gate)
-	add_child(_boss_button)
+		camera.add_child(button)
+		button.gui_input.connect(camera.handle_input.bind(button))
 	if _gate_index >= 0:
-		_tile_buttons[_gate_index].pressed.connect(_inspect_gate)
-		_tile_buttons[_gate_index].mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var gate := _tile_buttons[_gate_index]
+		gate.focus_mode = Control.FOCUS_ALL
+		gate.focus_entered.connect(_focus_gate)
+		gate.focus_exited.connect(_gate_hint.hide)
+		gate.pressed.connect(_inspect_gate)
+		gate.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+
+func _focus_gate() -> void:
+	var gate := _tile_buttons[_gate_index]
+	if gate.disabled or gate.is_hovered():
+		return
+	if not get_global_rect().encloses(gate.get_global_rect()):
+		camera.overview()
+	var rect := gate.get_global_rect()
+	_gate_hint.position = (rect.position - global_position + Vector2(rect.size.x + 5, 0)).clamp(
+		Vector2.ZERO, size - _gate_hint.get_combined_minimum_size())
+	_gate_hint.show()
 
 
 ## 查看情报不提交对局动作。买钥匙和挑战继续由「首领入口」处理。
 func _inspect_gate() -> void:
-	if _boss_button.visible and not _boss_button.disabled and not rolling_own_die():
+	if _gate_index >= 0 and not _tile_buttons[_gate_index].disabled and not rolling_own_die() and not camera.dragging:
+		_gate_hint.hide()
 		boss_inspected.emit(_region_id)
 
 
@@ -494,7 +537,8 @@ func _update_tile(button: Button, tile: Dictionary) -> void:
 		var line := "、".join(names)
 		button.tooltip_text += "\n驻留：%s" % (line if line.length() <= 22 else "\n　　　".join(names))
 	if _gate_index >= 0 and button == _tile_buttons[_gate_index]:
-		button.tooltip_text += "\n点击查看首领情报"
+		button.disabled = _state.phase.kind == "scrollTargetChoice" or _selected_region().get("bossEnemyId", "").is_empty()
+		button.tooltip_text += "\n查看首领情报"
 	button.accessibility_name = button.tooltip_text
 	var active: String = _state.get("activePlayerId", "")
 	var current: bool = _positions.get(active, -1) == tile_id
@@ -547,23 +591,6 @@ func _tile_style(base: Color, edge: Color, landmark: bool) -> StyleBoxFlat:
 	return style
 
 
-func _update_boss(region: Dictionary) -> void:
-	_boss_button.visible = _gate_index >= 0 and not region.get("bossEnemyId", "").is_empty()
-	if not _boss_button.visible:
-		return
-	_boss_button.disabled = _state.phase.kind == "scrollTargetChoice"
-	_tile_buttons[_gate_index].disabled = _boss_button.disabled
-	var enemy_id: String = region.get("bossEnemyId", "")
-	_boss_button.portrait.texture = Sprites.boss(enemy_id)
-	_boss_button.name_label.text = Catalog.enemy_name(enemy_id)
-	var hint := "点击查看%s情报" % _boss_button.name_label.text
-	var details := PackedStringArray([hint])
-	for id: String in _state.get("turnOrder", []):
-		details.append("%s · %s" % [_state.players[id].name, _boss_status(region, id)])
-	_boss_button.tooltip_text = "\n".join(details)
-	_boss_button.accessibility_name = hint
-
-
 func _update_summary(region: Dictionary) -> void:
 	summary.visible = not region.is_empty() and not _center_occupied and not travel.visible
 	if region.is_empty():
@@ -571,18 +598,7 @@ func _update_summary(region: Dictionary) -> void:
 	var owner: String = _viewer if not _viewer.is_empty() else _state.get("activePlayerId", "")
 	var tile_id := int(_positions.get(owner, -1))
 	var index := _tile_ids.find(tile_id)
-	summary.progress.text = _boss_status(region, owner)
-	if index < 0:
-		summary.location.text = "地区预览"
-		summary.title.text = region.get("name", _region_id)
-		return
-	summary.title.text = _region_tiles[index].get("label", "")
-	summary.location.text = "你的位置 · %d 号格" % tile_id
-	if _gate_index >= 0:
-		var length := int(region.endIndex) - int(region.startIndex) + 1
-		var distance := posmod(int(region.gateIndex) - tile_id, length)
-		if distance > 0:
-			summary.location.text += "  ·  距守关门 %d 格" % distance
+	summary.text = "地区预览" if index < 0 else _region_tiles[index].get("label", "")
 
 
 func _update_occupants(button: Button, tile_id: int) -> Array[String]:
@@ -609,22 +625,16 @@ func _update_occupants(button: Button, tile_id: int) -> Array[String]:
 	return ids
 
 
-## 同格时收成两列，四位旅者始终留在同一块内侧站位里。
+## 单人用两倍斗篷小人，同格时恢复原尺寸排成两列。
 func _place_pawns(button: Button, index: int) -> void:
 	if index < 0 or index >= _pawn_points.size():
 		return
 	var pawns := button.get_children().filter(func(node: Node) -> bool: return node is Pawn)
 	var count := pawns.size()
-	var side := 44 if count == 1 else (24 if count == 2 else 20)
+	var side := 32 if count == 1 else 16
 	for i in count:
 		var pawn: Pawn = pawns[i]
-		# 同格时选用原生小棋子，避免缩小整幅战斗立绘后斗篷颜色变得难辨。
-		if count == 1:
-			pawn.texture = Sprites.traveler_portrait(pawn.tint) if pawn.tint in Palette.SEAT_COLORS else Sprites.traveler(pawn.tint, 48)
-			pawn.stretch_mode = TextureRect.STRETCH_SCALE
-		else:
-			pawn.texture = Sprites.traveler(pawn.tint, 16)
-			pawn.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		pawn.texture = Sprites.traveler(pawn.tint, side)
 		var offset := Vector2.ZERO
 		if count > 1:
 			offset.x = -10 if i % 2 == 0 else 10
@@ -643,6 +653,8 @@ func _player_color(id: String) -> Color:
 
 
 func _layout_board() -> void:
+	camera.fit_viewport(size)
+	_shade_material.set_shader_parameter("canvas_size", size)
 	_points.clear()
 	_pawn_points.clear()
 	var factor := size / CANVAS
@@ -656,13 +668,11 @@ func _layout_board() -> void:
 		if button.get_child_count() > 1:
 			_place_pawns(button, index)
 	summary.position = (size * Vector2(0.5, 0.46) - summary.size * 0.5).round()
-	if _boss_button != null and _gate_index >= 0:
-		# 门左上方位于环路外侧，给内侧四人站位和上个路点留出空间。
-		_boss_button.position = _points[_gate_index] - Vector2(80, 46)
-	if _boss_button != null:
-		scenery.present(_region_id, _points[_gate_index] if _gate_index >= 0 else Vector2.ZERO, _boss_button.get_rect())
-		scenery.set_details(_region_tiles, _points, _boss_button.portrait, not _motion.is_empty())
+	scenery.present(_region_id, _points[_gate_index] if _gate_index >= 0 else Vector2.ZERO)
+	scenery.set_details(_region_tiles, _points, not _motion.is_empty())
 	trail.rebuild(_points, _region_id)
+	if camera.following:
+		_locate_tile(_positions.get(_state.get("activePlayerId", ""), -1))
 
 
 func _selected_region() -> Dictionary:
@@ -692,33 +702,3 @@ func region_after_skip(events: Array) -> String:
 func _active_region_id() -> String:
 	var region := _region_of(int(_positions.get(_state.get("activePlayerId", ""), -1)))
 	return "foothill" if region.is_empty() else region
-
-
-func _boss_status(region: Dictionary, player_id: String) -> String:
-	var players: Dictionary = _state.get("players", {})
-	var player: Dictionary = players.get(player_id, {})
-	var stage_progress: Dictionary = player.get("stageProgress", {})
-	var progress: Dictionary = stage_progress.get(_region_id, {})
-	if bool(progress.get("bossDefeated", false)):
-		return "已击败 · 通往下一阶段"
-
-	var requirement_labels: Array[String] = []
-	var requirements_complete := true
-	for requirement_value in region.get("requirements", []):
-		if requirement_value is not Dictionary:
-			continue
-		var requirement: Dictionary = requirement_value
-		var requirement_type := str(requirement.get("type", ""))
-		var current := int(progress.get("laps", 0)) if requirement_type == "laps" else int(progress.get("eliteVictories", 0))
-		var target := int(requirement.get("target", 0))
-		requirements_complete = requirements_complete and current >= target
-		var progress_name := "绕场进度" if requirement_type == "laps" else "精英胜场"
-		requirement_labels.append("%s %d/%d" % [progress_name, current, target])
-
-	if not requirements_complete:
-		return " · ".join(PackedStringArray(requirement_labels))
-	if bool(progress.get("bossKeyPurchased", false)):
-		return "钥匙已备 · 可从守关门挑战"
-	if requirement_labels.is_empty():
-		return "无需绕场 · 在守关门购买钥匙"
-	return "条件达成 · 在守关门购买钥匙"

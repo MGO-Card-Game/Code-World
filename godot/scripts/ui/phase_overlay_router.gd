@@ -2,7 +2,6 @@ class_name PhaseOverlayRouter
 extends Control
 
 signal restore_requested
-signal skip_requested
 signal camp_shop_requested
 
 const THEME_FACTORY = preload("res://scripts/ui/ui_theme.gd")
@@ -51,6 +50,7 @@ const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const INTENTS := {"trade": "提出交易", "greet": "友好招呼", "battle": "发起战斗"}
 
 @onready var info: VBoxContainer = $Info
+@onready var tile_actions: VBoxContainer = $TileActions
 @onready var extras: VBoxContainer = $Extras
 @onready var restore: Button = $Extras/Restore
 @onready var message: Label = $Info/Message
@@ -60,9 +60,8 @@ const INTENTS := {"trade": "提出交易", "greet": "友好招呼", "battle": "�
 @onready var movement_die: Button = $MovementDie
 @onready var roll_glow: Panel = $MovementDie/RollGlow
 @onready var end_turn: Button = $EndTurn
-@onready var boss_gate: Button = $Extras/BossGate
-@onready var camp_shop: Button = $Extras/CampShop
-@onready var skip_playback: Button = $Extras/SkipPlayback
+@onready var boss_gate: Button = $TileActions/BossGate
+@onready var camp_shop: Button = $TileActions/CampShop
 
 var dispatch_callable: Callable
 var _playback: Playback
@@ -70,6 +69,7 @@ var _pulse: Tween
 var _has_turn_action := false
 var _can_open_gate := false
 var _can_visit_camp := false
+var _tile_decision := false
 # A draft or minimized overlay belongs to this phase instance. Its controls
 # can change independently when the viewer submits or gains a choice.
 var _phase_key := ""
@@ -87,9 +87,11 @@ func _ready() -> void:
 	camp_shop.pressed.connect(func() -> void:
 		if camp_shop.is_visible_in_tree():
 			camp_shop_requested.emit())
-	skip_playback.pressed.connect(skip_requested.emit)
 	restore.pressed.connect(restore_requested.emit)
-	THEME_FACTORY.style_map_button(end_turn, THEME_FACTORY.GOLD)
+	THEME_FACTORY.style_primary_button(end_turn, THEME_FACTORY.FONT_SIZE)
+	end_turn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_style_tile_action(camp_shop, "tent")
+	_style_tile_action(boss_gate, "crown")
 	THEME_FACTORY.style_map_button(movement_die)
 	var pressed_face := StyleBoxEmpty.new()
 	pressed_face.content_margin_top = 4
@@ -103,6 +105,21 @@ func _ready() -> void:
 	movement_die.visibility_changed.connect(_sync_die_glow)
 	THEME_FACTORY.apply_text_shadow(guidance, 2)
 	THEME_FACTORY.apply_text_shadow(card_detail, 1)
+
+
+func _style_tile_action(button: Button, glyph: String) -> void:
+	button.icon = Sprites.scaled(glyph, 24)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.add_theme_constant_override("h_separation", 8)
+	for entry: Array in [
+		["normal", THEME_FACTORY.WOOD, THEME_FACTORY.GOLD, THEME_FACTORY.WOOD_DARK],
+		["hover", THEME_FACTORY.BUTTON_HOVER_BG, THEME_FACTORY.GOLD_BRIGHT, THEME_FACTORY.BUTTON_SHADE],
+		["pressed", THEME_FACTORY.BUTTON_PRESSED_BG, THEME_FACTORY.BUTTON_PRESSED_BORDER, THEME_FACTORY.BUTTON_PRESSED_SHADE],
+	]:
+		var style := THEME_FACTORY.pixel_box(entry[1], entry[2], 6, entry[3])
+		style.content_margin_left = 16
+		style.content_margin_right = 16
+		button.add_theme_stylebox_override(entry[0], style)
 
 
 ## 只让边缘明暗起伏，骰面和点击范围保持不动。
@@ -128,7 +145,7 @@ func presentation_ready(reveal_after_event_id: Variant) -> bool:
 	return Visual.presentation_ready(_playback.queue.current_event(), _playback.queue.pending_events(), reveal_after_event_id)
 
 
-func set_game_state(state: Dictionary, viewer: String, playback: Playback = null) -> void:
+func set_game_state(state: Dictionary, viewer: String, playback: Playback = null, defer_layout := false) -> void:
 	_playback = playback
 	var playing := playback != null and playback.is_playing()
 	var phase: Dictionary = state.get("phase", {})
@@ -141,7 +158,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	var actions: Array[Dictionary] = []
 	var labels: Array[String] = []
 	message.text = playback.dock_message(state) if playback != null else state.get("message", {}).get("text", "")
-	skip_playback.visible = playing
 	guidance.text = PHASE_GUIDANCE.get(kind, kind)
 	if playing:
 		var event := playback.queue.current_event()
@@ -166,6 +182,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	end_turn.visible = not end_turn.disabled
 	_can_open_gate = not movement_die.disabled and state.get("canOpenBossGate", false)
 	_can_visit_camp = not end_turn.disabled and state.get("canUseCampShop", false)
+	_tile_decision = kind in ["bossGateChoice", "shop", "casino"]
 
 	match kind:
 		"awaitingRoll", "turnComplete":
@@ -216,14 +233,24 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 
 	_sync_choices(JSON.stringify(key), actions, labels)
 	choices.visible = not actions.is_empty() and not playing and (playback == null or playback.lingering_battle.is_empty())
-	sync_info()
+	if not defer_layout:
+		sync_info()
 
 
 func sync_info(covered := false, preview := false) -> void:
 	var pending := not _has_turn_action and not restore.visible
 	var playing := _playback != null and _playback.is_playing()
-	boss_gate.visible = _can_open_gate and not preview
-	camp_shop.visible = _can_visit_camp and not preview
+	var show_tile := not covered and not preview
+	boss_gate.visible = _can_open_gate and show_tile
+	camp_shop.visible = _can_visit_camp and show_tile
+	# 格名下留出一行操作。骰子更高，入口下移以避开金边。
+	tile_actions.offset_top = 40 if boss_gate.visible else 28
+	tile_actions.offset_bottom = tile_actions.offset_top + 36
+	# 暂时隐藏的商栈、赌场和首领入口仍在原格下方打开。阅读手记时把恢复入口让到右下角。
+	var restore_parent := tile_actions if restore.visible and _tile_decision and show_tile else extras
+	if restore.get_parent() != restore_parent:
+		restore.reparent(restore_parent, false)
+	tile_actions.visible = boss_gate.visible or camp_shop.visible or restore_parent == tile_actions
 	# 等待玩家选择时，手牌悬停和键盘焦点都不能盖住问题。
 	card_detail.visible = not card_detail.text.is_empty() and not choices.visible
 	message.visible = not card_detail.visible

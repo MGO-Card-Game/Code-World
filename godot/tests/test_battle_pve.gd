@@ -108,7 +108,8 @@ func _test_hand() -> void:
 	state.lastEvents = [{"id": 1, "type": "battleStarted"}]
 	_broadcast()
 	var panel_id := panel.get_instance_id()
-	_check.call(panel.is_visible_in_tree() and not outcome.visible and panel.skip.visible, "battle owns overlay and skip")
+	_check.call(panel.is_visible_in_tree() and not outcome.visible and main.playback_speed.is_visible_in_tree()
+		and not panel.has_node("Stage/Margin/Layout/Header/Tools"), "battle uses the shared speed control without a skip toolbar")
 	_check.call(panel.side_b.health.text.contains("5 / 100"), "monster maximum from authoritative view")
 	_check.call(panel.hand.get_child_count() == 2, "intersect authority with visible hand, excluding elite-only scroll")
 	var blade: ScrollCardNode = panel.hand.get_child(0)
@@ -119,7 +120,7 @@ func _test_hand() -> void:
 		and blade.tooltip_text.contains("攻击牌") and blade.tooltip_text.contains("本次攻击 +3")
 		and med.category_icon.texture == Battle.Sprites.scaled("heart", 12), "battle cards use category art with full text in the tooltip")
 	_check.call(not panel.journal_note.visible and panel.confirm.disabled and blade.disabled, "no generic choice hint and inputs locked during PvE opening")
-	panel.skip.pressed.emit()
+	main._skip_playback()
 	_check.call(not panel.side_a.heading.visible and not panel.side_b.heading.visible, "skipping the opening removes both names immediately")
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": []})
 	med.pressed.emit()
@@ -150,7 +151,7 @@ func _test_hand() -> void:
 	state.lastEvents = [{"id": 3, "type": "battleStarted"}]
 	_broadcast()
 	_check.call(panel.confirm.text == "直接投骰" and not med.button_pressed, "distinct battle with identical participants and round resets draft")
-	panel.skip.pressed.emit()
+	main._skip_playback()
 	battle.attacker = "a"
 	state.players.player1.equipment = [{"kind": "warcasterPauldron", "instanceId": "armor"}]
 	state.viewerPlayableScrollIds.beforeAttackRoll = []
@@ -397,7 +398,7 @@ func _test_attack_stance() -> void:
 	_check.call(mid_a.x > rest_a.x and mid_a.x < rest_a.x + 5 and mid_b.x > rest_b.x - 5 and mid_b.x < rest_b.x, "both grounded stances travel during the hop")
 	_broadcast()
 	_check.call(a._actor_slot.position == mid_a and b._actor_slot.position == mid_b and a.portrait.position.y == -5 and b.portrait.position.y == -5, "repeat broadcast preserves hop progress")
-	panel.skip.pressed.emit()
+	main._skip_playback()
 	_check.call(a.attack_ring_visible and not b.attack_ring_visible and a._actor_slot.position == rest_a + Vector2(5, 0) and b._actor_slot.position == rest_b, "skip settles both stances on the authoritative side")
 	_check.call(a.portrait.position == Vector2.ZERO and b.portrait.position == Vector2.ZERO and not main.event_audio.playing, "skipped hop lands immediately and silently")
 
@@ -457,20 +458,25 @@ func _test_visuals() -> void:
 	inspect.close_button.pressed.emit()
 	_check.call(panel.is_visible_in_tree() and not inspect.visible and main.playback.queue.current_event().id == 11, "closing resumes interaction at the same event")
 	_check.call(panel.side_a.total.text == "—" and panel.side_b.total.text == "—", "side mismatch never assigns opponent's roll")
-	panel.speed.button_pressed = true
-	_check.call(main.get_node("/root/GameClient").load_fast_battle() and panel.speed.text == "2×", "battle speed saved in the existing profile")
-	main._process(0.32)
-	panel.speed.button_pressed = false
-	_check.call(main.playback.queue.current_event().id == 12 and not main.get_node("/root/GameClient").load_fast_battle(), "already queued 640ms roll finishes in 320ms at double speed")
-	_check.call(panel.side_a.roll.text == "掷骰中…", "attacker tosses before showing the result")
+	main.playback_speed.button_pressed = true
+	_check.call(main.get_node("/root/GameClient").load_fast_playback() and main.playback_speed.text == "2×", "battle speed saved in the existing profile")
 	var space := InputEventKey.new()
 	space.keycode = KEY_SPACE
+	space.pressed = true
+	main.get_viewport().push_input(space, true)
+	main._process(0.32)
+	space.pressed = false
+	main.get_viewport().push_input(space, true)
+	main.playback_speed.button_pressed = false
+	_check.call(main.playback.queue.current_event().id == 12 and main.playback.queue.progress() == 0.0
+		and not main.get_node("/root/GameClient").load_fast_playback(), "2× 按住空格不叠加，排队中的 640ms 骰子用 320ms 落定")
+	_check.call(panel.side_a.roll.text == "掷骰中…", "attacker tosses before showing the result")
 	space.pressed = true
 	main.get_viewport().push_input(space, true)
 	main._process(0.125)
 	space.pressed = false
 	main.get_viewport().push_input(space, true)
-	_check.call(is_equal_approx(main.playback.queue.progress(), 250.0 / 640.0) and not panel.speed.button_pressed and not main._space_fast, "holding space temporarily doubles battle speed")
+	_check.call(is_equal_approx(main.playback.queue.progress(), 250.0 / 640.0) and not main.playback_speed.button_pressed and not main._space_fast, "holding space temporarily doubles battle speed")
 	_check.call(panel.side_a.roll.text == "攻击 · D20" and panel.side_a.total.text == "22" and panel.side_b.total.text == "—", "arena shows the attack role and total before the defense")
 	_check.call(panel.log_text.text.contains("攻击 D20 · 基础 5 + 骰 17 + 2 − 修正 2 = 22") and not panel.log_text.text.contains("防御 D6"), "revealed roll arithmetic stays in the log without revealing the defense")
 	_step()
@@ -504,7 +510,7 @@ func _test_visuals() -> void:
 	_step()
 	_check.call(panel.side_a.portrait.position == Vector2.ZERO and panel.side_b.portrait.position == Vector2.ZERO
 		and panel.side_b.attack_ring_visible and not panel.side_a.attack_ring_visible and panel.side_a._actor_slot.position == attacker_feet - Vector2(5, 0), "natural handover settles the new attacker and returns the defender to rest")
-	_check.call(not panel.confirm.disabled and not panel.skip.visible, "input restored after natural completion")
+	_check.call(not panel.confirm.disabled and not main.playback.is_playing(), "input restored after natural completion")
 	_check.call(panel.log_text.text.contains("攻 22 对 防 7") and panel.log_text.text.contains("遭遇诡异肉块"), "after playback the log retains the calculations and the server's original notes")
 	state.lastEvents = [{"id": 17, "type": "attackRolled", "side": "b", "sides": 6, "base": 4, "flatBonus": 1, "dice": [4], "total": 9}]
 	_broadcast()
@@ -529,7 +535,7 @@ func _test_ending(equipment_first: bool) -> void:
 	state.battleEnemy = {"name": "生命旺盛的诡异肉块", "maxHp": 107, "attack": 3, "defense": 4}
 	state.lastEvents = [{"id": 20, "type": "battleStarted"}]
 	_broadcast()
-	panel.skip.pressed.emit()
+	main._skip_playback()
 	_check.call(not panel.log_text.text.contains("攻击 D20") and not panel.log_text.text.contains("二席当前收到的日志"), "a fresh battle begins with its own log")
 	var old_panel_id := panel.get_instance_id()
 	var notice := {"playerId": "player1", "enemyName": "生命旺盛的诡异肉块", "elite": true,
@@ -568,8 +574,8 @@ func _test_ending(equipment_first: bool) -> void:
 	_step()
 	_check.call(main.playback.queue.current_event().type == "battleEnded" and panel.visible and not outcome.visible, "battleEnded still owns overlay even with earlier reveal boundary")
 	if equipment_first:
-		panel.skip.pressed.emit()
-		_check.call(not panel.visible and outcome.is_visible_in_tree() and not outcome.skip.visible, "in-battle skip opens equipment exit")
+		main._skip_playback()
+		_check.call(not panel.visible and outcome.is_visible_in_tree() and not main.playback.is_playing(), "in-battle skip opens equipment exit")
 		_test_equipment_options()
 		equipment_frame = outcome.get_theme_stylebox("panel")
 		notice.statGrowth = true
@@ -580,10 +586,10 @@ func _test_ending(equipment_first: bool) -> void:
 		_check.call(outcome.kicker.text == "阶段首领已倒下" and outcome.options.get_child(0).text == "收下奖励并加点", "equipment resumes boss reward with growth")
 	else:
 		_step()
-		_check.call(not panel.visible and not outcome.visible and not main.overlay_host.visible and main.router.skip_playback.is_visible_in_tree(), "reward boundary still playing after battle exits")
+		_check.call(not panel.visible and not outcome.visible and not main.overlay_host.visible and main.playback.is_playing() and main.playback_speed.is_visible_in_tree(), "reward boundary still playing after battle exits")
 		_step()
-		_check.call(outcome.is_visible_in_tree() and outcome.skip.visible and outcome.options.get_child(0).disabled, "later narration runs inside revealed reward")
-		outcome.skip.pressed.emit()
+		_check.call(outcome.is_visible_in_tree() and main.playback.is_playing() and outcome.options.get_child(0).disabled, "later narration runs inside revealed reward")
+		main._skip_playback()
 		_check.call(outcome.kicker.text == "精英讨伐成功" and outcome.options.get_child(0).text == "收下奖励", "elite reward and ordinary acknowledgement")
 	_check.call(main.playback.lingering_battle_enemy.is_empty(), "enemy memory released with battle")
 	var first_card := outcome.loot.get_child(0)
@@ -652,7 +658,7 @@ func _test_equipment_options() -> void:
 	replace.pressed.emit()
 	decline.pressed.emit()
 	_check.call(actions.is_empty(), "locked equipment actions cannot dispatch")
-	outcome.skip.pressed.emit()
+	main._skip_playback()
 	_press(replace, {"type": "chooseEquipment", "replaceInstanceId": "old"})
 	_press(decline, {"type": "chooseEquipment"})
 	state.phase.choice.offered.instanceId = "another"
@@ -699,7 +705,7 @@ func _test_skip_damage() -> void:
 		{"id": 51, "type": "battleDamage", "targetSide": "a", "amount": 1, "hpBefore": 17, "hpAfter": 16},
 	]
 	_broadcast()
-	panel.skip.pressed.emit()
+	main._skip_playback()
 	_check.call(not main.event_audio.playing and not panel.confirm.disabled, "skip before die lands stays quiet and unlocks the choice")
 	_check.call(panel.log_text.text.count("基础 5 + 骰 3 = 8") == 1 and panel.log_text.text.contains("遭遇诡异肉块"), "skip reveals the pending roll and keeps the authoritative log")
 	_check.call(panel.log_text.text.count("先攻 3 : 2") == 1 and panel.log_text.text.count("攻 8 − 防 2 = 6") == 1 and panel.log_text.text.contains("青岚 · 实际伤害 1 · 生命 17 → 16"), "skipped initiative is recorded once and a second direct hit cannot reuse an attack calculation")
@@ -715,7 +721,7 @@ func _test_skip_damage() -> void:
 	var cast_position := panel.side_a.cast.position
 	_broadcast()
 	_check.call(panel.side_a.cast.position == cast_position and main.event_audio.get_stream_playback() == cast_audio, "repeat cast broadcast preserves the animation and sound")
-	panel.skip.pressed.emit()
+	main._skip_playback()
 	_check.call(not panel.side_a.cast.visible and panel.side_a.cast_icon.texture == null and not main.event_audio.playing, "skip clears casting immediately")
 	var notice := {"playerId": "player1", "enemyName": "史莱姆", "elite": false, "rewards": [], "revealAfterEventId": 55}
 	state.phase = {"kind": "pveReward", "notice": notice}
@@ -731,7 +737,7 @@ func _test_skip_damage() -> void:
 	main._process(0.08)
 	_broadcast()
 	_check.call(panel.side_b.portrait.material == null and main.event_audio.get_stream_playback() == hit_audio, "repeat damage after the flash does not replay the flash or sound")
-	panel.skip.pressed.emit()
+	main._skip_playback()
 	_broadcast()
 	_check.call(not main.event_audio.playing and main.event_audio.stream == main.event_audio.IMPACT and not panel.visible, "skipping lethal impact stops the sound and suppresses queued victory even on duplicate")
 	_check.call(outcome.visible and not outcome.options.get_child(0).disabled and outcome.details.is_visible_in_tree()
@@ -755,9 +761,15 @@ func _test_many_rewards() -> void:
 	_broadcast()
 	_check.call(outcome.loot.get_child(0).tooltip_text == "50 → 75" and outcome.loot.get_child(1).tooltip_text.is_empty(), "balances follow their authoritative gold events")
 	var first := outcome.loot.get_child(0)
-	outcome.skip.pressed.emit()
-	_check.call(outcome.loot.get_child(0) == first and first.modulate.a == 1.0 and outcome.loot.get_child(7).modulate.a == 1.0,
-		"余额更新不重建奖励，跳过演出立即完成全部物品的进场")
+	actions.clear()
+	for down in [true, false]:
+		var escape := InputEventKey.new()
+		escape.keycode = KEY_ESCAPE
+		escape.pressed = down
+		main.get_viewport().push_input(escape, true)
+	_check.call(outcome.loot.get_child(0) == first and first.modulate.a == 1.0 and outcome.loot.get_child(7).modulate.a == 1.0
+		and outcome.visible and not main.playback.is_playing() and actions.is_empty(),
+		"Esc 结束多件奖励进场，不重建奖励或代为领取")
 	await main.get_tree().process_frame
 	await main.get_tree().process_frame
 	var ack: Button = outcome.options.get_child(0)
@@ -791,13 +803,18 @@ func _test_pointer_input() -> void:
 	_broadcast()
 	await main.get_tree().process_frame
 	await main.get_tree().process_frame
-	var leave: Button = main.game_leave
-	click_button(leave)
-	_check.call(panel.is_visible_in_tree(), "backdrop intercepts clicks on underlying leave button")
+	var previous_speed: bool = main.playback_speed.button_pressed
+	click_button(main.game_menu)
+	_check.call(panel.is_visible_in_tree() and main.playback_speed.button_pressed == previous_speed
+		and not main.board_controls.leave.visible, "battle intercepts the map menu without toggling speed")
 	var blade: Button = panel.hand.get_child(0)
 	click_button(blade)
 	_check.call(blade.button_pressed and panel.confirm.text == "打出并确认 · 1", "pointer click selects the laid-out card")
 	actions.clear()
+	click_button(main.playback_speed)
+	_check.call(main.playback_speed.button_pressed and blade.button_pressed and panel.has_selected_cards()
+		and actions.is_empty(), "切换战斗倍速不清空选牌，也不提交")
+	click_button(main.playback_speed)
 	click_button(panel.confirm)
 	_check.call(actions == [{"type": "submitScrollChoice", "side": "a", "instanceIds": ["blade"]}], "pointer click submits through overlay")
 	state.phase = {"kind": "turnComplete"}
@@ -961,18 +978,21 @@ func _test_opening_names() -> void:
 		if pass_index != 1:
 			_step()
 			_check.call(not main.playback.is_playing(), "first choice may idle while the names are still on screen")
-		panel._process(0.95)
+		var scale := 2.0 if pass_index == 0 else 1.0
+		main.playback_speed.button_pressed = scale == 2.0
+		panel._process(0.95 / scale)
 		_check.call(a.heading.modulate.a == 1.0 and b.heading.modulate.a == 1.0, "both names stay opaque for the post-landing hold")
-		panel._process(0.2)
+		panel._process(0.2 / scale)
 		var alpha := a.heading.modulate.a
 		_broadcast()
 		_check.call(alpha > 0 and alpha < 1 and a.heading.modulate.a == alpha and b.heading.modulate.a == alpha, "rebroadcast preserves a partially faded intro")
 		match pass_index:
-			0: panel._process(0.2)
-			1: panel.skip.pressed.emit()
+			0: panel._process(0.2 / scale)
+			1: main._skip_playback()
 			2:
 				room.seat = "player3"
 				_broadcast()
+		main.playback_speed.button_pressed = false
 		_broadcast()
 		_check.call(not a.heading.visible and not b.heading.visible and a.heading.modulate.a == 0.0
 			and b.heading.modulate.a == 0.0 and not panel.is_processing(), "finished, skipped and seat-switched names stay fully hidden")

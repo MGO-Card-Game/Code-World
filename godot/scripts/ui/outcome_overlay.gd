@@ -79,7 +79,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	options.columns = 1
 	options.locked = playing and kind != "gameOver"
 	waiting.visible = not mine
-	skip.visible = playing and kind != "gameOver" and (kind != "statGrowthChoice" or mine)
 	match kind:
 		"pvpPenalty":
 			_show_penalty(player, state.players[decision.winnerId].name, state.pvpPenaltyAmounts, mine)
@@ -110,7 +109,9 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			details.text = "巨龙已经倒下，山巅见证了新的冠军。"
 			waiting.text = "等待房主重新开局……"
 			if can_restart:
-				options.set_action("restart", "再来一局", {"type": "restart"})
+				var offline: bool = not state.get("unavailablePlayerIds", []).is_empty()
+				var label := "等待全员在线" if offline else "再来一局"
+				options.set_action("restart", label, {"type": "restart"}, offline)
 
 
 ## 商栈购买、复制卷轴及转交物品没有确认阶段。仅在接收席的发放事件及紧随的旁白中展示，
@@ -134,9 +135,14 @@ func _show_pickup(state: Dictionary, viewer: String, ev: Dictionary) -> bool:
 	loot.present([LootCards.item(resource, ev.kind, "")])
 	options.hide()
 	waiting.hide()
-	skip.show()
 	show()
 	return true
+
+
+## Esc 只收尾当前演出。终局和旁观成长选择时保留原来的菜单操作。
+func can_finish_playback() -> bool:
+	return is_visible_in_tree() and not phase_key.is_empty() and phase_key[0] != "gameOver" \
+		and (phase_key[0] != "statGrowthChoice" or options.visible)
 
 
 func _show_gate(choice: Dictionary, state: Dictionary, player: Dictionary, mine: bool) -> void:

@@ -1,7 +1,7 @@
 extends RefCounted
 
-## A connection's seat is assigned by the host. Request IDs are scoped to
-## that connection and game, so a retried roll cannot consume another round.
+## Local hotseat and deterministic rule replay only. Seat views here include
+## the test cursors. Networked games use RoomHost for their wire format.
 const Game = preload("res://scripts/host/local_game.gd")
 
 var _game: Game
@@ -36,7 +36,7 @@ func room_for_peer(peer: String) -> Dictionary:
 	var members := []
 	for member: String in _game.member_seats():
 		var player: Dictionary = view.players[member]
-		members.append({"seat": player.id, "name": player.name, "connected": true})
+		members.append({"seat": player.id, "name": player.name, "connected": _game.is_online(member)})
 	return {"code": "LOCAL", "status": "playing", "seat": seat, "hostSeat": members[0].seat,
 		"capacity": members.size(), "members": members, "state": view}
 

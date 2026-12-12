@@ -12,6 +12,11 @@ const GAP := 16
 
 var _shown: Array = []
 var _arrival: Tween
+var presentation_rate := 1.0:
+	set(rate):
+		presentation_rate = rate
+		if _arrival != null and _arrival.is_valid():
+			_arrival.set_speed_scale(rate)
 
 
 ## 物品本身悬浮在遮罩上，柔光只画在图标和高稀有度卡面背后。
@@ -116,6 +121,7 @@ func present(entries: Array) -> void:
 	columns = clampi(entries.size(), 1, 4)
 	show()
 	_arrival = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_arrival.set_speed_scale(presentation_rate)
 	for i in entries.size():
 		var slot := _create_item(entries[i])
 		add_child(slot)
@@ -129,7 +135,7 @@ func present(entries: Array) -> void:
 
 func finish_reveal() -> void:
 	if _arrival != null and _arrival.is_valid():
-		_arrival.custom_step(1.0)
+		_arrival.set_speed_scale(1.0).custom_step(1.0)
 
 
 func clear() -> void:

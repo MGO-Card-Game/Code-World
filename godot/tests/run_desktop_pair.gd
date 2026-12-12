@@ -1,0 +1,136 @@
+extends SceneTree
+
+## Two independent main scenes, one process and one temporary identity per seat.
+## This script can be loaded externally against the exact exported client PCK.
+var client: Node
+var main: Control
+var exchange := ""
+var owner := false
+var failure := ""
+var profiles: DirAccess
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--exchange="):
+			exchange = arg.trim_prefix("--exchange=")
+		if arg == "--owner":
+			owner = true
+	if exchange.is_empty() or not DirAccess.dir_exists_absolute(exchange):
+		printerr("Missing temporary exchange directory")
+		quit(1)
+		return
+	profiles = DirAccess.create_temp("dicebound_pair_")
+	client = root.get_node("GameClient")
+	client.identity_path = profiles.get_current_dir().path_join("identity.cfg")
+	client.error_received.connect(func(message: String): failure = message)
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await _play()
+	if client.status == "online":
+		client.leave_room()
+	await create_timer(0.6).timeout
+	main.queue_free()
+	await process_frame
+	await process_frame
+	profiles = null
+	print("Desktop pair %s %s %s" % ["PASS" if failure.is_empty() else "FAIL", "owner" if owner else "guest", failure])
+	quit(0 if failure.is_empty() else 1)
+
+
+func _wait(label: String, check: Callable) -> bool:
+	var end := Time.get_ticks_msec() + 15000
+	while not check.call() and failure.is_empty() and Time.get_ticks_msec() < end:
+		await process_frame
+	if failure.is_empty() and not check.call():
+		failure = "timeout at " + label
+	return failure.is_empty()
+
+
+func _signal_file(key: String, value: String) -> void:
+	var file := FileAccess.open(exchange.path_join(key + ".tmp"), FileAccess.WRITE)
+	file.store_string(value)
+	file.close()
+	if DirAccess.rename_absolute(exchange.path_join(key + ".tmp"), exchange.path_join(key)) != OK:
+		failure = "cannot publish " + key
+
+
+func _click(button: Button) -> bool:
+	await process_frame
+	await process_frame
+	if not button.is_visible_in_tree() or button.disabled:
+		failure = "button unavailable: " + button.name
+		return false
+	var point := button.get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	root.push_input(motion, true)
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = point
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		root.push_input(event, true)
+	return true
+
+
+func _play() -> void:
+	var lobby: Control = main.lobby_panel
+	if not await _click(lobby.edit_button): return
+	main.player_name.text = "房主测试" if owner else "加入测试"
+	if owner and not await _click(lobby._capacity_buttons[0]): return
+	if not await _click(lobby.done_button): return
+	var invite := exchange.path_join("invite")
+	if owner:
+		if not await _click(main.create_button): return
+		if not await _wait("create", func(): return main.room_panel.visible and client.room.get("capacity") == 2): return
+		_signal_file("invite", main.waiting_code.text)
+	else:
+		if not await _wait("invite", func(): return FileAccess.file_exists(invite)): return
+		if not await _click(lobby.invite_toggle): return
+		main.room_code_input.text = FileAccess.get_file_as_string(invite).to_lower()
+		main.room_code_input.text_changed.emit(main.room_code_input.text)
+		if not await _click(main.join_button): return
+	if not await _wait("waiting room", func(): return main.room_panel.visible and client.room.get("members", []).size() == 2): return
+	if main.waiting_code.text != FileAccess.get_file_as_string(invite) or main.start_button.visible != owner:
+		failure = "invite or start permission mismatch"
+		return
+	if owner:
+		if not await _wait("guest in lobby", func(): return FileAccess.file_exists(exchange.path_join("joined"))): return
+		if not await _click(main.start_button): return
+	else:
+		_signal_file("joined", "ready")
+	if not await _wait("game", func(): return main.game_panel.visible): return
+	# 兼容用 --main-pack 复验旧测试包。新客户端分别以 1× 和 2× 观察同一次投骰。
+	var speed := main.get_node_or_null("PlaybackSpeed") as Button
+	if speed != null and not owner:
+		if not await _click(speed): return
+	var actor: bool = client.room.seat == client.room.state.activePlayerId
+	if actor:
+		var die: Button = main.router.movement_die
+		if not await _wait("movement die", func(): return die.is_visible_in_tree() and not die.disabled): return
+		if not await _click(die): return
+	if not await _wait("first roll", func(): return client.room.get("state", {}).get("lastEvents", []).any(
+			func(event: Dictionary): return event.type == "movementRolled")): return
+	if speed != null:
+		if speed.button_pressed != (not owner) or client.load_fast_playback() != (not owner):
+			failure = "playback speed crossed client profiles"
+			return
+		print("Local playback speed: ", speed.text)
+	var event: Dictionary = client.room.state.lastEvents.filter(func(item: Dictionary): return item.type == "movementRolled")[0]
+	var result := JSON.stringify([client.room.gameId, client.room.revision, event]).sha256_text()
+	if owner:
+		var observation := exchange.path_join("observation")
+		if not await _wait("other roll", func(): return FileAccess.file_exists(observation)): return
+		if FileAccess.get_file_as_string(observation) != result:
+			failure = "different first moves"
+			return
+		client.leave_room()
+	else:
+		_signal_file("observation", result)
+		if not await _wait("return to lobby", func(): return client.status == "idle" and lobby.visible): return
+	print("Verified lobby clicks, 2 seats, owner-only start, matching first roll, exit. Actor: ", actor)

@@ -16,7 +16,12 @@ static func _player_value(player: Dictionary, pending: Array, field: String, typ
 	return int(player.get(field, -1 if field == "position" else 0))
 
 
-static func visual_hp(player: Dictionary, pending: Array) -> int:
+static func visual_hp(player: Dictionary, pending: Array, battle: Dictionary = {}) -> int:
+	# PvP 伤害只记在决斗内。战斗档案显示与场上相同的血量，地图仍读取旅者生命。
+	if battle.get("kind") == "pvp":
+		for side: String in ["a", "b"]:
+			if battle.get(side + "PlayerId") == player.get("id"):
+				return visual_battle_hp(battle, side, pending)
 	return _player_value(player, pending, "hp", ["playerHpChanged"])
 
 

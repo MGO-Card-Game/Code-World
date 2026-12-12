@@ -196,6 +196,10 @@ func _ready() -> void:
 func sync_room(room: Dictionary) -> void:
 	code_label.text = str(room.get("code", "-----"))
 	var members: Array = room.get("members", [])
+	var by_seat := {}
+	for member in members:
+		if member is Dictionary:
+			by_seat[member.get("seat", "")] = member
 	var cap := maxi(int(room.get("capacity", members.size())), members.size())
 	cap = clampi(cap, members.size(), 4)
 	_subtitle.text = "把 5 位房间码分享给好友 · 2–%d 人可随时出发" % maxi(cap, 2)
@@ -211,8 +215,9 @@ func sync_room(room: Dictionary) -> void:
 			members_row.add_child(slot)
 		else:
 			slot = members_row.get_child(index)
-		if index < members.size() and members[index] is Dictionary:
-			var member: Dictionary = members[index]
+		var seat := "player%d" % (index + 1)
+		if by_seat.has(seat):
+			var member: Dictionary = by_seat[seat]
 			var is_host := str(member.get("seat", "")) == str(room.get("hostSeat", ""))
 			slot.bind_member(index, member, is_host)
 		else:

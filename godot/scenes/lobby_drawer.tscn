@@ -396,7 +396,7 @@ offset_right = 334.0
 offset_bottom = -62.0
 text = ""
 mouse_default_cursor_shape = 2
-accessibility_name = "本机双人，史莱姆首战"
+accessibility_name = "本机双人，同屏离线完整对局"
 
 [node name="Slime" type="TextureRect" parent="Board/Local"]
 offset_left = 13.0
@@ -424,7 +424,7 @@ offset_right = 281.0
 offset_bottom = 56.0
 theme_override_colors/font_color = Color(0.74118, 0.80784, 0.74118, 1)
 theme_override_font_sizes/font_size = 12
-text = "史莱姆首战 · 同屏离线"
+text = "同屏离线 · 完整对局"
 vertical_alignment = 1
 
 [node name="Arrow" type="TextureRect" parent="Board/Local"]

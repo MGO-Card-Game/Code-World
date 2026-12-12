@@ -48,7 +48,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	waiting.visible = not mine
 	options.visible = mine
 	options.locked = playback.is_playing()
-	skip.visible = options.locked
 	kicker.text = event.name
 	waiting.text = "等待%s确认……" % player.name
 	match kind:

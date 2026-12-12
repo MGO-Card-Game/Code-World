@@ -22,6 +22,16 @@ func _init(state: Dictionary, data: Dictionary) -> void:
 	rules = data
 
 
+## 写入这次行动原有的手记，避免额外的旁白事件。达标后继续绕行不重复报进度。
+static func _movement_ending(player: Dictionary, region: Dictionary, before: int) -> String:
+	var laps: int = player.stageProgress[region.id].laps
+	for req: Dictionary in region.requirements:
+		if req.type == "laps" and before < req.target and laps > before:
+			var note := "。%s绕场进度 %d/%d" % [region.name, mini(laps, req.target), req.target]
+			return note + ("，已满足首领挑战条件。" if Stages.stage_boss_unlocked(player, region) else "。")
+	return "。"
+
+
 static func roll_movement(state: Dictionary, data: Dictionary) -> bool:
 	if state.phase.kind != "awaitingRoll":
 		return false
@@ -51,7 +61,7 @@ static func roll_movement(state: Dictionary, data: Dictionary) -> bool:
 		moved.steps = travel.steps
 	State.emit(state, moved)
 	var line := "%s掷出 %d，抵达「%s」" % [player.name, roll, travel.targetTile.label]
-	State.add_history(state, line + ("，已满足首领挑战条件。" if travel.interceptedAtGate else "。"), {}, data.limits.history)
+	State.add_history(state, line + _movement_ending(player, travel.region, travel.lapsBefore), {}, data.limits.history)
 	if travel.passedCamp:
 		Stages.rest_at_stage_camp(state, player, travel.region, data)
 	return _settle_movement_destination(state, player, travel, data)
@@ -186,8 +196,8 @@ func _walk(player: Dictionary, card: Dictionary, effect: Dictionary, distance: V
 		moved.steps = travel.steps
 	State.emit(draft, moved)
 	var detail := "指定移动 %d 格，抵达" % distance if chosen else "前进 %d 格抵达" % roll
-	_log("%s使用%s，%s「%s」%s。" % [player.name, rules.scrolls[card.kind].name, detail, travel.targetTile.label,
-		"，已满足首领挑战条件" if travel.interceptedAtGate else ""])
+	_log("%s使用%s，%s「%s」%s" % [player.name, rules.scrolls[card.kind].name, detail, travel.targetTile.label,
+		_movement_ending(player, travel.region, travel.lapsBefore)])
 	if travel.passedCamp:
 		Stages.rest_at_stage_camp(draft, player, travel.region, rules)
 	return _settle_movement_destination(draft, player, travel, rules)
@@ -213,7 +223,7 @@ func _teleport(player: Dictionary, card: Dictionary, effect: Dictionary, action:
 			message = "，传送至「%s」"
 		"returnToCamp":
 			target = region.entryIndex
-			message = "传送回「%s」，本阶段圈数 +1"
+			message = "传送回「%s」"
 		"returnToPreviousPosition":
 			if not _integer_between(player.get("previousStopPosition"), region.startIndex, region.endIndex) or player.previousStopPosition == origin:
 				return false
@@ -223,15 +233,14 @@ func _teleport(player: Dictionary, card: Dictionary, effect: Dictionary, action:
 			return false
 	Resources.consume_scroll(draft, player, card.instanceId)
 	draft.movementOrigin = origin
+	var laps_before: int = player.stageProgress[region.id].laps
 	if effect.type == "returnToCamp":
 		player.stageProgress[region.id].laps += 1
 	var travel := Movement.land_directly_at(draft, player, region, target, rules)
 	travel.region = region
 	State.emit(draft, {"type": "playerMoved", "playerId": player.id, "from": origin, "to": target})
 	var line := "%s使用%s" % [player.name, rules.scrolls[card.kind].name] + message % travel.targetTile.label
-	if effect.type in ["teleport", "teleportAnywhere"] and travel.interceptedAtGate:
-		line += "，已满足首领挑战条件"
-	_log(line + "。")
+	_log(line + _movement_ending(player, region, laps_before))
 	return _settle_movement_destination(draft, player, travel, rules)
 
 

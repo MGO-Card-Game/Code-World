@@ -7,6 +7,7 @@ import type {
   GameAction,
   GameMap,
   GameState,
+  GameStateView,
   GoldChangeReason,
   MapRegionId,
   Player,
@@ -179,7 +180,7 @@ export function transferPvpGold(state: GameState, loser: Player, winner: Player)
 }
 
 export function canUseShop(
-  state: Pick<GameState, "activePlayerId" | "map"> & { phase: Pick<GameState["phase"], "kind"> },
+  state: Pick<GameStateView, "activePlayerId" | "map"> & { phase: Pick<GameState["phase"], "kind"> },
   player: Pick<Player, "id" | "position">,
 ) {
   return state.phase.kind === "turnComplete"

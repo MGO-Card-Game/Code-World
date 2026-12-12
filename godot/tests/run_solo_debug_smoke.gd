@@ -48,6 +48,15 @@ func _play() -> void:
 	if not client.room.get("soloDebug", false) or not main.game_panel.is_visible_in_tree():
 		failure = "lobby button did not open a solo game"
 		return
+	var before := client.room.duplicate(true)
+	var key := InputEventKey.new()
+	key.keycode = KEY_F3
+	key.pressed = true
+	root.push_input(key, true)
+	if client.can_debug_local() or client.edit_local_game(client.room.seat, "stock").is_empty() \
+			or client.room != before or not client._in_flight_request.is_empty() or main.local_menu.visible:
+		failure = "online solo mode accepted an offline edit or opened its panel"
+		return
 	if not await _update(client.dispatch.bind({"type": "restart", "seed": 52}), "awaitingRoll"):
 		return
 	var first_seat: String = client.room.seat
@@ -63,7 +72,7 @@ func _play() -> void:
 	main._skip_playback()
 	if not await _update(main.router.end_turn.pressed.emit, "awaitingRoll"):
 		return
-	if client.room.seat == first_seat or not main.game_room_code.text.contains(client.room.state.players[client.room.seat].name):
+	if client.room.seat == first_seat or not main.roster._cards[client.room.seat].hp_bar.large or main.game_room_code.visible:
 		failure = "end turn did not hand the window to the other seat"
 		return
 	var hand: Array = client.room.state.players[first_seat].scrolls
@@ -71,6 +80,9 @@ func _play() -> void:
 		failure = "previous seat's hand was not concealed"
 		return
 	main._skip_playback()
+	if not main.roster.journal.texts().front().begins_with("第 2 回合 · 轮到"):
+		failure = "turn handoff missing from the receiving seat's journal"
+		return
 	if await _update(main.router.movement_die.pressed.emit, "mapEventNotice"):
 		await _reward_cases()
 

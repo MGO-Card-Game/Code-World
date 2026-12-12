@@ -26,6 +26,15 @@ import type {
  * 这里处理会改变玩家地图位置或触发落点结算的 action；engine.ts 只负责分发。
  */
 
+// 和 Godot 房主使用同一条行动记录，不为进度提示另发旁白事件。
+function movementEnding(player: Player, region: MapRegion, before: number) {
+  const laps = player.stageProgress[region.id].laps;
+  const goal = region.requirements.find((req) => req.type === "laps");
+  if (!goal || before >= goal.target || laps <= before) return "。";
+  const note = `。${region.name}绕场进度 ${Math.min(laps, goal.target)}/${goal.target}`;
+  return note + (stageBossUnlocked(player, region) ? "，已满足首领挑战条件。" : "。");
+}
+
 export function rollMovement(state: GameState) {
   if (state.phase.kind !== "awaitingRoll") return false;
   const player = state.players[state.activePlayerId];
@@ -49,7 +58,7 @@ export function rollMovement(state: GameState) {
   state.lastMovementRoll = roll;
   const positionBefore = player.position;
   state.movementOrigin = positionBefore;
-  const { region, interceptedAtGate, passedCamp, targetTile, steps } =
+  const { region, interceptedAtGate, passedCamp, targetTile, steps, lapsBefore } =
     advanceAlongLoop(state, player, roll);
   emit(state, {
     type: "movementRolled",
@@ -67,9 +76,7 @@ export function rollMovement(state: GameState) {
   });
   addHistory(
     state,
-    interceptedAtGate
-      ? `${player.name}掷出 ${roll}，抵达「${targetTile.label}」，已满足首领挑战条件。`
-      : `${player.name}掷出 ${roll}，抵达「${targetTile.label}」。`,
+    `${player.name}掷出 ${roll}，抵达「${targetTile.label}」${movementEnding(player, region, lapsBefore)}`,
   );
   // 回血要在结算格子之前：这一步路过营地、下一步踩进战斗格的人应当满血开打
   if (passedCamp) restAtStageCamp(state, player, region);
@@ -253,7 +260,7 @@ function useMovementScroll(
   if (effect.type === "chooseMovement") {
     const roll = distance + blessingMovementRollBonus(player);
     state.lastMovementRoll = roll;
-    const { region, interceptedAtGate, passedCamp, targetTile, steps } = advanceAlongLoop(state, player, roll);
+    const { region, interceptedAtGate, passedCamp, targetTile, steps, lapsBefore } = advanceAlongLoop(state, player, roll);
     emit(state, {
       type: "movementRolled",
       playerId: player.id,
@@ -270,9 +277,7 @@ function useMovementScroll(
     });
     addHistory(
       state,
-      `${player.name}使用${definition.name}，指定移动 ${distance} 格，抵达「${targetTile.label}」${
-        interceptedAtGate ? "，已满足首领挑战条件" : ""
-      }。`,
+      `${player.name}使用${definition.name}，指定移动 ${distance} 格，抵达「${targetTile.label}」${movementEnding(player, region, lapsBefore)}`,
     );
     if (passedCamp) restAtStageCamp(state, player, region);
     settleMovementDestination(state, player, region, interceptedAtGate, targetTile);
@@ -280,13 +285,12 @@ function useMovementScroll(
     const region = regionForPosition(state.map, player.position);
     const local = player.position - region.startIndex;
     const target = region.startIndex + ((local + distance) % MAP_REGION_SIZE);
+    const lapsBefore = player.stageProgress[region.id].laps;
     const { interceptedAtGate, targetTile } = landDirectlyAt(state, player, region, target);
     emit(state, { type: "playerMoved", playerId: player.id, from: positionBefore, to: player.position });
     addHistory(
       state,
-      `${player.name}使用${definition.name}，跃至「${targetTile.label}」${
-        interceptedAtGate ? "，已满足首领挑战条件" : ""
-      }。`,
+      `${player.name}使用${definition.name}，跃至「${targetTile.label}」${movementEnding(player, region, lapsBefore)}`,
     );
     settleMovementDestination(state, player, region, interceptedAtGate, targetTile);
   }
@@ -322,13 +326,12 @@ function useTeleportAnywhereScroll(
   consumeScroll(state, player, instanceId);
   const positionBefore = player.position;
   state.movementOrigin = positionBefore;
+  const lapsBefore = player.stageProgress[region.id].laps;
   const { interceptedAtGate, targetTile } = landDirectlyAt(state, player, region, targetPosition);
   emit(state, { type: "playerMoved", playerId: player.id, from: positionBefore, to: player.position });
   addHistory(
     state,
-    `${player.name}使用${definition.name}，传送至「${targetTile.label}」${
-      interceptedAtGate ? "，已满足首领挑战条件" : ""
-    }。`,
+    `${player.name}使用${definition.name}，传送至「${targetTile.label}」${movementEnding(player, region, lapsBefore)}`,
   );
   settleMovementDestination(state, player, region, interceptedAtGate, targetTile);
 
@@ -352,14 +355,12 @@ function useAdvanceScroll(
   const positionBefore = player.position;
   state.movementOrigin = positionBefore;
   state.lastMovementRoll = distance;
-  const { region, interceptedAtGate, passedCamp, targetTile, steps } =
+  const { region, interceptedAtGate, passedCamp, targetTile, steps, lapsBefore } =
     advanceAlongLoop(state, player, distance);
   emit(state, { type: "playerMoved", playerId: player.id, from: positionBefore, to: player.position, steps });
   addHistory(
     state,
-    `${player.name}使用${definition.name}，前进 ${distance} 格抵达「${targetTile.label}」${
-      interceptedAtGate ? "，已满足首领挑战条件" : ""
-    }。`,
+    `${player.name}使用${definition.name}，前进 ${distance} 格抵达「${targetTile.label}」${movementEnding(player, region, lapsBefore)}`,
   );
   if (passedCamp) restAtStageCamp(state, player, region);
   settleMovementDestination(state, player, region, interceptedAtGate, targetTile);
@@ -380,12 +381,13 @@ function useReturnToCampScroll(
 
   consumeScroll(state, player, instanceId);
   state.movementOrigin = positionBefore;
+  const lapsBefore = player.stageProgress[region.id].laps;
   player.stageProgress[region.id].laps += 1;
   const { targetTile } = landDirectlyAt(state, player, region, region.entryIndex);
   emit(state, { type: "playerMoved", playerId: player.id, from: positionBefore, to: player.position });
   addHistory(
     state,
-    `${player.name}使用${definition.name}传送回「${targetTile.label}」，本阶段圈数 +1。`,
+    `${player.name}使用${definition.name}传送回「${targetTile.label}」${movementEnding(player, region, lapsBefore)}`,
   );
   resolveTile(state, targetTile);
   applyEquipmentMapScrollUse(state, player, scrollKind);
@@ -408,6 +410,7 @@ function useRetraceScroll(
   consumeScroll(state, player, instanceId);
   const positionBefore = player.position;
   state.movementOrigin = positionBefore;
+  const lapsBefore = player.stageProgress[region.id].laps;
   const { interceptedAtGate, targetTile } = landDirectlyAt(
     state,
     player,
@@ -417,7 +420,7 @@ function useRetraceScroll(
   emit(state, { type: "playerMoved", playerId: player.id, from: positionBefore, to: player.position });
   addHistory(
     state,
-    `${player.name}使用${definition.name}回到「${targetTile.label}」，重新触发落点。`,
+    `${player.name}使用${definition.name}回到「${targetTile.label}」，重新触发落点${movementEnding(player, region, lapsBefore)}`,
   );
   settleMovementDestination(state, player, region, interceptedAtGate, targetTile);
   applyEquipmentMapScrollUse(state, player, scrollKind);

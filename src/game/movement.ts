@@ -15,6 +15,7 @@ import type { GameState, MapRegion, MapTile, Player } from "./types";
 
 export interface LoopAdvanceResult {
   steps: number;
+  lapsBefore: number;
   region: MapRegion;
   interceptedAtGate: boolean;
   passedCamp: boolean;
@@ -31,6 +32,7 @@ export function advanceAlongLoop(
   roll: number,
 ): LoopAdvanceResult {
   const region = regionForPosition(state.map, player.position);
+  const lapsBefore = player.stageProgress[region.id].laps;
   player.previousStopPosition = player.position;
   let interceptedAtGate = false;
   let passedCamp = false;
@@ -48,7 +50,7 @@ export function advanceAlongLoop(
       break;
     }
   }
-  return { region, interceptedAtGate, passedCamp, steps, targetTile: state.map.tiles[player.position] };
+  return { region, interceptedAtGate, passedCamp, steps, lapsBefore, targetTile: state.map.tiles[player.position] };
 }
 
 /**

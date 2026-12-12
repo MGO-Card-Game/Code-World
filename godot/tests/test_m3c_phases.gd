@@ -56,6 +56,7 @@ func run() -> void:
 	await _test_resources()
 	await _test_combatant_profiles()
 	_test_phases()
+	await _test_tile_restore()
 	await _test_restore_input()
 	main.get_node("/root/GameClient").room_closed.emit("已关闭")
 
@@ -119,7 +120,7 @@ func _test_events() -> void:
 	check.call(event.details.text.contains("恢复") and event.details.text.ends_with("第一条\n秘密牌名"), "catalog and ordered private narration")
 	_locked(event.options.buttons.ack)
 	check.call(event.options.buttons.ack.text == "事件结算中……", "notice labels playing state")
-	event.skip.pressed.emit()
+	main._skip_playback()
 	state.lastEvents = []
 	var ack: Button = event.options.buttons.ack
 	var resumes := _phase_fixtures()
@@ -204,6 +205,17 @@ func _test_event_items() -> void:
 	check.call(face.card_name == "寒霜钉" and face.art.texture == EventOverlay.Sprites.scroll_art("frostNail", "attack")
 		and slot.get_node("Note").text == Catalog.scroll_info("frostNail").description, "随机事件发放实体卡面和文字效果")
 	_locked(event.options.buttons.ack)
+	var arrival := event.loot._arrival
+	arrival.custom_step(0.05)
+	var alpha: float = slot.modulate.a
+	main.playback_speed.button_pressed = true
+	_broadcast()
+	check.call(event.loot._arrival == arrival and slot.modulate.a == alpha and alpha > 0.0 and alpha < 1.0,
+		"奖励进场途中换速和重复广播不重建动画")
+	arrival.custom_step(0.05)
+	check.call(is_equal_approx(arrival.get_total_elapsed_time(), 0.15) and slot.modulate.a > alpha
+		and event.options.buttons.ack.disabled and actions.is_empty(), "后 50 毫秒按 2× 播放，领取仍需确认")
+	main.playback_speed.button_pressed = false
 	var escape := InputEventAction.new()
 	escape.action = "ui_cancel"
 	escape.pressed = true
@@ -276,7 +288,7 @@ func _test_pickups() -> void:
 		{"id": first + 1, "type": "narration", "text": "青岚在商栈购买了护盾卷轴。"}]
 	_broadcast()
 	var slot := receipt.loot.get_child(0)
-	check.call(receipt.is_visible_in_tree() and receipt.skip.visible and not receipt.options.visible and not receipt.minimize.visible
+	check.call(receipt.is_visible_in_tree() and main.playback.is_playing() and not receipt.header.visible and not receipt.options.visible and not receipt.minimize.visible
 		and slot.get_node("Stage/Art/Scroll").card_name == "护盾卷轴", "商栈发牌演出展示卡面，无需新操作")
 	_step_during_notice()
 	check.call(receipt.loot.get_child(0) == slot and receipt.title.text.contains("商栈"), "后续旁白不重播同一物品")
@@ -288,7 +300,7 @@ func _test_pickups() -> void:
 	state.lastEvents = [{"id": first + 2, "type": "scrollGranted", "playerId": A, "kind": "guard", "instanceId": "copy"}]
 	_broadcast()
 	check.call(receipt.is_visible_in_tree() and receipt.loot.get_child_count() == 1, "事件复制卷轴时展示获得的副本")
-	receipt.skip.pressed.emit()
+	main._skip_playback()
 	check.call(not main.overlay_host.visible and main.router.end_turn.is_visible_in_tree(), "跳过副本展示后可直接结束回合")
 	state.lastEvents = [{"id": first + 3, "type": "scrollTransferred", "fromId": A, "toId": B,
 		"kind": "plunder", "instanceId": "to-other"}]
@@ -353,6 +365,7 @@ func _test_resources() -> void:
 		check.call(not main.overlay_host.visible, "confirm closes configuration")
 	_press(main.roster._buttons.gameMeat, {"type": "useMapScroll", "instanceId": "gameMeat"})
 	main.roster._cards[A].pressed.emit()
+	main.roster.info_card.pressed.emit()
 	var bag := inspect_ui.inventory
 	check.call(inspect_ui.get_node("%BlessingHeading").text.contains("1/2")
 		and _labels(inspect_ui.get_node("%Blessings")).contains(Catalog.blessing_info("giantStrength").description), "blessing slots and description")
@@ -377,6 +390,7 @@ func _test_resources() -> void:
 		and not inspect_ui.use_card.visible and not _labels(inspect_ui).contains(Catalog.scroll_name("anywhereDoor")), "changing viewer removes previous faces, parameter, preview and rules immediately")
 	inspect_ui.close_button.pressed.emit()
 	main.roster._cards[B].pressed.emit()
+	main.roster.info_card.pressed.emit()
 	check.call(inspect_ui.get_node("%ScrollHeading").text.contains("1 张暗牌") and bag.scroll_buttons.is_empty()
 		and not inspect_ui.use_card.visible, "opponent hand is count-only")
 	check.call(bag.back_face.is_visible_in_tree() and bag.back_face.disabled and bag.back_face.back_mark.visible
@@ -424,6 +438,7 @@ func _test_resources() -> void:
 		{"id": id + 4, "type": "goldChanged", "playerId": A, "from": 40, "to": hero.gold}]
 	_broadcast()
 	main.roster._cards[A].pressed.emit()
+	main.roster.info_card.pressed.emit()
 	check.call(not bag.scroll_buttons.has("s-1"), "resource hand waits for reveal")
 	check.call(inspect_ui.get_node("%HP").text == "11/16" and inspect_ui.get_node("%HPBar").value == 11
 		and inspect_ui._gold.text == "金币 40", "profile holds health and gold until their presentation events")
@@ -439,7 +454,7 @@ func _test_resources() -> void:
 	main.roster._cards[A].pressed.emit()
 	main.board._tile_buttons[0].pressed.emit()
 	check.call(not inspect_ui.visible and main.roster._cards[A].disabled and main.roster._buttons["s-1"].disabled
-		and main.board._boss_button.disabled and main.board._tile_buttons[0].disabled, "target choice keeps picker accessible")
+		and not main.roster.info_card.visible and main.board._tile_buttons[0].disabled, "target choice keeps picker accessible")
 
 
 func _check_reason(id: String, reason: String) -> void:
@@ -653,6 +668,31 @@ func _click(button: Button) -> void:
 	Pointer.click_button(button)
 
 
+func _test_tile_restore() -> void:
+	var phases := _phase_fixtures()
+	var panel: PanelContainer = main.shop_casino_overlay
+	var restore: Button = main.router.restore
+	for kind: String in ["shop", "casino"]:
+		hero.position = phases[kind][kind].tileIndex
+		state.phase = phases[kind]
+		_broadcast()
+		await _click(panel.minimize)
+		main.board.region_tabs.get_child(0).pressed.emit()
+		await main.get_tree().process_frame
+		check.call(restore.is_visible_in_tree() and restore.get_global_rect().get_center().x == main.board.size.x * 0.5
+			and restore.global_position.y > main.board.summary.get_global_rect().end.y,
+			"收起后可从格名下方恢复 " + kind)
+		await _click(main.journal_toggle)
+		await main.get_tree().process_frame
+		restore.grab_focus()
+		_broadcast()
+		check.call(restore.has_focus() and main.roster.journal.visible and not restore.get_global_rect().intersects(
+			main.roster.journal.get_global_rect()), "阅读手记时重复广播保留恢复按钮焦点 " + kind)
+		await _click(main.journal_toggle)
+		await _click(restore)
+		check.call(panel.is_visible_in_tree() and not restore.visible, "中央恢复按钮只返回当前功能格 " + kind)
+
+
 func _test_restore_input() -> void:
 	state.phase = _notice()
 	_broadcast()
@@ -665,19 +705,20 @@ func _test_restore_input() -> void:
 	check.call(event.is_visible_in_tree() and not main.router.restore.visible, "dock pointer restores decision")
 	await _click(event.minimize)
 	await _click(main.roster._cards[A])
+	await _click(main.roster.info_card)
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.restore.is_visible_in_tree() and inspect_ui.close_button.is_visible_in_tree()
 		and inspect_ui.find_children("*", "Button", true, false).all(func(b: Button) -> bool: return b.text != "暂时隐藏"), "released player card opens inspect with restore and no second minimize")
 	await _click(inspect_ui.restore)
 	check.call(event.is_visible_in_tree() and not inspect_ui.visible and not main.router.restore.visible, "real click restores directly from detail")
 	await _click(event.minimize)
 	main.board.region_tabs.get_child(0).pressed.emit()
-	await _click(main.board._boss_button)
+	await _click(main.board._tile_buttons[0])
 	var rule: String = Catalog.keyword_info("ignoreDefense").rule
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "山匪头目" and inspect_ui.kicker.text.contains("山脚"), "board boss opens displayed region")
 	var intel := _labels(inspect_ui.get_node("%IntelFrame"))
 	check.call(intel.contains("攻击骰 D6 · 防御骰 D6") and intel.contains("生命 28")
 		and intel.contains("重斧") and intel.contains(rule)
-		and intel.contains("山脚环数") and intel.contains("半血") and intel.contains("钥匙"), "boss stats, ability rules, requirements and defeat rules")
+		and intel.find("挑战条件") < intel.find("特殊能力") and intel.contains("山脚环数") and intel.contains("半血") and intel.contains("钥匙"), "boss stats, ability rules, requirements and defeat rules")
 	await _click(inspect_ui.close_button)
 	main.board.region_tabs.get_child(1).pressed.emit()
 	await _click(main.board._tile_buttons[0])
@@ -685,11 +726,8 @@ func _test_restore_input() -> void:
 		"clicking the gate in another region opens that region's boss intel")
 	await _click(inspect_ui.close_button)
 	main.board.region_tabs.get_child(2).pressed.emit()
-	await _click(main.board._boss_button)
-	var card = main.board._boss_button
-	var art: Rect2 = card.portrait.get_global_rect()
-	check.call(art.size.y == 42 and card.get_global_rect().encloses(art) and not art.intersects(card.name_label.get_global_rect())
-		and inspect_ui.portrait.size == Vector2(120, 104), "small gate marker leaves space for its name and opens the full native dragon")
+	await _click(main.board._tile_buttons[0])
+	check.call(inspect_ui.portrait.size == Vector2(120, 104), "summit gate opens the full native dragon")
 	intel = _labels(inspect_ui.get_node("%IntelFrame"))
 	check.call(inspect_ui.title.text == "峰顶巨龙" and intel.contains("防御骰 D8")
 		and intel.contains("胜利即赢得本局"), "selected summit tab uses its boss dice and victory condition")

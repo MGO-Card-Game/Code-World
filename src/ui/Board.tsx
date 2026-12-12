@@ -74,6 +74,7 @@ export function Board({ state, playback, onInspectBoss, focused, onToggleFocus }
   ) as Record<keyof typeof state.players, number>;
   const activePosition = positions[state.activePlayerId];
   const activeRegionId = state.map.tiles[activePosition].region;
+  const mapId = state.map.gameId ?? state.map.seed;
   const [selectedRegionId, setSelectedRegionId] = useState<MapRegionId>(activeRegionId);
   const selectedRegion = state.map.regions.find((region) => region.id === selectedRegionId)!;
   const selectedTiles = state.map.tiles.slice(selectedRegion.startIndex, selectedRegion.endIndex + 1);
@@ -154,14 +155,14 @@ export function Board({ state, playback, onInspectBoss, focused, onToggleFocus }
 
   useEffect(() => {
     setSelectedRegionId(activeRegionId);
-  }, [activeRegionId, state.activePlayerId, state.map.seed]);
+  }, [activeRegionId, state.activePlayerId, mapId]);
 
   useEffect(() => {
     if (selectedRegionId !== activeRegionId) return;
     setViewMode("action");
     const frame = requestAnimationFrame(() => focusTile(activePosition));
     return () => cancelAnimationFrame(frame);
-  }, [activePosition, activeRegionId, focusTile, selectedRegionId, state.map.seed]);
+  }, [activePosition, activeRegionId, focusTile, selectedRegionId, mapId]);
 
   useEffect(() => {
     const handleResize = () => setTransform((current) => constrain(current));

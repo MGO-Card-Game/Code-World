@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { createInitialGame, gameReducer, handleDisconnectTimeout } from "../src/game/engine";
-import { canAct, currentActor, viewFor } from "../src/game/multiplayer";
+import { canAct, currentActor, networkViewFor } from "../src/game/multiplayer";
 import type { GameAction, GameState, PlayerId } from "../src/game/types";
 import {
   ROOM_CODE_ALPHABET,
@@ -38,6 +38,7 @@ interface Room {
   hostToken: string;
   /** 房主开始游戏后才创建，此前为 null（status: waiting） */
   state: GameState | null;
+  gameId: number;
   lastActivity: number;
 }
 
@@ -114,6 +115,7 @@ export class RoomStore {
         },
       ],
       state: soloDebug ? createInitialGame(undefined, { player1: name }, ["player1", "player2"]) : null,
+      gameId: soloDebug ? 1 : 0,
       lastActivity: this.now(),
     };
     this.rooms.set(code, room);
@@ -154,7 +156,7 @@ export class RoomStore {
       existing.name = sanitizeName(playerName, existing.name);
       if (room.state) room.state.players[existing.seat].name = existing.name;
       this.bySocket.set(connection, { code, token: playerToken });
-      this.broadcast(room);
+      this.broadcast(room, "presence");
       return { ok: true, roomCode: code, seat: existing.seat };
     }
 
@@ -193,6 +195,7 @@ export class RoomStore {
     const playerIds = room.seats.map((item) => item.seat);
     for (const roomSeat of room.seats) playerNames[roomSeat.seat] = roomSeat.name;
     room.state = createInitialGame(undefined, playerNames, playerIds);
+    room.gameId++;
     room.lastActivity = this.now();
     this.broadcast(room);
     return { ok: true };
@@ -228,6 +231,7 @@ export class RoomStore {
     }
 
     room.state = next;
+    if (action.type === "restart") room.gameId++;
     room.lastActivity = this.now();
     this.broadcast(room);
     return { ok: true };
@@ -263,7 +267,7 @@ export class RoomStore {
       room.state.unavailablePlayerIds.push(seat.seat);
     }
     room.lastActivity = this.now();
-    this.broadcast(room);
+    this.broadcast(room, "presence");
     if (room.state && !room.soloDebug) this.scheduleDisconnectTimeout(room, seat);
   }
 
@@ -359,13 +363,18 @@ export class RoomStore {
         connected: item.connected,
       })),
       // 每个人拿到的是按自己裁剪过的状态，不是同一份
-      state: room.state ? viewFor(room.state, viewer) : null,
+      state: room.state ? networkViewFor(room.state, viewer, room.gameId) : null,
     };
   }
 
-  private broadcast(room: Room) {
+  private broadcast(room: Room, change: "game" | "presence" = "game") {
     for (const seat of room.seats) {
-      seat.connection?.send({ type: "roomState", room: this.viewOf(room, seat) });
+      if (!seat.connection) continue;
+      const view = this.viewOf(room, seat);
+      // A presence update is not a second action. Do not requeue the last
+      // reward when other players disconnect after this seat has rejoined.
+      if (change === "presence" && view.state) view.state.lastEvents = [];
+      seat.connection.send({ type: "roomState", room: view });
     }
   }
 }

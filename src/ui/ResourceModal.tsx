@@ -14,7 +14,7 @@ import {
 } from "../game/content/scrolls";
 import { regionForPosition } from "../game/map";
 import { getDieSidesBonus } from "../game/selectors";
-import type { GameMap, PlayerView } from "../game/types";
+import type { MapView, PlayerView } from "../game/types";
 import {
   blurbText,
   CardBlurb,
@@ -104,7 +104,7 @@ export function ResourceModal({
   onUseMapScroll,
 }: {
   player: PlayerView;
-  map: GameMap;
+  map: MapView;
   playback: Playback;
   onClose: () => void;
   onInspectEquipment: (kind: EquipmentKind) => void;

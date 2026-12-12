@@ -12,7 +12,6 @@ const PROPS := {"foothill": "campfire", "mountainside": "crystals", "summit": "b
 var prop := Sprites.icon()
 var _material := ShaderMaterial.new()
 var _details := Node2D.new()
-var _boss: TextureRect
 var _sites: Array[Dictionary] = []
 var _time := 0.0
 var _region := ""
@@ -33,17 +32,17 @@ func _init() -> void:
 	add_child(_details)
 
 
-func present(region: String, gate: Vector2, marker: Rect2) -> void:
+func present(region: String, gate: Vector2) -> void:
 	texture = TERRAIN.get(region, TERRAIN.foothill)
 	if region != _region:
 		_time = 0
 		_region = region
 	prop.visible = gate != Vector2.ZERO and PROPS.has(region)
-	_material.set_shader_parameter("boss_center", marker.get_center() if prop.visible else Vector2(-100, -100))
+	_material.set_shader_parameter("gate_center", gate if prop.visible else Vector2(-100, -100))
 	if prop.visible:
 		prop.texture = Sprites.landmark(PROPS[region])
 		prop.size = prop.texture.get_size()
-		prop.position = marker.position + Vector2(8 - prop.size.x, 42 - prop.size.y)
+		prop.position = gate - Vector2(27, 4) - prop.size
 
 
 func fade_in() -> void:
@@ -54,9 +53,7 @@ func fade_in() -> void:
 	_fade.tween_property(self, "self_modulate", Color.WHITE, 0.22)
 
 
-func set_details(tiles: Array[Dictionary], points: PackedVector2Array, boss: TextureRect, playing: bool) -> void:
-	_boss = boss
-	_boss.position.y = 0
+func set_details(tiles: Array[Dictionary], points: PackedVector2Array, playing: bool) -> void:
 	_sites.clear()
 	for i in tiles.size():
 		if tiles[i].type in ["shop", "spring"]:
@@ -67,12 +64,11 @@ func set_details(tiles: Array[Dictionary], points: PackedVector2Array, boss: Tex
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or not is_instance_valid(_boss):
+	if not is_visible_in_tree():
 		return
 	var tick := floori(_time * 10)
 	_time += delta
 	if tick != floori(_time * 10):
-		_boss.position.y = -1 if tick % 31 < 9 else 0
 		_details.queue_redraw()
 
 

@@ -17,7 +17,6 @@ var _receipt_after_playback := false
 
 func _ready() -> void:
 	super._ready()
-	skip.hide()
 	leave_camp.text = "离开旅商"
 	leave_shop.text = "离开商栈"
 	for button: Button in [leave_camp, leave_shop]:

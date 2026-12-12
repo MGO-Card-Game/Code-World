@@ -8,6 +8,7 @@ const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 
 var lines := VBoxContainer.new()
+var _title := _ink_label("冒险手记", Palette.GOLD_BRIGHT)
 var _empty := Label.new()
 var _key: Array = []
 var _texts: Array[String] = []
@@ -22,9 +23,8 @@ func _ready() -> void:
 	column.add_child(heading)
 	heading.alignment = BoxContainer.ALIGNMENT_CENTER
 	heading.add_child(Sprites.icon(Sprites.scaled("scroll", 24)))
-	var title := _ink_label("冒险手记", Palette.GOLD_BRIGHT)
-	title.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
-	heading.add_child(title)
+	_title.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+	heading.add_child(_title)
 	_empty.text = "暂无记录"
 	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_empty.theme_type_variation = &"HintLabel"
@@ -40,6 +40,7 @@ func _ready() -> void:
 
 func reset() -> void:
 	_key = []
+	_title.text = "冒险手记"
 	_show([] as Array[String])
 
 
@@ -47,14 +48,30 @@ func reset() -> void:
 ## 换房间或换座位时清空：上一席能看到的内容不能留给下一席。
 func set_game_state(state: Dictionary, room: String, viewer: String, playback: Playback) -> void:
 	if _key != [room, viewer]:
+		reset()
 		_key = [room, viewer]
-		_show([] as Array[String])
 	if playback.is_playing():
 		return
 	var texts: Array[String] = []
+	var current := int(state.get("turn", 0))
+	var turn := current
 	for entry: Dictionary in state.get("history", []):
-		texts.append(entry.get("text", ""))
+		var text: String = entry.get("text", "")
+		if turn > 0 and _starts_turn(text):
+			text = "第 %d 回合 · %s" % [turn, text]
+			turn -= 1
+		texts.append(text)
+	# 长回合的开场记录可能已经超出最近 12 条，此时仍能从手记标题看当前回合。
+	_title.text = "冒险手记 · 第 %d 回合" % current if current > 0 and turn == current else "冒险手记"
 	_show(texts)
+
+
+## 座位视图中的历史只有文字，每回合有且仅有一条开局、交接或跳过移动记录。
+## 倒序读取当下的完整列表，换席、重连和重复广播都不依赖上一席的本地缓存。
+static func _starts_turn(text: String) -> bool:
+	return ((text.begins_with("先攻投骰 ") and text.ends_with("先行动。"))
+		or (text.begins_with("轮到") and text.ends_with("行动。"))
+		or text.ends_with("影响，本回合无法移动。"))
 
 
 func texts() -> Array[String]:
@@ -73,12 +90,13 @@ func _show(next: Array[String]) -> void:
 	for index in next.size():
 		if index == lines.get_child_count():
 			var label := _ink_label("", Palette.TEXT)
-			label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			lines.add_child(label)
 		var line: Label = lines.get_child(index)
 		line.text = next[index]
-		line.add_theme_color_override("font_color", Palette.TEXT if index == 0 else Palette.MUTED)
+		var turn_start := line.text.begins_with("第 ") and line.text.contains(" 回合 · ")
+		line.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if turn_start else (Palette.TEXT if index == 0 else Palette.MUTED))
 
 
 func _ink_label(text: String, color: Color) -> Label:

@@ -183,6 +183,12 @@ export interface GameMap {
   tiles: MapTile[];
 }
 
+/** 本地地图按种子区分，联机地图只带房间内的局号。 */
+export type MapView = Omit<GameMap, "seed"> & (
+  | { seed: number; gameId?: never }
+  | { seed?: never; gameId: number }
+);
+
 export type CombatSide = "a" | "b";
 
 /**
@@ -972,7 +978,8 @@ export interface PlayerDerivedView {
 }
 
 /** 发给某一名玩家的状态视图 */
-export type GameStateView = Omit<GameState, "players" | "phase"> & {
+export type GameStateView = Omit<GameState, "players" | "phase" | "map" | "rngSeed" | "nextInstanceId" | "nextEventId"> & {
+  map: MapView;
   phase: GamePhaseView;
   players: Record<string, PlayerView>;
   viewerPlayableScrollIds?: ViewerPlayableScrollIds;

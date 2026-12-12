@@ -1,0 +1,83 @@
+{
+  "tool": "image_gen",
+  "referenced_image_paths": [
+    "godot/assets/lobby/summit-camp.png",
+    "godot/assets/lobby/camp-travelers.png",
+    "godot/assets/battle/travelers/seat_1.png",
+    "godot/assets/battle/enemies/razorbackAlpha.png"
+  ],
+  "transparent_background": true,
+  "style": "Use case: stylized-concept for a new 16-bit mountain fantasy RPG. Draw ONE ORIGINAL ENEMY SPRITE, a separate, complete cutout with true alpha transparency outside the silhouette. The supplied images serve only as pixel art references. Use image 1 (camp) for twilight colors and clustered brushwork, image 2 (camp travelers) and 3 (blue hero) for detail density, image 4 (spiny wolf) for side view camera angle and outlines. No people or clothing from the references. Face SCREEN LEFT toward a player off the left edge! Use authentic small hand-pixeled JRPG sprite art, nearest-neighbor enlarged with deliberate visible square steps, clean strong silhouette, one deep near-black eggplant #0d0914 outer pixel contour, very controlled 3–4 tone ramps per material, compact pixel clusters and warm dusk highlights from upper left against cool violet shadows. Strongly readable anatomy and a distinctive expressive face even as a small icon. No smooth curves, no gradients, no grain or noise. Keep all feet, wings or tails completely inside the canvas, the full centered creature fills about 78% of the image, with 10% or more transparent padding on all sides. No scenery, cast shadows, floor, platform, outlines of a frame, UI, logo, captions, numbers, lettering, or detached decorative bits. Only the subject below on transparent alpha.\n",
+  "assets": [
+    {
+      "file": "godot/assets/battle/enemies/wolf.png",
+      "id": "wolf",
+      "subject": "A compact and fierce ash-gray alpine wolf in a tense hunched stance braced on four paws, face looking LEFT and down, head lowered, ears up, one golden eye, powerful high arched shoulders, substantial shaggy creamy fur ruff over breast and neck, short strong muzzle snarling with two bright canine teeth. Warm brown lower legs, slate gray body and a few rust-brown highlights. A SHORT bushy tail curling down immediately against the hind legs. No fox. No spikes or armor. Its stance is tight and muscular, side view angled a little towards camera, all paws planted directly under its shoulders and hips. The wolf needs to be COMPACT, almost square, no stretched out anatomy. Entire silhouette including tail should be just 1.45 times as wide as tall. Draw as if 66 pixels wide by 44 high.",
+      "source": "exec-7c55f898-212d-4b37-a723-605543492558.png",
+      "command": "python scripts/pixelize_asset.py sprite exec-7c55f898-212d-4b37-a723-605543492558.png godot/assets/battle/enemies/wolf.png --enemy wolf --outline --preserve-accents"
+    },
+    {
+      "file": "godot/assets/battle/enemies/caveBats.png",
+      "id": "caveBats",
+      "subject": "A single tightly composed swarm of THREE small sinister mountain cave bats. Three distinctly separated readable bodies. The slightly larger bat is swooping towards screen LEFT on the lower left foreground; two smaller ones higher on the right, staggered with different wing poses. Each has triangular ears, stubby violet furry body, two swept dark indigo bat wings with mulberry membranes, two tiny fangs and bright hot-amber eyes looking left. Build a cohesive triangular swarm about 64px wide and 48px tall. Airborne. Transparent air between wing tips, no cave, no effects.",
+      "source": "exec-46e04b69-43eb-4972-8eaf-cb01f2d82c07.png",
+      "command": "python scripts/pixelize_asset.py sprite exec-46e04b69-43eb-4972-8eaf-cb01f2d82c07.png godot/assets/battle/enemies/caveBats.png --enemy caveBats --outline --preserve-accents"
+    },
+    {
+      "file": "godot/assets/battle/enemies/thornbackBoar.png",
+      "id": "thornbackBoar",
+      "subject": "A single stout dark chestnut wild boar, snout at far left, head lowered and tusks lifted, about to charge LEFT. Stumpy legs with four planted hooves balanced under the belly. Stiff spiny mane of large angular thorny forest-green briars rising over his shoulders and back, sparse lime thorn tips and a tiny red berry. Thick ivory curved tusks, wet pink snout, fierce eyes. Short curly tail to the right. Silhouette about 1.5 times wider than tall (68 by 46 native pixels).",
+      "source": "exec-e2f58fb6-d966-4d9b-8894-35c95912e120.png",
+      "command": "python scripts/pixelize_asset.py sprite exec-e2f58fb6-d966-4d9b-8894-35c95912e120.png godot/assets/battle/enemies/thornbackBoar.png --enemy thornbackBoar --outline --preserve-accents"
+    },
+    {
+      "file": "godot/assets/battle/enemies/bioSlug.png",
+      "id": "bioSlug",
+      "subject": "A single low squat fantasy cave SLUG with no shell, turned left. Prominent upcurved head on the LEFT, trailing heavy belly tapering to the right. Two fat upward feelers with brilliant luminous green tips, a cute sinister pair of glowing yellow eyes. Acid-chartreuse mucous body, dark blackberry-purple dorsal spots and clusters of round lime bubbles attached directly to its back; bright wet pixel highlights. Broad sole touching the ground for most of its length. Bounding box about 1.65 times as wide as high, target 60 by 37 pixels. All elements connected. No detached drips or puddle.",
+      "source": "exec-14aa1926-bc6b-4031-978c-fd68da3c3adb.png",
+      "command": "python scripts/pixelize_asset.py sprite exec-14aa1926-bc6b-4031-978c-fd68da3c3adb.png godot/assets/battle/enemies/bioSlug.png --enemy bioSlug --outline --preserve-accents"
+    },
+    {
+      "file": "godot/assets/battle/enemies/golem.png",
+      "id": "golem",
+      "subject": "One compact bulky ancient stone sentry golem made of a few heavy, interlocked rough mountain blue-gray rock blocks, touches of old moss and chipped ochre stone. Standing in a strong low bipedal stance, big fists facing LEFT, blocky head turned LEFT, intense cyan eye slit looking to screen left, a single bright azure diamond rune embedded in the chest. Dim reflected cyan light among rocks. Broad sculpted arms and shoulders, two squat feet fully planted and centered below mass. Readable ancient guardian, no sword, shield, shoulder armor, or metal. Nearly square silhouette about 64x66 native pixels.",
+      "source": "exec-e22de10c-d75f-4bd0-bed4-e6aafdeab5e1.png",
+      "command": "python scripts/pixelize_asset.py sprite exec-e22de10c-d75f-4bd0-bed4-e6aafdeab5e1.png godot/assets/battle/enemies/golem.png --enemy golem --outline --preserve-accents"
+    },
+    {
+      "file": "godot/assets/battle/enemies/mistSpider.png",
+      "id": "mistSpider",
+      "subject": "One large mountain mist spider leaping into a defensive pose toward the LEFT, with a high round jeweled plum abdomen at RIGHT, irregular emerald green poison marks on the abdomen, head on front LEFT with two prominent warm orange eyes surrounded by smaller ones and pale mandibles. Dark indigo legs with purple-blue edges. All eight chunky articulated legs bent UP very HIGH into arches around the body before tapering steeply downward; TWO front legs lifted just slightly, other legs gripping the same invisible horizontal baseline on both left and right sides. Keep the lowest leg tips evenly placed across the FULL body width. The main mouth points left. Super readable, compact and tall silhouette, slightly wider than tall about 72 by 47 native pixels (1.5:1), no extreme horizontal sprawl, no threads or mist.",
+      "source": "exec-b9072fd0-8d4f-40a8-9222-603dc49233d8.png",
+      "command": "python scripts/pixelize_asset.py sprite exec-b9072fd0-8d4f-40a8-9222-603dc49233d8.png godot/assets/battle/enemies/mistSpider.png --enemy mistSpider --outline --preserve-accents"
+    },
+    {
+      "file": "godot/assets/battle/enemies/thunderEagle.png",
+      "id": "thunderEagle",
+      "subject": "One compact wild thunder eagle diving toward screen LEFT, hooking golden talons forward in midair. Strong distinctly hooked amber beak at far left, fierce golden eye. Dark gray feathers with bronze gold wing tips, warm beige breast with dark speckles; paler feathers below, folded-back swept wings in a fast shallow dive, one long wing slants up and behind toward the right, other wing partly visible beyond. Very small attached zigzags of yellow-white electricity tracing the last few feathers, wings must read as FEATHERS. Sleek realistic eagle proportions. Wide silhouette, about 78 wide and 51 high. Airborne. No detached sparks.",
+      "source": "exec-4f91383a-a1d5-4f9e-a4f0-9e8c22644203.png",
+      "command": "python scripts/pixelize_asset.py sprite exec-4f91383a-a1d5-4f9e-a4f0-9e8c22644203.png godot/assets/battle/enemies/thunderEagle.png --enemy thunderEagle --outline --preserve-accents"
+    },
+    {
+      "file": "godot/assets/battle/enemies/ragingBear.png",
+      "id": "ragingBear",
+      "subject": "One roaring angry massive mountain brown bear rearing on two broad planted hind paws, open mouth roaring toward screen LEFT. Two raised forepaws swipe out toward the left, thick pale toenails, broad shoulders, strong arms, rounded ears, dark warm chestnut-black shaggy fur with cinnamon edging and tan muzzle, cream crescent on chest. Angry amber eye, visible teeth. Substantial upright silhouette about 64 by 72 native pixels, powerful natural bear anatomy not humanoid and no clothing. Full body and both hind paws clearly grounded below weight.",
+      "source": "exec-c2645ba6-29e7-45d4-b7a6-266a9c52a327.png",
+      "command": "python scripts/pixelize_asset.py sprite exec-c2645ba6-29e7-45d4-b7a6-266a9c52a327.png godot/assets/battle/enemies/ragingBear.png --enemy ragingBear --outline --preserve-accents"
+    },
+    {
+      "file": "godot/assets/battle/enemies/iceShellLizard.png",
+      "id": "iceShellLizard",
+      "subject": "One small glacial armored reptile threatening toward screen LEFT. A bulky hunchback tortoise-like blue LIZARD with a dramatic high arched shell made of three huge overlapping sharply pointed blue-white ice crystals on top occupying the upper half of silhouette. Chubby angular lizard head at left, short thick muzzle, one very bright golden yellow eye, open jaws, turquoise cheek plates, dark ocean blue skin. Strong four legs braced wide with bright ivory claws on a horizontal ground. SHORT ice-covered tail curled straight UP behind right hip without extending back. A square compact silhouette akin to an armadillo with high rising back. Body about 68 pixels wide by 48 pixels tall. No wings or horns.",
+      "source": "exec-2c051de3-3d59-4074-91ed-e036efb1851c.png",
+      "command": "python scripts/pixelize_asset.py sprite exec-2c051de3-3d59-4074-91ed-e036efb1851c.png godot/assets/battle/enemies/iceShellLizard.png --enemy iceShellLizard --outline --preserve-accents"
+    },
+    {
+      "file": "godot/assets/battle/enemies/uncannyFlesh.png",
+      "id": "uncannyFlesh",
+      "subject": "A single uncanny magical dungeon blob. A massive squat mound of interlocking burgundy-purple and crimson fleshy gel lobes with irregular seams and heavy folds; THREE glowing pale yellow monster eyes of differing sizes with vertical indigo pupils looking to screen LEFT, one far larger at upper left. Soft living magical slime, pointed knobs and curled folds at base. Compact heavy visual mass, asymmetrical, leans toward the left, grounded with low broad flat base about 84 wide by 74 high. Stylized fantasy, no blood, no injury, no exposed organs, no humans.",
+      "source": "exec-b49d0f53-4291-46f6-91f7-561c8042ccd7.png",
+      "command": "python scripts/pixelize_asset.py sprite exec-b49d0f53-4291-46f6-91f7-561c8042ccd7.png godot/assets/battle/enemies/uncannyFlesh.png --enemy uncannyFlesh --outline --preserve-accents"
+    }
+  ]
+}

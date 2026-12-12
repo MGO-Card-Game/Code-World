@@ -214,6 +214,7 @@ func _test_battle_art() -> void:
 	_check.call(Battle.Sprites.battle_traveler(Color.WHITE) == Battle.Sprites.battle_traveler(Battle.Palette.SEAT_COLORS[0]), "unknown seat color uses the first traveler")
 	_check.call(Battle.Sprites.battle_enemy("unknown").get_image().get_data() == Battle.Sprites.scaled("skull", 24).get_image().get_data()
 		and Battle.Sprites.battle_enemy("unknown", true).get_image().get_data() == Battle.Sprites.scaled("crown", 24).get_image().get_data(), "missing battle art retains ordinary and boss fallbacks")
+	_check_enemy_catalog(battle)
 	for elite: String in ["razorbackAlpha", "mireHexer", "cliffOgre", "frostWraith", "watcherWyvern", "thunderRoc", "obsidianSentinel"]:
 		battle.enemyId = elite
 		_broadcast()
@@ -255,6 +256,32 @@ func _test_battle_art() -> void:
 	window.size = restore_size
 	window.content_scale_mode = restore_mode
 	state.map = original_map
+
+
+func _check_enemy_catalog(battle: Dictionary) -> void:
+	const FLYING := ["caveBats", "frostWraith", "thunderEagle", "thunderRoc", "watcherWyvern"]
+	var entries: Dictionary = Battle.Catalog.load_catalog().enemies
+	var images := {}
+	for id: String in entries:
+		var path := "res://assets/battle/enemies/%s.png" % id
+		if not ResourceLoader.exists(path):
+			_check.call(false, "缺少正式战斗立绘 " + id)
+			continue
+		var original := (load(path) as Texture2D).get_image()
+		var signature := hash(original.get_data())
+		var margin := original.get_height() - original.get_used_rect().end.y
+		_check.call(not images.has(signature) and margin == (11 if id in FLYING else 2)
+			and Battle.Sprites.enemy_portrait(id).get_image().get_data() == original.get_data(),
+			"敌情页使用独立原图，落地和悬空余量正确 " + id)
+		images[signature] = true
+		battle.enemyId = id
+		_broadcast()
+		var texture := Battle.Sprites.battle_enemy(id)
+		original.resize(original.get_width() * 2, original.get_height() * 2, Image.INTERPOLATE_NEAREST)
+		_check.call(texture.get_image().get_data() == original.get_data() and panel.side_b.portrait.texture == texture
+			and not panel.side_b.portrait.flip_h and panel.side_b._actor_slot.size == texture.get_size(),
+			"战斗按两倍原生像素显示同一立绘 " + id)
+	_check.call(images.size() == 21 and images.size() == entries.size(), "21 种敌人全部有独立贴图")
 
 
 func _check_enemy_portrait(enemy: String) -> void:

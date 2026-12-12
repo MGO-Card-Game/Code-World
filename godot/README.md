@@ -29,7 +29,7 @@
 
 战斗使用 `assets/battle/` 下的独立资产。四席旅者采用 80×80 透明立绘，脚底位于从 0 起算的第 77 行。旅者原图朝右，PvP 右侧旅者使用水平翻转的副本，史莱姆原图朝左。山脚、山腰、峰顶各有一张 480×270 背景。背景与战斗立绘的每个美术像素占 2×2 画布像素，大画布向两侧延展山景。[阶段一实机截图](../docs/work-orders/reference/wo12/stage1-seed108.png)
 
-敌人按单怪规格取景，史莱姆为 64×56，看守者飞龙为 112×88，峰顶巨龙为 120×104。守关门旁显示首领缩略图，情报弹窗使用 1× 原图。地面单位与旅者共用脚底基线，霜幕怨灵、看守者飞龙和撼雷鹏在原图底边留出 11px，阴影与攻守光圈绘在下方地面上。[单怪体型表](../scripts/enemy_art_specs.json) · [原生比例尺](../docs/work-orders/reference/wo12/stage2.5-scale-lineup.png)
+内容目录中的 21 种敌人均在 `assets/battle/enemies/` 下有同名 PNG。史莱姆为 64×56，看守者飞龙为 112×88，峰顶巨龙为 120×104。守关门旁显示首领缩略图，情报弹窗使用 1× 原图。地面单位与旅者共用脚底基线，岩穴蝠群、霜幕怨灵、雷羽鹰、看守者飞龙和撼雷鹏在原图底边留出 11px，阴影与攻守光圈绘在下方地面上。[单怪体型表](../scripts/enemy_art_specs.json) · [旅者与 21 种敌人的原生比例尺](../docs/work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](../docs/work-orders/reference/wo12/stage3-live.png) · [阶段三生成提示词与处理命令](../docs/work-orders/reference/wo12/stage3-prompts.json)
 
 点击玩家头像可查看旅者档案。左栏以 1× 显示本席立绘、生命、金币、有效攻防、移动骰、所在格与赐福。右栏可选择装备或卷轴，底部固定显示效果与关键字规则。地图卷轴在这里配置距离或目标格，对手手牌只显示张数与牌背。点击战斗立绘或门旁的首领可打开对应详情。[阶段 2.6 实机合图](../docs/work-orders/reference/wo12/stage2.6-inspect.png)
 

@@ -84,6 +84,22 @@ ssh ubuntu@212.129.221.32 "sudo /var/backups/dicebound-room/last-web/rollback-we
 
 ## 2026-12-13 上线记录
 
+### 05:24（UTC+8）交易、转盘和结算
+
+从 `06e7a34` 导出三个发布包，保存在 `builds/releases/06e7a34/`。已同步 `builds/` 下的压缩包、校验文件和解压的 Windows 客户端。沿用协议 1、内容指纹和公钥证书。新版房间服在终局发送各席击败的怪物总数，包含首领。新版客户端连接旧服时显示精英与首领战绩。
+
+| 包 | 字节 | SHA-256 |
+|---|---:|---|
+| Dicebound-WindowsClient-x64.zip | 43,331,574 | `cbf79e1962074cc904cd64eb5cf88a36ecfbf3f99da53315df6d62984ac59ace` |
+| Dicebound-LinuxServer-x64.tar.gz | 30,611,709 | `7f0ece039f2da9b2ff838970167ed2f1561297bfa94552252caaaa614b8ad4b4` |
+| Dicebound-WindowsServer-x64.zip | 38,976,768 | `2b348011c12f9179465062b56c0dd8dc89eefa677d566777eac69c242e82aaab` |
+
+- Windows 导出服和 Linux 候选服都通过了五客户端双房间、重连和真实 30 秒断线超时检查。掉线席位只跳过一回合，随后能回到原席。
+- 切换前间隔 3 秒两次检查公网服务，均为 0 个房间、0 名玩家。切换后检查了 WSS 健康响应，线上可执行文件和 PCK 的 SHA-256 均与 Linux 包内文件一致。候选进程已停止。上一版保存在 `builds/releases/2baf156/`，可按上文的 Stage 和 Activate 步骤回滚。
+- 两轮双进程公网验证均使用新版客户端 PCK 的默认地址，分别覆盖房主和来客先掷。双方看到的首掷一致，经菜单离房后都返回大厅，服务报告 0 个房间、0 名玩家。
+
+### 04:42（UTC+8）地图事件和商店
+
 从已推送的 `2baf156` 导出 Windows 客户端、Windows 服务端和 Linux 服务端，包含[地图事件](work-orders/wo18-map-event-ui.md)、[商店和统一局内菜单](work-orders/wo19-shop-ui.md)。本次沿用协议 1、原内容指纹和公钥证书。三个压缩包及配套的 `.sha256` 文件保存在构建机的 `builds/releases/2baf156/`，并更新了 `builds/` 下的同名文件。
 
 | 包 | 字节 | SHA-256 |

@@ -149,7 +149,8 @@ func _test_events() -> void:
 		check.call(event.options.get_children() == nodes, "event buttons reused: " + kind)
 		match kind:
 			"mapEventScrollChoice":
-				check.call(nodes.size() == 1 and nodes[0].text.contains("灵活行动"), "only eligible scroll")
+				check.call(nodes.size() == 1 and nodes[0].text.contains("灵活行动")
+					and nodes[0].icon == EventOverlay.Sprites.scroll_thumbnail("remoteDice"), "only eligible scroll and its thumbnail")
 				_press(nodes[0], {"type": "chooseMapEventScroll", "instanceId": "s-2"})
 			"mapEventEquipmentChoice":
 				_press(nodes[0], {"type": "chooseMapEventEquipment", "instanceId": "armor"})
@@ -316,8 +317,9 @@ func _test_resources() -> void:
 	_broadcast()
 	check.call(not inspect_ui.visible and main.router.choices.is_visible_in_tree(), "scroll target closes inspect and releases dock")
 	main.roster._cards[A].pressed.emit()
+	main.board._tile_buttons[0].pressed.emit()
 	check.call(not inspect_ui.visible and main.roster._cards[A].disabled and main.roster._buttons["s-1"].disabled
-		and main.board._boss_button.disabled, "target choice keeps picker accessible")
+		and main.board._boss_button.disabled and main.board._tile_buttons[0].disabled, "target choice keeps picker accessible")
 
 
 func _check_reason(id: String, reason: String) -> void:
@@ -365,7 +367,8 @@ func _test_inventory_sizes() -> void:
 			and profile.size.x / (bag.size.x + profile.size.x) > 0.33 and profile.size.x / (bag.size.x + profile.size.x) < 0.39,
 			"viewport and two-column proportions at %s" % canvas)
 		check.call(inspect_ui.get_node("%PortraitFrame").get_global_rect().encloses(inspect_ui.portrait.get_global_rect())
-			and inspect_ui.portrait.size == Vector2(80, 80) and bag.scroll_buttons.anywhereDoor.art.texture != null
+			and inspect_ui.portrait.size == Vector2(80, 80)
+			and bag.scroll_buttons.anywhereDoor.art.texture == main.roster._buttons.anywhereDoor.art.texture
 			and bag.scroll_buttons.anywhereDoor.category_icon.texture == bag.Sprites.scaled("scroll", 12), "native traveler art and pixel card face at %s" % canvas)
 		var gear_area: Rect2 = inspect_ui.get_node("%GearScroll").get_global_rect()
 		check.call(bag.gear_buttons.size() == 5 and bag.gear_buttons.values().all(func(item: Button) -> bool: return gear_area.encloses(item.get_global_rect()))
@@ -500,7 +503,8 @@ func _test_phases() -> void:
 		_broadcast()
 		check.call(not main.router.guidance.text.contains("仅展示") and main.router.PHASE_GUIDANCE.has(kind), "explicit guidance: " + kind)
 		if kind in ["awaitingRoll", "turnComplete", "encounterChoice", "encounterDecision", "scrollTargetChoice"]:
-			var action_visible: bool = main.router.primary_action.is_visible_in_tree() or main.router.choices.is_visible_in_tree()
+			var action_visible: bool = (main.router.movement_die.is_visible_in_tree() or main.router.end_turn.is_visible_in_tree()
+				or main.router.choices.is_visible_in_tree())
 			check.call(action_visible and not main.overlay_host.visible and not main.router.restore.visible, "dock owns actions: " + kind)
 			continue
 		var modals: Array = main.overlay_host.get_children().filter(func(node: Control) -> bool: return (node is PanelContainer or node == main.battle_panel) and node.is_visible_in_tree())
@@ -555,12 +559,17 @@ func _test_restore_input() -> void:
 		and intel.contains("重斧") and intel.contains(rule)
 		and intel.contains("山脚环数") and intel.contains("半血") and intel.contains("钥匙"), "boss stats, ability rules, requirements and defeat rules")
 	await _click(inspect_ui.close_button)
+	main.board.region_tabs.get_child(1).pressed.emit()
+	await _click(main.board._tile_buttons[0])
+	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "霜牙巨兽" and inspect_ui.kicker.text.contains("山腰"),
+		"clicking the gate in another region opens that region's boss intel")
+	await _click(inspect_ui.close_button)
 	main.board.region_tabs.get_child(2).pressed.emit()
 	await _click(main.board._boss_button)
 	var card = main.board._boss_button
 	var art: Rect2 = card.portrait.get_global_rect()
-	check.call(card.portrait.texture.get_size() == Vector2(120, 104) and card.get_global_rect().encloses(art)
-		and not art.intersects(card.name_label.get_global_rect()), "summit board card fits the full native dragon beside its name")
+	check.call(art.size.y == 42 and card.get_global_rect().encloses(art) and not art.intersects(card.name_label.get_global_rect())
+		and inspect_ui.portrait.size == Vector2(120, 104), "small gate marker leaves space for its name and opens the full native dragon")
 	intel = _labels(inspect_ui.get_node("%IntelFrame"))
 	check.call(inspect_ui.title.text == "峰顶巨龙" and intel.contains("防御骰 D8")
 		and intel.contains("胜利即赢得本局"), "selected summit tab uses its boss dice and victory condition")

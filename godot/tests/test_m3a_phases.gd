@@ -118,6 +118,8 @@ func _test_offer() -> void:
 	var cards := _buttons(trade.scrolls)
 	var gear := _buttons(trade.equipment)
 	check.call(cards.size() == 2 and gear.size() == 2, "only owned cards and equipment listed")
+	check.call(cards[0].icon == Trade.Sprites.scroll_thumbnail("plunder") and not trade.body_scroll.is_ancestor_of(trade.primary)
+		and not trade.body_scroll.is_ancestor_of(trade.cancel), "交易报价显示卷轴缩略图，操作区不随列表滚动")
 	check.call(cards[0].text.contains("搜刮") and cards[0].text.contains("【") and cards[0].text.contains("随机抽走"), "scroll includes catalog keywords and description")
 	check.call(gear[0].text.contains("铁剑") and gear[0].text.contains("攻击永久 +1"), "equipment includes catalog description")
 	for list: Array in [cards, gear]:
@@ -159,7 +161,8 @@ func _test_offer() -> void:
 	state.players[A].scrolls = hand
 	state.players[A].gold = 70
 	_broadcast(C)
-	check.call(_buttons(trade.body).is_empty() and not trade.gold.is_visible_in_tree() and trade.waiting.text == "等待交易双方提交报价……", "spectator has only the offer waiting notice")
+	check.call(_buttons(trade.body).is_empty() and _buttons(trade.footer).is_empty() and not trade.gold.is_visible_in_tree()
+		and trade.waiting.text == "等待交易双方提交报价……", "spectator has only the offer waiting notice")
 	var shown := _visible_text(main)
 	for secret: String in ["搜刮", "灵活行动", "护盾卷轴"]:
 		check.call(not shown.contains(secret), "spectator cannot see private card " + secret)
@@ -178,7 +181,8 @@ func _test_offer_retry() -> void:
 	_press(trade.primary, {"type": "submitTradeOffer", "side": "b", "gold": 12, "scrollInstanceIds": ["s-3"], "equipmentInstanceIds": ["e-3"]})
 	offer.offerB = {"status": "offered", "offer": OFFER_B}
 	_broadcast(B)
-	check.call(trade.waiting.is_visible_in_tree() and trade.waiting.text == "报价已提交，等待对方……" and _buttons(trade.body) == [trade.cancel], "submitted participant can still cancel")
+	check.call(trade.waiting.is_visible_in_tree() and trade.waiting.text == "报价已提交，等待对方……"
+		and _buttons(trade.body).is_empty() and _buttons(trade.footer) == [trade.cancel], "submitted participant can still cancel")
 	_press(trade.cancel, {"type": "cancelTrade", "side": "b"})
 	offer.offerB = {"status": "pending"}
 	offer.error = "装备槽位不兼容，请双方调整装备报价。"
@@ -228,18 +232,20 @@ func _test_confirmation() -> void:
 	check.call(spectator.contains("青岚交出\n金币 · 9\n卷轴 · 一张卷轴\n装备 · 铁剑"), "spectator sees offer A with a card back")
 	check.call(spectator.contains("白石交出\n金币 · 12\n卷轴 · 一张卷轴\n装备 · 寒铁长枪"), "spectator sees offer B with a card back")
 	check.call(not spectator.contains("搜刮") and not spectator.contains("护盾卷轴"), "spectator screen contains neither offered card name")
-	check.call(_buttons(trade.body).is_empty() and trade.waiting.text == "等待尚未确认的一方……", "confirmation spectator waits")
+	check.call(_buttons(trade.body).is_empty() and _buttons(trade.footer).is_empty()
+		and trade.waiting.text == "等待尚未确认的一方……", "confirmation spectator waits")
 	_broadcast(B)
 	_press(trade.primary, {"type": "confirmTrade", "side": "b", "accept": true})
 	_broadcast(A)
-	var buttons := _buttons(trade.body)
+	var buttons := _buttons(trade.footer)
 	confirmation.confirmationB = "accepted"
 	_broadcast(A)
-	check.call(_buttons(trade.body) == buttons and buttons.size() == 2 and trade.summary.text.contains("白石：已确认"), "peer confirmation updates status in place")
+	check.call(_buttons(trade.footer) == buttons and buttons.size() == 2 and trade.summary.text.contains("白石：已确认"), "peer confirmation updates status in place")
 	_press(trade.primary, {"type": "confirmTrade", "side": "a", "accept": true})
 	_press(trade.cancel, {"type": "confirmTrade", "side": "a", "accept": false})
 	_broadcast(B)
-	check.call(_buttons(trade.body).is_empty() and trade.waiting.is_visible_in_tree() and trade.waiting.text == "等待尚未确认的一方……", "accepted participant waits")
+	check.call(_buttons(trade.body).is_empty() and _buttons(trade.footer).is_empty()
+		and trade.waiting.is_visible_in_tree() and trade.waiting.text == "等待尚未确认的一方……", "accepted participant waits")
 	confirmation.offerA.gold = 0
 	_broadcast(C)
 	check.call(not trade.summary.text.contains("金币 · 0") and trade.summary.text.contains("金币 · 12"), "zero gold omitted per offer")

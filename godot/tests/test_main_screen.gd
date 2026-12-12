@@ -6,6 +6,7 @@ const Lobby = preload("res://scripts/ui/lobby_screen.gd")
 const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
+const Pointer = preload("res://tests/test_battle_pve.gd")
 const KINDS := ["plunder", "remoteDice", "might", "guard", "fate", "steadfast", "anywhereDoor",
 	"shortRangeTeleportCharm", "heavyStrike", "somersault", "frostNail", "regenerativeTonic", "reverseScale", "bodySwap"]
 const A := "player1"
@@ -35,7 +36,11 @@ func run() -> void:
 	await _test_card_detail()
 	_test_journal()
 	_test_board_markers()
+	await _test_map_tools()
+	await _test_map_input(actions)
+	await _test_reading_priority()
 	await _test_board_fits()
+	await _test_map_handoff()
 	main.get_node("/root/GameClient").room_closed.emit("已关闭")
 
 
@@ -230,12 +235,19 @@ func _exposed(cards: Array) -> float:
 
 
 func _test_hand_layouts() -> void:
+	_deal(0)
+	await _settle()
+	var die: Button = main.router.movement_die
+	var die_rect := die.get_global_rect()
+	check.call(_cards().is_empty() and main.roster._empty_hand.is_visible_in_tree() and die.is_visible_in_tree(),
+		"空手牌保留移动骰与暂无卷轴提示")
 	_deal(5)
 	await _settle()
 	var shown := _on_page()
 	check.call(shown.size() == 5 and shown.all(func(card) -> bool: return card.name_label.text == card.card_name)
 		and _exposed(shown) == 64.0, "five cards keep single-line names with a slight overlap")
 	check.call(not main.roster.hand_list.next.is_visible_in_tree(), "no pager for a short hand")
+	check.call(die.visible and die.get_global_rect() == die_rect and main.roster._empty_hand == null, "发牌不移动骰子")
 	for card: ScrollCardNode in shown:
 		check.call(card.face.size == Vector2(72, 92) and card.art.get_rect() == Rect2(4, 4, 64, 64)
 			and card.art.texture.get_size() == Vector2(64, 64) and card.category_icon.get_rect() == Rect2(6, 6, 12, 12)
@@ -247,6 +259,7 @@ func _test_hand_layouts() -> void:
 
 	_deal(10)
 	await _settle()
+	check.call(die.visible and die.get_global_rect() == die_rect, "十张手牌不挤动骰子")
 	shown = _on_page()
 	check.call(shown.size() == 10 and _exposed(shown) >= 34.0 and shown.back().name_label.size == Vector2(64, 18), "ten cards keep the last face fully exposed")
 	for index in shown.size() - 1:
@@ -265,14 +278,25 @@ func _test_hand_layouts() -> void:
 
 	_deal(14)
 	await _settle()
+	check.call(die.visible and die.get_global_rect() == die_rect, "出现翻页键后骰子仍在原位")
 	var rail: Control = main.roster.hand_list
 	shown = _on_page()
 	check.call(shown.size() == 8 and _cards().size() == 14 and _exposed(shown) >= 30.0, "long hand pages by eight")
 	check.call(rail.next.is_visible_in_tree() and rail.next.text.ends_with("6") and rail.previous.disabled, "pager counts hidden cards")
-	rail.next.pressed.emit()
+	_activate_by_tab(rail.next)
 	await _settle()
 	shown = _on_page()
-	check.call(shown.size() == 6 and shown[0].card_name == "heavyStrike".replace("heavyStrike", "痛击") and rail.previous.text.ends_with("8") and rail.next.disabled, "second page shows the rest")
+	check.call(shown.size() == 6 and shown[0].card_name == "痛击" and shown[0].has_focus()
+		and rail.previous.text.ends_with("8") and rail.next.disabled, "翻页后焦点移到新页第一张牌")
+	_broadcast()
+	await _settle()
+	check.call(rail.page == 1 and shown[0].has_focus(), "同一席重复广播保留页码和焦点")
+	for i in 11:
+		state.players[B].scrolls.append({"instanceId": "b%d" % i, "kind": "guard"})
+	_broadcast(B)
+	await _settle()
+	check.call(rail.page == 0 and _on_page().size() == 8 and not main.router.card_detail.visible, "下一席从手牌首页开始，不保留上一席的卷轴说明")
+	state.players[B].scrolls = []
 	_deal(5)
 	await _settle()
 	check.call(_on_page().size() == 5 and rail.page == 0 and not rail.next.visible, "page resets when the hand shrinks")
@@ -351,17 +375,175 @@ func _test_journal() -> void:
 	check.call(journal.texts().is_empty(), "new room starts an empty journal")
 
 
-## 在最小画布、4 人局、底栏各种状态下，整圈 32 格互不重叠，对局区不超出分给它的高度。
+func _test_map_tools() -> void:
+	state.phase = {"kind": "awaitingRoll"}
+	_deal(5)
+	await _settle()
+	var board: Node = main.board
+	var journal: Control = main.roster.journal
+	var a: Control = main.roster._cards[A]
+	var b: Control = main.roster._cards[B]
+	check.call(a.position.x < b.position.x and a.position.y > b.position.y, "两位旅者在左下和右上对坐")
+	var die: Button = main.router.movement_die
+	check.call(die.is_visible_in_tree() and not board.summary.visible and not main.router.info.visible, "轮到本席时只在中央显示移动骰")
+	Pointer.click_button(main.journal_toggle)
+	await _settle()
+	check.call(journal.is_visible_in_tree() and not board.summary.visible and not die.visible and board._boss_button.visible, "手记占用中央时仍能看到门旁首领")
+	Pointer.click_button(main.region_title)
+	await _settle()
+	check.call(not journal.visible and board.region_tabs.is_visible_in_tree() and not board.summary.visible and not die.visible, "地区选择和手记共用中心区域")
+	Pointer.click_button(board.region_tabs.get_child(1))
+	await _settle()
+	check.call(not board.region_tabs.visible and board._boss_button.is_visible_in_tree() and board.summary.visible and not die.visible
+		and board._region_id == "mountainside" and main.region_title.text == "山腰", "点击地区切换环路和标题")
+	Pointer.click_button(main.region_next)
+	await _settle()
+	check.call(board._region_id == "foothill" and die.visible, "回到自己所在地区后恢复骰子")
+	Pointer.click_button(main.region_prev)
+	await _settle()
+	check.call(board._region_id == "mountainside", "上一地区可绕到最后一个地区")
+	Pointer.click_button(main.region_next)
+	Pointer.click_button(main.journal_toggle)
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	main.get_viewport().push_input(esc, true)
+	check.call(not journal.visible and die.visible and not board.summary.visible, "Esc 收起手记并恢复移动骰")
+	var first: ScrollCardNode = _cards().front()
+	first.mouse_entered.emit()
+	check.call(main.router.card_detail.is_visible_in_tree() and not board.summary.visible and not die.visible and board._boss_button.visible, "卷轴详情暂时替换移动骰")
+	first.mouse_exited.emit()
+	check.call(die.visible and not main.router.info.visible, "离开手牌后中央恢复移动骰")
+
+
+func _key(keycode: Key) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = keycode
+		event.pressed = down
+		main.get_viewport().push_input(event, true)
+
+
+## 走真实的 Tab 顺序，不能用 grab_focus 跳过被手牌说明隐藏的控件。
+func _activate_by_tab(button: Button) -> void:
+	for step in 40:
+		if button.has_focus():
+			_key(KEY_ENTER)
+			return
+		_key(KEY_TAB)
+	check.call(false, "Tab 无法到达 %s" % button.get_path())
+
+
+func _test_map_input(actions: Array[Dictionary]) -> void:
+	Pointer._hover_at(main.get_viewport(), Vector2(240, 260))
+	_deal(10)
+	state.viewerPlayableScrollIds.map = ["h0", "h1"]
+	_broadcast()
+	await _settle()
+	_activate_by_tab(main.region_next)
+	check.call(main.board.is_preview() and main.board.summary.visible, "键盘切换到地区预览")
+	_activate_by_tab(main.region_prev)
+	check.call(not main.board.is_preview(), "键盘切回自己的地区")
+	_activate_by_tab(main.board._boss_button)
+	check.call(main.inspect_overlay.visible and main.inspect_overlay.title.text == "山匪头目", "键盘查看门旁首领")
+	_key(KEY_ESCAPE)
+	check.call(not main.overlay_host.visible, "Esc 关闭情报")
+	_activate_by_tab(main.roster._cards[A])
+	check.call(main.inspect_overlay.visible and main.inspect_overlay.title.text == state.players[A].name, "键盘查看旅者档案")
+	_key(KEY_ESCAPE)
+	actions.clear()
+	_activate_by_tab(main.router.movement_die)
+	check.call(actions == [{"type": "rollMovement"}], "十张手牌时 Tab 仍可掷骰")
+	var cards := _on_page()
+	check.call(cards[0].face.modulate == Color.WHITE and cards[2].face.modulate == Palette.CARD_UNUSABLE_TINT,
+		"可用卷轴保持原色，战斗卷轴变暗")
+	actions.clear()
+	_activate_by_tab(cards[0])
+	check.call(actions == [{"type": "useMapScroll", "instanceId": "h0"}] and main.router.card_detail.visible,
+		"键盘聚焦显示卷轴说明并可直接使用")
+	_activate_by_tab(cards[1])
+	await _settle()
+	var selected: ScrollCardNode = main.inspect_overlay.inventory.scroll_buttons["h1"]
+	check.call(selected.button_pressed and selected._selection_outline.is_visible_in_tree()
+		and main.inspect_overlay.parameter.visible, "参数牌在背包中以金框标出选中状态")
+	_key(KEY_ESCAPE)
+	actions.clear()
+	Pointer._click_at(main.get_viewport(), cards[0].global_position + Vector2(12, 40))
+	check.call(actions == [{"type": "useMapScroll", "instanceId": "h0"}], "鼠标可点击叠牌露出部分直接出牌")
+	state.phase = {"kind": "turnComplete"}
+	_broadcast()
+	await _settle()
+	actions.clear()
+	_activate_by_tab(main.router.end_turn)
+	Pointer.click_button(main.router.end_turn)
+	check.call(actions == [{"type": "endTurn"}, {"type": "endTurn"}], "键盘与鼠标各提交一次结束回合")
+
+
+func _test_reading_priority() -> void:
+	var journal: Control = main.roster.journal
+	var event: Control = main.map_event_overlay
+	Pointer.click_button(main.journal_toggle)
+	state.phase = {"kind": "encounterChoice", "choice": {"challengerId": A, "tileIndex": 1, "opponentIds": [B]}}
+	_broadcast()
+	await _settle()
+	var card: Button = _cards().front()
+	card.mouse_entered.emit()
+	check.call(not journal.visible and main.router.choices.is_visible_in_tree() and main.router.guidance.is_visible_in_tree()
+		and not main.router.card_detail.visible and main.journal_toggle.disabled, "相遇选项取代手记，悬停卷轴不遮挡问题")
+	card.mouse_exited.emit()
+	var choice: Dictionary = state.phase
+	state.phase = {"kind": "awaitingRoll"}
+	_broadcast()
+	Pointer.click_button(main.roster._cards[A])
+	check.call(main.inspect_overlay.is_visible_in_tree(), "收到新选择前正在查看档案")
+	state.phase = choice
+	_broadcast()
+	check.call(not main.overlay_host.visible and main.router.choices.is_visible_in_tree(), "新选择不会被已打开的旅者档案遮住")
+	state.phase = {"kind": "awaitingRoll"}
+	_broadcast()
+	Pointer.click_button(main.journal_toggle)
+	state.phase = {"kind": "mapEventNotice", "notice": {"playerId": A, "kind": "hotSpring", "lines": [{"text": "发现温泉"}]}}
+	_broadcast()
+	await _settle()
+	check.call(event.is_visible_in_tree() and not journal.visible, "新事件弹窗收起手记")
+	Pointer.click_button(event.minimize)
+	await _settle()
+	Pointer.click_button(main.journal_toggle)
+	check.call(journal.visible and main.router.restore.is_visible_in_tree(), "阅读手记时仍可恢复隐藏事件")
+	Pointer.click_button(main.router.restore)
+	check.call(event.is_visible_in_tree() and not journal.visible, "恢复事件后不残留手记")
+	state.phase = {"kind": "awaitingRoll"}
+	state.history = [{"text": "甲席记录"}]
+	_broadcast()
+	Pointer.click_button(main.journal_toggle)
+	check.call(journal.visible, "切席前正在阅读")
+	state.history = [{"text": "乙席记录"}]
+	_broadcast(B)
+	check.call(not journal.visible and journal.texts() == ["乙席记录"] and not main.router.restore.visible, "切席收起手记并清空前一席内容和恢复入口")
+	_broadcast()
+
+
+## 4 人局、不同阶段下，整圈 32 格互不重叠，玩家点击区域不会挤进手牌或地图。
 func _test_board_fits() -> void:
 	state.map.tiles = []
 	for index in 32:
 		state.map.tiles.append({"id": index, "region": "foothill", "type": "event", "label": "岔路奇遇"})
+	state.map.tiles[0].type = "gate"
+	state.map.tiles[1].type = "start"
+	state.map.regions[0].name = "山脚荒径"
+	await _test_crowded_layout()
 	for extra: String in ["player3", "player4"]:
 		var player: Dictionary = state.players[B].duplicate(true)
 		player.id = extra
 		state.players[extra] = player
 		state.turnOrder.append(extra)
 		state.playerDerived[extra] = state.playerDerived[B].duplicate(true)
+		await _test_crowded_layout()
+		if extra == "player3":
+			_deal(5)
+			await _settle()
+			check.call(main.roster._cards.size() == 3 and main.roster._cards[extra].position.x > main.roster._cards[B].position.x,
+				"三位旅者分别使用左下、左上、右上")
 	var encounter := {"kind": "encounterDecision", "encounter": {"tileIndex": 1, "aPlayerId": A, "bPlayerId": B,
 		"choiceA": {"status": "pending"}, "choiceB": {"status": "pending"}}}
 	for phase: Dictionary in [{"kind": "awaitingRoll"}, {"kind": "turnComplete"}, encounter]:
@@ -369,13 +551,13 @@ func _test_board_fits() -> void:
 		_deal(10)
 		await _settle()
 		if phase.kind == "awaitingRoll":
-			_check_centered_button(main.router.primary_action)
-			var caption: Label = main.router.primary_action.get_node("Caption")
-			_check_text_shadow(caption, 2)
+			var die: Button = main.router.movement_die
+			check.call(die.icon.get_size() == Vector2(60, 60) and die.icon_alignment == HORIZONTAL_ALIGNMENT_CENTER
+				and die.text.is_empty() and die.tooltip_text.is_empty() and die.get_theme_stylebox("normal") is StyleBoxEmpty
+				and main.router.roll_glow.is_visible_in_tree() and main.router._pulse.is_running(), "骰面周围只显示闪烁金边，不显示文案和提示框")
 			_check_text_shadow(main.router.guidance, 2)
-			_check_text_shadow(main.board._tile_buttons[0].get_node("Caption"), 1)
-			check.call(caption.mouse_filter == Control.MOUSE_FILTER_IGNORE
-				and main.router.message.get_theme_color("font_shadow_color").a == 0.0, "文字不拦截掷骰点击，正文保持平涂")
+			check.call(main.board._tile_buttons[0].get_node("Art").mouse_filter == Control.MOUSE_FILTER_IGNORE
+				and main.router.message.get_theme_color("font_shadow_color").a == 0.0, "路点图标不拦截悬停，正文保持平涂")
 		var board: Control = main.board
 		var tiles: Array = board.get_children().filter(func(node: Node) -> bool: return node.get_class() == "Button" and node.has_node("Art"))
 		var clashes := 0
@@ -383,12 +565,145 @@ func _test_board_fits() -> void:
 			for j in range(i + 1, tiles.size()):
 				clashes += int(tiles[i].get_rect().intersects(tiles[j].get_rect()))
 		var boss: Control = board._boss_button
+		check.call(boss.visible and board.summary.visible == (phase.kind == "turnComplete")
+			and main.router.movement_die.visible == (phase.kind == "awaitingRoll") and main.router.end_turn.visible == (phase.kind == "turnComplete")
+			and main.router.choices.is_visible_in_tree() == (phase.kind == "encounterDecision"), "中央交互不影响门旁首领 " + phase.kind)
 		var covered := tiles.filter(func(tile: Control) -> bool: return tile.get_rect().intersects(boss.get_rect()))
 		var inside := tiles.all(func(tile: Control) -> bool: return Rect2(Vector2.ZERO, board.size).encloses(tile.get_rect()))
 		check.call(tiles.size() == 32 and clashes == 0 and covered.is_empty() and inside,
-			"full ring fits without overlap in %s: %d tiles, %d clashes, %d under boss card" % [phase.kind, tiles.size(), clashes, covered.size()])
+			"full ring fits without overlap in %s: %d tiles, %d clashes, %d under boss marker" % [phase.kind, tiles.size(), clashes, covered.size()])
 		var area: Rect2 = main.game_panel.get_parent().get_global_rect().grow(0.5)
 		check.call(area.encloses(main.game_panel.get_global_rect()), "game screen keeps its height in " + phase.kind)
+
+
+func _fits_text(label: Label) -> bool:
+	return label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		label.get_theme_font_size("font_size")).x <= label.size.x
+
+
+func _separate(controls: Array) -> bool:
+	for i in controls.size():
+		var box: Rect2 = controls[i].get_global_rect()
+		for j in range(i + 1, controls.size()):
+			if box.intersects(controls[j].get_global_rect()):
+				return false
+	return true
+
+
+func _test_crowded_layout() -> void:
+	var previous := state
+	state = state.duplicate(true)
+	var count: int = state.turnOrder.size()
+	state.turn = 123
+	state.unavailablePlayerIds = [B]
+	state.canOpenBossGate = true
+	for i in count:
+		var player: Dictionary = state.players[state.turnOrder[i]]
+		player.name = "青赤碧紫"[i] + "山".repeat(15)
+		player.position = 0
+		player.hp = 1
+		player.baseAttack = 123
+		player.baseDefense = 456
+		player.gold = [999999, 999, 9999, 99999][i]
+	_deal(10)
+	main._on_status_changed("offline")
+	await _settle()
+	var controls := [main.game_room_code, main.game_connection, main.turn_label, main.region_prev,
+		main.region_title, main.region_next, main.journal_toggle, main.game_leave, main.board._boss_button,
+		main.roster.hand_list, main.router.boss_gate, main.router.movement_die]
+	check.call(main.game_room_code.text.contains(code) and main.game_connection.is_visible_in_tree()
+		and _fits_text(main.game_connection) and main.turn_label.text.ends_with("…（你）")
+		and main.turn_label.tooltip_text.contains(state.players[A].name) and _fits_text(main.turn_label),
+		"%d 人局断线提示完整，长昵称保留回合和本席标记" % count)
+	for id: String in state.turnOrder:
+		var card: Control = main.roster._cards[id]
+		var parts := [card.hp_bar, card.name_label, card.status_label, card.attack_value, card.defense_value, card.gold_value]
+		if id == A:
+			parts.append(card.viewer_tag)
+		check.call(card.viewer_tag.visible == (id == A) and card.name_label.clip_text and card.name_label.size.x > 24
+			and card.tooltip_text.contains(state.players[id].name) and (card.status_label.text == "掉线") == (id == B)
+			and card.hp_text.text == "1/18" and card.attack_value.text == "123" and card.defense_value.text == "456"
+			and card.gold_value.text == str(state.players[id].gold) and _separate(parts)
+			and parts.all(func(part: Control) -> bool: return card.get_global_rect().encloses(part.get_global_rect())),
+			"%d 人局长昵称、掉线、残血与完整属性均在头像卡内 %s" % [count, id])
+		controls.append(card)
+		# 两人并排时两个棋子的透明边缘允许重叠 4px。
+		if count > 2:
+			controls.append(main.board._tile_buttons[0].get_node(id))
+	check.call(_on_page().size() == 10 and main.router.boss_gate.is_visible_in_tree()
+		and _separate(controls + main.board._tile_buttons), "%d 人同在门口，十张手牌、全部操作和 32 路点互不遮挡" % count)
+	main._on_status_changed(main.get_node("/root/GameClient").status)
+	state = previous
+
+
+func _test_map_handoff() -> void:
+	var window: Window = main.get_window()
+	var previous_size := window.size
+	var previous_mode := window.content_scale_mode
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	state.phase = {"kind":"awaitingRoll"}
+	state.activePlayerId = A
+	state.players[B].hp = 4
+	state.players[B].name = "测试很长的旅者名称是否越过头像或遮挡操作区"
+	_deal(10)
+	for canvas: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		window.size = canvas
+		await _settle()
+		var board: Control = main.board
+		var corners := [Vector2(0, 1), Vector2.ZERO, Vector2(1, 0), Vector2.ONE]
+		var controls: Array[Control] = [main.roster.hand_list, main.router.movement_die, main.router.end_turn, main.region_title,
+			main.journal_toggle, main.game_leave, board._boss_button]
+		check.call(main.router.movement_die.get_rect().get_center().distance_to(board.size * Vector2(0.5, 0.46)) < 1
+			and main.roster.hand_list.get_rect().get_center().x == board.size.x * 0.5, "移动骰与手牌均在棋盘中线 %s" % canvas)
+		var gate: Rect2 = board._tile_buttons[0].get_global_rect()
+		var marker: Rect2 = board._boss_button.get_global_rect()
+		check.call(marker.end.x <= gate.position.x and marker.get_center().distance_to(gate.get_center()) < 64,
+			"首领紧邻守关门外侧 %s" % canvas)
+		var ok := Vector2i(board.size) == canvas
+		for index in 4:
+			var card: Control = main.roster._cards[state.turnOrder[index]]
+			var anchor: Vector2 = corners[index]
+			var delta := card.global_position - (Vector2(canvas) - card.size) * anchor
+			ok = ok and absf(delta.x) <= 12 and absf(delta.y) <= 10
+			controls.append(card)
+		for i in controls.size():
+			var box := controls[i].get_global_rect()
+			ok = ok and board.get_global_rect().encloses(box)
+			for j in range(i + 1, controls.size()):
+				ok = ok and not box.intersects(controls[j].get_global_rect())
+			for tile: Control in board._tile_buttons:
+				ok = ok and not box.intersects(tile.get_global_rect())
+		check.call(ok, "地图铺满画布，四角、手牌、骰子和路点互不遮挡 %s" % canvas)
+
+	window.size = Vector2i(960, 540)
+	await _settle()
+	var board: Control = main.board
+	var clear := true
+	for i in 32:
+		var station := Rect2(board._pawn_points[i] - Vector2(22, 22), Vector2(44, 44))
+		clear = clear and not station.intersects(board._boss_button.get_rect())
+		for j in 32:
+			clear = clear and not station.intersects(board._tile_buttons[j].get_rect())
+			if i != j:
+				clear = clear and not station.intersects(Rect2(board._pawn_points[j] - Vector2(22, 22), Vector2(44, 44)))
+	check.call(clear, "所有转角及直线路段的站位均避开格子和相邻旅者")
+	var camp: Button = board._tile_buttons[1]
+	var positions := {}
+	for id: String in state.turnOrder:
+		var card: Control = main.roster._cards[id]
+		positions[id] = card.get_global_rect()
+		check.call(camp.has_node(id) and not camp.get_node(id).get_global_rect().intersects(camp.get_global_rect()), "同格站位 " + id)
+	state.activePlayerId = B
+	_broadcast(B)
+	await main.get_tree().create_timer(0.31).timeout
+	for id: String in state.turnOrder:
+		var card: Control = main.roster._cards[id]
+		check.call(card.get_global_rect() == positions[id] and card.hp_bar.active == (id == B)
+			and is_equal_approx(card.hp_bar.emphasis, 1.0 if id == B else 0.0), "交接不移动玩家，金色弧光只跟随当前玩家 " + id)
+	check.call(main.roster._cards[B].hp_text.text == "4/18" and board._tile_buttons[1].get_node(B).active, "残血数字和行动棋子与回合一致")
+	window.size = previous_size
+	window.content_scale_mode = previous_mode
+	await _settle()
 
 
 func _test_board_markers() -> void:
@@ -402,6 +717,7 @@ func _test_board_markers() -> void:
 	var mine := camp.get_node(A) as TextureRect
 	var theirs := camp.get_node(B) as TextureRect
 	check.call(mine.active and not theirs.active, "only the active pawn is marked")
-	check.call(absf(mine.position.x - theirs.position.x) >= 17.0 and mine.position.y < 0, "shared tile spreads pawns above the label")
+	check.call(absf(mine.position.x - theirs.position.x) >= 17.0 and not mine.get_global_rect().intersects(camp.get_global_rect())
+		and not theirs.get_global_rect().intersects(camp.get_global_rect()), "shared tile spreads pawns inside the ring and clears the tile")
 	check.call(mine.texture != theirs.texture, "pawns wear their own player colour")
 	check.call(main.board.region_tabs.get_child(0).travelers.get_child_count() == 2 and main.board.region_tabs.get_child(1).travelers.get_child_count() == 0, "stage tabs show who is there")

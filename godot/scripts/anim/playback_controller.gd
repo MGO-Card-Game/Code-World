@@ -9,6 +9,7 @@ var _caption := ""
 var _live_battle := false
 var _remembered_battle: Dictionary = {}
 var _remembered_battle_enemy: Dictionary = {}
+var _settled_progress := {}
 var battle_instance := 0
 
 var lingering_battle: Dictionary:
@@ -63,7 +64,8 @@ func _on_event_started(event: Dictionary) -> void:
 func dock_message(state: Dictionary) -> String:
 	if is_playing() and not _caption.is_empty():
 		return _caption
-	if queue.current_event().get("type") in ["movementRolled", "playerMoved", "playerRetreated"]:
+	if queue.current_event().get("type") in ["movementRolled", "playerMoved", "playerRetreated",
+			"playerHpChanged", "maxHpChanged", "baseStatChanged", "goldChanged"]:
 		return ""
 	return state.get("message", {}).get("text", "")
 
@@ -80,6 +82,21 @@ func waiting_for_landing() -> bool:
 		if event.type in MOTION:
 			return true
 	return false
+
+
+## 圈数和钥匙没有独立的变更事件。用上一份已落地的进度，避免骰面未定时先亮起过门标记。
+func map_view(state: Dictionary) -> Dictionary:
+	var players: Dictionary = state.players
+	if not waiting_for_landing():
+		_settled_progress.clear()
+		for id: String in players:
+			_settled_progress[id] = players[id].get("stageProgress", {}).duplicate(true)
+		return state
+	var shown := players.duplicate()
+	for id: String in players:
+		if _settled_progress.has(id):
+			shown[id] = players[id].merged({"stageProgress": _settled_progress[id]}, true)
+	return state.merged({"players": shown}, true)
 
 
 ## A single refresh covers every event crossed this frame.
@@ -106,11 +123,13 @@ func reset() -> void:
 ## The next seat receives its own redacted events. Keep the battle for its ending animation.
 func change_viewer(events: Array = []) -> void:
 	_caption = ""
+	_settled_progress.clear()
 	queue.change_viewer(events)
 
 
 func _clear_presentation() -> void:
 	_caption = ""
+	_settled_progress.clear()
 	_live_battle = false
 	_remembered_battle = {}
 	_remembered_battle_enemy = {}

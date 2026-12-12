@@ -1,5 +1,5 @@
 class_name PhaseOverlayRouter
-extends PanelContainer
+extends Control
 
 signal restore_requested
 signal skip_requested
@@ -50,19 +50,26 @@ const RESTORE_LABELS := {
 const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const INTENTS := {"trade": "提出交易", "greet": "友好招呼", "battle": "发起战斗"}
 
-@onready var restore: Button = $Margin/Content/Info/Row/Restore
-@onready var message: Label = $Margin/Content/Info/Message
-@onready var card_detail: Label = $Margin/Content/Info/CardDetail
-@onready var choices: HBoxContainer = $Margin/Content/Info/Row/TargetChoices
-@onready var guidance: Label = $Margin/Content/Info/Guidance
-@onready var primary_action: Button = $Margin/Content/PrimaryAction
-@onready var boss_gate: Button = $Margin/Content/Info/Row/BossGate
-@onready var camp_shop: Button = $Margin/Content/Info/Row/CampShop
-@onready var skip_playback: Button = $Margin/Content/Info/Row/SkipPlayback
+@onready var info: VBoxContainer = $Info
+@onready var extras: VBoxContainer = $Extras
+@onready var restore: Button = $Extras/Restore
+@onready var message: Label = $Info/Message
+@onready var card_detail: Label = $Info/CardDetail
+@onready var choices: HBoxContainer = $Info/TargetChoices
+@onready var guidance: Label = $Info/Guidance
+@onready var movement_die: Button = $MovementDie
+@onready var roll_glow: Panel = $MovementDie/RollGlow
+@onready var end_turn: Button = $EndTurn
+@onready var boss_gate: Button = $Extras/BossGate
+@onready var camp_shop: Button = $Extras/CampShop
+@onready var skip_playback: Button = $Extras/SkipPlayback
 
 var dispatch_callable: Callable
 var _playback: Playback
-var _primary_type := ""
+var _pulse: Tween
+var _has_turn_action := false
+var _can_open_gate := false
+var _can_visit_camp := false
 # A draft or minimized overlay belongs to this phase instance. Its controls
 # can change independently when the viewer submits or gains a choice.
 var _phase_key := ""
@@ -72,8 +79,8 @@ var _choice_actions: Array[Dictionary] = []
 func _ready() -> void:
 	if not dispatch_callable.is_valid():
 		dispatch_callable = get_node("/root/GameClient").dispatch
-	primary_action.set_script(THEME_FACTORY.CenteredIconButton)
-	primary_action.pressed.connect(_on_primary_pressed)
+	movement_die.pressed.connect(_on_primary_pressed.bind(movement_die, "rollMovement"))
+	end_turn.pressed.connect(_on_primary_pressed.bind(end_turn, "endTurn"))
 	boss_gate.pressed.connect(func() -> void:
 		if boss_gate.is_visible_in_tree():
 			dispatch_action({"type": "openBossGate"}))
@@ -82,15 +89,32 @@ func _ready() -> void:
 			camp_shop_requested.emit())
 	skip_playback.pressed.connect(skip_requested.emit)
 	restore.pressed.connect(restore_requested.emit)
-	primary_action.add_theme_stylebox_override("normal", THEME_FACTORY.primary_button_style())
-	primary_action.add_theme_stylebox_override("hover", THEME_FACTORY.primary_button_style(THEME_FACTORY.PRIMARY_HOVER_BG))
-	primary_action.add_theme_stylebox_override("pressed",
-		THEME_FACTORY.primary_button_style(THEME_FACTORY.PRIMARY_PRESSED_BG, THEME_FACTORY.PRIMARY_PRESSED_BG))
-	primary_action.add_theme_font_size_override("font_size", THEME_FACTORY.FONT_SIZE_TITLE)
-	THEME_FACTORY.add_shadowed_caption(primary_action, 2, {
-		&"font_color": THEME_FACTORY.PRIMARY_TEXT, &"font_pressed_color": THEME_FACTORY.PRIMARY_PRESSED_TEXT,
-	})
+	THEME_FACTORY.style_map_button(end_turn, THEME_FACTORY.GOLD)
+	THEME_FACTORY.style_map_button(movement_die)
+	var pressed_face := StyleBoxEmpty.new()
+	pressed_face.content_margin_top = 4
+	movement_die.add_theme_stylebox_override("pressed", pressed_face)
+	movement_die.icon = Sprites.scaled("d6", 60)
+	var rim := THEME_FACTORY.flat_box(Color.TRANSPARENT, THEME_FACTORY.GOLD_BRIGHT, 2, 0)
+	rim.set_corner_radius_all(8)
+	rim.shadow_color = Color(THEME_FACTORY.GOLD, 0.5)
+	rim.shadow_size = 9
+	roll_glow.add_theme_stylebox_override("panel", rim)
+	movement_die.visibility_changed.connect(_sync_die_glow)
 	THEME_FACTORY.apply_text_shadow(guidance, 2)
+	THEME_FACTORY.apply_text_shadow(card_detail, 1)
+
+
+## 只让边缘明暗起伏，骰面和点击范围保持不动。
+func _sync_die_glow() -> void:
+	if _pulse != null:
+		_pulse.kill()
+		_pulse = null
+	if movement_die.is_visible_in_tree():
+		roll_glow.self_modulate.a = 1.0
+		_pulse = roll_glow.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		_pulse.tween_property(roll_glow, "self_modulate:a", 0.32, 0.68)
+		_pulse.tween_property(roll_glow, "self_modulate:a", 1.0, 0.68)
 
 
 func reset_phase() -> void:
@@ -120,26 +144,36 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	skip_playback.visible = playing
 	guidance.text = PHASE_GUIDANCE.get(kind, kind)
 	if playing:
-		match playback.queue.current_event().get("type"):
+		var event := playback.queue.current_event()
+		match event.get("type"):
 			"movementRolled":
 				guidance.text = "投掷移动骰"
 			"playerMoved", "playerRetreated":
 				guidance.text = "棋盘移动"
+			"turnStarted":
+				guidance.text = "交接回合"
+			"playerHpChanged":
+				guidance.text = "恢复生命" if event.get("to", 0) > event.get("from", 0) else "损失生命"
+			"goldChanged":
+				guidance.text = "获得金币" if event.get("to", 0) > event.get("from", 0) else "扣除金币"
+			"maxHpChanged", "baseStatChanged":
+				guidance.text = "属性变化"
 	guidance.tooltip_text = ""
-	_primary_type = ""
-	boss_gate.visible = kind == "awaitingRoll" and viewer == active and not playing and state.get("canOpenBossGate", false)
-	camp_shop.visible = kind == "turnComplete" and viewer == active and not playing and state.get("canUseCampShop", false)
+	_has_turn_action = kind in ["awaitingRoll", "turnComplete"]
+	var can_act := not playing and viewer == active
+	movement_die.disabled = not can_act or kind != "awaitingRoll"
+	end_turn.disabled = not can_act or kind != "turnComplete"
+	end_turn.visible = not end_turn.disabled
+	_can_open_gate = not movement_die.disabled and state.get("canOpenBossGate", false)
+	_can_visit_camp = not end_turn.disabled and state.get("canUseCampShop", false)
 
 	match kind:
 		"awaitingRoll", "turnComplete":
 			key.append_array([turn, active])
-			_primary_type = "rollMovement" if kind == "awaitingRoll" else "endTurn"
 			if kind == "awaitingRoll":
 				var dice: Dictionary = state.playerDerived[active]
 				var count_text := "%d" % dice.movementDiceCount if dice.movementDiceCount > 1 else ""
-				primary_action.text = "投掷 %sD%d" % [count_text, dice.movementSides]
-			else:
-				primary_action.text = "结束当前回合"
+				movement_die.accessibility_name = "投掷 %sD%d" % [count_text, dice.movementSides]
 		"scrollTargetChoice":
 			var ids: Array = choice.get("candidateIds", [])
 			key.append_array([turn, choice.get("playerId"), choice.get("scrollKind"), choice.get("effectIndex"), choice.get("resume"), ids])
@@ -180,11 +214,22 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 		_:
 			guidance.text += " · 当前版本仅展示此阶段"
 
-	primary_action.visible = not _primary_type.is_empty()
-	primary_action.disabled = playing or _primary_type.is_empty() or viewer != active
-	primary_action.icon = Sprites.scaled("d6", 36) if _primary_type == "rollMovement" else null
 	_sync_choices(JSON.stringify(key), actions, labels)
 	choices.visible = not actions.is_empty() and not playing and (playback == null or playback.lingering_battle.is_empty())
+	sync_info()
+
+
+func sync_info(covered := false, preview := false) -> void:
+	var pending := not _has_turn_action and not restore.visible
+	var playing := _playback != null and _playback.is_playing()
+	boss_gate.visible = _can_open_gate and not preview
+	camp_shop.visible = _can_visit_camp and not preview
+	# 等待玩家选择时，手牌悬停和键盘焦点都不能盖住问题。
+	card_detail.visible = not card_detail.text.is_empty() and not choices.visible
+	message.visible = not card_detail.visible
+	guidance.visible = not card_detail.visible
+	info.visible = not covered and (playing or pending or card_detail.visible or choices.visible)
+	movement_die.visible = not movement_die.disabled and not covered and not preview and not info.visible
 
 
 func _sync_choices(key: String, actions: Array[Dictionary], labels: Array[String]) -> void:
@@ -194,6 +239,9 @@ func _sync_choices(key: String, actions: Array[Dictionary], labels: Array[String
 		_choice_actions = actions
 		for action in actions:
 			var button := Button.new()
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.clip_text = true
+			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			if action.type == "chooseEncounterIntent":
 				button.custom_minimum_size = Vector2(100, 28)
 				if action.intent == "battle":
@@ -203,6 +251,7 @@ func _sync_choices(key: String, actions: Array[Dictionary], labels: Array[String
 	for index in labels.size():
 		var button: Button = choices.get_child(index)
 		button.text = labels[index]
+		button.tooltip_text = labels[index]
 
 
 func _clear_choices() -> void:
@@ -218,9 +267,9 @@ func _on_choice_pressed(action: Dictionary) -> void:
 		dispatch_action(action)
 
 
-func _on_primary_pressed() -> void:
-	if not primary_action.disabled:
-		dispatch_action({"type": _primary_type})
+func _on_primary_pressed(button: Button, action: String) -> void:
+	if button.is_visible_in_tree() and not button.disabled:
+		dispatch_action({"type": action})
 
 
 func dispatch_action(action: Dictionary) -> void:
@@ -230,5 +279,3 @@ func dispatch_action(action: Dictionary) -> void:
 ## 看某张手牌时，用它的说明顶替旁白；传空串恢复旁白。
 func show_card_detail(detail: String) -> void:
 	card_detail.text = detail
-	card_detail.visible = not detail.is_empty()
-	message.visible = detail.is_empty()

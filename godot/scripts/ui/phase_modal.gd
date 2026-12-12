@@ -6,7 +6,9 @@ signal minimize_requested
 
 const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Catalog = preload("res://scripts/data/content_catalog.gd")
+const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 
+var emblem := Sprites.icon()
 var kicker := Label.new()
 var title := Label.new()
 var skip := Button.new()
@@ -20,20 +22,25 @@ var body := VBoxContainer.new()
 
 
 ## A key identifies one action (including its arguments) across RoomView updates.
-class ActionList extends VBoxContainer:
+class ActionList extends GridContainer:
 	signal chosen(action: Dictionary)
 	var buttons: Dictionary[String, Button] = {}
 	var locked := false
 
-	func set_action(key: String, label: String, action: Dictionary, unavailable := false) -> void:
+	func set_action(key: String, label: String, action: Dictionary, unavailable := false, art: Texture2D = null) -> void:
 		if key not in buttons:
 			var button := Button.new()
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			button.add_theme_constant_override("h_separation", 8)
 			button.pressed.connect(_submit.bind(button, action))
 			add_child(button)
 			buttons[key] = button
 		buttons[key].text = label
 		buttons[key].disabled = locked or unavailable
+		# 换席或相同货位的卷轴变成暗牌时也要清掉旧图。
+		buttons[key].icon = art
+		buttons[key].alignment = HORIZONTAL_ALIGNMENT_LEFT if art != null else HORIZONTAL_ALIGNMENT_CENTER
 
 	func keep_order(keys: Array) -> void:
 		for key: String in buttons.keys():
@@ -60,10 +67,13 @@ func _init() -> void:
 	column.add_theme_constant_override("separation", 7)
 	add_child(column)
 	column.add_child(header)
+	header.add_theme_constant_override("separation", 8)
+	header.add_child(emblem)
 	kicker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kicker.add_theme_color_override("font_color", Palette.GOLD)
 	header.add_child(kicker)
 	minimize.text = "暂时隐藏"
+	Palette.style_ghost_button(minimize)
 	minimize.hide()
 	minimize.pressed.connect(minimize_requested.emit)
 	header.add_child(minimize)
@@ -72,9 +82,11 @@ func _init() -> void:
 	header.add_child(skip)
 	title.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	Palette.apply_text_shadow(title, 2)
 	column.add_child(title)
 	column.add_child(divider)
 	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_scroll.follow_focus = true
 	body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body_scroll)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL

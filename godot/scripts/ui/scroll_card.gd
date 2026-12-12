@@ -68,6 +68,7 @@ func _init() -> void:
 	outline.set_border_width_all(OUTLINE_WIDTH)
 	_selection_outline.add_theme_stylebox_override("panel", outline)
 	_place(_selection_outline, Rect2(Vector2.ZERO, CARD_SIZE).grow(OUTLINE_WIDTH))
+	_selection_outline.draw.connect(_draw_selection)
 	_selection_outline.hide()
 	face.add_child(_selection_outline)
 	_ignore_mouse(face)
@@ -89,10 +90,24 @@ func show_card(info: Dictionary, usable: bool, kind := "") -> void:
 	face.add_theme_stylebox_override("panel", Palette.flat_box(ground, edge, Palette.UNIT, 0))
 	_plate.color = Palette.INK.lerp(ground, Palette.CARD_NAME_TINT)
 	back_mark.visible = hidden
+	if hidden:
+		tooltip_text = ""
+		accessibility_name = card_name
+		accessibility_description = ""
+		if toggle_mode:
+			set_chosen(false)
 	art.texture = null if hidden else Sprites.scroll_art(kind, info.get("category", ""))
 	category_icon.texture = null if hidden else Sprites.scaled(Sprites.scroll_icon(info), int(ICON_RECT.size.x))
 	face.modulate = Color.WHITE if usable or hidden else Palette.CARD_UNUSABLE_TINT
 	_arrange()
+
+
+## 金色 PR 边框与选中描边接近，右上角另画一个像素勾。
+func _draw_selection() -> void:
+	var origin := Vector2(CARD_SIZE.x - 12, OUTLINE_WIDTH)
+	_selection_outline.draw_rect(Rect2(origin, Vector2(14, 12)), Palette.GOLD_BRIGHT)
+	for dot: Vector2 in [Vector2(2, 5), Vector2(4, 7), Vector2(6, 5), Vector2(8, 3), Vector2(10, 1)]:
+		_selection_outline.draw_rect(Rect2(origin + dot, Vector2(2, 3)), Palette.INK)
 
 
 func set_exposed_width(width: float) -> void:

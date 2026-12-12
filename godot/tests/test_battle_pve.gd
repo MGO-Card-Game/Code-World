@@ -111,6 +111,8 @@ func _test_hand() -> void:
 	_check.call(panel.hand.get_child_count() == 2, "intersect authority with visible hand, excluding elite-only scroll")
 	var blade: ScrollCardNode = panel.hand.get_child(0)
 	var med: ScrollCardNode = panel.hand.get_child(1)
+	_check.call(blade.art.texture == main.roster._buttons.blade.art.texture and med.art.texture == main.roster._buttons.med.art.texture
+		and blade.art.texture != med.art.texture, "战斗和地图按卷轴实例显示同一张独立插图")
 	_check.call(blade.card_name == "力量卷轴" and blade.category_icon.texture == Battle.Sprites.scaled("sword", 12)
 		and blade.tooltip_text.contains("攻击牌") and blade.tooltip_text.contains("本次攻击 +3")
 		and med.category_icon.texture == Battle.Sprites.scaled("heart", 12), "battle cards use category art with full text in the tooltip")
@@ -496,6 +498,8 @@ func _test_ending(equipment_first: bool) -> void:
 		and outcome.loot.get_child_count() == notice.rewards.size() and outcome.loot.columns == 2, "owner sees every reward card")
 	_check.call(first_card.find_child("CardName", true, false).text == "力量卷轴"
 		and outcome.loot.get_child(1).find_child("CardName", true, false).text == "+12 金币", "owner sees card and gold faces")
+	_check.call(first_card.find_child("Illustration", true, false).texture == Battle.Sprites.scroll_art("might", "attack"),
+		"战利品复用已公开给本席的卷轴插图")
 	_check.call(not first_card.tooltip_text.is_empty(), "owner card contains its catalog effect")
 	var ack: Button = outcome.options.get_child(0)
 	_broadcast()
@@ -505,7 +509,8 @@ func _test_ending(equipment_first: bool) -> void:
 	_broadcast()
 	_check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待青岚确认奖励……" and outcome.options.get_child_count() == 0, "spectator reward is read-only")
 	var back := outcome.loot.get_child(0)
-	_check.call(back.find_child("CardName", true, false).text == "一张卷轴" and back.tooltip_text.is_empty(), "spectator card uses public name and conceals its effect")
+	_check.call(back.find_child("CardName", true, false).text == "一张卷轴" and back.tooltip_text.is_empty()
+		and back.find_child("Illustration", true, false) == null, "spectator card uses public name and conceals art and effect")
 	room.seat = "player1"
 	state.lastEvents = []
 	if notice.get("statGrowth", false):
@@ -517,7 +522,7 @@ func _test_ending(equipment_first: bool) -> void:
 	else:
 		state.phase = {"kind": "turnComplete"}
 		_broadcast()
-		_check.call(not main.overlay_host.visible and main.router.primary_action.is_visible_in_tree() and not main.router.primary_action.disabled, "acknowledged ordinary reward returns to board actions")
+		_check.call(not main.overlay_host.visible and main.router.end_turn.is_visible_in_tree() and not main.router.end_turn.disabled, "acknowledged ordinary reward returns to board actions")
 
 
 func _test_equipment_options() -> void:
@@ -674,7 +679,7 @@ func _test_pointer_input() -> void:
 	_broadcast()
 	await main.get_tree().process_frame
 	actions.clear()
-	click_button(main.router.primary_action)
+	click_button(main.router.end_turn)
 	_check.call(actions == [{"type": "endTurn"}], "dismissed overlay releases pointer input to dock")
 
 

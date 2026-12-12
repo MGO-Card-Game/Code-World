@@ -7,7 +7,8 @@ const TERRAIN := {"start": "营地", "gate": "守关门", "battle": "战斗格",
 	"treasure": "宝箱格", "event": "事件格", "shop": "商店", "spring": "泉水", "blessing": "赐福格",
 	"tunnel": "地道", "boss": "首领格"}
 
-var die := Face.new()
+var dice := HBoxContainer.new()
+var lines := VBoxContainer.new()
 var title := Label.new()
 var route := Label.new()
 
@@ -15,14 +16,21 @@ var route := Label.new()
 func _init() -> void:
 	mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	z_index = 3
-	add_theme_stylebox_override("panel", Palette.pixel_box(Palette.SURFACE_RAISED_BG, Palette.GOLD, 12))
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(row)
-	row.add_child(die)
-	var lines := VBoxContainer.new()
+	dice.add_theme_constant_override("separation", 8)
+	row.add_child(dice)
 	row.add_child(lines)
 	title.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.custom_minimum_size.x = 352
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	route.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	route.clip_text = true
+	route.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
 	Palette.apply_text_shadow(title, 2)
 	lines.add_child(title)
@@ -30,28 +38,34 @@ func _init() -> void:
 	hide()
 
 
-func show_roll(event: Dictionary, player_name: String, progress: float) -> void:
+## 骰子落定前后都只画骰面。双骰各自落在对局下发的点数上。
+func show_roll(event: Dictionary, progress: float) -> void:
 	show()
-	die.show()
-	var dice: Array = event.get("dice", [])
-	var value := int(event.get("value", 0))
-	die.present(value if dice.is_empty() else int(dice[0]), int(event.get("sides", 6)), progress)
-	title.text = "%s · 移动骰" % player_name
-	if progress < Face.LAND_AT:
-		route.text = "掷骰中…"
-	else:
-		var faces := PackedStringArray()
-		for face in dice:
-			faces.append(str(int(face)))
-		route.text = "骰面 %s   ·   移动 %d 格" % [" + ".join(faces), value]
+	lines.hide()
+	dice.show()
+	var faces: Array = event.get("dice", [])
+	var count := maxi(1, faces.size())
+	for index in maxi(count, dice.get_child_count()):
+		if index == dice.get_child_count():
+			var face := Face.new()
+			face.art_size = 60
+			face.custom_minimum_size = Vector2(64, 68)
+			dice.add_child(face)
+		var die: Face = dice.get_child(index)
+		die.visible = index < count
+		if die.visible:
+			var value := int(event.get("value", 0)) if faces.is_empty() else int(faces[index])
+			die.present(value, int(event.get("sides", 6)), progress, index)
 
 
 func show_route(player_name: String, action: String, origin: Dictionary, destination: Dictionary, arrived: bool) -> void:
 	show()
-	die.hide()
-	title.text = "%s · %s" % [player_name, "抵达" if arrived else action]
+	dice.hide()
+	lines.show()
+	var caption := "抵达" if arrived else action
 	route.text = "%d %s  →  %d %s" % [int(origin.id), origin.label, int(destination.id), destination.label]
 	if arrived:
 		var kind: String = destination.get("type", "")
 		if TERRAIN.has(kind):
-			title.text += " · " + TERRAIN[kind]
+			caption += " · " + TERRAIN[kind]
+	Palette.fit_player_name(title, "", player_name, " · " + caption, title.custom_minimum_size.x)

@@ -10,10 +10,21 @@ const TILE_ICONS := {
 	"start": "tent", "gate": "gate", "event": "quest", "battle": "sword", "elite": "skull",
 	"treasure": "chest", "blessing": "star", "spring": "drop", "shop": "bag", "tunnel": "cave", "boss": "crown",
 }
+const LANDMARKS := ["gate", "start", "treasure", "treasure_open", "blessing", "spring", "shop", "tunnel"]
 const BOSS_SPRITES := {"banditChief": "bandit"}
 const SCROLL_ICONS := {"attack": "sword", "defense": "shield", "healing": "heart"}
 const SCROLL_LANDSCAPES := {
 	"attack": "scroll_sunset", "defense": "scroll_frost", "healing": "scroll_forest", "universal": "scroll_twilight",
+}
+## 每张图集上下两排，按行从左到右。顺序独立于内容目录，新增卷轴不会改变旧牌图案。
+const SCROLL_SHEETS := {
+	"essentials": ["might", "frostNail", "guard", "anywhereDoor", "loadedDicePool", "firstAidBandage"],
+	"assault": ["breachDrum", "decapitationOrder", "frenzy", "headhuntOrder", "heavyStrike", "lightStrike", "mutualDestruction", "precision"],
+	"bulwark": ["composure", "defenseDrum", "dodge", "ironWallOrder", "lastBastion", "scavengersSatchelGuard", "steadfast", "thickArmor"],
+	"dice": ["crackedDieFaceLock", "fate", "fateCrownDecree", "limitBreak", "mithrilDieSeal", "octahedralDieSeal", "recklessGamble", "rewriteFate"],
+	"journey": ["leapForward", "moonwalk", "remoteDice", "retrace", "shortRangeTeleportCharm", "somersault", "townPortal", "withinReach"],
+	"trickery": ["bodySwap", "caltrop", "disarm", "duelContract", "extortion", "lureHornTaunt", "plunder", "tripwire"],
+	"legends": ["battlefieldMedicine", "dragonStrike", "gameMeat", "regenerativeTonic", "reverseScale", "throneBreakerStrike"],
 }
 # 占位旅者图里代表斗篷的两种颜色，换玩家识别色时替换它们
 const CLOAK := Color("55bde8")
@@ -30,6 +41,16 @@ static func scaled(sprite: String, size: int) -> Texture2D:
 	return _cache[key]
 
 
+## 去除画布的透明留白，地标绘制范围与路点的点击范围分别计算。
+static func landmark(kind: String) -> Texture2D:
+	var key := "landmark:" + kind
+	if not _cache.has(key):
+		var source: Texture2D = load("res://assets/map/landmarks/%s.png" % kind)
+		var image := source.get_image()
+		_cache[key] = _multiply(image.get_region(image.get_used_rect()), Palette.UNIT)
+	return _cache[key]
+
+
 ## 通用牌中，地图专用画卷轴，攻防都能打的画骰子。疗牌始终画爱心。
 static func scroll_icon(info: Dictionary) -> String:
 	var category: String = info.get("category", "")
@@ -38,8 +59,26 @@ static func scroll_icon(info: Dictionary) -> String:
 	return SCROLL_ICONS.get(category, "scroll")
 
 
-## 正式卡图到位前共用四幅山景。同一张卷轴在手牌和背包里使用同一张图。
+## 地图、战斗、背包共用同一张贴图。新内容或缺失的图集回退到原山景。
 static func scroll_art(kind: String, category: String) -> Texture2D:
+	var key := "scroll:" + kind
+	if _cache.has(key):
+		return _cache[key]
+	for sheet: String in SCROLL_SHEETS:
+		var names: Array = SCROLL_SHEETS[sheet]
+		var index := names.find(kind)
+		if index == -1:
+			continue
+		var path := "res://assets/scrolls/%s.png" % sheet
+		if not ResourceLoader.exists(path):
+			break
+		var columns := names.size() / 2
+		var tile := AtlasTexture.new()
+		tile.atlas = load(path)
+		tile.region = Rect2((index % columns) * 64, (index / columns) * 64, 64, 64)
+		tile.filter_clip = true
+		_cache[key] = tile
+		return tile
 	var sprite: String = SCROLL_LANDSCAPES.get(category, "scroll_twilight")
 	match kind:
 		"frostNail", "leapForward": sprite = "scroll_frost"
@@ -47,6 +86,20 @@ static func scroll_art(kind: String, category: String) -> Texture2D:
 		"firstAidBandage": sprite = "scroll_sunset"
 		"throneBreakerStrike": sprite = "scroll_twilight"
 	return scaled(sprite, 64)
+
+
+static func scroll_thumbnail(kind: String) -> Texture2D:
+	if kind.is_empty():
+		return null
+	var key := "thumb:" + kind
+	if not _cache.has(key):
+		var info := ContentCatalog.scroll_info(kind)
+		if info.is_empty():
+			return null
+		var image := scroll_art(kind, info.category).get_image()
+		image.resize(32, 32, Image.INTERPOLATE_NEAREST)
+		_cache[key] = ImageTexture.create_from_image(image)
+	return _cache[key]
 
 
 ## 旅者棋子与头像，斗篷换成该玩家的识别色。
@@ -76,6 +129,36 @@ static func battle_traveler(color: Color, flip := false) -> Texture2D:
 
 static func traveler_portrait(color: Color) -> Texture2D:
 	return _traveler_texture(color, 1, false)
+
+
+## 地图的血环内只显示头肩，左右两侧的人物都朝向棋盘。
+static func map_portrait(color: Color, flip: bool, offline := false) -> Texture2D:
+	var key := "map-portrait-%s-%s-%s" % [color.to_html(), flip, offline]
+	if not _cache.has(key):
+		var image: Image
+		if color in Palette.SEAT_COLORS:
+			image = traveler_portrait(color).get_image().get_region(Rect2i(18, 11, 44, 44))
+		else:
+			image = traveler(color, 48).get_image()
+		if flip:
+			image.flip_x()
+		image.convert(Image.FORMAT_RGBA8)
+		var radius := image.get_width() * 0.5
+		var center := Vector2.ONE * (radius - 0.5)
+		for y in image.get_height():
+			for x in image.get_width():
+				if Vector2(x, y).distance_to(center) > radius:
+					image.set_pixel(x, y, Color.TRANSPARENT)
+					continue
+				var pixel := image.get_pixel(x, y)
+				if offline:
+					var gray := pixel.get_luminance() * 0.75
+					pixel = Color(gray, gray, gray, pixel.a)
+				if y > radius * 1.4:
+					pixel.a *= 1.0 - smoothstep(radius * 1.4, radius * 1.85, y)
+				image.set_pixel(x, y, pixel)
+		_cache[key] = ImageTexture.create_from_image(image)
+	return _cache[key]
 
 
 static func _traveler_texture(color: Color, factor: int, flip: bool) -> Texture2D:

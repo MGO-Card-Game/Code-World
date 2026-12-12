@@ -160,15 +160,16 @@ func _show_resources() -> void:
 	var mine := _player_id == _viewer
 	var pending := _playback.queue.pending_events()
 	var color := Color.from_string(player.get("color", ""), Palette.ROSTER_PLAYER_FALLBACK)
-	var tile := _tile_at(player.position)
+	var shown_position := Visual.visual_position(player, pending)
+	var tile := _tile_at(shown_position)
 	_region_id = tile.get("region", "")
-	var region := _region(player.position)
+	var region := _region(shown_position)
 	_region_id = region.get("id", _region_id)
 	title.text = player.name
 	kicker.text = "旅者档案 · 我的背包" if mine else "旅者档案 · 对手"
 	%Emblem.texture = Sprites.scaled("bag", 24)
 	_show_portrait(Sprites.traveler_portrait(color), color, "%s · %02d %s" % [
-		region.get("name", "—"), player.position, tile.get("label", "—")])
+		region.get("name", "—"), shown_position, tile.get("label", "—")])
 
 	var hp := Visual.visual_hp(player, pending)
 	var maximum := Visual.visual_max_hp(player, pending)

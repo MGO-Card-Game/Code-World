@@ -35,6 +35,15 @@ static func scroll_name(kind: String) -> String:
 	return scroll_info(kind).get("name", kind)
 
 
+## 结算通知只带展示名。仅供当前席位已揭晓的卷轴匹配插图。
+static func scroll_kind_by_name(display_name: String) -> String:
+	var scrolls: Dictionary = load_catalog().scrolls
+	for kind: String in scrolls:
+		if scrolls[kind].name == display_name:
+			return kind
+	return ""
+
+
 static func is_interference_scroll(kind: String) -> bool:
 	return scroll_info(kind).get("group", "") == "interference"
 

@@ -102,6 +102,9 @@ const ROSTER_ACTIVE_STATUS := Color("f7c948")
 const ROSTER_IDLE_STATUS := Color("a79fc0")
 const ROSTER_STATS := Color("c9bfe0")
 const ROSTER_PLAYER_FALLBACK := Color("b9aacd")
+const MAP_HP_TRACK := Color("4e4046")
+const MAP_HP := Color("f16d62")
+const MAP_HP_LOW := Color("ff5247")
 const EMPTY_HAND_TINT := Color("b9aacd")
 
 # 冒险手记
@@ -151,8 +154,6 @@ const BOSS_HOVER_BORDER := Color("ffe27a")
 const BOSS_TEXT := Color("ffb0a0")
 
 # 路线与风景。每个区域依次是天空、远山、近山（近山绘制时会再压暗）。
-const ROAD_EDGE := Color("0d0914c7")
-const ROAD_FILL := Color("8c6a43")
 const SCENERY_STAR := Color("ffe6ad8c")
 const SCENERY_FOOTER := Color("0d091466")
 const REGION_PALETTES := {
@@ -310,6 +311,23 @@ static func apply_text_outline(label: Label, pixels: int) -> void:
 	label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 
 
+## 只截短昵称，保留两侧的回合、席位与行进信息。
+static func fit_player_name(label: Label, prefix: String, nickname: String, suffix: String, width: float) -> void:
+	var full := prefix + nickname + suffix
+	if label.accessibility_name == full and label.get_meta("name_width", 0) == width:
+		return
+	var font := label.get_theme_font("font")
+	var font_size := label.get_theme_font_size("font_size")
+	var shown := full
+	while not nickname.is_empty() and font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+		nickname = nickname.left(-1)
+		shown = prefix + nickname + "…" + suffix
+	label.set_meta("name_width", width)
+	label.text = shown
+	label.tooltip_text = full if shown != full else ""
+	label.accessibility_name = full
+
+
 static func apply_text_shadow(label: Label, pixels: int) -> void:
 	label.add_theme_color_override("font_shadow_color", INK)
 	label.add_theme_constant_override("shadow_outline_size", 0)
@@ -422,6 +440,17 @@ static func style_tab_button(button: Button, active_fill := WOOD) -> void:
 	button.add_theme_color_override("font_hover_color", TEXT)
 	button.add_theme_color_override("font_pressed_color", GOLD)
 	button.add_theme_color_override("font_hover_pressed_color", GOLD_BRIGHT)
+
+
+## 地图上的控件直接浮在地形上，键盘焦点仍用主题里的金色外框。
+static func style_map_button(button: Button, tint := TEXT) -> void:
+	var empty := StyleBoxEmpty.new()
+	for mode in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		button.add_theme_stylebox_override(mode, empty)
+	button.add_theme_color_override("font_color", tint)
+	button.add_theme_color_override("font_pressed_color", GOLD_BRIGHT)
+	button.add_theme_color_override("font_disabled_color", BUTTON_DISABLED_TEXT)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
 static func style_ghost_button(button: Button) -> void:

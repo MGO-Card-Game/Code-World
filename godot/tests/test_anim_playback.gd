@@ -223,7 +223,7 @@ func test_scene(main: Node, state: Dictionary) -> void:
 	var card = main.roster.players_list.get_child(0)
 	var card_id: int = card.get_instance_id()
 	var playable: Button = main.roster.hand_list.get_child(0)
-	var primary: Button = main.router.primary_action
+	var die: Button = main.router.movement_die
 	var skip: Button = main.router.skip_playback
 	var hero: Dictionary = state.players.player1
 	hero.position = 1
@@ -246,7 +246,7 @@ func test_scene(main: Node, state: Dictionary) -> void:
 	_check.call(gate.has_node("player1") and gate.tooltip_text.contains("青岚") and not camp.has_node("player1"), "broadcast holds badge and tooltip before first frame")
 	_check.call(card.hp_bar.value == 16 and card.tooltip_text.contains("金币 70"), "broadcast holds both stats before first frame")
 	_check.call(main.roster.hand_list.get_child_count() == 2 and not playable.disabled and playable.tooltip_text == "等待演出结束", "granted card absent and old hand inspectable during playback")
-	_check.call(primary.disabled and skip.is_visible_in_tree() and skip.text == "跳过演出", "skip available while primary locked")
+	_check.call(die.disabled and main.router.end_turn.disabled and skip.is_visible_in_tree() and skip.text == "跳过演出", "skip available while primary locked")
 	_check.call(main.router.message.text == "旅者出发" and not main.router.presentation_ready(2), "first narration and phase gate sync immediately")
 	main._process(0.100)
 	_broadcast(client, room)
@@ -265,13 +265,13 @@ func test_scene(main: Node, state: Dictionary) -> void:
 	_check.call(card.hp_bar.value == 9 and card.tooltip_text.contains("金币 70"), "HP releases before gold")
 	skip.pressed.emit()
 	_check.call(card.tooltip_text.contains("金币 110") and main.roster.hand_list.get_child_count() == 3, "skip releases remaining balance and grant")
-	_check.call(main.router.message.text == "行动完成" and not primary.disabled and not skip.visible and not playable.disabled, "skip restores final message and input synchronously")
+	_check.call(main.router.message.text == "行动完成" and not main.router.end_turn.disabled and not die.visible and not skip.visible and not playable.disabled, "skip restores final message and input synchronously")
 	_check.call(not main.playback.is_playing() and main.playback.queue.watermark() == 6, "skip bypasses all remaining events")
 	state.lastEvents = events
 	_broadcast(client, room)
 	_check.call(not skip.visible and not main.playback.is_playing(), "repeated skipped broadcast stays idle")
 	_check.call(main.board.get_child(0).get_instance_id() == gate_id and main.board.get_child(1).get_instance_id() == camp_id and main.board.get_child(2).get_instance_id() == boss_id, "tile and boss IDs survive entire playback")
-	_check.call(main.roster.players_list.get_child(0).get_instance_id() == card_id and main.roster.hand_list.get_child(0) == playable and main.router.primary_action == primary and main.router.skip_playback == skip, "roster, hand and dock controls stay mounted")
+	_check.call(main.roster.players_list.get_child(0).get_instance_id() == card_id and main.roster.hand_list.get_child(0) == playable and main.router.movement_die == die and main.router.skip_playback == skip, "roster, hand and dock controls stay mounted")
 
 	state.phase = {"kind": "awaitingRoll"}
 	hero.maxHp = 24
@@ -289,12 +289,12 @@ func test_scene(main: Node, state: Dictionary) -> void:
 		{"id": 12, "type": "scrollTransferred", "instanceId": "transferred"},
 	]
 	_broadcast(client, room)
-	_check.call(primary.disabled and camp.has_node("player1") and card.hp_bar.max_value == 18 and card.tooltip_text.contains("攻 4 · 防 2"), "roll action, retreat and permanent stats hold")
+	_check.call(die.disabled and camp.has_node("player1") and card.hp_bar.max_value == 18 and card.tooltip_text.contains("攻 4 · 防 2"), "roll action, retreat and permanent stats hold")
 	_check.call(main.roster.hand_list.get_child(0) is Label, "only unrevealed transfer displays empty hand")
 	main._process(2.460)
 	_check.call(main.playback.queue.current_event().type == "scrollTransferred" and main.roster.hand_list.get_child(0) is Button and main.roster.hand_list.get_child(0).tooltip_text == "等待演出结束", "card appears at transfer start for inspection only")
 	main._process(0.620)
-	_check.call(not skip.visible and not primary.disabled and not main.roster.hand_list.get_child(0).disabled, "natural completion enables map actions")
+	_check.call(not skip.visible and not die.disabled and die.visible and not main.roster.hand_list.get_child(0).disabled, "natural completion enables map actions")
 	_check.call(gate.has_node("player1") and card.hp_bar.max_value == 24 and card.tooltip_text.contains("攻 7 · 防 6"), "retreat and permanent stats reach final values")
 
 	var held_card: Button = main.roster.hand_list.get_child(0)
@@ -383,12 +383,30 @@ func test_travel(main: Node, state: Dictionary) -> void:
 	state.phase = {"kind": "statGrowthChoice", "choice": {"playerId": hero.id, "stageId": "foothill"}}
 	_broadcast(client, room)
 	_check.call(not main.overlay_host.visible, "destination decision without reveal boundary waits for travel")
+	var travel = main.board.travel
+	_check.call(travel.dice.is_visible_in_tree() and not travel.lines.visible and not main.board.summary.visible
+		and not main.router.info.visible and not main.router.extras.visible and not main.router.movement_die.visible,
+		"only the animated dice occupy the center while the local seat rolls")
+	_check.call(main.turn_label.is_visible_in_tree() and main.region_title.is_visible_in_tree()
+		and main.roster.players_list.get_child(0).is_visible_in_tree() and main.roster.hand_list.get_child(0).is_visible_in_tree(),
+		"turn, region, portraits and hand remain visible during the roll")
+	var card: Button = main.roster.hand_list.get_child(0)
+	card.mouse_entered.emit()
+	_check.call(travel.dice.is_visible_in_tree() and not main.router.card_detail.is_visible_in_tree(), "hovering a card cannot cover the dice")
+	card.mouse_exited.emit()
+	main.board._boss_button.pressed.emit()
+	_check.call(not main.inspect_overlay.visible and main.board._boss_button.name_label.is_visible_in_tree(),
+		"the boss name remains visible without gate intel interrupting the roll")
 	main._process(0.27)
 	var sound: AudioStreamPlayback = main.event_audio.get_stream_playback()
 	_check.call(sound != null and main.event_audio.stream == main.event_audio.LAND, "map die lands with one sound")
+	_check.call(travel.dice.get_child(0)._face == 2 and not travel.lines.visible, "landed roll shows its face without a caption")
 	_broadcast(client, room)
 	_check.call(main.event_audio.get_stream_playback() == sound, "repeat broadcast preserves the same playing sound")
 	main._process(0.43)
+	_check.call(not travel.dice.visible and travel.lines.is_visible_in_tree() and main.roster.visible
+		and main.router.visible and main.turn_label.is_visible_in_tree() and not main.router.movement_die.visible,
+		"walking replaces the dice with the route and keeps the surrounding HUD visible")
 	main._process(0.31)
 	_check.call(main.board._positions.player1 == 0, "forward path wraps from 31 through gate to camp")
 	var gate_pawn = main.board._tile_buttons[0].get_node("player1")
@@ -421,16 +439,40 @@ func test_travel(main: Node, state: Dictionary) -> void:
 	main._skip_playback()
 	_check.call(main.board._positions.player1 == 1 and main.board._region_id == "foothill", "skipping retreat shows the authoritative camp")
 
-	state.lastEvents = [rolled.merged({"id": 6}, true)]
+	state.lastEvents = [rolled.merged({"id": 6, "dice": [8, 3], "sides": 8, "value": 11}, true)]
 	_broadcast(client, room)
 	main._process(0.28)
+	_check.call(travel.dice.get_child_count() == 2 and travel.dice.get_child(0)._face == 8
+		and travel.dice.get_child(1)._face == 3 and not travel.lines.visible, "two D8s land independently")
 	room.seat = "player2"
 	_broadcast(client, room)
 	_check.call(not main.event_audio.playing and not main.board.travel.visible and not main.playback.is_playing(), "seat change cancels the old cue and does not replay its broadcast")
+	_check.call(main.router.visible and main.roster.visible and main.turn_label.is_visible_in_tree()
+		and not main.router.movement_die.visible and main.board.summary.visible, "seat change restores the waiting view")
 	state.lastEvents = [rolled.merged({"id": 7}, true)]
 	_broadcast(client, room)
 	main._process(0.28)
+	_check.call(not travel.is_visible_in_tree() and not main.router.movement_die.visible and main.board.summary.visible
+		and main.roster.visible and not main.router.info.visible, "another player's roll never shows a local die")
 	state.lastEvents = [{"id": 8, "type": "gameStarted"}]
 	_broadcast(client, room)
 	_check.call(not main.event_audio.playing and main.playback.queue.current_event().id == 8 and not main.board.travel.visible, "restart with increasing event IDs interrupts old movement")
+	main._skip_playback()
+	state.activePlayerId = room.seat
+	state.players.player2.position = 32
+	state.lastEvents = []
+	_broadcast(client, room)
+	_check.call(main.board._region_id == "mountainside" and main.router.movement_die.is_visible_in_tree(),
+		"the next seat gets the die on their own ring after watching a different region")
+	state.phase = {"kind": "turnComplete"}
+	state.lastEvents = [rolled.merged({"id": 9, "playerId": room.seat}, true)]
+	_broadcast(client, room)
+	_check.call(travel.dice.get_child(0).visible and not travel.dice.get_child(1).visible, "single roll clears the second die")
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	main._unhandled_key_input(esc)
+	_check.call(not main.playback.is_playing() and main.router.end_turn.is_visible_in_tree()
+		and main.turn_label.is_visible_in_tree() and main.roster.visible and main.board._boss_button.name_label.visible,
+		"skipping the roll keeps the HUD visible and restores the correct action")
 	client.room_closed.emit("关闭")

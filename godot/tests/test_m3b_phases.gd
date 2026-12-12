@@ -100,7 +100,7 @@ func _step() -> void:
 
 func _test_dock_and_gate() -> void:
 	_broadcast()
-	check.call(dock.primary_action.text == "投掷 D6" and not dock.boss_gate.visible, "default movement die, gate unavailable")
+	check.call(dock.movement_die.accessibility_name == "投掷 D6" and not dock.boss_gate.visible, "default movement die, gate unavailable")
 	hero.equipment = [{"instanceId": "boots", "kind": "postRoadBoots"}, {"instanceId": "bracelet", "kind": "inkBambooBracelet"}]
 	state.playerDerived[A].movementSides = 8
 	state.playerDerived[A].movementDiceCount = 2
@@ -111,12 +111,22 @@ func _test_dock_and_gate() -> void:
 	state.canOpenBossGate = true
 	_events([_narration()])
 	_broadcast()
-	check.call(not dock.boss_gate.visible and dock.primary_action.disabled, "gate waits during playback")
+	check.call(not dock.boss_gate.visible and dock.movement_die.disabled, "gate waits during playback")
 	_step()
-	check.call(dock.primary_action.text == "投掷 2D8" and dock.boss_gate.text == "首领入口", "dock reads published dice")
+	check.call(dock.movement_die.accessibility_name == "投掷 2D8" and dock.boss_gate.text == "首领入口", "dock reads published dice")
+	actions.clear()
+	main.board._tile_buttons[0].pressed.emit()
+	check.call(main.inspect_overlay.visible and main.inspect_overlay.title.text == "山匪头目" and actions.is_empty()
+		and not outcome.visible, "inspecting an unlocked gate does not submit an action")
+	main.inspect_overlay.close_button.pressed.emit()
+	check.call(dock.boss_gate.is_visible_in_tree() and actions.is_empty(), "closing intel leaves the gate action available")
 	_press(dock.boss_gate, {"type": "openBossGate"})
 	_broadcast(B)
-	check.call(not dock.boss_gate.visible and dock.primary_action.disabled, "other seat has no gate action")
+	check.call(not dock.boss_gate.visible and dock.movement_die.disabled and not dock.movement_die.visible, "other seat has no gate action")
+	check.call(main.board.summary.title.text == "营地" and main.board.summary.location.text.contains("距守关门 31 格"),
+		"waiting seat sees its own position and distance instead of the active player's gate")
+	main.board._tile_buttons[1].pressed.emit()
+	check.call(not main.inspect_overlay.visible, "ordinary tiles do not open gate intel")
 
 	state.erase("canOpenBossGate")
 	state.phase = {"kind": "bossGateChoice", "choice": {"playerId": A, "stageId": "foothill", "bossEnemyId": "banditChief",
@@ -223,10 +233,14 @@ func _test_treasure() -> void:
 	_broadcast()
 	check.call(outcome.kicker.text == "宝箱已开启" and outcome.details.text.contains("宝箱收获 · 力量卷轴 · 卷轴")
 		and outcome.details.text.contains("宝物猎人 · 铁剑 · 装备"), "chest names, sources and resource types")
+	check.call(outcome.loot.get_child(0).find_child("Illustration", true, false).texture == Outcome.Sprites.scroll_art("might", "attack"),
+		"宝箱有收获时显示本席卷轴图")
 	_press(outcome.options.get_child(0), {"type": "acknowledgeTreasureReward"})
 	_broadcast(B)
 	check.call(outcome.details.text.contains("一张卷轴") and not outcome.details.text.contains("力量卷轴")
 		and outcome.waiting.text == "等待青岚确认开箱结果……" and not outcome.options.visible, "redacted treasure receipt for other seat")
+	check.call(outcome.loot.get_child(0).find_child("Illustration", true, false) == null
+		and outcome.loot.get_child(0).tooltip_text.is_empty(), "切席后宝箱不残留明牌插图和说明")
 
 
 func _test_shop() -> void:
@@ -243,7 +257,10 @@ func _test_shop() -> void:
 	_step()
 	check.call(shop.is_visible_in_tree() and shop.details.text.contains("100 金币") and not dock.guidance.text.contains("仅展示"), "dock routes to shop")
 	var shelf := shop.options.get_children()
-	check.call(shelf.size() == 4 and shelf[3].text == "离开商栈", "three offers and leave shop")
+	check.call(shelf[0].icon == ShopCasino.Sprites.scroll_thumbnail("plunder"), "可见的货架卷轴有对应缩略图")
+	check.call(shelf.size() == 3 and shop.options.columns == 2 and shop.leave_shop.text == "离开商栈"
+		and shop.leave_shop.is_visible_in_tree() and not shop.body_scroll.is_ancestor_of(shop.leave_shop),
+		"three offers plus a fixed exit below the shelf")
 	for label: String in ["搜刮", "明牌卷轴", "R", "【", Catalog.scroll_info("plunder").description]:
 		check.call(shelf[0].text.contains(label), "scroll offer shows " + label)
 	for label: String in ["嗜血战甲", "防具", "SR", "【无视防御】", Catalog.equipment_info("bloodthirstyBattleplate").description]:
@@ -254,7 +271,7 @@ func _test_shop() -> void:
 	_locked(shelf[2])
 	_press(shelf[0], {"type": "buyShopOffer", "offerId": 0})
 	check.call(typeof(actions[0].offerId) == TYPE_INT, "wire offer ID dispatches as integer")
-	_press(shelf[3], {"type": "leaveShop"})
+	_press(shop.leave_shop, {"type": "leaveShop"})
 	offers[0].sold = true
 	hero.gold = 150
 	shelf[1].grab_focus()
@@ -267,7 +284,8 @@ func _test_shop() -> void:
 	check.call(shop.options.get_child(0) == shelf[2] and shop.options.get_child(2) == shelf[0], "offer IDs survive shelf reorder")
 	_broadcast(B)
 	check.call(shop.options.get_child_count() == 3 and shop.waiting.is_visible_in_tree() and shop.waiting.text == "等待青岚选购……", "spectator sees stock and waits")
-	check.call(shelf[0].text.contains("一张卷轴 · 牌面仅对正在选购的玩家可见") and not shelf[0].text.contains("搜刮"), "private name removed on seat change")
+	check.call(shelf[0].text.contains("一张卷轴 · 牌面仅对正在选购的玩家可见") and not shelf[0].text.contains("搜刮")
+		and shelf[0].icon == null and not shop.leave_shop.visible, "private name, artwork and exit removed on seat change")
 	for button: Button in shop.options.get_children():
 		_locked(button)
 
@@ -390,7 +408,8 @@ func _test_casino() -> void:
 		_broadcast(B)
 		check.call(shop.options.get_child_count() == 0 and shop.waiting.text == "等待青岚确认转盘结果……", "casino receipt belongs to spinner")
 		if casino.result.kind == "scroll":
-			check.call(shop.details.text.contains("一张卷轴") and not shop.details.text.contains("力量卷轴"), "casino shows only server-redacted scroll name")
+			check.call(shop.details.text.contains("一张卷轴") and not shop.details.text.contains("力量卷轴")
+				and shop.emblem.texture == ShopCasino.Sprites.scaled("d6", 24), "casino shows only public name and neutral art")
 	casino.erase("result")
 	_broadcast()
 	check.call(shop.details.text.contains("200 金币") and shop.options.get_child_count() == 2, "acknowledgement returns to next spin price")

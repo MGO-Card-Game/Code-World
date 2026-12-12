@@ -16,6 +16,7 @@ var options := ActionList.new()
 
 
 func _ready() -> void:
+	emblem.texture = Sprites.scaled("quest", 24)
 	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(details)
 	body.add_child(waiting)
@@ -103,7 +104,8 @@ func _show_cards(scrolls: bool, player: Dictionary, choice: Dictionary, mine: bo
 		keys.append(card.instanceId)
 		var verb := "复制" if scrolls else "交出 · %s" % info.categoryName
 		options.set_action(card.instanceId, "%s · %s\n%s" % [verb, info.name, card_description(info)],
-			{"type": "chooseMapEventScroll" if scrolls else "chooseMapEventEquipment", "instanceId": card.instanceId})
+			{"type": "chooseMapEventScroll" if scrolls else "chooseMapEventEquipment", "instanceId": card.instanceId},
+			false, Sprites.scroll_thumbnail(card.kind) if scrolls else Sprites.equipment_icon(info.category))
 	if not scrolls:
 		keys.append("decline")
 		options.set_action("decline", "拒绝交易", {"type": "chooseMapEventEquipment"})

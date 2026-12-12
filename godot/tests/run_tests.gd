@@ -13,6 +13,7 @@ const M3bTests = preload("res://tests/test_m3b_phases.gd")
 const M3cTests = preload("res://tests/test_m3c_phases.gd")
 const EngineErrors = preload("res://tests/engine_errors.gd")
 const MainScreenTests = preload("res://tests/test_main_screen.gd")
+const MapBoardTests = preload("res://tests/test_map_board.gd")
 const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
 
@@ -36,6 +37,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_test_catalog()
+	_test_scroll_art()
 	_test_config()
 	var profiles := DirAccess.create_temp("dicebound_lobby_")
 	if profiles == null:
@@ -66,6 +68,7 @@ func _run() -> void:
 		M3aTests.new(_check, main, _game_state()).run()
 		M3bTests.new(_check, main, _game_state()).run()
 		await M3cTests.new(_check, main, _game_state()).run()
+		await MapBoardTests.new(_check, main, _game_state()).run()
 		await MainScreenTests.new(_check, main, _game_state()).run()
 		main.queue_free()
 	await process_frame
@@ -108,6 +111,50 @@ func _test_catalog() -> void:
 	_check(Catalog.affix_info("venomous").get("keywords") == ["ignoreDefense"], "elite affix")
 	_check(Catalog.scroll_name("absent") == "absent" and Catalog.enemy_name("absent") == "absent", "unknown names")
 	_check(Catalog.scroll_info("absent").is_empty() and not Catalog.is_interference_scroll("absent"), "unknown scroll")
+
+
+func _test_scroll_art() -> void:
+	var kinds := {}
+	var pictures := {}
+	var icons := {}
+	var rarities := {}
+	var card := ScrollCardNode.new()
+	card.toggle_mode = true
+	for sheet: String in Sprites.SCROLL_SHEETS:
+		for kind: String in Sprites.SCROLL_SHEETS[sheet]:
+			var info := Catalog.scroll_info(kind)
+			if info.is_empty() or kinds.has(kind):
+				_check(false, "重复或未收录的卷轴 " + kind)
+				continue
+			kinds[kind] = true
+			card.show_card(info, true, kind)
+			var art := card.art.texture
+			var image := art.get_image()
+			var signature := hash(image.get_data())
+			var icon := Sprites.scroll_icon(info)
+			icons[icon] = true
+			rarities[info.rarity] = true
+			var clear := true
+			# 角标距卡边 6px，卡图距卡边 4px，因此在卡图中的起点是 (2, 2)。
+			for y in range(2, 14):
+				for x in range(2, 14):
+					clear = clear and image.get_pixel(x, y).get_luminance() < 0.5
+			_check(art is AtlasTexture and art.get_size() == Vector2(64, 64) and not pictures.has(signature) and clear
+				and card.category_icon.texture == Sprites.scaled(icon, 12) and card.card_name == info.name
+				and card.face.get_theme_stylebox("panel").border_color == card.Palette.RARITY_LINE[info.rarity]
+				and Sprites.scroll_thumbnail(kind).get_size() == Vector2(32, 32), "独立插图、角标留白和稀有度 " + kind)
+			pictures[signature] = true
+	_check(kinds.size() == 52 and kinds.size() == Catalog.load_catalog().scrolls.size()
+		and icons.size() == 5 and rarities.size() == 4, "卷轴图集覆盖完整内容目录、五种角标和四档稀有度")
+	card.set_chosen(true)
+	card.tooltip_text = card.card_name
+	card.accessibility_description = card.card_name
+	card.show_card({}, false)
+	_check(card.back_mark.visible and not card.button_pressed and not card._selection_outline.visible
+		and card.art.texture == null and card.category_icon.texture == null and card.tooltip_text.is_empty()
+		and card.accessibility_name == "未知卷轴" and card.accessibility_description.is_empty(), "复用为暗牌时删除全部可识别信息")
+	_check(Sprites.scroll_art("missing", "defense") == Sprites.scaled("scroll_frost", 64), "缺图时仍能显示山景")
+	card.free()
 
 
 func _test_config() -> void:
@@ -225,7 +272,9 @@ func _test_board(board: Board, state: Dictionary) -> void:
 	var boss: Button = board.get_child(2)
 	var original_badge := camp.get_node("player2").get_instance_id()
 	_check(gate.has_node("player1") and gate.tooltip_text.contains("青岚"), "initial occupant")
-	_check(boss.name_label.text == "山匪头目" and boss.status_label.text.contains("1/2") and boss.status_label.text.contains("青岚"), "initial boss")
+	_check(boss.name_label.text == "山匪头目" and board.summary.progress.text.contains("1/2") and boss.tooltip_text.contains("青岚"), "gate marker names boss, progress stays in the center")
+	_check(gate.tooltip_text.contains("点击查看首领情报") and board.summary.title.text == "关门"
+		and not board.summary.location.text.contains("距守关门"), "gate offers intel and shows no remaining distance on arrival")
 	state.players.player1.position = 1
 	state.players.player1.stageProgress.foothill.bossDefeated = true
 	state.playerDerived.player1.blessingCapacity = 2
@@ -233,11 +282,12 @@ func _test_board(board: Board, state: Dictionary) -> void:
 	state.map.tiles[0].type = "event"
 	board.set_game_state(state.duplicate(true), "foothill")
 	_check(ids == _child_ids(board), "all tile and boss IDs survive broadcast")
-	_check(not gate.has_node("player1") and gate.tooltip_text == "0 · 空关门", "old tile loses badge and occupant tooltip")
+	_check(not gate.has_node("player1") and gate.tooltip_text.begins_with("0 · 空关门") and not gate.tooltip_text.contains("驻留"), "old tile loses badge and occupant tooltip")
 	_check(camp.has_node("player1") and camp.tooltip_text.contains("青岚、白石"), "new tile gains badge and tooltip")
 	_check(camp.get_node("player2").get_instance_id() == original_badge, "stationary badge reused")
-	_check(gate.text == "空关门" and gate.get_node("Art").texture == Sprites.scaled("quest", 24) and gate.get_theme_stylebox("normal").border_width_left == 2, "tile style updates")
-	_check(boss.status_label.text.contains("已击败"), "boss progress updates")
+	_check(gate.text.is_empty() and gate.accessibility_name.contains("空关门") and gate.get_node("Art").texture == Sprites.scaled("quest", 24) and gate.get_theme_stylebox("normal").corner_radius_top_left == 21, "round tile updates its icon and accessible name")
+	_check(board.summary.progress.text.contains("已击败") and board.summary.title.text == "营地"
+		and board.summary.location.text.contains("距守关门 31 格"), "progress, tile and forward distance update together")
 	state.map.tiles.reverse()
 	board.set_game_state(state, "foothill")
 	var reordered := _child_ids(board)
@@ -246,6 +296,7 @@ func _test_board(board: Board, state: Dictionary) -> void:
 	var next := _child_ids(board)
 	_check(next.size() == 2 and next.all(func(id): return not reordered.has(id)), "region tab rebuilds board")
 	_check(board.get_child(1).name_label.text == "霜牙巨兽", "selected region boss")
+	_check(board.summary.location.text == "地区预览" and board.summary.title.text == "山腰", "region preview omits cross-region distance")
 
 
 func _capture(action: Dictionary) -> void:
@@ -285,7 +336,7 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 	state.activePlayerId = "player2"
 	state.erase("viewerPlayableScrollIds")
 	roster.set_game_state(state, "player1")
-	_check(not playable.disabled and playable.tooltip_text == "现在不是你的地图阶段" and card.status_label.text == "待机", "inactive viewer may inspect")
+	_check(not playable.disabled and playable.tooltip_text == "现在不是你的地图阶段" and not card.hp_bar.active and card.tooltip_text.contains("待机"), "inactive viewer may inspect")
 	state.activePlayerId = "player1"
 	state.phase = {"kind": "encounterChoice"}
 	roster.set_game_state(state, "player1")
@@ -304,12 +355,20 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 func _test_phases(router: Router, state: Dictionary) -> void:
 	router.dispatch_callable = _capture
 	router.set_game_state(state, "player1")
-	_press(router.primary_action, {"type": "rollMovement"})
+	_press(router.movement_die, {"type": "rollMovement"})
+	_actions.clear()
+	router.sync_info(true)
+	router.movement_die.pressed.emit()
+	_check(not router.movement_die.visible and _actions.is_empty(), "covered die cannot submit a roll")
+	router.set_game_state(state, "player2")
+	router.movement_die.pressed.emit()
+	_check(not router.movement_die.visible and router.movement_die.disabled and _actions.is_empty(), "waiting seat has no roll action")
 	state.phase = {"kind": "turnComplete"}
 	router.set_game_state(state, "player1")
-	_press(router.primary_action, {"type": "endTurn"})
+	_check(not router.movement_die.visible and router.end_turn.icon == null, "end turn has no movement die")
+	_press(router.end_turn, {"type": "endTurn"})
 	router.set_game_state(state, "player2")
-	_check(router.primary_action.disabled, "only active seat can end turn")
+	_check(router.end_turn.disabled, "only active seat can end turn")
 
 	state.phase = {"kind": "encounterDecision", "encounter": {"aPlayerId": "player1", "bPlayerId": "player2",
 		"tileIndex": 1, "choiceA": {"status": "pending"}, "choiceB": {"status": "pending"}}}
@@ -351,4 +410,4 @@ func _test_phases(router: Router, state: Dictionary) -> void:
 	_press(router.choices.get_child(0), {"type": "chooseEncounterOpponent", "opponentId": "player2"})
 	state.phase = {"kind": "battle"}
 	router.set_game_state(state, "player1")
-	_check(router.guidance.text.contains("战斗") and not router.primary_action.visible and not router.choices.visible, "unsupported phase guidance")
+	_check(router.guidance.text.contains("战斗") and not router.movement_die.visible and not router.end_turn.visible and not router.choices.visible, "unsupported phase guidance")

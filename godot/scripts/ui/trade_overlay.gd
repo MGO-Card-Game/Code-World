@@ -37,7 +37,9 @@ class ResourceChoices extends VBoxContainer:
 				add_child(button)
 				_buttons[id] = button
 			var button := _buttons[id]
-			button.text = cards[id]
+			button.text = cards[id].text
+			button.icon = cards[id].icon
+			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			if button.get_index() != index:
 				move_child(button, index)
 			index += 1
@@ -60,6 +62,7 @@ var gold_label := Label.new()
 var gold := SpinBox.new()
 var scrolls := ResourceChoices.new("卷轴")
 var equipment := ResourceChoices.new("装备")
+var footer := HBoxContainer.new()
 var primary := Button.new()
 var cancel := Button.new()
 var _side := ""
@@ -67,6 +70,7 @@ var _own_status := ""
 
 
 func _ready() -> void:
+	emblem.texture = Sprites.scaled("rival", 24)
 	skip.hide()
 	for label: Label in [details, error_label, summary, waiting]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -81,8 +85,13 @@ func _ready() -> void:
 	for control: Control in [gold_label, gold, scrolls, equipment]:
 		editor.add_child(control)
 	cancel.text = "取消交易"
-	body.add_child(primary)
-	body.add_child(cancel)
+	column.add_child(footer)
+	Palette.style_primary_button(primary, Palette.FONT_SIZE)
+	Palette.style_ghost_button(cancel)
+	for button: Button in [primary, cancel]:
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = 32
+		footer.add_child(button)
 	primary.pressed.connect(_on_primary)
 	cancel.pressed.connect(_on_cancel)
 	gold.value_changed.connect(func(_value: float) -> void: _update_submit())
@@ -151,11 +160,12 @@ func _show_offer(state: Dictionary, trade: Dictionary, viewer: String) -> void:
 	var scroll_cards := {}
 	for item: Dictionary in player.scrolls:
 		if not item.get("hidden", false):
-			scroll_cards[item.instanceId] = _card_text(Catalog.scroll_info(item.kind))
+			scroll_cards[item.instanceId] = {"text": _card_text(Catalog.scroll_info(item.kind)), "icon": Sprites.scroll_thumbnail(item.kind)}
 	scrolls.set_cards(scroll_cards)
 	var equipment_cards := {}
 	for item: Dictionary in player.equipment:
-		equipment_cards[item.instanceId] = _card_text(Catalog.equipment_info(item.kind))
+		var info := Catalog.equipment_info(item.kind)
+		equipment_cards[item.instanceId] = {"text": _card_text(info), "icon": Sprites.equipment_icon(info.category)}
 	equipment.set_cards(equipment_cards)
 	primary.text = "提交报价"
 	_update_submit()

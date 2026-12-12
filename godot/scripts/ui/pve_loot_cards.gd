@@ -14,7 +14,7 @@ func _init() -> void:
 	add_theme_constant_override("v_separation", 8)
 
 
-func show_loot(notice: Dictionary, mine: bool, events: Array, playing_id: int) -> void:
+func show_loot(notice: Dictionary, mine: bool, events: Array, playing_id: int, sources := SOURCES) -> void:
 	var rewards: Array = notice.get("rewards", [])
 	var gold_count := rewards.filter(func(reward: Dictionary) -> bool: return reward.resourceType == "gold").size()
 	var gold_events: Array = []
@@ -37,7 +37,7 @@ func show_loot(notice: Dictionary, mine: bool, events: Array, playing_id: int) -
 				if revealed and label == "%d 金币" % (int(change.to) - int(change.from)):
 					balance = "%d → %d" % [change.from, change.to]
 			gold_index += 1
-		entries.append({"kind": kind, "label": label, "source": SOURCES.get(reward.source, reward.source),
+		entries.append({"kind": kind, "label": label, "source": sources.get(reward.source, reward.source),
 			"balance": balance, "known": mine or kind != "scroll"})
 	if _shown == entries:
 		return
@@ -61,35 +61,43 @@ func _card(entry: Dictionary) -> PanelContainer:
 	var frame := PanelContainer.new()
 	frame.custom_minimum_size = Vector2(170, 124)
 	var info: Dictionary = {}
-	if entry.known and kind in ["equipment", "scroll"]:
-		# The notice carries display names only. Match the viewer's visible name to the catalog.
-		var table: Dictionary = Catalog.load_catalog().get("scrolls" if kind == "scroll" else "equipment", {})
-		for item: Dictionary in table.values():
+	var scroll_kind := ""
+	if entry.known and kind == "scroll":
+		scroll_kind = Catalog.scroll_kind_by_name(label)
+		info = Catalog.scroll_info(scroll_kind)
+	elif kind == "equipment":
+		for item: Dictionary in Catalog.load_catalog().equipment.values():
 			if item.name == label:
 				info = item
 				break
-	var icon := "scroll"
+	var art: Texture2D
 	var fill := Palette.PANEL_RAISED
 	var edge: Color = Palette.RARITY_LINE.get(info.get("rarity", "N"), Palette.BORDER)
 	var category: String = info.get("categoryName", "卷轴" if kind == "scroll" else "装备")
 	if kind == "gold":
 		fill = Palette.WOOD
 		edge = Palette.GOLD
-		icon = "coin"
+		art = Sprites.scaled("coin", 48)
 		category = ""
 	elif not entry.known:
 		fill = Palette.CARD_BACK_GROUND
 		edge = Palette.CARD_BACK_LINE
+		category = ""
 	elif kind == "equipment":
-		icon = "shield" if info.get("category") == "armor" else "sword"
-	else:
-		icon = Sprites.scroll_icon(info)
+		art = Sprites.equipment_icon(info.get("category", ""))
+	elif not scroll_kind.is_empty():
+		art = Sprites.scroll_art(scroll_kind, info.category)
 	frame.add_theme_stylebox_override("panel", Palette.pixel_box(fill, edge, 9))
 	var face := VBoxContainer.new()
 	face.alignment = BoxContainer.ALIGNMENT_CENTER
 	face.add_theme_constant_override("separation", 3)
 	frame.add_child(face)
-	face.add_child(Sprites.icon(Sprites.scaled(icon, 48)))
+	if art != null:
+		var illustration := Sprites.icon(art)
+		illustration.name = "Illustration"
+		face.add_child(illustration)
+	else:
+		face.add_child(Sprites.icon(Sprites.scaled("quest", 48)))
 	var card_name := _label("+" + label if kind == "gold" else label, Palette.GOLD_BRIGHT if kind == "gold" else Palette.TEXT)
 	card_name.name = "CardName"
 	card_name.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)

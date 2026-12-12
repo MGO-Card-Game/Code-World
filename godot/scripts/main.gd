@@ -40,7 +40,7 @@ const WaitingRoom = preload("res://scripts/ui/waiting_room_panel.gd")
 @onready var notice: Label = $NoticeBanner/Notice
 @onready var lobby_panel: Lobby = $Margin/Root/Screens/Lobby
 @onready var room_panel: WaitingRoom = $Margin/Root/Screens/Room
-@onready var game_panel: VBoxContainer = $Margin/Root/Screens/Game
+@onready var game_panel: Control = $Game
 
 var player_name: LineEdit
 var room_code_input: LineEdit
@@ -52,13 +52,17 @@ var waiting_code: Label
 var waiting_members: HBoxContainer
 var start_button: Button
 
-@onready var turn_label: Label = $Margin/Root/Screens/Game/StatusBar/Margin/Content/Info/Turn
-@onready var game_room_code: Label = $Margin/Root/Screens/Game/StatusBar/Margin/Content/Info/RoomCode
-@onready var game_connection: Label = $Margin/Root/Screens/Game/StatusBar/Margin/Content/Connection
-@onready var game_leave: Button = $Margin/Root/Screens/Game/StatusBar/Margin/Content/Leave
-@onready var roster: Roster = $Margin/Root/Screens/Game/Body/RosterCard
-@onready var board: Board = $Margin/Root/Screens/Game/Body/BoardCard/Margin/Board
-@onready var router: Router = $Margin/Root/Screens/Game/ActionDock
+@onready var turn_label: Label = $Game/Header/Turn
+@onready var game_room_code: Label = $Game/Header/RoomCode
+@onready var game_connection: Label = $Game/Header/Connection
+@onready var game_leave: Button = $Game/Header/Leave
+@onready var region_title: Button = $Game/Header/Region/Title
+@onready var region_prev: Button = $Game/Header/Region/Previous
+@onready var region_next: Button = $Game/Header/Region/Next
+@onready var journal_toggle: Button = $Game/Header/JournalToggle
+@onready var roster: Roster = $Game/Roster
+@onready var board: Board = $Game/Board
+@onready var router: Router = $Game/ActionDock
 @onready var overlay_host: ColorRect = $OverlayHost
 @onready var debug_seat: Label = $OverlayHost/DebugSeat
 @onready var battle_panel: Battle = $OverlayHost/BattlePanel
@@ -119,6 +123,19 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and inspect_overlay.is_visible_in_tree():
+		_close_inspect()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_cancel") and game_panel.visible and not overlay_host.visible:
+		if playback.is_playing():
+			_skip_playback()
+			get_viewport().set_input_as_handled()
+			return
+		if journal_toggle.button_pressed or region_title.button_pressed:
+			_close_map_tools()
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
 		var window := get_window()
 		window.mode = Window.MODE_WINDOWED if window.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
@@ -160,9 +177,16 @@ func _ready() -> void:
 	room_panel.leave_requested.connect(_on_leave_room)
 	room_panel.copy_code_requested.connect(_on_copy_room_code)
 	game_leave.pressed.connect(_on_leave_room)
-	$Margin/Root/Screens/Game/StatusBar/Margin/Content/BrandIcon.texture = Sprites.scaled("crown", 24)
-	board.region_tabs = $Margin/Root/Screens/Game/StatusBar/Margin/Content/RegionTabs
-	roster.card_peeked.connect(router.show_card_detail)
+	board.region_tabs = $Game/RegionTabs
+	board.region_changed.connect(func(region_name: String) -> void: region_title.text = region_name)
+	board.region_chosen.connect(_close_map_tools)
+	board.gui_input.connect(_on_ground_input)
+	region_prev.pressed.connect(_cycle_region.bind(-1))
+	region_next.pressed.connect(_cycle_region.bind(1))
+	region_title.toggled.connect(_toggle_map_tool.bind(region_title))
+	journal_toggle.icon = Sprites.scaled("scroll", 24)
+	journal_toggle.toggled.connect(_toggle_map_tool.bind(journal_toggle))
+	roster.card_peeked.connect(_show_card_detail)
 	router.skip_requested.connect(_skip_playback)
 	battle_panel.speed.button_pressed = GameClient.load_fast_battle()
 	battle_panel.speed.toggled.connect(GameClient.save_fast_battle)
@@ -202,29 +226,66 @@ func _apply_surface_styles() -> void:
 	$Background.texture.gradient.colors = PackedColorArray(THEME_FACTORY.BACKGROUND_GRADIENT)
 	top_glow.color = THEME_FACTORY.TOP_GLOW
 	$OverlayHost.color = THEME_FACTORY.OVERLAY_DIM
-	# A 稿的棋盘和战斗正文用平涂字色，带硬阴影的标题、地名和卡名各自指定偏移。
+	# 棋盘和战斗正文用平涂字色，带硬阴影的标题和卡名各自指定偏移。
 	var plain_body := Theme.new()
 	plain_body.set_color("font_shadow_color", &"Label", Color.TRANSPARENT)
 	game_panel.theme = plain_body
 	battle_panel.theme = plain_body
-	THEME_FACTORY.apply_text_shadow($Margin/Root/Screens/Game/StatusBar/Margin/Content/BrandTitle, 2)
+	for button: Button in [region_prev, region_title, region_next, journal_toggle, game_leave]:
+		THEME_FACTORY.style_map_button(button, THEME_FACTORY.TEXT if button == region_title else THEME_FACTORY.MUTED)
+	for label: Label in [game_room_code, game_connection, turn_label]:
+		THEME_FACTORY.apply_text_shadow(label, 1)
 	var chip_style := THEME_FACTORY.flat_box(THEME_FACTORY.LOBBY_CHIP_BG, THEME_FACTORY.LOBBY_CHIP_LINE, THEME_FACTORY.UNIT, 4)
 	chip_style.content_margin_left = 8
 	chip_style.content_margin_right = 8
 	status_chip.add_theme_stylebox_override("panel", chip_style)
 	notice_banner.add_theme_stylebox_override("panel", THEME_FACTORY.pixel_box(THEME_FACTORY.TOAST_ERR_BG, THEME_FACTORY.TOAST_ERR_LINE, 6))
-	$Margin/Root/Screens/Game/StatusBar.add_theme_stylebox_override(
-		"panel",
-		THEME_FACTORY.panel_style(THEME_FACTORY.STATUS_FRAME, false),
-	)
-	$Margin/Root/Screens/Game/Body/BoardCard.add_theme_stylebox_override(
-		"panel",
-		THEME_FACTORY.panel_style(THEME_FACTORY.BOARD_FRAME, false),
-	)
-	$Margin/Root/Screens/Game/ActionDock.add_theme_stylebox_override(
-		"panel",
-		THEME_FACTORY.panel_style(THEME_FACTORY.DOCK_FRAME, true),
-	)
+
+
+func _cycle_region(step: int) -> void:
+	board.cycle_region(step)
+	_close_map_tools()
+
+
+func _toggle_map_tool(open: bool, source: Button) -> void:
+	if open:
+		var other := journal_toggle if source == region_title else region_title
+		other.set_pressed_no_signal(false)
+	_sync_map_center()
+
+
+func _close_map_tools() -> void:
+	journal_toggle.set_pressed_no_signal(false)
+	region_title.set_pressed_no_signal(false)
+	_sync_map_center()
+
+
+func _on_ground_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_close_map_tools()
+
+
+func _show_card_detail(detail: String) -> void:
+	router.show_card_detail(detail)
+	_sync_map_center()
+
+
+## 掷骰时只清空棋盘中央的其他内容，保留顶部信息、四角旅者和手牌。
+func _sync_map_center() -> void:
+	var playing := playback.is_playing()
+	var locked := playing or router.choices.visible or (overlay_host.visible and not inspect_overlay.visible)
+	for button: Button in [journal_toggle, region_title, region_prev, region_next]:
+		button.disabled = locked
+	if locked:
+		journal_toggle.set_pressed_no_signal(false)
+		region_title.set_pressed_no_signal(false)
+	roster.journal.visible = journal_toggle.button_pressed
+	board.region_tabs.visible = region_title.button_pressed
+	var reading := roster.journal.visible or board.region_tabs.visible
+	router.extras.visible = not board.region_tabs.visible and not board.rolling_own_die()
+	var roll_event: bool = playback.queue.current_event().get("type") == "movementRolled"
+	router.sync_info(reading or board.travel.visible or roll_event, board.is_preview())
+	board.set_center_occupied(reading or router.info.visible or router.movement_die.visible)
 
 
 func _on_create_room(name_text: String, selected_capacity: int) -> void:
@@ -277,7 +338,8 @@ func _on_status_changed(next_status: String) -> void:
 	connection_status.text = str(STATUS_LABELS.get(next_status, next_status))
 	status_dot.color = THEME_FACTORY.STATUS_DOTS.get(next_status, THEME_FACTORY.MUTED)
 	connection_status.add_theme_color_override("font_color", THEME_FACTORY.STATUS_TEXTS.get(next_status, THEME_FACTORY.TEXT))
-	game_connection.text = connection_status.text
+	game_connection.text = "已断线，等待重连" if next_status == "offline" else connection_status.text
+	game_connection.tooltip_text = connection_status.text
 	game_connection.visible = next_status not in ["online", "local"]
 	lobby_panel.set_busy(next_status == "connecting")
 
@@ -286,6 +348,7 @@ func _on_room_changed(next_room: Dictionary) -> void:
 	_clear_notice()
 	if next_room.get("seat") != _current_room.get("seat"):
 		event_audio.reset()
+		_close_map_tools()
 		inspect_overlay.dismiss()
 		_minimized_decision_key = ""
 		var incoming = next_room.get("state")
@@ -348,6 +411,7 @@ func _process(delta: float) -> void:
 		else:
 			var progress := playback.queue.progress()
 			board.animate(progress)
+			roster.animate(progress)
 			battle_panel.animate(playback.queue.current_event(), progress)
 			_present_audio()
 
@@ -377,11 +441,19 @@ func _skip_playback() -> void:
 	if playback.drain():
 		event_audio.reset()
 		_show_game(_current_room.state, destination)
+		roster.finish_handoff()
+
+
+## 回合数和席位标记优先保留。昵称按当前字体宽度截断，悬停可看原文。
+func _update_turn_label(turn: int, nickname: String, mine: bool, first_battle_done: bool) -> void:
+	var prefix := "第 %d 回合 · " % turn
+	var suffix := ("（你）" if mine else "") + (" · 首战完成" if first_battle_done else "")
+	THEME_FACTORY.fit_player_name(turn_label, prefix, nickname, suffix, turn_label.size.x)
 
 
 func _show_game(state: Dictionary, board_region := "") -> void:
 	lobby_scenery.visible = false
-	top_glow.visible = true
+	top_glow.visible = false
 	status_row.visible = false
 	lobby_panel.visible = false
 	room_panel.visible = false
@@ -389,22 +461,29 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	var players: Dictionary = state.get("players", {})
 	var active_player_id := str(state.get("activePlayerId", ""))
 	var active_player: Dictionary = players.get(active_player_id, {})
-	turn_label.text = "第 %d 回合 · %s" % [int(state.get("turn", 0)), str(active_player.get("name", "旅者"))]
 	var viewer: String = _current_room.get("seat", "")
+	var first_battle_done: bool = _current_room.get("localFirstBattle", false) and state.turn == 2 and state.phase.kind == "awaitingRoll"
+	_update_turn_label(int(state.get("turn", 0)), active_player.get("name", "旅者"), viewer == active_player_id, first_battle_done)
 	var solo_debug: bool = _current_room.get("soloDebug", false)
 	debug_seat.visible = solo_debug
 	battle_panel.reserve_seat_banner(solo_debug)
 	if solo_debug:
-		var mode := "本机双席" if _current_room.get("localFirstBattle", false) else "单人调试"
-		debug_seat.text = "%s · %s席 %s" % [mode, "一" if viewer == "player1" else "二", players[viewer].name]
-		game_room_code.text = debug_seat.text
+		var local: bool = _current_room.get("localFirstBattle", false)
+		var seat_name := "%s席 %s" % ["一" if viewer == "player1" else "二", players[viewer].name]
+		debug_seat.text = "%s · %s" % ["本机双席" if local else "单人调试", seat_name]
+		game_room_code.text = "%s · %s" % ["本机" if local else "调试", seat_name]
 	else:
 		game_room_code.text = "房间 %s" % str(_current_room.get("code", "-----"))
-	roster.set_game_state(state, viewer, playback)
+	game_room_code.tooltip_text = debug_seat.text if solo_debug else game_room_code.text
+	var map_view := playback.map_view(state)
+	roster.set_game_state(map_view, viewer, playback)
 	roster.journal.set_game_state(state, str(_current_room.get("code", "")), viewer, playback)
-	board.set_game_state(state, board_region, playback)
+	board.set_game_state(map_view, board_region, playback, viewer)
+	var had_choices := router.choices.visible
 	router.set_game_state(state, viewer, playback)
-	if _current_room.get("localFirstBattle", false) and state.turn == 2 and state.phase.kind == "awaitingRoll":
+	if inspect_overlay.visible and router.choices.visible and not had_choices:
+		inspect_overlay.dismiss()
+	if first_battle_done:
 		router.guidance.text = "首战完成 · 已交接回合"
 	battle_panel.set_game_state(state, viewer, playback)
 	outcome_overlay.set_game_state(state, viewer, playback, router, solo_debug or viewer == _current_room.get("hostSeat", ""))
@@ -412,6 +491,7 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	shop_casino_overlay.set_game_state(state, viewer, playback)
 	map_event_overlay.set_game_state(state, viewer, playback, router)
 	_sync_overlay_visibility(state, viewer)
+	_sync_map_center()
 	_present_audio()
 
 
@@ -481,7 +561,8 @@ func _inspect_combatant(side: String) -> void:
 
 
 func _can_inspect() -> bool:
-	return game_panel.visible and not overlay_host.visible and _current_room.state.phase.kind != "scrollTargetChoice"
+	return game_panel.visible and not overlay_host.visible and not board.rolling_own_die() \
+		and _current_room.state.phase.kind != "scrollTargetChoice"
 
 
 func _open_resources(player_id: String, selected_id := "") -> void:
@@ -514,6 +595,7 @@ func _set_overlay_visible(is_open: bool) -> void:
 	battle_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if inspect_overlay.visible else Control.MOUSE_BEHAVIOR_INHERITED
 	battle_panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if inspect_overlay.visible else Control.FOCUS_BEHAVIOR_INHERITED
 	$Margin.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if is_open else Control.FOCUS_BEHAVIOR_INHERITED
+	game_panel.focus_behavior_recursive = $Margin.focus_behavior_recursive
 
 
 func _reset_presentation() -> void:
@@ -522,7 +604,9 @@ func _reset_presentation() -> void:
 	event_audio.reset()
 	_minimized_decision_key = ""
 	roster.journal.reset()
+	roster.reset_seating()
 	router.show_card_detail("")
+	_close_map_tools()
 	inspect_overlay.dismiss()
 	router.restore.hide()
 	playback.reset()

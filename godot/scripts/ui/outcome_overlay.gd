@@ -6,6 +6,10 @@ const Router = preload("res://scripts/ui/phase_overlay_router.gd")
 const LootCards = preload("res://scripts/ui/pve_loot_cards.gd")
 const RESOURCES := {"scroll": "卷轴", "equipment": "装备", "gold": "金币"}
 const TREASURE_SOURCES := {"treasure": "宝箱收获", "blessing": "宝物猎人"}
+const EMBLEMS := {
+	"treasureReward": "chest", "equipmentChoice": "bag", "bossGateChoice": "key",
+	"scrollDiscardChoice": "scroll", "pvpPenalty": "rival", "gameOver": "crown",
+}
 
 var details := Label.new()
 var waiting := Label.new()
@@ -81,6 +85,11 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			key = [kind, state.turn, owner, viewer, can_restart]
 	_set_phase_key(key)
 	_set_reward_layout(kind == "pveReward")
+	loot.visible = _reward_layout or (kind == "treasureReward" and not decision.empty)
+	details.visible = not loot.visible
+	emblem.visible = not _reward_layout
+	if emblem.visible:
+		emblem.texture = Sprites.scaled(EMBLEMS.get(kind, "star"), 24)
 	visible = not key.is_empty() and ready_to_show and playback.lingering_battle.is_empty() and not playback.waiting_for_landing()
 	if not visible:
 		return
@@ -180,7 +189,9 @@ func _show_treasure(notice: Dictionary, player_name: String, mine: bool) -> void
 	title.text = "%s打开了%s" % [player_name, notice.tileLabel]
 	var lines := PackedStringArray()
 	for reward: Dictionary in notice.rewards:
-		lines.append("%s · %s · %s" % [TREASURE_SOURCES[reward.source], reward.name, RESOURCES[reward.resourceType]])
+		var label: String = reward.name if mine else reward.get("publicName", "一张卷轴" if reward.resourceType == "scroll" else reward.name)
+		lines.append("%s · %s · %s" % [TREASURE_SOURCES[reward.source], label, RESOURCES[reward.resourceType]])
+	loot.show_loot(notice, mine, [], 0, TREASURE_SOURCES)
 	details.text = "箱子里空空如也。" if notice.empty else "\n".join(lines)
 	waiting.text = "等待%s确认开箱结果……" % player_name
 	if mine:
@@ -200,7 +211,7 @@ func _show_discard(choice: Dictionary, target: Dictionary, mine: bool) -> void:
 			var info := Catalog.scroll_info(scroll.kind)
 			keys.append(scroll.instanceId)
 			options.set_action(scroll.instanceId, "弃掉%s\n%s" % [info.name, card_description(info)],
-				{"type": "chooseScrollDiscard", "instanceId": scroll.instanceId})
+				{"type": "chooseScrollDiscard", "instanceId": scroll.instanceId}, false, Sprites.scroll_thumbnail(scroll.kind))
 	options.keep_order(keys)
 
 
@@ -234,7 +245,7 @@ func _set_reward_layout(active: bool) -> void:
 	header.alignment = BoxContainer.ALIGNMENT_END if active else BoxContainer.ALIGNMENT_BEGIN
 	var heading_parent: BoxContainer = column if active else header
 	kicker.reparent(heading_parent, false)
-	heading_parent.move_child(kicker, 1 if active else 0)
+	heading_parent.move_child(kicker, 1)
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if active else HORIZONTAL_ALIGNMENT_LEFT
 	kicker.add_theme_font_size_override("font_size", 48 if active else Palette.FONT_SIZE)
 	if active:
@@ -315,7 +326,8 @@ func _show_penalty(loser: Dictionary, winner_name: String, amounts: Dictionary, 
 		if not item.get("hidden", false):
 			keys.append(item.instanceId)
 			options.set_action(item.instanceId, "交出卷轴 · %s" % Catalog.scroll_name(item.kind),
-				{"type": "choosePvpPenalty", "choice": "resource", "resourceType": "scroll", "instanceId": item.instanceId})
+				{"type": "choosePvpPenalty", "choice": "resource", "resourceType": "scroll", "instanceId": item.instanceId},
+				false, Sprites.scroll_thumbnail(item.kind))
 	for item: Dictionary in loser.equipment:
 		keys.append(item.instanceId)
 		options.set_action(item.instanceId, "交出装备 · %s" % Catalog.equipment_info(item.kind).name,
@@ -328,6 +340,7 @@ func _show_penalty(loser: Dictionary, winner_name: String, amounts: Dictionary, 
 
 func _set_phase_key(key: Array) -> void:
 	if phase_key != key:
+		loot.clear()
 		options.keep_order([])
 		phase_key = key
 		body_scroll.scroll_vertical = 0

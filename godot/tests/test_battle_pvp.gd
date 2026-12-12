@@ -88,7 +88,7 @@ func run() -> void:
 	state.erase("pvpPenaltyAmounts")
 	state.lastEvents = []
 	_broadcast(A)
-	check.call(not main.overlay_host.visible and main.router.primary_action.is_visible_in_tree(), "penalty exit restores board")
+	check.call(not main.overlay_host.visible and main.router.end_turn.is_visible_in_tree(), "penalty exit restores board")
 	_test_public_casts()
 
 

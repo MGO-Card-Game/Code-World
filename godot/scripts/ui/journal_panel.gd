@@ -8,19 +8,27 @@ const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 
 var lines := VBoxContainer.new()
+var _empty := Label.new()
 var _key: Array = []
 var _texts: Array[String] = []
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PARCHMENT, Palette.PARCHMENT_LINE, 9))
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 3)
 	add_child(column)
 	var heading := HBoxContainer.new()
 	column.add_child(heading)
-	heading.add_child(Sprites.icon(Sprites.scaled("scroll", 12)))
-	heading.add_child(_ink_label("冒险手记", Palette.PARCHMENT_TITLE))
+	heading.alignment = BoxContainer.ALIGNMENT_CENTER
+	heading.add_child(Sprites.icon(Sprites.scaled("scroll", 24)))
+	var title := _ink_label("冒险手记", Palette.GOLD_BRIGHT)
+	title.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+	heading.add_child(title)
+	_empty.text = "暂无记录"
+	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_empty.theme_type_variation = &"HintLabel"
+	column.add_child(_empty)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -57,18 +65,20 @@ func _show(next: Array[String]) -> void:
 	if next == _texts:
 		return
 	_texts = next
+	_empty.visible = next.is_empty()
 	while lines.get_child_count() > next.size():
 		var last := lines.get_child(-1)
 		lines.remove_child(last)
 		last.queue_free()
 	for index in next.size():
 		if index == lines.get_child_count():
-			var label := _ink_label("", Palette.PARCHMENT_TEXT)
+			var label := _ink_label("", Palette.TEXT)
 			label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			lines.add_child(label)
 		var line: Label = lines.get_child(index)
 		line.text = next[index]
-		line.add_theme_color_override("font_color", Palette.PARCHMENT_LATEST if index == 0 else Palette.PARCHMENT_TEXT)
+		line.add_theme_color_override("font_color", Palette.TEXT if index == 0 else Palette.MUTED)
 
 
 func _ink_label(text: String, color: Color) -> Label:

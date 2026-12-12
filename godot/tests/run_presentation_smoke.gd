@@ -84,12 +84,15 @@ func _seed_108() -> void:
 	var board = main.board
 	if muted:
 		panel.get_node("%Journal").hide()
-	if not await _update(Pointer.click_button.bind(main.router.primary_action), "battle"):
+	if not await _update(Pointer.click_button.bind(main.router.movement_die), "battle"):
 		return
 	if not await _at(3, 0.55):
 		return
-	if main.overlay_host.visible or not board.travel.route.text.contains("移动 2 格") or board._positions.player2 != 1:
-		failure = "movement roll or starting pawn covered by encounter"
+	if (main.overlay_host.visible or not board.travel.dice.is_visible_in_tree() or board.travel.dice.get_child(0)._face != 2
+			or board.travel.lines.visible or board.summary.visible or main.router.info.visible or board._positions.player2 != 1
+			or not main.turn_label.is_visible_in_tree() or not main.roster.players_list.is_visible_in_tree()
+			or not main.roster.hand_list.is_visible_in_tree() or not board._boss_button.name_label.is_visible_in_tree()):
+		failure = "movement roll must keep the starting pawn and surrounding HUD visible with only dice in the center"
 		return
 	if not await _at(4, 0.43):
 		return
@@ -184,7 +187,7 @@ func _seed_108() -> void:
 	if int(winner.gold) != gold_before or winner.scrolls != scrolls_before:
 		failure = "acknowledging the restored reward changed the granted loot"
 		return
-	if main.overlay_host.visible or main.router.restore.is_visible_in_tree() or main.router.primary_action.disabled:
+	if main.overlay_host.visible or main.router.restore.is_visible_in_tree() or main.router.end_turn.disabled:
 		failure = "acknowledgement did not restore board input"
 		return
 	if muted:
@@ -287,14 +290,14 @@ func _inspect_pending_reward() -> bool:
 
 
 func _local_handoff() -> void:
-	if not await _update(Pointer.click_button.bind(main.router.primary_action), "awaitingRoll"):
+	if not await _update(Pointer.click_button.bind(main.router.end_turn), "awaitingRoll"):
 		return
 	await _idle()
 	var state: Dictionary = client.room.state
 	if client.room.seat != "player1" or state.turn != 2 or not main.game_room_code.text.contains(state.players.player1.name):
 		failure = "local handoff did not switch the visible seat"
 		return
-	if not main.router.primary_action.is_visible_in_tree() or main.router.primary_action.disabled:
+	if not main.router.movement_die.is_visible_in_tree() or main.router.movement_die.disabled:
 		failure = "next seat did not regain the movement control"
 		return
 	if state.players.player2.scrolls != [{"instanceId": "scroll-1", "hidden": true}] or JSON.stringify(state).contains("坚守卷轴"):
@@ -318,7 +321,7 @@ func _tunnel() -> void:
 		return
 	id_offset = int(client.room.state.lastEvents.front().id) - 1
 	await _idle()
-	if not await _update(Pointer.click_button.bind(main.router.primary_action), "turnComplete"):
+	if not await _update(Pointer.click_button.bind(main.router.movement_die), "turnComplete"):
 		return
 	var board = main.board
 	if not await _at(4, 0.8):
@@ -328,17 +331,36 @@ func _tunnel() -> void:
 		return
 	if not await _at(6, 0.16):
 		return
-	if board._positions.player2 != 6 or not board.travel.title.text.contains("传送"):
-		failure = "tunnel exit replayed as walking"
+	if board._positions.player2 != 6 or not board.travel.title.text.contains("穿越地道") \
+			or not board.trail.trace.is_empty() or board.trail.marker != board._points[6]:
+		failure = "tunnel must pulse at its entrance without drawing a walking path"
 		return
 	await _snapshot("08-tunnel")
 	if not await _at(6, 0.8):
 		return
-	if board._positions.player2 != 3 or not board.travel.route.text.contains("3 神秘隧道"):
+	if board._positions.player2 != 3 or not board.travel.route.text.contains("3 神秘隧道") \
+			or not board.trail.trace.is_empty() or board.trail.marker != board._points[3]:
 		failure = "wrong tunnel exit"
 		return
 	await _idle()
-	if main.router.primary_action.disabled:
+	if main.router.end_turn.disabled:
 		failure = "board input remained locked after leaving tunnel"
-	else:
-		print("Seed 175: walk 1 to 6, tunnel 6 to 3, board input restored")
+		return
+	var before := _board_snapshot()
+	if not await _update(client._socket.close, "turnComplete"):
+		return
+	if client.status != "online" or main.game_connection.visible or main.playback.is_playing() \
+			or not board.trail.trace.is_empty() or board.trail.pulse != 0 or before != _board_snapshot():
+		failure = "rejoining changed the board, controls, or replayed the tunnel"
+		return
+	print("Seed 175: walk 1 to 6, tunnel 6 to 3, position, resources and actions preserved on reconnect")
+
+
+func _board_snapshot() -> Array:
+	var snapshot := [client.room.code, client.room.seat, main.playback.queue.watermark(), main.board._region_id,
+		main.router.end_turn.is_visible_in_tree(), main.router.end_turn.disabled, main.router.movement_die.visible,
+		main.router.camp_shop.is_visible_in_tree(), main.router.boss_gate.is_visible_in_tree()]
+	for id: String in client.room.state.turnOrder:
+		var card = main.roster._cards[id]
+		snapshot.append([main.board._positions[id], card.hp_text.text, card.gold_value.text, card.hp_bar.active])
+	return snapshot

@@ -52,7 +52,7 @@ func _play() -> void:
 		return
 	var first_seat: String = client.room.seat
 	main._skip_playback()
-	if not await _update(main.router.primary_action.pressed.emit, "treasureReward"):
+	if not await _update(main.router.movement_die.pressed.emit, "treasureReward"):
 		return
 	main._skip_playback()
 	if not main.debug_seat.is_visible_in_tree() or not main.outcome_overlay.options.visible:
@@ -61,7 +61,7 @@ func _play() -> void:
 	if not await _update(main.outcome_overlay.options.get_child(0).pressed.emit, "turnComplete"):
 		return
 	main._skip_playback()
-	if not await _update(main.router.primary_action.pressed.emit, "awaitingRoll"):
+	if not await _update(main.router.end_turn.pressed.emit, "awaitingRoll"):
 		return
 	if client.room.seat == first_seat or not main.game_room_code.text.contains(client.room.state.players[client.room.seat].name):
 		failure = "end turn did not hand the window to the other seat"
@@ -71,7 +71,7 @@ func _play() -> void:
 		failure = "previous seat's hand was not concealed"
 		return
 	main._skip_playback()
-	await _update(main.router.primary_action.pressed.emit, "mapEventNotice")
+	await _update(main.router.movement_die.pressed.emit, "mapEventNotice")
 
 
 func _update(send: Callable, expected_phase: String) -> bool:

@@ -12,6 +12,12 @@ const TILE_ICONS := {
 }
 const LANDMARKS := ["gate", "start", "treasure", "treasure_open", "blessing", "spring", "shop", "tunnel"]
 const BOSS_SPRITES := {"banditChief": "bandit"}
+const REWARD_GLYPHS := [
+	"weapon", "armor", "shoes", "accessory",
+	"ancientTreeHeart", "dragonScale", "favoredByFate", "giantStrength",
+	"midasTouch", "treasureHunter", "unyieldingWill", "warTycoon",
+	"windrunner", "gold", "empty", "bust",
+]
 const SCROLL_ICONS := {"attack": "sword", "defense": "shield", "healing": "heart"}
 const SCROLL_LANDSCAPES := {
 	"attack": "scroll_sunset", "defense": "scroll_frost", "healing": "scroll_forest", "universal": "scroll_twilight",
@@ -179,6 +185,21 @@ static func equipment_icon(category: String) -> Texture2D:
 	if ResourceLoader.exists(path):
 		return load(path) as Texture2D
 	return scaled({"weapon": "sword", "armor": "shield", "shoes": "bag", "accessory": "star"}.get(category, "bag"), 24)
+
+
+static func reward_icon(kind: String) -> Texture2D:
+	var key := "reward:" + kind
+	if _cache.has(key):
+		return _cache[key]
+	var index := REWARD_GLYPHS.find(kind)
+	if index == -1:
+		return scaled("star" if kind == "statGrowth" else "quest", 48)
+	var tile := AtlasTexture.new()
+	tile.atlas = preload("res://assets/rewards/items.png")
+	tile.region = Rect2((index % 4) * 48, (index / 4) * 48, 48, 48)
+	tile.filter_clip = true
+	_cache[key] = tile
+	return tile
 
 
 static func _enemy_texture(enemy_id: String, factor: int, is_boss: bool) -> Texture2D:

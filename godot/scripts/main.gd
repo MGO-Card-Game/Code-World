@@ -127,6 +127,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_close_inspect()
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed("ui_cancel") and (outcome_overlay.skip.is_visible_in_tree() or map_event_overlay.skip.is_visible_in_tree()):
+		_skip_playback()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel") and game_panel.visible and not overlay_host.visible:
 		if playback.is_playing():
 			_skip_playback()
@@ -273,7 +277,11 @@ func _show_card_detail(detail: String) -> void:
 ## 掷骰时只清空棋盘中央的其他内容，保留顶部信息、四角旅者和手牌。
 func _sync_map_center() -> void:
 	var playing := playback.is_playing()
-	var locked := playing or router.choices.visible or (overlay_host.visible and not inspect_overlay.visible)
+	var modal_open := overlay_host.visible and not inspect_overlay.visible
+	var receiving := outcome_overlay.showing_rewards() or map_event_overlay.showing_rewards() or shop_casino_overlay.showing_rewards()
+	# 领奖卡面和操作按钮下方不再重复显示刚发放的手牌。收起结果即恢复原页。
+	roster.hand_list.visible = not receiving
+	var locked := playing or router.choices.visible or modal_open
 	for button: Button in [journal_toggle, region_title, region_prev, region_next]:
 		button.disabled = locked
 	if locked:
@@ -282,10 +290,11 @@ func _sync_map_center() -> void:
 	roster.journal.visible = journal_toggle.button_pressed
 	board.region_tabs.visible = region_title.button_pressed
 	var reading := roster.journal.visible or board.region_tabs.visible
-	router.extras.visible = not board.region_tabs.visible and not board.rolling_own_die()
+	router.extras.visible = not modal_open and not board.region_tabs.visible and not board.rolling_own_die()
 	var roll_event: bool = playback.queue.current_event().get("type") == "movementRolled"
-	router.sync_info(reading or board.travel.visible or roll_event, board.is_preview())
-	board.set_center_occupied(reading or router.info.visible or router.movement_die.visible)
+	# 领奖背景透明，收起下层重复的阶段标题、旁白和位置，最小化后恢复。
+	router.sync_info(modal_open or reading or board.travel.visible or roll_event, board.is_preview())
+	board.set_center_occupied(modal_open or reading or router.info.visible or router.movement_die.visible)
 
 
 func _on_create_room(name_text: String, selected_capacity: int) -> void:
@@ -442,6 +451,8 @@ func _skip_playback() -> void:
 		event_audio.reset()
 		_show_game(_current_room.state, destination)
 		roster.finish_handoff()
+		for modal in [outcome_overlay, map_event_overlay, shop_casino_overlay]:
+			modal.loot.finish_reveal()
 
 
 ## 回合数和席位标记优先保留。昵称按当前字体宽度截断，悬停可看原文。

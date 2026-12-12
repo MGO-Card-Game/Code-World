@@ -158,6 +158,19 @@ def scrolls(source, columns, inset):
     return atlas
 
 
+def rewards(source):
+    """Prepare a 4×4 transparent atlas of centered 48px reward icons."""
+    atlas = Image.new("RGBA", (192, 192))
+    args = argparse.Namespace(canvas=(48, 48), body_width=44, height=44, enemy=None, align="center",
+                              baseline=None, outline=True, accent=None, preserve_accents=True)
+    for i in range(16):
+        row, col = divmod(i, 4)
+        bounds = (round(source.width * col / 4), round(source.height * row / 4),
+                  round(source.width * (col + 1) / 4), round(source.height * (row + 1) / 4))
+        atlas.paste(sprite(source.crop(bounds), args), (col * 48, row * 48))
+    return atlas
+
+
 def files(paths):
     result = []
     for path in paths:
@@ -185,7 +198,21 @@ def check(path):
     if partial:
         errors.append("non-binary alpha")
     group = path.parent.name
-    if group == "scrolls":
+    if group == "rewards":
+        if mask.size != (192, 192):
+            errors.append("expected a 4×4 reward atlas")
+        seen = set()
+        for i in range(16):
+            y, x = divmod(i, 4)
+            tile = rgba.crop((x*48, y*48, x*48+48, y*48+48))
+            alpha = tile.getchannel("A")
+            bounds = alpha.getbbox()
+            if not bounds or bounds[0] < 2 or bounds[1] < 2 or bounds[2] > 46 or bounds[3] > 46:
+                errors.append(f"reward {i} is empty or has no margin")
+            if tile.tobytes() in seen or any(isolated(alpha)):
+                errors.append(f"duplicate or noisy reward {i}")
+            seen.add(tile.tobytes())
+    elif group == "scrolls":
         if mask.size not in [(192, 128), (256, 128)] or histogram[255] != width * height:
             errors.append("expected an opaque 3×2 or 4×2 scroll atlas")
         elif rgba.resize((width // 2, height // 2), NEAREST).resize(mask.size, NEAREST).tobytes() != rgba.tobytes():
@@ -284,7 +311,7 @@ def lineup(paths):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
-    for name in ("sprite", "background", "landmarks", "scrolls"):
+    for name in ("sprite", "background", "landmarks", "scrolls", "rewards"):
         cmd = commands.add_parser(name)
         cmd.add_argument("input", type=Path)
         cmd.add_argument("output", type=Path)
@@ -305,7 +332,7 @@ def main():
         elif name == "scrolls":
             cmd.add_argument("--columns", type=int, choices=[3, 4], required=True)
             cmd.add_argument("--inset", type=int, default=8, help="exclude a few source pixels around each cell")
-        else:
+        elif name == "landmarks":
             cmd.add_argument("--gates", action="store_true", help="use the 3×2 regional gate and prop atlas")
     commands.add_parser("check").add_argument("paths", type=Path, nargs="+")
     for name in ("sheet", "lineup"):
@@ -327,6 +354,8 @@ def main():
         with Image.open(args.input) as source:
             if args.command == "scrolls":
                 result = scrolls(source, args.columns, args.inset)
+            elif args.command == "rewards":
+                result = rewards(source)
             else:
                 result = sprite(source, args) if args.command == "sprite" else backdrop(source, args)
     args.output.parent.mkdir(parents=True, exist_ok=True)

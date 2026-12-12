@@ -50,7 +50,7 @@ python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/trav
 
 ## 主界面
 
-[四人局掷骰、开箱与换手动图](../docs/work-orders/reference/wo13/map-turn.png) · [WO13 地图界面与验收记录](../docs/work-orders/wo13-map-ui-polish.md)
+[四人局掷骰、开箱、返回领奖与换手动图](../docs/work-orders/reference/wo13/reward-turn.png) · [WO13 地图界面与验收记录](../docs/work-orders/wo13-map-ui-polish.md)
 
 [山脚荒径](../docs/work-orders/reference/wo13/map-foothill.png)、[云雾山腰](../docs/work-orders/reference/wo13/map-mountainside.png)和[雷鸣峰顶](../docs/work-orders/reference/wo13/map-summit.png)分别以木寨、冰巢和龙坛为关隘。32 个路点按顺时针方向围成一圈，棋子站在路点内侧，同格时最多排成两列。悬停路点可查看编号、地名、效果和驻留玩家。开箱演出结束后，本席能查看自己在该宝箱的领奖记录。
 
@@ -63,10 +63,18 @@ python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/trav
 - 用 Tab 依次聚焦门旁首领、旅者、顶部工具、移动骰和手牌等可见控件，按 Enter 操作。按 Esc 可关闭详情、手记或地区列表。回合栏昵称过长时保留「你」标记，悬停可看全名。
 - 手牌位于底部中央，行动结束后右侧出现「结束回合」。卷轴说明、手记、地区列表和相遇选项按需占用中央，收起后恢复当前回合对应的内容。
 - 地图、战斗和背包共用 72×92 的卷轴卡面。[52 种卷轴](../docs/work-orders/reference/wo13/scroll-gallery.png)各有一张 64×64 插图。左上角的 12×12 图标中，剑代表攻击，盾代表防守，骰子代表攻防通用，卷轴代表地图专用，爱心代表治疗。底色和边框表示稀有度，选中时右上角显示金色勾。
-- 商店、赌场、事件和交易在明牌选项中显示缩略图。商店退出和交易按钮固定在滚动区外。宝箱和战斗奖励共用奖励卡，其他席位只能看到未公开卷轴的问号图标。
+- 商店、事件和交易在明牌选项中显示缩略图。商店退出和交易按钮固定在滚动区外。
 - 手牌密集时，牌名在露出的左侧换行，悬停或聚焦可查看完整卡面。超过 10 张后每页显示 8 张，同一席刷新时保持页码，换席从第一页开始。在地图上点卡牌可直接使用或打开参数设置。
 - 冒险手记读取房间服按座位裁剪过的 `history`。演出播放期间保持原样，换房间或换座位时清空。
 - 掷骰前不标可能落点。位置和绕场进度跟随移动演出更新，查看旅者档案也遵循这一顺序。
+
+### 领取物品
+
+战斗胜利、[开箱](../docs/work-orders/reference/wo13/reward-chest.png)、[事件奖励](../docs/work-orders/reference/wo13/reward-campfire.png)、赐福和转盘结果共用半透明遮罩。卷轴直接显示两倍手牌，保留原插图、牌名、分类角标和稀有度。其他席位只见通用牌背和「一张卷轴」。装备、赐福和金币用独立图标展示。需要替换时，[现有物品和新物品并排对照](../docs/work-orders/reference/wo13/reward-blessing-choice.png)，操作按钮对应上方的物品。
+
+奖励多时用滚轮或 Page Up / Page Down 翻看。Esc 可跳过演出，仍需点「收下奖励」确认。点「暂时隐藏」可回到棋盘检查背包，再从棋盘或档案恢复原来的结果。商栈购买、复制卷轴等直接入包的物品只在演出期间展示，结束后自动返回。营地旅商在新卡面下方保留继续购买和离开的操作。
+
+### 战斗
 
 战斗使用全屏山景。先攻骰落定时，先行动的一方前移 5px，脚下亮起金色光圈。换轮时双方小跳交接站位，悬停立绘或使用读屏可查看攻守身份。防御骰落定后，中央数字按角色站位从左到右排列，双箭头指向防守方。随后中央显示命中、防住或最后一击。飘字显示伤害，血条残影显示生命的实际变化。出牌方头顶会亮出公开的卷轴。右下角保留最近三行记录，点「战斗记录」可展开完整算式。
 
@@ -104,18 +112,18 @@ node --import tsx scripts/export-godot-rules.ts
 npm.cmd test
 ```
 
-地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/ui/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json)
+地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/ui/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、9 种赐福、金币、空宝箱与转盘。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json)
 
 Godot 的无界面测试覆盖主场景、32 格环路、卡图与暗牌、座位操作、事件去重、跳过演出和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，最后一条在桌面窗口回放本机首战。
 
 ```powershell
-python scripts/pixelize_asset.py check godot/assets/map godot/assets/scrolls
+python scripts/pixelize_asset.py check godot/assets/map godot/assets/scrolls godot/assets/rewards
 godot --headless --path godot --import
 godot --headless --path godot --script res://tests/run_tests.gd
 godot --path godot --script res://tests/run_presentation_smoke.gd -- --local-first-battle --muted
 ```
 
-启动房间服后，还可分别运行双客户端和单人双席联机测试。
+启动房间服后，还可分别运行双客户端和单人双席联机测试。单人双席测试会逐一领取 7 组奖励，核对领取前后的背包、生命和金币，并检查商栈发牌后自动返回。要保存领奖截图，可去掉 `--headless`，在命令末尾添加 `-- --captures=<已有目录>`。
 
 ```powershell
 godot --headless --path godot --script res://tests/run_ws_smoke.gd

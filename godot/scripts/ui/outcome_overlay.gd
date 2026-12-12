@@ -1,37 +1,17 @@
 class_name OutcomeOverlay
-extends "res://scripts/ui/phase_modal.gd"
+extends "res://scripts/ui/reward_modal.gd"
 
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const Router = preload("res://scripts/ui/phase_overlay_router.gd")
-const LootCards = preload("res://scripts/ui/pve_loot_cards.gd")
-const RESOURCES := {"scroll": "卷轴", "equipment": "装备", "gold": "金币"}
-const TREASURE_SOURCES := {"treasure": "宝箱收获", "blessing": "宝物猎人"}
 const EMBLEMS := {
-	"treasureReward": "chest", "equipmentChoice": "bag", "bossGateChoice": "key",
+	"bossGateChoice": "key",
 	"scrollDiscardChoice": "scroll", "pvpPenalty": "rival", "gameOver": "crown",
 }
-
-var details := Label.new()
-var waiting := Label.new()
-var options := ActionList.new()
-var loot := LootCards.new()
-var _reward_footer := VBoxContainer.new()
-var _reward_layout := false
-@onready var _decision_frame := get_theme_stylebox("panel")
-
-
-func _ready() -> void:
-	body.add_child(loot)
-	loot.hide()
-	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details.add_theme_constant_override("line_spacing", 6)
-	body.add_child(details)
-	waiting.add_theme_color_override("font_color", Palette.MUTED)
-	body.add_child(waiting)
-	body.add_child(options)
-	column.add_child(_reward_footer)
-	_reward_footer.hide()
-	options.chosen.connect(action_requested.emit)
+const PICKUPS := {
+	"scrollGranted": "scroll", "equipmentGranted": "equipment", "blessingGranted": "blessing",
+	"scrollTransferred": "scroll", "equipmentTransferred": "equipment", "blessingTransferred": "blessing",
+}
+const PICKUP_TITLES := {"scroll": "获得卷轴", "equipment": "获得装备", "blessing": "获得赐福"}
 
 
 func set_game_state(state: Dictionary, viewer: String, playback: Playback, router: Router, can_restart: bool = false) -> void:
@@ -41,6 +21,9 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	var key := []
 	var playing := playback.is_playing()
 	var ready_to_show := true
+	if playing and kind in ["shop", "turnComplete", "awaitingRoll"] and playback.lingering_battle.is_empty() \
+			and _show_pickup(state, viewer, playback.queue.current_event()):
+		return
 	match kind:
 		"pvpPenalty":
 			decision = state.phase.penalty
@@ -84,10 +67,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			owner = state.phase.winnerId
 			key = [kind, state.turn, owner, viewer, can_restart]
 	_set_phase_key(key)
-	_set_reward_layout(kind == "pveReward")
-	loot.visible = _reward_layout or (kind == "treasureReward" and not decision.empty)
-	details.visible = not loot.visible
-	emblem.visible = not _reward_layout
+	_set_reward_layout(kind in ["pveReward", "treasureReward", "blessingReward", "equipmentChoice", "blessingChoice"])
 	if emblem.visible:
 		emblem.texture = Sprites.scaled(EMBLEMS.get(kind, "star"), 24)
 	visible = not key.is_empty() and ready_to_show and playback.lingering_battle.is_empty() and not playback.waiting_for_landing()
@@ -96,6 +76,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	var player: Dictionary = state.players[owner]
 	var mine := can_restart if kind == "gameOver" else owner == viewer
 	options.visible = mine
+	options.columns = 1
 	options.locked = playing and kind != "gameOver"
 	waiting.visible = not mine
 	skip.visible = playing and kind != "gameOver" and (kind != "statGrowthChoice" or mine)
@@ -105,7 +86,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		"pveReward":
 			_show_reward(decision, player.name, mine, playback)
 		"equipmentChoice":
-			_show_equipment(decision, player, player.name, mine)
+			_show_equipment(decision, player, mine)
 		"scrollDiscardChoice":
 			_show_discard(decision, player, mine)
 		"bossGateChoice":
@@ -113,15 +94,14 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		"blessingChoice":
 			_show_blessing_choice(decision, state, player, mine)
 		"blessingReward":
-			var blessing := Catalog.blessing_info(decision.blessing.kind)
 			kicker.text = "获得赐福"
-			title.text = "%s在%s获得了%s" % [player.name, decision.tileLabel, blessing.name]
-			details.text = blessing.description
+			title.text = "%s在%s获得了新的赐福" % [player.name, decision.tileLabel]
+			loot.present([LootCards.item("blessing", decision.blessing.kind, "")])
 			waiting.text = "等待%s确认新赐福……" % player.name
 			if mine:
-				options.set_action("acknowledge", "确认赐福", {"type": "acknowledgeBlessingReward"})
+				_claim("acknowledgeBlessingReward")
 		"treasureReward":
-			_show_treasure(decision, player.name, mine)
+			_show_treasure(decision, player.name, mine, playback)
 		"statGrowthChoice":
 			_show_growth(decision, state.map.regions, player, mine)
 		"gameOver":
@@ -131,6 +111,32 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			waiting.text = "等待房主重新开局……"
 			if can_restart:
 				options.set_action("restart", "再来一局", {"type": "restart"})
+
+
+## 商栈购买、复制卷轴及转交物品没有确认阶段。仅在接收席的发放事件及紧随的旁白中展示，
+## 不新增操作，不改变队列时长。营地旅商自带购买回执。
+func _show_pickup(state: Dictionary, viewer: String, ev: Dictionary) -> bool:
+	if ev.type == "narration" and phase_key.size() == 3 and phase_key[0] == "pickup" \
+			and phase_key[1] == viewer and phase_key[2] + 1 == int(ev.id):
+		title.text = ev.text
+		return true
+	if ev.type not in PICKUPS or ev.get("toId", ev.get("playerId")) != viewer or not ev.has("kind"):
+		return false
+	if ev.type == "scrollGranted" and state.get("canUseCampShop", false):
+		return false
+	_set_phase_key(["pickup", viewer, int(ev.id)])
+	_set_reward_layout(true)
+	var resource: String = PICKUPS[ev.type]
+	kicker.text = PICKUP_TITLES[resource]
+	title.text = "沿途商栈" if state.phase.kind == "shop" else state.players[viewer].name
+	if ev.has("fromId"):
+		title.text = "来自%s" % state.players[ev.fromId].name
+	loot.present([LootCards.item(resource, ev.kind, "")])
+	options.hide()
+	waiting.hide()
+	skip.show()
+	show()
+	return true
 
 
 func _show_gate(choice: Dictionary, state: Dictionary, player: Dictionary, mine: bool) -> void:
@@ -165,37 +171,32 @@ func _show_blessing_choice(choice: Dictionary, state: Dictionary, winner: Dictio
 		title.text = "%s夺得了%s的赐福" % [winner.name, state.players[choice.loserId].name]
 	else:
 		title.text = "%s在%s发现新的赐福" % [winner.name, choice.tileLabel]
+	title.text += "  ·  赐福槽位 %d/%d" % [winner.blessings.size(), state.playerDerived[choice.winnerId].blessingCapacity]
 	waiting.text = "等待%s选择赐福……" % winner.name
-	var lines := PackedStringArray(["当前赐福槽位 %d/%d" % [winner.blessings.size(), state.playerDerived[choice.winnerId].blessingCapacity]])
+	var entries := [LootCards.item("blessing", choice.offered.kind, "新赐福")]
 	var keys := ["decline"]
 	if mine:
 		options.set_action("decline", "放弃新赐福", {"type": "chooseBlessing", "replace": false})
 	for current: Dictionary in winner.blessings:
-		var info := Catalog.blessing_info(current.kind)
-		lines.append("已有赐福 · %s\n%s" % [info.name, info.description])
+		var item := LootCards.item("blessing", current.kind, "已有赐福")
+		entries.append(item)
 		if mine:
 			keys.append(current.instanceId)
-			options.set_action(current.instanceId, "替换%s" % info.name,
+			options.set_action(current.instanceId, "替换%s" % item.name,
 				{"type": "chooseBlessing", "replace": true, "replaceInstanceId": current.instanceId})
-	var offered := Catalog.blessing_info(choice.offered.kind)
-	lines.append("新赐福 · %s\n%s" % [offered.name, offered.description])
-	details.text = "\n".join(lines)
-	if mine:
-		options.keep_order(keys)
+	_compare(entries, keys, mine)
 
 
-func _show_treasure(notice: Dictionary, player_name: String, mine: bool) -> void:
+func _show_treasure(notice: Dictionary, player_name: String, mine: bool, playback: Playback) -> void:
 	kicker.text = "空宝箱" if notice.empty else "宝箱已开启"
 	title.text = "%s打开了%s" % [player_name, notice.tileLabel]
-	var lines := PackedStringArray()
-	for reward: Dictionary in notice.rewards:
-		var label: String = reward.name if mine else reward.get("publicName", "一张卷轴" if reward.resourceType == "scroll" else reward.name)
-		lines.append("%s · %s · %s" % [TREASURE_SOURCES[reward.source], label, RESOURCES[reward.resourceType]])
-	loot.show_loot(notice, mine, [], 0, TREASURE_SOURCES)
-	details.text = "箱子里空空如也。" if notice.empty else "\n".join(lines)
+	if notice.empty:
+		loot.present([LootCards.item("empty", "", "", "箱子里空空如也。")])
+	else:
+		loot.show_loot(notice, mine, playback.queue.seen_events(), int(playback.queue.current_event().get("id", 0)), true)
 	waiting.text = "等待%s确认开箱结果……" % player_name
 	if mine:
-		options.set_action("acknowledge", "收下奖励", {"type": "acknowledgeTreasureReward"})
+		_claim("acknowledgeTreasureReward", "继续前行" if notice.empty else "收下奖励")
 
 
 func _show_discard(choice: Dictionary, target: Dictionary, mine: bool) -> void:
@@ -234,42 +235,6 @@ func _show_growth(choice: Dictionary, regions: Array, player: Dictionary, mine: 
 		options.set_action(option, labels[option], {"type": "chooseStatGrowth", "option": option})
 
 
-func _set_reward_layout(active: bool) -> void:
-	if active == _reward_layout:
-		return
-	_reward_layout = active
-	loot.visible = active
-	divider.visible = not active
-	_reward_footer.visible = active
-	add_theme_stylebox_override("panel", StyleBoxEmpty.new() if active else _decision_frame)
-	header.alignment = BoxContainer.ALIGNMENT_END if active else BoxContainer.ALIGNMENT_BEGIN
-	var heading_parent: BoxContainer = column if active else header
-	kicker.reparent(heading_parent, false)
-	heading_parent.move_child(kicker, 1)
-	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if active else HORIZONTAL_ALIGNMENT_LEFT
-	kicker.add_theme_font_size_override("font_size", 48 if active else Palette.FONT_SIZE)
-	if active:
-		Palette.apply_text_shadow(kicker, 3)
-		kicker.add_theme_color_override("font_shadow_color", Palette.WOOD)
-	else:
-		kicker.remove_theme_color_override("font_shadow_color")
-		for setting in ["shadow_outline_size", "shadow_offset_x", "shadow_offset_y"]:
-			kicker.remove_theme_constant_override(setting)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if active else HORIZONTAL_ALIGNMENT_LEFT
-	title.add_theme_font_size_override("font_size", Palette.FONT_SIZE if active else Palette.FONT_SIZE_TITLE)
-	var footer := _reward_footer if active else body
-	waiting.reparent(footer, false)
-	options.reparent(footer, false)
-	waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if active else HORIZONTAL_ALIGNMENT_LEFT
-	options.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if active else Control.SIZE_FILL
-	body.alignment = BoxContainer.ALIGNMENT_CENTER if active else BoxContainer.ALIGNMENT_BEGIN
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL if active else Control.SIZE_FILL
-	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if active else HORIZONTAL_ALIGNMENT_LEFT
-	details.visible = not active
-	if not active:
-		loot.clear()
-
-
 func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback: Playback) -> void:
 	title.text = "%s击败了%s" % [player_name, notice.enemyName]
 	kicker.text = "精英讨伐成功" if notice.get("elite", false) else "胜利！"
@@ -283,32 +248,44 @@ func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback:
 	waiting.text = "等待%s确认奖励……" % player_name
 	if mine:
 		var label := "收下奖励并加点" if notice.get("statGrowth", false) else "收下奖励"
-		var new_button := not options.buttons.has("acknowledge")
-		options.set_action("acknowledge", label, {"type": "acknowledgePveReward"})
-		if new_button:
-			var button := options.buttons["acknowledge"]
-			button.custom_minimum_size.x = 198 if notice.get("statGrowth", false) else 154
-			Palette.style_primary_button(button)
+		_claim("acknowledgePveReward", label)
 
 
-func _show_equipment(choice: Dictionary, player: Dictionary, player_name: String, mine: bool) -> void:
-	var info := Catalog.equipment_info(choice.offered.kind)
+func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void:
+	var offered := LootCards.item("equipment", choice.offered.kind, "新装备")
 	kicker.text = "装备槽已满"
-	title.text = "%s获得了%s" % [player_name, info.name]
-	details.text = "%s · %s\n%s" % [info.rarity, info.categoryName, card_description(info)]
-	waiting.text = "等待%s选择装备……" % player_name
-	if not mine:
-		return
+	title.text = "%s获得了%s  ·  换下或放弃的装备将折算为金币" % [player.name, offered.name]
+	waiting.text = "等待%s选择装备……" % player.name
 	var keys := []
+	var entries := []
 	for item: Dictionary in player.get("equipment", []):
-		var owned := Catalog.equipment_info(item.kind)
-		if owned.get("category") == info.category:
+		var owned := LootCards.item("equipment", item.kind, "已装备")
+		if owned.info.get("category") != offered.info.category:
+			continue
+		entries.append(owned)
+		if mine:
 			var key := "replace-" + str(item.instanceId)
 			keys.append(key)
 			options.set_action(key, "替换%s" % owned.name, {"type": "chooseEquipment", "replaceInstanceId": item.instanceId})
+	entries.append(offered)
 	keys.append("decline")
-	options.set_action("decline", "放弃新装备", {"type": "chooseEquipment"})
+	if mine:
+		options.set_action("decline", "放弃新装备", {"type": "chooseEquipment"})
+	_compare(entries, keys, mine)
+
+
+func _compare(entries: Array, keys: Array, mine: bool) -> void:
+	for entry: Dictionary in entries:
+		entry.info = entry.info.merged({"description": card_description(entry.info)}, true)
+	loot.present(entries)
+	if not mine:
+		return
+	# 与上方物品同列，滚动长说明时也能看到要替换的对象。
 	options.keep_order(keys)
+	options.columns = loot.columns
+	options.add_theme_constant_override("h_separation", LootCards.GAP)
+	for button: Button in options.get_children():
+		button.custom_minimum_size = Vector2(LootCards.WIDTHS[loot.columns], 38)
 
 
 func _show_penalty(loser: Dictionary, winner_name: String, amounts: Dictionary, mine: bool) -> void:
@@ -336,11 +313,3 @@ func _show_penalty(loser: Dictionary, winner_name: String, amounts: Dictionary, 
 		keys.append("hp")
 		options.set_action("hp", "转移生命 · %d 点生命" % amounts.hp, {"type": "choosePvpPenalty", "choice": "hp"})
 	options.keep_order(keys)
-
-
-func _set_phase_key(key: Array) -> void:
-	if phase_key != key:
-		loot.clear()
-		options.keep_order([])
-		phase_key = key
-		body_scroll.scroll_vertical = 0

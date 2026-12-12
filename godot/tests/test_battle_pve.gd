@@ -492,14 +492,20 @@ func _test_ending(equipment_first: bool) -> void:
 	_check.call(main.playback.lingering_battle_enemy.is_empty(), "enemy memory released with battle")
 	var first_card := outcome.loot.get_child(0)
 	_check.call(outcome.get_theme_stylebox("panel") is StyleBoxEmpty, "victory backdrop is visible through the reward overlay")
-	_check.call(outcome.loot.get_children().all(func(card: PanelContainer) -> bool:
-		return card.get_theme_stylebox("panel") is StyleBoxTexture), "each reward card keeps its pixel frame")
+	_check.call(outcome.loot.get_children().all(func(slot: Control) -> bool:
+		return slot is VBoxContainer and slot.find_children("*", "PanelContainer", true, false).is_empty()),
+		"战利品直接展示道具，不再套额外的面板")
 	_check.call(outcome.title.text == "青岚击败了生命旺盛的诡异肉块" and outcome.loot.is_visible_in_tree()
-		and outcome.loot.get_child_count() == notice.rewards.size() and outcome.loot.columns == 2, "owner sees every reward card")
+		and outcome.loot.get_child_count() == notice.rewards.size() and outcome.loot.columns == notice.rewards.size(), "owner sees every reward card")
 	_check.call(first_card.find_child("CardName", true, false).text == "力量卷轴"
 		and outcome.loot.get_child(1).find_child("CardName", true, false).text == "+12 金币", "owner sees card and gold faces")
-	_check.call(first_card.find_child("Illustration", true, false).texture == Battle.Sprites.scroll_art("might", "attack"),
-		"战利品复用已公开给本席的卷轴插图")
+	var face := first_card.get_node("Stage/Art/Scroll") as ScrollCard
+	_check.call(face.art.texture == Battle.Sprites.scroll_art("might", "attack")
+		and face.category_icon.texture == Battle.Sprites.scaled("sword", 12)
+		and face.face.size == ScrollCard.CARD_SIZE * 2 and face.disabled and face.focus_mode == Control.FOCUS_NONE,
+		"战利品展示原生卡面与分类角标，放大两倍且不能点击使用")
+	_check.call(not main.router.info.is_visible_in_tree() and not main.board.summary.is_visible_in_tree() and not main.roster.hand_list.visible
+		and not outcome.body_scroll.is_ancestor_of(outcome.options), "透明领奖层收起下层的阶段提示，确认按钮在滚动区外")
 	_check.call(not first_card.tooltip_text.is_empty(), "owner card contains its catalog effect")
 	var ack: Button = outcome.options.get_child(0)
 	_broadcast()
@@ -509,8 +515,11 @@ func _test_ending(equipment_first: bool) -> void:
 	_broadcast()
 	_check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待青岚确认奖励……" and outcome.options.get_child_count() == 0, "spectator reward is read-only")
 	var back := outcome.loot.get_child(0)
-	_check.call(back.find_child("CardName", true, false).text == "一张卷轴" and back.tooltip_text.is_empty()
-		and back.find_child("Illustration", true, false) == null, "spectator card uses public name and conceals art and effect")
+	var hidden_face := back.get_node("Stage/Art/Scroll") as ScrollCard
+	_check.call(hidden_face.name_label.text == "一张卷轴" and hidden_face.back_mark.visible and back.tooltip_text.is_empty()
+		and hidden_face.art.texture == null and hidden_face.category_icon.texture == null
+		and back.accessibility_description.is_empty() and back.get_node("Source").text == "词条额外奖励",
+		"spectator card uses public name and conceals art, rarity and effect")
 	room.seat = "player1"
 	state.lastEvents = []
 	if notice.get("statGrowth", false):
@@ -518,7 +527,8 @@ func _test_ending(equipment_first: bool) -> void:
 		_broadcast()
 		_check.call(outcome.is_visible_in_tree() and outcome.title.text == "青岚的永久成长" and main.router.guidance.text.contains("永久成长")
 			and not outcome.loot.is_visible_in_tree() and outcome.details.is_visible_in_tree() and outcome.options.get_child_count() == 3, "boss acknowledgement restores growth choices")
-		_check.call(equipment_frame is StyleBoxTexture and outcome.get_theme_stylebox("panel") == equipment_frame, "growth restores the same decision frame used by equipment")
+		_check.call(equipment_frame is StyleBoxEmpty and outcome.get_theme_stylebox("panel") is StyleBoxTexture,
+			"装备取舍和领奖均为透明背景，进入永久成长时恢复普通面板")
 	else:
 		state.phase = {"kind": "turnComplete"}
 		_broadcast()
@@ -526,7 +536,13 @@ func _test_ending(equipment_first: bool) -> void:
 
 
 func _test_equipment_options() -> void:
-	_check.call(outcome.title.text == "青岚获得了嗜血战甲" and outcome.details.text.contains("SR · 防具") and outcome.details.text.contains("【无视防御】") and outcome.details.text.contains("防御骰上限 +1"), "new item details from catalog")
+	var offered := outcome.loot.get_child(1)
+	_check.call(outcome.title.text.contains("青岚获得了嗜血战甲") and offered.get_node("Source").text.contains("SR · 防具")
+		and offered.get_node("Note").text.contains("【无视防御】") and offered.get_node("Note").text.contains("防御骰上限 +1"),
+		"new item details from catalog")
+	_check.call(outcome.loot.get_child_count() == 2 and outcome.loot.get_child(0).find_child("CardName", true, false).text == "边境皮甲"
+		and offered.get_node("Stage/Art/Icon").texture == Battle.Sprites.reward_icon("armor")
+		and outcome.options.columns == 2, "新旧装备并排对照，仅列出同类可替换装备")
 	_check.call(outcome.options.get_child_count() == 2, "only same-category equipment plus decline")
 	var replace: Button = outcome.options.get_child(0)
 	var decline: Button = outcome.options.get_child(1)
@@ -639,20 +655,31 @@ func _test_many_rewards() -> void:
 	]
 	_broadcast()
 	_check.call(outcome.loot.get_child(0).tooltip_text == "50 → 75" and outcome.loot.get_child(1).tooltip_text.is_empty(), "balances follow their authoritative gold events")
+	var first := outcome.loot.get_child(0)
 	outcome.skip.pressed.emit()
+	_check.call(outcome.loot.get_child(0) == first and first.modulate.a == 1.0 and outcome.loot.get_child(7).modulate.a == 1.0,
+		"余额更新不重建奖励，跳过演出立即完成全部物品的进场")
 	await main.get_tree().process_frame
 	await main.get_tree().process_frame
 	var ack: Button = outcome.options.get_child(0)
 	var position := ack.global_position
 	var caption: Label = outcome.loot.get_child(7).find_child("CardName", true, false)
 	_check.call(outcome.loot.get_child_count() == 8 and outcome.body_scroll.get_v_scroll_bar().visible
-		and caption.text == long_name and caption.get_line_count() > 1, "large hauls scroll and long names wrap")
+		and caption.text == long_name and caption.get_line_count() > 1
+		and not caption.get_global_rect().intersects(outcome.loot.get_child(7).get_node("Source").get_global_rect()), "large hauls scroll and long names wrap")
 	_check.call(outcome.loot.get_child(1).tooltip_text == "75 → 80", "skip shows the correct second gold balance")
-	outcome.body_scroll.scroll_vertical = 1000
+	var key := InputEventKey.new()
+	key.keycode = KEY_PAGEDOWN
+	key.pressed = true
+	main.get_viewport().push_input(key, true)
 	await main.get_tree().process_frame
-	_check.call(ack.global_position == position and outcome.get_global_rect().encloses(ack.get_global_rect()), "claim remains accessible while inspecting later reward rows")
+	_check.call(outcome.body_scroll.scroll_vertical > 0, "多件奖励可用 Page Down 翻看下一行")
+	key.keycode = KEY_PAGEUP
+	main.get_viewport().push_input(key, true)
+	await main.get_tree().process_frame
+	_check.call(outcome.body_scroll.scroll_vertical == 0 and ack.global_position == position and outcome.get_global_rect().encloses(ack.get_global_rect()), "claim remains accessible while inspecting later reward rows")
 	outcome.minimize.pressed.emit()
-	_check.call(not outcome.is_visible_in_tree() and main.router.restore.is_visible_in_tree(), "minimize returns to the board without claiming rewards")
+	_check.call(not outcome.is_visible_in_tree() and main.roster.hand_list.is_visible_in_tree() and main.router.restore.is_visible_in_tree(), "minimize returns to the board without claiming rewards")
 	main.router.restore.pressed.emit()
 	_check.call(outcome.is_visible_in_tree() and outcome.options.get_child(0) == ack, "restoring the haul preserves the claim action")
 	_press(ack, {"type": "acknowledgePveReward"})

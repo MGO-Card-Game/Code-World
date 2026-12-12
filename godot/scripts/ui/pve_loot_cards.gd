@@ -1,116 +1,235 @@
 extends GridContainer
 
+## 战斗和宝箱通知给出奖励名称，其他来源提供物品 ID。暗牌在查目录之前就丢弃牌名与 ID。
 const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const Catalog = preload("res://scripts/data/content_catalog.gd")
+const Card = preload("res://scripts/ui/scroll_card.gd")
 const SOURCES := {"battle": "战斗奖励", "affix": "词条额外奖励", "elite": "精英额外奖励", "boss": "首领战利品", "blessing": "战争财阀"}
+const TREASURE_SOURCES := {"treasure": "宝箱收获", "blessing": "宝物猎人"}
+const WIDTHS := [0, 356, 256, 244, 192]
+const GAP := 16
 
 var _shown: Array = []
+var _arrival: Tween
+
+
+## 物品本身悬浮在遮罩上，柔光只画在图标和高稀有度卡面背后。
+class Light extends Control:
+	var tint: Color
+	var wide: bool
+
+	func _draw() -> void:
+		var center := (size * 0.5).round()
+		for i in range(24, 0, -1):
+			draw_circle(center, (58 if wide else 14) + i * 2, Color(tint, 0.009 if wide else 0.013))
+		for point: Vector2 in [Vector2(-1, -0.48), Vector2(0.76, -1), Vector2(1, 0.36), Vector2(-0.67, 0.85)]:
+			var p := (center + point * (94 if wide else 59)).round()
+			var length := 4 if point.x < 0 else 6
+			draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), tint)
+			draw_rect(Rect2(p - Vector2(1, length), Vector2(2, length * 2)), Color(tint, 0.8))
+			draw_rect(Rect2(p - Vector2(length, 1), Vector2(length * 2, 2)), Color(tint, 0.8))
 
 
 func _init() -> void:
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	add_theme_constant_override("h_separation", 14)
-	add_theme_constant_override("v_separation", 8)
+	add_theme_constant_override("h_separation", GAP)
+	add_theme_constant_override("v_separation", 32)
+	hide()
 
 
-func show_loot(notice: Dictionary, mine: bool, events: Array, playing_id: int, sources := SOURCES) -> void:
+static func item(resource: String, kind: String, source: String, fallback := "") -> Dictionary:
+	var info: Dictionary = {}
+	match resource:
+		"scroll": info = Catalog.scroll_info(kind)
+		"equipment": info = Catalog.equipment_info(kind)
+		"blessing": info = Catalog.blessing_info(kind)
+		"statGrowth": info = Catalog.stat_growth_info(kind)
+	return {"resource": resource, "kind": kind, "name": info.get("name", fallback), "source": source,
+		"info": info, "balance": ""}
+
+
+static func by_name(resource: String, label: String, source: String, mine: bool) -> Dictionary:
+	var kind := ""
+	if resource == "scroll":
+		if not mine:
+			return item("scroll", "", source, "一张卷轴")
+		kind = Catalog.scroll_kind_by_name(label)
+	elif resource == "equipment":
+		var equipment: Dictionary = Catalog.load_catalog().equipment
+		for key: String in equipment:
+			if equipment[key].name == label:
+				kind = key
+				break
+	return item(resource, kind, source, label)
+
+
+static func coins(change: Dictionary, source: String) -> Dictionary:
+	var entry := item("gold", "", source, "+%d 金币" % (int(change.to) - int(change.from)))
+	entry.balance = "%d → %d" % [change.from, change.to]
+	return entry
+
+
+func show_loot(notice: Dictionary, mine: bool, events: Array, playing_id: int, treasure := false) -> void:
 	var rewards: Array = notice.get("rewards", [])
+	var sources := TREASURE_SOURCES if treasure else SOURCES
+	var reason := "treasure" if treasure else "pveReward"
 	var gold_count := rewards.filter(func(reward: Dictionary) -> bool: return reward.resourceType == "gold").size()
 	var gold_events: Array = []
 	if notice.has("revealAfterEventId"):
 		for event: Dictionary in events:
-			if int(event.id) > int(notice.revealAfterEventId) and event.type == "goldChanged" and event.get("reason") == "pveReward" and event.get("playerId") == notice.playerId:
+			if int(event.id) > int(notice.revealAfterEventId) and event.type == "goldChanged" \
+					and event.get("reason") == reason and event.get("playerId") == notice.playerId:
 				gold_events.append(event)
 	var entries: Array = []
 	var gold_index := 0
 	for reward: Dictionary in rewards:
-		var kind: String = reward.resourceType
-		var label: String = reward.name
-		if not mine:
-			label = reward.get("publicName", "一张卷轴" if kind == "scroll" else label)
-		var balance := ""
-		if kind == "gold":
-			if gold_events.size() == gold_count:
-				var change: Dictionary = gold_events[gold_index]
-				var revealed := playing_id == 0 or int(change.id) <= playing_id
-				if revealed and label == "%d 金币" % (int(change.to) - int(change.from)):
-					balance = "%d → %d" % [change.from, change.to]
-			gold_index += 1
-		entries.append({"kind": kind, "label": label, "source": sources.get(reward.source, reward.source),
-			"balance": balance, "known": mine or kind != "scroll"})
-	if _shown == entries:
+		var source: String = sources.get(reward.source, reward.source)
+		if reward.resourceType != "gold":
+			entries.append(by_name(reward.resourceType, reward.name, source, mine))
+			continue
+		var entry := item("gold", "", source, "+" + reward.name)
+		if gold_events.size() == gold_count:
+			var change: Dictionary = gold_events[gold_index]
+			if (playing_id == 0 or int(change.id) <= playing_id) and reward.name == "%d 金币" % (int(change.to) - int(change.from)):
+				entry = coins(change, source)
+		gold_index += 1
+		entries.append(entry)
+	present(entries)
+
+
+func present(entries: Array) -> void:
+	if entries == _shown:
 		return
+	# 余额在各自的金币事件才揭晓。只更新文字，不重建已显示的物品或重播动画。
+	if _shown.size() == entries.size():
+		for i in entries.size():
+			if entries[i].resource == "gold" and _shown[i].resource == "gold":
+				_shown[i].balance = entries[i].balance
+				_set_note(get_child(i), entries[i].balance)
+		if _shown == entries:
+			return
 	clear()
+	if entries.is_empty():
+		return
 	_shown = entries
-	columns = clampi(entries.size(), 1, 2)
-	for entry: Dictionary in entries:
-		add_child(_card(entry))
+	columns = clampi(entries.size(), 1, 4)
+	show()
+	_arrival = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	for i in entries.size():
+		var slot := _create_item(entries[i])
+		add_child(slot)
+		var art: Control = slot.get_node("Stage/Art")
+		var delay := 0.065 * mini(i, 3)
+		slot.modulate.a = 0.0
+		art.position.y = 10
+		_arrival.tween_property(slot, "modulate:a", 1.0, 0.2).set_delay(delay)
+		_arrival.tween_property(art, "position:y", 0.0, 0.23).set_delay(delay)
+
+
+func finish_reveal() -> void:
+	if _arrival != null and _arrival.is_valid():
+		_arrival.custom_step(1.0)
 
 
 func clear() -> void:
-	for card in get_children():
-		remove_child(card)
-		card.queue_free()
+	if _arrival != null:
+		_arrival.kill()
+		_arrival = null
+	for slot in get_children():
+		remove_child(slot)
+		slot.queue_free()
 	_shown = []
+	hide()
 
 
-func _card(entry: Dictionary) -> PanelContainer:
-	var kind: String = entry.kind
-	var label: String = entry.label
-	var frame := PanelContainer.new()
-	frame.custom_minimum_size = Vector2(170, 124)
-	var info: Dictionary = {}
-	var scroll_kind := ""
-	if entry.known and kind == "scroll":
-		scroll_kind = Catalog.scroll_kind_by_name(label)
-		info = Catalog.scroll_info(scroll_kind)
-	elif kind == "equipment":
-		for item: Dictionary in Catalog.load_catalog().equipment.values():
-			if item.name == label:
-				info = item
-				break
-	var art: Texture2D
-	var fill := Palette.PANEL_RAISED
-	var edge: Color = Palette.RARITY_LINE.get(info.get("rarity", "N"), Palette.BORDER)
-	var category: String = info.get("categoryName", "卷轴" if kind == "scroll" else "装备")
-	if kind == "gold":
-		fill = Palette.WOOD
-		edge = Palette.GOLD
-		art = Sprites.scaled("coin", 48)
-		category = ""
-	elif not entry.known:
-		fill = Palette.CARD_BACK_GROUND
-		edge = Palette.CARD_BACK_LINE
-		category = ""
-	elif kind == "equipment":
-		art = Sprites.equipment_icon(info.get("category", ""))
-	elif not scroll_kind.is_empty():
-		art = Sprites.scroll_art(scroll_kind, info.category)
-	frame.add_theme_stylebox_override("panel", Palette.pixel_box(fill, edge, 9))
-	var face := VBoxContainer.new()
-	face.alignment = BoxContainer.ALIGNMENT_CENTER
-	face.add_theme_constant_override("separation", 3)
-	frame.add_child(face)
-	if art != null:
-		var illustration := Sprites.icon(art)
-		illustration.name = "Illustration"
-		face.add_child(illustration)
+func _create_item(entry: Dictionary) -> VBoxContainer:
+	var info: Dictionary = entry.info
+	var rarity: String = info.get("rarity", "")
+	var color: Color = Palette.RARITY_LINE.get(rarity, Palette.GOLD_BRIGHT)
+	var slot := VBoxContainer.new()
+	slot.custom_minimum_size.x = WIDTHS[columns]
+	slot.add_theme_constant_override("separation", 5)
+	slot.mouse_filter = Control.MOUSE_FILTER_PASS
+	var stage := Control.new()
+	stage.name = "Stage"
+	stage.custom_minimum_size = Vector2(WIDTHS[columns], 184)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.add_child(stage)
+	var art := Control.new()
+	art.name = "Art"
+	art.size = stage.custom_minimum_size
+	art.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	stage.add_child(art)
+	var scroll: bool = entry.resource == "scroll" and (not info.is_empty() or entry.name == "一张卷轴")
+	if (scroll and rarity in ["SR", "PR"]) or (not scroll and entry.resource not in ["empty", "bust"]):
+		var light := Light.new()
+		light.tint = color
+		light.wide = scroll
+		light.size = art.size if scroll else Vector2(art.size.x, 144)
+		art.add_child(light)
+	if scroll:
+		var face := Card.new(2)
+		face.name = "Scroll"
+		face.name_label.name = "CardName"
+		face.disabled = true
+		face.focus_mode = Control.FOCUS_NONE
+		face.lift_face = false
+		face.show_card(info, true, entry.kind, "一张卷轴")
+		face.position = ((art.size - face.size) * 0.5).round()
+		art.add_child(face)
 	else:
-		face.add_child(Sprites.icon(Sprites.scaled("quest", 48)))
-	var card_name := _label("+" + label if kind == "gold" else label, Palette.GOLD_BRIGHT if kind == "gold" else Palette.TEXT)
-	card_name.name = "CardName"
-	card_name.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
-	face.add_child(card_name)
-	face.add_child(_label(entry.source if category.is_empty() else "%s · %s" % [entry.source, category], Palette.MUTED))
-	var description: String = info.get("description", entry.balance)
-	if not description.is_empty():
-		var note := _label(description, Palette.TEXT)
-		note.max_lines_visible = 3
-		note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		face.add_child(note)
-		frame.tooltip_text = description
-	return frame
+		var icon := Sprites.icon(_glyph(entry))
+		icon.name = "Icon"
+		icon.texture_filter = TEXTURE_FILTER_NEAREST
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_SCALE
+		var native := icon.texture.get_size()
+		icon.size = native * maxi(1, floori(96.0 / maxf(native.x, native.y)))
+		icon.position = (Vector2(art.size.x * 0.5, 72) - icon.size * 0.5).round()
+		art.add_child(icon)
+		var caption := _label(entry.name, color)
+		caption.name = "CardName"
+		caption.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		# 未收录的新物品也要保留完整名称，换行时让下方来源和说明一起下移。
+		if Palette.FONT.get_string_size(entry.name, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE_TITLE).x > art.size.x:
+			stage.custom_minimum_size.y = 144
+			slot.add_child(caption)
+		else:
+			caption.size = Vector2(art.size.x, 40)
+			caption.position.y = 144
+			art.add_child(caption)
+	var tags := PackedStringArray()
+	for part: String in [entry.source, rarity, info.get("categoryName", "")]:
+		if not part.is_empty():
+			tags.append(part)
+	if not tags.is_empty():
+		var source := _label(" · ".join(tags), color if not rarity.is_empty() else Palette.MUTED)
+		source.name = "Source"
+		slot.add_child(source)
+	var note := _label("", Palette.TEXT)
+	note.name = "Note"
+	slot.add_child(note)
+	_set_note(slot, info.get("description", entry.balance))
+	slot.accessibility_name = " · ".join(PackedStringArray([entry.name]) + tags)
+	return slot
+
+
+func _glyph(entry: Dictionary) -> Texture2D:
+	if entry.resource == "equipment":
+		return Sprites.reward_icon(entry.info.get("category", ""))
+	if entry.resource == "blessing":
+		return Sprites.reward_icon(entry.kind)
+	return Sprites.reward_icon(entry.resource)
+
+
+func _set_note(slot: Control, text: String) -> void:
+	var note: Label = slot.get_node("Note")
+	note.text = text
+	note.visible = not text.is_empty()
+	slot.tooltip_text = text
+	slot.accessibility_description = text
 
 
 func _label(caption: String, color: Color) -> Label:
@@ -120,5 +239,6 @@ func _label(caption: String, color: Color) -> Label:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	label.add_theme_constant_override("line_spacing", 3)
+	Palette.apply_text_shadow(label, 1)
 	return label

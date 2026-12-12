@@ -19,6 +19,7 @@ const OUTLINE_WIDTH := 2
 var card_name := ""
 var lift_face := true
 var _exposed_width := CARD_SIZE.x
+var _pixel_scale := 1
 
 var face := Panel.new()
 var category_icon := Sprites.icon()
@@ -30,9 +31,11 @@ var _selection_outline := Panel.new()
 var _raised := false
 
 
-func _init() -> void:
-	custom_minimum_size = CARD_SIZE
-	size = CARD_SIZE
+## 领奖时以两倍像素绘制原卡面。手牌的命中区、叠放和选牌行为保持原尺寸。
+func _init(pixel_scale := 1) -> void:
+	_pixel_scale = pixel_scale
+	custom_minimum_size = CARD_SIZE * _pixel_scale
+	size = custom_minimum_size
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	for style in ["normal", "hover", "pressed", "disabled"]:
 		add_theme_stylebox_override(style, StyleBoxEmpty.new())
@@ -52,14 +55,19 @@ func _init() -> void:
 	back_mark.text = "?"
 	back_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	back_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	back_mark.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+	back_mark.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE * _pixel_scale)
 	back_mark.hide()
 	face.add_child(back_mark)
 	face.add_child(_plate)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_label.add_theme_constant_override("line_spacing", -2)
-	Palette.apply_text_shadow(name_label, 1)
+	name_label.add_theme_constant_override("line_spacing", -2 * _pixel_scale)
+	name_label.add_theme_font_size_override("font_size", Palette.FONT_SIZE * _pixel_scale)
+	Palette.apply_text_shadow(name_label, _pixel_scale)
+	if _pixel_scale > 1:
+		for icon: TextureRect in [art, category_icon]:
+			icon.stretch_mode = TextureRect.STRETCH_SCALE
+			icon.texture_filter = TEXTURE_FILTER_NEAREST
 	face.add_child(name_label)
 	var outline := StyleBoxFlat.new()
 	outline.draw_center = false
@@ -81,13 +89,13 @@ func _init() -> void:
 
 
 ## info 为内容目录里的卷轴条目；暗牌传空字典。
-func show_card(info: Dictionary, usable: bool, kind := "") -> void:
+func show_card(info: Dictionary, usable: bool, kind := "", back_name := "未知卷轴") -> void:
 	var hidden := info.is_empty()
-	card_name = "未知卷轴" if hidden else str(info.get("name", ""))
+	card_name = back_name if hidden else str(info.get("name", ""))
 	var rarity: String = info.get("rarity", "")
 	var ground: Color = Palette.RARITY_GROUND.get(rarity, Palette.CARD_BACK_GROUND)
 	var edge: Color = Palette.RARITY_LINE.get(rarity, Palette.CARD_BACK_LINE)
-	face.add_theme_stylebox_override("panel", Palette.flat_box(ground, edge, Palette.UNIT, 0))
+	face.add_theme_stylebox_override("panel", Palette.flat_box(ground, edge, Palette.UNIT * _pixel_scale, 0))
 	_plate.color = Palette.INK.lerp(ground, Palette.CARD_NAME_TINT)
 	back_mark.visible = hidden
 	if hidden:
@@ -180,9 +188,9 @@ func _face_rect() -> Rect2:
 	return Rect2(face.position, CARD_SIZE)
 
 
-static func _place(node: Control, rect: Rect2) -> void:
-	node.position = rect.position
-	node.size = rect.size
+func _place(node: Control, rect: Rect2) -> void:
+	node.position = rect.position * _pixel_scale
+	node.size = rect.size * _pixel_scale
 
 
 static func _ignore_mouse(node: Control) -> void:

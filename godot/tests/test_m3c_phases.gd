@@ -51,6 +51,8 @@ func run() -> void:
 	main.router.dispatch_callable = capture
 	main.roster.dispatch_callable = capture
 	_test_events()
+	await _test_event_items()
+	_test_pickups()
 	await _test_resources()
 	await _test_combatant_profiles()
 	_test_phases()
@@ -176,6 +178,124 @@ func _test_events() -> void:
 		_broadcast(B)
 		check.call(event.waiting.is_visible_in_tree() and event.waiting.text.contains(hero.name)
 			and event.options.buttons.is_empty(), "other seat only waits: " + kind)
+
+
+func _test_event_items() -> void:
+	var first: int = main.playback.queue.watermark() + 1
+	var notice := {"playerId": A, "kind": "travelerGift", "revealAfterEventId": first + 1,
+		"lines": [{"text": "获得寒霜钉", "secret": {"owner": A, "publicText": "获得一张卷轴"}}]}
+	state.phase = {"kind": "mapEventNotice", "notice": notice}
+	state.lastEvents = [
+		{"id": first, "type": "scrollGranted", "playerId": A, "kind": "might", "instanceId": "old"},
+		{"id": first + 1, "type": "narration", "text": "抵达"},
+		{"id": first + 2, "type": "scrollGranted", "playerId": A, "kind": "frostNail", "instanceId": "new"},
+		{"id": first + 3, "type": "narration", "text": "获得寒霜钉"}]
+	var events: Array = state.lastEvents
+	_broadcast()
+	check.call(not event.is_visible_in_tree() and event.loot.get_child_count() == 0, "落地前不创建事件奖励卡")
+	state.lastEvents = []
+	_broadcast()
+	_step_during_notice()
+	_step_during_notice()
+	check.call(event.is_visible_in_tree() and event.get_theme_stylebox("panel") is StyleBoxEmpty
+		and event.kicker.text == "旅人馈赠" and event.loot.get_child_count() == 1, "新广播无事件时仍显示本次发放，排除边界之前的物品")
+	var slot := event.loot.get_child(0)
+	var face := slot.get_node("Stage/Art/Scroll") as ScrollCard
+	check.call(face.card_name == "寒霜钉" and face.art.texture == EventOverlay.Sprites.scroll_art("frostNail", "attack")
+		and slot.get_node("Note").text == Catalog.scroll_info("frostNail").description, "随机事件发放实体卡面和文字效果")
+	_locked(event.options.buttons.ack)
+	var escape := InputEventAction.new()
+	escape.action = "ui_cancel"
+	escape.pressed = true
+	main._unhandled_key_input(escape)
+	var ack := event.options.buttons.ack
+	check.call(not main.playback.is_playing() and not ack.disabled and ack.text == "收下奖励"
+		and slot.modulate.a == 1.0, "Esc 只结束演出，等待本席领取")
+	await main.get_tree().process_frame
+	await main.get_tree().process_frame
+	event.minimize.pressed.emit()
+	check.call(not main.overlay_host.visible and main.router.restore.is_visible_in_tree(), "领奖可暂时收起")
+	main.router.restore.pressed.emit()
+	check.call(event.loot.get_child(0) == slot and event.options.buttons.ack == ack and not main.router.info.is_visible_in_tree(),
+		"返回事件结果时完整保留同一奖励")
+	_press(ack, {"type": "acknowledgeMapEvent"})
+	state.lastEvents = events
+	_broadcast(B)
+	var hidden := event.loot.get_child(0)
+	var back := hidden.get_node("Stage/Art/Scroll") as ScrollCard
+	check.call(not slot.is_inside_tree() and back.card_name == "一张卷轴" and back.art.texture == null and back.category_icon.texture == null
+		and not event.title.text.contains("寒霜钉") and not hidden.accessibility_name.contains("寒霜钉") and hidden.tooltip_text.is_empty()
+		and hidden.accessibility_description.is_empty() and event.options.buttons.is_empty(), "等待席不保留物品 ID 对应的私密内容")
+
+	notice.kind = "requisition"
+	notice.lines = [{"text": "白石向青岚交出一张卷轴。"}]
+	state.lastEvents = [{"id": first + 4, "type": "scrollTransferred", "fromId": B, "toId": A, "kind": "guard", "instanceId": "given"}]
+	_broadcast()
+	main._skip_playback()
+	check.call(event.loot.get_child(0).get_node("Stage/Art/Scroll").card_name == "护盾卷轴"
+		and event.loot.get_child(0).get_node("Source").text.contains("来自白石"), "接收方看到来自其他旅者的卷轴")
+	_broadcast(B)
+	check.call(event.loot.get_child(0).get_node("Stage/Art/Scroll").art.texture == null, "非领奖席看到通用牌背")
+
+	notice.kind = "coinRain"
+	notice.lines = [{"text": "天降金钱雨，青岚掷出 2 点，捡到 100 金币。"}]
+	state.lastEvents = [
+		{"id": first + 5, "type": "goldChanged", "playerId": A, "reason": "event", "from": 55, "to": 50},
+		{"id": first + 6, "type": "goldChanged", "playerId": A, "reason": "salvage", "from": 50, "to": 70},
+		{"id": first + 7, "type": "goldChanged", "playerId": A, "reason": "event", "from": 70, "to": 170}]
+	_broadcast()
+	main._skip_playback()
+	check.call(event.loot.get_child_count() == 1 and event.title.text.contains("掷出 2 点")
+		and event.loot.get_child(0).get_node("Stage/Art/CardName").text == "+100 金币"
+		and event.loot.get_child(0).get_node("Note").text == "70 → 170", "金币只取本次事件奖励，不叠加扣费和折算金额")
+
+	notice.kind = "weaponInStone"
+	notice.lines = [{"text": "青岚拔出了铁剑。"}]
+	state.lastEvents = []
+	notice.resume = {"kind": "equipmentChoice", "choice": {"playerId": A, "offered": {"kind": "sword", "instanceId": "offered"}}}
+	_broadcast()
+	check.call(event.loot.get_child(0).get_node("Source").text.contains("待选择") and event.options.buttons.ack.text == "处理装备",
+		"尚须替换的装备不标记为已领取")
+	_press(event.options.buttons.ack, {"type": "acknowledgeMapEvent"})
+	state.phase = _notice()
+	_broadcast()
+	check.call(event.get_theme_stylebox("panel") is StyleBoxTexture and not event.loot.visible
+		and event.loot.get_child_count() == 0 and event.details.is_visible_in_tree() and event.options.buttons.ack.text == "继续前行",
+		"无物品的普通事件恢复原始交互和叙述")
+
+
+func _step_during_notice() -> void:
+	main._process(main.playback.queue.remaining_ms() / 1000.0)
+
+
+func _test_pickups() -> void:
+	var first: int = main.playback.queue.watermark() + 1
+	var receipt: OutcomeOverlay = main.outcome_overlay
+	state.phase = {"kind": "shop", "shop": {"playerId": A, "tileIndex": 3, "offers": []}}
+	state.lastEvents = [{"id": first, "type": "scrollGranted", "playerId": A, "kind": "guard", "instanceId": "buy"},
+		{"id": first + 1, "type": "narration", "text": "青岚在商栈购买了护盾卷轴。"}]
+	_broadcast()
+	var slot := receipt.loot.get_child(0)
+	check.call(receipt.is_visible_in_tree() and receipt.skip.visible and not receipt.options.visible and not receipt.minimize.visible
+		and slot.get_node("Stage/Art/Scroll").card_name == "护盾卷轴", "商栈发牌演出展示卡面，无需新操作")
+	_step_during_notice()
+	check.call(receipt.loot.get_child(0) == slot and receipt.title.text.contains("商栈"), "后续旁白不重播同一物品")
+	_step_during_notice()
+	check.call(not receipt.visible and main.shop_casino_overlay.is_visible_in_tree() and not receipt.loot.visible, "购买演出结束自动回到商栈")
+	_broadcast()
+	check.call(not receipt.visible, "商栈重复广播不再显示购买结果")
+	state.phase = {"kind": "turnComplete"}
+	state.lastEvents = [{"id": first + 2, "type": "scrollGranted", "playerId": A, "kind": "guard", "instanceId": "copy"}]
+	_broadcast()
+	check.call(receipt.is_visible_in_tree() and receipt.loot.get_child_count() == 1, "事件复制卷轴时展示获得的副本")
+	receipt.skip.pressed.emit()
+	check.call(not main.overlay_host.visible and main.router.end_turn.is_visible_in_tree(), "跳过副本展示后可直接结束回合")
+	state.lastEvents = [{"id": first + 3, "type": "scrollTransferred", "fromId": A, "toId": B,
+		"kind": "plunder", "instanceId": "to-other"}]
+	_broadcast()
+	check.call(not receipt.visible and receipt.loot.get_child_count() == 0, "转交给其他席位的卷轴不弹出本席领奖")
+	main._skip_playback()
+	state.lastEvents = []
 
 
 func _open_hand(id: String) -> void:

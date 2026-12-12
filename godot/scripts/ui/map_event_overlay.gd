@@ -1,5 +1,5 @@
 class_name MapEventOverlay
-extends "res://scripts/ui/phase_modal.gd"
+extends "res://scripts/ui/reward_modal.gd"
 
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const Router = preload("res://scripts/ui/phase_overlay_router.gd")
@@ -10,18 +10,12 @@ const CONTINUE_LABELS := {
 	"mapEventHarmonyChoice": "选择调和方向", "resolveTile": "追踪精英",
 }
 
-var details := Label.new()
-var waiting := Label.new()
-var options := ActionList.new()
+var _event_items: Array = []
 
 
 func _ready() -> void:
+	super._ready()
 	emblem.texture = Sprites.scaled("quest", 24)
-	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_child(details)
-	body.add_child(waiting)
-	body.add_child(options)
-	options.chosen.connect(action_requested.emit)
 
 
 func set_game_state(state: Dictionary, viewer: String, playback: Playback, router: Router) -> void:
@@ -40,15 +34,17 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			key = [kind, state.turn, viewer, decision.playerId, decision.eventKind, decision.effectIndex,
 				decision.get("targetTileIndex")]
 	if key != phase_key:
-		options.keep_order([])
-		body_scroll.scroll_vertical = 0
-		phase_key = key
+		_event_items = []
+		_set_phase_key(key)
+	if kind == "mapEventNotice" and _event_items.is_empty() and Catalog.map_event_info(decision.kind).get("category") == "reward":
+		_event_items = _collect_rewards(decision, state, decision.playerId == viewer)
 	visible = not key.is_empty() and ready_to_show and playback.lingering_battle.is_empty() and not playback.waiting_for_landing()
 	if not visible:
 		return
 	var player: Dictionary = state.players[decision.playerId]
 	var mine: bool = decision.playerId == viewer
 	var event := Catalog.map_event_info(decision.kind if kind == "mapEventNotice" else decision.eventKind)
+	_set_reward_layout(not _event_items.is_empty())
 	waiting.visible = not mine
 	options.visible = mine
 	options.locked = playback.is_playing()
@@ -57,6 +53,9 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	waiting.text = "等待%s确认……" % player.name
 	match kind:
 		"mapEventNotice":
+			if _reward_layout:
+				_show_receipt(decision, event, mine)
+				return
 			kicker.text = CATEGORIES[event.category]
 			title.text = event.name
 			var lines := PackedStringArray([event.description])
@@ -88,6 +87,52 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 				options.set_action("defense", "基础防御 -%d → 基础攻击 +%d" % [amount, amount],
 					{"type": "chooseMapEventHarmony", "option": "defenseToAttack"}, player.baseDefense < amount)
 				options.set_action("decline", "放弃调和", {"type": "chooseMapEventHarmony", "option": "decline"})
+
+
+## 只读取本次行动中、事件边界之后发给该玩家的物品。通知没有发放列表，
+## 因此同一通知的后续空广播沿用已收到的条目，切席时全部丢弃。
+func _collect_rewards(notice: Dictionary, state: Dictionary, mine: bool) -> Array:
+	var entries := []
+	var owner: String = notice.playerId
+	var boundary := int(notice.get("revealAfterEventId", 0))
+	for ev: Dictionary in state.get("lastEvents", []):
+		if int(ev.id) <= boundary:
+			continue
+		if ev.type == "scrollTransferred" and ev.toId == owner:
+			var donor: String = state.players[ev.fromId].name
+			entries.append(_event_scroll(ev, mine, "来自" + donor))
+		elif ev.get("playerId") == owner:
+			match ev.type:
+				"scrollGranted":
+					entries.append(_event_scroll(ev, mine, "事件奖励"))
+				"equipmentGranted":
+					entries.append(LootCards.item("equipment", ev.kind, "事件奖励"))
+				"goldChanged":
+					if ev.get("reason") == "event" and ev.to > ev.from:
+						entries.append(LootCards.coins(ev, "事件奖励"))
+	var resume: Dictionary = notice.get("resume", {})
+	if resume.get("kind") == "equipmentChoice" and resume.choice.playerId == owner:
+		entries.append(LootCards.item("equipment", resume.choice.offered.kind, "待选择"))
+	return entries
+
+
+func _event_scroll(ev: Dictionary, mine: bool, source: String) -> Dictionary:
+	return LootCards.item("scroll", ev.get("kind", "") if mine else "", source, "一张卷轴")
+
+
+func _show_receipt(notice: Dictionary, event: Dictionary, mine: bool) -> void:
+	kicker.text = event.name
+	var lines := PackedStringArray()
+	for line: Dictionary in notice.lines:
+		# 篝火会发送两次相同的旁白，两张牌都展示，文案只读一次。
+		var text: String = line.text if mine else line.get("secret", {}).get("publicText", line.text)
+		if text not in lines:
+			lines.append(text)
+	title.text = "  ·  ".join(lines) if not lines.is_empty() else CATEGORIES[event.category]
+	loot.present(_event_items)
+	if mine:
+		var label: String = CONTINUE_LABELS.get(notice.get("resume", {}).get("kind", ""), "收下奖励")
+		_claim("acknowledgeMapEvent", label, "ack")
 
 
 func _show_cards(scrolls: bool, player: Dictionary, choice: Dictionary, mine: bool) -> void:

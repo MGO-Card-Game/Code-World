@@ -119,6 +119,7 @@ func _test_scroll_art() -> void:
 	var icons := {}
 	var rarities := {}
 	var card := ScrollCardNode.new()
+	var reward := ScrollCardNode.new(2)
 	card.toggle_mode = true
 	for sheet: String in Sprites.SCROLL_SHEETS:
 		for kind: String in Sprites.SCROLL_SHEETS[sheet]:
@@ -143,6 +144,11 @@ func _test_scroll_art() -> void:
 				and card.category_icon.texture == Sprites.scaled(icon, 12) and card.card_name == info.name
 				and card.face.get_theme_stylebox("panel").border_color == card.Palette.RARITY_LINE[info.rarity]
 				and Sprites.scroll_thumbnail(kind).get_size() == Vector2(32, 32), "独立插图、角标留白和稀有度 " + kind)
+			reward.show_card(info, true, kind)
+			_check(reward.art.texture == art and reward.category_icon.texture == card.category_icon.texture
+				and reward.art.get_rect() == Rect2(8, 8, 128, 128) and reward.category_icon.get_rect() == Rect2(12, 12, 24, 24)
+				and reward.name_label.text == info.name and reward.face.get_theme_stylebox("panel").border_color == card.Palette.RARITY_LINE[info.rarity],
+				"双倍领奖卡面复用手牌贴图和稀有度 " + kind)
 			pictures[signature] = true
 	_check(kinds.size() == 52 and kinds.size() == Catalog.load_catalog().scrolls.size()
 		and icons.size() == 5 and rarities.size() == 4, "卷轴图集覆盖完整内容目录、五种角标和四档稀有度")
@@ -155,6 +161,17 @@ func _test_scroll_art() -> void:
 		and card.accessibility_name == "未知卷轴" and card.accessibility_description.is_empty(), "复用为暗牌时删除全部可识别信息")
 	_check(Sprites.scroll_art("missing", "defense") == Sprites.scaled("scroll_frost", 64), "缺图时仍能显示山景")
 	card.free()
+	reward.free()
+	var icons_seen := {}
+	for id: String in Sprites.REWARD_GLYPHS:
+		var glyph := Sprites.reward_icon(id)
+		var signature := hash(glyph.get_image().get_data())
+		_check(glyph is AtlasTexture and glyph.get_size() == Vector2(48, 48) and glyph == Sprites.reward_icon(id)
+			and not icons_seen.has(signature), "独立领奖图标与贴图缓存 " + id)
+		icons_seen[signature] = true
+	_check(Catalog.load_catalog().blessings.keys().all(func(kind: String) -> bool: return kind in Sprites.REWARD_GLYPHS)
+		and Catalog.load_catalog().equipment.values().all(func(info: Dictionary) -> bool: return info.category in Sprites.REWARD_GLYPHS),
+		"全部赐福与所有装备类别均有领奖图标")
 
 
 func _test_config() -> void:

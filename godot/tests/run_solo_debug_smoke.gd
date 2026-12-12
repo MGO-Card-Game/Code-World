@@ -71,7 +71,79 @@ func _play() -> void:
 		failure = "previous seat's hand was not concealed"
 		return
 	main._skip_playback()
-	await _update(main.router.movement_die.pressed.emit, "mapEventNotice")
+	if await _update(main.router.movement_die.pressed.emit, "mapEventNotice"):
+		await _reward_cases()
+
+
+## 由房间服实际生成各种奖励，鼠标领取后按本席快照复查背包，防止重复发奖。
+func _reward_cases() -> void:
+	var captures := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--captures="):
+			captures = arg.trim_prefix("--captures=")
+	for sample: Array in [
+		[52, "treasureReward", ["+50 金币", "太空步"], "50 → 100"],
+		[9, "mapEventNotice", ["回城卷轴"]],
+		[24, "mapEventNotice", ["+250 金币"], "50 → 300"],
+		[34, "blessingReward", ["命运垂青"]],
+		[38, "mapEventNotice", ["旧骑士长剑"]],
+		[41, "mapEventNotice", ["野味", "野味"]],
+		[12, "treasureReward", ["箱子里空空如也。"]],
+	]:
+		if not await _first_roll(sample[0], sample[1]):
+			return
+		var overlay = main.map_event_overlay if sample[1] == "mapEventNotice" else main.outcome_overlay
+		var names := []
+		for slot in overlay.loot.get_children():
+			names.append(slot.find_child("CardName", true, false).text)
+		if not overlay.is_visible_in_tree() or not overlay.get_theme_stylebox("panel") is StyleBoxEmpty \
+				or names != sample[2] or overlay.body_scroll.get_v_scroll_bar().visible:
+			failure = "seed %d, unexpected reward layout or items %s" % [sample[0], names]
+			return
+		if sample.size() > 3 and overlay.loot.get_child(0).get_node("Note").text != sample[3]:
+			failure = "wrong gold balance at seed %d" % sample[0]
+			return
+		if not captures.is_empty():
+			await RenderingServer.frame_post_draw
+			if root.get_texture().get_image().save_png(captures.path_join("reward-%d.png" % sample[0])) != OK:
+				failure = "could not capture reward %d" % sample[0]
+				return
+		var player: Dictionary = client.room.state.players[client.room.seat].duplicate(true)
+		if not await _update(Pointer.click_button.bind(overlay.options.get_child(0)), "turnComplete"):
+			return
+		if player != client.room.state.players[client.room.seat]:
+			failure = "claiming twice changed inventory at seed %d" % sample[0]
+			return
+	if not await _first_roll(10, "shop"):
+		return
+	var shop = main.shop_casino_overlay
+	if not await _update(Pointer.click_button.bind(shop.options.buttons["offer-0"]), "shop"):
+		return
+	var deadline := Time.get_ticks_msec() + 4000
+	var saw_card := false
+	while main.playback.is_playing() and Time.get_ticks_msec() < deadline:
+		var face := main.outcome_overlay.loot.find_child("Scroll", true, false) as ScrollCard
+		if face != null and face.is_visible_in_tree() and face.card_name == "八面骰印":
+			saw_card = true
+		await process_frame
+	if not saw_card or not shop.is_visible_in_tree() or not shop.options.buttons["offer-0"].disabled:
+		failure = "seed 10, purchase did not show the card and restore the sold shelf"
+		return
+	print("Reward smoke PASS: 7 receipts, inventory unchanged, shop purchase auto-return")
+
+
+func _first_roll(seed_value: int, phase: String) -> bool:
+	if not await _update(client.dispatch.bind({"type": "restart", "seed": seed_value}), "awaitingRoll"):
+		return false
+	main._skip_playback()
+	await process_frame
+	await process_frame
+	if not await _update(Pointer.click_button.bind(main.router.movement_die), phase):
+		return false
+	main._skip_playback()
+	for i in 4:
+		await process_frame
+	return true
 
 
 func _update(send: Callable, expected_phase: String) -> bool:

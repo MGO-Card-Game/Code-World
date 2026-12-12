@@ -1,33 +1,25 @@
 class_name ShopCasinoOverlay
-extends "res://scripts/ui/phase_modal.gd"
+extends "res://scripts/ui/reward_modal.gd"
 
 signal camp_exit_requested
 
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const RESULT_TITLES := {"bust": "一无所获", "gold": "金币入袋", "scroll": "获得卷轴", "equipment": "获得装备", "statGrowth": "永久成长"}
 
-var details := Label.new()
-var options := ActionList.new()
-var waiting := Label.new()
 var leave_camp := Button.new()
 var leave_shop := Button.new()
 var camp_shop_open := false
 var _camp_turn := -1
 var _known_scrolls := {}
-var _receipt := ""
 var _receipt_kind := ""
 var _receipt_after_playback := false
 
 
 func _ready() -> void:
+	super._ready()
 	skip.hide()
-	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details.add_theme_constant_override("line_spacing", 6)
-	waiting.add_theme_color_override("font_color", Palette.MUTED)
 	leave_camp.text = "离开旅商"
 	leave_shop.text = "离开商栈"
-	for control: Control in [details, options, waiting]:
-		body.add_child(control)
 	for button: Button in [leave_camp, leave_shop]:
 		column.add_child(button)
 		Palette.style_ghost_button(button)
@@ -35,7 +27,6 @@ func _ready() -> void:
 	leave_shop.pressed.connect(func() -> void:
 		if leave_shop.is_visible_in_tree():
 			action_requested.emit({"type":"leaveShop"}))
-	options.chosen.connect(action_requested.emit)
 	leave_camp.pressed.connect(func() -> void:
 		if leave_camp.is_visible_in_tree():
 			camp_exit_requested.emit())
@@ -53,18 +44,18 @@ func close_camp_shop() -> void:
 	camp_shop_open = false
 	_camp_turn = -1
 	_known_scrolls.clear()
-	_receipt = ""
 	_receipt_kind = ""
 	_receipt_after_playback = false
 
 
 func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> void:
 	var kind: String = "" if state.is_empty() else state.phase.kind
-	phase_key = []
+	var key := []
 	if kind == "shop":
-		phase_key = [kind, state.turn, state.phase.shop.playerId, state.phase.shop.tileIndex, viewer]
+		key = [kind, state.turn, state.phase.shop.playerId, state.phase.shop.tileIndex, viewer]
 	elif kind == "casino":
-		phase_key = [kind, state.turn, state.phase.casino.playerId, state.phase.casino.tileIndex, state.phase.casino.spins, state.phase.casino.has("result"), viewer]
+		key = [kind, state.turn, state.phase.casino.playerId, state.phase.casino.tileIndex, state.phase.casino.spins, state.phase.casino.has("result"), viewer]
+	_set_phase_key(key)
 	var playing := playback.is_playing()
 	var battle_clear := playback.lingering_battle.is_empty()
 	if _camp_turn >= 0:
@@ -73,15 +64,18 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 		else:
 			_sync_camp_purchase(state.players[viewer], playing)
 	visible = battle_clear and not playing and (kind in ["shop", "casino"] or camp_shop_open)
+	var result: bool = kind == "casino" and state.phase.casino.has("result")
+	var receipt := camp_shop_open and not _receipt_kind.is_empty()
+	_set_reward_layout(result or receipt)
+	var camp_actions: Container = options if receipt else column
+	if leave_camp.get_parent() != camp_actions:
+		leave_camp.reparent(camp_actions, false)
+		leave_camp.custom_minimum_size.x = 114 if receipt else 0
 	if not visible:
 		return
-	# 货架两列并排，退出始终固定在滚动区下方。单个转盘结果只需紧凑窗口。
-	var inset := Vector2(0.1, 0.08) if kind == "shop" else Vector2(0.23, 0.24)
-	set_anchor_and_offset(SIDE_LEFT, inset.x, 0)
-	set_anchor_and_offset(SIDE_RIGHT, 1.0 - inset.x, 0)
-	set_anchor_and_offset(SIDE_TOP, inset.y, 0)
-	set_anchor_and_offset(SIDE_BOTTOM, 1.0 - inset.y, 0)
-	options.columns = 2 if kind == "shop" else 1
+	if not _reward_layout:
+		_set_inset(Vector2(0.1, 0.08) if kind == "shop" else Vector2(0.23, 0.24))
+	options.columns = 3 if receipt else (2 if kind == "shop" else 1)
 	leave_camp.visible = camp_shop_open
 	leave_shop.visible = kind == "shop" and state.phase.shop.playerId == viewer
 	waiting.hide()
@@ -91,7 +85,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback) -> vo
 			_show_shop(shop, state.players[shop.playerId], shop.playerId == viewer)
 		"casino":
 			var casino: Dictionary = state.phase.casino
-			_show_casino(casino, state.players[casino.playerId], casino.playerId == viewer, state.casinoSpinPrice)
+			_show_casino(casino, state.players[casino.playerId], casino.playerId == viewer, state.casinoSpinPrice, state.get("lastEvents", []))
 		"turnComplete":
 			_show_camp(state.players[viewer])
 
@@ -100,9 +94,7 @@ func _sync_camp_purchase(player: Dictionary, playing: bool) -> void:
 	for card: Dictionary in player.scrolls:
 		if not card.get("hidden", false) and card.instanceId not in _known_scrolls:
 			_known_scrolls[card.instanceId] = true
-			var info := Catalog.scroll_info(card.kind)
 			_receipt_kind = card.kind
-			_receipt = "获得卷轴 · %s\n%s" % [info.name, card_description(info)]
 			_receipt_after_playback = playing
 	if playing:
 		camp_shop_open = false
@@ -116,17 +108,20 @@ func _sync_camp_purchase(player: Dictionary, playing: bool) -> void:
 
 func _show_camp(player: Dictionary) -> void:
 	var prices := Catalog.camp_shop_info()
-	emblem.texture = Sprites.scaled("tent", 24) if _receipt_kind.is_empty() else Sprites.scroll_thumbnail(_receipt_kind)
-	kicker.text = "安全营地 · 旅商补给"
+	emblem.texture = Sprites.scaled("tent", 24)
+	kicker.text = "获得卷轴" if _reward_layout else "安全营地 · 旅商补给"
 	title.text = "%s持有 %d 金币" % [player.name, player.gold]
 	details.text = "生命 %d/%d" % [player.hp, player.maxHp]
-	if not _receipt.is_empty():
-		details.text += "\n" + _receipt
+	if _reward_layout:
+		title.text += "  ·  " + details.text
+		loot.present([LootCards.item("scroll", _receipt_kind, "旅商补给")])
 	options.set_action("scroll", "神秘卷轴 · %d 金币" % prices.scrollPrice,
 		{"type": "buyShopItem", "item": "scroll"}, player.gold < prices.scrollPrice, Sprites.scaled("scroll", 24))
 	options.set_action("healing", "恢复生命 · %d 点 · %d 金币" % [prices.healingAmount, prices.healingPrice],
 		{"type": "buyShopItem", "item": "healing"}, player.hp >= player.maxHp or player.gold < prices.healingPrice, Sprites.scaled("heart", 24))
 	options.keep_order(["scroll", "healing"])
+	for button: Button in options.buttons.values():
+		button.custom_minimum_size.x = 236 if _reward_layout else 0
 
 
 func _show_shop(shop: Dictionary, player: Dictionary, mine: bool) -> void:
@@ -178,31 +173,27 @@ func _stock_text(stock: Dictionary) -> String:
 	return category if info.is_empty() else "%s · %s · %s\n%s" % [category, info.rarity, info.name, card_description(info)]
 
 
-func _show_casino(casino: Dictionary, player: Dictionary, mine: bool, price: int) -> void:
+func _show_casino(casino: Dictionary, player: Dictionary, mine: bool, price: int, events: Array) -> void:
 	emblem.texture = Sprites.scaled("d6", 24)
 	var result_ready := casino.has("result")
 	if result_ready:
 		var result: Dictionary = casino.result
-		kicker.text = "赌场转盘 · 第 %d 次转动" % casino.spins
-		title.text = RESULT_TITLES[result.kind]
+		kicker.text = RESULT_TITLES[result.kind]
+		title.text = "赌场转盘  ·  第 %d 次转动  ·  投入 %d 金币" % [casino.spins, result.price]
 		match result.kind:
 			"bust":
-				details.text = "投入 %d 金币，指针停在空格。" % result.price
+				loot.present([LootCards.item("bust", "", "", "指针停在空格")])
 			"gold":
-				emblem.texture = Sprites.scaled("coin", 24)
-				details.text = "投入 %d 金币，赢得 %d 金币。" % [result.price, result.amount]
-			"scroll":
-				var label: String = result.name if mine else result.get("publicName", "一张卷轴")
-				details.text = "%s已放入行囊。" % label
-				if mine:
-					emblem.texture = Sprites.scroll_thumbnail(Catalog.scroll_kind_by_name(label))
-			"equipment":
-				emblem.texture = Sprites.scaled("bag", 24)
-				details.text = "%s已放入行囊。" % result.name
+				var award := LootCards.item("gold", "", "转盘奖励", "+%d 金币" % result.amount)
+				for ev: Dictionary in events:
+					if ev.type == "goldChanged" and ev.playerId == casino.playerId and ev.get("reason") == "event" \
+							and int(ev.to) - int(ev.from) == int(result.amount):
+						award = LootCards.coins(ev, "转盘奖励")
+				loot.present([award])
+			"scroll", "equipment":
+				loot.present([LootCards.by_name(result.kind, result.name, "转盘奖励", mine)])
 			"statGrowth":
-				emblem.texture = Sprites.scaled("star", 24)
-				var growth := Catalog.stat_growth_info(result.option)
-				details.text = "%s\n%s" % [growth.name, growth.description]
+				loot.present([LootCards.item("statGrowth", result.option, "转盘头奖")])
 	else:
 		kicker.text = "赌场转盘 · 第 %d 次转动" % (casino.spins + 1)
 		title.text = "%s持有 %d 金币" % [player.name, player.gold]
@@ -212,7 +203,7 @@ func _show_casino(casino: Dictionary, player: Dictionary, mine: bool, price: int
 		waiting.show()
 		options.keep_order([])
 	elif result_ready:
-		options.set_action("result", "确认结果", {"type": "acknowledgeCasinoResult"})
+		_claim("acknowledgeCasinoResult", "确认结果" if casino.result.kind == "bust" else "收下奖励", "result")
 		options.keep_order(["result"])
 	else:
 		options.set_action("spin", "转动轮盘", {"type": "spinCasino"}, player.gold < price)

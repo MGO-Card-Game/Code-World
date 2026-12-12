@@ -178,10 +178,14 @@ func _test_blessings() -> void:
 	_broadcast()
 	check.call(main.battle_panel.is_visible_in_tree() and not outcome.visible, "lingering battle precedes blessing choice")
 	_step()
-	check.call(outcome.is_visible_in_tree() and outcome.title.text.contains("白石") and outcome.details.text.contains("2/2"), "PvP blessing choice includes loser and derived slots")
-	for kind: String in ["giantStrength", "dragonScale", "favoredByFate"]:
+	check.call(outcome.is_visible_in_tree() and outcome.title.text.contains("白石") and outcome.title.text.contains("2/2")
+		and outcome.get_theme_stylebox("panel") is StyleBoxEmpty and outcome.options.columns == 3, "PvP blessing choice includes loser and derived slots")
+	var order := ["favoredByFate", "giantStrength", "dragonScale"]
+	for kind: String in order:
 		var info := Catalog.blessing_info(kind)
-		check.call(outcome.details.text.contains(info.name) and outcome.details.text.contains(info.description), "comparison includes " + kind)
+		var slot := outcome.loot.get_child(order.find(kind))
+		check.call(slot.get_node("Stage/Art/CardName").text == info.name and slot.get_node("Note").text == info.description
+			and slot.get_node("Stage/Art/Icon").texture == Outcome.Sprites.reward_icon(kind), "comparison includes " + kind)
 	for button: Button in outcome.options.get_children():
 		_locked(button)
 	_step()
@@ -201,8 +205,10 @@ func _test_blessings() -> void:
 	hero.blessings = [offered]
 	state.playerDerived[A].merge({"attack": 4, "defense": 2}, true)
 	state.phase = {"kind": "blessingReward", "notice": {"playerId": A, "tileLabel": "远古祭坛", "blessing": offered}}
-	_reveal_reward("acknowledgeBlessingReward", "确认赐福")
-	check.call(outcome.title.text.contains("命运垂青") and outcome.details.text == Catalog.blessing_info(offered.kind).description, "blessing reward shows full definition")
+	_reveal_reward("acknowledgeBlessingReward", "收下奖励")
+	check.call(outcome.loot.get_child_count() == 1 and outcome.loot.get_child(0).get_node("Stage/Art/CardName").text == "命运垂青"
+		and outcome.loot.get_child(0).get_node("Note").text == Catalog.blessing_info(offered.kind).description
+		and outcome.get_theme_stylebox("panel") is StyleBoxEmpty, "blessing reward shows full definition")
 	_broadcast(B)
 	check.call(outcome.waiting.text == "等待青岚确认新赐福……" and not outcome.options.visible, "other seat waits for blessing receipt")
 
@@ -224,23 +230,32 @@ func _reveal_reward(action_type: String, caption: String) -> void:
 func _test_treasure() -> void:
 	var notice := {"playerId": A, "tileLabel": "旧木宝箱", "empty": true, "rewards": []}
 	state.phase = {"kind": "treasureReward", "notice": notice}
-	_reveal_reward("acknowledgeTreasureReward", "收下奖励")
-	check.call(outcome.kicker.text == "空宝箱" and outcome.details.text.contains("空空如也"), "empty chest")
+	_reveal_reward("acknowledgeTreasureReward", "继续前行")
+	check.call(outcome.kicker.text == "空宝箱" and outcome.loot.get_child(0).get_node("Stage/Art/CardName").text.contains("空空如也")
+		and outcome.loot.get_child(0).get_node("Stage/Art/Icon").texture == Outcome.Sprites.reward_icon("empty"), "empty chest")
 	notice.empty = false
 	notice.erase("revealAfterEventId")
 	notice.rewards = [{"source": "treasure", "name": "力量卷轴", "publicName": "一张卷轴", "resourceType": "scroll"},
 		{"source": "blessing", "name": "铁剑", "publicName": "铁剑", "resourceType": "equipment"}]
 	_broadcast()
-	check.call(outcome.kicker.text == "宝箱已开启" and outcome.details.text.contains("宝箱收获 · 力量卷轴 · 卷轴")
-		and outcome.details.text.contains("宝物猎人 · 铁剑 · 装备"), "chest names, sources and resource types")
-	check.call(outcome.loot.get_child(0).find_child("Illustration", true, false).texture == Outcome.Sprites.scroll_art("might", "attack"),
-		"宝箱有收获时显示本席卷轴图")
+	var scroll := outcome.loot.get_child(0)
+	var weapon := outcome.loot.get_child(1)
+	check.call(outcome.kicker.text == "宝箱已开启" and outcome.get_theme_stylebox("panel") is StyleBoxEmpty
+		and scroll.get_node("Source").text == "宝箱收获 · N · 攻击牌"
+		and weapon.get_node("Source").text == "宝物猎人 · N · 武器" and weapon.get_node("Stage/Art/CardName").text == "铁剑"
+		and weapon.get_node("Stage/Art/Icon").texture == Outcome.Sprites.reward_icon("weapon"), "chest names, sources and resource types")
+	var face := scroll.get_node("Stage/Art/Scroll") as ScrollCard
+	check.call(face.art.texture == Outcome.Sprites.scroll_art("might", "attack") and face.card_name == "力量卷轴"
+		and scroll.get_node("Note").text == Catalog.scroll_info("might").description, "宝箱使用本席卷轴卡面和完整效果")
 	_press(outcome.options.get_child(0), {"type": "acknowledgeTreasureReward"})
 	_broadcast(B)
-	check.call(outcome.details.text.contains("一张卷轴") and not outcome.details.text.contains("力量卷轴")
+	var hidden := outcome.loot.get_child(0)
+	var back := hidden.get_node("Stage/Art/Scroll") as ScrollCard
+	check.call(back.card_name == "一张卷轴" and back.accessibility_name == "一张卷轴" and hidden.get_node("Source").text == "宝箱收获"
 		and outcome.waiting.text == "等待青岚确认开箱结果……" and not outcome.options.visible, "redacted treasure receipt for other seat")
-	check.call(outcome.loot.get_child(0).find_child("Illustration", true, false) == null
-		and outcome.loot.get_child(0).tooltip_text.is_empty(), "切席后宝箱不残留明牌插图和说明")
+	check.call(back.art.texture == null and back.category_icon.texture == null and hidden.get_node("Note").text.is_empty()
+		and hidden.tooltip_text.is_empty() and hidden.accessibility_description.is_empty() and not scroll.is_inside_tree(),
+		"切席后宝箱不残留明牌插图、分类、稀有度或说明")
 
 
 func _test_shop() -> void:
@@ -284,8 +299,9 @@ func _test_shop() -> void:
 	check.call(shop.options.get_child(0) == shelf[2] and shop.options.get_child(2) == shelf[0], "offer IDs survive shelf reorder")
 	_broadcast(B)
 	check.call(shop.options.get_child_count() == 3 and shop.waiting.is_visible_in_tree() and shop.waiting.text == "等待青岚选购……", "spectator sees stock and waits")
-	check.call(shelf[0].text.contains("一张卷轴 · 牌面仅对正在选购的玩家可见") and not shelf[0].text.contains("搜刮")
-		and shelf[0].icon == null and not shop.leave_shop.visible, "private name, artwork and exit removed on seat change")
+	var covered := shop.options.buttons["offer-0"]
+	check.call(not shelf[0].is_inside_tree() and covered.text.contains("一张卷轴 · 牌面仅对正在选购的玩家可见") and not covered.text.contains("搜刮")
+		and covered.icon == null and not shop.leave_shop.visible, "private name, artwork and exit removed on seat change")
 	for button: Button in shop.options.get_children():
 		_locked(button)
 
@@ -323,10 +339,12 @@ func _test_camp() -> void:
 	_broadcast()
 	check.call(not shop.camp_shop_open and not shop.visible and not dock.camp_shop.visible, "purchase playback closes camp")
 	dock.skip_playback.pressed.emit()
-	check.call(shop.is_visible_in_tree() and shop.details.text.contains("获得卷轴 · 搜刮")
-		and shop.details.text.contains(Catalog.scroll_info("plunder").description), "new instance of an owned kind reveals its receipt after playback")
+	var receipt := shop.loot.get_child(0)
+	check.call(shop.is_visible_in_tree() and shop.kicker.text == "获得卷轴" and receipt.get_node("Stage/Art/Scroll").card_name == "搜刮"
+		and receipt.get_node("Note").text == Catalog.scroll_info("plunder").description and shop.get_theme_stylebox("panel") is StyleBoxEmpty,
+		"new instance of an owned kind reveals its receipt after playback")
 	_broadcast()
-	check.call(shop.details.text.count("获得卷轴") == 1, "duplicate broadcast preserves a single receipt")
+	check.call(shop.loot.get_child_count() == 1 and shop.loot.get_child(0) == receipt, "duplicate broadcast preserves a single receipt")
 	_locked(scroll)
 	_press(healing, {"type": "buyShopItem", "item": "healing"})
 	hero.hp = hero.maxHp
@@ -340,7 +358,7 @@ func _test_camp() -> void:
 	shop.leave_camp.pressed.emit()
 	check.call(actions.is_empty() and not shop.visible and not main.overlay_host.visible, "leaving camp is local")
 	_open_camp()
-	check.call(not shop.details.text.contains("获得卷轴"), "new visit starts with current hand")
+	check.call(not shop.loot.visible and shop.loot.get_child_count() == 0 and shop.get_theme_stylebox("panel") is StyleBoxTexture, "new visit starts with current hand")
 	hero.gold = prices.scrollPrice
 	_broadcast()
 	_press(shop.options.get_child(0), {"type": "buyShopItem", "item": "scroll"})
@@ -348,8 +366,9 @@ func _test_camp() -> void:
 	hero.scrolls.append({"instanceId": "s-camp-2", "kind": "remoteDice"})
 	state.lastEvents = []
 	_broadcast()
-	check.call(shop.camp_shop_open and shop.details.text.contains("获得卷轴 · 灵活行动")
-		and shop.details.text.contains(Catalog.scroll_info("remoteDice").description), "receipt updates immediately on a snapshot without playback")
+	check.call(shop.camp_shop_open and shop.loot.get_child(0).get_node("Stage/Art/Scroll").card_name == "灵活行动"
+		and shop.loot.get_child(0).get_node("Note").text == Catalog.scroll_info("remoteDice").description,
+		"receipt updates immediately on a snapshot without playback")
 	state.erase("canUseCampShop")
 	_broadcast()
 	check.call(not shop.visible and not shop.camp_shop_open and not dock.camp_shop.visible, "revoked eligibility closes camp")
@@ -393,8 +412,8 @@ func _test_casino() -> void:
 	casino.spins = 2
 	state.casinoSpinPrice = 200
 	var results := [
-		[{"kind": "bust", "price": 130}, "一无所获", "投入 130 金币"],
-		[{"kind": "gold", "price": 130, "amount": 195}, "金币入袋", "赢得 195 金币"],
+		[{"kind": "bust", "price": 130}, "一无所获", "指针停在空格"],
+		[{"kind": "gold", "price": 130, "amount": 195}, "金币入袋", "+195 金币"],
 		[{"kind": "scroll", "price": 130, "name": "力量卷轴", "publicName": "一张卷轴"}, "获得卷轴", "力量卷轴"],
 		[{"kind": "equipment", "price": 130, "name": "铁剑"}, "获得装备", "铁剑"],
 		[{"kind": "statGrowth", "price": 130, "option": "defense"}, "永久成长", Catalog.stat_growth_info("defense").description],
@@ -402,14 +421,20 @@ func _test_casino() -> void:
 	for row: Array in results:
 		casino.result = row[0]
 		_broadcast()
-		check.call(shop.title.text == row[1] and shop.details.text.contains(row[2]), "casino result details: " + row[1])
-		check.call(shop.options.get_child_count() == 1 and shop.options.get_child(0).text == "确认结果", "only acknowledgement for " + row[1])
+		var slot := shop.loot.get_child(0)
+		var description: String = slot.find_child("CardName", true, false).text + slot.get_node("Note").text
+		check.call(shop.kicker.text == row[1] and shop.title.text.contains("投入 130 金币") and description.contains(row[2])
+			and shop.get_theme_stylebox("panel") is StyleBoxEmpty, "casino result details: " + row[1])
+		var label := "确认结果" if casino.result.kind == "bust" else "收下奖励"
+		check.call(shop.options.get_child_count() == 1 and shop.options.get_child(0).text == label, "only acknowledgement for " + row[1])
 		_press(shop.options.get_child(0), {"type": "acknowledgeCasinoResult"})
 		_broadcast(B)
 		check.call(shop.options.get_child_count() == 0 and shop.waiting.text == "等待青岚确认转盘结果……", "casino receipt belongs to spinner")
 		if casino.result.kind == "scroll":
-			check.call(shop.details.text.contains("一张卷轴") and not shop.details.text.contains("力量卷轴")
-				and shop.emblem.texture == ShopCasino.Sprites.scaled("d6", 24), "casino shows only public name and neutral art")
+			var back := shop.loot.get_child(0).get_node("Stage/Art/Scroll") as ScrollCard
+			check.call(back.card_name == "一张卷轴" and back.art.texture == null and back.category_icon.texture == null
+				and not slot.is_inside_tree() and not shop.emblem.visible, "casino shows only public name and neutral art")
 	casino.erase("result")
 	_broadcast()
-	check.call(shop.details.text.contains("200 金币") and shop.options.get_child_count() == 2, "acknowledgement returns to next spin price")
+	check.call(shop.details.text.contains("200 金币") and shop.options.get_child_count() == 2
+		and shop.get_theme_stylebox("panel") is StyleBoxTexture and not shop.loot.visible, "acknowledgement returns to next spin price")

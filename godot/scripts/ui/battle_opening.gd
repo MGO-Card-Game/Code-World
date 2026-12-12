@@ -2,6 +2,7 @@ extends Control
 
 ## 只使用 battleStarted 这一段的进度。切换倍率和重复广播都不产生独立的计时器。
 const Palette = preload("res://scripts/ui/ui_theme.gd")
+const Giants = preload("res://scripts/ui/giant_arena.gd")
 var name_a := Label.new()
 var name_b := Label.new()
 var versus := Label.new()
@@ -46,21 +47,22 @@ func _arrange() -> void:
 	if size.x < 1 or size.y < 1:
 		return
 	var mid := floorf(size.y / 2)
-	_center = Vector2(floorf(size.x / 2), mid if _stacked else minf(mid, size.y - 240))
-	var width := floorf(minf(492, size.x * 0.32) if _stacked else minf(620, _center.x - 82))
-	var font_size := 36
+	_center = Vector2(floorf(size.x / 2), Giants.midpoint(size) if _stacked else minf(mid, size.y - 240))
+	var width := floorf(minf(492, size.x * 0.46) if _stacked else minf(620, _center.x - 82))
+	var font_size := 24 if _stacked else 36
 	for label: Label in [name_a, name_b]:
 		for candidate: int in [36, 24, 12]:
 			if candidate <= font_size and (candidate == 12 or Palette.FONT.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, candidate).x <= width):
 				font_size = candidate
 				break
-	_half_height = 100 if _stacked else 44
+	_half_height = 42 if _stacked else 44
+	versus.add_theme_font_size_override("font_size", 12 if _stacked else 36)
 	for label: Label in [name_a, name_b]:
 		label.add_theme_font_size_override("font_size", font_size)
 		var wrap := Palette.FONT.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
-		label.size = Vector2(width, 52)
-	versus.size = Vector2(72, 52)
+		label.size = Vector2(width, 30 if _stacked else 52)
+	versus.size = Vector2(72, 16 if _stacked else 52)
 	versus.position = _center - versus.size * 0.5
 	_place_names()
 	queue_redraw()
@@ -68,7 +70,7 @@ func _arrange() -> void:
 
 func _place_names() -> void:
 	if _stacked:
-		var delta := Vector2(0, 54 + _travel)
+		var delta := Vector2(0, 26 + floorf(_travel / 9.0))
 		name_a.position = _center - name_a.size * 0.5 + delta
 		name_b.position = _center - name_b.size * 0.5 - delta
 	else:
@@ -79,7 +81,7 @@ func _place_names() -> void:
 
 func _draw() -> void:
 	# 横幅的明暗和装饰线都对齐 2 像素的画布网格。
-	var span := mini(floori(size.x * 0.182), 260) if _stacked else mini(760, floori(size.x / 2))
+	var span := mini(floori(size.x * 0.25), 260) if _stacked else mini(760, floori(size.x / 2))
 	var origin := _center - Vector2(span, _half_height)
 	draw_rect(Rect2(origin, Vector2(span * 2, _half_height * 2)), Color(Palette.INK, 0.78))
 	for direction: int in [-1, 1]:

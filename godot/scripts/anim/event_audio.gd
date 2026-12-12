@@ -1,6 +1,7 @@
 extends AudioStreamPlayer
 
 const Face = preload("res://scripts/ui/roll_face.gd")
+const Visual = preload("res://scripts/anim/visual_state.gd")
 const LAND = preload("res://assets/audio/dice_land.wav")
 const IMPACT = preload("res://assets/audio/impact.wav")
 const VICTORY = preload("res://assets/audio/victory.wav")
@@ -26,6 +27,8 @@ func present(event: Dictionary, progress: float, in_battle: bool, viewer_side: S
 				return
 			stream = LAND
 		"battleDamage":
+			if Visual.claw_approaching(event, progress):
+				return
 			stream = IMPACT if int(event.get("amount", 0)) > 0 else BLOCK
 		"scrollConsumed":
 			if not in_battle:

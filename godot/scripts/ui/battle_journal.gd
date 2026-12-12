@@ -64,6 +64,8 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 
 
 func reveal(event: Dictionary, progress: float) -> bool:
+	if Visual.claw_approaching(event, progress):
+		return false
 	if event.get("type") in ["initiativeRolled", "attackRolled", "defenseRolled"] and progress < Face.LAND_AT:
 		return false
 	return _reveal_beats(int(event.get("id", -1)))

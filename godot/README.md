@@ -31,13 +31,19 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 - 字体：[缝合像素字体](https://github.com/TakWolf/fusion-pixel-font) 12px 比例版简体中文，发布版本 2026.11.10，SIL OFL 1.1。许可与上游字体许可见 [`assets/fonts/`](assets/fonts/)。发行包需要一并附上这些许可文件。
 - `assets/sprites/` 是从[设计稿源文件](../docs/design/pixel-ui/README.md)导出的像素图，1 像素对应 1 个美术像素。界面通过 [`scripts/ui/pixel_sprites.gd`](scripts/ui/pixel_sprites.gd) 取图。棋盘上的旅者统一使用 [`hero.png`](assets/sprites/hero.png) 的斗篷小人，[独自行走](../docs/work-orders/reference/wo14/pawn-walk.png)时显示为 32×32，多人同格时各显示为 16×16。替换素材时要同步更新代码中两种斗篷颜色的色值。
 
-战斗使用 `assets/battle/` 下的独立资产。四席旅者采用 80×80 透明立绘，脚底位于从 0 起算的第 77 行。旅者原图朝右，PvP 右侧旅者使用水平翻转的副本，史莱姆原图朝左。山脚、山腰、峰顶各有一张 480×270 背景。背景与战斗立绘的每个美术像素占 2×2 画布像素，大画布向两侧延展山景。[阶段一实机截图](../docs/work-orders/reference/wo12/stage1-seed108.png)
+左右对峙的战斗使用 `assets/battle/` 下的独立资产。四席旅者采用 80×80 透明立绘，脚底位于从 0 起算的第 77 行。旅者原图朝右，PvP 右侧旅者使用水平翻转的副本，史莱姆原图朝左。山脚、山腰、峰顶各有一张 480×270 背景。背景与战斗立绘的每个美术像素占 2×2 画布像素，大画布向两侧延展山景。[阶段一实机截图](../docs/work-orders/reference/wo12/stage1-seed108.png)
 
-内容目录中的 21 种敌人均在 `assets/battle/enemies/` 下有同名 PNG。史莱姆为 64×56，看守者飞龙为 112×88，峰顶巨龙为 120×104。地图保留守关门地标，首领情报弹窗使用 1× 原图。地面单位与旅者共用脚底基线，岩穴蝠群、霜幕怨灵、雷羽鹰、看守者飞龙和撼雷鹏在原图底边留出 11px，阴影与攻守光圈绘在下方地面上。[单怪体型表](../scripts/enemy_art_specs.json) · [旅者与 21 种敌人的原生比例尺](../docs/work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](../docs/work-orders/reference/wo12/stage3-live.png) · [阶段三生成提示词与处理命令](../docs/work-orders/reference/wo12/stage3-prompts.json)
+内容目录中的 21 种敌人均在 `assets/battle/enemies/` 下有同名侧身 PNG。史莱姆为 64×56，看守者飞龙为 112×88，峰顶巨龙为 120×104。地图保留守关门地标，首领情报弹窗使用 1× 原图。地面单位与旅者共用脚底基线，岩穴蝠群、霜幕怨灵、雷羽鹰、看守者飞龙和撼雷鹏在原图底边留出 11px，阴影与攻守光圈绘在下方地面上。[单怪体型表](../scripts/enemy_art_specs.json) · [旅者与 21 种敌人的原生比例尺](../docs/work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](../docs/work-orders/reference/wo12/stage3-live.png) · [阶段三生成提示词与处理命令](../docs/work-orders/reference/wo12/stage3-prompts.json)
 
 点击玩家头像展开信息卡，再点卡片查看旅者档案。左栏以 1× 显示本席立绘、生命、金币、有效攻防、移动骰、所在格与赐福。右栏可选择装备或卷轴，底部固定显示效果与关键字规则。地图卷轴在这里配置距离或目标格，对手手牌只显示张数与牌背。点击战斗立绘或棋盘上的守关门可打开对应详情。[阶段 2.6 实机合图](../docs/work-orders/reference/wo12/stage2.6-inspect.png)
 
-[开场](../docs/work-orders/reference/wo15.5/battle/opening-960x540.png)先显示一组对阵名，随后双方同时掷[先攻骰](../docs/work-orders/reference/wo15.5/battle/initiative-960x540.png)。1× 时这两段分别用时 0.70 秒、0.76 秒，2× 时减半。先攻点数落定后，先行动的一方亮起金圈。姓名和先攻点数不常驻，悬停或聚焦立绘可查看姓名与攻守身份。霜牙巨兽和峰顶巨龙的开场名称和先攻骰上下排列，立绘暂时沿用侧身图。
+[开场](../docs/work-orders/reference/wo15.5/battle/opening-960x540.png)先显示一组对阵名，随后双方同时掷[先攻骰](../docs/work-orders/reference/wo15.5/battle/initiative-960x540.png)。1× 时这两段分别用时 0.70 秒、0.76 秒，2× 时减半。先攻点数落定后，先行动的一方亮起金圈。先攻点数会淡出，悬停或聚焦立绘可查看姓名与攻守身份。
+
+[霜牙巨兽](../docs/work-orders/reference/wo15.5/giants/frostFang-exchange-960x540.png)和[峰顶巨龙](../docs/work-orders/reference/wo15.5/giants/dragon-exchange-960x540.png)从上方探入，旅者背向镜头站在下方。左上角显示首领名称和生命。金圈标明攻击方，中央箭头指向防守方，双方的骰子与合计放在各自一侧。右上角可展开[战斗记录](../docs/work-orders/reference/wo15.5/giants/dragon-log-960x540.png)。点首领仍可查看原有完整立绘。[山匪头目](../docs/work-orders/reference/wo15.5/giants/banditChief-960x540.png)、普通战、精英战和 PvP 保留左右对峙。
+
+峰顶巨龙在祭坛后露出肩颈、喉鳞和翼根。生命低于 40 时，巨龙会在攻击掷骰前发动[真·巨龙打击](../docs/work-orders/reference/wo15.5/giants/dragon-strike.mp4)。前爪从画面左侧探出，击中时同步扣血和播放音效。房间服通过伤害事件的可选字段 `abilitySource` 标识技能来源。连接旧房间服时保留普通受击反馈。
+
+[首领近景、龙身与前爪、两张场地和背身旅者](assets/battle/giants/)由内置 ImageGen 生成。[布局脚本](scripts/ui/giant_arena.gd)按战场尺寸选取 2、3、4 倍像素大小，以冰崖或祭坛边缘对齐角色与投影。背身旅者共用一张 42×48 底图，四席各自缓存一份换色副本。在仓库根目录运行 `godot --headless --script scripts/import-giant-art.gd -- <id> <原稿路径> <输出目录>` 可处理单张原稿。素材 ID、提示词和参考图见[生成清单](../docs/work-orders/reference/wo15.5/giants/generation.json)。
 
 WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为风格参考生成原创图。原图保存在项目外。仓库根目录下的后处理脚本使用 Python 3.10+ 和 Pillow，将角色按脚底居中、最近邻采样并清理透明边。背景按 16:9 居中裁切，`--horizon` 指定原图中平台起始高度的比例。以下命令分别处理单张素材、检查游戏资产和生成验收合图。[生成提示词](../docs/work-orders/reference/wo12/stage1-prompts.json) · [后处理脚本](../scripts/pixelize_asset.py)
 
@@ -132,7 +138,7 @@ npm.cmd test
 
 地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/ui/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、9 种赐福、金币、空宝箱与转盘。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json)
 
-Godot 的无界面测试覆盖主场景、32 格环路、卡图与暗牌、座位操作、事件去重、演出中途切速、Esc 快捷键和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，最后两条在桌面窗口回放本机首战并检查战斗操作。首战命令追加 `--double-speed` 可用 2× 复跑，详见 [WO15.5 第三步验收](../docs/work-orders/wo15.5-improvements.md#第三步验收)。
+Godot 的无界面测试覆盖主场景、32 格环路、卡图与暗牌、座位操作、事件去重、演出中途切速、Esc 快捷键和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，最后三条在桌面窗口回放本机首战、[战斗操作](../docs/work-orders/wo15.5-improvements.md#第三步验收)和[两场首领战](../docs/work-orders/wo15.5-improvements.md#第四步验收)。首战和首领挑战命令可追加 `--double-speed`，用 2× 复跑。
 
 ```powershell
 python scripts/pixelize_asset.py check godot/assets/map godot/assets/scrolls godot/assets/rewards
@@ -140,6 +146,7 @@ godot --headless --path godot --import
 godot --headless --path godot --script res://tests/run_tests.gd
 godot --path godot --script res://tests/run_presentation_smoke.gd -- --local-first-battle --muted
 godot --path godot --resolution 960x540 --script res://tests/run_presentation_smoke.gd -- --battle-controls
+godot --path godot --resolution 960x540 --script res://tests/run_presentation_smoke.gd -- --giant-battles
 ```
 
 [WO14 桌面回放](../docs/work-orders/wo14-local-game.md#复测命令)覆盖三种画布下的棋盘输入。可选的 12 局整局对照经过主场景和客户端，逐步核对两席视图，最后点击「再来一局」和新局移动骰。

@@ -1,0 +1,127 @@
+{
+  "tool": "Built-in ImageGen",
+  "description": "WO15.5 第四步。项目路径相对于仓库根目录。generation: 引用本文件中的生成步骤。dragon 和 dragonWide 为龙头中间稿，原稿保存在项目外。",
+  "commands": [
+    "godot --headless --script scripts/import-giant-art.gd -- <id> <source.png> godot/assets/battle/giants",
+    "python scripts/pixelize_asset.py check godot/assets/battle godot/assets/icons"
+  ],
+  "assets": [
+    {
+      "id": "traveler_back",
+      "generation": "traveler",
+      "file": "godot/assets/battle/giants/traveler_back.png"
+    },
+    {
+      "id": "frostFang",
+      "generation": "frost",
+      "file": "godot/assets/battle/giants/frostFang.png"
+    },
+    {
+      "id": "dragon",
+      "generation": "dragonFinal",
+      "file": "godot/assets/battle/giants/dragon.png"
+    },
+    {
+      "id": "ice_shelf",
+      "generation": "icefield",
+      "file": "godot/assets/battle/giants/ice_shelf.png"
+    },
+    {
+      "id": "cloud_altar",
+      "generation": "cloudfield",
+      "file": "godot/assets/battle/giants/cloud_altar.png"
+    },
+    {
+      "id": "dragon_body",
+      "generation": "mantle",
+      "file": "godot/assets/battle/giants/dragon_body.png"
+    },
+    {
+      "id": "dragon_claw",
+      "generation": "talon",
+      "file": "godot/assets/battle/giants/dragon_claw.png"
+    }
+  ],
+  "generations": [
+    {
+      "id": "traveler",
+      "referenced_image_paths": [
+        "godot/assets/battle/travelers/seat_1.png",
+        "godot/assets/lobby/camp-travelers.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Create one new REAR VIEW of the existing original blue hooded traveler from this project's game sprites, using the reference as the character turnaround target. The first reference is the specific blue traveler's existing side view. The second is the game's four small party sprites for the in-game visual language. Redraw only the BLUE traveler in the same 16-bit, low resolution RPG pixel art style. This is ONE transparent character sprite, seen directly from BEHIND and from a little ABOVE looking down, as the player faces a giant at screen TOP. No face, no eyes, no profile. Entire compact body in frame. Strong simple silhouette: large folded teal-blue pointed cloth hood with a small flopped point, deep navy shadow under the hood, blue triangular travel cloak with jagged split hem hanging down the back and blown a little left, leather belt and small warm brown satchel at the hip, leather gloves, two short brown boots clearly apart, one boot forward. Arms slightly out, a short silver fantasy blade visible angled up to the right just outside the cape; silhouette unambiguously braced for battle. Use only chunky crisp visibly square pixel clusters, clean deep purple-black stepped contour, two or three flat colors for each material, pale cyan highlights across the hood, strong dark navy folds, large areas of pure medium blue for palette swapping. Think a hand-placed 50 by 54 native pixel sprite enlarged by nearest neighbor, readable when very small. No smooth lines or subpixel detail. Centered square canvas, cover ~88% of the height, generous transparent clearance on ALL sides. Transparent RGBA, no ground, no drop shadow, no aura, no scenery, no border, no text, no HUD, no watermark."
+    },
+    {
+      "id": "frost",
+      "referenced_image_paths": [
+        "godot/assets/battle/enemies/frostFang.png",
+        "godot/assets/battle/backgrounds/mountainside.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Please redraw reference 1, the existing frost-fang boss, as a matching huge FRONT-FACING UPPER-BODY pixel-art battle sprite. This is an alternate camera view of the same original RPG monster. Reference 2 is the blue twilight mountain setting for light and color only; do NOT include that background.\nCreate ONE panoramic, very wide FULLY TRANSPARENT RGBA cutout, about 2.6 to 1 width to height. This is an enormous glacial saber-fanged WOLF beast climbing up over the far edge of an ice cliff toward a tiny player below the image. Frontal, slightly high camera, creature looking directly out and DOWN at us. Show head, shoulders, arched neck, and TWO giant weight-bearing clawed forepaws only. Pose like a giant leaning its weight on both widely splayed paws across a horizontal precipice. Keep the entire silhouette including both paws inside the image. Hide all lower body, no tail, no hind legs, no full body standing pose. The lowered threatening white-blue wolf face is the CENTRAL FOCAL POINT. Both angry glowing amber-gold eyes with thick dark brows, black canine nose, snarling dark mouth, exactly two huge ivory saber teeth descending beside lower jaw. Spiky layered snowy silver mane, deep cobalt blue shoulder masses sweeping outward and low, a few big clear cyan glacial crystal spines on both shoulders. Ice-blue massive paws at far left and far right reaching forward, dark defined curved ivory claws tightly hooked over a thin jagged blue ice ridge crossing the bottom of the sprite. The tips of the claws come lower than the chin. Keep a small amount of visible ice between the paws, but no big ground, no floating platform, no ice below the claws. Exaggerated width, a powerful triangular silhouette, paws separate from face, both eyes and nose fully visible. No separate characters, no environment, no particle effects, no shadow on ground, no borders, no logo, no text. Hand-drawn 16-bit pixel art as if on a 252 by 98 native pixel sprite grid, enlarged with nearest neighbor. A strong very dark midnight-purple stepped outline, bold flat clusters, clear color-blocked planes of cool blue and white fur with cyan facets, compact palette, authentic pixel stair steps, keep fur readable without noise. No vector curves or painterly realistic rendering. Fill the wide frame, leave only narrow transparent safety margin."
+    },
+    {
+      "id": "icefield",
+      "referenced_image_paths": [
+        "godot/assets/battle/backgrounds/mountainside.png"
+      ],
+      "transparent_background": false,
+      "prompt": "Recompose this game's existing blue mountain landscape as a NEW empty 16:9 widescreen 16-bit pixel-art RPG battlefield on the same mountain. Move the camera to a high over-the-shoulder view looking DOWN at a broad icy blue shelf on the edge of a snowy mountain, looking out across a deep ravine. This is an in-game background plate WITHOUT any creatures or people. The upper 30% shows atmospheric layered distant snowy peaks, sparse dark alpine pines, and distant icy fog in the ravine at blue hour, with no large central landmark. The other 70% is the TOP SURFACE of a single enormous, almost flat snow-crusted blue ice plateau receding toward the FAR lip; very wide trapezoid broadening toward camera. Place its FAR frosted turquoise edge exactly ONE THIRD of the way down from the top of the image. That top icy edge is horizontal and almost straight, especially through the middle 70% of the picture, with a few little icicles only at the sides. The camera is standing ON this elevated platform looking across it toward the far precipice. Floor spreads toward BOTH bottom corners. The center 60 percent of the floor is quiet desaturated slate-blue, clean broad pixel clusters, subtle sparse fissures and polished glacial blue facets, clear plane in perspective; faint horizontal frozen reflections. Frame the left and right outer edges only with layered angular sapphire ice outcrops, little snowcaps and irregular rock fragments. Reserve an empty lower center for a hero to stand on. Dark navy in immediate foreground and corners. Palette like reference with icy blues and dark indigo-purple shadows. Match reference's crisp intentional visible chunky square stepped pixels, restrained palette and dramatic 16-bit atmospheric depth. Think 480x270 native canvas upscaled nearest-neighbor. No center decoration, no circular motif, no path, no vertical wall across the center, no portal, no characters, no animals, no UI, no lettering, no frame, no glowing particles, no painterly smooth rendering. Opaque full-bleed landscape."
+    },
+    {
+      "id": "dragon",
+      "referenced_image_paths": [
+        "godot/assets/battle/enemies/dragon.png",
+        "godot/assets/battle/backgrounds/summit.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Redraw the supplied original mountain RPG dragon as a special EXTREME CLOSE-UP, a camera change for the same game boss. Reference 1 is the character turnaround target, a horned amethyst and antique-gold dragon. Reference 2 is the palette of the purple moonlit mountain, only a lighting guide, no environment in the result. One isolated, enormous DRAGON HEAD ONLY. Front facing directly at the player, gazing down and forward, the broad snout tilted down, as if peering down at a tiny hero from far above. Intimidating, intelligent, imperious stare. Very WIDE shape. A fantasy western dragon with faceted dark obsidian violet scales, angular cheek planes, broad snarling muzzle, both nostrils visible, two symmetrical glowing amber-gold reptilian eyes far apart with slit pupils, unmistakable serrated dark lower lip, short ivory teeth, a bright antique gold central forehead ridge. Two extraordinarily long ridged metallic gold swept horns flare outward to the sides then curl up to their pointed tips. Smaller gold-tipped spikes fan out behind the cheeks in stepped silhouettes. Side fins are part of the head. The horns read as raised paired tapered arcs, not a crown, no antlers. Keep the enormous face filling most of the central width; eyes about 2/3 down the sprite, broad nose and chin reaching down to the bottom. Frame the entire head from horn tips to the underside of the jaw with a very small transparent safety margin on all sides. End the cutout exactly under the jaw. No neck, no chest, no wings, NO body or limbs. Landscape canvas, width to height about 2.1 to 1. Match the reference's high quality dark-fantasy 16-bit pixel art, as if drawn on a native 292 by 142 pixel grid upscaled nearest-neighbor, chunky stepped near-black ink border, high contrast large connected clusters with rich orchid and purple midtones, gold highlights on dark scales, deep purple shadow under jaw, no soft brush, no neon glows or out-of-focus edges. Clear enough to read at small size. True TRANSPARENT background RGBA, no clouds, text, ground, shadows on ground, logo, UI, characters or other props."
+    },
+    {
+      "id": "dragonWide",
+      "referenced_image_paths": [
+        "generation:dragon",
+        "godot/assets/battle/enemies/dragon.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Change the composition of this dragon head sprite for a VERY SHALLOW ULTRAWIDE panoramic game banner. Reference 1 is the previous dragon head drawing, reference 2 is the original game boss only for identity. Redesign the shapes to fit an aspect ratio of THREE TO ONE (3:1), much wider horizontally. Keep its rich purple obsidian scales, antique gold, symmetrical front-facing eyes with blazing amber slit pupils, character identity and intentional chunky ink-outlined square pixel clusters. Pose it leaning down from above the screen, a low and broad downward-looking head with a big ridged high violet forehead and two extremely thick, ridged bright GOLD horns with wide bases low at temple level, curving out sideways and then up. Arrange these horns to the far left and far right of the face, sweeping outwards to three times the span of the muzzle. Their thickest, widest points are ALIGNED WITH THE EYES. They should curve up like two hooked gold J shapes and each fill one entire end of this wide composition. Fog violet and gold cheek spikes underneath, almost level with the mouth. A row of armoured, gold-edged lavender forehead plates runs down the center. CRITICAL: move the two blazing eyes LOWER in the composition into the BOTTOM THIRD, leaving the center of the forehead in the upper half. Eyes widely spaced apart. Make the muzzle MUCH shorter vertically, broad and compact like a snarling ancient wyrm, nostrils seen from above. The bottom edge of the jaw is VERY close to the eyes vertically. Preserve two small ivory fangs and a dark curled snarl. ONLY a huge wide dragon head with forehead and sweeping wide horns. No visible neck, no body, no wings, no paws. Keep roughly the whole outline touching the bounding box with very little transparent margin. Sharp stepped pixel clusters like a game artist drawing on a native 300 x 100 pixel grid, upscaled nearest neighbor. ONE isolated transparent RGBA cutout. No symmetrical second dragon, no tiny ornaments, no backdrop or terrain, no clouds, no fire, no text, no logo, no UI badges."
+    },
+    {
+      "id": "dragonFinal",
+      "referenced_image_paths": [
+        "generation:dragonWide",
+        "generation:dragon"
+      ],
+      "transparent_background": true,
+      "prompt": "New final design unifying these two alternate turnaround drawings of the same original in-game purple peak dragon. EDIT TARGET = image 1, the very wide purple dragon. Keep its huge gold outward-curling horns and wide silhouette. Extend the drawing DOWN to restore the entire protruding muscular broad angular nose, full jaw and visible little ivory fangs of reference image 2. Keep the eyes on the sides of a clearly projecting 3-D muzzle. Do NOT crop the muzzle, the bottom lip, chin, or tips of the teeth. The jaw projects down below the eye line about 30 percent of the image height, finishing in a chunky pointed purple chin. The dark mouth has a closed menacing snarl with four short protruding ivory teeth. The two gold iris eyes with dark vertical slit pupils and expressive eyebrows are 60 PERCENT of the way down, with plenty of room for a strong nose and jaw directly under them. Front view, looking down and out at a tiny hero below. Elegant deep violet, orchid and midnight indigo scale armor with a single golden forehead ridge, less saturated than the first reference. The large sweeping gold horns rise high above the head at the outer sides, their broad bases beside the eyes. Intentionally a wide landscape composition about 2.4 to 1, isolated fierce dragon HEAD ONLY viewed fully from horn tips to chin. No ears of a cat, no limbs, no body, no neck, no clouds or mist. Leave 4 percent clear space under the fully drawn chin. Maintain the gorgeous, bold stepped pixel art of image 2, visible square clusters like a hand-drawn 16-bit fantasy RPG sprite magnified from a 280 x 120 pixel grid, dense shadowed ink-purple silhouette, legible clean planes. Transparent RGBA cut out; NO scenery, logo, letters, frame, or interface."
+    },
+    {
+      "id": "cloudfield",
+      "referenced_image_paths": [
+        "godot/assets/battle/backgrounds/summit.png",
+        "godot/assets/battle/giants/ice_shelf.png"
+      ],
+      "transparent_background": false,
+      "prompt": "Redraw the existing summit location in reference 1 from the high oblique gameplay camera of reference 2. Single full-bleed, opaque 16:9 game environment plate only, no characters. Keep the violet and plum mountain colors, the subtle color hierarchy and chunky pixel language of the original summit in reference 1. Reference 2 is strictly a perspective guide for the floor and edge of the cliff. The player is standing atop the highest peak above a roiling violet sea of clouds in a thunderstorm. Look down from a high three-quarter view onto the top surface of an extremely broad, weathered, ancient circular dragon altar made of deep slightly desaturated mauve and violet basalt flagstones. The upper curved rim of the platform is horizontally level at roughly one-third down the frame. The lower two thirds is walkable stone FLOOR coming toward the camera; the foreground expands toward both bottom corners. Foreshortened concentric elliptical stone courses with tiny inset antique gold accents at the outer rim and one or two small decorative diamonds. Keep the central floor area quiet and low-contrast, clean large polygons of worn stone. Above the floor only a dramatic, illuminated purple stormcloud sea and receding jagged mountain silhouettes at left and right, very distant muted lightning streaks at the far sides, small bright lavender rims on a few dark violet cloud masses, no glaring light. Volumetric pixel cloud banks framing the two far corners and edges, framing a dark gap in the middle of the clouds, so a huge dragon head can descend into this scene later. DO NOT draw the dragon itself, no creature or person at all, no wings, throne, arch, stairs, buildings or trees. Floor clear enough to cast a big shadow across it later. Quiet deep ink foreground. Crisp stylized 16-bit pixel art like hand-placed clusters of square pixels in a 480x270 graphic magnified nearest-neighbor, dark clean forms and restrained palette, no fine noise, no brush painting. No bloom, glowing center, magical circle on floor, text, UI, logo or border."
+    },
+    {
+      "id": "mantle",
+      "referenced_image_paths": [
+        "godot/assets/battle/giants/dragon.png",
+        "godot/assets/battle/enemies/dragon.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Create a TRANSPARENT pixel art game sprite, an additional independent layer to put BEHIND reference 1 in the same original game. Image 1 is the existing giant violet dragon face for palette, scale and pixel style ONLY. Image 2 is the side view for design reference, especially the yellow belly scales and the purple wing membranes. Draw ONLY THE MISSING BODY AND WING ROOTS behind this dragon head. DO NOT draw the head, horns, eyes or mouth, because the game draws the head in a different layer. Picture the massive dragon directly in front of you, behind a cliff's edge, facing STRAIGHT TOWARD YOU. Show a powerful foreshortened, very broad, dark violet scaly UPPER CHEST and two thick shoulders at center. From those shoulders on either side, a pair of dark bat-like dragon wings stretches up and OUTWARDS, majestic and threatening, fully connected to the shoulders. Torso in lower middle has a broad vertical stripe of muted ochre-bronze chevron-shaped ventral throat plates, centered, between muscular plum and almost black indigo overlapping armored scales curving toward us. Thick muscular base of neck rises in upper center between shoulders, and STOPS, its upper end will be hidden by the head. Wings attach directly around either side to shoulders, angled up then out and down, with broad triangular scalloped dark muted purple membranes between arcing bony wing fingers. Outer wing tips are elevated and sweep toward top corners. NO arms, NO feet, NO claws, NO head, NO faces, NO glowing eyes, zero horns on the neck. The belly and flanks extend down to a horizontal cutoff. WIDE PANORAMIC centered composition, silhouette 3 to 1, left and right wing tips both completely inside the canvas, the bulky torso fills center 55% of total width and goes down to the lowest part of the image. Unified solid cutout on true clear transparent background. Colors are darker, cooler and quieter than the lit head, low-key indigo, eggplant purple scales with short cool lilac rim highlights, and shaded antique brass throat armor. Classic 16-bit JRPG battle boss asset at a 384×130 pixel grid enlarged to screen, bold stepped edges, crisp pixel clusters with snaking ink outlines. No white border, no floor, no cloud, no words, no frame, no scenery, no effects or drop shadow."
+    },
+    {
+      "id": "talon",
+      "referenced_image_paths": [
+        "godot/assets/battle/giants/dragon.png",
+        "godot/assets/battle/enemies/dragon.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Draw a NEW independent TRANSPARENT sprite for this specific game's giant dragon. The input images show the other separately drawn parts of the same boss. Use them only for palette and style. Output subject is ONE SINGLE MASSIVE PURPLE REPTILIAN DRAGON FRONT PAW and part of its lower scaly forearm, for the LEFT side of the screen, seen almost head-on, from slightly above its knuckles. Isolate on clear transparent background. From an abrupt cutoff at UPPER RIGHT a thick plated dragon wrist extends diagonally down to the lower left. It gets wider at the knuckles. The bent fingers grip the unseen lip of a ledge. Three distinct weight-bearing, thick, powerful articulated dragon fingers clad in dark amethyst scales, staggered, with exactly three distinct hooked golden ivory talons curling DOWN in front of an imaginary cliff edge. The center claw is largest, the outer claws slightly recede. No other digits. The talons point toward the bottom of the frame. Low broad silhouette, the knuckles and fingers fill the lower 70 percent of the image, width of whole sprite about 1.3 times its height. Short wrist. No elbow. Large dark indigo scale plates, plum and orchid highlights, dark joint folds, a couple of small triangular scales. Talons are aged, warm golden bone color with sharp ivory glints, not glowing; grittily shaded, strong near-black plum outline. Cohesive 16-bit Japanese RPG boss sprite, originally a roughly 88×64 pixel square grid magnified, compact deliberate stepped pixel clusters, heavy pixel art outline and minimal dithering like the source. All edges and all claws must be entirely visible with a little clear space around them. Only ONE paw facing the camera with one connected section of forearm. NO other body part, NO head, no wings, no eyes, no rock, no cliff, no ground, no shadow, no background, no text, no frames, no UI, no effects, no white sticker edge."
+    }
+  ]
+}

@@ -774,6 +774,8 @@ export type GameEventBody =
   | {
       type: "battleDamage";
       targetSide: CombatSide;
+      /** 仅敌人技能直接造成的伤害携带来源，区别于普通攻防、卷轴及自损。 */
+      abilitySource?: EnemyKind;
       amount: number;
       hpBefore: number;
       hpAfter: number;

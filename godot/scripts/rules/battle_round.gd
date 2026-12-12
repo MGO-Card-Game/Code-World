@@ -174,13 +174,16 @@ func _emit_roll(kind: String, side: String, roll: Dictionary, modifiers: Diction
 	return total
 
 
-func _lose_hp(side: String, amount: int, line: String) -> bool:
+func _lose_hp(side: String, amount: int, line: String, ability_source := "") -> bool:
 	var key := "hp" + side.to_upper()
 	var before: int = battle[key]
 	var loss := maxi(0, amount)
 	battle[key] = maxi(0, before - loss)
-	State.emit(state, {"type": "battleDamage", "targetSide": side, "amount": loss, "hpBefore": before,
-		"hpAfter": battle[key], "hpMax": _max_hp(side)})
+	var event := {"type": "battleDamage", "targetSide": side, "amount": loss, "hpBefore": before,
+		"hpAfter": battle[key], "hpMax": _max_hp(side)}
+	if not ability_source.is_empty():
+		event.abilitySource = ability_source
+	State.emit(state, event)
 	_log(line)
 	_sync_pve_hp()
 	return battle[key] == 0
@@ -189,12 +192,12 @@ func _lose_hp(side: String, amount: int, line: String) -> bool:
 func _ability_damage(raw: int, ability: String) -> bool:
 	var amount := maxi(0, raw - _stat("a", "defense"))
 	var line := func(dealt: int) -> String: return "%s发动%s，%s受到 %d 点伤害。" % [names.b, ability, names.a, dealt]
-	if deal_battle_damage("b", "a", amount, line):
+	if deal_battle_damage("b", "a", amount, line, battle.enemyId):
 		winner = "b"
 	return winner == "b"
 
 
-func deal_battle_damage(source: String, target: String, amount: int, line: Callable) -> bool:
+func deal_battle_damage(source: String, target: String, amount: int, line: Callable, ability_source := "") -> bool:
 	var incoming := maxi(0, amount)
 	var remaining := {"damage": incoming, "minimumHpAfter": 0}
 	var cap := func(limit: int) -> void: remaining.damage = mini(remaining.damage, maxi(0, limit))
@@ -213,7 +216,7 @@ func deal_battle_damage(source: String, target: String, amount: int, line: Calla
 		damage_context.keepAtLeast = keep_at_least
 		if not _equipment_hooks(target, "beforeDamage", damage_context):
 			return false
-	var defeated := _lose_hp(target, remaining.damage, line.call(remaining.damage))
+	var defeated := _lose_hp(target, remaining.damage, line.call(remaining.damage), ability_source)
 	if remaining.minimumHpAfter > battle[hp_key]:
 		_heal(target, int(remaining.minimumHpAfter) - int(battle[hp_key]), "不灭王铠")
 	return defeated and battle[hp_key] == 0

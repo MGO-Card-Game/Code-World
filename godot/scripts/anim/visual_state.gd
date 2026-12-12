@@ -1,6 +1,8 @@
 class_name VisualState
 extends RefCounted
 
+## 真·巨龙打击借用原伤害事件的前 140 ms 探爪，落爪前保持旧血量和战报。
+const CLAW_LAND_AT := 0.25
 const REVEAL_EVENTS := [
 	"scrollGranted", "equipmentGranted", "blessingGranted",
 	"scrollTransferred", "equipmentTransferred", "blessingTransferred",
@@ -114,6 +116,14 @@ static func is_revealed(instance_id: String, pending: Array) -> bool:
 		if event.get("type") in REVEAL_EVENTS and event.get("instanceId") == instance_id:
 			return false
 	return true
+
+
+static func is_dragon_strike(event: Dictionary) -> bool:
+	return event.get("type") == "battleDamage" and event.get("abilitySource") == "dragon" and event.get("targetSide") == "a"
+
+
+static func claw_approaching(event: Dictionary, progress: float) -> bool:
+	return progress < CLAW_LAND_AT and is_dragon_strike(event)
 
 
 static func active_damage(current_event: Dictionary) -> Dictionary:

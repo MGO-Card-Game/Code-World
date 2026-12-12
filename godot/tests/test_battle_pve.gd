@@ -233,15 +233,25 @@ func _test_battle_art() -> void:
 		battle.enemyId = boss
 		_broadcast()
 		_check.call(scenery.region == boss_regions[boss], "boss without tile context retains the scenery for " + boss)
-		_check_enemy_portrait(boss)
+		if boss == "banditChief":
+			_check_enemy_portrait(boss)
+			_check.call(not panel.side_b.giant and not panel.duel.vertical and panel.side_a.anchor_right == 0.5,
+				"山匪头目仍与旅者左右对峙")
+		else:
+			_check.call(panel.side_b.portrait.texture == Battle.Giants.PORTRAITS[boss] and panel.side_a.giant
+				and panel.duel.vertical and scenery._backdrop.texture == Battle.Giants.FLOORS[boss],
+				"仅高大首领切换近景、背身和专属地面 " + boss)
 		var native := load("res://assets/battle/enemies/%s.png" % boss) as Texture2D
 		var card := Battle.Sprites.boss(boss)
 		_check.call(card.get_size() == native.get_size() and card.get_image().get_data() == native.get_image().get_data(), "boss card uses the complete native image at 1x for " + boss)
 	await main.get_tree().process_frame
 	await main.get_tree().process_frame
-	var slot_ground := panel.side_a._actor_slot.get_global_rect().end.y
-	_check.call(panel.side_b._actor_slot.get_global_rect().end.y == slot_ground and panel.side_b.portrait.texture.get_image().get_used_rect().end.y == 204, "dragon and traveler share the ground line with two native texels below the feet")
-	_check.call(panel.side_b._shadow_radius <= 54 and panel.side_b._shadow_radius < panel.side_b.portrait.size.x / 4, "wingspan does not determine the ground shadow or ring")
+	var front := panel.side_a._actor_slot.get_global_rect()
+	var head := panel.side_b._actor_slot.get_global_rect()
+	_check.call(head.end.y < front.position.y and head.get_center().x == front.get_center().x and head.size.x > 6.0 * front.size.x,
+		"龙头和背身旅者沿中轴上下对峙，角跨度大于六倍旅者宽度")
+	_check.call(scenery._backdrop.material.get_shader_parameter("overhead") and
+		scenery._backdrop.material.get_shader_parameter("shadow_depth") > front.end.y - head.end.y, "龙头投影覆盖旅者站位")
 	var window := panel.get_window()
 	var restore_size := window.size
 	var restore_mode := window.content_scale_mode
@@ -254,8 +264,9 @@ func _test_battle_art() -> void:
 		var field := fighter.get_global_rect()
 		var art := fighter.portrait.get_global_rect()
 		var hud := fighter._hud.get_global_rect()
-		_check.call(art.size == Vector2(240, 208) and field.encloses(art) and field.encloses(hud)
-			and hud.position.y >= art.end.y + 7 and not hud.intersects(panel.get_node("%Cards").get_global_rect()), "full boss, ring and underfoot HP row fit at %s" % canvas)
+		_check.call(art.size == fighter.portrait.texture.get_size() * Battle.Giants.unit(field.size) and art.position.y < 0
+			and field.encloses(fighter.inspect_button.get_global_rect()) and field.encloses(hud) and not hud.intersects(art)
+			and not hud.intersects(panel.get_node("%Cards").get_global_rect()), "龙角出画，点击范围与血条保持在场内 %s" % canvas)
 	window.size = restore_size
 	window.content_scale_mode = restore_mode
 	state.map = original_map

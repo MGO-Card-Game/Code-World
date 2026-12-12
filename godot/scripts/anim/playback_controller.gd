@@ -102,9 +102,11 @@ func map_view(state: Dictionary) -> Dictionary:
 ## A single refresh covers every event crossed this frame.
 func advance(delta_ms: float) -> bool:
 	var previous_length := queue.queue_length()
+	var approaching := Visual.claw_approaching(queue.current_event(), queue.progress())
 	queue.advance(delta_ms)
 	if queue.queue_length() == previous_length:
-		return false
+		# 命中时刷新一次战场，沿用同一个事件 ID，切速和暂停都不会另起计时器。
+		return approaching and queue.progress() >= Visual.CLAW_LAND_AT
 	_release_finished_battle()
 	return true
 

@@ -1,6 +1,7 @@
 extends "res://tests/run_solo_debug_smoke.gd"
 
 const BattleControls = preload("res://tests/test_battle_controls.gd")
+const GiantBattles = preload("res://tests/test_giant_battles.gd")
 var checks := 0
 
 ## Real RoomView + main scene, input, event clock and audio mixer. --muted silences the
@@ -23,11 +24,14 @@ func _play() -> void:
 			double_speed = true
 		if arg.begins_with("--captures="):
 			captures = arg.trim_prefix("--captures=")
-	if "--battle-controls" in OS.get_cmdline_user_args():
-		var suite := BattleControls.new(_check, main, client)
+	var giants := "--giant-battles" in OS.get_cmdline_user_args()
+	if giants or "--battle-controls" in OS.get_cmdline_user_args():
+		var suite: BattleControls = GiantBattles.new(_check, main, client) if giants else BattleControls.new(_check, main, client)
+		if suite is GiantBattles:
+			suite.double_speed = double_speed
 		suite.capture = _snapshot
 		await suite.run()
-		print("WO15.5 battle: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
+		print("WO15.5 %s: %d checks, %s" % ["giants" if giants else "battle", checks, "PASS" if failure.is_empty() else failure])
 		return
 	if muted:
 		main.event_audio.volume_linear = 0.0

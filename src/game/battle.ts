@@ -677,6 +677,7 @@ export function applyBattleHpLoss(
   targetSide: CombatSide,
   amount: number,
   logLine: string,
+  abilitySource?: EnemyKind,
 ) {
   const loss = Math.max(0, amount);
   const hpBefore = sideHp(battle, targetSide);
@@ -686,6 +687,7 @@ export function applyBattleHpLoss(
   emit(state, {
     type: "battleDamage",
     targetSide,
+    ...(abilitySource ? { abilitySource } : {}),
     amount: loss,
     hpBefore,
     hpAfter,
@@ -710,6 +712,7 @@ export function dealBattleDamage(
   targetSide: CombatSide,
   rawDamage: number,
   logLine: (damage: number) => string,
+  abilitySource?: EnemyKind,
 ) {
   const { damage, minimumHpAfter } = applyBeforeDamage(
     state,
@@ -724,6 +727,7 @@ export function dealBattleDamage(
     targetSide,
     damage,
     logLine(damage),
+    abilitySource,
   );
   const hpAfterDamage = sideHp(battle, targetSide);
   if (minimumHpAfter > hpAfterDamage) {
@@ -777,6 +781,7 @@ export function applyEnemyAbilityDamage(
     damage,
     (dealt) =>
       `${combatantName(state, battle, sourceSide)}发动${abilityName}，${combatantName(state, battle, targetSide)}受到 ${dealt} 点伤害。`,
+    battle.enemyId,
   );
 }
 

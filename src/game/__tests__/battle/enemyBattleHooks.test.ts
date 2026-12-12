@@ -354,7 +354,8 @@ describe("怪物战斗钩子", () => {
     const damageEvents = state.lastEvents.filter(
       (event) => event.type === "battleDamage" && event.targetSide === "a",
     );
-    expect(damageEvents[0]).toMatchObject({ amount: 8, hpBefore: 100, hpAfter: 92 });
+    expect(damageEvents[0]).toMatchObject({ abilitySource: "dragon", amount: 8, hpBefore: 100, hpAfter: 92 });
+    expect(damageEvents[1]).not.toHaveProperty("abilitySource");
     expect(state.lastEvents.findIndex((event) => event.type === "battleDamage"))
       .toBeLessThan(state.lastEvents.findIndex((event) => event.type === "attackRolled"));
   });
@@ -376,6 +377,7 @@ describe("怪物战斗钩子", () => {
     expect(state.lastEvents).toContainEqual(expect.objectContaining({
       type: "battleDamage",
       targetSide: "a",
+      abilitySource: "dragon",
       amount: 8,
       hpAfter: 0,
     }));

@@ -2,6 +2,8 @@ extends Node
 
 ## 只由 check-wo15-export.ps1 挂到临时工程，随实际游戏主场景启动。
 const DEBUG_DIR := "res://scripts/debug/"
+const Pve = preload("res://scripts/rules/pve.gd")
+const Giants = preload("res://scripts/ui/giant_arena.gd")
 
 
 func _ready() -> void:
@@ -80,5 +82,36 @@ func _verify() -> void:
 		and battle.confirm.icon != null and battle.round_label.text == "第 1 回合" and battle.log_button.is_visible_in_tree() \
 		and not main.debug_seat.visible and main.speed_badge.is_visible_in_tree()
 	valid = valid and report.battleUI
+	report.giants = []
+	for enemy: String in Giants.PORTRAITS:
+		client.start_local_game(108)
+		main._skip_playback()
+		var host = client._local_host._game
+		var state: Dictionary = host._state
+		var player: Dictionary = state.players[state.activePlayerId]
+		state.lastEvents = []
+		if not Pve.start_battle(state, player, "boss", enemy, host._data):
+			continue
+		if enemy == "dragon":
+			state.phase.battle.hpB = 39
+			state.phase.battle.attacker = "b"
+		client._publish_local_room()
+		main._skip_playback()
+		await get_tree().process_frame
+		if battle.is_visible_in_tree() and battle.duel.vertical and battle.side_b.boss_name.is_visible_in_tree() \
+				and battle.side_a.portrait.texture == Giants.traveler(Color(player.color)) \
+				and battle.side_b.portrait.texture == Giants.PORTRAITS[enemy] \
+				and battle.get_node("Stage/Scenery")._backdrop.texture == Giants.FLOORS[enemy]:
+			report.giants.append(enemy)
+		if enemy == "dragon":
+			var material = battle.get_node("Stage/Scenery")._backdrop.material
+			client.dispatch({"type":"submitScrollChoice", "side":"a", "instanceIds":[]})
+			main._process(0.20 / battle.presentation_rate)
+			report.dragonStrike = material.get_shader_parameter("dragon_body") == Giants.DRAGON_BODY \
+				and Giants.DRAGON_CLAW.get_size() == Vector2(104, 82) and battle.strike.is_visible_in_tree() \
+				and main.playback.queue.current_event().get("abilitySource") == "dragon" and battle.side_a.change.visible
+			main._skip_playback()
+			report.dragonStrike = report.dragonStrike and not battle.strike.visible
+	valid = valid and report.giants.size() == 2 and report.get("dragonStrike", false)
 	print("WO15 export %s %s" % ["PASS" if valid else "FAIL", JSON.stringify(report)])
 	get_tree().quit(0 if valid else 1)

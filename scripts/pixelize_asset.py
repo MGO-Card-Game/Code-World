@@ -11,6 +11,11 @@ from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageEnhance, ImageFil
 INK = (13, 9, 20)
 NEAREST = Image.Resampling.NEAREST
 SPECS = json.loads(Path(__file__).with_name("enemy_art_specs.json").read_text(encoding="utf-8"))
+# Close-ups have their own silhouettes. Keep the side-view enemy specs unchanged.
+GIANT_SPRITES = {
+    "frostFang": (278, 108), "dragon": (284, 120), "traveler_back": (42, 48),
+    "dragon_body": (574, 191), "dragon_claw": (104, 82),
+}
 # Each 4×2 map atlas cell has transparent gutters. Keep a consistent footprint
 # for the two chest frames, with a little more height for the gate and altar.
 LANDMARKS = {
@@ -250,11 +255,17 @@ def check(path):
             errors.append("expected an opaque 3×2 or 4×2 scroll atlas")
         elif rgba.resize((width // 2, height // 2), NEAREST).resize(mask.size, NEAREST).tobytes() != rgba.tobytes():
             errors.append("unequal art pixels")
-    elif group == "backgrounds" or mask.size == (480, 270):
+    elif (group == "backgrounds"
+          or (group == "giants" and path.stem in ("cloud_altar", "ice_shelf"))
+          or (group != "giants" and mask.size == (480, 270))):
         if mask.size != (480, 270) or histogram[255] != width * height:
             errors.append("expected opaque 480x270 background")
     else:
         spec = SPECS.get(path.stem, {})
+        if group == "giants":
+            spec = {"canvas": GIANT_SPRITES.get(path.stem, ()), "align": "center"}
+            if (left, top, width - right, height - bottom) != (2, 2, 2, 2):
+                errors.append("expected two transparent pixels on each edge")
         if group == "enemies" and not spec:
             errors.append("missing enemy specification")
         sizes = [tuple(spec["canvas"])] if spec else [(16, 16), (24, 24), (80, 80)]

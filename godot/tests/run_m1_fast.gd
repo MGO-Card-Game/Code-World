@@ -631,12 +631,12 @@ func _enemy_skills() -> void:
 	_skill_case(initial, data, "uncannyFlesh", {"previous": 3}, {"performed": 4, "hpB": 100, "winner": ""})
 	_skill_case(initial, data, "dragon", {"hpB": 70}, {"attackFlat": 0, "attackSides": 6, "damage": [6]})
 	_skill_case(initial, data, "dragon", {"hpB": 69}, {"attackFlat": 2, "attackSides": 8, "damage": [8]})
-	_skill_case(initial, data, "dragon", {"hpB": 40}, {"attackFlat": 2, "attackSides": 8, "damage": [8]})
-	_skill_case(initial, data, "dragon", {"hpB": 39}, {"attackFlat": 4, "attackSides": 8, "damage": [8, 10]})
+	_skill_case(initial, data, "dragon", {"hpB": 40}, {"attackFlat": 2, "attackSides": 8, "damage": [8], "abilities": [""]})
+	_skill_case(initial, data, "dragon", {"hpB": 39}, {"attackFlat": 4, "attackSides": 8, "damage": [8, 10], "abilities": ["dragon", ""]})
 	_skill_case(initial, data, "dragon", {"hpB": 70, "attacker": "a"}, {"defenseFlat": 0, "defenseSides": 8})
 	_skill_case(initial, data, "dragon", {"hpB": 69, "attacker": "a"}, {"defenseFlat": -2, "defenseSides": 6})
 	_skill_case(initial, data, "dragon", {"hpB": 39, "hpA": 8},
-		{"events": ["battleDamage"], "damage": [8], "hpA": 0, "winner": "b", "rngAdvanced": false},
+		{"events": ["battleDamage"], "damage": [8], "abilities": ["dragon"], "hpA": 0, "winner": "b", "rngAdvanced": false},
 		"峰顶巨龙发动真·巨龙打击，%s受到 8 点伤害。" % initial.players[initial.activePlayerId].name)
 
 
@@ -673,6 +673,7 @@ func _skill_case(initial: Dictionary, data: Dictionary, id: String, setup: Dicti
 	var actual := {"attacks": attacks.size(), "performed": battle.enemyAttacksPerformed, "winner": combat.winner,
 		"hpA": battle.hpA, "hpB": battle.hpB, "penalty": battle.nextPlayerAttackPenalty, "rngAdvanced": state.rngSeed != cursor,
 		"damage": hits.map(func(e: Dictionary) -> int: return e.amount),
+		"abilities": hits.map(func(e: Dictionary) -> String: return e.get("abilitySource", "")),
 		"events": state.lastEvents.map(func(e: Dictionary) -> String: return e.type)}
 	if not attacks.is_empty() and not defenses.is_empty():
 		actual.merge({"attackFlat": attacks[0].flatBonus, "attackSides": attacks[0].sides,

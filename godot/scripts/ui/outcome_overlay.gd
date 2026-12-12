@@ -4,6 +4,12 @@ extends "res://scripts/ui/reward_modal.gd"
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const ShopArt = preload("res://scripts/ui/shop_art.gd")
 const Router = preload("res://scripts/ui/phase_overlay_router.gd")
+const LossPicker = preload("res://scripts/ui/loss_picker.gd")
+const JourneyArt = preload("res://scripts/ui/journey_art.gd")
+const FinalStandings = preload("res://scripts/ui/final_standings.gd")
+const GrowthCard = preload("res://scripts/ui/growth_card.gd")
+const Preview = preload("res://scripts/ui/equipment_preview.gd")
+const Rules = preload("res://scripts/data/rules_data.gd")
 const EMBLEMS := {
 	"bossGateChoice": "key",
 	"scrollDiscardChoice": "scroll", "pvpPenalty": "rival", "gameOver": "crown",
@@ -14,14 +20,110 @@ const PICKUPS := {
 }
 const PICKUP_TITLES := {"scroll": "获得卷轴", "equipment": "获得装备", "blessing": "获得赐福"}
 
+var loss := LossPicker.new()
+var standings := FinalStandings.new()
+var art := JourneyArt.new()
+var boss_skills := Label.new()
+var equipment_hint := Label.new()
+var _decision := ""
+var _previews := {}
+var _growth_before := {}
 
-func set_game_state(state: Dictionary, viewer: String, playback: Playback, router: Router, can_restart: bool = false) -> void:
+
+func _ready() -> void:
+	super._ready()
+	texture_filter = TEXTURE_FILTER_NEAREST
+	column.add_child(loss)
+	loss.confirmed.connect(action_requested.emit)
+	boss_skills.hide()
+	boss_skills.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	boss_skills.add_theme_constant_override("line_spacing", 4)
+	boss_skills.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+	body.add_child(boss_skills)
+	body.move_child(boss_skills, 1)
+	body.add_child(standings)
+	body.move_child(standings, 2)
+	equipment_hint.hide()
+	equipment_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	equipment_hint.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+	equipment_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	equipment_hint.custom_minimum_size.y = 20
+	_reward_footer.add_child(equipment_hint)
+
+
+func _draw() -> void:
+	art.draw(self)
+
+
+func _set_phase_key(key: Array) -> void:
+	if key == phase_key:
+		return
+	if not _decision.is_empty():
+		loss.clear()
+		standings.clear()
+		art.kind = ""
+		boss_skills.hide()
+		body_scroll.show()
+		divider.show()
+		if details.get_parent() != body:
+			details.reparent(body, false)
+		body.move_child(details, 3)
+		details.remove_theme_color_override("font_color")
+		body.alignment = BoxContainer.ALIGNMENT_BEGIN
+		body.size_flags_vertical = SIZE_FILL
+		_set_inset(_inset)
+		add_theme_stylebox_override("panel", _decision_frame)
+		_decision = ""
+		queue_redraw()
+	equipment_hint.hide()
+	_previews.clear()
+	_growth_before = {}
+	super._set_phase_key(key)
+
+
+func _arrange(kind: String, state: Dictionary, player: Dictionary, choice: Dictionary, mine: bool) -> void:
+	var growth := kind == "statGrowthChoice"
+	var picker := kind in ["scrollDiscardChoice", "pvpPenalty"]
+	var final := kind == "gameOver"
+	var half := Vector2(450, 224)
+	if growth:
+		half = Vector2(376, 182)
+	elif kind == "bossGateChoice":
+		half = Vector2(410, 198)
+	if _decision != kind:
+		_decision = kind
+		var frame := Palette.pixel_box(Palette.PANEL, Palette.BORDER_WARM, 16)
+		if not growth:
+			frame.content_margin_left = 304
+		add_theme_stylebox_override("panel", frame)
+		set_anchors_preset(PRESET_CENTER)
+		offset_left = -half.x
+		offset_top = -half.y
+		offset_right = half.x
+		offset_bottom = half.y
+		if picker or final:
+			divider.hide()
+			details.reparent(column, false)
+			column.move_child(details, 2)
+			details.add_theme_color_override("font_color", Palette.MUTED)
+		if not picker or not mine:
+			body.alignment = BoxContainer.ALIGNMENT_CENTER
+			body.size_flags_vertical = SIZE_EXPAND_FILL
+		body_scroll.visible = not picker or not mine
+	if not growth:
+		art.present(state, player, choice)
+		queue_redraw()
+
+
+func set_game_state(state: Dictionary, viewer: String, playback: Playback, router: Router, can_restart: bool = false, kills: Dictionary = {}, pending := false) -> void:
 	var kind: String = "" if state.is_empty() else state.phase.kind
 	var decision: Dictionary
 	var owner: String
 	var key := []
 	var playing := playback.is_playing()
 	var ready_to_show := true
+	if kind == "turnComplete" and playing and _growth_receipt(state, viewer, playback.queue.current_event()):
+		return
 	if playing and kind in ["shop", "turnComplete", "awaitingRoll"] and playback.lingering_battle.is_empty() \
 			and _show_pickup(state, viewer, playback.queue.current_event()):
 		return
@@ -78,17 +180,29 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	var mine := can_restart if kind == "gameOver" else owner == viewer
 	options.visible = mine
 	options.columns = 1
-	options.locked = playing and kind != "gameOver"
+	options.locked = pending or (playing and kind != "gameOver")
 	waiting.visible = not mine
+	if not _reward_layout:
+		_arrange(kind, state, player, decision, mine)
 	match kind:
 		"pvpPenalty":
-			_show_penalty(player, state.players[decision.winnerId].name, state.pvpPenaltyAmounts, mine)
+			kicker.text = "相遇战代价"
+			title.text = "%s选择交付" % player.name
+			details.text = "胜者是%s。生命已经回溯，战斗中消耗的卷轴不会返还。" % state.players[decision.winnerId].name
+			waiting.text = "等待%s选择代价……" % player.name
+			if mine:
+				loss.present(player, state.pvpPenaltyAmounts, decision, options.locked)
 		"pveReward":
 			_show_reward(decision, player.name, mine, playback)
 		"equipmentChoice":
 			_show_equipment(decision, player, mine)
 		"scrollDiscardChoice":
-			_show_discard(decision, player, mine)
+			kicker.text = decision.scrollName
+			title.text = "%s选择要弃掉的卷轴" % player.name
+			details.text = "只展示可以弃掉的卷轴，其他玩家看不到牌面。"
+			waiting.text = "等待%s选择弃牌……" % player.name
+			if mine:
+				loss.present(player, {}, decision, options.locked)
 		"bossGateChoice":
 			_show_gate(decision, state, player, mine)
 		"blessingChoice":
@@ -103,16 +217,20 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		"treasureReward":
 			_show_treasure(decision, player.name, mine, playback)
 		"statGrowthChoice":
+			_growth_before = {"seat": owner, "viewer": viewer, "attack": player.baseAttack, "defense": player.baseDefense, "maxHp": player.maxHp}
 			_show_growth(decision, state.map.regions, player, mine)
 		"gameOver":
 			kicker.text = "登峰之冠"
 			title.text = "%s获胜" % player.name
 			details.text = "巨龙已经倒下，山巅见证了新的冠军。"
+			standings.present(state, kills)
 			waiting.text = "等待房主重新开局……"
 			if can_restart:
 				var offline: bool = not state.get("unavailablePlayerIds", []).is_empty()
 				var label := "等待全员在线" if offline else "再来一局"
 				options.set_action("restart", label, {"type": "restart"}, offline)
+				Palette.style_primary_button(options.buttons.restart, 12)
+				options.buttons.restart.custom_minimum_size.y = 36
 
 
 ## 商栈购买、复制卷轴及转交物品没有确认阶段。仅在接收席的发放事件及紧随的旁白中展示，
@@ -152,12 +270,20 @@ func can_finish_playback() -> bool:
 func _show_gate(choice: Dictionary, state: Dictionary, player: Dictionary, mine: bool) -> void:
 	var progress: Dictionary = player.stageProgress[choice.stageId]
 	var purchased: bool = progress.bossKeyPurchased
-	var boss := Catalog.enemy_name(choice.bossEnemyId)
+	var info := Catalog.enemy_info(choice.bossEnemyId)
+	var boss: String = info.name
+	var skills := PackedStringArray(["攻击骰  D%d      防御骰  D%d" % [info.attackSides, info.defenseSides]])
+	for skill: Dictionary in info.abilities:
+		skills.append("◆ %s    %s" % [skill.name, skill.description])
+	boss_skills.text = "\n".join(skills)
+	boss_skills.show()
 	var lines := PackedStringArray()
 	if purchased:
 		lines.append("已取得首领钥匙，可以挑战%s。" % boss)
 	else:
 		lines.append("挑战前请先购买首领钥匙，价格为 %d 金币。" % int(state.bossGateKeyPrice))
+		if player.gold >= state.bossGateKeyPrice:
+			lines.append("金币  %d → %d" % [player.gold, player.gold - state.bossGateKeyPrice])
 	for region: Dictionary in state.map.regions:
 		if region.id == choice.stageId:
 			kicker.text = "%s · 首领挑战" % region.name
@@ -176,7 +302,12 @@ func _show_gate(choice: Dictionary, state: Dictionary, player: Dictionary, mine:
 		var label := "还差 %d 金币" % (price - int(player.gold)) if player.gold < price else "购买钥匙 · %d 金币" % price
 		options.set_action("buy", label, {"type": "buyBossKey"}, player.gold < price)
 	options.set_action("decline", "暂不挑战" if purchased else "暂不购买", {"type": "chooseBossChallenge", "challenge": false})
-	options.keep_order(["challenge" if purchased else "buy", "decline"])
+	var primary := "challenge" if purchased else "buy"
+	options.keep_order([primary, "decline"])
+	options.columns = 2
+	options.buttons[primary].custom_minimum_size.y = 38
+	Palette.style_primary_button(options.buttons[primary], 12)
+	Palette.style_ghost_button(options.buttons.decline)
 
 
 func _show_blessing_choice(choice: Dictionary, state: Dictionary, winner: Dictionary, mine: bool) -> void:
@@ -213,21 +344,30 @@ func _show_treasure(notice: Dictionary, player_name: String, mine: bool, playbac
 		_claim("acknowledgeTreasureReward", "继续前行" if notice.empty else "收下奖励")
 
 
-func _show_discard(choice: Dictionary, target: Dictionary, mine: bool) -> void:
-	kicker.text = choice.scrollName
-	title.text = "%s选择要弃掉的卷轴" % target.name
-	details.text = "被缴械的玩家自行决定损失哪一张暗牌。"
-	waiting.text = "等待%s选择弃牌……" % target.name
-	if not mine:
-		return
-	var keys := []
-	for scroll: Dictionary in target.scrolls:
-		if not scroll.get("hidden", false) and scroll.instanceId in choice.candidateIds:
-			var info := Catalog.scroll_info(scroll.kind)
-			keys.append(scroll.instanceId)
-			options.set_action(scroll.instanceId, "弃掉%s\n%s" % [info.name, card_description(info)],
-				{"type": "chooseScrollDiscard", "instanceId": scroll.instanceId}, false, Sprites.scroll_thumbnail(scroll.kind))
-	options.keep_order(keys)
+## 按房主返回的实际增量展示成长，沿用该次操作的演出窗口，跳过旁白会同时收起。
+func _growth_receipt(state: Dictionary, viewer: String, event: Dictionary) -> bool:
+	if not phase_key.is_empty() and phase_key[0] == "growthReceipt":
+		return phase_key[1] == viewer and int(event.id) <= phase_key[2]
+	if _growth_before.get("viewer") != viewer or _growth_before.get("seat") != state.activePlayerId:
+		return false
+	var player: Dictionary = state.players[state.activePlayerId]
+	var current := {"attack":player.baseAttack, "defense":player.baseDefense, "maxHp":player.maxHp}
+	for option: String in current:
+		if current[option] <= _growth_before[option]:
+			continue
+		var change := "%d → %d" % [_growth_before[option], current[option]]
+		_set_phase_key(["growthReceipt", viewer, int(state.nextEventId) - 1])
+		_set_reward_layout(true)
+		kicker.text = "永久成长"
+		title.text = player.name
+		var item := LootCards.item("statGrowth", option, change)
+		item.icon = ShopArt.icon(option)
+		loot.present([item])
+		options.hide()
+		waiting.hide()
+		show()
+		return true
+	return false
 
 
 func _show_growth(choice: Dictionary, regions: Array, player: Dictionary, mine: bool) -> void:
@@ -240,13 +380,31 @@ func _show_growth(choice: Dictionary, regions: Array, player: Dictionary, mine: 
 	waiting.text = "等待%s分配成长……" % player.name
 	if not mine:
 		return
-	var labels := {
-		"attack": "攻击 +1\n永久提高攻击，每一次出手都更疼。\n当前基础 %d" % player.baseAttack,
-		"defense": "防御 +1\n永久提高防御，挨打时少扣一点。\n当前基础 %d" % player.baseDefense,
-		"maxHp": "生命上限 +5\n永久提高生命上限，并立即补上这 5 点。\n当前 %d/%d" % [player.hp, player.maxHp],
-	}
-	for option: String in labels:
-		options.set_action(option, labels[option], {"type": "chooseStatGrowth", "option": option})
+	var growth: Dictionary = Rules.load_rules().growth
+	options.columns = 3
+	options.add_theme_constant_override("h_separation", 12)
+	for option: String in growth.options:
+		var info: Dictionary = growth.stats[option]
+		var health := option == "maxHp"
+		var base: int = player.baseAttack if option == "attack" else player.baseDefense
+		var current := "当前 %d/%d" % [player.hp, player.maxHp] if health else "当前基础 %d" % base
+		var after := "基础 %d → %d" % [base, base + info.value]
+		if health:
+			after = "生命 %d/%d → %d/%d" % [player.hp, player.maxHp, player.hp + info.value, player.maxHp + info.value]
+		var effect: String = {"attack":"提高每次攻击的基础值", "defense":"提高每次防御的基础值", "maxHp":"提高上限并立即恢复生命"}[option]
+		options.set_action(option, "%s\n%s\n%s" % [info.name, info.description, current],
+			{"type":"chooseStatGrowth", "option":option})
+		var button := options.buttons[option]
+		var card := button.get_node_or_null("Growth") as GrowthCard
+		if card == null:
+			card = GrowthCard.new(button, option)
+		card.show_gain(info.name, after, effect, loot.presentation_rate)
+
+
+func sync_growth_rate(speed: float) -> void:
+	if _decision == "statGrowthChoice":
+		for button: Button in options.get_children():
+			button.get_node("Growth").set_rate(speed)
 
 
 func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback: Playback) -> void:
@@ -267,9 +425,7 @@ func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback:
 
 func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void:
 	var offered := LootCards.item("equipment", choice.offered.kind, "新装备")
-	var shopping: bool = choice.get("resume", {}).get("kind") == "shop"
-	if shopping:
-		offered.icon = ShopArt.icon(choice.offered.kind)
+	offered.icon = ShopArt.icon(choice.offered.kind)
 	kicker.text = "装备槽已满"
 	title.text = "%s获得了%s  ·  换下或放弃的装备将折算为金币" % [player.name, offered.name]
 	waiting.text = "等待%s选择装备……" % player.name
@@ -279,18 +435,21 @@ func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void
 		var owned := LootCards.item("equipment", item.kind, "已装备")
 		if owned.info.get("category") != offered.info.category:
 			continue
-		if shopping:
-			owned.icon = ShopArt.icon(item.kind)
+		owned.icon = ShopArt.icon(item.kind)
 		entries.append(owned)
 		if mine:
 			var key := "replace-" + str(item.instanceId)
 			keys.append(key)
 			options.set_action(key, "替换%s" % owned.name, {"type": "chooseEquipment", "replaceInstanceId": item.instanceId},
-				false, Sprites.equipment_icon(owned.info.category))
+				false, owned.icon)
+			_equipment_preview(key, Preview.describe(player, item, choice.offered))
 	entries.append(offered)
 	keys.append("decline")
 	if mine:
 		options.set_action("decline", "放弃新装备", {"type": "chooseEquipment"})
+		_equipment_preview("decline", Preview.describe(player, {}, choice.offered))
+		equipment_hint.show()
+		_refresh_equipment_hint()
 	_compare(entries, keys, mine)
 
 
@@ -308,28 +467,24 @@ func _compare(entries: Array, keys: Array, mine: bool) -> void:
 		button.custom_minimum_size = Vector2(LootCards.WIDTHS[loot.columns], 38)
 
 
-func _show_penalty(loser: Dictionary, winner_name: String, amounts: Dictionary, mine: bool) -> void:
-	kicker.text = "相遇战代价"
-	title.text = "%s选择交付" % loser.name
-	details.text = "胜者是%s。生命已经回溯，战斗中消耗的卷轴不会返还。" % winner_name
-	waiting.text = "等待%s选择代价……" % loser.name
-	if not mine:
-		return
-	var keys := []
-	if amounts.gold > 0:
-		keys.append("gold")
-		options.set_action("gold", "支付 20%% 金币 · %d 金币" % amounts.gold, {"type": "choosePvpPenalty", "choice": "gold"})
-	for item: Dictionary in loser.scrolls:
-		if not item.get("hidden", false):
-			keys.append(item.instanceId)
-			options.set_action(item.instanceId, "交出卷轴 · %s" % Catalog.scroll_name(item.kind),
-				{"type": "choosePvpPenalty", "choice": "resource", "resourceType": "scroll", "instanceId": item.instanceId},
-				false, Sprites.scroll_thumbnail(item.kind))
-	for item: Dictionary in loser.equipment:
-		keys.append(item.instanceId)
-		options.set_action(item.instanceId, "交出装备 · %s" % Catalog.equipment_info(item.kind).name,
-			{"type": "choosePvpPenalty", "choice": "resource", "resourceType": "equipment", "instanceId": item.instanceId})
-	if amounts.hp > 0:
-		keys.append("hp")
-		options.set_action("hp", "转移生命 · %d 点生命" % amounts.hp, {"type": "choosePvpPenalty", "choice": "hp"})
-	options.keep_order(keys)
+func _equipment_preview(key: String, hint: String) -> void:
+	var button := options.buttons[key]
+	if not _previews.has(key):
+		button.mouse_entered.connect(_refresh_equipment_hint.bind(key))
+		button.focus_entered.connect(_refresh_equipment_hint.bind(key))
+		button.mouse_exited.connect(_refresh_equipment_hint)
+		button.focus_exited.connect(_refresh_equipment_hint)
+	button.accessibility_description = hint
+	_previews[key] = hint
+
+
+func _refresh_equipment_hint(key := "") -> void:
+	if key.is_empty():
+		for id: String in _previews:
+			if options.buttons[id].has_focus() or options.buttons[id].is_hovered():
+				key = id
+				break
+	if _previews.has(key):
+		equipment_hint.text = options.buttons[key].text + "    ·    " + _previews[key]
+	elif _previews.has("decline"):
+		equipment_hint.text = "放弃新装备    ·    %s    ·    悬停或聚焦查看替换效果" % _previews.decline.get_slice("    ", 0)

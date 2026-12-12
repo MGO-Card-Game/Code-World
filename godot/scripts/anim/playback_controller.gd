@@ -37,8 +37,8 @@ func sync_state(state: Dictionary) -> void:
 	var previous_id := queue.watermark()
 	if not queue.is_playing() and not events.is_empty() and int(events.back().id) > previous_id:
 		_caption = ""
-	queue.enqueue(events)
 	var phase: Dictionary = state.get("phase", {})
+	queue.enqueue(_with_spin(events, phase))
 	if phase.get("kind") == "battle":
 		if not _live_battle or events.any(func(e: Dictionary) -> bool: return e.type == "battleStarted" and int(e.id) > previous_id):
 			battle_instance += 1
@@ -48,6 +48,22 @@ func sync_state(state: Dictionary) -> void:
 	else:
 		_live_battle = false
 		_release_finished_battle()
+
+
+## 只在扣费事件的演出副本记录奖项类别。满槽装备先经过取舍，恢复领奖时不会再转一次。
+func _with_spin(events: Array, phase: Dictionary) -> Array:
+	if phase.get("kind") == "equipmentChoice":
+		phase = phase.choice.get("resume", {})
+	if phase.get("kind") != "casino" or not phase.casino.has("result"):
+		return events
+	var casino: Dictionary = phase.casino
+	for i in events.size():
+		var ev: Dictionary = events[i]
+		if ev.type == "goldChanged" and ev.get("reason") == "event" and ev.playerId == casino.playerId and ev.from > ev.to:
+			var copy := events.duplicate()
+			copy[i] = ev.merged({"wheelPrize": casino.result.kind, "spinNumber": casino.spins})
+			return copy
+	return events
 
 
 func _release_finished_battle() -> void:

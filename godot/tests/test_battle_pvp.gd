@@ -236,11 +236,12 @@ func _test_ending(skip: bool) -> void:
 	check.call(not panel.visible and outcome.is_visible_in_tree(), "penalty revealed after battleEnded")
 	check.call(outcome.kicker.text == "相遇战代价" and outcome.title.text == "青岚选择交付" and outcome.details.text == "胜者是白石。生命已经回溯，战斗中消耗的卷轴不会返还。", "penalty copy matches PenaltyPanel")
 	if skip:
-		check.call(not outcome.options.get_child(0).disabled, "skip immediately unlocks penalty")
-		_press(outcome.options.get_child(0), {"type": "choosePvpPenalty", "choice": "gold"})
+		check.call(not outcome.loss.gold.disabled, "skip immediately unlocks penalty")
+		outcome.loss.gold.pressed.emit()
+		_press(outcome.loss.confirm, {"type": "choosePvpPenalty", "choice": "gold"})
 		return
 	actions.clear()
-	for button: Button in outcome.options.get_children():
+	for button: Button in [outcome.loss.confirm, outcome.loss.gold, outcome.loss.life, outcome.loss.scrolls._buttons["scroll-2"], outcome.loss.equipment._buttons["equipment-1"]]:
 		check.call(button.disabled, "penalty option locked during narration")
 		button.pressed.emit()
 	check.call(actions.is_empty(), "locked penalty cannot dispatch")
@@ -249,28 +250,37 @@ func _test_ending(skip: bool) -> void:
 
 
 func _test_penalty_options() -> void:
-	var labels := ["支付 20% 金币 · 14 金币", "交出卷轴 · 搜刮", "交出装备 · 铁剑", "转移生命 · 3 点生命"]
-	var choices := [{"choice": "gold"}, {"choice": "resource", "resourceType": "scroll", "instanceId": "scroll-2"},
-		{"choice": "resource", "resourceType": "equipment", "instanceId": "equipment-1"}, {"choice": "hp"}]
-	var buttons := outcome.options.get_children()
-	_broadcast(A)
-	check.call(buttons.size() == labels.size(), "four payable options")
-	for i in labels.size():
-		var button: Button = outcome.options.get_child(i)
-		check.call(button.text == labels[i] and button.get_instance_id() == buttons[i].get_instance_id(), "stable ordered button " + labels[i])
-		_press(button, choices[i].merged({"type": "choosePvpPenalty"}))
+	var picker := outcome.loss
+	var card: Button = picker.scrolls._buttons["scroll-2"]
+	var gear: Button = picker.equipment._buttons["equipment-1"]
+	var choices := [{"choice":"gold"}, {"choice":"resource","resourceType":"scroll","instanceId":"scroll-2"},
+		{"choice":"resource","resourceType":"equipment","instanceId":"equipment-1"}, {"choice":"hp"}]
+	var buttons := [picker.gold, card, gear, picker.life]
+	check.call(picker.gold.text.contains("14 金币") and picker.life.text.contains("3 点生命") and picker.confirm.disabled,
+		"展示本次实际交付数额，未选时无法提交")
+	for i in buttons.size():
+		if i == 2:
+			picker.gear_tab.pressed.emit()
+		actions.clear()
+		buttons[i].pressed.emit()
+		_broadcast(A)
+		check.call(actions.is_empty() and buttons[i].button_pressed and not picker.confirm.disabled, "重复广播保留代价，不提前提交")
+		if i == 2:
+			check.call(picker.description.text.contains("攻击 5 → 4"), "交出铁剑的实际攻击变化")
+		_press(picker.confirm, choices[i].merged({"type":"choosePvpPenalty"}))
 	state.players[A].gold = 0
 	state.pvpPenaltyAmounts.gold = 0
 	_broadcast(A)
-	check.call(outcome.options.get_children() == buttons.slice(1), "gold alone removed at zero")
+	check.call(not picker.gold.visible and picker.life.visible and picker.equipment._buttons["equipment-1"] == gear, "金币不足时只撤下金币选项")
 	state.players[A].gold = 70
 	state.pvpPenaltyAmounts = {"gold": 14, "hp": 0}
 	state.players[B].hp = state.players[B].maxHp
 	_broadcast(A)
-	check.call(outcome.options.get_child_count() == 3 and outcome.options.get_child(0).text == labels[0] and outcome.options.get_child(2) == buttons[2], "zero HP removes only life transfer")
+	check.call(not picker.life.visible and picker.gold.visible and picker.confirm.disabled and picker.scrolls._buttons["scroll-2"] == card,
+		"失效的生命选项清除确认并保留物品按钮")
 	for viewer: String in [B, C]:
 		_broadcast(viewer)
-		check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待青岚选择代价……" and outcome.options.get_child_count() == 0, "winner and spectator see waiting only")
+		check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待青岚选择代价……" and not outcome.loss.visible and outcome.loss.scrolls._buttons.is_empty(), "winner and spectator see waiting only")
 		_check_private_text()
 	state.players[A].gold = 0
 	state.players[A].scrolls = []

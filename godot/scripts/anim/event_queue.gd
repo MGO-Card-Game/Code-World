@@ -58,7 +58,9 @@ func enqueue(events: Array, speed: float = 1.0) -> bool:
 			continue
 		var base := int(DEFAULT_DURATIONS.get(event.get("type"), 0))
 		var steps := 0
-		if event.get("type") == "playerMoved":
+		if event.has("wheelPrize"):
+			base = 2200
+		elif event.get("type") == "playerMoved":
 			var previous: Dictionary = {} if _seen.is_empty() else _seen.back()
 			steps = int(event.get("steps", 0))
 			if not event.has("steps") and previous.get("type") == "movementRolled" and previous.get("playerId") == event.get("playerId") and int(previous.id) + 1 == int(event.id):

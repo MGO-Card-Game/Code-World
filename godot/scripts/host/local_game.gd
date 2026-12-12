@@ -9,6 +9,7 @@ const RulesData = preload("res://scripts/data/rules_data.gd")
 var _state: Dictionary
 var _seats: Array
 var _data: Dictionary
+var _enemy_kills := {}
 
 
 func _init(seed_value: int, names: Dictionary = {}, seats: Array = ["player1", "player2"], rules: Dictionary = {}) -> void:
@@ -48,8 +49,26 @@ func handle_disconnect_timeout(seat: String) -> bool:
 	var next := DisconnectPolicy.handle_disconnect_timeout(_state, seat, _data)
 	if is_same(next, _state):
 		return false
-	_state = next
+	_accept(next)
 	return true
+
+
+## 仅统计已接受的结算。和规则快照分开，回放时由相同的动作重新累计。
+func _accept(next: Dictionary) -> void:
+	for event: Dictionary in next.lastEvents:
+		if event.type == "gameStarted":
+			_enemy_kills.clear()
+		elif event.type == "battleEnded" and event.outcome == "playerWon":
+			var seat: String = _state.phase.battle.aPlayerId
+			_enemy_kills[seat] = int(_enemy_kills.get(seat, 0)) + 1
+	_state = next
+
+
+func add_final_scores(room: Dictionary) -> void:
+	if _state.phase.kind == "gameOver":
+		room.enemyKills = {}
+		for seat: String in _seats:
+			room.enemyKills[seat] = _enemy_kills.get(seat, 0)
 
 
 func current_actor() -> String:
@@ -107,5 +126,5 @@ func submit(seat: String, action: Dictionary) -> bool:
 	var next := EngineRules.game_reducer(_state, action, _data, clock_seed)
 	if is_same(next, _state):
 		return false
-	_state = next
+	_accept(next)
 	return true

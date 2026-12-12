@@ -319,6 +319,7 @@ func _send_view(member: Member, events: bool, resumed: bool) -> void:
 		"gameId": _game_id, "revision": _revision, "nextRequestId": member.next_request, "state": null}
 	if _game != null:
 		room.state = Protocol.public_state(_game, member.seat, events)
+		_game.add_final_scores(room)
 	if resumed:
 		room.resumed = true
 	packet_ready.emit(member.peer, Protocol.encode({"type": "roomState", "room": room}))

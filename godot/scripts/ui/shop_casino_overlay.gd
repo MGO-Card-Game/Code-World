@@ -8,12 +8,15 @@ const Counter = preload("res://scripts/ui/shop_counter.gd")
 const Card = preload("res://scripts/ui/shop_card.gd")
 const Scenery = preload("res://scripts/ui/shop_scenery.gd")
 const Art = preload("res://scripts/ui/shop_art.gd")
+const Wheel = preload("res://scripts/ui/casino_wheel.gd")
 const RESULT_TITLES := {"bust": "一无所获", "gold": "金币入袋", "scroll": "获得卷轴", "equipment": "获得装备", "statGrowth": "永久成长"}
 
 var leave_camp := Button.new()
 var leave_shop := Button.new()
 var counter := Counter.new()
 var scenery := Scenery.new()
+var wheel := Wheel.new()
+var _paid_spin := {}
 var camp_shop_open := false
 var _camp_turn := -1
 var _known_scrolls := {}
@@ -24,6 +27,9 @@ var _receipt_after_playback := false
 
 func _ready() -> void:
 	super._ready()
+	texture_filter = TEXTURE_FILTER_NEAREST
+	body.add_child(wheel)
+	body.move_child(wheel, 2)
 	add_child(counter)
 	leave_camp.text = "离开旅商"
 	leave_shop.text = "离开商栈"
@@ -61,6 +67,12 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 	if state.is_empty():
 		scenery.present("", false, {}, {}, 0)
 	var playing := playback.is_playing()
+	var event := playback.queue.current_event()
+	if event.has("wheelPrize") and not state.is_empty():
+		_paid_spin = event
+	elif not playing or kind != "casino" or not state.phase.casino.has("result"):
+		_paid_spin = {}
+	var spinning := not _paid_spin.is_empty()
 	var battle_clear := playback.lingering_battle.is_empty()
 	if _camp_turn >= 0:
 		if kind != "turnComplete" or state.turn != _camp_turn or viewer != state.activePlayerId \
@@ -69,7 +81,9 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 		else:
 			_sync_camp_purchase(state.players[viewer], playing, state.get("lastEvents", []))
 	var key := []
-	if kind == "shop":
+	if spinning:
+		key = ["wheel", _paid_spin.id, viewer]
+	elif kind == "shop":
 		key = [kind, state.turn, state.phase.shop.playerId, state.phase.shop.tileIndex, viewer]
 	elif kind == "casino":
 		var casino: Dictionary = state.phase.casino
@@ -77,18 +91,24 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 	elif _camp_turn >= 0:
 		key = ["campShop", _camp_turn, viewer]
 	var receipt := _camp_turn >= 0 and not _receipt_kind.is_empty()
-	var browsing := kind == "shop" or (_camp_turn >= 0 and not receipt)
+	var browsing := not spinning and (kind == "shop" or (_camp_turn >= 0 and not receipt))
 	if not browsing or key != phase_key:
 		counter.unmount(self)
+	var show_wheel: bool = spinning or (kind == "casino" and not state.phase.casino.has("result"))
+	if wheel.visible and not show_wheel:
+		wheel.reset()
+		add_theme_stylebox_override("panel", _decision_frame)
+		_set_inset(_inset)
+		queue_redraw()
 	_set_phase_key(key)
-	_set_reward_layout(receipt or (kind == "casino" and state.phase.casino.has("result")))
+	_set_reward_layout(not spinning and (receipt or (kind == "casino" and state.phase.casino.has("result"))))
 	if receipt and leave_camp.get_parent() != options:
 		leave_camp.reparent(options, false)
 		leave_camp.custom_minimum_size.x = 114
 	elif not receipt and leave_camp.get_parent() == options:
 		leave_camp.reparent(column, false)
 		leave_camp.custom_minimum_size.x = 0
-	visible = battle_clear and not playing and not playback.waiting_for_landing() and not key.is_empty()
+	visible = spinning or (battle_clear and not playing and not playback.waiting_for_landing() and not key.is_empty())
 	if not visible:
 		return
 	options.locked = pending
@@ -97,6 +117,15 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 	leave_camp.visible = camp_shop_open
 	leave_shop.visible = kind == "shop" and state.phase.shop.playerId == viewer
 	waiting.hide()
+	if show_wheel:
+		_mount_wheel()
+	if spinning:
+		animate_spin(event, playback.queue.progress())
+		kicker.text = "赌场转盘    ·    第 %d 次转动" % _paid_spin.spinNumber
+		title.text = "投入 %d 金币" % [_paid_spin.from - _paid_spin.to]
+		details.text = "金币    %d → %d" % [_paid_spin.from, _paid_spin.to]
+		options.keep_order([])
+		return
 	if browsing:
 		counter.mount(self, camp_shop_open)
 	else:
@@ -112,8 +141,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 					break
 			_show_shop(shop, state.players[shop.playerId], shop.playerId == viewer, region, region_name)
 		"casino":
-			if not _reward_layout:
-				_set_inset(Vector2(0.23, 0.24))
 			var casino: Dictionary = state.phase.casino
 			_show_casino(casino, state.players[casino.playerId], casino.playerId == viewer, state.casinoSpinPrice, state.get("lastEvents", []))
 		"turnComplete":
@@ -126,13 +153,15 @@ func sync_scenery(state: Dictionary, viewer: String, playback: Playback, outcome
 	if phase.kind == "equipmentChoice":
 		phase = phase.choice.get("resume", {})
 	var place := ""
-	if phase.get("kind") == "shop":
+	if wheel.is_visible_in_tree() or phase.get("kind") == "casino":
+		place = "casino"
+	elif phase.get("kind") == "shop":
 		place = Art.region(state.map, phase.shop.tileIndex)
 	elif _camp_turn >= 0:
 		place = "camp"
 	var change := {}
 	var now := playback.queue.current_event()
-	if not place.is_empty() and playback.is_playing() and not outcome and not bag:
+	if not place.is_empty() and place != "casino" and playback.is_playing() and not outcome and not bag:
 		for event: Dictionary in state.get("lastEvents", []):
 			if event.get("reason") != "shop" or event.get("playerId") != viewer or int(event.id) > int(now.get("id", -1)):
 				continue
@@ -210,6 +239,33 @@ func _goods(key: String) -> Card:
 	return goods
 
 
+func _draw() -> void:
+	wheel.draw_wheel(self)
+
+
+func _mount_wheel() -> void:
+	if wheel.visible:
+		return
+	var frame := Palette.pixel_box(Palette.PANEL, Palette.BORDER_WARM, 20)
+	frame.content_margin_left = 406
+	add_theme_stylebox_override("panel", frame)
+	set_anchors_preset(PRESET_CENTER)
+	offset_left = -420
+	offset_right = 420
+	offset_top = -213
+	offset_bottom = 213
+	emblem.texture = Sprites.scaled("d6", 24)
+	wheel.show()
+	queue_redraw()
+
+
+func animate_spin(event: Dictionary, progress: float) -> void:
+	if _paid_spin.is_empty():
+		return
+	wheel.animate(_paid_spin, progress if event.get("id") == _paid_spin.id else 1.0)
+	queue_redraw()
+
+
 func _show_casino(casino: Dictionary, player: Dictionary, mine: bool, price: int, events: Array) -> void:
 	emblem.texture = Sprites.scaled("d6", 24)
 	var result_ready := casino.has("result")
@@ -234,7 +290,8 @@ func _show_casino(casino: Dictionary, player: Dictionary, mine: bool, price: int
 	else:
 		kicker.text = "赌场转盘 · 第 %d 次转动" % (casino.spins + 1)
 		title.text = "%s持有 %d 金币" % [player.name, player.gold]
-		details.text = "本次价格 · %d 金币" % price
+		var balance := "还差 %d 金币" % (price - player.gold) if player.gold < price else "转动后剩余 %d 金币" % (player.gold - price)
+		details.text = "本次价格 · %d 金币    %s" % [price, balance]
 	if not mine:
 		waiting.text = "等待%s确认转盘结果……" % player.name if result_ready else "等待%s决定是否转动轮盘……" % player.name
 		waiting.show()
@@ -246,3 +303,7 @@ func _show_casino(casino: Dictionary, player: Dictionary, mine: bool, price: int
 		options.set_action("spin", "转动轮盘", {"type": "spinCasino"}, player.gold < price)
 		options.set_action("leaveCasino", "离开赌场", {"type": "leaveCasino"})
 		options.keep_order(["spin", "leaveCasino"])
+		options.columns = 2
+		options.buttons.spin.custom_minimum_size.y = 38
+		Palette.style_primary_button(options.buttons.spin, 12)
+		Palette.style_ghost_button(options.buttons.leaveCasino)

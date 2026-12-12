@@ -208,7 +208,8 @@ func _test_trade() -> void:
 	await _settle()
 	check.call(client.room.seat == B and client.room.state.phase.trade.offerA == {"status":"submitted"}
 		and not trade.scrolls._buttons.has("a-attack") and trade.scrolls.selected_ids.is_empty()
-		and trade.scrolls._buttons.has("b-block") and trade.primary.disabled and trade.summary.text.is_empty(),
+		and trade.scrolls._buttons.has("b-block") and trade.primary.disabled and trade.right.sealed.visible
+		and trade.right.items.get_child_count() == 0 and trade.left.items.get_child_count() == 0,
 		"二席秘密报价只显示自己可选的资源，清除旧报价")
 	_check_seating("二席报价")
 	# 取消交易对两方都合法。二席交接期间伪造一席的动作，不能借房主身份获得授权。
@@ -219,7 +220,7 @@ func _test_trade() -> void:
 	Pointer.click_button(trade.primary)
 	main._skip_playback()
 	check.call(client.room.state.phase.kind == "tradeConfirmation" and client.room.seat == A
-		and trade.summary.visible and not main.notice.visible, "两席报价齐全才交回一席核对")
+		and trade.left.receipt.visible and trade.right.receipt.visible and not main.notice.visible, "两席报价齐全才交回一席核对")
 
 
 func _test_pvp() -> void:
@@ -263,12 +264,14 @@ func _test_discard() -> void:
 	main._skip_playback()
 	await _settle()
 	check.call(client.room.seat == B and client.room.state.activePlayerId == A and client.room.state.phase.kind == "scrollDiscardChoice"
-		and main.outcome_overlay.options.buttons.has("b-attack"), "缴械由目标席操作，保留原回合行动者")
+		and main.outcome_overlay.loss.scrolls._buttons.has("b-attack"), "缴械由目标席操作，保留原回合行动者")
 	_check_seating("缴械弃牌")
 	check.call(client.room.state.players[A].scrolls == [{"instanceId":"a-attack","hidden":true},{"instanceId":"a-block","hidden":true}]
 		and not is_instance_valid(old_card) and main.router.card_detail.text.is_empty() and main.roster._peeked.is_empty()
 		and not main.roster.journal.texts().has("一席的私密记录"), "交接清除上席卡图、焦点详情及私密手记")
-	Pointer.click_button(main.outcome_overlay.options.buttons["b-attack"])
+	Pointer.click_button(main.outcome_overlay.loss.scrolls._buttons["b-attack"])
+	check.call(client.room.state.phase.kind == "scrollDiscardChoice" and not main.outcome_overlay.loss.confirm.disabled, "选择后等待弃牌确认")
+	Pointer.click_button(main.outcome_overlay.loss.confirm)
 	main._skip_playback()
 	check.call(client.room.seat == A and client.room.state.phase.kind == "awaitingRoll"
 		and client.room.state.players[B].scrolls == [{"instanceId":"b-block","hidden":true}]

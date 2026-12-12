@@ -37,8 +37,10 @@ func room_for_peer(peer: String) -> Dictionary:
 	for member: String in _game.member_seats():
 		var player: Dictionary = view.players[member]
 		members.append({"seat": player.id, "name": player.name, "connected": _game.is_online(member)})
-	return {"code": "LOCAL", "status": "playing", "seat": seat, "hostSeat": members[0].seat,
+	var room := {"code": "LOCAL", "status": "playing", "seat": seat, "hostSeat": members[0].seat,
 		"capacity": members.size(), "members": members, "state": view}
+	_game.add_final_scores(room)
+	return room
 
 
 func submit(peer: String, request_id: String, action: Dictionary) -> bool:

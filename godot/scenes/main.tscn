@@ -495,10 +495,13 @@ script = ExtResource("6_outcome")
 [node name="TradeOverlay" type="PanelContainer" parent="OverlayHost"]
 visible = false
 layout_mode = 1
-anchor_left = 0.23
-anchor_top = 0.18
-anchor_right = 0.77
-anchor_bottom = 0.82
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("7_trade")
 
 [node name="ShopCasinoOverlay" type="PanelContainer" parent="OverlayHost"]

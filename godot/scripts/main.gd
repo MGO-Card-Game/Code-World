@@ -165,6 +165,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") and (shop_casino_overlay.scenery.playing() \
+			or (playback.is_playing() and shop_casino_overlay.wheel.is_visible_in_tree()) \
 			or (playback.is_playing() and outcome_overlay.can_finish_playback()) \
 			or map_event_overlay.can_finish_playback(playback.is_playing())):
 		_skip_playback()
@@ -456,6 +457,7 @@ func _sync_presentation_rate() -> void:
 	for modal in [outcome_overlay, map_event_overlay, shop_casino_overlay]:
 		modal.loot.presentation_rate = _presentation_rate
 	map_event_overlay.set_presentation_rate(_presentation_rate)
+	outcome_overlay.sync_growth_rate(_presentation_rate)
 	shop_casino_overlay.counter.presentation_rate = _presentation_rate
 
 
@@ -620,6 +622,7 @@ func _process(delta: float) -> void:
 			board.animate(progress)
 			roster.animate(progress)
 			shop_casino_overlay.scenery.animate(progress)
+			shop_casino_overlay.animate_spin(playback.queue.current_event(), progress)
 			battle_panel.animate(playback.queue.current_event(), progress)
 			_present_audio()
 
@@ -658,7 +661,9 @@ func _skip_playback() -> void:
 func _on_decision_request_pending(pending: bool) -> void:
 	if _current_room.get("state") is not Dictionary:
 		return
-	if not map_event_overlay.phase_key.is_empty():
+	if not outcome_overlay.phase_key.is_empty() and outcome_overlay.phase_key[0] in ["scrollDiscardChoice", "pvpPenalty", "statGrowthChoice", "bossGateChoice", "equipmentChoice"]:
+		_show_game(_current_room.state)
+	elif not map_event_overlay.phase_key.is_empty():
 		map_event_overlay.set_game_state(_current_room.state, _current_room.seat, playback, router, pending)
 		_sync_overlay_visibility(_current_room.state, _current_room.seat)
 	elif not shop_casino_overlay.phase_key.is_empty():
@@ -688,9 +693,12 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	if inspect_overlay.visible and router.choices.visible and not had_choices:
 		inspect_overlay.dismiss()
 	battle_panel.set_game_state(state, viewer, playback, same_screen, GameClient.has_pending_action())
-	outcome_overlay.set_game_state(state, viewer, playback, router, same_screen or viewer == _current_room.get("hostSeat", ""))
+	outcome_overlay.set_game_state(state, viewer, playback, router, same_screen or viewer == _current_room.get("hostSeat", ""),
+		_current_room.get("enemyKills", {}), GameClient.has_pending_action())
 	trade_overlay.set_game_state(state, viewer, playback)
 	shop_casino_overlay.set_game_state(state, viewer, playback, GameClient.has_pending_action())
+	if playback.queue.current_event().has("wheelPrize"):
+		outcome_overlay.hide()
 	map_event_overlay.set_game_state(state, viewer, playback, router, GameClient.has_pending_action())
 	_sync_overlay_visibility(map_view, viewer)
 	_sync_map_center()

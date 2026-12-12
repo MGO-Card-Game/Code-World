@@ -51,7 +51,7 @@ func present(id: String, dim: bool, change: Dictionary, now: Dictionary, progres
 	_dim = dim
 	if place != id:
 		place = id
-		picture = Art.backdrop(id) if not id.is_empty() else null
+		picture = preload("res://assets/events/casinoRoulette.png") if id == "casino" else Art.backdrop(id)
 	visible = not place.is_empty()
 	_cue.visible = show_cue
 	if redraw:

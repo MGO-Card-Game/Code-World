@@ -658,13 +658,14 @@ func _test_equipment_options() -> void:
 		and offered.get_node("Note").text.contains("【无视防御】") and offered.get_node("Note").text.contains("防御骰上限 +1"),
 		"new item details from catalog")
 	_check.call(outcome.loot.get_child_count() == 2 and outcome.loot.get_child(0).find_child("CardName", true, false).text == "边境皮甲"
-		and offered.get_node("Stage/Art/Icon").texture == Battle.Sprites.reward_icon("armor")
+		and offered.get_node("Stage/Art/Icon").texture == Outcome.ShopArt.icon("bloodthirstyBattleplate")
 		and outcome.options.columns == 2, "新旧装备并排对照，仅列出同类可替换装备")
 	_check.call(outcome.options.get_child_count() == 2, "only same-category equipment plus decline")
 	var replace: Button = outcome.options.get_child(0)
 	var decline: Button = outcome.options.get_child(1)
-	_check.call(replace.text == "替换边境皮甲" and replace.icon == Battle.Sprites.equipment_icon("armor")
-		and decline.text == "放弃新装备", "equipment option labels and category artwork")
+	_check.call(replace.text == "替换边境皮甲" and replace.icon == Outcome.ShopArt.icon("borderLeather")
+		and decline.text == "放弃新装备" and decline.accessibility_description.contains("+80 金币")
+		and replace.accessibility_description.contains("防御"), "装备取舍显示独立图标、回收额和属性变化")
 	state.lastEvents = [{"id": 26, "type": "narration", "text": "获得装备"}]
 	_broadcast()
 	_broadcast()

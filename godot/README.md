@@ -49,7 +49,7 @@ WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为�
 
 敌人由 `--enemy` 指定单怪规格，可加 `--preserve-accents` 保留眼睛、毒滴和雷羽等小面积亮色。看守者飞龙按完整轮廓居中，地面怪按脚部居中。[阶段二原始参数](../docs/work-orders/reference/wo12/stage2-prompts.json) · [飞龙对照](../docs/work-orders/reference/wo12/stage2-wyvern-fit.png)
 
-[高频图标](assets/icons/)由两张透明图集拆分。7 种词条、霜冻与崩解使用 16×16 原图，装备与卷轴各 4 类使用 24×24 原图。背包和取舍按钮使用装备分类小图，普通领奖时使用相同类别的 48×48 细节图。商栈货架、购物入包和商栈装备取舍使用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
+[高频图标](assets/icons/)由两张透明图集拆分。7 种词条、霜冻与崩解使用 16×16 原图，装备与卷轴各 4 类使用 24×24 原图。背包使用装备分类小图，普通领奖时使用相同类别的 48×48 细节图。商栈货架、购物入包、交易、交付、装备取舍和终局战绩使用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
 
 ```powershell
 python scripts/pixelize_asset.py sprite raw-traveler.png traveler.png --size 80 --baseline 77 --height 68 --outline --accent "#55bde8"
@@ -79,10 +79,19 @@ python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/trav
 - 右上角依次为定位、冒险手记、视角、菜单和演出倍速。红色图钉定位并跟随行动者，联机离开操作在菜单内。[视角菜单](../docs/work-orders/reference/wo15.5/foothill-zoom-960x540.png)提供缩放、总览和专注。也可以滚轮缩放，放大后按住左键拖动。专注模式隐藏头像，保留掷骰、手牌和待办。
 - 按 Tab 聚焦门格、头像、顶部工具、移动骰和手牌等控件，按 Enter 操作。按 Esc 可收起信息卡、详情、手记、地区列表和视角菜单，或退出专注。
 - 地图、战斗和背包共用 72×92 的卷轴卡面。[52 种卷轴](../docs/work-orders/reference/wo13/scroll-gallery.png)各有一张 64×64 插图。常态的 12×12 角标用剑、盾、骰子、卷轴和爱心区分攻击、防守、攻防通用、地图专用与治疗。悬停、键盘聚焦、战斗公开出牌与[领奖](../docs/work-orders/reference/wo12/stage4-categories.png)时，24×24 卷轴图标用火焰、盾牌、星和爱心表示攻击、防守、通用与治疗。底色和边框表示稀有度，选中时右上角显示金色勾。
-- 事件和交易在明牌选项中显示缩略图，交易操作固定在滚动区外。商栈的六件商品在同一屏展示。
+- 交易时左栏是自己的报价，右栏是对方的报价。输入金币，点选卷轴或装备，再点一次可取消选择。悬停或按 Tab 查看物品效果。双方提交后，左右清单可独立滚动，底部预览交易后的金币、攻击和防御。双方确认后才会交换，旁观者只能看到卷轴张数。
+- 事件的明牌选项显示缩略图。商栈的六件商品在同一屏展示。
 - 棋盘底部的手牌区随画布加宽，少量手牌居中铺开，放不下时才交叠。悬停或聚焦可查看完整卡面，点卡牌可直接使用或打开参数设置。超过 10 张后每页显示 8 张，同一席刷新时保持页码，换席从第一页开始。「结束回合」在右下角，与翻页键分开。
 - [冒险手记](../docs/work-orders/reference/wo15.5/party-journal-960x540.png)读取本机房主或房间服按席位裁剪过的 `history`，在开局、换手和跳过移动的记录前标注回合数。绕场任务推进时，行动记录会写明旅者、地区和进度。演出期间保留上一份记录，出现待办时自动收起，重开、换房或换席时清空。
 - 掷骰前不标可能落点。位置和绕场进度跟随移动演出更新，查看旅者档案也遵循这一顺序。
+
+### 交付、成长和结算
+
+- 相遇战落败时，可选择支付金币、转移生命或交出一件物品。卷轴和装备分栏查看，选中装备可预览交出后的属性。点「确认交付」才会提交。被缴械时，由目标玩家选中一张卷轴，再点「确认弃牌」。
+- 装备槽满时，悬停或按 Tab 聚焦「替换」或「放弃新装备」，可查看回收金币及属性变化。回收金额计入点石成金的加成。
+- 赌场的扇区和概率表共用规则中的奖池权重。转盘按房主返回的结果停下，跟随演出倍速，按 Esc 可跳过。若装备槽已满，处理完装备取舍后直接领奖。
+- 首领入口会列出技能、挑战进度和购买钥匙后的余额。击败前两位首领后，选择一张永久成长卡即可生效。
+- 终局列出冠军、总回合、全员击败怪物数（含首领）、金币和最终装备。房主在结算时发送本局统计，重连仍可查看。连接未提供总击杀数的旧版房间服时，显示已有的精英和首领战绩。
 
 ### 沿途商栈和旅商补给
 

@@ -350,6 +350,25 @@ func _capture(main: Node, label: String) -> void:
 		check.call(image != null and image.save_png(path.path_join(label + ".png")) == OK, "保存模拟截图 " + label)
 
 
+func _check_trade_list(main: Node) -> void:
+	var panel = main.trade_overlay
+	var submit: Rect2 = panel.primary.get_global_rect()
+	var gold: Rect2 = panel.gold.get_global_rect()
+	var last: Button = panel.equipment._buttons.values().back()
+	Pointer._hover_at(main.get_window(), Vector2(4, 4))
+	last.grab_focus()
+	for i in 3:
+		await main.get_tree().process_frame
+	check.call(panel.body_scroll.scroll_vertical > 0 and panel._description.text.contains(last.accessibility_name)
+		and panel.gold.get_global_rect() == gold and panel.primary.get_global_rect() == submit,
+		"长清单可聚焦末件装备，金币和操作区保持原位")
+	panel.body_scroll.scroll_vertical = 0
+	for i in 3:
+		await main.get_tree().process_frame
+	check.call(not last.has_focus() and not panel._description.text.contains(last.accessibility_name),
+		"滚回顶部时清除屏外装备的焦点和详情")
+
+
 ## Use the real room UI and its action callback. Only the path from a peer
 ## to the authoritative room is simulated, with no WebSocket or platform.
 func run_scene(main: Node, client: Client) -> void:
@@ -405,11 +424,17 @@ func run_scene(main: Node, client: Client) -> void:
 	main._on_leave_room()
 
 	var trade := _encounter()
+	var trade_game := trade.host._game
+	var buyer: Dictionary = trade_game._state.players[B]
+	for i in 12:
+		Resources.grant_scroll(trade_game._state, buyer, trade_game._data, "plunder")
+	Resources.grant_equipment(trade_game._state, buyer, trade_game._data, "shield")
 	trade.act("a", {"type":"chooseEncounterIntent", "side":"a", "intent":"trade"})
 	trade.act("b", {"type":"chooseEncounterIntent", "side":"b", "intent":"trade"})
 	trade.act("a", {"type":"submitTradeOffer", "side":"a", "gold":7, "scrollInstanceIds":["scroll-1"], "equipmentInstanceIds":[]})
 	await _deliver(main, client, trade, "b")
 	var panel = main.trade_overlay
+	await _check_trade_list(main)
 	Pointer.click_button(panel.scrolls._buttons["scroll-2"])
 	check.call(not panel.primary.disabled and not panel.scrolls._buttons.has("scroll-1"), "己方可挑选暗牌，无法查看另一侧报价")
 	trade.reconnect("b", "returned")
@@ -418,16 +443,28 @@ func run_scene(main: Node, client: Client) -> void:
 		"同回合同阶段重连清除未提交报价草稿")
 	main.router.dispatch_callable = func(action: Dictionary) -> void: trade.act("returned", action)
 	Pointer.click_button(panel.scrolls._buttons["scroll-2"])
+	for card: Button in panel.scrolls._buttons.values().slice(1, 5):
+		card.pressed.emit()
 	panel.gold.value = 13
 	Pointer.click_button(panel.primary)
 	await _deliver(main, client, trade, "returned")
-	check.call(panel.summary.text.contains("力量卷轴") and panel.summary.text.contains("金币 · 13")
-		and panel.primary.visible, "交易方看到双方牌面并可确认")
+	check.call(panel.left.items.get_child(0).accessibility_name.contains("护盾卷轴") and panel.left.coins.text == "13 金币"
+		and panel.right.items.get_child(0).accessibility_name.contains("力量卷轴") and panel.primary.visible,
+		"交易方看到双方牌面并可确认")
+	var confirm: Rect2 = panel.primary.get_global_rect()
+	var preview: Rect2 = panel.left.changes.get_global_rect()
+	panel.left.items.get_child(-1).grab_focus()
+	for i in 3:
+		await main.get_tree().process_frame
+	check.call(panel.left.receipt.scroll_vertical > 0 and panel.right.receipt.scroll_vertical == 0
+		and panel.left.changes.get_global_rect() == preview and panel.primary.get_global_rect() == confirm
+		and panel.get_global_rect().encloses(confirm), "双方报价独立滚动，交易后属性和确认键始终可见")
+	panel.left.receipt.scroll_vertical = 0
 	await _capture(main, "trade-participant")
 	await _deliver(main, client, trade, "c")
-	check.call(panel.details.text.contains("旁观交易") and panel.summary.text.contains("一张卷轴")
-		and not panel.summary.text.contains("力量卷轴") and not panel.summary.text.contains("护盾卷轴")
-		and panel.summary.text.contains("金币 · 13") and not panel.primary.visible
+	check.call(panel.details.text.contains("旁观交易") and panel.left.items.get_child(0).accessibility_name == "卷轴 × 1"
+		and panel.right.items.get_child_count() == 1 and panel.right.items.get_child(0).accessibility_name == "卷轴 × 5"
+		and panel.right.coins.text == "13 金币" and not panel.primary.visible
 		and not panel.cancel.visible and panel.scrolls.selected_ids.is_empty(),
 		"第三席实际界面只显示卷轴数量，没有确认入口")
 	await _capture(main, "trade-observer")

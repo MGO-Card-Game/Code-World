@@ -1,0 +1,36 @@
+extends RefCounted
+
+const RulesData = preload("res://scripts/data/rules_data.gd")
+const Selectors = preload("res://scripts/rules/selectors.gd")
+const Resources = preload("res://scripts/rules/resources.gd")
+const Economy = preload("res://scripts/rules/economy.gd")
+
+
+## 在独立副本上沿用实际的卸装、穿戴、生命上限和金币倍率规则，不写入对局。
+static func describe(player: Dictionary, removed: Dictionary, offered := {}) -> String:
+	var data := RulesData.load_rules()
+	var copy := player.duplicate(true)
+	var scratch := {"nextEventId": 1, "lastEvents": []}
+	var parts := PackedStringArray()
+	if not removed.is_empty():
+		Resources.remove_equipment_stats(scratch, copy, removed.instanceId, data)
+		if not offered.is_empty():
+			Resources.apply_equipment_stats(scratch, copy, offered.duplicate(true), data)
+	if not offered.is_empty():
+		var kind: String = offered.kind if removed.is_empty() else removed.kind
+		var gold := Economy.salvage_equipment(scratch, copy, kind, data)
+		parts.append("回收 +%d 金币" % gold)
+	if removed.is_empty():
+		parts.append("保留原装备")
+		return "    ".join(parts)
+	for stat: String in ["attack", "defense"]:
+		var before := Selectors.combat_stat(player, stat, data)
+		var after := Selectors.combat_stat(copy, stat, data)
+		parts.append("%s %d → %d" % ["攻击" if stat == "attack" else "防御", before, after])
+	if copy.maxHp != player.maxHp or copy.hp != player.hp:
+		parts.append("生命 %d/%d → %d/%d" % [player.hp, player.maxHp, copy.hp, copy.maxHp])
+	for die: String in ["attack", "defense", "movement"]:
+		var delta := Selectors.bonus(copy, "dieSides", die, data) - Selectors.bonus(player, "dieSides", die, data)
+		if delta:
+			parts.append("%s骰上限 %+d" % [{"attack":"攻击", "defense":"防御", "movement":"移动"}[die], delta])
+	return "    ".join(parts)

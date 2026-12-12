@@ -381,7 +381,8 @@ func _test_choices() -> void:
 		and panel.warning.text.contains("卷轴选择"), "缴械弃牌中锁定手牌，保留目标席及原行动者")
 	_key(KEY_F3)
 	var discard: String = client.room.state.players[B].scrolls.front().instanceId
-	Pointer.click_button(main.outcome_overlay.options.buttons[discard])
+	Pointer.click_button(main.outcome_overlay.loss.scrolls._buttons[discard])
+	Pointer.click_button(main.outcome_overlay.loss.confirm)
 	main._skip_playback()
 	check.call(client.room.seat == A and client.room.state.players[B].scrolls.size() == 1
 		and client.room.state.players[B].scrolls.all(_hidden), "受保护的选择仍能正常提交")

@@ -821,7 +821,7 @@ func _test_pointer_input() -> void:
 	var previous_speed: bool = main.playback_speed.button_pressed
 	click_button(main.game_menu)
 	_check.call(panel.is_visible_in_tree() and main.playback_speed.button_pressed == previous_speed
-		and not main.board_controls.leave.visible, "battle intercepts the map menu without toggling speed")
+		and main.room_leave.is_visible_in_tree(), "battle uses the game menu without toggling speed")
 	var blade: Button = panel.hand.get_child(0)
 	click_button(blade)
 	_check.call(blade.button_pressed and panel.count_badge.visible and panel.count_badge.text == "1" and panel.confirm.accessibility_name == "出牌并提交", "pointer click selects the laid-out card")
@@ -942,7 +942,7 @@ func _check_hand_layout() -> void:
 		await main.get_tree().process_frame
 		await main.get_tree().process_frame
 		var controls: Array[Control] = [panel.round_label, panel.side_a.bar, panel.side_b.bar, panel.duel, panel.hand, panel.confirm,
-			panel.log_button, main.overlay_menu_button, main.playback_speed]
+			panel.log_button, main.game_menu, main.playback_speed]
 		var clear := Vector2i(panel.size) == canvas and panel.hand.get_parent_control().get_global_rect().encloses(panel.hand.get_global_rect())
 		for i in controls.size():
 			clear = clear and panel.get_global_rect().encloses(controls[i].get_global_rect())

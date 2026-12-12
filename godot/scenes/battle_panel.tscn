@@ -243,17 +243,6 @@ size_flags_horizontal = 3
 size_flags_vertical = 0
 autowrap_mode = 3
 
-[node name="RoomLeave" type="Button" parent="."]
-unique_name_in_owner = true
-visible = false
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -138.0
-offset_right = -12.0
-offset_top = 52.0
-offset_bottom = 88.0
-text = "离开房间"
-
 [node name="ToolHint" type="Label" parent="."]
 unique_name_in_owner = true
 visible = false

@@ -2,6 +2,8 @@ extends "res://tests/run_solo_debug_smoke.gd"
 
 const BattleControls = preload("res://tests/test_battle_controls.gd")
 const GiantBattles = preload("res://tests/test_giant_battles.gd")
+const MapEvents = preload("res://tests/test_map_events.gd")
+const ShopUI = preload("res://tests/test_shop_ui.gd")
 var checks := 0
 
 ## Real RoomView + main scene, input, event clock and audio mixer. --muted silences the
@@ -24,6 +26,18 @@ func _play() -> void:
 			double_speed = true
 		if arg.begins_with("--captures="):
 			captures = arg.trim_prefix("--captures=")
+	if "--shops" in OS.get_cmdline_user_args():
+		var shops := ShopUI.new(_check, main, client)
+		shops.capture = _snapshot
+		await shops.run()
+		print("Shop UI: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
+		return
+	if "--map-events" in OS.get_cmdline_user_args():
+		var events := MapEvents.new(_check, main, client)
+		events.capture = _snapshot
+		await events.run()
+		print("WO18 events: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
+		return
 	var giants := "--giant-battles" in OS.get_cmdline_user_args()
 	if giants or "--battle-controls" in OS.get_cmdline_user_args():
 		var suite: BattleControls = GiantBattles.new(_check, main, client) if giants else BattleControls.new(_check, main, client)
@@ -139,7 +153,7 @@ func _seed_108() -> void:
 	if not await _at(6, 0.40):
 		return
 	if (not panel.opening.is_visible_in_tree() or panel.opening.name_a.text != "苍潮旅者" or panel.opening.name_b.text != "史莱姆"
-			or panel.round_label.visible or panel.side_a.attack_ring_visible or panel.side_b.attack_ring_visible or main.debug_seat.visible):
+			or panel.round_label.visible or panel.side_a.attack_ring_visible or panel.side_b.attack_ring_visible or main.overlay_host.has_node("DebugSeat")):
 		failure = "the opening must show both names without the seat, round or initiative"
 		return
 	if not captures.is_empty():
@@ -272,7 +286,7 @@ func _capture_battle_sizes(beat: String) -> void:
 			failure = "battle panel did not fill %s" % canvas
 			break
 		var controls: Array[Control] = []
-		for control: Control in [battle.round_label, battle.log_button, main.overlay_menu_button, main.playback_speed,
+		for control: Control in [battle.round_label, battle.log_button, main.game_menu, main.playback_speed,
 				battle.side_a.inspect_button, battle.side_b.inspect_button, battle.side_a.bar, battle.side_b.bar,
 				battle.get_node("%Cards"), battle.confirm, battle.get_node("%Journal"), battle.log_preview,
 				battle.opening.name_a, battle.opening.versus, battle.opening.name_b, battle.initiative, battle.duel]:

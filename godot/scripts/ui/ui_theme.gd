@@ -107,6 +107,12 @@ const MAP_HP := Color("f16d62")
 const MAP_HP_LOW := Color("ff5247")
 const EMPTY_HAND_TINT := Color("b9aacd")
 
+# 地图事件的类别色只用于图框、标记和标题装饰。实际得失使用 HEALING / DANGER。
+const EVENT_COLORS := {
+	"recovery": Color("79e4b6"), "hazard": Color("ff8c79"), "reward": GOLD,
+	"boon": Color("d6a0ff"), "casino": Color("ffa753"),
+}
+
 # 冒险手记
 const PARCHMENT := Color("e9d6a8")
 const PARCHMENT_LINE := Color("b08a52")

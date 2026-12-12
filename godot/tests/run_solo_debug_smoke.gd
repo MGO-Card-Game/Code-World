@@ -64,8 +64,8 @@ func _play() -> void:
 	if not await _update(main.router.movement_die.pressed.emit, "treasureReward"):
 		return
 	main._skip_playback()
-	if not main.debug_seat.is_visible_in_tree() or not main.outcome_overlay.options.visible:
-		failure = "reward overlay does not identify the controlling seat or expose its action"
+	if main.overlay_host.has_node("DebugSeat") or not main.game_menu.is_visible_in_tree() or not main.outcome_overlay.options.visible:
+		failure = "reward overlay should expose the menu and action without a duplicate seat label"
 		return
 	if not await _update(main.outcome_overlay.options.get_child(0).pressed.emit, "turnComplete"):
 		return

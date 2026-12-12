@@ -646,7 +646,7 @@ func _test_crowded_layout() -> void:
 		main.board_controls.locate, main.board_controls.view_toggle]
 	check.call(main.game_room_code.text.contains(code) and main.game_connection.is_visible_in_tree()
 		and _fits_text(main.game_connection) and _fits_text(main.game_room_code)
-		and not main.board_controls.has_node("Turn") and main.game_menu.accessibility_name == "菜单" and not main.board_controls.leave.visible,
+		and not main.board_controls.has_node("Turn") and main.game_menu.accessibility_name == "菜单" and not main.room_leave.visible,
 		"%d 人局断线提示、房间号和菜单图标均可用，顶栏不显示回合与昵称" % count)
 	for id: String in state.turnOrder:
 		var card: Control = main.roster._cards[id]

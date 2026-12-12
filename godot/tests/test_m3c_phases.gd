@@ -117,7 +117,8 @@ func _test_events() -> void:
 	check.call(not event.visible, "notice waits for its boundary")
 	main._process(0.420)
 	check.call(event.is_visible_in_tree() and event.kicker.text == "休整" and event.title.text == "山涧温泉", "notice opens during result playback")
-	check.call(event.details.text.contains("恢复") and event.details.text.ends_with("第一条\n秘密牌名"), "catalog and ordered private narration")
+	check.call(event.details.text.begins_with("石缝间") and event.details.text.ends_with("第一条\n秘密牌名"),
+		"没有结构化记录时，场景短句与本席有权看到的旁白均按原顺序显示")
 	_locked(event.options.buttons.ack)
 	check.call(event.options.buttons.ack.text == "事件结算中……", "notice labels playing state")
 	main._skip_playback()
@@ -156,15 +157,21 @@ func _test_events() -> void:
 					and nodes[0].icon == EventOverlay.Sprites.scroll_thumbnail("remoteDice"), "only eligible scroll and its thumbnail")
 				_press(nodes[0], {"type": "chooseMapEventScroll", "instanceId": "s-2"})
 			"mapEventEquipmentChoice":
+				check.call(nodes.size() == 1 and event.refuse.is_visible_in_tree()
+					and not event.body_scroll.is_ancestor_of(event.refuse), "拒绝交易固定在候选列表之外")
 				_press(nodes[0], {"type": "chooseMapEventEquipment", "instanceId": "armor"})
-				_press(nodes[1], {"type": "chooseMapEventEquipment"})
+				_press(event.refuse.buttons.decline, {"type": "chooseMapEventEquipment"})
 			"mapEventTravelChoice":
-				check.call(nodes[0].text == "支付 30 金币 · 前往商栈", "travel target and price")
+				var caption := nodes[0].get_node("Caption") as EventOverlay.OptionText
+				check.call(nodes[0].text == "支付 30 金币 · 前往商栈" and caption.verb.text == "前往商栈"
+					and caption.cost.text == "-30 金币", "车费与目的地在按钮及读屏文本中都可见")
 				_press(nodes[0], {"type": "chooseMapEventTravel", "accept": true})
 				_press(nodes[1], {"type": "chooseMapEventTravel", "accept": false})
 				hero.gold = 29
 				_broadcast()
 				_locked(nodes[0])
+				check.call(event.results.find_children("*", "Label", true, false).any(func(label: Label) -> bool:
+					return label.text == "还差 1 金币"), "无需悬停即可看到车费缺口")
 				hero.gold = 70
 			"mapEventHarmonyChoice":
 				for i in 3:
@@ -174,6 +181,8 @@ func _test_events() -> void:
 				_broadcast()
 				_locked(nodes[0])
 				_locked(nodes[1])
+				check.call(nodes[0].text.contains("基础攻击不足") and nodes[1].text.contains("基础防御不足")
+					and not nodes[2].disabled, "两种转换均标出原因，仍可放弃调和")
 				hero.baseAttack = 4
 				hero.baseDefense = 2
 		_broadcast(B)

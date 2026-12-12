@@ -349,7 +349,7 @@ func _test_choices() -> void:
 	Pointer.click_button(main.local_menu.debug_panel.tile_select)
 	_key(KEY_F3)
 	await _settle()
-	Pointer.click_button(main.overlay_menu_button)
+	Pointer.click_button(main.game_menu)
 	_key(KEY_ESCAPE)
 	check.call(not main.local_menu.visible and main.outcome_overlay.is_visible_in_tree(),
 		"在选择器中按 F3 收起后，隐藏的列表不拦截普通菜单的 Esc")

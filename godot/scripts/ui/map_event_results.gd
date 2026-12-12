@@ -1,0 +1,162 @@
+extends VBoxContainer
+
+## 只呈现这一席收到的结算。短句描述场景，变化量取自事件，不用规则描述推算。
+const Palette = preload("res://scripts/ui/ui_theme.gd")
+const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
+const SCENES := {
+	"fallingRocks": "头顶传来一声脆响，碎石顺着山坡滚了下来。",
+	"hotSpring": "石缝间升起热雾，一池暖泉藏在松林深处。",
+	"roadsideRespite": "树下有块平整的青石，正好卸下行囊歇一歇。",
+	"mire": "脚下一软，泥水没过了靴筒。",
+	"doomPossession": "一缕黑雾缠上斗篷，怎么也甩不掉。",
+	"impulseBuy": "摊主夸这把刀削铁如泥。试过才知道，他没夸口。",
+	"guardianInscription": "拂去石碑上的苔藓，一道盾纹亮了起来。",
+	"veteranGuidance": "老武者停下脚步，指点了几处发力的诀窍。",
+	"harmony": "天平轻轻摇晃。剑与盾之间，力量可以相互转移。",
+	"eliteHunter": "猎手蹲下身，指向泥地里一串巨大的足迹。",
+	"commerceOutpost": "驼铃响起，商队还留着一个空位。",
+	"weaponCollector": "收藏家掀开绒布，打量着旅人身上的装备。",
+	"twinSlayer": "双子各执一面镜子，镜中浮现出卷轴的倒影。",
+	"requisition": "行囊已经摊开，只等同行的旅人交出卷轴。",
+	"casinoRoulette": "灯下的转盘缓缓停稳，庄家推来一摞筹码。",
+}
+
+var _rows: Array = []
+
+
+func clear() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	_rows = []
+	hide()
+
+
+static func narration(notice: Dictionary, mine: bool) -> PackedStringArray:
+	var lines := PackedStringArray()
+	for line: Dictionary in notice.lines:
+		var text: String = line.text if mine else line.get("secret", {}).get("publicText", line.text)
+		if text not in lines:
+			lines.append(text)
+	return lines
+
+
+## 仅缓存这次通知边界之后的公开数值变化。重广播的 lastEvents 可能为空。
+static func changes(notice: Dictionary, events: Array) -> Array:
+	var result := []
+	for ev: Dictionary in events:
+		if ev.id <= notice.get("revealAfterEventId", 0) or ev.get("playerId") != notice.playerId:
+			continue
+		if ev.type == "baseStatChanged" or (ev.type in ["playerHpChanged", "goldChanged"] and ev.get("reason") == "event"):
+			result.append(ev)
+	return result
+
+
+static func row(glyph: String, label: String, tint: Color, note := "", value := "") -> Dictionary:
+	return {"glyph": glyph, "label": label, "tint": tint, "note": note, "value": value}
+
+
+func _change_rows(records: Array, kind: String, playing_id: int) -> Array:
+	var rows := []
+	for ev: Dictionary in records:
+		if playing_id and ev.id > playing_id:
+			continue
+		var delta := int(ev.to) - int(ev.from)
+		var hint := "%d → %d" % [ev.from, ev.to]
+		var color := Palette.HEALING if delta > 0 else Palette.DANGER
+		var value := "%+d" % delta
+		match ev.type:
+			"playerHpChanged":
+				if kind == "fallingRocks":
+					hint += "    至少保留 1 点生命"
+				rows.append(row("heart", "生命", color, hint, value))
+			"goldChanged":
+				rows.append(row("coin", "金币", color, hint, value))
+			"baseStatChanged":
+				var attack: bool = ev.stat == "attack"
+				rows.append(row("sword" if attack else "shield", "基础攻击" if attack else "基础防御", color, hint + "    永久", value))
+	return rows
+
+
+func describe(notice: Dictionary, event: Dictionary, player: Dictionary, mine: bool, records: Array,
+		playing_id: int, received_events: bool) -> String:
+	var rows := _change_rows(records, notice.kind, playing_id)
+	var lines := narration(notice, mine)
+	var scene: String = SCENES.get(notice.kind, "")
+	# 温泉骰点只在原旁白里。冲动消费有三段旁白，零扣费或未掉血时没有对应的数值事件。
+	if not records.is_empty() and notice.kind != "hotSpring":
+		if notice.kind == "impulseBuy" and not playing_id and lines.size() == 3:
+			if not records.any(func(e: Dictionary) -> bool: return e.type == "goldChanged"):
+				rows.push_front(row("coin", lines[0], Palette.MUTED))
+			if not records.any(func(e: Dictionary) -> bool: return e.type == "playerHpChanged"):
+				rows.append(row("heart", lines[2], Palette.MUTED))
+		lines.clear()
+	elif notice.kind in ["hotSpring", "roadsideRespite"] and records.is_empty() and player.hp == player.maxHp:
+		rows.append(row("heart", "生命已满", Palette.HEALING, "%d / %d" % [player.hp, player.maxHp]))
+		if received_events and notice.kind == "roadsideRespite":
+			lines.clear()
+	elif notice.kind == "fallingRocks" and player.hp == 1:
+		rows.append(row("heart", "保留 1 点生命", Palette.DANGER))
+		# 缺少本次动作记录的回座快照仍须显示旁白，不能由剩余生命反推损失。
+		if received_events:
+			lines.clear()
+	elif notice.kind == "mire" and player.get("skipNextMovement") != null:
+		rows.append(row("shoes", "下一回合无法移动", Palette.DANGER))
+		lines.clear()
+	elif notice.kind == "doomPossession":
+		for penalty: Dictionary in player.get("timedStatPenalties", []):
+			if penalty.kind == notice.kind:
+				rows.append(row("skull", "攻击 -%d    防御 -%d" % [penalty.attack, penalty.defense],
+					Palette.DANGER, "持续 %d 回合" % penalty.remainingTurns))
+				lines.clear()
+	elif notice.kind == "harmony" and notice.get("resume", {}).get("choice", {}).has("amount"):
+		var amount: int = notice.resume.choice.amount
+		rows.append(row("star", "可转换 %d 点基础属性" % amount, Palette.TEXT,
+			"攻击 %d    防御 %d" % [player.baseAttack, player.baseDefense]))
+		lines.clear()
+	elif notice.kind == "casinoRoulette":
+		lines = PackedStringArray([event.description])
+	present(rows)
+	if not scene.is_empty():
+		lines.insert(0, scene)
+	return "\n".join(lines) if not lines.is_empty() else event.description
+
+
+func present(rows: Array) -> void:
+	if rows == _rows:
+		return
+	clear()
+	_rows = rows
+	visible = not rows.is_empty()
+	for row: Dictionary in rows:
+		var inset := PanelContainer.new()
+		var frame := Palette.flat_box(Palette.TOOLTIP_BG, Color(row.tint, 0.65), 0, 10)
+		frame.border_width_left = 2
+		frame.content_margin_top = 4 if rows.size() > 1 else 10
+		frame.content_margin_bottom = frame.content_margin_top
+		inset.add_theme_stylebox_override("panel", frame)
+		add_child(inset)
+		var bar := HBoxContainer.new()
+		bar.add_theme_constant_override("separation", 10)
+		inset.add_child(bar)
+		var symbol := Sprites.equipment_icon("shoes") if row.glyph == "shoes" else Sprites.scaled(row.glyph, 24)
+		bar.add_child(Sprites.icon(symbol))
+		var label := _label(row.label, Palette.TEXT if row.value != "" else row.tint)
+		bar.add_child(label)
+		if row.note == "" and row.value == "":
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			continue
+		if row.value != "":
+			var delta := _label(row.value, row.tint)
+			delta.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+			bar.add_child(delta)
+		bar.add_spacer(false)
+		bar.add_child(_label(row.note, Palette.MUTED))
+
+
+func _label(text: String, tint: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", tint)
+	return label

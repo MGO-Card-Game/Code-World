@@ -230,7 +230,7 @@ layout_mode = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -218.0
-offset_right = -66.0
+offset_right = -106.0
 offset_bottom = 32.0
 alignment = 2
 mouse_filter = 2
@@ -246,9 +246,6 @@ toggle_mode = true
 [node name="ViewToggle" type="Button" parent="Game/Header/Actions"]
 layout_mode = 2
 toggle_mode = true
-
-[node name="Menu" type="Button" parent="Game/Header/Actions"]
-layout_mode = 2
 
 [node name="View" type="HBoxContainer" parent="Game/Header"]
 visible = false
@@ -275,17 +272,6 @@ layout_mode = 2
 [node name="Focus" type="Button" parent="Game/Header/View"]
 layout_mode = 2
 toggle_mode = true
-
-[node name="Leave" type="Button" parent="Game/Header"]
-visible = false
-layout_mode = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -182.0
-offset_top = 36.0
-offset_right = -66.0
-offset_bottom = 68.0
-text = "离开房间"
 
 [node name="Status" type="HBoxContainer" parent="Game/Header"]
 layout_mode = 1
@@ -543,24 +529,28 @@ anchor_bottom = 0.95
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="DebugSeat" type="Label" parent="OverlayHost"]
+[node name="GameMenu" type="Button" parent="."]
 visible = false
+z_index = 21
 layout_mode = 1
+anchor_left = 1.0
 anchor_right = 1.0
-offset_top = 2.0
-horizontal_alignment = 1
-mouse_filter = 2
-theme_type_variation = &"HeadingLabel"
+offset_left = -98.0
+offset_top = 12.0
+offset_right = -66.0
+offset_bottom = 44.0
 
-[node name="LocalMenuButton" type="Button" parent="OverlayHost"]
+[node name="RoomLeave" type="Button" parent="."]
 visible = false
+z_index = 22
 layout_mode = 1
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = 90.0
-offset_right = 140.0
-offset_bottom = 20.0
-tooltip_text = "重新开局或返回大厅"
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -122.0
+offset_top = 52.0
+offset_right = -12.0
+offset_bottom = 104.0
+text = "离开房间"
 
 [node name="PlaybackSpeed" type="Button" parent="."]
 visible = false

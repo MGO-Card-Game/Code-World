@@ -4,6 +4,9 @@ extends Node
 const DEBUG_DIR := "res://scripts/debug/"
 const Pve = preload("res://scripts/rules/pve.gd")
 const Giants = preload("res://scripts/ui/giant_arena.gd")
+const EventArt = preload("res://scripts/ui/map_event_art.gd")
+const ShopArt = preload("res://scripts/ui/shop_art.gd")
+const Catalog = preload("res://scripts/data/content_catalog.gd")
 
 
 func _ready() -> void:
@@ -80,7 +83,7 @@ func _verify() -> void:
 	var battle = main.battle_panel
 	report.battleUI = battle.is_visible_in_tree() and battle.confirm.is_visible_in_tree() and battle.confirm.text.is_empty() \
 		and battle.confirm.icon != null and battle.round_label.text == "第 1 回合" and battle.log_button.is_visible_in_tree() \
-		and not main.debug_seat.visible and main.speed_badge.is_visible_in_tree()
+		and not main.overlay_host.has_node("DebugSeat") and main.game_menu.is_visible_in_tree() and main.speed_badge.is_visible_in_tree()
 	valid = valid and report.battleUI
 	report.giants = []
 	for enemy: String in Giants.PORTRAITS:
@@ -113,5 +116,54 @@ func _verify() -> void:
 			main._skip_playback()
 			report.dragonStrike = report.dragonStrike and not battle.strike.visible
 	valid = valid and report.giants.size() == 2 and report.get("dragonStrike", false)
+	# 插画按事件 ID 动态加载，验证导出资源覆盖整个目录和两种显示方式。
+	var events: Dictionary = Catalog.load_catalog().mapEvents
+	var art := EventArt.new()
+	report.eventArt = 0
+	for id: String in events:
+		art.set_event(id, events[id].category)
+		if art.picture != null and art.picture.get_size() == Vector2(144, 144):
+			report.eventArt += 1
+	valid = valid and report.eventArt == events.size() and report.eventArt > 0
+	for sample: Array in [[14, "fallingRocks", false], [41, "campfire", true]]:
+		client.start_local_game(sample[0])
+		main._skip_playback()
+		client.dispatch({"type":"rollMovement"})
+		main._skip_playback()
+		await get_tree().process_frame
+		var modal = main.map_event_overlay
+		valid = valid and modal.is_visible_in_tree() and modal.art.id == sample[1] \
+			and modal.showing_rewards() == sample[2] and not modal.options.buttons.ack.disabled
+	# 商栈场景和货架图集按需加载，需要在导出后的资源包内复核。
+	report.shopScenes = 0
+	for id: String in ShopArt.PORTRAITS:
+		if ShopArt.portrait(id) != null and ShopArt.backdrop(id) != null:
+			report.shopScenes += 1
+	report.shopItems = 0
+	var goods: Array = Catalog.load_catalog().equipment.keys() + Catalog.load_catalog().statGrowth.keys() + ["mystery", "healing", "purse"]
+	for id: String in goods:
+		if ShopArt.icon(id) != null:
+			report.shopItems += 1
+	valid = valid and report.shopScenes == 4 and report.shopItems == goods.size()
+	client.start_local_game(10)
+	main._skip_playback()
+	client.dispatch({"type":"rollMovement"})
+	main._skip_playback()
+	await get_tree().process_frame
+	var shop = main.shop_casino_overlay
+	report.shop = shop.is_visible_in_tree() and shop.scenery.picture != null and shop.counter.place == "foothill" \
+		and shop.options.buttons.size() == 6 and not shop.options.buttons["offer-0"].disabled
+	report.shopMenu = main.game_menu.is_visible_in_tree() and not main.overlay_host.has_node("DebugSeat") \
+		and main.game_menu.get_global_rect().end.x + 8 == speed.global_position.x
+	main.game_menu.pressed.emit()
+	report.shopMenu = report.shopMenu and main.local_menu.visible and not main.game_menu.visible
+	main.local_menu.resume.pressed.emit()
+	report.shopMenu = report.shopMenu and main.game_menu.is_visible_in_tree() and shop.is_visible_in_tree()
+	if report.shop:
+		shop.options.buttons["offer-0"].pressed.emit()
+		main._skip_playback()
+		report.shop = shop.is_visible_in_tree() and shop.options.buttons["offer-0"].disabled \
+			and client.room.state.players[client.room.seat].gold == 10
+	valid = valid and report.shop and report.shopMenu
 	print("WO15 export %s %s" % ["PASS" if valid else "FAIL", JSON.stringify(report)])
 	get_tree().quit(0 if valid else 1)

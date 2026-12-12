@@ -3,6 +3,10 @@ extends "res://scripts/ui/reward_modal.gd"
 
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const Router = preload("res://scripts/ui/phase_overlay_router.gd")
+const Art = preload("res://scripts/ui/map_event_art.gd")
+const Results = preload("res://scripts/ui/map_event_results.gd")
+const RulesData = preload("res://scripts/data/rules_data.gd")
+const Selectors = preload("res://scripts/rules/selectors.gd")
 const CATEGORIES := {"recovery": "休整", "hazard": "险情", "reward": "机遇", "boon": "际遇", "casino": "赌局"}
 const CONTINUE_LABELS := {
 	"casino": "走进赌场", "equipmentChoice": "处理装备", "mapEventScrollChoice": "选择卷轴",
@@ -10,15 +14,166 @@ const CONTINUE_LABELS := {
 	"mapEventHarmonyChoice": "选择调和方向", "resolveTile": "追踪精英",
 }
 
+var art := Art.new()
+var results := Results.new()
+var refuse := ActionList.new()
+var _story := VBoxContainer.new()
+var _layout := ""
 var _event_items: Array = []
+var _changes: Array = []
+var _received_events := false
+var _arrival: Tween
+var _preview := {}
+var _ordinary_text := ""
+
+
+## Button 保留原生文本供读屏和键盘操作，子标签分别给动作、收益与代价着色。
+class OptionText extends HBoxContainer:
+	var verb := Label.new()
+	var benefit := Label.new()
+	var cost := Label.new()
+
+	func _init(button: Button) -> void:
+		name = "Caption"
+		button.custom_minimum_size.y = 46
+		button.add_theme_stylebox_override("pressed", Palette.pixel_box(Palette.PANEL_RAISED, Palette.GOLD, 7))
+		for setting in ["font_color", "font_pressed_color", "font_hover_color", "font_focus_color", "font_disabled_color"]:
+			button.add_theme_color_override(setting, Color.TRANSPARENT)
+		mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+		button.add_child(self)
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		offset_left = 44
+		offset_right = -14
+		verb.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+		verb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		verb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		benefit.custom_minimum_size.x = 90
+		cost.custom_minimum_size.x = 86
+		cost.add_theme_color_override("font_color", Palette.DANGER)
+		add_child(verb)
+		add_child(benefit)
+		add_child(cost)
+
+	func show_option(label: String, positive: String, negative: String, disabled: bool) -> void:
+		verb.text = label
+		verb.add_theme_color_override("font_color", Palette.MUTED if disabled else Palette.TEXT)
+		benefit.visible = not positive.is_empty()
+		benefit.text = positive
+		benefit.add_theme_color_override("font_color", Palette.MUTED if disabled else Palette.HEALING)
+		cost.text = negative
 
 
 func _ready() -> void:
 	super._ready()
-	emblem.texture = Sprites.scaled("quest", 24)
+	_decision_frame = Art.panel_style()
+	grow_vertical = Control.GROW_DIRECTION_BOTH
+	_story.add_theme_constant_override("separation", 10)
+	_story.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(_story)
+	column.move_child(_story, 3)
+	details.reparent(_story, false)
+	_story.add_child(results)
+	column.add_child(refuse)
+	refuse.chosen.connect(action_requested.emit)
+	kicker.draw.connect(_draw_rule)
+	body_scroll.get_v_scroll_bar().value_changed.connect(_on_list_scroll)
+	options.add_theme_constant_override("v_separation", 6)
+	minimize.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
-func set_game_state(state: Dictionary, viewer: String, playback: Playback, router: Router) -> void:
+func _draw() -> void:
+	art.draw(self, _reward_layout)
+
+
+func _draw_rule() -> void:
+	if not _reward_layout:
+		art.draw_rule(kicker)
+
+
+func set_presentation_rate(rate: float) -> void:
+	if _arrival != null and _arrival.is_valid():
+		_arrival.set_speed_scale(rate)
+
+
+func can_finish_playback(playing: bool) -> bool:
+	return is_visible_in_tree() and (playing or (_arrival != null and _arrival.is_running()) or loot.is_revealing())
+
+
+func finish_reveal() -> void:
+	if _arrival != null:
+		_arrival.kill()
+		_arrival = null
+	modulate.a = 1.0
+	loot.finish_reveal()
+
+
+func _enter(event_id: String, category: String) -> void:
+	if art.id == event_id:
+		return
+	art.set_event(event_id, category)
+	emblem.texture = art.icon
+	kicker.add_theme_color_override("font_color", Palette.GOLD if _reward_layout else art.color)
+	queue_redraw()
+	modulate.a = 0.0
+	_arrival = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_arrival.set_speed_scale(loot.presentation_rate)
+	_arrival.tween_property(self, "modulate:a", 1.0, 0.20)
+
+
+## 一般选项固定在正文下方，只有候选物品才放入滚动区。领奖仍由共用弹层布局。
+func _arrange(mode: String) -> void:
+	if _layout == mode:
+		return
+	_layout = mode
+	var receipt := mode == "receipt"
+	var listing := mode == "list"
+	_set_reward_layout(receipt)
+	_story.visible = not receipt
+	body_scroll.visible = receipt or listing
+	column.add_theme_constant_override("separation", 7 if receipt else 10)
+	if receipt:
+		title.reparent(column, false)
+		column.move_child(title, 2)
+		return
+	add_theme_stylebox_override("panel", _decision_frame)
+	set_anchors_preset(Control.PRESET_CENTER)
+	offset_left = -Art.PANEL_SIZE.x / 2
+	offset_right = Art.PANEL_SIZE.x / 2
+	offset_top = -Art.PANEL_SIZE.y / 2
+	offset_bottom = Art.PANEL_SIZE.y / 2
+	divider.hide()
+	_story.size_flags_vertical = Control.SIZE_FILL if listing else Control.SIZE_EXPAND_FILL
+	if title.get_parent() != _story:
+		title.reparent(_story, false)
+		_story.move_child(title, 0)
+	title.add_theme_font_size_override("font_size", 36)
+	if waiting.get_parent() != column:
+		waiting.reparent(column, false)
+	var parent := body if listing else column
+	if options.get_parent() != parent:
+		options.reparent(parent, false)
+
+
+func _change_phase(key: Array) -> void:
+	# 通知与紧接着的选择共用插画。换席、换局或离开本次事件时清空所有私有内容。
+	var continuing: bool = not key.is_empty() and not phase_key.is_empty() and phase_key[0] == "mapEventNotice" \
+		and key[0] != "mapEventNotice" and key.slice(1, 5) == phase_key.slice(1, 5)
+	if not continuing:
+		finish_reveal()
+		art.clear()
+		emblem.texture = null
+	_event_items = []
+	_changes = []
+	_received_events = false
+	results.clear()
+	refuse.keep_order([])
+	refuse.hide()
+	_preview.clear()
+	_ordinary_text = ""
+	_set_phase_key(key)
+
+
+func set_game_state(state: Dictionary, viewer: String, playback: Playback, router: Router, pending := false) -> void:
 	var phase: Dictionary = state.get("phase", {})
 	var kind: String = phase.get("kind", "")
 	var key := []
@@ -34,58 +189,54 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			key = [kind, state.turn, viewer, decision.playerId, decision.eventKind, decision.effectIndex,
 				decision.get("targetTileIndex")]
 	if key != phase_key:
-		_event_items = []
-		_set_phase_key(key)
-	if kind == "mapEventNotice" and _event_items.is_empty() and Catalog.map_event_info(decision.kind).get("category") == "reward":
-		_event_items = _collect_rewards(decision, state, decision.playerId == viewer)
-	visible = not key.is_empty() and ready_to_show and playback.lingering_battle.is_empty() and not playback.waiting_for_landing()
+		_change_phase(key)
+	if key.is_empty():
+		hide()
+		return
+	var mine: bool = decision.playerId == viewer
+	var event := Catalog.map_event_info(key[4])
+	if kind == "mapEventNotice":
+		if _event_items.is_empty() and event.category == "reward":
+			_event_items = _collect_rewards(decision, state, mine)
+		if not _received_events:
+			var events: Array = state.get("lastEvents", [])
+			_received_events = not events.is_empty() and events.back().id > decision.get("revealAfterEventId", 0)
+			_changes = Results.changes(decision, events)
+	visible = ready_to_show and playback.lingering_battle.is_empty() and not playback.waiting_for_landing()
 	if not visible:
 		return
 	var player: Dictionary = state.players[decision.playerId]
-	var mine: bool = decision.playerId == viewer
-	var event := Catalog.map_event_info(decision.kind if kind == "mapEventNotice" else decision.eventKind)
-	_set_reward_layout(not _event_items.is_empty())
+	var listing := mine and kind in ["mapEventScrollChoice", "mapEventEquipmentChoice"]
+	_arrange("receipt" if not _event_items.is_empty() else ("list" if listing else "story"))
+	_enter(key[4], event.category)
 	waiting.visible = not mine
 	options.visible = mine
-	options.locked = playback.is_playing()
-	kicker.text = event.name
+	options.locked = playback.is_playing() or pending
+	refuse.locked = options.locked
 	waiting.text = "等待%s确认……" % player.name
+	if _reward_layout:
+		_show_receipt(decision, event, mine, player.name)
+		return
+	kicker.text = CATEGORIES[event.category]
+	title.text = event.name
 	match kind:
 		"mapEventNotice":
-			if _reward_layout:
-				_show_receipt(decision, event, mine)
-				return
-			kicker.text = CATEGORIES[event.category]
-			title.text = event.name
-			var lines := PackedStringArray([event.description])
-			for line: Dictionary in decision.lines:
-				lines.append(line.text)
-			details.text = "\n".join(lines)
+			var playing_id := int(playback.queue.current_event().get("id", 0))
+			details.text = results.describe(decision, event, player, mine, _changes, playing_id, _received_events)
 			if mine:
 				var label: String = CONTINUE_LABELS.get(decision.get("resume", {}).get("kind", ""), "继续前行")
-				options.set_action("ack", "事件结算中……" if options.locked else label, {"type": "acknowledgeMapEvent"})
+				if options.locked:
+					label = "正在确认……" if pending else "事件结算中……"
+				_claim("acknowledgeMapEvent", label, "ack")
+				options.buttons.ack.custom_minimum_size.y = 44
 		"mapEventScrollChoice", "mapEventEquipmentChoice":
 			_show_cards(kind == "mapEventScrollChoice", player, decision, mine)
 		"mapEventTravelChoice":
-			var target: String = state.map.tiles[int(decision.targetTileIndex)].label
-			title.text = "%s是否搭乘商队？" % player.name
-			details.text = "支付 %d 金币前往%s并进入商店。当前持有 %d 金币。" % [decision.price, target, player.gold]
-			waiting.text = "等待%s决定是否启程……" % player.name
-			if mine:
-				options.set_action("accept", "支付 %d 金币 · 前往%s" % [decision.price, target],
-					{"type": "chooseMapEventTravel", "accept": true}, player.gold < decision.price)
-				options.set_action("decline", "放弃行程", {"type": "chooseMapEventTravel", "accept": false})
+			_show_travel(player, decision, state.map.tiles[int(decision.targetTileIndex)].label, mine)
 		"mapEventHarmonyChoice":
-			var amount: int = decision.amount
-			title.text = "%s要如何调和攻守？" % player.name
-			details.text = "当前基础攻击 %d，基础防御 %d。可以转换 %d 点属性。" % [player.baseAttack, player.baseDefense, amount]
-			waiting.text = "等待%s选择调和方向……" % player.name
-			if mine:
-				options.set_action("attack", "基础攻击 -%d → 基础防御 +%d" % [amount, amount],
-					{"type": "chooseMapEventHarmony", "option": "attackToDefense"}, player.baseAttack < amount)
-				options.set_action("defense", "基础防御 -%d → 基础攻击 +%d" % [amount, amount],
-					{"type": "chooseMapEventHarmony", "option": "defenseToAttack"}, player.baseDefense < amount)
-				options.set_action("decline", "放弃调和", {"type": "chooseMapEventHarmony", "option": "decline"})
+			_show_harmony(player, decision.amount, mine)
+	for button: Button in options.buttons.values():
+		button.mouse_default_cursor_shape = Control.CURSOR_ARROW if button.disabled else Control.CURSOR_POINTING_HAND
 
 
 ## 只读取本次行动中、事件边界之后发给该玩家的物品。通知没有发放列表，
@@ -99,7 +250,9 @@ func _collect_rewards(notice: Dictionary, state: Dictionary, mine: bool) -> Arra
 			continue
 		if ev.type == "scrollTransferred" and ev.toId == owner:
 			var donor: String = state.players[ev.fromId].name
-			entries.append(_event_scroll(ev, mine, "来自" + donor))
+			var transfer := _event_scroll(ev, mine, "来自" + donor)
+			transfer.separateSource = true
+			entries.append(transfer)
 		elif ev.get("playerId") == owner:
 			match ev.type:
 				"scrollGranted":
@@ -119,15 +272,14 @@ func _event_scroll(ev: Dictionary, mine: bool, source: String) -> Dictionary:
 	return LootCards.item("scroll", ev.get("kind", "") if mine else "", source, "一张卷轴")
 
 
-func _show_receipt(notice: Dictionary, event: Dictionary, mine: bool) -> void:
+func _show_receipt(notice: Dictionary, event: Dictionary, mine: bool, recipient: String) -> void:
 	kicker.text = event.name
-	var lines := PackedStringArray()
-	for line: Dictionary in notice.lines:
-		# 篝火会发送两次相同的旁白，两张牌都展示，文案只读一次。
-		var text: String = line.text if mine else line.get("secret", {}).get("publicText", line.text)
-		if text not in lines:
-			lines.append(text)
-	title.text = "  ·  ".join(lines) if not lines.is_empty() else CATEGORIES[event.category]
+	var lines := Results.narration(notice, mine)
+	if notice.kind == "requisition":
+		# 每张卡下已标出赠予者，标题区不再逐段重复双方昵称。
+		title.text = "%s共收到 %d 张卷轴。" % [recipient, _event_items.size()]
+	else:
+		title.text = "  ·  ".join(lines) if not lines.is_empty() else CATEGORIES[event.category]
 	loot.present(_event_items)
 	if mine:
 		var label: String = CONTINUE_LABELS.get(notice.get("resume", {}).get("kind", ""), "收下奖励")
@@ -135,8 +287,12 @@ func _show_receipt(notice: Dictionary, event: Dictionary, mine: bool) -> void:
 
 
 func _show_cards(scrolls: bool, player: Dictionary, choice: Dictionary, mine: bool) -> void:
-	title.text = ("%s选择要复制的卷轴" if scrolls else "%s是否交出一件装备？") % player.name
-	details.text = "保留原卷轴，复制品加入手牌。" if scrolls else "交出的装备会永久失去，基础防御永久 +1。"
+	var bonus := 0
+	if not scrolls:
+		bonus = int(RulesData.load_rules().events[choice.eventKind].effects[int(choice.effectIndex)].defenseBonus)
+	_ordinary_text = "选择一张卷轴复制。保留原卷轴，复制品加入手牌。" if scrolls else \
+		"永久交出一件装备并失去其加成，基础防御 +%d。" % bonus
+	details.text = _ordinary_text
 	waiting.text = ("等待%s选择卷轴……" if scrolls else "等待%s决定是否交易……") % player.name
 	if not mine:
 		return
@@ -147,10 +303,129 @@ func _show_cards(scrolls: bool, player: Dictionary, choice: Dictionary, mine: bo
 		var info := Catalog.scroll_info(card.kind) if scrolls else Catalog.equipment_info(card.kind)
 		keys.append(card.instanceId)
 		var verb := "复制" if scrolls else "交出 · %s" % info.categoryName
-		options.set_action(card.instanceId, "%s · %s\n%s" % [verb, info.name, card_description(info)],
+		var description := card_description(info) if scrolls else "原效果　" + card_description(info)
+		options.set_action(card.instanceId, "%s · %s\n%s" % [verb, info.name, description],
 			{"type": "chooseMapEventScroll" if scrolls else "chooseMapEventEquipment", "instanceId": card.instanceId},
 			false, Sprites.scroll_thumbnail(card.kind) if scrolls else Sprites.equipment_icon(info.category))
-	if not scrolls:
-		keys.append("decline")
-		options.set_action("decline", "拒绝交易", {"type": "chooseMapEventEquipment"})
+		options.buttons[card.instanceId].custom_minimum_size.y = 52 if scrolls else 60
+		if not scrolls:
+			_bind_preview(card.instanceId, _defense_preview(player, card.instanceId, bonus))
 	options.keep_order(keys)
+	if not scrolls:
+		_refresh_preview()
+		refuse.show()
+		refuse.set_action("decline", "拒绝交易", {"type": "chooseMapEventEquipment"})
+		_style_decline(refuse.buttons.decline)
+
+
+## 交易增加的是基础值。只过滤本席的装备副本，用现有计算函数展示卸装后的防御。
+func _defense_preview(player: Dictionary, id: String, bonus: int) -> String:
+	var data := RulesData.load_rules()
+	var remaining: Array = player.equipment.filter(func(item: Dictionary): return item.instanceId != id)
+	var after := player.merged({"equipment":remaining, "baseDefense":player.baseDefense + bonus}, true)
+	return "交出后　基础防御 %d → %d　　实际防御 %d → %d" % [player.baseDefense, after.baseDefense,
+		Selectors.combat_stat(player, "defense", data), Selectors.combat_stat(after, "defense", data)]
+
+
+func _show_travel(player: Dictionary, choice: Dictionary, target: String, mine: bool) -> void:
+	var balance := int(player.gold) - int(choice.price)
+	details.text = "搭乘商队前往「%s」，抵达后进入商店。" % target
+	waiting.text = "等待%s决定是否启程……" % player.name
+	var hint := "还差 %d 金币" % -balance if balance < 0 else "支付后剩余 %d 金币" % balance
+	results.present([Results.row("coin", "持有 %d 金币" % player.gold, Palette.DANGER if balance < 0 else Palette.TEXT, hint)])
+	if not mine:
+		return
+	var label := "前往" + target
+	var cost := "-%d 金币" % choice.price
+	options.set_action("accept", "支付 %d 金币 · %s" % [choice.price, label],
+		{"type": "chooseMapEventTravel", "accept": true}, balance < 0, Sprites.scaled("bag", 24))
+	var button := options.buttons.accept
+	var caption := button.get_node_or_null("Caption") as OptionText
+	if caption == null:
+		caption = OptionText.new(button)
+	caption.show_option(label, "", cost, button.disabled)
+	options.set_action("decline", "放弃行程", {"type": "chooseMapEventTravel", "accept": false})
+	_style_decline(options.buttons.decline)
+
+
+func _show_harmony(player: Dictionary, amount: int, mine: bool) -> void:
+	var atk := int(player.baseAttack)
+	var defense := int(player.baseDefense)
+	_ordinary_text = "基础攻击  %d　　　　基础防御  %d" % [atk, defense]
+	details.text = _ordinary_text
+	waiting.text = "等待%s选择调和方向……" % player.name
+	if not mine:
+		return
+	_harmony_option("attack", "attackToDefense", amount, atk,
+		"基础攻击  %d → %d　　　　基础防御  %d → %d" % [atk, atk - amount, defense, defense + amount])
+	_harmony_option("defense", "defenseToAttack", amount, defense,
+		"基础攻击  %d → %d　　　　基础防御  %d → %d" % [atk, atk + amount, defense, defense - amount])
+	options.set_action("decline", "放弃调和", {"type": "chooseMapEventHarmony", "option": "decline"})
+	_style_decline(options.buttons.decline)
+	_refresh_preview()
+
+
+func _harmony_option(key: String, option: String, amount: int, available: int, preview: String) -> void:
+	var gain := "防御" if key == "attack" else "攻击"
+	var cost := "攻击" if key == "attack" else "防御"
+	var label := "强化" + gain
+	var glyph := "shield" if key == "attack" else "sword"
+	var unable := available < amount
+	var positive := "%s +%d" % [gain, amount]
+	var negative := "基础%s不足" % cost if unable else "%s -%d" % [cost, amount]
+	var first := key not in options.buttons
+	options.set_action(key, "%s    %s    %s" % [label, positive, negative],
+		{"type": "chooseMapEventHarmony", "option": option}, unable, Sprites.scaled(glyph, 24))
+	var button := options.buttons[key]
+	if first:
+		OptionText.new(button)
+	var caption: OptionText = button.get_node("Caption")
+	caption.show_option(label, positive, negative, button.disabled)
+	_bind_preview(key, negative if unable else preview)
+
+
+func _bind_preview(key: String, preview: String) -> void:
+	var button := options.buttons[key]
+	if key not in _preview:
+		button.mouse_entered.connect(_refresh_preview.bind(key))
+		button.focus_entered.connect(_refresh_preview.bind(key))
+		button.mouse_exited.connect(_refresh_preview)
+		button.focus_exited.connect(_refresh_preview)
+	_preview[key] = preview
+	button.accessibility_description = preview
+
+
+func _on_list_scroll(_value: float) -> void:
+	if _layout == "list":
+		_clear_offscreen_focus.call_deferred()
+
+
+func _clear_offscreen_focus() -> void:
+	if not is_inside_tree() or _layout != "list":
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus != null and options.is_ancestor_of(focus) and not body_scroll.get_global_rect().intersects(focus.get_global_rect()):
+		focus.release_focus()
+
+
+func _refresh_preview(preferred := "") -> void:
+	if _preview.is_empty():
+		return
+	if preferred in options.buttons and preferred in _preview and not options.buttons[preferred].disabled:
+		details.text = _preview[preferred]
+		return
+	details.text = _ordinary_text
+	for key: String in options.buttons:
+		if key not in _preview:
+			continue
+		var button := options.buttons[key]
+		if not button.disabled and (button.is_hovered() or button.has_focus()):
+			details.text = _preview[key]
+			if button.is_hovered():
+				return
+
+
+func _style_decline(button: Button) -> void:
+	button.custom_minimum_size.y = 32
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	Palette.style_ghost_button(button)

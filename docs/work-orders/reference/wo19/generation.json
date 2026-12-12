@@ -1,0 +1,172 @@
+{
+  "tool": "OpenAI ImageGen (built-in)",
+  "project": "骰境登峰 · WO19",
+  "importScript": "scripts/import-shop-art.gd",
+  "output": "godot/assets/shop/",
+  "originalImages": [
+    {
+      "file": "foothill.png",
+      "transparent_background": false,
+      "prompt": "Use case: stylized-concept\nAsset type: One opaque pixel art scene for Dicebound Summit, an original fantasy dice and mountain exploration RPG. This is the actual art used in a narrow vertical shop portrait at 160×212 native pixels. Compose a PORTRAIT 3:4 image edge to edge with no frame. \nStyle: genuinely hand-pixelled 16-bit adventure RPG shopkeeper portrait, chunky visible square pixel clusters, purposeful stair steps, clean dark plum outlines separating every shape, expressive face readable very small, indigo shadows and honey rim lighting, saturated luminous accents. Limited ramps, hard cel shading, no smooth brushwork, no gradients, no blur, no 3D, no dithering noise. Charming and heroic, neither chibi nor realistic.\nComposition: look straight across a counter at a single welcoming shopkeeper, waist up, facing viewer, centered. The shopkeeper dominates the middle, with head at about 36% down, top of silhouette 10% down, eyes clearly visible; face large and easy to read. Hands visible by 70% down, bottom 18% for wooden countertop foreground and a few small coins only (dialogue will be added by the game). Layer details at edges, meaningful silhouettes, a glimpse out to the mountains in the upper background. No text, letters, marks, signs, runes, logos, frame, specks, game UI or second character.\nFoothill forest general store. A kindly lively young adult woman with russet hair in a thick side braid, freckles, emerald green eyes and an open joyful smile. A feathered green cap, leaf-shaped gold clasp on her teal traveling cape, cream sleeves, brown belt and fingerless brown gloves. She leans over the counter toward us, one hand presenting a small ruby-red corked potion, the other resting on the counter. Warm timber shelves with rolled parchments, books, glass bottles and a coin purse. A brass lantern hanging at top left. A round window with sunlit green pines and distant mountains behind her at upper right. Warm afternoon amber sunlight, moss and turquoise. Cozy, lived in, magical."
+    },
+    {
+      "file": "mountainside.png",
+      "transparent_background": false,
+      "prompt": "Use case: stylized-concept\nAsset type: One opaque pixel art scene for Dicebound Summit, an original fantasy dice and mountain exploration RPG. This is the actual art used in a narrow vertical shop portrait at 160×212 native pixels. Compose a PORTRAIT 3:4 image edge to edge with no frame. \nStyle: genuinely hand-pixelled 16-bit adventure RPG shopkeeper portrait, chunky visible square pixel clusters, purposeful stair steps, clean dark plum outlines separating every shape, expressive face readable very small, indigo shadows and honey rim lighting, saturated luminous accents. Limited ramps, hard cel shading, no smooth brushwork, no gradients, no blur, no 3D, no dithering noise. Charming and heroic, neither chibi nor realistic.\nComposition: look straight across a counter at a single welcoming shopkeeper, waist up, facing viewer, centered. The shopkeeper dominates the middle, with head at about 36% down, top of silhouette 10% down, eyes clearly visible; face large and easy to read. Hands visible by 70% down, bottom 18% for wooden countertop foreground and a few small coins only (dialogue will be added by the game). Layer details at edges, meaningful silhouettes, a glimpse out to the mountains in the upper background. No text, letters, marks, signs, runes, logos, frame, specks, game UI or second character.\nSnowbound mountain forge. A stocky good-natured older male dwarf blacksmith with a broad grin, huge white moustache, braided frost-grey beard and thick brows, brass goggles pushed up on his forehead, scarlet scarf and thick leather smith's apron. Holding a small smith's hammer resting sideways against one shoulder, thick gloved other hand resting on counter. Chunky iron chains, tongs and round shields in his wooden workshop, the embers of a blazing forge glow orange-red on left. On his right a stone arch opening onto cyan sky, snowy pines, icy snow cliffs. Dramatic firelight on one side, cool icy blue rim on other side. Rugged but cozy."
+    },
+    {
+      "file": "summit.png",
+      "transparent_background": false,
+      "prompt": "Use case: stylized-concept\nAsset type: One opaque pixel art scene for Dicebound Summit, an original fantasy dice and mountain exploration RPG. This is the actual art used in a narrow vertical shop portrait at 160×212 native pixels. Compose a PORTRAIT 3:4 image edge to edge with no frame. \nStyle: genuinely hand-pixelled 16-bit adventure RPG shopkeeper portrait, chunky visible square pixel clusters, purposeful stair steps, clean dark plum outlines separating every shape, expressive face readable very small, indigo shadows and honey rim lighting, saturated luminous accents. Limited ramps, hard cel shading, no smooth brushwork, no gradients, no blur, no 3D, no dithering noise. Charming and heroic, neither chibi nor realistic.\nComposition: look straight across a counter at a single welcoming shopkeeper, waist up, facing viewer, centered. The shopkeeper dominates the middle, with head at about 36% down, top of silhouette 10% down, eyes clearly visible; face large and easy to read. Hands visible by 70% down, bottom 18% for wooden countertop foreground and a few small coins only (dialogue will be added by the game). Layer details at edges, meaningful silhouettes, a glimpse out to the mountains in the upper background. No text, letters, marks, signs, runes, logos, frame, specks, game UI or second character.\nMystic trading post, high stormy mountain summit at night. A mysterious, composed female elven relic merchant with a serene smile, long pale silver hair, pointed ears, deep amethyst hood lined with fine gold trim, elaborate golden crescent circlet set with a turquoise gem, deep violet and midnight blue robes. One hand raised with a luminous tiny turquoise faceted crystal levitating just over the open palm. Brass astronomical brass instruments, hanging crescent ornaments, ancient columns and weathered stone ruins, through an arch a jagged mountain top and a bolt of distant lightning against the indigo sky. Enchanting strong violet, cyan and warm gold lighting."
+    },
+    {
+      "file": "camp.png",
+      "transparent_background": false,
+      "prompt": "Use case: stylized-concept\nAsset type: a single square opaque pixel art illustration, no border. Original fantasy mountain exploration RPG. True 16-bit pixel art rendered at a visual density of 160×160 pixels, hard edged colored pixel clusters, plum outlines, clear stair steps, charming expressive faces, deep midnight blue shadows and golden orange rim light. \nA cozy alpine campsite at dusk. Close medium view of one friendly stocky traveling merchant sitting by the fire, welcoming the viewer with rosy cheeks and a big warm smile. Bushy brown moustache, green wool cap, hooded burnt sienna traveling cloak with golden clasp, striped scarf. He's on the left, facing slightly toward center, his big face clearly visible; one hand offering a rolled parchment with a red wax seal towards us, other holding a steaming tin mug. Bright amber campfire at lower right, worn backpack with rolled blanket on left, lamplit triangular canvas tent at right, distant jagged mountain silhouettes and pine trees against twilight sky with a few stars in the upper part. Coherent dramatic composition. The friendly merchant dominates the center left; the fire is smaller. Edge to edge art. Bottom 12% is just foreground stones. No other character, no text, no runes, no HUD or border, no signs, no lettering, no logo, no gradients, no blur, no painting, no 3D, no dithering noise."
+    },
+    {
+      "file": "forest.png",
+      "transparent_background": false,
+      "prompt": "Use case: stylized-concept\nAsset type: one wide landscape 16:9 background plate for a 16-bit fantasy alpine RPG shop screen. No UI at all. Horizontal edge-to-edge eye-level environment, 16:9, true pixel art. Hand-pixeled, sharp blocky edges, dark aubergine outlines, stepped clusters of visible square pixels and stylized, striking lighting like a classic console game. Controlled palette with cool detailed deep shadows and gold rim lights. Native display 480 x 270. Clean deliberate shapes. Warm and inviting. \nComposition: frame the extreme left and right margins with the important objects; give the middle about HALF the image width a quiet open view, low contrast and in shadow so game objects can be added later. Strong visual storytelling at BOTH edges, and a strip of richly detailed foreground along bottom. NO people or animals. No letters, runes, text, menus, signs, labels, logos, panels, HUD, borders or frames. No floating icons, blurry pixels, painterly shading, 3D render or photo. \nInside a cozy timber general store at the foot of an alpine mountain in autumn afternoon. Heavy wooden beams, clusters of fresh leaves and warm glowing lanterns hang at top left and top right. On the left and right stocked wooden shelves stacked with colorful potions, old leather bags, rolls of parchment and books. Wooden planked shop counter with coins in low front corners. Wide shadowed wooden arch at back looking out toward distant layered pine forests and blue mountains. Warm amber, emerald, and muted teal dusk blues."
+    },
+    {
+      "file": "forge.png",
+      "transparent_background": false,
+      "prompt": "Use case: stylized-concept\nAsset type: one wide landscape 16:9 background plate for a 16-bit fantasy alpine RPG shop screen. No UI at all. Horizontal edge-to-edge eye-level environment, 16:9, true pixel art. Hand-pixeled, sharp blocky edges, dark aubergine outlines, stepped clusters of visible square pixels and stylized, striking lighting like a classic console game. Controlled palette with cool detailed deep shadows and gold rim lights. Native display 480 x 270. Clean deliberate shapes. Warm and inviting. \nComposition: frame the extreme left and right margins with the important objects; give the middle about HALF the image width a quiet open view, low contrast and in shadow so game objects can be added later. Strong visual storytelling at BOTH edges, and a strip of richly detailed foreground along bottom. NO people or animals. No letters, runes, text, menus, signs, labels, logos, panels, HUD, borders or frames. No floating icons, blurry pixels, painterly shading, 3D render or photo. \nInside a dwarf blacksmith's workshop on a snowy mountainside. At the far left a huge stone furnace glowing molten orange with a few rising sparks, silhouette of a blocky iron anvil, heavy wooden beams hung with iron chains and copper pots. At the far right round shields and gleaming hanging metal armor in the cool blue rim light of a side window. A pale wintry mountain range through the large dark blue arch in the distance. Warm hanging lanterns. Tool-strewn dark wooden counter in foreground. Rich fire-lit russet reds and contrasting cold blue."
+    },
+    {
+      "file": "observatory.png",
+      "transparent_background": false,
+      "prompt": "Use case: stylized-concept\nAsset type: one wide landscape 16:9 background plate for a 16-bit fantasy alpine RPG shop screen. No UI at all. Horizontal edge-to-edge eye-level environment, 16:9, true pixel art. Hand-pixeled, sharp blocky edges, dark aubergine outlines, stepped clusters of visible square pixels and stylized, striking lighting like a classic console game. Controlled palette with cool detailed deep shadows and gold rim lights. Native display 480 x 270. Clean deliberate shapes. Warm and inviting. \nComposition: frame the extreme left and right margins with the important objects; give the middle about HALF the image width a quiet open view, low contrast and in shadow so game objects can be added later. Strong visual storytelling at BOTH edges, and a strip of richly detailed foreground along bottom. NO people or animals. No letters, runes, text, menus, signs, labels, logos, panels, HUD, borders or frames. No floating icons, blurry pixels, painterly shading, 3D render or photo. \nA magical ancient observatory shop in open purple stone ruins high above the clouds. At the far left brass armillary sphere and glowing turquoise crystal clusters. At the far right a long brass telescope and a stack of ancient books and warm candle lights. Carved stone archways, hanging golden crescent ornaments, peaks with the distant lightning faintly visible in the dark violet midnight sky. Dark star-dusted stone ledge foreground. Rich indigo, violet, deep purple, gold and bright turquoise."
+    },
+    {
+      "file": "campsite.png",
+      "transparent_background": false,
+      "prompt": "Use case: stylized-concept\nAsset type: one wide landscape 16:9 background plate for a 16-bit fantasy alpine RPG shop screen. No UI at all. Horizontal edge-to-edge eye-level environment, 16:9, true pixel art. Hand-pixeled, sharp blocky edges, dark aubergine outlines, stepped clusters of visible square pixels and stylized, striking lighting like a classic console game. Controlled palette with cool detailed deep shadows and gold rim lights. Native display 480 x 270. Clean deliberate shapes. Warm and inviting. \nComposition: frame the extreme left and right margins with the important objects; give the middle about HALF the image width a quiet open view, low contrast and in shadow so game objects can be added later. Strong visual storytelling at BOTH edges, and a strip of richly detailed foreground along bottom. NO people or animals. No letters, runes, text, menus, signs, labels, logos, panels, HUD, borders or frames. No floating icons, blurry pixels, painterly shading, 3D render or photo. \nA safe and cozy alpine campsite at twilight. An inviting glowing amber canvas tent, lantern and a pile of packs and folded blankets on the far left; at far right a warm crackling campfire and iron kettle next to a wooden log. Dark pine trees frame both outer edges. Distant rugged snowcapped mountain silhouettes and a slim rosy sunset band at the low horizon, dark indigo sky full of little stars. Deep night blues with golden firelight."
+    },
+    {
+      "file": "armsA.png",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept\nAsset type: TRANSPARENT PNG sprite atlas of 12 different tiny pixel-art inventory icons for a fantasy RPG shop. Landscape. Perfect regular 4 columns by 3 rows layout, cells are invisible equal SQUARES.\nArt direction: authentic hand-crafted 16-bit JRPG pixel art. Chunky, few colors per material, high contrast and saturated, deep indigo solid outline on every object, stepped edges, sharp top left light and hard shadows. Readable as very small 40x40 sprites at native resolution. Distinct simple silhouettes, coherent scale. No anti-alias, painterly texture, effects, blur, drop shadow or glow around the items.\nEvery icon a single cutout centered in its own cell, with about 18 percent empty space on ALL FOUR sides inside each cell. All must be separated and fully visible. Transparent background. Absolutely NO boxes, grids, text, markings, labels, letters, numbers, sparkles, labels, backing plates or UI. No people. Long items tilt diagonally, from lower left to upper right.\nExact contents of the sheet from left to right:\nRow 1: plain silver straight sword, brown grip | short thick single-edged saber with bronze hilt | toothy iron hunting knife with dark green bindings | weathered long knight sword with chipped blade and red tassel.\nRow 2: broad black iron greatsword, bright red inlay, golden crossguard | ice blue spear with pale blue pennant | long poleaxe with blue single curved crescent head | massive rectangular iron war hammer with a riveted brass band.\nRow 3: little curved gold etching dagger with a crystal in grip | chunky red double-headed battle axe | matching pair of thin crossed silver rapiers, ornate golden basket hilts | jagged short dagger made of slate grey stone, leather wraps.\n",
+      "items": [
+        "sword",
+        "militiaSabre",
+        "monsterHunterBlade",
+        "oldKnightSword",
+        "blackIronGreatsword",
+        "coldIronSpear",
+        "formationBreakerAxe",
+        "momentumHammer",
+        "sigilCarversKnife",
+        "rendingAxe",
+        "twinRapier",
+        "whetstoneDagger"
+      ]
+    },
+    {
+      "file": "armsB.png",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept\nAsset type: TRANSPARENT PNG sprite atlas of 12 different tiny pixel-art inventory icons for a fantasy RPG shop. Landscape. Perfect regular 4 columns by 3 rows layout, cells are invisible equal SQUARES.\nArt direction: authentic hand-crafted 16-bit JRPG pixel art. Chunky, few colors per material, high contrast and saturated, deep indigo solid outline on every object, stepped edges, sharp top left light and hard shadows. Readable as very small 40x40 sprites at native resolution. Distinct simple silhouettes, coherent scale. No anti-alias, painterly texture, effects, blur, drop shadow or glow around the items.\nEvery icon a single cutout centered in its own cell, with about 18 percent empty space on ALL FOUR sides inside each cell. All must be separated and fully visible. Transparent background. Absolutely NO boxes, grids, text, markings, labels, letters, numbers, sparkles, labels, backing plates or UI. No people. Long items tilt diagonally, from lower left to upper right.\nExact contents of the sheet from left to right:\nRow 1: radiant golden crescent halberd, orange silk tassel | bright silver sword with a second turquoise spectral echo blade behind | curved katana with red and black blade and red tassel | ghostly thin curved cyan crystal sword.\nRow 2: ornate violet blade with star shaped bright yellow guard | huge golden royal greatsword, a ruby and wing-shaped golden guard | frayed leather wrist guard | old patchwork brown leather satchel with flap.\nRow 3: brass compass with red needle on white dial | pendant shaped like a silver arrowhead with green feather | a cracked ivory six-sided die, black pips | white unmarked hanging cloth talisman with red cord.\n",
+      "items": [
+        "dawnHalberd",
+        "echoBlade",
+        "oniBlade",
+        "shadowlessSword",
+        "starbreakerSword",
+        "throneBreaker",
+        "frayedBracers",
+        "scavengersSatchel",
+        "brassCompass",
+        "huntersPointer",
+        "crackedDieFace",
+        "blankTalisman"
+      ]
+    },
+    {
+      "file": "armorA.png",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept\nAsset type: TRANSPARENT PNG sprite atlas of 12 different tiny pixel-art inventory icons for a fantasy RPG shop. Landscape. Perfect regular 4 columns by 3 rows layout, cells are invisible equal SQUARES.\nArt direction: authentic hand-crafted 16-bit JRPG pixel art. Chunky, few colors per material, high contrast and saturated, deep indigo solid outline on every object, stepped edges, sharp top left light and hard shadows. Readable as very small 40x40 sprites at native resolution. Distinct simple silhouettes, coherent scale. No anti-alias, painterly texture, effects, blur, drop shadow or glow around the items.\nEvery icon a single cutout centered in its own cell, with about 18 percent empty space on ALL FOUR sides inside each cell. All must be separated and fully visible. Transparent background. Absolutely NO boxes, grids, text, markings, labels, letters, numbers, sparkles, labels, backing plates or UI. No people. \nExact contents of the sheet from left to right:\nRow 1: grey steel chest plate with squared shoulders | brown leather smith apron with neck loop and orange pocket | tan stitched leather tunic with green scarf | round wooden shield, steel rim and circular iron boss.\nRow 2: plain vertical wooden kite shield with two wood slats | dark iron heater shield, jagged crack across it | thick broad dark blue round shield with heavy steel spikes | long rectangular tower shield with golden bands.\nRow 3: weathered silver knight breastplate, torn blue tabard | rock slab chest plate with glowing amber core | green hexagonal tile turtle shell, golden rim | battered and rusty brown iron armor with small steel pauldrons.\n",
+      "items": [
+        "ashenIronCuirass",
+        "blacksmithsApron",
+        "borderLeather",
+        "ironRimShield",
+        "shield",
+        "crackedBulwark",
+        "heavyBulwark",
+        "towerShield",
+        "namelessKnightArmor",
+        "stoneheartArmor",
+        "turtleShell",
+        "wornIronArmor"
+      ]
+    },
+    {
+      "file": "armorB.png",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept\nAsset type: TRANSPARENT PNG sprite atlas of 12 different tiny pixel-art inventory icons for a fantasy RPG shop. Landscape. Perfect regular 4 columns by 3 rows layout, cells are invisible equal SQUARES.\nArt direction: authentic hand-crafted 16-bit JRPG pixel art. Chunky, few colors per material, high contrast and saturated, deep indigo solid outline on every object, stepped edges, sharp top left light and hard shadows. Readable as very small 40x40 sprites at native resolution. Distinct simple silhouettes, coherent scale. No anti-alias, painterly texture, effects, blur, drop shadow or glow around the items.\nEvery icon a single cutout centered in its own cell, with about 18 percent empty space on ALL FOUR sides inside each cell. All must be separated and fully visible. Transparent background. Absolutely NO boxes, grids, text, markings, labels, letters, numbers, sparkles, labels, backing plates or UI. No people. \nExact contents of the sheet from left to right:\nRow 1: crimson and black spiky demonic chest armor | ruby red glowing heart gem wrapped in two black dragon wings | dark indigo knight torso plate with gold trim and a large golden bell on chest | flowing emerald cloak, golden leaf clasp.\nRow 2: silver buckler with two violet wing blades on the sides | glossy lime green gelatin knight chest plate dripping slime | dark blue cuirass with large silver crescent moon | one pointy purple sorcerer shoulder plate with a gem.\nRow 3: flowing red royal cape with fluffy white fur collar and a round gold clasp | bright gold fortress-like shield with towers on top and turquoise crystal | radiant golden king breastplate with ruby heart and red cape | emerald heart gemstone in gold pendant on a short chain.\n",
+      "items": [
+        "bloodthirstyBattleplate",
+        "dragonHeart",
+        "duskBellPlate",
+        "oathkeeperCloak",
+        "parryShield",
+        "slimeSuit",
+        "waningMoonCuirass",
+        "warcasterPauldron",
+        "steadfastCloak",
+        "ultimateWall",
+        "undyingKingPlate",
+        "charm"
+      ]
+    },
+    {
+      "file": "shoes.png",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept\nAsset type: TRANSPARENT PNG sprite atlas of 12 different tiny pixel-art inventory icons for a fantasy RPG shop. Landscape. Perfect regular 4 columns by 3 rows layout, cells are invisible equal SQUARES.\nArt direction: authentic hand-crafted 16-bit JRPG pixel art. Chunky, few colors per material, high contrast and saturated, deep indigo solid outline on every object, stepped edges, sharp top left light and hard shadows. Readable as very small 40x40 sprites at native resolution. Distinct simple silhouettes, coherent scale. No anti-alias, painterly texture, effects, blur, drop shadow or glow around the items.\nEvery icon a single cutout centered in its own cell, with about 18 percent empty space on ALL FOUR sides inside each cell. All must be separated and fully visible. Transparent background. Absolutely NO boxes, grids, text, markings, labels, letters, numbers, sparkles, labels, backing plates or UI. No people. Only ONE boot per cell, ankle in upper right, toe pointing bottom left.\nExact contents of the sheet from left to right:\nRow 1: worn brown leather boot | tall indigo boot with sky blue trim and a little wing | dark green ranger boot with a leather strap | soft lynx fur boot, spotted tawny leather and a paw.\nRow 2: short tan trail boot with thick laces | green soldier boot with steel toe cap | light cotton leg wraps with fluttering teal ribbon | heavy steel guard boot with golden accents.\nRow 3: tall polished red rider boot with brass spur | light leather ankle boot with two trailing red ribbons | electric blue armored boot with gold lightning bolt | radiant winged gold greave with red sun gemstone.\n",
+      "items": [
+        "oldLeatherBoots",
+        "headwindBoots",
+        "houndstepBoots",
+        "lynxBoots",
+        "travelerBoots",
+        "veteransMarchBoots",
+        "windboundWraps",
+        "gamekeepersBoots",
+        "postRoadBoots",
+        "runnersBoots",
+        "stormstepBoots",
+        "sunchaserBoots"
+      ]
+    },
+    {
+      "file": "trinkets.png",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept\nAsset type: TRANSPARENT PNG sprite atlas of 9 different tiny pixel-art inventory icons for a fantasy RPG shop. Square. Perfect regular 3 columns by 3 rows layout, cells are invisible equal SQUARES.\nArt direction: authentic hand-crafted 16-bit JRPG pixel art. Chunky, few colors per material, high contrast and saturated, deep indigo solid outline on every object, stepped edges, sharp top left light and hard shadows. Readable as very small 40x40 sprites at native resolution. Distinct simple silhouettes, coherent scale. No anti-alias, painterly texture, effects, blur, drop shadow or glow around the items.\nEvery icon a single cutout centered in its own cell, with about 18 percent empty space on ALL FOUR sides inside each cell. All must be separated and fully visible. Transparent background. Absolutely NO boxes, grids, text, markings, labels, letters, numbers, sparkles, labels, backing plates or UI. No people. \nExact contents of the sheet from left to right:\nRow 1: jagged obsidian crystal with orange solar halo | red ruby engagement ring with gold setting | broad engraved silver arm band.\nRow 2: large magical faceted gold coin with eight point star embossing and blue edge | magnificent gold crown with velvet red cap and blue jewels | ring of dark green jade bamboo beads with a red tassel.\nRow 3: curving ivory signal horn with gold bands and red strap | ornate golden hourglass with purple glowing sand | single golden earring with hanging tiny red drum and golden tassel.\n",
+      "items": [
+        "blackSunShard",
+        "bloodOathRing",
+        "engravedArmlet",
+        "fateCoin",
+        "fateCrown",
+        "inkBambooBracelet",
+        "lureHorn",
+        "reverseHourglass",
+        "warDrumEarring"
+      ]
+    },
+    {
+      "file": "provisions.png",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept\nAsset type: TRANSPARENT PNG sprite atlas of 6 different tiny pixel-art inventory icons for a fantasy RPG shop. Landscape. Perfect regular 3 columns by 2 rows layout, cells are invisible equal SQUARES.\nArt direction: authentic hand-crafted 16-bit JRPG pixel art. Chunky, few colors per material, high contrast and saturated, deep indigo solid outline on every object, stepped edges, sharp top left light and hard shadows. Readable as very small 40x40 sprites at native resolution. Distinct simple silhouettes, coherent scale. No anti-alias, painterly texture, effects, blur, drop shadow or glow around the items.\nEvery icon a single cutout centered in its own cell, with about 18 percent empty space on ALL FOUR sides inside each cell. All must be separated and fully visible. Transparent background. Absolutely NO boxes, grids, text, markings, labels, letters, numbers, sparkles, labels, backing plates or UI. No people. \nExact contents of the sheet from left to right:\nRow 1: golden circular medallion with a bright red raised sword emblem, two tiny gold wings attached to the sides | golden circular medallion with a blue shield emblem, two tiny gold wings attached to the sides | golden circular medallion with a ruby heart emblem, two tiny gold wings attached to the sides.\nRow 2: cream rolled parchment scroll with red wax seal and gold ribbon | round glass flask filled with bright red healing potion, cork stopper and a fresh green leaf | a plump open brown leather pouch, gold coins peeking out.\n",
+      "items": [
+        "attack",
+        "defense",
+        "maxHp",
+        "mystery",
+        "healing",
+        "purse"
+      ]
+    }
+  ]
+}

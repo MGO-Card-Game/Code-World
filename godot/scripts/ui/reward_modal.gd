@@ -8,12 +8,19 @@ var waiting := Label.new()
 var options := ActionList.new()
 var loot := LootCards.new()
 var _reward_footer := VBoxContainer.new()
+var _tool_gap := Control.new()
 var _reward_layout := false
 @onready var _decision_frame := get_theme_stylebox("panel")
 @onready var _inset := Vector2(anchor_left, anchor_top)
 
 
 func _ready() -> void:
+	# 领奖区右侧留 62px，再加 36px 占位和 8px 间隔，隐藏按钮紧邻全局菜单。
+	_tool_gap.custom_minimum_size.x = 36
+	_tool_gap.mouse_filter = MOUSE_FILTER_IGNORE
+	_tool_gap.hide()
+	header.add_child(_tool_gap)
+	get_viewport().size_changed.connect(_fit_reward_tools)
 	body.add_child(loot)
 	loot.hide()
 	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -37,6 +44,19 @@ func set_minimizable(allowed: bool) -> void:
 	super.set_minimizable(allowed)
 	# 自动入包的物品没有标题栏操作，不为隐藏的控件保留空行。
 	header.visible = not _reward_layout or allowed
+	if _reward_layout:
+		_fit_reward_tools()
+
+
+func _fit_reward_tools() -> void:
+	if not _reward_layout:
+		return
+	# 顶部工具跟随窗口右上角，宽屏多出的高度留在工具与领奖标题之间。
+	if header.visible:
+		set_anchor_and_offset(SIDE_TOP, 0, 12)
+		_tool_gap.custom_minimum_size.y = 32 + floorf(maxf(0, get_viewport_rect().size.y - 540) * 0.36)
+	else:
+		set_anchor_and_offset(SIDE_TOP, 0.36, -166)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -66,15 +86,20 @@ func _set_reward_layout(active: bool) -> void:
 	if active == _reward_layout:
 		return
 	_reward_layout = active
+	_tool_gap.visible = active
+	minimize.custom_minimum_size = Vector2(72, 32) if active else Vector2.ZERO
+	minimize.size_flags_vertical = SIZE_SHRINK_BEGIN if active else SIZE_FILL
+	if active:
+		header.move_child(_tool_gap, -1)
 	divider.visible = not active
 	emblem.visible = not active
 	_reward_footer.visible = active
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new() if active else _decision_frame)
 	if active:
 		# 最小画布下为两倍卡面和说明留出空间，大画布上保持标题和按钮靠近物品。
-		set_anchor_and_offset(SIDE_LEFT, 0.065, 0)
-		set_anchor_and_offset(SIDE_RIGHT, 0.935, 0)
-		set_anchor_and_offset(SIDE_TOP, 0.36, -166)
+		set_anchor_and_offset(SIDE_LEFT, 0, 62)
+		set_anchor_and_offset(SIDE_RIGHT, 1, -62)
+		_fit_reward_tools()
 		set_anchor_and_offset(SIDE_BOTTOM, 0.64, 166)
 	else:
 		_set_inset(_inset)

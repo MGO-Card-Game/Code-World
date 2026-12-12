@@ -52,6 +52,10 @@ Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/
 
 ## 已完成工单
 
+- **WO19 · 沿途商栈与旅商补给。** 三个地区分别有独立店主和店铺，篝火旅商可连续补给。货架可预览付款后余额、查看同槽装备和打开背包。[实机验收](work-orders/wo19-shop-ui.md) · [商栈](work-orders/reference/wo19/foothill-960x540.png) · [旅商](work-orders/reference/wo19/camp-960x540.png)
+
+- **WO18 · 地图事件界面重构。** 21 种地图事件均有独立像素插画。普通事件分行显示得失，选择时可以预览属性变化，领奖仍使用大卡面。已验证本机双人、2–4 人本机房间服和 Windows 临时导出包。[工单与实机验收](work-orders/wo18-map-event-ui.md) · [插画总览](work-orders/reference/wo18/event-gallery.png) · [调和](work-orders/reference/wo18/harmony-choice-960x540.png)
+
 - **WO15 · 本机开发调试。** 支持两席切换、52 种卷轴、按空槽补装、调整生命和全图 96 格定位。Windows Release 与 WebSocket 两种联机模式均已通过隔离检查，Steam 实机复核随 WO16 执行。[工单与验收记录](work-orders/wo15-local-debug.md) · [导出检查](work-orders/reference/wo15/windows-export.json)
 
 - **WO14 · 本机双人和棋盘操作。** 本机重开由房主连接提交，其余操作仍由当前待办席位提交。已验证两席获胜重开、暗牌交接和三地棋盘操作。[工单与验收记录](work-orders/wo14-local-game.md) · [本机菜单](work-orders/reference/wo14/menu-960x540.png) · [默认总览](work-orders/reference/wo14/overview-960x540.png)

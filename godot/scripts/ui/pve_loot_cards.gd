@@ -133,6 +133,10 @@ func present(entries: Array) -> void:
 		_arrival.tween_property(art, "position:y", 0.0, 0.23).set_delay(delay)
 
 
+func is_revealing() -> bool:
+	return _arrival != null and _arrival.is_running()
+
+
 func finish_reveal() -> void:
 	if _arrival != null and _arrival.is_valid():
 		_arrival.set_speed_scale(1.0).custom_step(1.0)
@@ -211,7 +215,10 @@ func _create_item(entry: Dictionary) -> VBoxContainer:
 		if not part.is_empty():
 			tags.append(part)
 	if not tags.is_empty():
-		var source := _label(" · ".join(tags), color if not rarity.is_empty() else Palette.MUTED)
+		var caption := " · ".join(tags)
+		if entry.get("separateSource", false) and tags.size() > 1:
+			caption = tags[0] + "\n" + " · ".join(tags.slice(1))
+		var source := _label(caption, color if not rarity.is_empty() else Palette.MUTED)
 		source.name = "Source"
 		slot.add_child(source)
 	var note := _label("", Palette.TEXT)
@@ -223,6 +230,8 @@ func _create_item(entry: Dictionary) -> VBoxContainer:
 
 
 func _glyph(entry: Dictionary) -> Texture2D:
+	if entry.get("icon") is Texture2D:
+		return entry.icon
 	if entry.resource == "equipment":
 		return Sprites.equipment_icon(entry.info.get("category", ""), true)
 	if entry.resource == "blessing":

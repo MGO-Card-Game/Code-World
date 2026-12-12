@@ -1,6 +1,6 @@
 extends Control
 
-## 地区名固定居中，右侧四枚棋盘工具与全局倍速并排。
+## 地区名固定居中，右侧三枚棋盘工具与全局菜单、倍速并排。
 const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Board = preload("res://scripts/ui/mountain_board.gd")
 const Icons = preload("res://scripts/ui/board_icons.gd")
@@ -14,11 +14,8 @@ const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 @onready var locate: Button = $Actions/Locate
 @onready var focus_toggle: Button = $View/Focus
 @onready var journal: Button = $Actions/JournalToggle
-@onready var menu: Button = $Actions/Menu
-@onready var leave: Button = $Leave
 
 var _board: Board
-var _local := false
 var _idle_style := Palette.pixel_box(Palette.LOBBY_GHOST_BG, Palette.BORDER, 2)
 var _active_style := Palette.pixel_box(Palette.WOOD, Palette.GOLD_BRIGHT, 2)
 
@@ -31,10 +28,6 @@ func _ready() -> void:
 	style_tool(focus_toggle, "focus", "专注模式", "隐藏旅者头像")
 	style_tool(journal, "journal", "冒险手记", "查看回合数和本席日志")
 	style_tool(view_toggle, "view", "视角", "缩放、总览和专注模式")
-	style_tool(menu, "menu", "菜单", "房间操作")
-	Palette.style_ghost_button(leave)
-	leave.icon = Icons.get_icon("leave")
-	leave.add_theme_color_override("font_color", Palette.DANGER)
 	view_toggle.toggled.connect(_toggle_view)
 	overview.pressed.connect(close_popups)
 	focus_toggle.toggled.connect(_focus_changed)
@@ -76,39 +69,21 @@ func _focus_changed(on: bool) -> void:
 
 
 func _toggle_view(open: bool) -> void:
-	leave.hide()
 	view_tools.visible = open
 	_sync()
-
-
-func toggle_room_menu() -> void:
-	var open := not leave.visible
-	close_popups()
-	leave.visible = open
 
 
 func close_popups() -> void:
 	view_toggle.set_pressed_no_signal(false)
 	view_tools.hide()
 	view_toggle.focus_next = NodePath("")
-	leave.hide()
 
 
 func _input(event: InputEvent) -> void:
-	if not (view_tools.visible or leave.visible) or not event is InputEventMouseButton or not event.pressed:
+	if not view_tools.visible or not event is InputEventMouseButton or not event.pressed:
 		return
-	var opener := view_toggle if view_tools.visible else menu
-	var panel: Control = view_tools if view_tools.visible else leave
-	if not panel.get_global_rect().has_point(event.position) and not opener.get_global_rect().has_point(event.position):
+	if not view_tools.get_global_rect().has_point(event.position) and not view_toggle.get_global_rect().has_point(event.position):
 		close_popups()
-
-
-func set_local(local: bool) -> void:
-	if local == _local:
-		return
-	_local = local
-	close_popups()
-	_describe(menu, "菜单", "重新开局或返回大厅" if local else "房间操作")
 
 
 func bind(board: Board) -> void:

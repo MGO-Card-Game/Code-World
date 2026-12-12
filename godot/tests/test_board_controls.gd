@@ -105,7 +105,7 @@ func _test_header(resolution: String) -> void:
 	check.call(single_row and icons.size() == buttons.size() and center.x == board.size.x * 0.5,
 		"地区名居中，切区箭头和右侧四个图标同排且有悬停和读屏说明 " + resolution)
 	var speed: Button = main.playback_speed
-	check.call(not tools.view_tools.visible and not tools.leave.visible and speed.is_visible_in_tree()
+	check.call(not tools.view_tools.visible and not main.room_leave.visible and speed.is_visible_in_tree()
 		and tools.locate.global_position.x >= board.size.x - 218 and main.game_menu.get_global_rect().end.x + 8 <= speed.global_position.x
 		and speed.get_global_rect().end.x <= board.size.x - 12 and speed.get_global_rect().get_center().y == center.y
 		and speed.accessibility_name.contains("1×") and speed.tooltip_text.contains("2×"),
@@ -234,6 +234,7 @@ func _test_actions(resolution: String) -> void:
 	var speed: Button = main.playback_speed
 	var processing: bool = main.is_processing()
 	var speed_rect := speed.get_global_rect()
+	var menu_rect: Rect2 = main.game_menu.get_global_rect()
 	main.set_process(false)
 	Pointer.click_button(main.router.movement_die)
 	check.call(client.room.state.phase.kind == "treasureReward" and main.playback.is_playing()
@@ -246,7 +247,7 @@ func _test_actions(resolution: String) -> void:
 	Pointer.click_button(main.game_menu)
 	var remaining: float = main.playback.queue.remaining_ms()
 	main._process(2.0)
-	check.call(main.local_menu.visible and not speed.visible and main.playback.queue.remaining_ms() == remaining,
+	check.call(main.local_menu.visible and not speed.visible and not main.game_menu.visible and main.playback.queue.remaining_ms() == remaining,
 		"投骰中打开菜单暂停事件计时 " + resolution)
 	Pointer.click_button(main.local_menu.resume)
 	main._process(0.35)
@@ -260,7 +261,7 @@ func _test_actions(resolution: String) -> void:
 	if arrival != null:
 		arrival.custom_step(0.04)
 		check.call(is_equal_approx(arrival.get_total_elapsed_time(), 0.08), "新领奖动画直接按 2× 进场 " + resolution)
-		Pointer.click_button(main.overlay_menu_button)
+		Pointer.click_button(main.game_menu)
 		arrival.custom_step(0.05)
 		check.call(main.local_menu.visible and is_equal_approx(arrival.get_total_elapsed_time(), 0.08), "本机菜单暂停领奖动画 " + resolution)
 		Pointer.click_button(main.local_menu.resume)
@@ -268,8 +269,13 @@ func _test_actions(resolution: String) -> void:
 	check.call(main.outcome_overlay.is_visible_in_tree() and not main.playback.is_playing() and client.room.state == rolled
 		and speed.is_visible_in_tree() and speed.text == "2×" and not main.outcome_overlay.options.get_child(0).disabled,
 		"自然播放结束后仍等待本席领取，倍速可继续操作 " + resolution)
-	check.call(speed.get_global_rect() == speed_rect and not speed_rect.intersects(main.outcome_overlay.minimize.get_global_rect())
-		and not speed_rect.intersects(main.game_menu.get_global_rect()), "领奖倍速保持原位，不挡暂时隐藏与菜单 " + resolution)
+	var hide_rect: Rect2 = main.outcome_overlay.minimize.get_global_rect()
+	check.call(speed.get_global_rect() == speed_rect and main.game_menu.get_global_rect() == menu_rect
+		and main.game_menu.is_visible_in_tree() and not main.overlay_host.has_node("DebugSeat")
+		and hide_rect.position.y == menu_rect.position.y and hide_rect.size.y == menu_rect.size.y
+		and hide_rect.end.x + 8 == menu_rect.position.x
+		and not speed_rect.intersects(hide_rect) and not menu_rect.intersects(hide_rect)
+		and not speed_rect.intersects(menu_rect), "领奖时菜单与倍速保持原位，不挡暂时隐藏 " + resolution)
 	await _shot("reward-speed-" + resolution)
 	Pointer.click_button(speed)
 	check.call(not client.load_fast_playback() and speed.text == "1×" and client.room.state == rolled,
@@ -446,9 +452,9 @@ func _test_party(resolution: String) -> void:
 	await _shot("market-" + resolution)
 	await _test_gate_action(sim, resolution)
 	Pointer.click_button(main.game_menu)
-	check.call(tools.leave.is_visible_in_tree() and main.game_panel.visible, "菜单展开后才能离开房间 " + resolution)
-	Pointer.click_button(tools.leave)
-	check.call(main.lobby_panel.visible and not tools.leave.visible, "离开后收起房间菜单 " + resolution)
+	check.call(main.room_leave.is_visible_in_tree() and main.game_panel.visible, "菜单展开后才能离开房间 " + resolution)
+	Pointer.click_button(main.room_leave)
+	check.call(main.lobby_panel.visible and not main.room_leave.visible, "离开后收起房间菜单 " + resolution)
 
 
 func _test_gate_action(sim: Sim, resolution: String) -> void:

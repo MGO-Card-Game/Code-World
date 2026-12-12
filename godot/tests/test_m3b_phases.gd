@@ -272,8 +272,8 @@ func _test_shop() -> void:
 	_step()
 	check.call(shop.is_visible_in_tree() and shop.details.text.contains("100 金币") and not dock.guidance.text.contains("仅展示"), "dock routes to shop")
 	var shelf := shop.options.get_children()
-	check.call(shelf[0].icon == ShopCasino.Sprites.scroll_thumbnail("plunder"), "可见的货架卷轴有对应缩略图")
-	check.call(shelf.size() == 3 and shop.options.columns == 2 and shop.leave_shop.text == "离开商栈"
+	check.call(shelf[0].get_node("Goods").art == ShopCasino.Sprites.scroll_art("plunder", Catalog.scroll_info("plunder").category), "可见的货架卷轴有对应原画")
+	check.call(shelf.size() == 3 and shop.options.columns == 3 and shop.leave_shop.text == "离开商栈"
 		and shop.leave_shop.is_visible_in_tree() and not shop.body_scroll.is_ancestor_of(shop.leave_shop),
 		"three offers plus a fixed exit below the shelf")
 	for label: String in ["搜刮", "明牌卷轴", "R", "【", Catalog.scroll_info("plunder").description]:
@@ -301,7 +301,9 @@ func _test_shop() -> void:
 	check.call(shop.options.get_child_count() == 3 and shop.waiting.is_visible_in_tree() and shop.waiting.text == "等待青岚选购……", "spectator sees stock and waits")
 	var covered := shop.options.buttons["offer-0"]
 	check.call(not shelf[0].is_inside_tree() and covered.text.contains("一张卷轴 · 牌面仅对正在选购的玩家可见") and not covered.text.contains("搜刮")
-		and covered.icon == null and not shop.leave_shop.visible, "private name, artwork and exit removed on seat change")
+		and covered.icon == null and covered.get_node("Goods").art == null and covered.get_node("Goods").rarity.is_empty()
+		and not covered.accessibility_name.contains("搜刮") and not shop.counter.description.text.contains(Catalog.scroll_info("plunder").description)
+		and not shop.leave_shop.visible, "private name, artwork and exit removed on seat change")
 	for button: Button in shop.options.get_children():
 		_locked(button)
 

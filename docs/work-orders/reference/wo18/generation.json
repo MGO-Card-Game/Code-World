@@ -1,0 +1,114 @@
+{
+  "tool": "Built-in ImageGen",
+  "description": "WO18 原创像素插画。每个事件单独生成一张不透明方图。完整提示词由 style 和对应的 scene 直接拼接，未使用参考图。原稿保存在项目外，按 ID 命名为 <id>.png 后批量导入。",
+  "command": "godot --headless --path godot --script ../scripts/import-event-art.gd -- <source-directory>",
+  "format": "144 × 144 RGB8 PNG, nearest neighbor",
+  "style": "Use case: illustration-story. One new original in-game vignette for Dicebound Summit, an alpine fantasy board RPG. Produce a SQUARE 1:1 opaque full-bleed scene, edge to edge. Premium hand-placed 16-bit pixel art as if drawn at 144x144 then upscaled nearest-neighbor. Crisp chunky stair-stepped silhouettes, disciplined blocky clusters of light and shadow with 3-5 shades per material, a restrained rich palette. Use inky eggplant and indigo shadows, blue-purple far mountains and dark teal evergreens when outdoors, luminous highlights and selective warm rim light. Strong focal silhouette in the central 75%, clear at thumbnail scale, atmospheric depth. No UI, framing, border, lettering, writing, numbers, logos, watermark or panels. No painterly gradients, smooth vector outlines, 3D or blur.\n",
+  "assets": [
+    {
+      "id": "campfire",
+      "file": "godot/assets/events/campfire.png",
+      "scene": "Scene: an intimate orange campfire at a forested mountain overlook under a violet starry sky, twilight salmon band and a tiny crescent moon. A pair of friendly adult travelers seated opposite each other, one in a warm red hood on the left and one in a sapphire hood on the right with shadowed faces, brown leather boots, sharing a meal. The red traveler offers a roast drumstick. A lively small fire blazes between them sending sparks upward, with golden light on the hoods and tree trunks. Travelers at the side thirds, fire in lower middle, blue distant peaks and a few silhouetted fir trees. Cozy atmosphere, iconic shapes, no text or frame."
+    },
+    {
+      "id": "casinoRoulette",
+      "file": "godot/assets/events/casinoRoulette.png",
+      "scene": "Scene: a large richly carved wooden spinning wheel of chance in a lamplit timber mountain tavern. Angled close-up of warm red, dark indigo and green wedge-shaped compartments around a polished brass spindle, the motion suggested by a few amber streaks. Stacks of colorful round tokens along one side, bright copper lantern to the right and burgundy curtains in deep shadow. Exciting, inviting and distinctly low-tech medieval fantasy. Surfaces unmarked, no numerals, no letters, no currency markings, no words."
+    },
+    {
+      "id": "coinRain",
+      "file": "godot/assets/events/coinRain.png",
+      "scene": "Scene: an upward view through a clearing in alpine pine treetops as a magical shower of bright golden coins rains from an opening in a vivid deep blue and turquoise sky. Sharp gold starbursts, gold edge light on the dark needles, two or three larger falling coins near left and right edges, a few smaller ones crossing the central clearing. Each coin is a simple blank gold disc with a thin beveled rim. A wondrous, celebratory fantasy windfall, no people, numbers, letters or currency symbols."
+    },
+    {
+      "id": "commerceOutpost",
+      "file": "godot/assets/events/commerceOutpost.png",
+      "scene": "Scene: a busy alpine merchant waystation at sunrise. A sturdy pack mule with a richly woven deep red and gold saddle blanket, wicker packs and a little brass bell in clear side view at the center in front of a rustic open wooden stall with a striped amber awning. A mustached merchant in a dark green cap gathers the reins, ready for the journey. A winding trail leads toward rosy violet peaks. A warm sense of departure and adventure. No writing, signs or logos."
+    },
+    {
+      "id": "doomPossession",
+      "file": "godot/assets/events/doomPossession.png",
+      "scene": "Scene: close dramatic bust of one adult hooded traveler with a windblown sapphire cloak, a brown pack and a golden clasp on a ridge. Tendrils of coal-black spectral mist highlighted with vivid crimson and magenta coil around the traveler's shoulders and waft into an ominous wisp with a pair of glowing eyes overhead. Three-quarter profile, person looks up warily, face mostly shadowed by the hood. Behind them a foreboding dusky sky and sharp evergreens, cold dark mountain night, magical curse, no gore."
+    },
+    {
+      "id": "eliteHunter",
+      "file": "godot/assets/events/eliteHunter.png",
+      "scene": "Scene: a weathered woman alpine ranger with dark auburn braid, pine green hood and cloak, kneels on the left and points down to one giant bear-like paw print pressed deep into golden earth on a forest trail, quite a bit larger than her hand. Strong overhead three-quarter view, clear pointing hand and one huge clear track with round toe pads. Rays of sunset light catch autumn ferns and gray rocks. Implied distant danger. No visible monster, no injury, no combat."
+    },
+    {
+      "id": "fallenAdventurer",
+      "file": "godot/assets/events/fallenAdventurer.png",
+      "scene": "Scene: a sunbeam finds the traces of a long-lost expedition on a mossy mountain trail. A weathered, dented, empty knight's helmet at the LEFT beside an old torn satchel with a broken strap, a scattered gauntlet and frayed wine-red cloak among the ferns on the right. Teal forest and pale distant peaks. Quiet, respectful still-life, nature reclaiming old belongings. No people, bodies, bones, writing or visible injury."
+    },
+    {
+      "id": "fallingRocks",
+      "file": "godot/assets/events/fallingRocks.png",
+      "scene": "Scene: a thrilling close moment of an alpine rockfall at coral sunset. A compact adult adventurer in sapphire blue hood, windblown blue cape, brown boots and leather pack, face in shade, dodges to the right in the lower center of a narrow cliff trail. One massive angular tumbling stone and several splintering smaller rocks are falling diagonally from a broken crag above left, with sharp peach dust puffs and amber stone chips near the traveler's feet. Strong diagonal motion. Rim-lit, layered violet peaks and pines recede into a sliver of apricot sky on the right. Danger, no injuries. Main characters are the dodging adventurer and the rockfall, no other people."
+    },
+    {
+      "id": "guardianInscription",
+      "file": "godot/assets/events/guardianInscription.png",
+      "scene": "Scene: in a secluded violet alpine grotto stands a weathered gray granite stele carved in the shape of a broad arch. On its face a single large shield relief comes alive with brilliant pale lavender magical light, a simple star at the center and gold outlines. Delicate glowing dust, broken stone steps and thick hanging ivy, trees at sides and a tiny cool waterfall behind. Mossy ruins lit by the radiant shield. Close, still, mysterious. Only the shield symbol, no alphabet, inscriptions, writing or characters."
+    },
+    {
+      "id": "harmony",
+      "file": "godot/assets/events/harmony.png",
+      "scene": "Scene: enchantment of equilibrium. Centered ancient golden balance scales on a stone altar beneath a luminous lilac twilight sky, symmetrical level gold crossbeam with two shallow pans on chains, a single upright silver fantasy sword with turquoise jewel floating just above the left pan and a single violet kite shield with gold trim hovering above the right pan, clearly separated and equally weighted. Large close-up occupying the central square, magical amethyst motes swirl around the scales, layered violet mountain silhouettes and dark fir branches framing both sides. Calm and mystical, rich jewel-like light. No people, no labels or runes."
+    },
+    {
+      "id": "hotSpring",
+      "file": "godot/assets/events/hotSpring.png",
+      "scene": "Scene: a hidden alpine hot spring. Round luminous jade pools in layered dark stone basins with bright turquoise ripples, tiny green moss islets and winding ivory columns of warm steam. A natural rock spout pours a thin stream into the pool from the left. A sapphire-blue hooded cloak hangs from a branch on the right bank. Soft peach dawn sidelight, pines on a ridge and distant violet snowy summits behind. Warm, quiet invitation to rest, no people."
+    },
+    {
+      "id": "impulseBuy",
+      "file": "godot/assets/events/impulseBuy.png",
+      "scene": "Scene: a sly, friendly mustached elderly peddler in an ochre cap grinning from his mountain market stall as he unwraps a brilliantly glinting short fantasy blade upon a red velvet cloth for a curious traveler in a blue hood, seen from behind at right. Side-light from a copper lantern under a striped russet canopy, a few coins on the wooden counter, deep violet evening shadows beyond. Warm expressive faces and an almost too tempting bargain, close composition with the glint in the center. No injuries, no price tags or signs."
+    },
+    {
+      "id": "lostPurse",
+      "file": "godot/assets/events/lostPurse.png",
+      "scene": "Scene: a forgotten russet leather coin purse tipped over in thick mountain grass right beside a stone footpath, loose unmarked golden coins glinting in the grass. Large close-up with the pouch on the LEFT quarter and a few bright coins trailing across the lower right. Tiny white wildflowers, luminous yellow-green leaves and late afternoon light in the background, teal shade. Warm luck and discovery. No people, no signs or inscriptions."
+    },
+    {
+      "id": "mire",
+      "file": "godot/assets/events/mire.png",
+      "scene": "Scene: one brown leather hiking boot with bright brass buckles and visible trouser leg plunging into a sticky bog on a mountain trail. Low close-up, trouser leg entering from the upper right, the boot half submerged, graphic splash of thick ochre brown mud, ripples, bubbles, moss, green reeds and cattails at the edges. A trailing strip of windblown sapphire cloak at upper right. Mysterious teal mist among distant forest silhouettes, coral backlight. Make the struggle to move clear, no faces, no injuries."
+    },
+    {
+      "id": "requisition",
+      "file": "godot/assets/events/requisition.png",
+      "scene": "Scene: looking down at an open worn ochre travel satchel with a large brass buckle on a wooden camp table. Three different gloved hands with red, green and purple sleeves enter the scene from the left and right edges, each contributing a small rolled-up parchment tied with a cord toward the open bag in the middle. Soft firelight, cool violet shade and tents at the edge of the image. Readable separate silhouettes. All parchment rolls are closed and blank, no marks or lettering, no faces."
+    },
+    {
+      "id": "roadsideRespite",
+      "file": "godot/assets/events/roadsideRespite.png",
+      "scene": "Scene: resting beside a winding mountain trail. A large leather adventurer's backpack with a rolled sapphire-blue blanket, water gourd, buckles and a walking stick propped on a sunlit flat stone under a magnificent gnarled pine tree. Light green leaves and tiny cream wildflowers, dappled lemon sunlight on emerald grass, little path towards a lavender mountain vista. The pack is the hero in close-up, no people, gentle and refreshing."
+    },
+    {
+      "id": "travelerGift",
+      "file": "godot/assets/events/travelerGift.png",
+      "scene": "Scene: a kindly adult female mountain traveler with a green hood and auburn braid on the left offers a tightly rolled ivory parchment with a red string and a simple wax seal to a traveler in a blue hood seen from behind on the right. Close-up of the friendly exchange, warm sunset light catching the parchment, hands and two hoods. A quiet vista of distant lilac crags, a conifer and a gold sky in the gap between them. Faces at outer thirds. The parchment is rolled shut, entirely unmarked, absolutely no letters, stamps, runes, pictures or visible writing."
+    },
+    {
+      "id": "twinSlayer",
+      "file": "godot/assets/events/twinSlayer.png",
+      "scene": "Scene: two enigmatic twin adult travelers in deep turquoise and dark plum hoods, shadowed faces, stand left and right in mirrored profile on a twilight mountain trail. Each holds one oval hand mirror with a gilded rim facing inward. Two identical small rolled ivory scrolls with red ties appear between the mirrors suspended in a circle of glowing turquoise motes, the focus of this magical duplication. Full-bleed, balanced composition with a muted violet sky. Eyes glint deep in the hoods, intriguing rather than menacing. Blank scrolls, no symbols or letters."
+    },
+    {
+      "id": "veteranGuidance",
+      "file": "godot/assets/events/veteranGuidance.png",
+      "scene": "Scene: full body of an agile elderly mountain master with great white eyebrows, flowing white beard tied in a knot, plum tunic and pale sash, balanced in a graceful open-handed martial arts pose atop a broad stone outcrop. A sapphire hood seen from behind in the lower right watches the demonstration. Amber rays through wisps of lilac mist, distant peaks, bent pine and a few windblown golden leaves. Respect and enlightenment, no combat or weapons."
+    },
+    {
+      "id": "weaponCollector",
+      "file": "godot/assets/events/weaponCollector.png",
+      "scene": "Scene: an older friendly collector in a mountain bazaar, white swept-back hair, short well-groomed beard, brass monocle, rolled sleeves and russet leather apron, examining a well-worn silver armored gauntlet over a velvet-covered counter. A rack of collectible fantasy shields and helmets on the wall behind him. Three-quarter waist-up portrait, golden afternoon window light creates a glint on the monocle and metal, warm wood and rich purple shadows. Carefully composed medieval marketplace still, no signs, posters, symbols, labels or writing."
+    },
+    {
+      "id": "weaponInStone",
+      "file": "godot/assets/events/weaponInStone.png",
+      "scene": "Scene: a legendary sword embedded deep in a great cracked stone in an alpine pine grove, warm white light escaping the golden cracks. The hilt with a jewel reaches up near the LEFT quarter of the composition, shaft of sunlight catches the metal, a ray of backlight through cedars on the far right. Old moss, yellow leaves, blue-violet shadows in the forest. A mythical moment of discovery. No characters, numbers, markings or lettering."
+    }
+  ]
+}

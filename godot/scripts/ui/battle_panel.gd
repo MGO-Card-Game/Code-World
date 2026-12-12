@@ -35,13 +35,11 @@ const HANDOFF_SECONDS := 2.8
 @onready var log_button: Button = %LogHeading
 @onready var log_preview: Label = %LogPreview
 @onready var log_text: Label = %LogText
-@onready var room_leave: Button = %RoomLeave
 
 var presentation_rate := 1.0
 var hand := HandRailNode.new(true)
 var journal := Journal.new()
 var strike := DragonStrike.new()
-var _menu: Button
 var _buttons: Dictionary[String, ScrollCardNode] = {}
 var _selected: Array[String] = []
 var _submission_note := ""
@@ -68,8 +66,6 @@ func _ready() -> void:
 	log_text.minimum_size_changed.connect(_fit_journal)
 	resized.connect(_fit_journal)
 	side_a.resized.connect(_place_prompts)
-	Palette.style_ghost_button(room_leave)
-	room_leave.add_theme_color_override("font_color", Palette.DANGER)
 	for label: Label in [beat_text, journal_note, log_preview, log_text, count_badge, %ToolHint]:
 		Palette.apply_text_outline(label, 1)
 	for label: Label in [round_label, initiative, duel]:
@@ -98,15 +94,15 @@ func _ready() -> void:
 
 
 func bind_tools(menu: Button, speed: Button) -> void:
-	_menu = menu
 	for button: Button in [menu, speed, log_button]:
 		button.focus_entered.connect(_tool_focus.bind(button))
 		button.focus_exited.connect(_hide_tool_hint)
-		button.pressed.connect(_tool_focus.bind(button))
+		if button != menu:
+			button.pressed.connect(_tool_focus.bind(button))
 
 
 func _tool_focus(button: Button) -> void:
-	%ToolHint.visible = is_visible_in_tree() and button.has_focus() and not room_leave.visible and not %Journal.visible
+	%ToolHint.visible = is_visible_in_tree() and button.has_focus() and not %Journal.visible
 	%ToolHint.text = button.tooltip_text
 
 
@@ -119,7 +115,6 @@ func _set_journal_expanded(expanded: bool) -> void:
 	log_button.accessibility_description = "收起战斗记录" if expanded else "查看完整战斗记录"
 	log_button.tooltip_text = log_button.accessibility_description
 	if expanded:
-		room_leave.hide()
 		_hide_tool_hint()
 		%LogScroll.scroll_vertical = 0
 		_fit_journal()
@@ -156,28 +151,19 @@ func _place_prompts() -> void:
 
 
 func close_popups() -> bool:
-	var was_open := log_button.button_pressed or room_leave.visible
+	var was_open := log_button.button_pressed
 	log_button.button_pressed = false
-	room_leave.hide()
 	_hide_tool_hint()
 	return was_open
 
 
-func toggle_room_menu() -> void:
-	var show_leave := not room_leave.visible
-	close_popups()
-	room_leave.visible = show_leave
-
-
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or not (%Journal.visible or room_leave.visible):
+	if not is_visible_in_tree() or not %Journal.visible:
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var popup: Control = %Journal if %Journal.visible else room_leave
-		var opener := log_button if %Journal.visible else _menu
-		if not popup.get_global_rect().has_point(event.position) and not opener.get_global_rect().has_point(event.position):
+		if not %Journal.get_global_rect().has_point(event.position) and not log_button.get_global_rect().has_point(event.position):
 			close_popups()
-	elif %Journal.visible and event is InputEventKey and event.pressed and event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN]:
+	elif event is InputEventKey and event.pressed and event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN]:
 		var step := maxi(1, int(%LogScroll.size.y) - 24)
 		%LogScroll.scroll_vertical += step if event.keycode == KEY_PAGEDOWN else -step
 		get_viewport().set_input_as_handled()

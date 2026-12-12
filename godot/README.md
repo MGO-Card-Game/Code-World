@@ -7,7 +7,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 ## 当前能玩到哪里
 
 - 从大厅进入「本机双人」会随机生成棋盘并掷先攻骰。探索三个地区，击败峰顶巨龙后，两席都能点「再来一局」。[整局核验](../docs/work-orders/wo14-local-game.md)
-- 本机双人时，点击棋盘或战斗顶部的「菜单」可以暂停当前演出，选择「继续游戏」「重新开局」或「返回大厅」。后两项会放弃本局进度。[菜单截图](../docs/work-orders/reference/wo14/menu-960x540.png)
+- [棋盘](../docs/work-orders/reference/wo19/overview-960x540.png)、[战斗](../docs/work-orders/reference/wo19/cards-960x540.png)、[商栈](../docs/work-orders/reference/wo19/foothill-960x540.png)和[领奖](../docs/work-orders/reference/wo19/reward-speed-960x540.png)共用右上角的菜单按钮，位置固定在倍速左侧。本机双人可暂停演出，选择「继续游戏」「重新开局」或「返回大厅」。后两项会放弃本局进度。联机时菜单展开「离开房间」，按 Esc 可以收起。
 - 房主可以创建 2–4 人房间，玩家凭房间码加入。等待页显示在线状态，断线后客户端会用原玩家身份尝试回到座位。
 - Godot 已覆盖对局的 25 种阶段。玩家可在三阶段棋盘移动，配置地图卷轴的距离或目标格，处理相遇、交易、地图事件、宝箱、赐福、商店和赌场。
 - 战斗支持 PvE/PvP 选牌或直接掷骰，显示先攻、攻守骰、伤害和生命值，并能处理战利品、战败代价、首领挑战和终局重开。点头像展开旅者信息卡，点守关门查看首领情报。
@@ -49,7 +49,7 @@ WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为�
 
 敌人由 `--enemy` 指定单怪规格，可加 `--preserve-accents` 保留眼睛、毒滴和雷羽等小面积亮色。看守者飞龙按完整轮廓居中，地面怪按脚部居中。[阶段二原始参数](../docs/work-orders/reference/wo12/stage2-prompts.json) · [飞龙对照](../docs/work-orders/reference/wo12/stage2-wyvern-fit.png)
 
-[高频图标](assets/icons/)由两张透明图集拆分。7 种词条、霜冻与崩解使用 16×16 原图，装备与卷轴各 4 类使用 24×24 原图。背包、商栈和取舍操作使用装备小图，领奖时使用相同类别的 48×48 细节图。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
+[高频图标](assets/icons/)由两张透明图集拆分。7 种词条、霜冻与崩解使用 16×16 原图，装备与卷轴各 4 类使用 24×24 原图。背包和取舍按钮使用装备分类小图，普通领奖时使用相同类别的 48×48 细节图。商栈货架、购物入包和商栈装备取舍使用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
 
 ```powershell
 python scripts/pixelize_asset.py sprite raw-traveler.png traveler.png --size 80 --baseline 77 --height 68 --outline --accent "#55bde8"
@@ -79,14 +79,28 @@ python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/trav
 - 右上角依次为定位、冒险手记、视角、菜单和演出倍速。红色图钉定位并跟随行动者，联机离开操作在菜单内。[视角菜单](../docs/work-orders/reference/wo15.5/foothill-zoom-960x540.png)提供缩放、总览和专注。也可以滚轮缩放，放大后按住左键拖动。专注模式隐藏头像，保留掷骰、手牌和待办。
 - 按 Tab 聚焦门格、头像、顶部工具、移动骰和手牌等控件，按 Enter 操作。按 Esc 可收起信息卡、详情、手记、地区列表和视角菜单，或退出专注。
 - 地图、战斗和背包共用 72×92 的卷轴卡面。[52 种卷轴](../docs/work-orders/reference/wo13/scroll-gallery.png)各有一张 64×64 插图。常态的 12×12 角标用剑、盾、骰子、卷轴和爱心区分攻击、防守、攻防通用、地图专用与治疗。悬停、键盘聚焦、战斗公开出牌与[领奖](../docs/work-orders/reference/wo12/stage4-categories.png)时，24×24 卷轴图标用火焰、盾牌、星和爱心表示攻击、防守、通用与治疗。底色和边框表示稀有度，选中时右上角显示金色勾。
-- 商店、事件和交易在明牌选项中显示缩略图。商店退出和交易按钮固定在滚动区外。
+- 事件和交易在明牌选项中显示缩略图，交易操作固定在滚动区外。商栈的六件商品在同一屏展示。
 - 棋盘底部的手牌区随画布加宽，少量手牌居中铺开，放不下时才交叠。悬停或聚焦可查看完整卡面，点卡牌可直接使用或打开参数设置。超过 10 张后每页显示 8 张，同一席刷新时保持页码，换席从第一页开始。「结束回合」在右下角，与翻页键分开。
 - [冒险手记](../docs/work-orders/reference/wo15.5/party-journal-960x540.png)读取本机房主或房间服按席位裁剪过的 `history`，在开局、换手和跳过移动的记录前标注回合数。绕场任务推进时，行动记录会写明旅者、地区和进度。演出期间保留上一份记录，出现待办时自动收起，重开、换房或换席时清空。
 - 掷骰前不标可能落点。位置和绕场进度跟随移动演出更新，查看旅者档案也遵循这一顺序。
 
+### 沿途商栈和旅商补给
+
+[山脚](../docs/work-orders/reference/wo19/foothill-960x540.png)、[山腰](../docs/work-orders/reference/wo19/mountainside-960x540.png)和[峰顶](../docs/work-orders/reference/wo19/summit-960x540.png)各有自己的店主。悬停或按 Tab 查看商品、购买后余额和[同类装备对比](../docs/work-orders/reference/wo19/compare-4-960x540.png)。单击或按 Enter 直接购买。点「我的背包」查看当前物品，关闭后回到货架。点「暂时隐藏」可查看棋盘。联机时只有选购者能看到卷轴牌面。
+
+在安全营地或守关门完成行动后，可以打开[旅商补给](../docs/work-orders/reference/wo19/camp-960x540.png)。购买前能看到实际恢复量或金币缺口，结算后可继续购买。在仓库根目录用 `godot --path godot -- --local-seed=10` 启动，选「本机双人」后首掷进入商栈。[素材总览、测试条件与复测命令](../docs/work-orders/wo19-shop-ui.md)
+
+### 地图事件
+
+踩到问号格后，左侧显示[事件插画](../docs/work-orders/reference/wo18/event-gallery.png)，右侧列出遭遇、实际得失和下一步。[山路落石](../docs/work-orders/reference/wo18/fallingRocks-960x540.png)会显示扣血前后的生命值。[冲动消费](../docs/work-orders/reference/wo18/impulseBuy-960x540.png)按顺序显示付款、永久攻击增益和受伤。
+
+在[调和](../docs/work-orders/reference/wo18/harmony-choice-960x540.png)或[武器收藏家](../docs/work-orders/reference/wo18/collector-preview-960x540.png)界面，鼠标悬停或按 Tab 聚焦即可预览属性变化。交易时会扣除交出装备的加成。点选项或按 Enter 提交。暂时隐藏后可以从棋盘或旅者档案恢复。
+
+在仓库根目录运行 `godot --path godot -- --local-seed=27`，点「本机双人」后首掷触发调和。换用 14 或 41 可体验山路落石或旅人篝火。[全部首掷种子、素材来源与实机验收](../docs/work-orders/wo18-map-event-ui.md)
+
 ### 领取物品
 
-战斗胜利、[开箱](../docs/work-orders/reference/wo13/reward-chest.png)、[事件奖励](../docs/work-orders/reference/wo13/reward-campfire.png)、赐福和转盘结果共用半透明遮罩。卷轴直接显示两倍手牌，保留原插图、牌名、分类角标和稀有度。其他席位只见通用牌背和「一张卷轴」。装备、赐福和金币用独立图标展示。需要替换时，[现有物品和新物品并排对照](../docs/work-orders/reference/wo13/reward-blessing-choice.png)，操作按钮对应上方的物品。
+战斗胜利、[开箱](../docs/work-orders/reference/wo13/reward-chest.png)、[事件奖励](../docs/work-orders/reference/wo18/campfire-960x540.png)、赐福和转盘结果共用领奖布局。地图事件使用压暗的场景插画做背景。卷轴直接显示两倍手牌，保留原插图、牌名、分类角标和稀有度。其他席位只见通用牌背和「一张卷轴」。装备、赐福和金币用独立图标展示。需要替换时，[现有物品和新物品并排对照](../docs/work-orders/reference/wo13/reward-blessing-choice.png)，操作按钮对应上方的物品。
 
 奖励多时用滚轮或 Page Up / Page Down 翻看。Esc 可跳过演出，仍需点「收下奖励」确认。点「暂时隐藏」可回到棋盘检查背包，再从棋盘或档案恢复原来的结果。商栈购买、复制卷轴等直接入包的物品只在演出期间展示，结束后自动返回。营地旅商在新卡面下方保留继续购买和离开的操作。
 

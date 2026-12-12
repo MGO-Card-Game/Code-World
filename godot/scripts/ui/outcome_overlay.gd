@@ -2,6 +2,7 @@ class_name OutcomeOverlay
 extends "res://scripts/ui/reward_modal.gd"
 
 const Playback = preload("res://scripts/anim/playback_controller.gd")
+const ShopArt = preload("res://scripts/ui/shop_art.gd")
 const Router = preload("res://scripts/ui/phase_overlay_router.gd")
 const EMBLEMS := {
 	"bossGateChoice": "key",
@@ -132,7 +133,10 @@ func _show_pickup(state: Dictionary, viewer: String, ev: Dictionary) -> bool:
 	title.text = "沿途商栈" if state.phase.kind == "shop" else state.players[viewer].name
 	if ev.has("fromId"):
 		title.text = "来自%s" % state.players[ev.fromId].name
-	loot.present([LootCards.item(resource, ev.kind, "")])
+	var pickup := LootCards.item(resource, ev.kind, "")
+	if state.phase.kind == "shop" and resource == "equipment":
+		pickup.icon = ShopArt.icon(ev.kind)
+	loot.present([pickup])
 	options.hide()
 	waiting.hide()
 	show()
@@ -263,6 +267,9 @@ func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback:
 
 func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void:
 	var offered := LootCards.item("equipment", choice.offered.kind, "新装备")
+	var shopping: bool = choice.get("resume", {}).get("kind") == "shop"
+	if shopping:
+		offered.icon = ShopArt.icon(choice.offered.kind)
 	kicker.text = "装备槽已满"
 	title.text = "%s获得了%s  ·  换下或放弃的装备将折算为金币" % [player.name, offered.name]
 	waiting.text = "等待%s选择装备……" % player.name
@@ -272,6 +279,8 @@ func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void
 		var owned := LootCards.item("equipment", item.kind, "已装备")
 		if owned.info.get("category") != offered.info.category:
 			continue
+		if shopping:
+			owned.icon = ShopArt.icon(item.kind)
 		entries.append(owned)
 		if mine:
 			var key := "replace-" + str(item.instanceId)

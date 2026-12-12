@@ -126,16 +126,16 @@ func _test_menu() -> void:
 	main._skip_playback()
 	await _settle()
 	var old: Dictionary = client.room.state.duplicate(true)
-	check.call(old.map.seed == 52 and old.phase.kind == "treasureReward" and main.overlay_menu_button.is_visible_in_tree(),
+	check.call(old.map.seed == 52 and old.phase.kind == "treasureReward" and main.game_menu.is_visible_in_tree(),
 		"宝箱领奖中也能打开本机菜单")
-	Pointer.click_button(main.overlay_menu_button)
+	Pointer.click_button(main.game_menu)
 	await _settle()
 	check.call(main.local_menu.resume.has_focus() and main.local_menu.restart.is_visible_in_tree()
 		and main.local_menu.leave.is_visible_in_tree(), "本机菜单默认聚焦继续游戏")
 	Pointer.click_button(main.local_menu.resume)
 	check.call(not main.local_menu.visible and client.room.state == old and main.outcome_overlay.is_visible_in_tree(),
 		"继续游戏恢复相同待领奖励，不结算或重发")
-	Pointer.click_button(main.overlay_menu_button)
+	Pointer.click_button(main.game_menu)
 	Pointer.click_button(main.local_menu.restart)
 	check.call(client.room.state.map.seed == 108 and client.room.seat == B and client.room.state.turn == 1
 		and not main.local_menu.visible and not main.overlay_host.visible and not main.router.restore.visible
@@ -147,7 +147,7 @@ func _test_menu() -> void:
 	await _settle()
 	check.call(client.room.state.phase.kind == "battle" and client.room.state.phase.battle.enemyId == "slime",
 		"可控种子 108 仍复现史莱姆首战")
-	Pointer.click_button(main.overlay_menu_button)
+	Pointer.click_button(main.game_menu)
 	Pointer.click_button(main.local_menu.restart)
 	main._skip_playback()
 	await _settle()

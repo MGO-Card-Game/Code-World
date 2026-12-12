@@ -56,7 +56,8 @@ var start_button: Button
 @onready var board_controls: BoardControls = $Game/Header
 @onready var game_room_code: Label = $Game/Header/Status/RoomCode
 @onready var game_connection: Label = $Game/Header/Status/Connection
-@onready var game_menu: Button = board_controls.menu
+@onready var game_menu: Button = $GameMenu
+@onready var room_leave: Button = $RoomLeave
 @onready var region_title: Button = $Game/Header/Region/Title
 @onready var region_prev: Button = $Game/Header/Region/Previous
 @onready var region_next: Button = $Game/Header/Region/Next
@@ -65,8 +66,6 @@ var start_button: Button
 @onready var board: Board = $Game/Board
 @onready var router: Router = $Game/ActionDock
 @onready var overlay_host: ColorRect = $OverlayHost
-@onready var debug_seat: Label = $OverlayHost/DebugSeat
-@onready var overlay_menu_button: Button = $OverlayHost/LocalMenuButton
 @onready var playback_speed: Button = $PlaybackSpeed
 @onready var speed_badge := THEME_FACTORY.ButtonCaption.new(playback_speed, {
 	&"font_color": THEME_FACTORY.TEXT, &"font_focus_color": THEME_FACTORY.GOLD_BRIGHT,
@@ -86,6 +85,7 @@ var _inspect_battle_instance := -1
 var _space_fast := false
 var _presentation_rate := 1.0
 var _minimized_decision_key := ""
+var _inspecting_shop: Array = []
 var _current_room: Dictionary = {}
 var _notice_timeout := -1.0
 var playback := Playback.new()
@@ -122,6 +122,15 @@ func _fit_window() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if room_leave.visible:
+		if event.is_action_pressed("ui_cancel"):
+			room_leave.hide()
+			game_menu.grab_focus()
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseButton and event.pressed and not room_leave.get_global_rect().has_point(event.position) \
+				and not game_menu.get_global_rect().has_point(event.position):
+			room_leave.hide()
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3 and GameClient.can_debug_local():
 		if local_menu.visible and local_menu.debug_panel != null and local_menu.debug_panel.visible:
 			_set_local_menu(false)
@@ -155,13 +164,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and battle_panel.is_visible_in_tree() and battle_panel.close_popups():
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("ui_cancel") and playback.is_playing() \
-			and (outcome_overlay.can_finish_playback() or map_event_overlay.is_visible_in_tree()):
+	if event.is_action_pressed("ui_cancel") and (shop_casino_overlay.scenery.playing() \
+			or (playback.is_playing() and outcome_overlay.can_finish_playback()) \
+			or map_event_overlay.can_finish_playback(playback.is_playing())):
 		_skip_playback()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") and game_panel.visible and not overlay_host.visible:
-		if roster.info_card.visible or board_controls.view_tools.visible or board_controls.leave.visible:
+		if roster.info_card.visible or board_controls.view_tools.visible:
 			board_controls.close_popups()
 			roster.close_info()
 			get_viewport().set_input_as_handled()
@@ -189,6 +199,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _ready() -> void:
 	add_child(event_audio)
+	overlay_host.add_child(shop_casino_overlay.scenery)
+	overlay_host.move_child(shop_casino_overlay.scenery, 0)
 	playback.queue.restarted.connect(_clear_game_ui)
 	_fit_window()
 	_fill_window()
@@ -222,10 +234,9 @@ func _ready() -> void:
 	room_panel.leave_requested.connect(_on_leave_room)
 	room_panel.copy_code_requested.connect(_on_copy_room_code)
 	game_menu.pressed.connect(_on_game_menu)
-	board_controls.leave.pressed.connect(_on_leave_room)
-	overlay_menu_button.pressed.connect(_on_game_menu)
-	battle_panel.room_leave.pressed.connect(_on_leave_room)
+	room_leave.pressed.connect(_on_leave_room)
 	GameClient.action_pending_changed.connect(battle_panel.set_request_pending)
+	GameClient.action_pending_changed.connect(_on_decision_request_pending)
 	local_menu.resume.pressed.connect(_set_local_menu.bind(false))
 	local_menu.restart.pressed.connect(_restart_local_game)
 	local_menu.leave.pressed.connect(_on_leave_room)
@@ -249,9 +260,9 @@ func _ready() -> void:
 	playback_speed.set_pressed_no_signal(GameClient.load_fast_playback())
 	playback_speed.toggled.connect(GameClient.save_fast_playback)
 	playback_speed.toggled.connect(_set_playback_speed)
-	battle_panel.bind_tools(overlay_menu_button, playback_speed)
+	battle_panel.bind_tools(game_menu, playback_speed)
 	_set_playback_speed(playback_speed.button_pressed)
-	game_panel.visibility_changed.connect(_sync_speed_button)
+	game_panel.visibility_changed.connect(_sync_game_tools)
 	battle_panel.inspected.connect(_inspect_combatant)
 	get_window().focus_exited.connect(func() -> void: _space_fast = false)
 	battle_panel.action_requested.connect(router.dispatch_action)
@@ -270,6 +281,7 @@ func _ready() -> void:
 	board.boss_inspected.connect(_open_boss)
 	router.camp_shop_requested.connect(_set_camp_shop_open.bind(true))
 	shop_casino_overlay.camp_exit_requested.connect(_set_camp_shop_open.bind(false))
+	shop_casino_overlay.counter.bag.pressed.connect(_inspect_shop_inventory)
 
 	GameClient.status_changed.connect(_on_status_changed)
 	GameClient.local_debug_edited.connect(_on_debug_edited)
@@ -291,11 +303,12 @@ func _apply_surface_styles() -> void:
 	game_panel.theme = plain_body
 	battle_panel.theme = plain_body
 	board_controls.style_tool(battle_panel.log_button, "journal", "战斗记录", "查看完整战斗记录")
-	battle_panel.room_leave.icon = BoardControls.Icons.get_icon("leave")
-	THEME_FACTORY.style_map_button(overlay_menu_button)
-	overlay_menu_button.icon = BoardControls.Icons.get_icon("menu")
-	overlay_menu_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	overlay_menu_button.accessibility_name = "菜单"
+	board_controls.style_tool(game_menu, "menu", "菜单", "房间操作")
+	room_leave.icon = BoardControls.Icons.get_icon("leave")
+	room_leave.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	room_leave.add_theme_stylebox_override("normal", THEME_FACTORY.pixel_box(THEME_FACTORY.FIELD_BG, THEME_FACTORY.BORDER_WARM, 8))
+	room_leave.add_theme_stylebox_override("hover", THEME_FACTORY.pixel_box(THEME_FACTORY.TOAST_ERR_BG, THEME_FACTORY.DANGER, 8))
+	room_leave.add_theme_color_override("font_color", THEME_FACTORY.DANGER)
 	playback_speed.icon = BoardControls.Icons.get_icon("speed")
 	playback_speed.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	playback_speed.add_theme_constant_override("h_separation", 2)
@@ -413,13 +426,15 @@ func _on_copy_room_code(code: String) -> void:
 
 
 func _on_game_menu() -> void:
+	if not game_menu.is_visible_in_tree():
+		return
 	roster.close_info()
 	if GameClient.is_local_game():
 		_set_local_menu(true)
-	elif battle_panel.is_visible_in_tree():
-		battle_panel.toggle_room_menu()
 	else:
-		board_controls.toggle_room_menu()
+		board_controls.close_popups()
+		battle_panel.close_popups()
+		room_leave.visible = not room_leave.visible
 
 
 ## 只改变本机演出的时间，保留事件顺序、当前进度和玩家输入。
@@ -440,35 +455,17 @@ func _sync_presentation_rate() -> void:
 	battle_panel.presentation_rate = _presentation_rate
 	for modal in [outcome_overlay, map_event_overlay, shop_casino_overlay]:
 		modal.loot.presentation_rate = _presentation_rate
+	map_event_overlay.set_presentation_rate(_presentation_rate)
+	shop_casino_overlay.counter.presentation_rate = _presentation_rate
 
 
-func _sync_speed_button() -> void:
-	# 地图、战斗和领奖共用右上角同一控件，切场景时不移动点击区域。
-	playback_speed.visible = game_panel.visible and not local_menu.visible and not inspect_overlay.visible
-	overlay_menu_button.visible = not inspect_overlay.visible and (GameClient.is_local_game() or battle_panel.visible)
-
-
-func _sync_battle_menu(local: bool) -> void:
-	var fighting := battle_panel.visible
-	if (overlay_menu_button.anchor_left == 1.0) == fighting:
-		return
-	if fighting:
-		board_controls.style_tool(overlay_menu_button, "menu", "菜单", "暂停、重新开局或返回大厅" if local else "房间操作")
-		overlay_menu_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		overlay_menu_button.offset_left = -98
-		overlay_menu_button.offset_right = -66
-		overlay_menu_button.offset_top = 12
-		overlay_menu_button.offset_bottom = 44
-	else:
-		THEME_FACTORY.style_map_button(overlay_menu_button)
-		overlay_menu_button.custom_minimum_size = Vector2.ZERO
-		overlay_menu_button.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		overlay_menu_button.offset_left = 90
-		overlay_menu_button.offset_right = 140
-		overlay_menu_button.offset_top = 0
-		overlay_menu_button.offset_bottom = 20
-		overlay_menu_button.tooltip_text = "重新开局或返回大厅"
-		overlay_menu_button.accessibility_description = overlay_menu_button.tooltip_text
+func _sync_game_tools() -> void:
+	# 菜单和倍速与弹层同级，换场景不再创建或移动按钮。
+	var active := game_panel.visible and not local_menu.visible and not inspect_overlay.visible
+	game_menu.visible = active
+	playback_speed.visible = active
+	if not active:
+		room_leave.hide()
 
 
 func _set_local_menu(open: bool) -> void:
@@ -480,7 +477,7 @@ func _set_local_menu(open: bool) -> void:
 		local_menu.hide_debug()
 	local_menu.visible = open
 	_space_fast = false
-	_sync_speed_button()
+	_sync_game_tools()
 	_sync_presentation_rate()
 	_sync_map_center()
 	game_panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if open or overlay_host.visible else Control.FOCUS_BEHAVIOR_INHERITED
@@ -490,10 +487,8 @@ func _set_local_menu(open: bool) -> void:
 		board_controls.close_popups()
 		roster.close_info()
 		local_menu.resume.grab_focus()
-	else:
-		var opener := overlay_menu_button if overlay_host.visible else game_menu
-		if opener.is_visible_in_tree():
-			opener.grab_focus()
+	elif game_menu.is_visible_in_tree():
+		game_menu.grab_focus()
 
 
 func _open_local_debug() -> void:
@@ -534,6 +529,8 @@ func _on_leave_room() -> void:
 
 
 func _on_status_changed(next_status: String) -> void:
+	game_menu.accessibility_description = "暂停、重新开局或返回大厅" if next_status == "local" else "房间操作"
+	game_menu.tooltip_text = "菜单 · " + game_menu.accessibility_description
 	if next_status != "local" and local_menu.debug_button != null:
 		_set_local_menu(false)
 		local_menu.reset_debug()
@@ -550,6 +547,7 @@ func _on_status_changed(next_status: String) -> void:
 func _on_room_changed(next_room: Dictionary) -> void:
 	_clear_notice()
 	if next_room.get("seat") != _current_room.get("seat"):
+		room_leave.hide()
 		event_audio.reset()
 		board_controls.focus_toggle.button_pressed = false
 		_close_map_tools()
@@ -565,7 +563,9 @@ func _on_room_changed(next_room: Dictionary) -> void:
 		# The same phase may have a new pending choice. Keep the event
 		# watermark and board viewpoint, but never keep an unsent draft.
 		playback.resume_from_snapshot()
-		_clear_game_ui(true)
+		var same_session: bool = next_room.get("seat") == _current_room.get("seat") \
+			and next_room.get("gameId") == _current_room.get("gameId")
+		_clear_game_ui(true, same_session)
 	_current_room = next_room
 	var state = next_room.get("state")
 	if state is Dictionary:
@@ -619,6 +619,7 @@ func _process(delta: float) -> void:
 			var progress := playback.queue.progress()
 			board.animate(progress)
 			roster.animate(progress)
+			shop_casino_overlay.scenery.animate(progress)
 			battle_panel.animate(playback.queue.current_event(), progress)
 			_present_audio()
 
@@ -648,8 +649,21 @@ func _skip_playback() -> void:
 		event_audio.reset()
 		_show_game(_current_room.state, destination)
 		roster.finish_handoff()
-		for modal in [outcome_overlay, map_event_overlay, shop_casino_overlay]:
+		for modal in [outcome_overlay, shop_casino_overlay]:
 			modal.loot.finish_reveal()
+	if map_event_overlay.visible:
+		map_event_overlay.finish_reveal()
+
+
+func _on_decision_request_pending(pending: bool) -> void:
+	if _current_room.get("state") is not Dictionary:
+		return
+	if not map_event_overlay.phase_key.is_empty():
+		map_event_overlay.set_game_state(_current_room.state, _current_room.seat, playback, router, pending)
+		_sync_overlay_visibility(_current_room.state, _current_room.seat)
+	elif not shop_casino_overlay.phase_key.is_empty():
+		shop_casino_overlay.set_game_state(_current_room.state, _current_room.seat, playback, pending)
+		_sync_overlay_visibility(_current_room.state, _current_room.seat)
 
 
 func _show_game(state: Dictionary, board_region := "") -> void:
@@ -659,18 +673,11 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	lobby_panel.visible = false
 	room_panel.visible = false
 	game_panel.visible = true
-	var players: Dictionary = state.get("players", {})
 	var viewer: String = _current_room.get("seat", "")
 	var local := GameClient.is_local_game()
 	var same_screen: bool = local or _current_room.get("soloDebug", false)
-	board_controls.set_local(local)
 	game_room_code.visible = not same_screen
 	game_room_code.text = "" if same_screen else "房间 %s" % str(_current_room.get("code", "-----"))
-	if same_screen:
-		var seat_name := "%s席 %s" % ["一" if viewer == "player1" else "二", players[viewer].name]
-		debug_seat.text = seat_name if local else "单人调试 · " + seat_name
-	else:
-		debug_seat.text = ""
 	var map_view := playback.map_view(state)
 	roster.set_game_state(map_view, viewer, playback)
 	roster.journal.set_game_state(state, str(_current_room.get("code", "")), viewer, playback)
@@ -681,18 +688,23 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	if inspect_overlay.visible and router.choices.visible and not had_choices:
 		inspect_overlay.dismiss()
 	battle_panel.set_game_state(state, viewer, playback, same_screen, GameClient.has_pending_action())
-	debug_seat.visible = same_screen and not battle_panel.visible
-	_sync_battle_menu(local)
 	outcome_overlay.set_game_state(state, viewer, playback, router, same_screen or viewer == _current_room.get("hostSeat", ""))
 	trade_overlay.set_game_state(state, viewer, playback)
-	shop_casino_overlay.set_game_state(state, viewer, playback)
-	map_event_overlay.set_game_state(state, viewer, playback, router)
+	shop_casino_overlay.set_game_state(state, viewer, playback, GameClient.has_pending_action())
+	map_event_overlay.set_game_state(state, viewer, playback, router, GameClient.has_pending_action())
 	_sync_overlay_visibility(map_view, viewer)
 	_sync_map_center()
 	_present_audio()
 
 
 func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
+	# 背包在柜台之上。重复广播保留档案，换席或离开当前商店则清除。
+	if not _inspecting_shop.is_empty():
+		if inspect_overlay.visible and _inspecting_shop == shop_casino_overlay.phase_key:
+			shop_casino_overlay.hide()
+		else:
+			_inspecting_shop = []
+			inspect_overlay.dismiss()
 	var pending_key := ""
 	var restore_label := ""
 	var decision_open := battle_panel.visible
@@ -710,6 +722,8 @@ func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
 		_minimized_decision_key = ""
 	router.restore.text = restore_label
 	router.restore.visible = not restore_label.is_empty()
+	shop_casino_overlay.sync_scenery(state, viewer, playback, outcome_overlay.visible, not _inspecting_shop.is_empty())
+	decision_open = decision_open or shop_casino_overlay.scenery.playing()
 	var battle_detail := battle_panel.visible and _inspect_battle_instance == playback.battle_instance
 	if inspect_overlay.visible and ((_inspect_battle_instance >= 0 and not battle_detail) or (decision_open and not battle_detail) or state.phase.kind == "scrollTargetChoice"):
 		inspect_overlay.dismiss()
@@ -769,6 +783,17 @@ func _open_resources(player_id: String, selected_id := "") -> void:
 		_set_overlay_visible(true)
 
 
+func _inspect_shop_inventory() -> void:
+	var button := shop_casino_overlay.counter.bag
+	if not button.is_visible_in_tree() or button.disabled:
+		return
+	_inspecting_shop = shop_casino_overlay.phase_key
+	shop_casino_overlay.hide()
+	inspect_overlay.open_resources(_current_room.seat)
+	_set_overlay_visible(true)
+	inspect_overlay.close_button.grab_focus()
+
+
 func _open_boss(region_id: String) -> void:
 	if _can_inspect():
 		inspect_overlay.open_boss(region_id)
@@ -776,8 +801,12 @@ func _open_boss(region_id: String) -> void:
 
 
 func _close_inspect() -> void:
+	var return_to_shop := not _inspecting_shop.is_empty()
+	_inspecting_shop = []
 	inspect_overlay.dismiss()
 	_show_game(_current_room.state)
+	if return_to_shop and shop_casino_overlay.counter.bag.is_visible_in_tree():
+		shop_casino_overlay.counter.bag.grab_focus()
 
 
 func _set_camp_shop_open(open: bool) -> void:
@@ -789,8 +818,10 @@ func _set_camp_shop_open(open: bool) -> void:
 
 
 func _set_overlay_visible(is_open: bool) -> void:
+	if overlay_host.visible != is_open:
+		room_leave.hide()
 	overlay_host.visible = is_open
-	_sync_speed_button()
+	_sync_game_tools()
 	if is_open:
 		roster.close_info()
 		board_controls.close_popups()
@@ -807,13 +838,15 @@ func _reset_presentation() -> void:
 
 
 ## 同房间、同先攻甚至同回合均可重开。事件队列识别新局时也清空上一局界面。
-func _clear_game_ui(keep_board := false) -> void:
+func _clear_game_ui(keep_board := false, keep_event := false) -> void:
+	room_leave.hide()
 	_set_local_menu(false)
 	local_menu.reset_debug()
 	_space_fast = false
 	_inspect_battle_instance = -1
 	event_audio.reset()
 	_minimized_decision_key = ""
+	_inspecting_shop = []
 	roster.journal.reset()
 	if not keep_board:
 		roster.reset_seating()
@@ -824,7 +857,11 @@ func _clear_game_ui(keep_board := false) -> void:
 	_close_map_tools()
 	inspect_overlay.dismiss()
 	router.restore.hide()
-	map_event_overlay.set_game_state({}, "", playback, router)
+	if keep_event:
+		# 回座快照不重发 lastEvents。同席同局沿用现有发放记录，新的阶段键仍会清空它。
+		map_event_overlay.finish_reveal()
+	else:
+		map_event_overlay.set_game_state({}, "", playback, router)
 	battle_panel.set_game_state({}, "", playback)
 	outcome_overlay.set_game_state({}, "", playback, router)
 	trade_overlay.set_game_state({}, "", playback)

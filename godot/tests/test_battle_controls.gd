@@ -90,7 +90,7 @@ func _test_choices(resolution: String) -> void:
 	var defender := B if attacker == A else A
 	var intro := panel.opening
 	check.call(intro.is_visible_in_tree() and intro.name_a.position.x < intro.versus.position.x and intro.versus.position.x < intro.name_b.position.x
-		and not main.debug_seat.visible and not panel.confirm.visible and not panel.hand.visible, "同屏对战开场隐藏席位行与未公开的出牌时机 " + resolution)
+		and not main.overlay_host.has_node("DebugSeat") and not panel.confirm.visible and not panel.hand.visible, "同屏对战开场隐藏席位行与未公开的出牌时机 " + resolution)
 	main._process(0.3)
 	await _shot("versus")
 	main._process(0.45)
@@ -106,7 +106,7 @@ func _test_choices(resolution: String) -> void:
 	var action := panel.confirm
 	var area := action.get_global_rect()
 	var icon := action.icon
-	var action_row: Array[Control] = [main.playback_speed, main.overlay_menu_button, panel.log_button]
+	var action_row: Array[Control] = [main.playback_speed, main.game_menu, panel.log_button]
 	var tools_ok := true
 	for tool in action_row:
 		tools_ok = tools_ok and tool.is_visible_in_tree() and tool.icon != null and tool.size.y == 32 and tool.global_position.y == 12
@@ -114,7 +114,7 @@ func _test_choices(resolution: String) -> void:
 		for neighbor in action_row:
 			if neighbor != tool:
 				tools_ok = tools_ok and not tool.get_global_rect().intersects(neighbor.get_global_rect())
-	check.call(tools_ok and panel.round_label.text == "第 1 回合" and main.game_panel.visible and not main.debug_seat.is_visible_in_tree(),
+	check.call(tools_ok and panel.round_label.text == "第 1 回合" and main.game_panel.visible and not main.overlay_host.has_node("DebugSeat"),
 		"棋盘第 39 回合不影响战斗第 1 回合，右上按钮对齐且可读屏 " + resolution)
 	var badge: Label = main.speed_badge
 	var speed: Button = main.playback_speed
@@ -167,7 +167,7 @@ func _test_choices(resolution: String) -> void:
 	var recipient: String = client.room.state.players[defender].name
 	var previous: String = "choiceA" if attacker == A else "choiceB"
 	check.call(client.room.seat == defender and client.room.state.phase.battle[previous] == {"status": "submitted"}
-		and panel._selected.is_empty() and not panel.count_badge.visible and not main.debug_seat.visible and hand.page == 0,
+		and panel._selected.is_empty() and not panel.count_badge.visible and not main.overlay_host.has_node("DebugSeat") and hand.page == 0,
 		"提交一次后按席位隐藏攻方选择 " + resolution)
 	check.call(panel.journal_note.is_visible_in_tree() and not action.has_focus() and panel.journal_note.text == "请%s接手 · 防守" % recipient
 		and panel.journal_note.get_global_rect().end.y <= hand.global_position.y and not panel.log_text.text.contains("力量卷轴"),

@@ -24,7 +24,7 @@
 - 种子 89 预置 12 张卷轴，用 Tab 滚到[复制列表末尾](reference/wo18/scroll-list-960x540.png)，按 Enter 复制一张并保留原牌。同屏调试的五件套会将移动骰变成两颗七面骰，满装备分支使用种子 27 和 110。前者验证[木盾交易预览](reference/wo18/collector-preview-960x540.png)和[固定的拒绝按钮](reference/wo18/equipment-list-960x540.png)，后者进入石中武器的装备取舍。交出木盾后基础防御 2 → 3，实际防御仍为 3，与预览一致。
 - [四席模拟](../../godot/tests/room_simulation.gd)用种子 58，前三席各预置一张护盾卷轴，四席触发拿来主义。[收牌席](reference/wo18/requisition-d-960x540.png)能看到三张相同卷轴和各自的来源，[交牌席](reference/wo18/requisition-a-960x540.png)看到三张牌背。另核对 16 字昵称、切席和私有说明清除。
 - [WebSocket 专项](../../godot/tests/run_event_room.gd)在本机启动房间服，2、3、4 人房分别用种子 9、294、433。各席使用独立客户端连接，二席首掷获得随机卷轴。[领奖人](reference/wo18/gift-owner.png)断线回座后仍能领取原卡，两次点击只提交一次。双人房另验[等待席](reference/wo18/gift-observer.png)回座后仍看不到牌面且不能操作。未连接公网，也未做跨设备实测。
-- Windows Debug 与 Release 的[临时导出检查](../../godot/tests/wo15_export_probe.gd)逐张加载 21 份插画，并触发山路落石和旅人篝火。没有更新分发包或部署服务。规则、联机协议和房间服代码均未改动。
+- Windows Debug 与 Release 的[临时导出检查](../../godot/tests/wo15_export_probe.gd)逐张加载 21 份插画，并触发山路落石和旅人篝火。随后与商店界面一起[打包上线](../godot-server.md#2026-12-13-上线记录)。规则、联机协议和房间服代码均未改动。
 
 [原生 PNG](../../godot/assets/events/)由内置 ImageGen 分别生成。[生成清单](reference/wo18/generation.json)记录通用提示词和逐图构图。将方形原稿按事件 ID 命名，用[导入脚本](../../scripts/import-event-art.gd)按最近邻采样为 144×144。普通与选择界面显示 288×288 插画。领奖时按整数倍铺满画面，为人物和物品调整裁切位置。缺图时保留类别图标与操作。
 

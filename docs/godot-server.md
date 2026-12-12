@@ -1,6 +1,6 @@
 # Godot 独立房间服
 
-2026-12-12，公网 `wss://212.129.221.32:8787` 已切换为 Godot 4.8 Linux x86_64 独立服。Windows 测试客户端默认直连。玩家无需安装 Godot、Node 或 Steam。原网页入口已停用。
+公网 `wss://212.129.221.32:8787` 运行 Godot 4.8 Linux x86_64 独立服。Windows 测试客户端默认直连。玩家无需安装 Godot、Node 或 Steam。原网页入口已停用。[2026-12-13 上线记录与包校验值](#2026-12-13-上线记录)
 
 ## 和朋友开一局
 
@@ -81,6 +81,20 @@ ssh ubuntu@212.129.221.32 "sudo /var/backups/dicebound-room/last-web/rollback-we
 ```
 
 [回滚脚本](../ops/room/rollback-web.sh)先校验备份、核对原容器镜像，检测到仍有 Godot 房间或玩家时中止。容器不存在时从备份恢复。恢复后检查旧 Web 的 `/healthz`。根目录 `deploy.ps1` 仍然只用于 Web，Godot 生效时会阻止旧版发布。
+
+## 2026-12-13 上线记录
+
+从已推送的 `2baf156` 导出 Windows 客户端、Windows 服务端和 Linux 服务端，包含[地图事件](work-orders/wo18-map-event-ui.md)、[商店和统一局内菜单](work-orders/wo19-shop-ui.md)。本次沿用协议 1、原内容指纹和公钥证书。三个压缩包及配套的 `.sha256` 文件保存在构建机的 `builds/releases/2baf156/`，并更新了 `builds/` 下的同名文件。
+
+| 包 | 字节 | SHA-256 |
+|---|---:|---|
+| Dicebound-WindowsClient-x64.zip | 43,284,252 | `dda21aa1672c3ca9ef5b7fb64f1bc6ed2faa87a119c71aa27dfba2b9646e22f4` |
+| Dicebound-LinuxServer-x64.tar.gz | 30,611,090 | `749f11b06a1ba1cbf3d5beceb109eb9de2701d485bb5c4074119ad65e46e23e3` |
+| Dicebound-WindowsServer-x64.zip | 38,976,310 | `f73803cac6308c952bbfeedfef76a58462696221b52f95c2a67b736ebd3359ba` |
+
+- **上线前**　Windows 导出服和 Linux 候选服均通过五客户端双房间检查，覆盖重连、重复请求、重开和首掷。真实断线宽限期结束后均只推进一回合，原席能重新入座。
+- **切换**　间隔 3 秒连续两次确认原服务有 0 个房间、0 名玩家。04:42（UTC+8）切换到新版，健康检查通过，线上可执行文件和 PCK 的 SHA-256 与 Linux 包一致，候选进程已停止。上版文件保留在构建机的 `builds/releases/20261212-6d858681/`，可按上文的 Stage 和 Activate 流程恢复。
+- **公网复测**　在同一台 Windows 电脑上用两个独立 Godot 进程加载新版客户端 PCK，使用默认公网地址。分别验证房主和客人先掷，双方结果一致。房主通过「菜单 → 离开房间」退出后两端均回到大厅。首次联调发现脚本直接断开连接会遗漏主场景的动画清理，已将[包外联调脚本](../godot/tests/run_desktop_pair.gd)改为点击实际按钮并检查退出状态。
 
 ## 2026-12-12 上线记录
 

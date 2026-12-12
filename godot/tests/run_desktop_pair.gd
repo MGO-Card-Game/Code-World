@@ -32,7 +32,7 @@ func _run() -> void:
 	root.add_child(main)
 	await _play()
 	if client.status == "online":
-		client.leave_room()
+		main._on_leave_room()
 	await create_timer(0.6).timeout
 	main.queue_free()
 	await process_frame
@@ -129,7 +129,17 @@ func _play() -> void:
 		if FileAccess.get_file_as_string(observation) != result:
 			failure = "different first moves"
 			return
-		client.leave_room()
+		# 首掷动画可能还在播。走窗口的离房流程，同时清理房间快照和演出队列。
+		# 对照旧发行包时没有全局菜单，仍使用其主场景的离房入口。
+		if main.has_node("GameMenu"):
+			if not await _click(main.get_node("GameMenu")): return
+			if not await _click(main.get_node("RoomLeave")): return
+		else:
+			main._on_leave_room()
+		if not await _wait("owner returns to lobby", func(): return client.status == "idle" and lobby.visible): return
+		if main.playback.is_playing() or not client.room.is_empty():
+			failure = "owner left while playback or room was still active"
+			return
 	else:
 		_signal_file("observation", result)
 		if not await _wait("return to lobby", func(): return client.status == "idle" and lobby.visible): return

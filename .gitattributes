@@ -1,0 +1,3 @@
+ops/room/*.sh text eol=lf
+ops/room/*.service text eol=lf
+godot/data/room_server.pem text eol=lf

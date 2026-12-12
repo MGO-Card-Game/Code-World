@@ -24,6 +24,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
+if systemctl is-active --quiet dicebound-room@current || systemctl is-enabled --quiet dicebound-room@current; then
+  echo "8787 已由 Godot 房间服管理。请使用 scripts/deploy-room.ps1 更新，Web 发布已停止。" >&2
+  exit 1
+fi
+
 test -f "$STAGE_DIR/Dockerfile"
 test -f "$STAGE_DIR/compose.yaml"
 test -f "$STAGE_DIR/package.json"

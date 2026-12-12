@@ -30,6 +30,11 @@ try {
     throw "Run deploy.ps1 from the project directory"
   }
 
+  # This entry point only publishes the legacy Web container.
+  Invoke-Checked "Legacy Web preflight" {
+    ssh -o BatchMode=yes $Server "if systemctl is-active --quiet dicebound-room@current || systemctl is-enabled --quiet dicebound-room@current; then echo 'Godot owns port 8787. Use scripts/deploy-room.ps1 instead.' >&2; exit 12; fi"
+  }
+
   if (-not $SkipTests) {
     Write-Host "[1/5] Running tests..." -ForegroundColor Cyan
     Invoke-Checked "Tests" { npm.cmd test }

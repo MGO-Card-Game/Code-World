@@ -12,3 +12,5 @@ coverage
 .vite
 *.log
 *.tsbuildinfo
+builds
+*.key

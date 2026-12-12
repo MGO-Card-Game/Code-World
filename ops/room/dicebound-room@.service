@@ -1,0 +1,31 @@
+[Unit]
+Description=Dicebound Godot room server (%i)
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/dicebound-room/%i
+StateDirectory=dicebound-room-%i
+Environment=HOME=/var/lib/dicebound-room-%i
+EnvironmentFile=/etc/dicebound-room/%i.env
+LoadCredential=server.key:/etc/dicebound-room/server.key
+LoadCredential=server.pem:/etc/dicebound-room/server.pem
+ExecStart=/opt/dicebound-room/%i/DiceboundServer.x86_64 --headless -- --bind=${BIND} --port=${PORT} --cert=%d/server.pem --key=%d/server.key
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=10s
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=512M
+LimitNOFILE=2048
+
+[Install]
+WantedBy=multi-user.target

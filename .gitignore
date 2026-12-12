@@ -10,6 +10,8 @@ vite.config.d.ts
 # Godot editor/import cache (the project itself lives in godot/)
 godot/.godot/
 godot/export_presets.cfg
+builds/
+*.key
 
 .superpowers/
 .ua

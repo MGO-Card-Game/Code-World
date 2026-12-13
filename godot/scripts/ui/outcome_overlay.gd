@@ -251,10 +251,7 @@ func _show_pickup(state: Dictionary, viewer: String, ev: Dictionary) -> bool:
 	title.text = "沿途商栈" if state.phase.kind == "shop" else state.players[viewer].name
 	if ev.has("fromId"):
 		title.text = "来自%s" % state.players[ev.fromId].name
-	var pickup := LootCards.item(resource, ev.kind, "")
-	if state.phase.kind == "shop" and resource == "equipment":
-		pickup.icon = ShopArt.icon(ev.kind)
-	loot.present([pickup])
+	loot.present([LootCards.item(resource, ev.kind, "")])
 	options.hide()
 	waiting.hide()
 	show()
@@ -425,7 +422,6 @@ func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback:
 
 func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void:
 	var offered := LootCards.item("equipment", choice.offered.kind, "新装备")
-	offered.icon = ShopArt.icon(choice.offered.kind)
 	kicker.text = "装备槽已满"
 	title.text = "%s获得了%s  ·  换下或放弃的装备将折算为金币" % [player.name, offered.name]
 	waiting.text = "等待%s选择装备……" % player.name
@@ -435,7 +431,6 @@ func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void
 		var owned := LootCards.item("equipment", item.kind, "已装备")
 		if owned.info.get("category") != offered.info.category:
 			continue
-		owned.icon = ShopArt.icon(item.kind)
 		entries.append(owned)
 		if mine:
 			var key := "replace-" + str(item.instanceId)

@@ -51,7 +51,7 @@ WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为�
 
 敌人由 `--enemy` 指定单怪规格，可加 `--preserve-accents` 保留眼睛、毒滴和雷羽等小面积亮色。看守者飞龙按完整轮廓居中，地面怪按脚部居中。[阶段二原始参数](../docs/work-orders/reference/wo12/stage2-prompts.json) · [飞龙对照](../docs/work-orders/reference/wo12/stage2-wyvern-fit.png)
 
-[高频图标](assets/icons/)由两张透明图集拆分。7 种词条、霜冻与崩解使用 16×16 原图，4 类装备使用 24×24 原图。卷轴角标使用 5 种 12×12 像素图。背包空槽使用装备分类小图，普通领奖时使用相同类别的 48×48 细节图。已穿戴装备、商栈货架、购物入包、交易、交付、装备取舍和终局战绩使用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
+[高频图标](assets/icons/)由两张透明图集拆分。7 种词条、霜冻与崩解使用 16×16 原图，4 类装备使用 24×24 原图。卷轴角标使用 5 种 12×12 像素图。背包空槽使用装备分类小图。装备领奖、穿戴、商栈货架、购物入包、交易、交付、装备取舍和终局战绩共用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。领奖时将装备图标按整数倍放大到 96×96，保留稀有度光晕和星芒。缺图时回退到分类图。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
 
 ```powershell
 python scripts/pixelize_asset.py sprite raw-traveler.png traveler.png --size 80 --baseline 77 --height 68 --outline --accent "#55bde8"

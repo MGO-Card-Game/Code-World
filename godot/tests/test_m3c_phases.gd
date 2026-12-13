@@ -278,6 +278,8 @@ func _test_event_items() -> void:
 	_broadcast()
 	check.call(event.loot.get_child(0).get_node("Source").text.contains("待选择") and event.options.buttons.ack.text == "处理装备",
 		"尚须替换的装备不标记为已领取")
+	check.call(event.loot.get_child(0).get_node("Stage/Art/Icon").texture == OutcomeOverlay.ShopArt.icon("sword"),
+		"事件满槽时使用待选装备的独立图标")
 	_press(event.options.buttons.ack, {"type": "acknowledgeMapEvent"})
 	state.phase = _notice()
 	_broadcast()
@@ -316,6 +318,12 @@ func _test_pickups() -> void:
 		"kind": "plunder", "instanceId": "to-other"}]
 	_broadcast()
 	check.call(not receipt.visible and receipt.loot.get_child_count() == 0, "转交给其他席位的卷轴不弹出本席领奖")
+	main._skip_playback()
+	state.lastEvents = [{"id": first + 4, "type": "equipmentTransferred", "fromId": B, "toId": A,
+		"kind": "dawnHalberd", "instanceId": "to-me"}]
+	_broadcast()
+	check.call(receipt.is_visible_in_tree() and receipt.loot.get_child(0).get_node("Stage/Art/Icon").texture == OutcomeOverlay.ShopArt.icon("dawnHalberd"),
+		"收到转交装备时使用对应的独立图标")
 	main._skip_playback()
 	state.lastEvents = []
 

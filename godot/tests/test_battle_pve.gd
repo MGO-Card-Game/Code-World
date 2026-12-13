@@ -394,7 +394,7 @@ func _test_status_icons() -> void:
 
 
 func _test_reward_categories() -> void:
-	var gear := {"sword": "weapon", "borderLeather": "armor", "postRoadBoots": "shoes", "inkBambooBracelet": "accessory"}
+	var gear := {"sword": "weapon", "bloodthirstyBattleplate": "armor", "postRoadBoots": "shoes", "fateCoin": "accessory"}
 	var scrolls := {"might": "sword", "guard": "shield", "fate": "d6", "anywhereDoor": "scroll", "firstAidBandage": "heart"}
 	var entries := []
 	for kind: String in gear:
@@ -412,9 +412,14 @@ func _test_reward_categories() -> void:
 			var category: String = gear[kind]
 			name = "eq_" + category
 			texture = Battle.Sprites.equipment_icon(category)
-			_check.call(texture.resource_path == "res://assets/icons/%s.png" % name
-				and slot.get_node("Stage/Art/Icon").texture == Battle.Sprites.reward_icon(category),
-				"领奖大图与背包图标匹配同一装备类别 " + category)
+			_check.call(texture.resource_path == "res://assets/icons/%s.png" % name, "空槽保留分类图标 " + category)
+			var icon := slot.get_node("Stage/Art/Icon") as TextureRect
+			var light := slot.get_node("Stage/Art").get_child(0) as Outcome.LootCards.Light
+			var rarity: String = ContentCatalog.equipment_info(kind).rarity
+			_check.call(icon.texture == Outcome.ShopArt.icon(kind) and icon.size == Vector2(96, 96)
+				and icon.texture_filter == Control.TEXTURE_FILTER_NEAREST and light != null
+				and light.tint == Outcome.Palette.RARITY_LINE[rarity] and not light.wide,
+				"装备领奖使用三倍专属图标和对应稀有度光效 " + kind)
 		else:
 			name = scrolls[kind]
 			texture = slot.get_node("Stage/Art/Scroll").category_icon.texture
@@ -656,6 +661,8 @@ func _test_ending(equipment_first: bool) -> void:
 		state.lastEvents = []
 		_broadcast()
 		_check.call(outcome.kicker.text == "首领战胜利" and outcome.options.get_child(0).text == "收下奖励并选择成长", "equipment resumes boss reward with growth")
+		_check.call(outcome.loot.get_child(2).get_node("Stage/Art/Icon").texture == Outcome.ShopArt.icon("blacksmithsApron"),
+			"首领战利品按装备名称显示铁匠围裙原图")
 	else:
 		_step()
 		_check.call(not panel.visible and not outcome.visible and not main.overlay_host.visible and main.playback.is_playing() and main.playback_speed.is_visible_in_tree(), "reward boundary still playing after battle exits")

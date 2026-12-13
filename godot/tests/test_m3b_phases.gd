@@ -243,7 +243,7 @@ func _test_treasure() -> void:
 	check.call(outcome.kicker.text == "宝箱已开启" and outcome.get_theme_stylebox("panel") is StyleBoxEmpty
 		and scroll.get_node("Source").text == "宝箱收获 · N · 攻击牌"
 		and weapon.get_node("Source").text == "宝物猎人 · N · 武器" and weapon.get_node("Stage/Art/CardName").text == "铁剑"
-		and weapon.get_node("Stage/Art/Icon").texture == Outcome.Sprites.reward_icon("weapon"), "chest names, sources and resource types")
+		and weapon.get_node("Stage/Art/Icon").texture == Outcome.ShopArt.icon("sword"), "chest names, sources and individual equipment art")
 	var face := scroll.get_node("Stage/Art/Scroll") as ScrollCard
 	check.call(face.art.texture == Outcome.Sprites.scroll_art("might", "attack") and face.card_name == "力量卷轴"
 		and scroll.get_node("Note").text == Catalog.scroll_info("might").description, "宝箱使用本席卷轴卡面和完整效果")
@@ -427,6 +427,8 @@ func _test_casino() -> void:
 		var description: String = slot.find_child("CardName", true, false).text + slot.get_node("Note").text
 		check.call(shop.kicker.text == row[1] and shop.title.text.contains("投入 130 金币") and description.contains(row[2])
 			and shop.get_theme_stylebox("panel") is StyleBoxEmpty, "casino result details: " + row[1])
+		if casino.result.kind == "equipment":
+			check.call(slot.get_node("Stage/Art/Icon").texture == Outcome.ShopArt.icon("sword"), "转盘实际奖品显示铁剑原图")
 		var label := "确认结果" if casino.result.kind == "bust" else "收下奖励"
 		check.call(shop.options.get_child_count() == 1 and shop.options.get_child(0).text == label, "only acknowledgement for " + row[1])
 		_press(shop.options.get_child(0), {"type": "acknowledgeCasinoResult"})

@@ -3,6 +3,7 @@ extends GridContainer
 ## 战斗和宝箱通知给出奖励名称，其他来源提供物品 ID。暗牌在查目录之前就丢弃牌名与 ID。
 const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
+const ShopArt = preload("res://scripts/ui/shop_art.gd")
 const Catalog = preload("res://scripts/data/content_catalog.gd")
 const Card = preload("res://scripts/ui/scroll_card.gd")
 const SOURCES := {"battle": "战斗奖励", "affix": "词条额外奖励", "elite": "精英额外奖励", "boss": "首领战利品", "blessing": "战争财阀"}
@@ -50,8 +51,12 @@ static func item(resource: String, kind: String, source: String, fallback := "")
 		"equipment": info = Catalog.equipment_info(kind)
 		"blessing": info = Catalog.blessing_info(kind)
 		"statGrowth": info = Catalog.stat_growth_info(kind)
-	return {"resource": resource, "kind": kind, "name": info.get("name", fallback), "source": source,
+	var entry := {"resource": resource, "kind": kind, "name": info.get("name", fallback), "source": source,
 		"info": info, "balance": ""}
+	# 按名称和按 ID 发放的装备共用商栈原图。缺图时由 _glyph 回退到分类图。
+	if resource == "equipment":
+		entry.icon = ShopArt.icon(kind)
+	return entry
 
 
 static func by_name(resource: String, label: String, source: String, mine: bool) -> Dictionary:

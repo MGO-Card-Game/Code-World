@@ -142,6 +142,13 @@ func is_preview() -> bool:
 	return not _viewer.is_empty() and _positions.get(_viewer, -1) not in _tile_ids
 
 
+## 联机看本席，本机双人看领先者。格号按阶段递增，不受镜头或地区预览影响。
+func music_region(local_duo: bool) -> String:
+	if local_duo and not _positions.is_empty():
+		return _region_of(_positions.values().max())
+	return _region_of(_positions.get(_viewer, -1))
+
+
 func rolling_own_die() -> bool:
 	return _motion.get("type") == "movementRolled" and _motion.get("playerId") == _viewer and _viewer in _positions
 

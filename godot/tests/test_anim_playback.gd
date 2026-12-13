@@ -451,7 +451,8 @@ func test_travel(main: Node, state: Dictionary) -> void:
 	_broadcast(client, room)
 	main._process(0.28)
 	_check.call(travel.dice.get_child_count() == 2 and travel.dice.get_child(0)._face == 8
-		and travel.dice.get_child(1)._face == 3 and not travel.lines.visible, "two D8s land independently")
+		and travel.dice.get_child(1)._face == 3 and not travel.lines.visible
+		and travel.dice.get_children().all(func(die): return die.uses_d20), "两颗 D8 分别落在 8 和 3，使用相同的多面骰")
 	room.seat = "player2"
 	_broadcast(client, room)
 	_check.call(not main.event_audio.playing and not main.board.travel.visible and not main.playback.is_playing(), "seat change cancels the old cue and does not replay its broadcast")

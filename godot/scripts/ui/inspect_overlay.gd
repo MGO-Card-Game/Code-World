@@ -5,6 +5,7 @@ signal action_requested(action: Dictionary)
 signal close_requested
 signal restore_requested
 
+const Combat = preload("res://scripts/ui/inspect_combat.gd")
 const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const Scenery = preload("res://scripts/ui/battle_scenery.gd")
@@ -45,25 +46,44 @@ var _blessing_slots: Array = []
 var _entry_key: Array = []
 
 
+@onready var _stats = %EnemyStats
+@onready var _stats_home: Container = _stats.get_parent()
+var _attack_die := Label.new()
+var _defense_die := Label.new()
+
+
 func _ready() -> void:
-	add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL, Palette.BORDER_WARM, 12))
-	for frame: PanelContainer in [%Shelf, %ProfileStats, %IntelFrame]:
-		frame.add_theme_stylebox_override("panel", Palette.flat_box(Palette.FIELD_BG, Palette.PANEL_RAISED, 2, 8))
-	for block: PanelContainer in [%StatBlock, %DiceBlock]:
-		block.add_theme_stylebox_override("panel", Palette.flat_box(Palette.PANEL_RAISED, Palette.BORDER, 0, 6))
-	%DetailFrame.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL_RAISED, Palette.BORDER_WARM, 8))
+	add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL, Color("bd8853"), 18))
+	for frame: PanelContainer in [%Shelf, %Cards, %ProfileStats, %BlessingPanel, %IntelPanel]:
+		var box := Palette.flat_box(Palette.FIELD_BG, Color("473954"), 2, 14)
+		box.content_margin_top = 6 if frame == %Cards else 10
+		box.content_margin_bottom = box.content_margin_top
+		frame.add_theme_stylebox_override("panel", box)
+	%Cards.get_theme_stylebox("panel").content_margin_left = 10
+	%Cards.get_theme_stylebox("panel").content_margin_right = 10
+	%DetailFrame.add_theme_stylebox_override("panel", Palette.flat_box(Palette.PANEL_RAISED, Palette.BORDER_WARM, 2, 9))
+	%Threat.add_theme_stylebox_override("panel", Palette.flat_box(Color("382031"), Color("a95744"), 2, 14))
+	%Badge.add_theme_stylebox_override("panel", Palette.flat_box(Color("110d1fdd"), Color.TRANSPARENT, 0, 5))
+	%Rule.draw.connect(_draw_rule)
 	%Heart.texture = Sprites.scaled("heart", 12)
-	for entry: Array in [["sword", _attack], ["shield", _defense], ["d6", _movement], ["coin", _gold]]:
+	for entry: Array in [["sword", _attack, _attack_die], ["shield", _defense, _defense_die], ["d6", _movement], ["coin", _gold]]:
 		var row := HBoxContainer.new()
 		row.size_flags_horizontal = SIZE_EXPAND_FILL
 		%Attrs.add_child(row)
 		row.add_child(Sprites.icon(Sprites.scaled(entry[0], 12)))
 		var label: Label = entry[1]
 		label.size_flags_horizontal = SIZE_EXPAND_FILL
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(label)
+		if entry.size() == 3:
+			var die: Label = entry[2]
+			die.custom_minimum_size = Vector2(38, 20)
+			die.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			die.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			die.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if die == _attack_die else Color("8bceff"))
+			die.add_theme_stylebox_override("normal", Palette.flat_box(Palette.PANEL_RAISED, Palette.PANEL_RAISED, 0, 0))
+			row.add_child(die)
 	_gold.add_theme_color_override("font_color", Palette.GOLD)
-	%Landscape.resized.connect(_resize_landscape)
+	%Center.resized.connect(_resize_landscape)
 	%Center.draw.connect(_draw_portrait_shadow)
 	Palette.style_ghost_button(close_button)
 	Palette.style_primary_button(use_card, Palette.FONT_SIZE)
@@ -74,21 +94,22 @@ func _ready() -> void:
 	use_card.pressed.connect(_use_selected)
 
 
+func _draw_rule() -> void:
+	var rule: Control = %Rule
+	if rule.size.x > 10:
+		var y := floorf(rule.size.y * 0.5)
+		rule.draw_rect(Rect2(0, y, rule.size.x - 4, 1), Color("473954"))
+		rule.draw_rect(Rect2(rule.size.x - 5, y - 2, 5, 5), Palette.BORDER_WARM)
+
+
 func open_resources(player_id: String, selected_id := "") -> void:
 	_player_id = player_id
 	_selected_id = selected_id
 	_configured_id = ""
 	%DetailScroll.scroll_vertical = 0
 	%BlessingScroll.scroll_vertical = 0
-	inventory.reset_scroll()
+	inventory.page = 0
 	_open("resources")
-	if inventory.scroll_buttons.has(selected_id):
-		_reveal_selected_scroll.call_deferred(selected_id)
-
-
-func _reveal_selected_scroll(id: String) -> void:
-	if _page == "resources" and id == _selected_id and inventory.scroll_buttons.has(id):
-		%HandScroll.ensure_control_visible(inventory.scroll_buttons[id])
 
 
 func open_enemy(enemy: Dictionary, enemy_id := "") -> void:
@@ -120,13 +141,37 @@ func _open(page: String) -> void:
 	var resources := page == "resources"
 	inventory.visible = resources
 	%ProfileStats.visible = resources
-	%BlessingHeading.visible = resources
-	%BlessingScroll.visible = resources
+	%BlessingGap.visible = resources
+	%BlessingPanel.visible = resources
 	%IntelFrame.visible = not resources
-	%PortraitFrame.size_flags_vertical = SIZE_FILL if resources else SIZE_EXPAND_FILL
 	%IntelScroll.scroll_vertical = 0
-	show()
+	_stats.visible = not resources
+	%Badge.visible = true
+	_entry_key = []
+	%Threat.hide()
+	var boss := page == "boss"
+	var host: Container = %Profile if boss else _stats_home
+	if host != _stats.get_parent():
+		_stats.reparent(host, false)
+		if not boss:
+			host.move_child(_stats, 0)
+	var bounds := Vector2(868, 492)
+	var width := 278
+	if page == "enemy":
+		var battle := _playback.lingering_battle
+		var affix := battle.has("enemyAffix") or _enemy_info.has("affix")
+		var ability: bool = not _enemy_info.get("abilities", []).is_empty()
+		var compact := not affix and not ability
+		width = 226 if compact else 254
+		bounds = Vector2(580, 256) if compact else Vector2(746, 456 if affix and ability else 366)
+	%Profile.custom_minimum_size.x = width
+	%PortraitFrame.size_flags_vertical = SIZE_FILL if resources else SIZE_EXPAND_FILL
+	%PortraitFrame.custom_minimum_size.y = 164 if resources else 0
 	_render()
+	show()
+	custom_minimum_size = bounds
+	size = bounds
+	position = ((get_parent().size - bounds) * 0.5).floor()
 
 
 func has_scroll_selection() -> bool:
@@ -157,6 +202,8 @@ func _render() -> void:
 		_show_resources()
 	elif _page in ["enemy", "boss"]:
 		_show_enemy()
+	title.custom_minimum_size.x = minf(384.0, Palette.FONT.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 4)
+	title.tooltip_text = title.text
 
 
 func _show_resources() -> void:
@@ -171,10 +218,14 @@ func _show_resources() -> void:
 	var region := _region(shown_position)
 	_region_id = region.get("id", _region_id)
 	title.text = player.name
-	kicker.text = "旅者档案 · 我的背包" if mine else "旅者档案 · 对手"
+	kicker.text = "旅者档案"
+	kicker.add_theme_color_override("font_color", Color("8bceff"))
+	var context := "战斗中" if not _playback.lingering_battle.is_empty() else "地图阶段"
+	%Context.text = ("我的背包" if mine else "对手") + "    ·    " + context
+	%Context.tooltip_text = region.get("name", "")
 	%Emblem.texture = Sprites.scaled("bag", 24)
-	_show_portrait(Sprites.traveler_portrait(color), color, "%s · %02d %s" % [
-		region.get("name", "—"), shown_position, tile.get("label", "—")])
+	_show_portrait(Sprites.traveler_portrait(color), color, "%02d  %s" % [
+		shown_position, tile.get("label", "—")])
 
 	var hp := Visual.visual_hp(player, pending, _playback.lingering_battle)
 	var maximum := Visual.visual_max_hp(player, pending)
@@ -182,11 +233,11 @@ func _show_resources() -> void:
 	%HPBar.value = hp
 	%HP.text = "%d/%d" % [hp, maximum]
 	_gold.text = "金币 %d" % Visual.visual_gold(player, pending)
-	_attack.text = _combat_stat("攻击", derived.attack, player.baseAttack)
-	_defense.text = _combat_stat("防御", derived.defense, player.baseDefense)
+	_show_stat(player, "attack", derived.attack, pending, _attack, _attack_die)
+	_show_stat(player, "defense", derived.defense, pending, _defense, _defense_die)
 	_movement.text = "移动 %dD%d" % [derived.movementDiceCount, derived.movementSides]
 	_show_blessings(player.blessings, derived.blessingCapacity, pending)
-	var selection := inventory.show_items(player, mine, pending, _selected_id)
+	var selection := inventory.show_items(_state, _player_id, _viewer, pending, _selected_id, _playback.is_playing())
 	if selection.is_empty():
 		_selected_id = ""
 		_show_details({})
@@ -196,39 +247,51 @@ func _show_resources() -> void:
 		_show_details(selection.info)
 
 
-static func _combat_stat(label: String, effective: int, base: int) -> String:
-	return "%s %d" % [label, effective] + ("（基础 %d）" % base if effective != base else "")
+func _show_stat(player: Dictionary, role: String, value: int, pending: Array, label: Label, die: Label) -> void:
+	var stat := Combat.traveler(player, role, value, pending)
+	label.text = ("攻击 " if role == "attack" else "防御 ") + str(value)
+	die.text = stat.die
+	for node: Label in [label, die]:
+		node.mouse_filter = MOUSE_FILTER_PASS
+		node.tooltip_text = stat.hint
+		node.accessibility_description = stat.hint
 
 
 func _show_portrait(texture: Texture2D, edge: Color, location: String) -> void:
-	if portrait.texture != texture:
-		portrait.texture = texture
-		_resize_landscape()
+	portrait.texture = texture
 	%Landscape.texture = Scenery.LANDSCAPES.get(_region_id, Scenery.LANDSCAPES.foothill)
 	var frame: PanelContainer = %PortraitFrame
 	var border := frame.get_theme_stylebox("panel") as StyleBoxFlat
 	if border == null or border.border_color != edge:
-		frame.add_theme_stylebox_override("panel", Palette.flat_box(Palette.FIELD_BG, edge, 2, 4))
+		frame.add_theme_stylebox_override("panel", Palette.flat_box(Palette.FIELD_BG, edge, 2, 2))
 	%Location.text = location
+	%Badge.reset_size()
+	_resize_landscape()
 
 
 func _resize_landscape() -> void:
-	%Landscape.material.set_shader_parameter("canvas_size", %Landscape.size)
-	if portrait.texture != null:
-		var foot_y := floorf((%Landscape.size.y + portrait.texture.get_height()) * 0.5) - 3
-		%Landscape.material.set_shader_parameter("platform_y", foot_y - 16)
-		%Center.queue_redraw()
+	if portrait.texture == null:
+		return
+	var canvas: Vector2 = %Center.size
+	var native := portrait.texture.get_size()
+	# 旅者图顶部自带留白。将脚底对齐平台，不裁掉斗篷。
+	portrait.size = native * 2
+	var bottom := floorf((canvas.y + portrait.size.y) * 0.5)
+	portrait.position = Vector2(floorf((canvas.x - portrait.size.x) * 0.5), bottom - portrait.size.y)
+	%Landscape.material.set_shader_parameter("canvas_size", canvas)
+	%Landscape.material.set_shader_parameter("platform_y", bottom - 24)
+	%Center.queue_redraw()
 
 
 func _draw_portrait_shadow() -> void:
 	if portrait.texture == null:
 		return
-	var center: CenterContainer = %Center
-	var radius := clampi(portrait.texture.get_width() / 3, 4, 23)
+	var center: Control = %Center
+	var radius := clampi(portrait.texture.get_width() / 2, 10, 60)
 	var x := floori(center.size.x * 0.5)
-	var y := floori((center.size.y + portrait.texture.get_height()) * 0.5) - 3
-	center.draw_rect(Rect2i(x - radius, y, radius * 2, 2), Palette.LOBBY_SHADOW)
-	center.draw_rect(Rect2i(x - radius + 3, y + 2, radius * 2 - 6, 1), Palette.LOBBY_SHADOW)
+	var y := int(portrait.get_rect().end.y) - 6
+	center.draw_rect(Rect2i(x - radius, y, radius * 2, 5), Palette.LOBBY_SHADOW)
+	center.draw_rect(Rect2i(x - radius + 6, y + 5, radius * 2 - 12, 2), Palette.LOBBY_SHADOW)
 
 
 func _show_blessings(blessings: Array, capacity: int, pending: Array) -> void:
@@ -243,7 +306,19 @@ func _show_blessings(blessings: Array, capacity: int, pending: Array) -> void:
 	_clear_entries(%Blessings)
 	for kind: String in kinds:
 		var info := Catalog.blessing_info(kind)
-		_add_entry(%Blessings, info.name, info.description, Palette.HEALING, Sprites.scaled("star", 12))
+		var frame := PanelContainer.new()
+		frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		%Blessings.add_child(frame)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		frame.add_child(row)
+		row.add_child(Sprites.icon(Sprites.reward_icon(kind)))
+		var copy := VBoxContainer.new()
+		copy.alignment = BoxContainer.ALIGNMENT_CENTER
+		copy.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.add_child(copy)
+		_add_label(copy, info.name, Palette.HEALING)
+		_add_label(copy, info.description, Palette.TEXT)
 	if capacity > kinds.size() or kinds.is_empty():
 		_add_label(%Blessings, "空赐福槽 · %d" % (capacity - kinds.size()) if capacity > kinds.size() else "暂无赐福槽", Palette.MUTED)
 
@@ -279,7 +354,7 @@ func _show_scroll(info: Dictionary, player: Dictionary, region: Dictionary) -> v
 	var reason := MapUse.disabled_reason(_state, _viewer, _selected_id, info, _playback.is_playing())
 	_config = info.mapConfig
 	var configurable := reason.is_empty() and _config != "none"
-	_scroll_controls(true, configurable, reason)
+	_scroll_controls(true, configurable, reason, info.get("keywords", []).size() > 1)
 	use_card.text = "确认使用" if configurable else "立即使用"
 	if not configurable:
 		return
@@ -312,7 +387,11 @@ func _show_scroll(info: Dictionary, player: Dictionary, region: Dictionary) -> v
 	_update_preview()
 
 
-func _scroll_controls(selected: bool, configuring: bool, reason: String) -> void:
+func _scroll_controls(selected: bool, configuring: bool, reason: String, long_rules := false) -> void:
+	# 双关键字的长说明可占五行，无输入框时把操作并入标题，保持详情栏和手牌位置不动。
+	var host: Container = %Caption if selected and long_rules and not configuring else %Detail
+	if %Actions.get_parent() != host:
+		%Actions.reparent(host, false)
 	%Actions.visible = selected
 	use_card.visible = selected
 	use_card.disabled = not selected or not reason.is_empty()
@@ -364,58 +443,135 @@ func _use_selected() -> void:
 func _show_enemy() -> void:
 	var boss := _page == "boss"
 	var region := _region()
+	var battle := _playback.lingering_battle
+	var fighting: bool = battle.get("enemyId") == _enemy_id and battle.has("hpB")
+	var affix: Dictionary = _enemy_info.get("affix", {})
 	var enemy := _enemy_info
-	var battle := _playback.lingering_battle if _playback != null else {}
-	var fighting: bool = battle.get("enemyId") == _enemy_id
-	var affix: Dictionary = enemy.get("affix", {})
+	var hero_id: String = battle.get("aPlayerId", _viewer)
 	if fighting:
 		enemy = enemy.merged(_playback.lingering_battle_enemy, true)
+		enemy = Combat.enemy(enemy, battle, _state.players[hero_id], _playback.queue.pending_events())
 		if battle.has("enemyAffix"):
 			affix = Catalog.affix_info(battle.enemyAffix)
 	title.text = enemy.get("name", "对手")
 	kicker.text = "精英敌人" if enemy.get("tier") == "elite" else "山路敌人"
 	if boss:
-		kicker.text = "%s · 首领情报" % region.name
+		kicker.text = "首领情报"
+	kicker.add_theme_color_override("font_color", Palette.ENEMY_NAME if boss else Palette.MUTED)
+	%Context.text = "战斗中    ·    第 %d 回合" % enemy.round if boss and fighting else region.get("name", "山路遭遇")
+	%Context.tooltip_text = ""
 	%Emblem.texture = Sprites.scaled("crown" if boss else "sword", 24)
 	var edge: Color = Palette.REGION_PALETTES.get(_region_id, Palette.REGION_PALETTES.foothill)[2]
 	_show_portrait(Sprites.boss(_enemy_id) if boss else Sprites.enemy_portrait(_enemy_id), edge, region.get("name", "山路遭遇"))
-	var life := _stat(enemy, "maxHp")
-	if fighting and battle.has("hpB"):
-		life = "%d/%s" % [Visual.visual_battle_hp(battle, "b", _playback.queue.pending_events()), life]
-	%EnemyStats.text = "生命 %s · 攻击 %s · 防御 %s" % [life, _stat(enemy, "attack"), _stat(enemy, "defense")]
-	%EnemyDice.text = "攻击骰 %s · 防御骰 %s" % [_dice(enemy, "attack"), _dice(enemy, "defense")]
-	var conditions := StageProgress.new(region, _state.players[_viewer]).conditions if boss else ""
-	var key := [_page, _enemy_id, affix, enemy.get("abilities", []), conditions]
+	%Badge.visible = boss
+	var marks: Array[int] = []
+	if _enemy_id == "dragon":
+		marks.assign([40, 70])
+	elif _enemy_id == "frostFang":
+		marks.append(20)
+	_stats.present(enemy, boss, marks)
+	var gate := boss and not fighting
+	var conditions := StageProgress.new(region, _state.players[_viewer]).conditions if gate else ""
+	var key := [_page, _enemy_id, affix, enemy, conditions, hero_id, _viewer, battle.get("nextPlayerAttackPenalty", 0)]
 	if _entry_key == key:
 		return
 	_entry_key = key
 	_clear_entries(%EnemyEntries)
-	if boss:
+	%Threat.hide()
+	if gate:
 		_add_entry(%EnemyEntries, "挑战条件", conditions, Palette.GOLD, Sprites.scaled("key", 12))
 	if not affix.is_empty():
 		_add_label(%EnemyEntries, "精英词条", Palette.GOLD)
 		var icon := Sprites.affix_icon(battle.get("enemyAffix", "") if fighting else "")
 		_add_entry(%EnemyEntries, "%s · %s" % [affix.name, affix.rarity], _effect(affix), Palette.RARITY_LINE[affix.rarity], icon, true)
-	_add_label(%EnemyEntries, "特殊能力", Palette.GOLD)
-	for ability: Dictionary in enemy.get("abilities", []):
-		_add_entry(%EnemyEntries, ability.name, _effect(ability), Palette.MUTED)
-	if enemy.get("abilities", []).is_empty():
+	if fighting and boss:
+		_boss_skills(enemy, hero_id)
+		return
+	var abilities: Array = enemy.get("abilities", [])
+	if abilities.is_empty():
 		_add_label(%EnemyEntries, "无特殊能力", Palette.MUTED)
-	if boss:
+	else:
+		_add_label(%EnemyEntries, "特殊能力", Palette.GOLD)
+		for ability: Dictionary in abilities:
+			_add_entry(%EnemyEntries, ability.name, _effect(ability), Palette.TEXT)
+	if gate:
 		var victory := "胜利即赢得本局。" if region.id == "summit" else "胜利后进入下一阶段。"
 		_add_entry(%EnemyEntries, "挑战结果", victory + "战败后恢复至半血并返回本阶段检查点。", Palette.ENEMY_NAME)
 
 
-static func _stat(enemy: Dictionary, key: String) -> String:
-	return str(int(enemy[key])) if enemy.has(key) else "—"
+func _warning(timing: String, skill: String, explanation: String, symbol: Texture2D) -> void:
+	%Threat.show()
+	%Timing.text = timing
+	%Timing.add_theme_color_override("font_color", Palette.DANGER)
+	%Symbol.texture = symbol
+	%Skill.text = skill
+	%Warning.text = explanation.get_slice("\n", 0)
+	%Estimate.text = explanation.get_slice("\n", 1)
+	%Estimate.visible = not %Estimate.text.is_empty()
 
 
-static func _dice(enemy: Dictionary, role: String) -> String:
-	if not enemy.has(role + "Dice") or not enemy.has(role + "Sides"):
-		return "—"
-	var count := int(enemy[role + "Dice"])
-	var sides := int(enemy[role + "Sides"])
-	return "%d×D%d" % [count, sides] if count > 1 else "D%d" % sides
+func _boss_skills(enemy: Dictionary, actor: String) -> void:
+	var hp := int(enemy.hp)
+	var skills: Array = enemy.abilities
+	_add_label(%EnemyEntries, "阶段能力", Palette.GOLD)
+	match _enemy_id:
+		"dragon":
+			if hp > 0 and enemy.has("strike"):
+				var target := "你" if actor == _viewer else "参战旅者"
+				_warning("巨龙下次攻击    ·    掷骰前触发", skills[2].name,
+					"先结算 10 点伤害，可用防御和减伤抵消。\n%s的防御为 %d，预计在掷骰前受到 %d 点伤害。" % [target, enemy.target_defense, enemy.strike],
+					Sprites.scroll_art("dragonStrike", "attack"))
+			elif hp > 0:
+				var next := 70 if hp >= 70 else 40
+				_warning("下一阶段    ·    生命低于 %d" % next, skills[1 if next == 70 else 2].name,
+					"再失去 %d 点生命就会触发。\n%s" % [hp - next + 1, "攻击骰提升至 D8，防御骰降至 D6。" if next == 70 else "每次攻击掷骰前，先造成一次伤害。"],
+					Sprites.scroll_art("dragonStrike", "attack"))
+			_phase("初始", "龙鳞", "防御骰从 D6 提升至 D8。", hp >= 70, "已被替代")
+			_phase("低于 70", "暴怒", "攻击 +2，攻击骰改为 D8。防御 -2，防御骰恢复为 D6。", hp < 70)
+			_phase("低于 40", "真·巨龙打击", "攻击再 +2。每次攻击前先造成 10 点伤害，可用防御和减伤抵消。", hp < 40, "未触发", Palette.DANGER)
+		"frostFang":
+			var frost: int = _playback.lingering_battle.get("nextPlayerAttackPenalty", 0)
+			var message := "参战旅者下次攻击 -%d。" % frost if frost > 0 else "巨兽造成伤害时，参战旅者下次攻击 -2。"
+			_warning("霜冻生效中" if frost > 0 else "巨兽命中预警", skills[1].name, message, Sprites.scroll_art("frostNail", "attack"))
+			_phase("高于 20", skills[0].name, skills[0].description, hp > 20, "已失效")
+			_phase("命中后", skills[1].name, skills[1].description, true)
+		"banditChief":
+			var first: bool = enemy.attacks == 0
+			var active: Dictionary = skills[1 if first else 0]
+			_warning("头目首次攻击" if first else "攻击骰掷出最高面", active.name, active.description,
+				Sprites.scroll_art("heavyStrike", "attack"))
+			_phase("最高面", skills[0].name, _effect(skills[0]), true)
+			_phase("首次攻击", skills[1].name, skills[1].description, first, "已触发")
+		_:
+			for ability: Dictionary in skills:
+				_add_entry(%EnemyEntries, ability.name, _effect(ability), Palette.TEXT)
+
+
+func _phase(trigger: String, skill: String, effect: String, active: bool, inactive := "未触发", accent := Palette.GOLD_BRIGHT) -> void:
+	var tint := accent if active else Palette.MUTED
+	var line := HBoxContainer.new()
+	line.custom_minimum_size.y = 59
+	line.add_theme_constant_override("separation", 10)
+	%EnemyEntries.add_child(HSeparator.new())
+	%EnemyEntries.add_child(line)
+	var mark := Label.new()
+	mark.text = "◆   " + trigger
+	mark.custom_minimum_size.x = 88
+	mark.size_flags_vertical = SIZE_SHRINK_BEGIN
+	mark.add_theme_color_override("font_color", tint)
+	line.add_child(mark)
+	var copy := VBoxContainer.new()
+	copy.size_flags_horizontal = SIZE_EXPAND_FILL
+	copy.add_theme_constant_override("separation", 8)
+	line.add_child(copy)
+	var heading := HBoxContainer.new()
+	copy.add_child(heading)
+	_add_label(heading, skill, tint)
+	var status := Label.new()
+	status.text = "生效中" if active else inactive
+	status.add_theme_color_override("font_color", tint)
+	heading.add_child(status)
+	_add_label(copy, effect, Palette.TEXT if active else Palette.MUTED)
 
 
 static func _effect(info: Dictionary) -> String:

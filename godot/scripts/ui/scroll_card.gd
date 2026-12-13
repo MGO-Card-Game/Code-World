@@ -25,7 +25,7 @@ var _full_badge: Texture2D
 
 var face := Panel.new()
 var category_icon := Sprites.icon()
-var back_mark := Label.new()
+var back_mark := Sprites.icon(Sprites.SCROLL_BACK)
 var name_label := Label.new()
 var art := Sprites.icon()
 var _plate := ColorRect.new()
@@ -55,10 +55,7 @@ func _init(pixel_scale := 1) -> void:
 	category_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_place(category_icon, ICON_RECT)
 	face.add_child(category_icon)
-	back_mark.text = "?"
-	back_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	back_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	back_mark.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE * _pixel_scale)
+	_place(back_mark, Rect2(Vector2.ZERO, CARD_SIZE))
 	back_mark.hide()
 	face.add_child(back_mark)
 	face.add_child(_plate)
@@ -68,7 +65,7 @@ func _init(pixel_scale := 1) -> void:
 	name_label.add_theme_font_size_override("font_size", Palette.FONT_SIZE * _pixel_scale)
 	Palette.apply_text_shadow(name_label, _pixel_scale)
 	if _pixel_scale > 1:
-		for icon: TextureRect in [art, category_icon]:
+		for icon: TextureRect in [art, category_icon, back_mark]:
 			icon.stretch_mode = TextureRect.STRETCH_SCALE
 			icon.texture_filter = TEXTURE_FILTER_NEAREST
 	face.add_child(name_label)
@@ -101,6 +98,8 @@ func show_card(info: Dictionary, usable: bool, kind := "", back_name := "未知�
 	face.add_theme_stylebox_override("panel", Palette.flat_box(ground, edge, Palette.UNIT * _pixel_scale, 0))
 	_plate.color = Palette.INK.lerp(ground, Palette.CARD_NAME_TINT)
 	back_mark.visible = hidden
+	_plate.visible = not hidden
+	name_label.visible = not hidden
 	if hidden:
 		tooltip_text = ""
 		accessibility_name = card_name
@@ -137,13 +136,17 @@ func set_chosen(chosen: bool) -> void:
 
 
 func _sync_badge() -> void:
-	# 单张展开时显示完整卷轴图标。常态保留五种窄角标，尤其区分地图卷轴与攻防通用牌。
+	# 悬停、键盘聚焦和领奖大卡只放大原角标，左上角位置不变。
 	var large := _pixel_scale > 1 or _raised
 	category_icon.texture = _full_badge if large else _small_badge
 	category_icon.size = ICON_RECT.size * (2 if large else 1)
 
 
 func _arrange() -> void:
+	# 牌背始终铺满整张卡，叠放时只由邻牌遮挡。
+	if back_mark.visible:
+		name_label.text = card_name
+		return
 	# 卡图始终固定。叠放时牌名避开邻牌的阴影，放不下才按两字换行。
 	var width := ART_RECT.size.x
 	if not _raised:
@@ -154,8 +157,6 @@ func _arrange() -> void:
 	var rect := Rect2(ART_RECT.position.x, CARD_SIZE.y - ART_RECT.position.y - height, width, height)
 	_place(_plate, rect)
 	_place(name_label, rect)
-	if back_mark.visible:
-		_place(back_mark, Rect2(ART_RECT.position, Vector2(width, rect.position.y - ART_RECT.position.y)))
 
 
 ## 纯英文数字的名称（如 D20）不拆开。

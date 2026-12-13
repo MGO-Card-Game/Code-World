@@ -289,10 +289,19 @@ func load_muted() -> bool:
 	return bool(config.get_value("audio", "muted", false))
 
 
-func save_muted(muted: bool) -> void:
+func load_music_muted() -> bool:
+	var config := ConfigFile.new()
+	if config.load(identity_path) != OK:
+		return false
+	# 首次升级时沿用老档案的静音选择，之后两个开关分别保存。
+	return bool(config.get_value("audio", "music_muted", config.get_value("audio", "muted", false)))
+
+
+func save_muted(muted: bool, music_muted: bool) -> void:
 	var config := ConfigFile.new()
 	config.load(identity_path)
 	config.set_value("audio", "muted", muted)
+	config.set_value("audio", "music_muted", music_muted)
 	config.save(identity_path)
 
 

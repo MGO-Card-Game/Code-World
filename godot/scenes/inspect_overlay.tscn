@@ -4,20 +4,22 @@
 [ext_resource type="Shader" path="res://scripts/ui/battle_landscape.gdshader" id="2_landscape"]
 [ext_resource type="Script" path="res://scripts/ui/inspect_inventory.gd" id="3_inventory"]
 
+[ext_resource type="Script" path="res://scripts/ui/inspect_enemy_stats.gd" id="4_stats"]
+
 [sub_resource type="ShaderMaterial" id="Landscape"]
 resource_local_to_scene = true
 shader = ExtResource("2_landscape")
 shader_parameter/art_pixel = 1.0
 
 [node name="InspectOverlay" type="PanelContainer"]
-custom_maximum_size = Vector2(1024, 544)
 texture_filter = 1
 script = ExtResource("1_inspect")
 
 [node name="Layout" type="VBoxContainer" parent="."]
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="Header" type="HBoxContainer" parent="Layout"]
+custom_minimum_size = Vector2(0, 32)
 theme_override_constants/separation = 10
 
 [node name="Emblem" type="TextureRect" parent="Layout/Header"]
@@ -29,12 +31,20 @@ mouse_filter = 2
 unique_name_in_owner = true
 theme_type_variation = &"HeadingLabel"
 theme_override_font_sizes/font_size = 24
-autowrap_mode = 3
-size_flags_horizontal = 3
+clip_text = true
 
 [node name="Kicker" type="Label" parent="Layout/Header"]
 unique_name_in_owner = true
 theme_type_variation = &"KickerLabel"
+
+[node name="Rule" type="Control" parent="Layout/Header"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Context" type="Label" parent="Layout/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"HeadingLabel"
 
 [node name="Restore" type="Button" parent="Layout/Header"]
 unique_name_in_owner = true
@@ -43,31 +53,26 @@ visible = false
 [node name="Close" type="Button" parent="Layout/Header"]
 unique_name_in_owner = true
 text = "关闭"
-custom_minimum_size = Vector2(52, 28)
+custom_minimum_size = Vector2(62, 32)
 
 [node name="Columns" type="HBoxContainer" parent="Layout"]
 size_flags_vertical = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
 
 [node name="Profile" type="VBoxContainer" parent="Layout/Columns"]
 unique_name_in_owner = true
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.36
-theme_override_constants/separation = 6
+custom_minimum_size = Vector2(278, 0)
+theme_override_constants/separation = 0
 
 [node name="PortraitFrame" type="PanelContainer" parent="Layout/Columns/Profile"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 160)
 
-[node name="Mat" type="VBoxContainer" parent="Layout/Columns/Profile/PortraitFrame"]
-theme_override_constants/separation = 2
-
-[node name="Stage" type="Control" parent="Layout/Columns/Profile/PortraitFrame/Mat"]
-custom_minimum_size = Vector2(0, 92)
-size_flags_vertical = 3
+[node name="Stage" type="Control" parent="Layout/Columns/Profile/PortraitFrame"]
 clip_contents = true
 mouse_filter = 2
 
-[node name="Landscape" type="TextureRect" parent="Layout/Columns/Profile/PortraitFrame/Mat/Stage"]
+[node name="Landscape" type="TextureRect" parent="Layout/Columns/Profile/PortraitFrame/Stage"]
 unique_name_in_owner = true
 material = SubResource("Landscape")
 anchor_right = 1.0
@@ -75,34 +80,41 @@ anchor_bottom = 1.0
 expand_mode = 1
 mouse_filter = 2
 
-[node name="Shade" type="ColorRect" parent="Layout/Columns/Profile/PortraitFrame/Mat/Stage"]
+[node name="Shade" type="ColorRect" parent="Layout/Columns/Profile/PortraitFrame/Stage"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.05, 0.035, 0.08, 0.28)
+color = Color(0.05, 0.035, 0.08, 0.12)
 mouse_filter = 2
 
-[node name="Center" type="CenterContainer" parent="Layout/Columns/Profile/PortraitFrame/Mat/Stage"]
+[node name="Center" type="Control" parent="Layout/Columns/Profile/PortraitFrame/Stage"]
 unique_name_in_owner = true
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Portrait" type="TextureRect" parent="Layout/Columns/Profile/PortraitFrame/Mat/Stage/Center"]
+[node name="Portrait" type="TextureRect" parent="Layout/Columns/Profile/PortraitFrame/Stage/Center"]
 unique_name_in_owner = true
-stretch_mode = 3
+expand_mode = 1
+stretch_mode = 0
 mouse_filter = 2
 
-[node name="Location" type="Label" parent="Layout/Columns/Profile/PortraitFrame/Mat"]
+[node name="Badge" type="PanelContainer" parent="Layout/Columns/Profile/PortraitFrame/Stage"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 20)
-horizontal_alignment = 1
-autowrap_mode = 3
+offset_left = 6.0
+offset_top = 6.0
+mouse_filter = 2
+
+[node name="Location" type="Label" parent="Layout/Columns/Profile/PortraitFrame/Stage/Badge"]
+unique_name_in_owner = true
+theme_type_variation = &"HeadingLabel"
+mouse_filter = 2
 
 [node name="ProfileStats" type="PanelContainer" parent="Layout/Columns/Profile"]
+custom_minimum_size = Vector2(0, 110)
 unique_name_in_owner = true
 
 [node name="Stats" type="VBoxContainer" parent="Layout/Columns/Profile/ProfileStats"]
-theme_override_constants/separation = 5
+theme_override_constants/separation = 12
 
 [node name="Health" type="HBoxContainer" parent="Layout/Columns/Profile/ProfileStats/Stats"]
 
@@ -124,86 +136,124 @@ unique_name_in_owner = true
 [node name="Attrs" type="GridContainer" parent="Layout/Columns/Profile/ProfileStats/Stats"]
 unique_name_in_owner = true
 columns = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 4
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 10
 
-[node name="BlessingHeading" type="Label" parent="Layout/Columns/Profile"]
+[node name="BlessingGap" type="Control" parent="Layout/Columns/Profile"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+
+[node name="BlessingPanel" type="PanelContainer" parent="Layout/Columns/Profile"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+
+[node name="List" type="VBoxContainer" parent="Layout/Columns/Profile/BlessingPanel"]
+theme_override_constants/separation = 8
+
+[node name="BlessingHeading" type="Label" parent="Layout/Columns/Profile/BlessingPanel/List"]
 unique_name_in_owner = true
 theme_type_variation = &"HeadingLabel"
 
-[node name="BlessingScroll" type="ScrollContainer" parent="Layout/Columns/Profile"]
+[node name="Divider" type="HSeparator" parent="Layout/Columns/Profile/BlessingPanel/List"]
+
+
+[node name="BlessingScroll" type="ScrollContainer" parent="Layout/Columns/Profile/BlessingPanel/List"]
 unique_name_in_owner = true
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Blessings" type="VBoxContainer" parent="Layout/Columns/Profile/BlessingScroll"]
+[node name="Blessings" type="VBoxContainer" parent="Layout/Columns/Profile/BlessingPanel/List/BlessingScroll"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 
 [node name="Inventory" type="VBoxContainer" parent="Layout/Columns"]
-script = ExtResource("3_inventory")
 unique_name_in_owner = true
+script = ExtResource("3_inventory")
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.64
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="Shelf" type="PanelContainer" parent="Layout/Columns/Inventory"]
 unique_name_in_owner = true
-size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 116)
 
 [node name="Items" type="VBoxContainer" parent="Layout/Columns/Inventory/Shelf"]
-theme_override_constants/separation = 4
+theme_override_constants/separation = 8
 
 [node name="EquipmentHeading" type="Label" parent="Layout/Columns/Inventory/Shelf/Items"]
 unique_name_in_owner = true
 theme_type_variation = &"HeadingLabel"
 
-[node name="GearScroll" type="ScrollContainer" parent="Layout/Columns/Inventory/Shelf/Items"]
-unique_name_in_owner = true
-follow_focus = true
-horizontal_scroll_mode = 0
-
-[node name="Equipment" type="GridContainer" parent="Layout/Columns/Inventory/Shelf/Items/GearScroll"]
-unique_name_in_owner = true
-columns = 3
-size_flags_horizontal = 3
-size_flags_vertical = 0
-theme_override_constants/h_separation = 4
-theme_override_constants/v_separation = 4
-
-[node name="Divider" type="HSeparator" parent="Layout/Columns/Inventory/Shelf/Items"]
-
-[node name="ScrollHeading" type="Label" parent="Layout/Columns/Inventory/Shelf/Items"]
-unique_name_in_owner = true
-theme_type_variation = &"HeadingLabel"
-
-[node name="HandScroll" type="ScrollContainer" parent="Layout/Columns/Inventory/Shelf/Items"]
-unique_name_in_owner = true
-size_flags_vertical = 3
-follow_focus = true
-vertical_scroll_mode = 0
-
-[node name="HandMargin" type="MarginContainer" parent="Layout/Columns/Inventory/Shelf/Items/HandScroll"]
-size_flags_vertical = 4
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_right = 4
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_bottom = 4
-
-[node name="Hand" type="HBoxContainer" parent="Layout/Columns/Inventory/Shelf/Items/HandScroll/HandMargin"]
+[node name="Equipment" type="HBoxContainer" parent="Layout/Columns/Inventory/Shelf/Items"]
 unique_name_in_owner = true
 theme_override_constants/separation = 8
+size_flags_vertical = 3
+
+[node name="Cards" type="PanelContainer" parent="Layout/Columns/Inventory"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 140)
+
+[node name="Items" type="VBoxContainer" parent="Layout/Columns/Inventory/Cards"]
+theme_override_constants/separation = 0
+
+[node name="Bar" type="HBoxContainer" parent="Layout/Columns/Inventory/Cards/Items"]
+custom_minimum_size = Vector2(0, 24)
+theme_override_constants/separation = 8
+
+[node name="ScrollHeading" type="Label" parent="Layout/Columns/Inventory/Cards/Items/Bar"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"HeadingLabel"
+
+[node name="Available" type="Label" parent="Layout/Columns/Inventory/Cards/Items/Bar"]
+unique_name_in_owner = true
+text = "地图可用"
+
+[node name="Prev" type="Button" parent="Layout/Columns/Inventory/Cards/Items/Bar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 22)
+text = "◀"
+
+[node name="Pages" type="Label" parent="Layout/Columns/Inventory/Cards/Items/Bar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+horizontal_alignment = 1
+
+[node name="Next" type="Button" parent="Layout/Columns/Inventory/Cards/Items/Bar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 22)
+text = "▶"
+
+[node name="HandScroll" type="ScrollContainer" parent="Layout/Columns/Inventory/Cards/Items"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 0
+
+[node name="HandMargin" type="MarginContainer" parent="Layout/Columns/Inventory/Cards/Items/HandScroll"]
+size_flags_vertical = 4
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 3
+theme_override_constants/margin_bottom = 7
+
+[node name="Hand" type="HBoxContainer" parent="Layout/Columns/Inventory/Cards/Items/HandScroll/HandMargin"]
+unique_name_in_owner = true
+theme_override_constants/separation = 16
 
 [node name="DetailFrame" type="PanelContainer" parent="Layout/Columns/Inventory"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 156)
+size_flags_vertical = 3
 
 [node name="Detail" type="VBoxContainer" parent="Layout/Columns/Inventory/DetailFrame"]
-theme_override_constants/separation = 4
+unique_name_in_owner = true
+theme_override_constants/separation = 2
 
 [node name="Caption" type="HBoxContainer" parent="Layout/Columns/Inventory/DetailFrame/Detail"]
+theme_override_constants/separation = 12
+unique_name_in_owner = true
 
 [node name="DetailTitle" type="Label" parent="Layout/Columns/Inventory/DetailFrame/Detail/Caption"]
+theme_override_font_sizes/font_size = 24
 unique_name_in_owner = true
 size_flags_horizontal = 3
 theme_type_variation = &"HeadingLabel"
@@ -221,7 +271,7 @@ unique_name_in_owner = true
 size_flags_horizontal = 3
 size_flags_vertical = 0
 autowrap_mode = 3
-theme_override_constants/line_spacing = 1
+theme_override_constants/line_spacing = -1
 
 [node name="Actions" type="HBoxContainer" parent="Layout/Columns/Inventory/DetailFrame/Detail"]
 unique_name_in_owner = true
@@ -230,7 +280,7 @@ theme_override_constants/separation = 6
 
 [node name="Parameter" type="SpinBox" parent="Layout/Columns/Inventory/DetailFrame/Detail/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(108, 26)
+custom_minimum_size = Vector2(130, 30)
 rounded = true
 update_on_text_changed = true
 
@@ -243,58 +293,73 @@ theme_type_variation = &"StatusLabel"
 [node name="Reason" type="Label" parent="Layout/Columns/Inventory/DetailFrame/Detail/Actions"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
-autowrap_mode = 3
+autowrap_mode = 0
 theme_type_variation = &"NoticeLabel"
 
 [node name="UseCard" type="Button" parent="Layout/Columns/Inventory/DetailFrame/Detail/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(74, 28)
+custom_minimum_size = Vector2(106, 32)
 
-[node name="IntelFrame" type="PanelContainer" parent="Layout/Columns"]
+[node name="IntelFrame" type="VBoxContainer" parent="Layout/Columns"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.64
+theme_override_constants/separation = 12
 
-[node name="IntelScroll" type="ScrollContainer" parent="Layout/Columns/IntelFrame"]
+[node name="Threat" type="PanelContainer" parent="Layout/Columns/IntelFrame"]
 unique_name_in_owner = true
-horizontal_scroll_mode = 0
+custom_minimum_size = Vector2(0, 126)
 
-[node name="Intel" type="VBoxContainer" parent="Layout/Columns/IntelFrame/IntelScroll"]
+[node name="Body" type="VBoxContainer" parent="Layout/Columns/IntelFrame/Threat"]
+theme_override_constants/separation = 10
+
+[node name="Timing" type="Label" parent="Layout/Columns/IntelFrame/Threat/Body"]
+unique_name_in_owner = true
+theme_type_variation = &"HeadingLabel"
+
+[node name="Line" type="HBoxContainer" parent="Layout/Columns/IntelFrame/Threat/Body"]
+theme_override_constants/separation = 16
+
+[node name="Symbol" type="TextureRect" parent="Layout/Columns/IntelFrame/Threat/Body/Line"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+stretch_mode = 3
+
+[node name="Copy" type="VBoxContainer" parent="Layout/Columns/IntelFrame/Threat/Body/Line"]
 size_flags_horizontal = 3
-theme_override_constants/separation = 5
-
-[node name="Readout" type="HBoxContainer" parent="Layout/Columns/IntelFrame/IntelScroll/Intel"]
 theme_override_constants/separation = 6
 
-[node name="StatBlock" type="PanelContainer" parent="Layout/Columns/IntelFrame/IntelScroll/Intel/Readout"]
+[node name="Skill" type="Label" parent="Layout/Columns/IntelFrame/Threat/Body/Line/Copy"]
+unique_name_in_owner = true
+theme_type_variation = &"HeadingLabel"
+theme_override_font_sizes/font_size = 24
+
+[node name="Warning" type="Label" parent="Layout/Columns/IntelFrame/Threat/Body/Line/Copy"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(418, 0)
+autowrap_mode = 3
+theme_override_constants/line_spacing = 3
+
+[node name="Estimate" type="Label" parent="Layout/Columns/IntelFrame/Threat/Body/Line/Copy"]
+unique_name_in_owner = true
+theme_type_variation = &"HeadingLabel"
+
+[node name="IntelPanel" type="PanelContainer" parent="Layout/Columns/IntelFrame"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+
+[node name="List" type="VBoxContainer" parent="Layout/Columns/IntelFrame/IntelPanel"]
+theme_override_constants/separation = 8
+
+[node name="EnemyStats" type="Control" parent="Layout/Columns/IntelFrame/IntelPanel/List"]
+unique_name_in_owner = true
+script = ExtResource("4_stats")
+
+[node name="IntelScroll" type="ScrollContainer" parent="Layout/Columns/IntelFrame/IntelPanel/List"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="EnemyEntries" type="VBoxContainer" parent="Layout/Columns/IntelFrame/IntelPanel/List/IntelScroll"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.2
-
-[node name="Values" type="VBoxContainer" parent="Layout/Columns/IntelFrame/IntelScroll/Intel/Readout/StatBlock"]
-
-[node name="EnemyHeader" type="Label" parent="Layout/Columns/IntelFrame/IntelScroll/Intel/Readout/StatBlock/Values"]
-theme_type_variation = &"HeadingLabel"
-text = "战斗属性"
-
-[node name="EnemyStats" type="Label" parent="Layout/Columns/IntelFrame/IntelScroll/Intel/Readout/StatBlock/Values"]
-unique_name_in_owner = true
-autowrap_mode = 3
-
-[node name="DiceBlock" type="PanelContainer" parent="Layout/Columns/IntelFrame/IntelScroll/Intel/Readout"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-
-[node name="Values" type="VBoxContainer" parent="Layout/Columns/IntelFrame/IntelScroll/Intel/Readout/DiceBlock"]
-
-[node name="DiceHeader" type="Label" parent="Layout/Columns/IntelFrame/IntelScroll/Intel/Readout/DiceBlock/Values"]
-theme_type_variation = &"HeadingLabel"
-text = "基础攻防骰"
-
-[node name="EnemyDice" type="Label" parent="Layout/Columns/IntelFrame/IntelScroll/Intel/Readout/DiceBlock/Values"]
-unique_name_in_owner = true
-autowrap_mode = 3
-
-[node name="EnemyEntries" type="VBoxContainer" parent="Layout/Columns/IntelFrame/IntelScroll/Intel"]
-unique_name_in_owner = true
-theme_override_constants/separation = 5
+theme_override_constants/separation = 6

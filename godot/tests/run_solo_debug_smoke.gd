@@ -20,6 +20,8 @@ func _run() -> void:
 	identities = DirAccess.create_temp("dicebound_solo_")
 	client = root.get_node("GameClient")
 	client.identity_path = identities.get_current_dir().path_join("solo.cfg")
+	if "--muted" in OS.get_cmdline_user_args():
+		client.save_muted(true, true)
 	client.error_received.connect(func(reason: String) -> void: failure = reason)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)

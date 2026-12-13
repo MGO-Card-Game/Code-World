@@ -5,6 +5,8 @@ const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
 const Visual = preload("res://scripts/anim/visual_state.gd")
 const Giants = preload("res://scripts/ui/giant_arena.gd")
 const Face = preload("res://scripts/ui/roll_face.gd")
+const Rules = preload("res://scripts/data/rules_data.gd")
+const Selectors = preload("res://scripts/rules/selectors.gd")
 
 const FLASH_SHADER := preload("res://scripts/ui/impact_flash.gdshader")
 const STANCE_STEP := 5
@@ -388,6 +390,10 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	var faces: Array = dice.get("dice", [])
 	_faces.assign(faces)
 	_sides = int(dice.get("sides", 6))
+	# 先攻事件只有结果。按旅者已公开的装备和赐福还原上限，低点数也沿用相同骰底。
+	if event.get("type") == "initiativeRolled" and not enemy and actor.has("equipment"):
+		var rules := Rules.load_rules()
+		_sides = maxi(6, int(rules.limits.baseDie) + Selectors.bonus(actor, "dieSides", "initiative", rules))
 	_subtotal = "—" if faces.is_empty() else str(int(dice.total))
 	_roll_text = "%s · D%d" % ["攻击" if attacking else "防御", _sides]
 
@@ -397,14 +403,14 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 	var initiative := kind == "initiativeRolled"
 	var rolling: bool = initiative or (kind in ["attackRolled", "defenseRolled"] and event.get("side") == side)
 	var faces: Array = [int(event.get("rollA" if side == "a" else "rollB", 0))] if initiative else _faces
-	_present_dice(faces, 6 if initiative else _sides, progress if rolling else 1.0)
+	_present_dice(faces, _sides, progress if rolling else 1.0)
 	_dice_stack.visible = not faces.is_empty() and (not giant or kind in ["initiativeRolled", "attackRolled", "defenseRolled"])
 	_dice_stack.modulate.a = 1.0 - smoothstep(0.76, 1.0, progress) if initiative else 1.0
 	var landed := not rolling or progress >= Face.LAND_AT
 	if not landed and not faces.is_empty():
 		roll.text = "掷骰中…"
 	elif initiative:
-		roll.text = "先攻骰"
+		roll.text = "先攻 · D%d" % _sides if _sides > 6 else "先攻骰"
 	else:
 		roll.text = _roll_text
 	total.visible = landed

@@ -55,6 +55,7 @@ func run() -> void:
 	_test_pickups()
 	await _test_resources()
 	await _test_combatant_profiles()
+	await _test_enemy_readouts()
 	_test_phases()
 	await _test_tile_restore()
 	await _test_restore_input()
@@ -377,13 +378,17 @@ func _test_resources() -> void:
 	main.roster.info_card.pressed.emit()
 	var bag := inspect_ui.inventory
 	check.call(inspect_ui.get_node("%BlessingHeading").text.contains("1/2")
-		and _labels(inspect_ui.get_node("%Blessings")).contains(Catalog.blessing_info("giantStrength").description), "blessing slots and description")
+		and _labels(inspect_ui.get_node("%Blessings")).contains(Catalog.blessing_info("giantStrength").description)
+		and inspect_ui.get_node("%Blessings").find_children("*", "TextureRect", true, false)[0].texture == Inspect.Sprites.reward_icon("giantStrength"),
+		"blessing slots, unique icon and description")
 	check.call(inspect_ui.get_node("%Blessings").get_child(0) is PanelContainer and _labels(inspect_ui.get_node("%Blessings")).contains("空赐福槽 · 1"), "blessing card and empty slot")
-	check.call(inspect_ui._attack.text == "攻击 13（基础 4）" and inspect_ui._defense.text == "防御 7（基础 2）"
+	check.call(inspect_ui._attack.text == "攻击 13" and inspect_ui._defense.text == "防御 7"
+		and inspect_ui._attack.tooltip_text.contains("基础攻击 4") and inspect_ui._defense.tooltip_text.contains("基础防御 2")
+		and inspect_ui._defense_die.text == "D7" and inspect_ui._defense_die.tooltip_text.contains("嗜血战甲")
 		and inspect_ui._movement.text == "移动 2D9", "profile uses effective stats and movement dice from the inspected seat")
-	check.call(inspect_ui.get_node("%Location").text == "山腰 · 62 山道62" and inspect_ui._gold.text == "金币 %d" % hero.gold
+	check.call(inspect_ui.get_node("%Location").text == "62  山道62" and inspect_ui._gold.text == "金币 %d" % hero.gold
 		and inspect_ui.get_node("%HP").text == "%d/%d" % [hero.hp, hero.maxHp], "profile location, HP and gold")
-	check.call(inspect_ui.portrait.texture.get_image().get_data() == load("res://assets/battle/travelers/seat_1.png").get_image().get_data(), "inspected seat uses its complete original 1x portrait")
+	check.call(inspect_ui.portrait.texture.get_image().get_data() == load("res://assets/battle/travelers/seat_1.png").get_image().get_data(), "inspected seat uses its original portrait texture")
 	bag.scroll_buttons.gameMeat.pressed.emit()
 	_press(inspect_ui.use_card, {"type": "useMapScroll", "instanceId": "gameMeat"})
 	bag.gear_buttons.armor.pressed.emit()
@@ -511,13 +516,14 @@ func _test_inventory_sizes() -> void:
 			and profile.size.x / (bag.size.x + profile.size.x) > 0.33 and profile.size.x / (bag.size.x + profile.size.x) < 0.39,
 			"viewport and two-column proportions at %s" % canvas)
 		check.call(inspect_ui.get_node("%PortraitFrame").get_global_rect().encloses(inspect_ui.portrait.get_global_rect())
-			and inspect_ui.portrait.size == Vector2(80, 80)
+			and inspect_ui.portrait.size == Vector2(160, 160)
 			and bag.scroll_buttons.anywhereDoor.art.texture == main.roster._buttons.anywhereDoor.art.texture
-			and bag.scroll_buttons.anywhereDoor.category_icon.texture == bag.Sprites.scaled("scroll", 12), "native traveler art and pixel card face at %s" % canvas)
-		var gear_area: Rect2 = inspect_ui.get_node("%GearScroll").get_global_rect()
+			and bag.scroll_buttons.anywhereDoor.category_icon.texture == bag.Sprites.scaled("scroll", 12), "2x traveler art and pixel card face at %s" % canvas)
+		var gear_area: Rect2 = inspect_ui.get_node("%Equipment").get_global_rect()
 		check.call(bag.gear_buttons.size() == 5 and bag.gear_buttons.values().all(func(item: Button) -> bool: return gear_area.encloses(item.get_global_rect()))
-			and bag.gear_buttons.oldLeatherBoots.text.contains("鞋履") and bag.gear_buttons.armor.icon != null
-			and bag.gear_buttons.armor.get_theme_stylebox("normal").border_color == inspect_ui.Palette.RARITY_LINE.SR,
+			and bag.gear_buttons.oldLeatherBoots.accessibility_name.contains("鞋履") and bag.gear_buttons.armor.get_index() == 1
+			and bag.gear_buttons.armor.art == bag.ShopArt.icon("bloodthirstyBattleplate") and bag.gear_buttons.armor.info.rarity == "SR"
+			and bag.gear_buttons.fateCrown.art != bag.gear_buttons.huntersPointer.art,
 			"five complete equipment cells, category art and rarity edge at %s" % canvas)
 		bag.scroll_buttons.anywhereDoor.pressed.emit()
 		await _settle_layout()
@@ -538,6 +544,10 @@ func _test_inventory_sizes() -> void:
 		check.call(not inspect_ui.use_card.visible and inspect_ui.details.text.contains("选择装备或卷轴")
 			and hand.get_global_rect() == upper and frame.get_global_rect() == lower, "deselect keeps fixed detail and hand geometry at %s" % canvas)
 		var last := bag.scroll_buttons["hunt"]
+		check.call(not last.visible and bag.get_node("%Pages").text == "1 / 2"
+			and bag.scroll_buttons.values().filter(func(c): return c.visible).size() == 6, "每页只显示六张手牌")
+		await _click(bag.get_node("%Next"))
+		check.call(last.visible and bag.page == 1, "点击箭头查看下一页")
 		last.grab_focus()
 		await _settle_layout()
 		check.call(hand.get_global_rect().encloses(last.face.get_global_rect())
@@ -547,10 +557,22 @@ func _test_inventory_sizes() -> void:
 		check.call(inspect_ui.use_card.disabled and inspect_ui.get_node("%DetailScroll").size.y >= inspect_ui.details.size.y
 			and inspect_ui.details.text.contains(Catalog.keyword_info("eliteOnly").rule) and frame.get_global_rect() == lower,
 			"restricted scroll fits both full keyword rules above its disabled action at %s" % canvas)
+		await _click(bag.get_node("%Prev"))
+		check.call(bag.page == 0 and not inspect_ui.has_scroll_selection() and not inspect_ui.use_card.visible, "翻页清理已隐藏的选牌和参数")
 		bag.scroll_buttons["s-1"].grab_focus()
 		bag.gear_buttons.armor.pressed.emit()
 	window.size = original_size
 	window.content_scale_mode = original_mode
+	inspect_ui.open_resources(A, "hunt")
+	check.call(bag.page == 1 and bag.scroll_buttons.hunt.visible and bag.scroll_buttons.hunt.button_pressed, "直接打开末页卷轴会定位到选中页")
+	var key := InputEventKey.new()
+	key.keycode = KEY_PAGEUP
+	key.pressed = true
+	window.push_input(key, true)
+	key.pressed = false
+	window.push_input(key, true)
+	check.call(bag.page == 0 and bag.scroll_buttons.anywhereDoor.visible and not inspect_ui.use_card.visible,
+		"键盘翻页后不保留上一页的用牌入口")
 	hero.equipment = original_gear
 	hero.scrolls.pop_back()
 	_broadcast()
@@ -571,8 +593,8 @@ func _test_enemy_sizes(id: String) -> void:
 		var intel: Rect2 = inspect_ui.get_node("%IntelFrame").get_global_rect()
 		check.call(Rect2(Vector2.ZERO, canvas).encloses(inspect_ui.get_global_rect()) and inspect_ui.get_global_rect().encloses(intel)
 			and not mat.intersects(intel) and mat.encloses(image) and mat.get_center().distance_to(image.get_center()) < 1.0
-			and image.size == texture.get_size() and inspect_ui.portrait.texture.get_image().get_data() == texture.get_image().get_data(),
-			"native %s portrait is centered beside the intel at %s" % [id, canvas])
+			and image.size == texture.get_size() * 2 and inspect_ui.portrait.texture.get_image().get_data() == texture.get_image().get_data(),
+			"doubled %s portrait is centered beside the intel at %s" % [id, canvas])
 	window.size = original_size
 	window.content_scale_mode = original_mode
 	await _settle_layout()
@@ -592,11 +614,60 @@ func _test_combatant_profiles() -> void:
 	await _click(inspect_ui.close_button)
 	await _click(main.battle_panel.side_b.inspect_button)
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "看守者飞龙" and inspect_ui.kicker.text == "精英敌人"
-		and inspect_ui.get_node("%Location").text == "山巅" and inspect_ui.get_node("%EnemyStats").text.contains("20/30")
+		and inspect_ui.get_node("%Location").text == "山巅" and inspect_ui.get_node("%EnemyStats").accessibility_name.contains("20/30")
 		and _labels(inspect_ui.get_node("%EnemyEntries")).contains("负伤狂怒"), "right combatant opens this elite's terrain, live HP, and ability")
 	await _test_enemy_sizes("watcherWyvern")
 	await _click(inspect_ui.close_button)
 	check.call(not inspect_ui.visible and main.battle_panel.is_visible_in_tree() and main._current_room.state.phase == before, "both portrait inspections preserve the battle decision")
+	state.erase("battleEnemy")
+
+
+func _test_enemy_readouts() -> void:
+	var battle: Dictionary = _phase_fixtures().battle.battle
+	battle.erase("bPlayerId")
+	battle.merge({"kind":"pve", "enemyId":"slime", "stageId":"foothill", "tileIndex":1, "hpB":8}, true)
+	state.phase = {"kind":"battle", "battle":battle}
+	state.battleEnemy = Catalog.enemy_info("slime")
+	_broadcast()
+	await _click(main.battle_panel.side_b.inspect_button)
+	await _settle_layout()
+	check.call(inspect_ui.size == Vector2(580, 256) and inspect_ui.portrait.size == Vector2(128, 112)
+		and _labels(inspect_ui.get_node("%EnemyEntries")).contains("无特殊能力"), "史莱姆显示紧凑档案和双倍立绘")
+	await _click(inspect_ui.close_button)
+
+	var player := hero.duplicate(true)
+	player.baseDefense = 2
+	player.equipment = [{"kind":"ashenIronCuirass", "instanceId":"test-armor"}]
+	player.blessings = []
+	player.timedStatPenalties = []
+	var original := player.duplicate(true)
+	var info := Catalog.enemy_info("dragon")
+	battle.merge({"kind":"boss", "enemyId":"dragon", "stageId":"summit", "hpA":16}, true)
+	for expected: Array in [[70, 8, 6, 6, 8], [69, 10, 4, 8, 6], [40, 10, 4, 8, 6], [39, 12, 4, 8, 6]]:
+		battle.hpB = expected[0]
+		var stats := Inspect.Combat.enemy(info, battle, player, [])
+		check.call([stats.hp, stats.attack, stats.defense, stats.attackSides, stats.defenseSides] == expected
+			and stats.has("strike") == (battle.hpB < 40), "巨龙按严格血量阈值显示攻防、骰面和预警 " + str(battle.hpB))
+	var pending := [{"type":"battleDamage", "targetSide":"b", "hpBefore":42}]
+	check.call(not Inspect.Combat.enemy(info, battle, player, pending).has("strike"), "伤害播到之前不提前切换巨龙阶段")
+	var snapshot := battle.duplicate(true)
+	var preview := Inspect.Combat.enemy(info, battle, player, [])
+	check.call(preview.strike == 7 and preview.target_defense == 2 and player == original and battle == snapshot,
+		"巨龙预估扣除当前防御与首击减伤，不消耗装备或修改战斗")
+	state.battleEnemy = info
+	_broadcast()
+	await _click(main.battle_panel.side_b.inspect_button)
+	await _settle_layout()
+	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.get_node("%Threat").visible
+		and inspect_ui._stats.info.attack == 12 and inspect_ui._stats.thresholds == [40, 70]
+		and inspect_ui.get_node("%Estimate").text.contains("预计") and not _labels(inspect_ui).contains("挑战条件")
+		and inspect_ui.get_viewport_rect().encloses(inspect_ui.get_global_rect()),
+		"交战时显示阶段、预计伤害和阈值，隐藏战前解锁说明")
+	battle.hpB = 40
+	_broadcast()
+	check.call(inspect_ui._stats.info.attack == 10 and inspect_ui.get_node("%Warning").text.contains("再失去 1 点生命"),
+		"已打开的档案随血量刷新预警")
+	await _click(inspect_ui.close_button)
 	state.erase("battleEnemy")
 
 
@@ -723,22 +794,22 @@ func _test_restore_input() -> void:
 	main.board.region_tabs.get_child(0).pressed.emit()
 	await _click(main.board._tile_buttons[0])
 	var rule: String = Catalog.keyword_info("ignoreDefense").rule
-	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "山匪头目" and inspect_ui.kicker.text.contains("山脚"), "board boss opens displayed region")
+	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "山匪头目" and inspect_ui.get_node("%Context").text.contains("山脚"), "board boss opens displayed region")
 	var intel := _labels(inspect_ui.get_node("%IntelFrame"))
-	check.call(intel.contains("攻击骰 D6 · 防御骰 D6") and intel.contains("生命 28")
+	check.call(inspect_ui._stats.info.attackSides == 6 and inspect_ui._stats.info.defenseSides == 6 and inspect_ui._stats.info.maxHp == 28
 		and intel.contains("重斧") and intel.contains(rule)
 		and intel.find("挑战条件") < intel.find("特殊能力") and intel.contains("山脚环数") and intel.contains("半血") and intel.contains("钥匙"), "boss stats, ability rules, requirements and defeat rules")
 	await _click(inspect_ui.close_button)
 	main.board.region_tabs.get_child(1).pressed.emit()
 	await _click(main.board._tile_buttons[0])
-	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "霜牙巨兽" and inspect_ui.kicker.text.contains("山腰"),
+	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "霜牙巨兽" and inspect_ui.get_node("%Context").text.contains("山腰"),
 		"clicking the gate in another region opens that region's boss intel")
 	await _click(inspect_ui.close_button)
 	main.board.region_tabs.get_child(2).pressed.emit()
 	await _click(main.board._tile_buttons[0])
-	check.call(inspect_ui.portrait.size == Vector2(120, 104), "summit gate opens the full native dragon")
+	check.call(inspect_ui.portrait.size == Vector2(240, 208), "summit gate opens the full dragon at 2x")
 	intel = _labels(inspect_ui.get_node("%IntelFrame"))
-	check.call(inspect_ui.title.text == "峰顶巨龙" and intel.contains("防御骰 D8")
+	check.call(inspect_ui.title.text == "峰顶巨龙" and inspect_ui._stats.info.defenseSides == 8
 		and intel.contains("胜利即赢得本局"), "selected summit tab uses its boss dice and victory condition")
 	await _test_enemy_sizes("dragon")
 	state.phase.notice.kind = "coinRain"

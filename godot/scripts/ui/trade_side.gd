@@ -152,7 +152,7 @@ func show_offer(player: Dictionary, offer: Dictionary, incoming: Dictionary, obs
 		quantities.text = "   ".join(counts)
 		# 即使传入的是未裁剪的状态，旁观者也不读取卷轴种类或稀有度。
 		if not offer.scrolls.is_empty() and (observer or offer.scrolls[0].get("hidden", false)):
-			_add_row("卷轴 × %d" % offer.scrolls.size(), "仅交易双方可查看牌面", Sprites.scaled("quest", 48), Palette.MUTED)
+			_add_row("卷轴 × %d" % offer.scrolls.size(), "仅交易双方可查看牌面", Sprites.SCROLL_BACK_SMALL, Palette.MUTED)
 		else:
 			for card: Dictionary in offer.scrolls:
 				var info := Catalog.scroll_info(card.kind)

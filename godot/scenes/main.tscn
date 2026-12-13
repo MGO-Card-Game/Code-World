@@ -522,13 +522,21 @@ anchor_right = 0.77
 anchor_bottom = 0.86
 script = ExtResource("9_event")
 
+[node name="InspectShade" type="ColorRect" parent="OverlayHost"]
+visible = false
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.047, 0.031, 0.082, 0.59)
+
 [node name="InspectOverlay" parent="OverlayHost" instance=ExtResource("10_inspect")]
 visible = false
 layout_mode = 1
-anchor_left = 0.075
-anchor_top = 0.05
-anchor_right = 0.925
-anchor_bottom = 0.95
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
 

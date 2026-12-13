@@ -35,7 +35,9 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 内容目录中的 21 种敌人均在 `assets/battle/enemies/` 下有同名侧身 PNG。史莱姆为 64×56，看守者飞龙为 112×88，峰顶巨龙为 120×104。地图保留守关门地标，首领情报弹窗使用 1× 原图。地面单位与旅者共用脚底基线，岩穴蝠群、霜幕怨灵、雷羽鹰、看守者飞龙和撼雷鹏在原图底边留出 11px，阴影与攻守光圈绘在下方地面上。[单怪体型表](../scripts/enemy_art_specs.json) · [旅者与 21 种敌人的原生比例尺](../docs/work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](../docs/work-orders/reference/wo12/stage3-live.png) · [阶段三生成提示词与处理命令](../docs/work-orders/reference/wo12/stage3-prompts.json)
 
-点击玩家头像展开信息卡，再点卡片查看旅者档案。左栏以 1× 显示本席立绘、生命、金币、有效攻防、移动骰、所在格与赐福。右栏可选择装备或卷轴，底部固定显示效果与关键字规则。地图卷轴在这里配置距离或目标格，对手手牌只显示张数与牌背。点击战斗立绘或棋盘上的守关门可打开对应详情。[阶段 2.6 实机合图](../docs/work-orders/reference/wo12/stage2.6-inspect.png)
+点击玩家头像展开信息卡，再点卡片查看旅者档案。左侧显示双倍立绘、位置、生命、金币、攻防、常驻骰面与赐福。悬停攻防数值或骰面可查看加成来源。右侧有五个固定装备槽，手牌每页六张，用箭头、滚轮或 Page Up / Page Down 翻页。绿线标出当前地图可用的卷轴。点选装备或卷轴查看详情，在底部配置移动距离或目标格。对手手牌只显示张数与牌背。
+
+点击战斗立绘查看怪物属性、骰面和特殊能力。普通怪物使用紧凑窗口，有词条或技能时自动展开。从守关门查看首领时显示挑战条件和胜负结果。战斗中显示当前阶段、生命阈值与技能预警。巨龙打击的预计伤害按查看时的防御和装备减伤试算，后续出牌或装备状态变化可能改变结果。
 
 [开场](../docs/work-orders/reference/wo15.5/battle/opening-960x540.png)先显示一组对阵名，随后双方同时掷[先攻骰](../docs/work-orders/reference/wo15.5/battle/initiative-960x540.png)。1× 时这两段分别用时 0.70 秒、0.76 秒，2× 时减半。先攻点数落定后，先行动的一方亮起金圈。先攻点数会淡出，悬停或聚焦立绘可查看姓名与攻守身份。
 
@@ -49,7 +51,7 @@ WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为�
 
 敌人由 `--enemy` 指定单怪规格，可加 `--preserve-accents` 保留眼睛、毒滴和雷羽等小面积亮色。看守者飞龙按完整轮廓居中，地面怪按脚部居中。[阶段二原始参数](../docs/work-orders/reference/wo12/stage2-prompts.json) · [飞龙对照](../docs/work-orders/reference/wo12/stage2-wyvern-fit.png)
 
-[高频图标](assets/icons/)由两张透明图集拆分。7 种词条、霜冻与崩解使用 16×16 原图，装备与卷轴各 4 类使用 24×24 原图。背包使用装备分类小图，普通领奖时使用相同类别的 48×48 细节图。商栈货架、购物入包、交易、交付、装备取舍和终局战绩使用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
+[高频图标](assets/icons/)由两张透明图集拆分。7 种词条、霜冻与崩解使用 16×16 原图，4 类装备使用 24×24 原图。卷轴角标使用 5 种 12×12 像素图。背包空槽使用装备分类小图，普通领奖时使用相同类别的 48×48 细节图。已穿戴装备、商栈货架、购物入包、交易、交付、装备取舍和终局战绩使用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
 
 ```powershell
 python scripts/pixelize_asset.py sprite raw-traveler.png traveler.png --size 80 --baseline 77 --height 68 --outline --accent "#55bde8"
@@ -60,6 +62,16 @@ python scripts/pixelize_asset.py icons raw-categories.png godot/assets/icons --g
 python scripts/pixelize_asset.py check godot/assets/battle godot/assets/icons
 python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/travelers godot/assets/battle/enemies godot/assets/battle/backgrounds
 ```
+
+大厅和等候室使用[《火光下的远山》A 版与《松柴轻响》B 版](../docs/work-orders/wo15.5-audio-plan.md)。木牌底部的「音乐」控制配乐，「音效」控制篝火与对局音效。两项设置保存在本机，旧档第一次沿用原静音选择。建房、入座时两条音轨继续播放，开始登山时一起淡出，回到大厅时续播。
+
+山脚荒径循环播放《松针小径》B 版，云雾山腰循环播放《雾里回声》B 版。雷鸣峰顶使用[《雷云之上》播放列表](assets/audio/summit.tres)，首次到达从 A 版开始，接着播放 B 版，再回到 A 版。两首合计 3 分 24.25 秒。全部音频随客户端打包，离线可听。
+
+普通怪、精英、首领和 PvP 共用[《狭路相逢》A、B 两版](scripts/anim/battle_music.gd)。每次参战时客户端等概率随机选一首，允许连续抽到同一首。单场内循环，换回合、本机换手和同场回座都保留播放进度。选曲不消耗游戏规则的随机数。
+
+- 联机时各听自己所在阶段的曲子。自己参战时地图曲淡出暂停，旁观其他旅者战斗时继续播放本席地图曲。
+- 本机双人按进度最快的旅者所在阶段播放。第一人进入山腰后，轮到山脚的旅者操作也继续播放山腰曲。
+- 跨区时等棋子落地再换曲。同一区域战后从原处续播。手动预览、镜头跟随和切换 1× / 2× 都不会改变选曲或音乐速度。
 
 战斗音效 `block.wav`、`cast_scroll.wav` 和 `defeat.wav` 是本项目用正弦波及三次谐波合成的原创占位音效，可随项目商用。
 
@@ -78,7 +90,7 @@ python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/trav
 - 顶部地区名两侧的箭头切换地区。点地区名可查看各区玩家并跳转。联机时显示房间号，断线时提示重连。
 - 右上角依次为定位、冒险手记、视角、菜单和演出倍速。红色图钉定位并跟随行动者，联机离开操作在菜单内。[视角菜单](../docs/work-orders/reference/wo15.5/foothill-zoom-960x540.png)提供缩放、总览和专注。也可以滚轮缩放，放大后按住左键拖动。专注模式隐藏头像，保留掷骰、手牌和待办。
 - 按 Tab 聚焦门格、头像、顶部工具、移动骰和手牌等控件，按 Enter 操作。按 Esc 可收起信息卡、详情、手记、地区列表和视角菜单，或退出专注。
-- 地图、战斗和背包共用 72×92 的卷轴卡面。[52 种卷轴](../docs/work-orders/reference/wo13/scroll-gallery.png)各有一张 64×64 插图。常态的 12×12 角标用剑、盾、骰子、卷轴和爱心区分攻击、防守、攻防通用、地图专用与治疗。悬停、键盘聚焦、战斗公开出牌与[领奖](../docs/work-orders/reference/wo12/stage4-categories.png)时，24×24 卷轴图标用火焰、盾牌、星和爱心表示攻击、防守、通用与治疗。底色和边框表示稀有度，选中时右上角显示金色勾。
+- 地图、战斗和背包共用 72×92 的卷轴卡面。[52 种卷轴](../docs/work-orders/reference/wo13/scroll-gallery.png)各有一张 64×64 插图。剑、盾、骰子、卷轴和爱心分别表示攻击、防守、攻防通用、地图专用和治疗。角标平时为 12×12 像素，悬停、键盘聚焦、战斗亮牌和领奖时原样放大至 24×24 像素。底色和边框表示稀有度，选中时右上角显示金色勾。
 - 交易时左栏是自己的报价，右栏是对方的报价。输入金币，点选卷轴或装备，再点一次可取消选择。悬停或按 Tab 查看物品效果。双方提交后，左右清单可独立滚动，底部预览交易后的金币、攻击和防御。双方确认后才会交换，旁观者只能看到卷轴张数。
 - 事件的明牌选项显示缩略图。商栈的六件商品在同一屏展示。
 - 棋盘底部的手牌区随画布加宽，少量手牌居中铺开，放不下时才交叠。悬停或聚焦可查看完整卡面，点卡牌可直接使用或打开参数设置。超过 10 张后每页显示 8 张，同一席刷新时保持页码，换席从第一页开始。「结束回合」在右下角，与翻页键分开。

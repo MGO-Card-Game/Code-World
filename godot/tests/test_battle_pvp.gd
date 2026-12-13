@@ -140,6 +140,8 @@ func _check_waiting_for(player_name: String) -> void:
 
 func _test_choices() -> void:
 	_broadcast(A)
+	var tune: AudioStreamPlayback = main.battle_music.get_stream_playback()
+	check.call(tune != null and main.battle_music.stream in main.battle_music.TRACKS, "PvP 从共用战斗曲库选曲")
 	var color := Color.from_string(state.players[B].color, Color.WHITE)
 	var expected := Battle.Sprites.battle_traveler(color).get_image()
 	expected.flip_x()
@@ -147,6 +149,11 @@ func _test_choices() -> void:
 	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).card_name == "力量卷轴", "A sees only attack candidate")
 	for viewer: String in [B, C]:
 		_broadcast(viewer)
+		if viewer == B:
+			check.call(main.battle_music.get_stream_playback() == tune, "PvP 交接操作席不换战斗曲")
+		else:
+			main.battle_music._process(0.5)
+			check.call(main.battle_music.stream_paused, "旁观者不播放参战者的音乐")
 		check.call(panel.side_a.actor_name == "青岚" and panel.side_b.actor_name == "白石" and not panel.opening.visible, "PvP seats and spectators retain the same matchup without replaying names")
 		_check_waiting_for("青岚")
 		_check_private_text()

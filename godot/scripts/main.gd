@@ -18,6 +18,8 @@ const Roster = preload("res://scripts/ui/roster_panel.gd")
 const Router = preload("res://scripts/ui/phase_overlay_router.gd")
 const Playback = preload("res://scripts/anim/playback_controller.gd")
 const EventAudio = preload("res://scripts/anim/event_audio.gd")
+const LoopAudio = preload("res://scripts/anim/loop_audio.gd")
+const BattleMusic = preload("res://scripts/anim/battle_music.gd")
 const Battle = preload("res://scripts/ui/battle_panel.gd")
 const Outcome = preload("res://scripts/ui/outcome_overlay.gd")
 const Trade = preload("res://scripts/ui/trade_overlay.gd")
@@ -90,6 +92,14 @@ var _current_room: Dictionary = {}
 var _notice_timeout := -1.0
 var playback := Playback.new()
 var event_audio := EventAudio.new()
+var battle_music := BattleMusic.new()
+var map_music: Dictionary[String, LoopAudio] = {
+	"foothill": LoopAudio.new(preload("res://assets/audio/foothill.ogg"), &"Music", 0.22),
+	"mountainside": LoopAudio.new(preload("res://assets/audio/mountainside.ogg"), &"Music", 0.22),
+	"summit": LoopAudio.new(preload("res://assets/audio/summit.tres"), &"Music", 0.22),
+}
+var lobby_music := LoopAudio.new(preload("res://assets/audio/lobby.ogg"), &"Music", 0.22, 0.85)
+var campfire := LoopAudio.new(preload("res://assets/audio/campfire.ogg"), &"SFX", 0.16, 0.2)
 
 
 const SMALL_WINDOW := Vector2i(960, 540)
@@ -200,6 +210,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _ready() -> void:
 	add_child(event_audio)
+	add_child(battle_music)
+	for track: LoopAudio in map_music.values():
+		add_child(track)
+	add_child(lobby_music)
+	add_child(campfire)
 	overlay_host.add_child(shop_casino_overlay.scenery)
 	overlay_host.move_child(shop_casino_overlay.scenery, 0)
 	playback.queue.restarted.connect(_clear_game_ui)
@@ -219,9 +234,7 @@ func _ready() -> void:
 	start_button = room_panel.start_button
 
 	lobby_panel.set_player_name(GameClient.load_player_name())
-	var muted := GameClient.load_muted()
-	lobby_panel.set_muted(muted)
-	_apply_mute(muted)
+	_apply_mute(GameClient.load_muted(), GameClient.load_music_muted())
 	lobby_scenery.traveler_count = lobby_panel.selected_capacity()
 
 	lobby_panel.create_requested.connect(_on_create_room)
@@ -410,12 +423,18 @@ func _on_capacity_changed(selected_capacity: int) -> void:
 	lobby_scenery.traveler_count = selected_capacity
 
 
-func _on_mute_toggled(muted: bool) -> void:
-	GameClient.save_muted(muted)
-	_apply_mute(muted)
+func _on_mute_toggled(muted: bool, music_muted: bool) -> void:
+	GameClient.save_muted(muted, music_muted)
+	_apply_mute(muted, music_muted)
 
 
-func _apply_mute(muted: bool) -> void:
+func _apply_mute(muted: bool, music_muted: bool) -> void:
+	lobby_panel.set_muted(muted, music_muted)
+	for track: LoopAudio in map_music.values():
+		track.muted = music_muted
+	lobby_music.muted = music_muted
+	battle_music.muted = music_muted
+	campfire.muted = muted
 	event_audio.volume_linear = 0.0 if muted else 1.0
 
 
@@ -585,6 +604,7 @@ func _on_room_closed(reason: String) -> void:
 
 func _show_lobby() -> void:
 	_reset_presentation()
+	_present_lobby_audio(true)
 	lobby_scenery.visible = true
 	lobby_scenery.show_camp = true
 	top_glow.visible = false
@@ -596,6 +616,7 @@ func _show_lobby() -> void:
 
 func _show_waiting_room() -> void:
 	_reset_presentation()
+	_present_lobby_audio(true)
 	lobby_scenery.visible = true
 	lobby_scenery.show_camp = false
 	top_glow.visible = false
@@ -604,6 +625,26 @@ func _show_waiting_room() -> void:
 	room_panel.visible = true
 	game_panel.visible = false
 	room_panel.sync_room(_current_room)
+
+
+## 大厅和等候室共用两条音轨，建房、入座和重复广播不重新起播。
+func _present_lobby_audio(active: bool) -> void:
+	lobby_music.present(active)
+	campfire.present(active)
+
+
+func _present_game_music(local_duo: bool, state: Dictionary) -> void:
+	var region := ""
+	# 旁观别人的战斗时继续播放本席地图曲。
+	var fighting := battle_panel.visible and not battle_panel.viewer_side.is_empty()
+	battle_music.sync(playback, fighting, int(state.get("turn", 0)), _current_room.get("resumed", false))
+	if not fighting and state.phase.kind != "gameOver":
+		# 跨区移动落地前保留现状，首领战结束后不短暂恢复旧地区的曲子。
+		if playback.waiting_for_landing():
+			return
+		region = board.music_region(local_duo)
+	for id: String in map_music:
+		map_music[id].present(id == region)
 
 
 func _process(delta: float) -> void:
@@ -672,6 +713,7 @@ func _on_decision_request_pending(pending: bool) -> void:
 
 
 func _show_game(state: Dictionary, board_region := "") -> void:
+	_present_lobby_audio(false)
 	lobby_scenery.visible = false
 	top_glow.visible = false
 	status_row.visible = false
@@ -702,6 +744,7 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	map_event_overlay.set_game_state(state, viewer, playback, router, GameClient.has_pending_action())
 	_sync_overlay_visibility(map_view, viewer)
 	_sync_map_center()
+	_present_game_music(local, state)
 	_present_audio()
 
 
@@ -834,6 +877,7 @@ func _set_overlay_visible(is_open: bool) -> void:
 		roster.close_info()
 		board_controls.close_popups()
 		board_controls.set_locked(true)
+	$OverlayHost/InspectShade.visible = inspect_overlay.visible and battle_panel.visible
 	battle_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if inspect_overlay.visible else Control.MOUSE_BEHAVIOR_INHERITED
 	battle_panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if inspect_overlay.visible else Control.FOCUS_BEHAVIOR_INHERITED
 	$Margin.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if is_open else Control.FOCUS_BEHAVIOR_INHERITED
@@ -856,7 +900,11 @@ func _clear_game_ui(keep_board := false, keep_event := false) -> void:
 	_minimized_decision_key = ""
 	_inspecting_shop = []
 	roster.journal.reset()
+	if not keep_event:
+		battle_music.reset()
 	if not keep_board:
+		for track: LoopAudio in map_music.values():
+			track.reset()
 		roster.reset_seating()
 		board_controls.focus_toggle.button_pressed = false
 		board.reset_selection()

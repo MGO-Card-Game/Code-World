@@ -57,18 +57,26 @@ static func new_roll_modifiers() -> Dictionary:
 		"postRoundSelfHpLoss": 0}
 
 
-func roll_for_side(side: String, die_kind: String, modifiers: Dictionary) -> Dictionary:
+## 档案与实际投骰共用骰数和面数。查询规格不消耗随机数。
+static func dice_spec(player: Dictionary, encounter: Dictionary, rules: Dictionary, die_kind: String, modifiers: Dictionary) -> Vector2i:
 	var sides_bonus: int
 	var count_bonus: int
-	if players.has(side):
-		sides_bonus = Selectors.bonus(players[side], "dieSides", die_kind, data)
-		count_bonus = Selectors.bonus(players[side], "diceCount", die_kind, data)
+	if not player.is_empty():
+		sides_bonus = Selectors.bonus(player, "dieSides", die_kind, rules)
+		count_bonus = Selectors.bonus(player, "diceCount", die_kind, rules)
 	else:
-		sides_bonus = Selectors.enemy_die_sides_bonus(battle, die_kind, data)
-		count_bonus = Selectors.enemy_dice_count_bonus(battle, die_kind, data)
-	var base: int = data.limits.baseDie if modifiers.get("sidesOverride") == null else modifiers.sidesOverride
+		sides_bonus = Selectors.enemy_die_sides_bonus(encounter, die_kind, rules)
+		count_bonus = Selectors.enemy_dice_count_bonus(encounter, die_kind, rules)
+	var base: int = rules.limits.baseDie if modifiers.get("sidesOverride") == null else modifiers.sidesOverride
 	var sides := maxi(1, mini(modifiers.dieSidesCap, maxi(2, base + sides_bonus + int(modifiers.dieSidesBonus))))
 	var count := maxi(1, 1 + count_bonus + int(modifiers.extraDice))
+	return Vector2i(count, sides)
+
+
+func roll_for_side(side: String, die_kind: String, modifiers: Dictionary) -> Dictionary:
+	var spec := dice_spec(players.get(side, {}), battle, data, die_kind, modifiers)
+	var count := spec.x
+	var sides := spec.y
 	var dice := []
 	var sum := 0
 	for index in count:

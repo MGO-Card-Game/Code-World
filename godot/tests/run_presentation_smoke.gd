@@ -7,12 +7,13 @@ const ShopUI = preload("res://tests/test_shop_ui.gd")
 var checks := 0
 
 ## Real RoomView + main scene, input, event clock and audio mixer. --muted silences the
-## cue player. --captures=<directory> writes rendered checkpoints.
+## music and cues. --captures=<directory> writes rendered checkpoints.
 var muted := false
 var local_first_battle := false
 var double_speed := false
 var captures := ""
 var peaks := {}
+var music_peak := 0.0
 var id_offset := 0
 
 
@@ -47,8 +48,13 @@ func _play() -> void:
 		await suite.run()
 		print("WO15.5 %s: %d checks, %s" % ["giants" if giants else "battle", checks, "PASS" if failure.is_empty() else failure])
 		return
-	if muted:
-		main.event_audio.volume_linear = 0.0
+	if AudioServer.get_bus_index(&"Music") < 0 or AudioServer.get_bus_index(&"SFX") < 0:
+		failure = "missing audio buses"
+		return
+	if local_first_battle:
+		await _check_lobby_mix()
+		if not failure.is_empty():
+			return
 	process_frame.connect(_measure)
 	await _seed_108()
 	if failure.is_empty():
@@ -70,9 +76,31 @@ func _check(ok: bool, label: String) -> void:
 
 
 func _measure() -> void:
-	var peak := db_to_linear(maxf(AudioServer.get_bus_peak_volume_left_db(0, 0), AudioServer.get_bus_peak_volume_right_db(0, 0)))
+	var peak := _bus_peak(&"Master" if muted else &"SFX")
+	if main.map_music.foothill.playing and main.lobby_music.stream_paused:
+		music_peak = maxf(music_peak, _bus_peak(&"Music"))
 	var id := int(main.playback.queue.current_event().get("id", id_offset)) - id_offset
 	peaks[id] = maxf(peak, peaks.get(id, 0.0))
+
+
+func _bus_peak(bus: StringName) -> float:
+	var index := AudioServer.get_bus_index(bus)
+	return db_to_linear(maxf(AudioServer.get_bus_peak_volume_left_db(index, 0), AudioServer.get_bus_peak_volume_right_db(index, 0)))
+
+
+func _check_lobby_mix() -> void:
+	var music := 0.0
+	var fire := 0.0
+	var end := Time.get_ticks_msec() + 1100
+	while Time.get_ticks_msec() < end:
+		await process_frame
+		music = maxf(music, _bus_peak(&"Music"))
+		fire = maxf(fire, _bus_peak(&"SFX"))
+	print("大厅音乐峰值 ", music, "，篝火峰值 ", fire)
+	if muted:
+		_check(maxf(music, fire) < 0.0001, "静音启动时大厅两路都应安静")
+	else:
+		_check(music > 0.01 and fire > 0.001 and main.map_music.values().all(func(track): return not track.playing), "大厅音乐和篝火同时有声")
 
 
 func _at(id: int, progress: float) -> bool:
@@ -104,6 +132,25 @@ func _snapshot(label: String) -> void:
 		failure = "could not capture " + label
 
 
+## 用真实时间对照音乐游标，往返切速后保持本次回放原有的倍率。
+func _check_music_speed(music: AudioStreamPlayer) -> void:
+	var track := music.get_stream_playback()
+	for fast: bool in [not double_speed, double_speed]:
+		var before := music.get_playback_position()
+		var start := Time.get_ticks_usec()
+		Pointer.click_button(main.playback_speed)
+		Pointer._hover_at(root, Vector2(4, 4))
+		await create_timer(0.75, true, false, true).timeout
+		var elapsed := (Time.get_ticks_usec() - start) / 1000000.0
+		var advanced := music.get_playback_position() - before
+		print("演出 %s，实际 %.3f 秒，音乐前进 %.3f 秒" % [main.playback_speed.text, elapsed, advanced])
+		# 混音按缓冲区更新，允许读数相差几个音频块。
+		if main.playback_speed.button_pressed != fast or music.get_stream_playback() != track \
+				or music.pitch_scale != 1.0 or AudioServer.playback_speed_scale != 1.0 or absf(advanced - elapsed) > 0.2:
+			failure = "切换演出倍速时音乐应按原速连续播放"
+			return
+
+
 func _seed_108() -> void:
 	if local_first_battle:
 		client.local_seed_source = func() -> int: return 108
@@ -126,6 +173,18 @@ func _seed_108() -> void:
 			failure = "map control did not save 2×"
 			return
 	await _idle()
+	if not muted and (not main.lobby_music.stream_paused or not main.campfire.stream_paused):
+		failure = "大厅音乐或篝火仍在棋盘播放"
+		return
+	var foothill: AudioStreamPlayer = main.map_music.foothill
+	if not muted and (music_peak < 0.01 or foothill.pitch_scale != 1.0):
+		failure = "no audible foothill music at normal pitch"
+		return
+	if local_first_battle and not muted:
+		await _check_music_speed(foothill)
+		if not failure.is_empty():
+			return
+	var map_track = foothill.get_stream_playback() if not muted else null
 	var panel = main.battle_panel
 	var board = main.board
 	if not await _update(Pointer.click_button.bind(main.router.movement_die), "battle"):
@@ -149,8 +208,16 @@ func _seed_108() -> void:
 	if board._positions.player2 != 3 or not board.travel.title.text.contains("战斗格") or panel.visible:
 		failure = "missing landing before battle"
 		return
+	if main.battle_music.playing:
+		failure = "落格时不应抢先播放战斗音乐"
+		return
 	await _snapshot("02-land")
 	if not await _at(6, 0.40):
+		return
+	var music: AudioStreamPlayer = main.battle_music
+	var battle_track := music.get_stream_playback() if not muted else null
+	if (muted and music.playing) or (not muted and battle_track == null):
+		failure = "战斗开场的音乐开关异常"
 		return
 	if (not panel.opening.is_visible_in_tree() or panel.opening.name_a.text != "苍潮旅者" or panel.opening.name_b.text != "史莱姆"
 			or panel.round_label.visible or panel.side_a.attack_ring_visible or panel.side_b.attack_ring_visible or main.overlay_host.has_node("DebugSeat")):
@@ -174,6 +241,13 @@ func _seed_108() -> void:
 		await _capture_battle_sizes("initiative")
 	for round_index in 3:
 		await _idle()
+		if not muted and not foothill.stream_paused:
+			failure = "map music did not pause for the battle"
+			return
+		if not muted and (music.get_stream_playback() != battle_track or music.stream_paused \
+				or music.pitch_scale != 1.0 or _bus_peak(&"Music") < 0.001):
+			failure = "战斗曲应在选牌和换回合时按原速持续播放"
+			return
 		if not panel.round_label.visible or panel.round_label.text != "第 %d 回合" % (round_index + 1) or panel.initiative.visible or panel.opening.visible:
 			failure = "wrong battle round or persistent intro"
 			return
@@ -239,6 +313,12 @@ func _seed_108() -> void:
 		return
 	await _idle()
 	var reward = main.outcome_overlay
+	if not muted and not music.stream_paused:
+		failure = "领奖时战斗曲未淡出"
+		return
+	if not muted and (foothill.stream_paused or foothill.get_stream_playback() != map_track):
+		failure = "map music did not resume after battle"
+		return
 	if main.playback_speed.button_pressed != double_speed or not main.playback_speed.is_visible_in_tree():
 		failure = "speed did not carry over to the pending reward"
 		return
@@ -406,6 +486,73 @@ func _local_handoff() -> void:
 		failure = "new local session forgot playback speed"
 		return
 	print("Local desktop PASS: turn 2, seat one, reward concealed; left and reopened a fresh game")
+	await _check_mountainside_music()
+	if failure.is_empty():
+		await _check_summit_music()
+
+
+## 同屏两席分处山脚和山腰。即使轮到山脚旅者，换手时也要连续播放领先者的曲子。
+func _check_mountainside_music() -> void:
+	main._skip_playback()
+	var state := client._local_host._game._state
+	state.lastEvents = []
+	state.players.player1.position = state.map.regions[1].entryIndex
+	state.phase = {"kind":"turnComplete"}
+	client._publish_local_room()
+	await create_timer(0.6).timeout
+	var trail: AudioStreamPlayer = main.map_music.foothill
+	var mist: AudioStreamPlayer = main.map_music.mountainside
+	if client.room.seat != "player2" or main.board.music_region(true) != "mountainside":
+		failure = "本机双人应按领先旅者的阶段选曲"
+		return
+	if muted:
+		_check(not mist.playing and _bus_peak(&"Master") < 0.0001, "静音设置在山腰仍生效")
+		return
+	if not trail.stream_paused or not mist.playing or mist.stream_paused or _bus_peak(&"Music") < 0.001:
+		failure = "同屏进入山腰后未正确切换音乐"
+		return
+	var first := mist.get_stream_playback()
+	if not await _update(client.dispatch.bind({"type":"endTurn"}), "awaitingRoll"):
+		return
+	await create_timer(0.75).timeout
+	_check(client.room.seat == "player1" and trail.stream_paused and not mist.stream_paused
+		and mist.get_stream_playback() == first, "换到领先者时不重播山腰曲")
+	await _check_music_speed(mist)
+	state = client._local_host._game._state
+	state.phase = {"kind":"turnComplete"}
+	state.lastEvents = []
+	client._publish_local_room()
+	if not await _update(client.dispatch.bind({"type":"endTurn"}), "awaitingRoll"):
+		return
+	await create_timer(0.75).timeout
+	_check(client.room.seat == "player2" and trail.stream_paused and not mist.stream_paused
+		and mist.get_stream_playback() == first, "换回山脚旅者后仍然连续播放山腰曲")
+
+
+## 靠近两个曲尾开始实机播放，验证 A 接 B 和 B 回 A。
+func _check_summit_music() -> void:
+	var state := client._local_host._game._state
+	state.lastEvents = []
+	state.players.player1.position = state.map.regions[2].entryIndex
+	client._publish_local_room()
+	await create_timer(0.65).timeout
+	var peak: AudioStreamPlayer = main.map_music.summit
+	if muted:
+		_check(not peak.playing and _bus_peak(&"Master") < 0.0001, "静音设置在峰顶仍生效")
+		return
+	var playlist := peak.stream as AudioStreamPlaylist
+	if playlist == null or not peak.playing or not main.map_music.mountainside.stream_paused:
+		failure = "本机双人领先者到达峰顶后应切换到峰顶列表"
+		return
+	var boundary := playlist.get_list_stream(0).get_length()
+	_check(peak.get_playback_position() < 2.0, "首次到达峰顶从 A 开始")
+	peak.seek(boundary - 0.45)
+	await create_timer(0.95).timeout
+	_check(peak.get_playback_position() > boundary and _bus_peak(&"Music") > 0.001, "A 播完后接 B")
+	await _check_music_speed(peak)
+	peak.seek(playlist.get_length() - 0.45)
+	await create_timer(0.95).timeout
+	_check(peak.playing and peak.get_playback_position() < 2.0 and _bus_peak(&"Music") > 0.001, "B 播完后回到 A")
 
 
 func _tunnel() -> void:

@@ -19,7 +19,9 @@ const REWARD_GLYPHS := [
 	"windrunner", "gold", "empty", "bust",
 ]
 const SCROLL_ICONS := {"attack": "sword", "defense": "shield", "healing": "heart"}
-const SCROLL_BADGES := {"attack": "scroll_attack", "defense": "scroll_defense", "universal": "scroll_utility", "healing": "scroll_heal"}
+## 暗牌统一用同一图案。商栈与交易用单独采样的小图，避免缩放时丢失骰点和细边。
+const SCROLL_BACK := preload("res://assets/sprites/scroll_back.png")
+const SCROLL_BACK_SMALL := preload("res://assets/sprites/scroll_back_small.png")
 const EQUIPMENT_FALLBACKS := {"weapon": "sword", "armor": "shield", "shoes": "bag", "accessory": "star"}
 const STATUS_FALLBACKS := {"frost": "drop", "disintegrate": "skull"}
 const SCROLL_LANDSCAPES := {
@@ -83,12 +85,9 @@ static func scroll_icon(info: Dictionary) -> String:
 	return SCROLL_ICONS.get(category, "scroll")
 
 
-## 叠放时的窄角标区分地图与攻防通用。领奖大卡及战斗亮牌使用原生 24px 分类图。
+## 手牌、悬停、战斗亮牌与领奖使用同一套五种角标，大图按原像素放大两倍。
 static func scroll_badge(info: Dictionary, compact := false) -> Texture2D:
-	if compact:
-		return scaled(scroll_icon(info), 12)
-	var asset: String = SCROLL_BADGES.get(info.get("category", ""), "scroll_utility")
-	return _category_icon(asset, scroll_icon(info), 24)
+	return scaled(scroll_icon(info), 12 if compact else 24)
 
 
 static func affix_icon(kind: String) -> Texture2D:

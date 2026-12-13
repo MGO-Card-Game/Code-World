@@ -13,6 +13,10 @@ const DEFEAT = preload("res://assets/audio/defeat.wav")
 var _played_id := -1
 
 
+func _ready() -> void:
+	bus = &"SFX"
+
+
 func reset() -> void:
 	stop()
 	_played_id = -1

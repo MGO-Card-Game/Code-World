@@ -7,7 +7,7 @@ signal create_requested(player_name: String, capacity: int)
 signal join_requested(code: String, player_name: String)
 signal local_requested
 signal solo_debug_requested
-signal mute_toggled(muted: bool)
+signal mute_toggled(muted: bool, music_muted: bool)
 signal capacity_changed(capacity: int)
 signal player_name_saved(value: String)
 
@@ -31,6 +31,7 @@ const ROOM_CODE_LENGTH := 5
 @onready var local_button: Button = _drawer.get_node("%Local")
 @onready var solo_debug_button: Button = _drawer.get_node("%Debug")
 @onready var mute_button: Button = _drawer.get_node("%Mute")
+@onready var music_button: Button = _drawer.get_node("%MusicMute")
 @onready var collapse_button: Button = _drawer.get_node("%Handle")
 @onready var edit_button: Button = _drawer.get_node("%Edit")
 @onready var done_button: Button = _drawer.get_node("%Done")
@@ -58,6 +59,7 @@ var _die_face := 6
 var _busy := false
 var _request_button: Button
 var _muted := false
+var _music_muted := false
 var _collapsed := false
 var _slide_x := 0.0
 
@@ -79,14 +81,15 @@ func _ready() -> void:
 	room_code_input.text_changed.connect(_on_room_code_changed)
 	room_code_input.text_submitted.connect(func(_value: String) -> void: _request_online(join_button))
 	create_button.mouse_entered.connect(_cycle_die_icon)
-	mute_button.pressed.connect(_on_mute_pressed)
+	mute_button.pressed.connect(func() -> void: mute_toggled.emit(not _muted, _music_muted))
+	music_button.pressed.connect(func() -> void: mute_toggled.emit(_muted, not _music_muted))
 	collapse_button.pressed.connect(func() -> void: set_collapsed(not _collapsed))
 	for i in _capacity_buttons.size():
 		_capacity_buttons[i].pressed.connect(_select_capacity.bind(i + 2))
 	resized.connect(_layout_drawer)
 	solo_debug_button.visible = show_dev_tools
 	_select_capacity(4)
-	set_muted(_muted)
+	set_muted(_muted, _music_muted)
 	set_busy(_busy)
 	_layout_drawer()
 
@@ -110,8 +113,9 @@ func _style_drawer() -> void:
 	_style_button(edit_button, Color("463335"), Color("463335"), 2, Color("ecd09e"), 0)
 	_style_button(done_button, Palette.WOOD, Palette.BORDER_WARM, 2, Palette.GOLD_BRIGHT)
 	_style_handle()
-	_style_button(mute_button, Color("36463d"), Color("665b50"), 4, Color("e6dcb8"))
-	mute_button.add_theme_stylebox_override("pressed", mute_button.get_theme_stylebox("normal"))
+	for button: Button in [mute_button, music_button]:
+		_style_button(button, Color("36463d"), Color("665b50"), 4, Color("e6dcb8"))
+		button.add_theme_stylebox_override("pressed", button.get_theme_stylebox("normal"))
 	solo_debug_button.tooltip_text = "连接房间服，单窗口自动切换两个席位"
 	Palette.style_ghost_button(solo_debug_button)
 	for button in _capacity_buttons:
@@ -340,19 +344,20 @@ func _start_local() -> void:
 	local_requested.emit()
 
 
-func set_muted(value: bool) -> void:
-	_muted = value
-	mute_button.set_pressed_no_signal(not value)
-	mute_button.text = "关" if value else "开"
-	mute_button.alignment = HORIZONTAL_ALIGNMENT_RIGHT if value else HORIZONTAL_ALIGNMENT_LEFT
-	mute_button.get_node("Thumb").position.x = 5 if value else 22
-	mute_button.accessibility_name = "音效：" + mute_button.text
-	mute_button.tooltip_text = mute_button.accessibility_name
+func set_muted(muted: bool, music_muted: bool) -> void:
+	_muted = muted
+	_music_muted = music_muted
+	_set_audio_switch(mute_button, "音效", muted)
+	_set_audio_switch(music_button, "音乐", music_muted)
 
 
-func _on_mute_pressed() -> void:
-	set_muted(not _muted)
-	mute_toggled.emit(_muted)
+func _set_audio_switch(button: Button, label: String, muted: bool) -> void:
+	button.set_pressed_no_signal(not muted)
+	button.text = "关" if muted else "开"
+	button.alignment = HORIZONTAL_ALIGNMENT_RIGHT if muted else HORIZONTAL_ALIGNMENT_LEFT
+	button.get_node("Thumb").position.x = 5 if muted else 22
+	button.accessibility_name = label + "：" + button.text
+	button.tooltip_text = button.accessibility_name
 
 
 func _cycle_die_icon() -> void:

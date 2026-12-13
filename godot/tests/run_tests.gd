@@ -59,8 +59,12 @@ func _run() -> void:
 	var client: Client = root.get_node("GameClient")
 	client.identity_path = profiles.get_current_dir().path_join("lobby.cfg")
 	_test_first_join(client.identity_path)
-	_check(not client.load_muted(), "旧身份档案默认开启音效")
-	client.save_muted(true)
+	_check(not client.load_muted() and not client.load_music_muted(), "旧身份档案默认开启音乐和音效")
+	var old_audio := ConfigFile.new()
+	old_audio.load(client.identity_path)
+	old_audio.set_value("audio", "muted", true)
+	old_audio.save(client.identity_path)
+	_check(client.load_music_muted(), "没有独立音乐偏好时继承原静音设置")
 	_test_speed_preference(client)
 	var initial_orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	var anim := AnimTests.new(_check)
@@ -173,12 +177,22 @@ func _test_scroll_art() -> void:
 				and card.category_icon.texture == Sprites.scaled(icon, 12) and card.card_name == info.name
 				and card.face.get_theme_stylebox("panel").border_color == card.Palette.RARITY_LINE[info.rarity]
 				and Sprites.scroll_thumbnail(kind).get_size() == Vector2(32, 32), "独立插图、角标留白和稀有度 " + kind)
+			var small := card.category_icon.texture
+			var doubled := small.get_image()
+			doubled.resize(24, 24, Image.INTERPOLATE_NEAREST)
+			card.mouse_entered.emit()
+			var large := card.category_icon.texture
+			_check(card.category_icon.get_rect() == Rect2(6, 6, 24, 24)
+				and large.get_image().get_data() == doubled.get_data(), "悬停只放大原角标 " + kind)
+			card.mouse_exited.emit()
+			_check(card.category_icon.texture == small and card.category_icon.size == Vector2(12, 12), "移开后恢复角标 " + kind)
 			reward.show_card(info, true, kind)
 			_check(reward.art.texture == art and reward.category_icon.texture == Sprites.scroll_badge(info)
+				and reward.category_icon.texture == large
 				and reward.category_icon.texture.get_size() == Vector2(24, 24)
 				and reward.art.get_rect() == Rect2(8, 8, 128, 128) and reward.category_icon.get_rect() == Rect2(12, 12, 24, 24)
 				and reward.name_label.text == info.name and reward.face.get_theme_stylebox("panel").border_color == card.Palette.RARITY_LINE[info.rarity],
-				"双倍领奖卡面复用手牌插图和稀有度，使用原生 24px 角标 " + kind)
+				"双倍领奖卡面复用手牌插图、稀有度和悬停角标 " + kind)
 			pictures[signature] = true
 	_check(kinds.size() == 52 and kinds.size() == Catalog.load_catalog().scrolls.size()
 		and icons.size() == 5 and rarities.size() == 4, "卷轴图集覆盖完整内容目录、五种角标和四档稀有度")
@@ -189,6 +203,18 @@ func _test_scroll_art() -> void:
 	_check(card.back_mark.visible and not card.button_pressed and not card._selection_outline.visible
 		and card.art.texture == null and card.category_icon.texture == null and card.tooltip_text.is_empty()
 		and card.accessibility_name == "未知卷轴" and card.accessibility_description.is_empty(), "复用为暗牌时删除全部可识别信息")
+	card.set_exposed_width(55)
+	reward.show_card({}, true, "", "一张卷轴")
+	_check(Sprites.SCROLL_BACK.get_size() == ScrollCardNode.CARD_SIZE and Sprites.SCROLL_BACK_SMALL.get_size() == Vector2(44, 56),
+		"手牌与商栈使用各自原生尺寸的牌背")
+	for back: ScrollCardNode in [card, reward]:
+		_check(back.back_mark.visible and back.back_mark.texture == Sprites.SCROLL_BACK
+			and back.back_mark.get_rect() == Rect2(Vector2.ZERO, back.size)
+			and not back.name_label.visible and not back._plate.visible, "叠放手牌和双倍领奖卡只显示整张牌背")
+	card.show_card(Catalog.scroll_info("might"), true, "might")
+	_check(not card.back_mark.visible and card.name_label.visible and card._plate.visible
+		and card.art.texture == Sprites.scroll_art("might", "attack") and card.name_label.text == "力量卷轴",
+		"暗牌重新亮出时恢复插图和牌名")
 	_check(Sprites.scroll_art("missing", "defense") == Sprites.scaled("scroll_frost", 64), "缺图时仍能显示山景")
 	card.free()
 	reward.free()
@@ -292,9 +318,24 @@ func _test_scene(main: Node) -> void:
 	var client: Client = root.get_node("GameClient")
 	_check(not main.status_chip.visible, "空闲大厅隐藏连接状态")
 	_check(main.lobby_panel.mute_button.text == "关" and is_zero_approx(main.event_audio.volume_linear), "启动时恢复静音并同步音量")
+	_check(not main.lobby_music.playing and not main.campfire.playing, "旧静音档案不提前播放大厅音乐和篝火")
 	main.lobby_panel.mute_button.pressed.emit()
 	_check(main.lobby_panel.mute_button.text == "开" and is_equal_approx(main.event_audio.volume_linear, 1.0)
 		and not client.load_muted() and client.load_player_name() == "青岚", "开启音效后保存偏好并保留身份")
+	_check(main.lobby_panel.music_button.text == "关" and main.map_music.values().all(func(track): return track.muted) and client.load_music_muted(),
+		"只开启音效时，音乐保持静音")
+	_check(main.campfire.playing and main.campfire.bus == &"SFX" and main.campfire.stream.loop
+		and not main.lobby_music.playing, "只开音效时循环播放篝火声")
+	main.lobby_panel.music_button.pressed.emit()
+	_check(main.lobby_panel.music_button.text == "开" and not client.load_music_muted() and main.map_music.values().all(func(track): return not track.playing)
+		and main.lobby_music.playing and main.lobby_music.bus == &"Music" and main.lobby_music.stream.loop,
+		"单独开启音乐并保存，大厅不提前播山脚曲")
+	var theme: AudioStreamPlayback = main.lobby_music.get_stream_playback()
+	var fire: AudioStreamPlayback = main.campfire.get_stream_playback()
+	main.lobby_panel.mute_button.pressed.emit()
+	_check(main.campfire.stream_paused and not main.lobby_music.stream_paused
+		and main.lobby_music.get_stream_playback() == theme, "关音效只暂停篝火，不打断大厅曲")
+	main.lobby_panel.mute_button.pressed.emit()
 	var room := {"code": "ABCDE", "status": "waiting", "seat": "player1", "hostSeat": "player1",
 		"capacity": 2, "members": [{"seat": "player1", "name": "青岚", "connected": true},
 		{"seat": "player2", "name": "白石", "connected": true}], "state": null}
@@ -302,17 +343,89 @@ func _test_scene(main: Node) -> void:
 	_check(main.room_panel.visible and not main.game_panel.visible and not main.lobby_panel.visible, "waiting view")
 	_check(main.waiting_code.text == "ABCDE" and main.waiting_members.get_child_count() == 2, "waiting room members")
 	_check(main.start_button.visible and not main.start_button.disabled, "host can start")
+	client.room_changed.emit(room.duplicate(true))
+	_check(main.lobby_music.get_stream_playback() == theme and main.campfire.get_stream_playback() == fire
+		and not main.campfire.stream_paused, "建房和等候室刷新沿用原来的大厅曲与篝火")
 	room.status = "playing"
 	room.state = _game_state()
 	client.room_changed.emit(JSON.parse_string(JSON.stringify(room)))
 	_check(main.game_panel.visible and not main.room_panel.visible and not main.lobby_panel.visible, "game view")
+	main.lobby_music._process(1.0)
+	main.campfire._process(1.0)
+	_check(main.lobby_music.stream_paused and main.campfire.stream_paused, "开局后大厅两路声音都淡出暂停")
+	_test_map_music(main, room)
 	_check(main.region_title.is_visible_in_tree() and main.game_room_code.text == "房间 ABCDE"
 		and main.router.message.text == "准备登山", "game header and message")
 	_test_board(main.board, room.state.duplicate(true))
 	_test_roster(main.roster, room.state.duplicate(true))
 	_test_phases(main.router, room.state.duplicate(true))
 	client.room_closed.emit("远征结束")
+	_check(main.map_music.values().all(func(track): return not track.playing and not track.stream_paused), "离房清空地图音乐")
+	_check(main.lobby_music.get_stream_playback() == theme and main.campfire.get_stream_playback() == fire
+		and not main.lobby_music.stream_paused and not main.campfire.stream_paused, "返回大厅时两路声音从原位继续")
 	_check(main.lobby_panel.visible and not main.game_panel.visible and main.notice.text == "远征结束", "return to lobby")
+
+
+func _test_map_music(main: Node, room: Dictionary) -> void:
+	var player: AudioStreamPlayer = main.map_music.foothill
+	var mist: AudioStreamPlayer = main.map_music.mountainside
+	_check(player.bus == &"Music" and main.event_audio.bus == &"SFX" and player.playing
+		and player.stream.loop and player.stream.get_length() > 90.0, "山脚曲循环播放且与事件音效分流")
+	_check(mist.bus == &"Music" and mist.stream.loop and mist.stream.get_length() > 90.0 and not mist.playing,
+		"山腰曲独立循环，山脚开局时不提前响")
+	var first := player.get_stream_playback()
+	main.board.cycle_region(1)
+	main._on_room_changed(room.duplicate(true))
+	_check(main.board.is_preview() and player.get_stream_playback() == first and not mist.playing, "预览和重复广播不切歌")
+	var split := room.duplicate(true)
+	split.state.players.player2.position = 32
+	split.state.activePlayerId = "player2"
+	main._on_room_changed(split)
+	_check(main.board.music_region(false) == "foothill" and player.get_stream_playback() == first and not mist.playing,
+		"另一席在山腰行动，山脚旅者仍听山脚曲")
+	_check(main.board.music_region(true) == "mountainside", "本机双人按领先者选曲")
+	split.seat = "player2"
+	split.state.activePlayerId = "player1"
+	main._on_room_changed(split)
+	main.map_music.foothill._process(1.0)
+	main.map_music.mountainside._process(1.0)
+	_check(main.board.music_region(false) == "mountainside" and player.stream_paused and is_zero_approx(player.volume_linear)
+		and mist.playing and mist.volume_linear > 0, "另一席在山脚行动，山腰旅者仍听山腰曲")
+	var echo := mist.get_stream_playback()
+	main._on_room_changed(split.merged({"resumed": true}))
+	_check(mist.get_stream_playback() == echo and not mist.stream_paused, "山腰重连沿用原来的音乐")
+	var summit := split.duplicate(true)
+	summit.state.map.regions.append({"id":"summit", "name":"峰顶", "startIndex":64, "endIndex":95,
+		"entryIndex":65, "gateIndex":64, "bossEnemyId":"dragon", "requirements":[]})
+	summit.state.map.tiles.append({"id":64, "region":"summit", "type":"gate", "label":"峰顶关门"})
+	summit.state.players.player2.position = 64
+	main._on_room_changed(summit)
+	main.map_music.mountainside._process(1.0)
+	var peak: AudioStreamPlayer = main.map_music.summit
+	main.map_music.summit._process(1.0)
+	_check(mist.stream_paused and player.stream_paused and peak.playing and peak.volume_linear > 0,
+		"到达峰顶后只播放峰顶曲目")
+	var playlist := peak.stream as AudioStreamPlaylist
+	_check(playlist != null and playlist.loop and not playlist.shuffle and playlist.stream_count == 2,
+		"峰顶两首曲子按顺序循环")
+	if playlist != null and playlist.stream_count == 2:
+		var a := playlist.get_list_stream(0) as AudioStreamOggVorbis
+		var b := playlist.get_list_stream(1) as AudioStreamOggVorbis
+		_check(a != null and b != null and not a.loop and not b.loop
+			and a.resource_path.ends_with("summit_a.ogg") and b.resource_path.ends_with("summit_b.ogg"),
+			"峰顶从 A 开始，单曲不独立循环")
+	var playing := peak.get_stream_playback()
+	main._on_room_changed(summit.merged({"resumed": true}))
+	_check(peak.get_stream_playback() == playing, "重连不会重新开始峰顶播放列表")
+	main._on_room_changed(split)
+	main.map_music.summit._process(1.0)
+	_check(peak.stream_paused and mist.get_stream_playback() == echo and not mist.stream_paused,
+		"返回山腰时暂停峰顶列表，山腰从原处续播")
+	main._on_room_changed(room.duplicate(true))
+	main.map_music.foothill._process(1.0)
+	main.map_music.mountainside._process(1.0)
+	_check(mist.stream_paused and not player.stream_paused and player.volume_linear > 0 and player.get_stream_playback() == first,
+		"回到山脚恢复原曲，不从头播放")
 
 
 func _child_ids(parent: Node) -> Array[int]:

@@ -29,6 +29,7 @@ func run() -> void:
 	state.playerDerived.player3 = state.playerDerived.player2.duplicate()
 	for id: String in state.turnOrder:
 		room.members.append({"seat": id, "name": state.players[id].name, "connected": true})
+	_test_music()
 	_broadcast()
 	_check.call(not main.overlay_host.is_visible_in_tree(), "idle overlay leaves the board accessible")
 	_test_hand()
@@ -83,6 +84,43 @@ func _battle() -> Dictionary:
 	}
 
 
+func _test_music() -> void:
+	var music = main.battle_music
+	var initial: int = music._random.state
+	var fixture := room.duplicate(true)
+	fixture.code = "MUSIC"
+	fixture.state.phase = {"kind":"battle", "battle":_battle()}
+	fixture.state.lastEvents = [{"id":1, "type":"battleStarted"}]
+	main._on_room_changed(fixture)
+	var playing: AudioStreamPlayback = music.get_stream_playback()
+	var draw: int = music._random.state
+	_check.call(draw != initial and playing != null and music.stream in music.TRACKS
+		and music.stream.loop and music.bus == &"Music", "开战只从共用的循环曲库选曲")
+	main._on_room_changed(fixture.duplicate(true))
+	main._skip_playback()
+	var next := fixture.duplicate(true)
+	next.state.phase.battle.round = 2
+	next.state.lastEvents = []
+	main._on_room_changed(next)
+	main._on_room_changed(next.merged({"resumed": true}))
+	_check.call(music.get_stream_playback() == playing and music._random.state == draw,
+		"重复广播、跳过开场、换回合与同场重连不重新抽曲")
+	next.state.lastEvents = [{"id":2, "type":"battleStarted"}]
+	main._on_room_changed(next.duplicate(true))
+	_check.call(music._random.state != draw and music.get_stream_playback() != playing,
+		"同一对手再次开战也重新抽曲，从头起播")
+	draw = music._random.state
+	var settled := next.duplicate(true)
+	settled.state.phase = {"kind": "turnComplete"}
+	settled.state.lastEvents = []
+	main._on_room_changed(settled)
+	next.state.lastEvents = []
+	main._on_room_changed(next.merged({"resumed": true}))
+	_check.call(music._random.state != draw, "上一战已结束，回座遇到相同对手也重新选曲")
+	main._on_room_changed(room.duplicate(true))
+	_check.call(not music.playing and not music.stream_paused, "换房清空战斗曲")
+
+
 func _test_dice_faces() -> void:
 	var actor := panel.side_a
 	for faces: Array in [[3, 4], [6], [2, 5, 6]]:
@@ -94,6 +132,22 @@ func _test_dice_faces() -> void:
 		actor.animate("a", event, 0.32)
 		var visible_faces := actor.dice_grid.get_children().map(func(die: Node): return die._face)
 		_check.call(visible_faces == faces and actor.total.text == str(sum), "all rolled faces land with the authoritative total")
+		_check.call(not actor.dice_grid.get_child(0).uses_d20, "六面骰保留原点阵")
+	var roll := {"type":"attackRolled", "side":"a", "sides":24, "dice":[23, 3], "total":31}
+	actor.show_stats({}, 1, "a", "a", roll, roll)
+	actor.animate("a", roll, 0.1)
+	_check.call(actor.dice_grid.get_children().all(func(die): return die.uses_d20) and not actor.total.visible,
+		"高面骰滚动时保持统一骰底，不提前显示总值")
+	actor.animate("a", roll, Battle.Face.LAND_AT)
+	_check.call(actor.dice_grid.get_child(0)._face == 23 and actor.dice_grid.get_child(1)._face == 3
+		and actor.dice_grid.get_children().all(func(die): return die.uses_d20)
+		and actor.roll.text == "攻击 · D24" and actor.total.text == "31", "D24 高低点共用骰底，保留真实结果与合计")
+	var initiative := {"type":"initiativeRolled", "rollA":2, "rollB":1}
+	var traveler := {"equipment":[{"kind":"oldLeatherBoots"}], "blessings":[]}
+	actor.show_stats(traveler, 1, "a", "a", initiative, {})
+	actor.animate("a", initiative, Battle.Face.LAND_AT)
+	_check.call(actor.dice_grid.get_child(0).uses_d20 and actor.roll.text == "先攻 · D7"
+		and actor.total.text == "2", "装备提升先攻上限后，低点数仍使用多面骰")
 
 
 func _test_hand() -> void:
@@ -341,7 +395,7 @@ func _test_status_icons() -> void:
 
 func _test_reward_categories() -> void:
 	var gear := {"sword": "weapon", "borderLeather": "armor", "postRoadBoots": "shoes", "inkBambooBracelet": "accessory"}
-	var scrolls := {"might": "attack", "guard": "defense", "anywhereDoor": "utility", "firstAidBandage": "heal"}
+	var scrolls := {"might": "sword", "guard": "shield", "fate": "d6", "anywhereDoor": "scroll", "firstAidBandage": "heart"}
 	var entries := []
 	for kind: String in gear:
 		entries.append(Outcome.LootCards.item("equipment", kind, "战斗奖励"))
@@ -358,14 +412,15 @@ func _test_reward_categories() -> void:
 			var category: String = gear[kind]
 			name = "eq_" + category
 			texture = Battle.Sprites.equipment_icon(category)
-			_check.call(slot.get_node("Stage/Art/Icon").texture == Battle.Sprites.reward_icon(category),
+			_check.call(texture.resource_path == "res://assets/icons/%s.png" % name
+				and slot.get_node("Stage/Art/Icon").texture == Battle.Sprites.reward_icon(category),
 				"领奖大图与背包图标匹配同一装备类别 " + category)
 		else:
-			name = "scroll_" + scrolls[kind]
+			name = scrolls[kind]
 			texture = slot.get_node("Stage/Art/Scroll").category_icon.texture
+			_check.call(texture == Battle.Sprites.scaled(name, 24), "领奖与手牌角标一致 " + kind)
 		var signature := hash(texture.get_image().get_data())
-		_check.call(texture.get_size() == Vector2(24, 24) and not images.has(signature)
-			and texture.resource_path == "res://assets/icons/%s.png" % name, "独立类别图标 " + name)
+		_check.call(texture.get_size() == Vector2(24, 24) and not images.has(signature), "独立类别图标 " + name)
 		images[signature] = true
 	outcome.loot.clear()
 
@@ -456,7 +511,7 @@ func _test_visuals() -> void:
 	for label: Label in inspect.get_node("%EnemyEntries").find_children("*", "Label", true, false):
 		if label.is_visible_in_tree():
 			traits.append(label.text)
-	_check.call(inspect.is_visible_in_tree() and inspect.title.text == "淬毒的诡异肉块" and inspect.get_node("%EnemyStats").text.contains("攻击 3 · 防御 4")
+	_check.call(inspect.is_visible_in_tree() and inspect.title.text == "淬毒的诡异肉块" and inspect._stats.info.attack == 3 and inspect._stats.info.defense == 4
 		and "\n".join(traits).contains("崩解") and "\n".join(traits).contains("无视防御"), "portrait opens authoritative elite stats, abilities and affix")
 	var affix_card: PanelContainer = inspect.get_node("%EnemyEntries").get_child(1)
 	_check.call(affix_card.find_children("*", "TextureRect", true, false)[0].texture == affix_button.icon,
@@ -488,6 +543,8 @@ func _test_visuals() -> void:
 	space.pressed = true
 	main.get_viewport().push_input(space, true)
 	main._process(0.125)
+	_check.call(main.map_music.values().all(func(track): return track.pitch_scale == 1.0) and AudioServer.playback_speed_scale == 1.0,
+		"按住空格只加速战斗演出，音乐音高与音频时钟保持原速")
 	space.pressed = false
 	main.get_viewport().push_input(space, true)
 	_check.call(is_equal_approx(main.playback.queue.progress(), 250.0 / 640.0) and not main.playback_speed.button_pressed and not main._space_fast, "holding space temporarily doubles battle speed")

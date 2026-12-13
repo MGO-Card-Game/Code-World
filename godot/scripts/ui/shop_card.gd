@@ -142,8 +142,8 @@ func _draw_offer(pressed: bool) -> void:
 	if not rarity.is_empty():
 		_text(rarity, size.x - 12, 11, ink, HORIZONTAL_ALIGNMENT_RIGHT)
 	if _concealed:
-		draw_style_box(Palette.pixel_box(Palette.CARD_BACK_GROUND, Palette.CARD_BACK_LINE, 0), Rect2(at - Vector2(22, 30), Vector2(44, 60)))
-		draw_texture(Sprites.scaled("quest", 24), at - Vector2(12, 12))
+		var back := Sprites.SCROLL_BACK_SMALL
+		draw_texture(back, at - back.get_size() * 0.5, Palette.CARD_UNUSABLE_TINT if sold else Color.WHITE)
 	elif art != null:
 		if not sold:
 			_light(at)

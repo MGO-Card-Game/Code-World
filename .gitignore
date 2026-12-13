@@ -11,6 +11,8 @@ vite.config.d.ts
 godot/.godot/
 godot/export_presets.cfg
 builds/
+# Local copies of retired music, outside the build and game directories.
+/audio-archive/
 *.key
 
 .superpowers/

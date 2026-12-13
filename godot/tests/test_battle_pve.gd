@@ -211,9 +211,17 @@ func _test_hand() -> void:
 	state.viewerPlayableScrollIds.beforeAttackRoll = []
 	_broadcast()
 	_check.call(panel.hand.get_child_count() == 0 and panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible, "blocked attack timing permits empty submission only")
+	_check.call(panel.beat_text.is_visible_in_tree() and panel.beat_text.text == "受魔战肩影响，攻击时无法使用卷轴", "攻击时说明魔战肩的卷轴限制")
 	_broadcast()
 	_check.call(panel.hand.get_child_count() == 0, "empty authority list survives rebroadcast")
+	battle.attacker = "b"
+	state.viewerPlayableScrollIds.beforeDefenseRoll = []
+	_broadcast()
+	_check.call(panel.beat_text.text == "本回合没有可用卷轴", "穿着魔战肩防守时保留普通空手提示")
+	battle.attacker = "a"
 	state.players.player1.equipment = []
+	_broadcast()
+	_check.call(panel.beat_text.text == "本回合没有可用卷轴", "未穿魔战肩攻击时保留普通空手提示")
 	battle.enemyAffix = "vigorous"
 	state.battleEnemy = {"name": "生命旺盛的诡异肉块", "maxHp": 107, "attack": 3, "defense": 4}
 	state.viewerPlayableScrollIds.beforeAttackRoll = ["blade", "med", "elite"]

@@ -434,7 +434,11 @@ func _show_choice(state: Dictionary, battle: Dictionary, viewer: String) -> void
 			if not scroll.get("hidden", false) and scroll.instanceId in allowed:
 				cards[scroll.instanceId] = scroll.kind
 		if cards.is_empty():
-			beat_text.text = "本回合没有可用卷轴"
+			var equipment: Array = state.players[viewer].get("equipment", [])
+			if timing == "beforeAttackRoll" and equipment.any(func(item: Dictionary) -> bool: return item.kind == "warcasterPauldron"):
+				beat_text.text = "受魔战肩影响，攻击时无法使用卷轴"
+			else:
+				beat_text.text = "本回合没有可用卷轴"
 			%BeatIcon.texture = Sprites.scaled("scroll", 24)
 		var other := "choiceB" if _choosing_side == "a" else "choiceA"
 		if battle.get("kind") == "pvp" and battle.get(other, {}).get("status", "pending") != "pending":

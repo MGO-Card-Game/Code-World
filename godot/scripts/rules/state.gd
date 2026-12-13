@@ -5,6 +5,12 @@ const Random = preload("res://scripts/rules/random.gd")
 const Rarity = preload("res://scripts/rules/content/rarity.gd")
 
 
+static func deal_cursor(seed_value: int, data: Dictionary, turn := 0) -> Dictionary:
+	var seeds: Dictionary = data.initial.dealSeeds
+	var mixed := Random.normalize(seed_value) ^ ((turn * int(seeds.turnStep)) & 0xffffffff)
+	return {"rngSeed": Random.normalize(mixed * int(seeds.factor))}
+
+
 static func create_initial_game(seed_value: int, names: Dictionary, seats: Array, data: Dictionary) -> Dictionary:
 	var defaults: Dictionary = data.initial.defaults
 	if seats.size() < 2 or seats.size() > defaults.size():
@@ -38,7 +44,7 @@ static func create_initial_game(seed_value: int, names: Dictionary, seats: Array
 	state.startingPlayerId = order[0]
 	# 起手牌是初始资源，随各席快照发放。单独的随机序列不挤占先攻、移动和后续奖励。
 	var hand: Dictionary = data.initial.openingHand
-	var deal := {"rngSeed": Random.normalize(Random.normalize(seed_value) * int(hand.seedFactor))}
+	var deal := deal_cursor(seed_value, data)
 	for seat: String in seats:
 		for i in int(hand.count):
 			var kind := Rarity.pick_by_rarity(deal, data.pools.scrolls, data.scrolls, data.rarity.order, hand.weights)

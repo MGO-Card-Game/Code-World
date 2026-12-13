@@ -17,6 +17,7 @@ const CHOSEN_LIFT := 10
 const OUTLINE_WIDTH := 2
 
 var card_name := ""
+var rarity := ""
 var lift_face := true
 var _exposed_width := CARD_SIZE.x
 var _pixel_scale := 1
@@ -92,7 +93,7 @@ func _init(pixel_scale := 1) -> void:
 func show_card(info: Dictionary, usable: bool, kind := "", back_name := "未知卷轴") -> void:
 	var hidden := info.is_empty()
 	card_name = back_name if hidden else str(info.get("name", ""))
-	var rarity: String = info.get("rarity", "")
+	rarity = info.get("rarity", "")
 	var ground: Color = Palette.RARITY_GROUND.get(rarity, Palette.CARD_BACK_GROUND)
 	var edge: Color = Palette.RARITY_LINE.get(rarity, Palette.CARD_BACK_LINE)
 	face.add_theme_stylebox_override("panel", Palette.flat_box(ground, edge, Palette.UNIT * _pixel_scale, 0))

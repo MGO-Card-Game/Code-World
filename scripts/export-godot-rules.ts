@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { createInitialGame, OPENING_HAND, PLAYER_IDS } from "../src/game/state";
+import { createInitialGame, DEAL_SEEDS, OPENING_HAND, PLAYER_IDS, TURN_DRAW } from "../src/game/state";
 import { MAP_COLUMNS, MAP_REGION_SIZE, MAP_REGIONS, MAP_TILE_LIMITS, MAP_TILE_LABELS,
   MAP_EXPANSION_BATTLE_TILES, MAP_TUNNEL_PAIR_CHANCE } from "../src/game/map";
 import { COMBAT_TILE_TYPES } from "../src/game/types";
@@ -95,6 +95,8 @@ export function buildGodotRulesData() {
       defaults: projectTable(opening.players, player => ({ name: player.name, color: player.color })),
       player: { ...playerTemplate, scrolls: [] },
       openingHand: OPENING_HAND,
+      turnDraw: TURN_DRAW,
+      dealSeeds: DEAL_SEEDS,
     },
     limits: {
       baseDie, maxAttacksPerRound: MAX_ATTACKS_PER_ROUND,

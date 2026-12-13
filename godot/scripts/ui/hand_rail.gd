@@ -53,6 +53,11 @@ func _notification(what: int) -> void:
 		_arrange()
 
 
+func show_newest_card(count: int) -> void:
+	page = floori(float(count - 1) / PAGE_SIZE) if count > MAX_ON_ONE_PAGE else 0
+	_arrange()
+
+
 func _arrange() -> void:
 	# 棋盘手牌区左侧留给头像与展开信息，右侧留给回合按钮。
 	# 牌少时与骰子对齐，空间不够时才向右借用余量。

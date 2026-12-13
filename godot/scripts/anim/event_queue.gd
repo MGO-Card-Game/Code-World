@@ -33,6 +33,8 @@ const DEFAULT_DURATIONS := {
 	"gameOver": 600,
 }
 const SEEN_LIMIT := 200
+const DEAL_MS := 1800
+const TURN_DRAW_MS := 820
 
 var _current: Dictionary = {}
 var _elapsed := 0.0
@@ -53,21 +55,31 @@ func enqueue(events: Array, speed: float = 1.0) -> bool:
 		restarted.emit()
 
 	var added := false
+	# 先攻结果显示完后，利用开局旁白的时间发牌。只扩展本地计时，保留原事件和编号。
+	var opening: bool = first.get("type") == "gameStarted" and events.size() > 1 and events[1].type == "narration"
 	for event: Dictionary in events:
 		if not is_restart and int(event.get("id", 0)) <= _watermark:
 			continue
 		var base := int(DEFAULT_DURATIONS.get(event.get("type"), 0))
 		var steps := 0
-		if event.has("wheelPrize"):
+		var previous: Dictionary = {} if _seen.is_empty() else _seen.back()
+		var opening_deal: bool = opening and event.id == events[1].id
+		# 只为紧接交接事件、发给新行动席的牌播放单抽。战利品等其他来源保持原演出。
+		var turn_draw: bool = event.get("type") == "scrollGranted" and previous.get("type") == "turnStarted" \
+			and previous.playerId == event.playerId and int(previous.id) + 1 == int(event.id)
+		if opening_deal:
+			base = DEAL_MS
+		elif turn_draw:
+			base = TURN_DRAW_MS
+		elif event.has("wheelPrize"):
 			base = 2200
 		elif event.get("type") == "playerMoved":
-			var previous: Dictionary = {} if _seen.is_empty() else _seen.back()
 			steps = int(event.get("steps", 0))
 			if not event.has("steps") and previous.get("type") == "movementRolled" and previous.get("playerId") == event.get("playerId") and int(previous.id) + 1 == int(event.id):
 				steps = int(previous.get("value", 0))
 			base = maxi(base, absi(steps) * 190 + 320)
 		var duration := maxi(0, roundi(float(base) / speed)) if speed > 0.0 else 0
-		_pending.append({"event": event, "duration": duration, "steps": steps})
+		_pending.append({"event": event, "duration": duration, "steps": steps, "deal": opening_deal or turn_draw})
 		_seen.append(event)
 		added = true
 	if not added:
@@ -121,7 +133,7 @@ func change_viewer(events: Array = []) -> void:
 	_seen.clear()
 	_pending.clear()
 	var active := current_event()
-	if active.get("type") == "narration":
+	if active.get("type") == "narration" and not is_dealing():
 		for event: Dictionary in events:
 			if event.get("type") == "narration" and int(event.id) == int(active.id):
 				# Keep the input lock for the rest of this line, using the incoming seat's text.
@@ -138,6 +150,14 @@ func is_playing() -> bool:
 
 func current_event() -> Dictionary:
 	return _current.get("event", {})
+
+
+func is_dealing() -> bool:
+	return _current.get("deal", false)
+
+
+func preparing_deal() -> bool:
+	return current_event().get("type") == "gameStarted" and not _pending.is_empty() and _pending.front().deal
 
 
 func movement_steps() -> int:

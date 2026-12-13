@@ -162,6 +162,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	if playing:
 		var event := playback.queue.current_event()
 		match event.get("type"):
+			"gameStarted":
+				guidance.text = "先攻顺序"
 			"movementRolled":
 				guidance.text = "掷移动骰"
 			"playerMoved", "playerRetreated":
@@ -255,7 +257,8 @@ func sync_info(covered := false, preview := false) -> void:
 	card_detail.visible = not card_detail.text.is_empty() and not choices.visible
 	message.visible = not card_detail.visible
 	guidance.visible = not card_detail.visible
-	info.visible = not covered and (playing or pending or card_detail.visible or choices.visible)
+	info.visible = not covered and (playing or pending or card_detail.visible or choices.visible) \
+		and not (playing and _playback.queue.is_dealing())
 	movement_die.visible = not movement_die.disabled and not covered and not preview and not info.visible
 
 

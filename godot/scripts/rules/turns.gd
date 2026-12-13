@@ -1,10 +1,13 @@
 extends RefCounted
 
 const State = preload("res://scripts/rules/state.gd")
+const Rarity = preload("res://scripts/rules/content/rarity.gd")
+const Resources = preload("res://scripts/rules/resources.gd")
 
 
 static func advance_completed_turn(state: Dictionary, data: Dictionary) -> void:
 	var outgoing: Dictionary = state.players[state.activePlayerId]
+	outgoing.hasCompletedTurn = true
 	if outgoing.has("timedStatPenalties"):
 		var kept := []
 		var doom_expired := false
@@ -34,6 +37,12 @@ static func advance_completed_turn(state: Dictionary, data: Dictionary) -> void:
 	else:
 		state.phase = {"kind": "awaitingRoll"}
 	State.emit(state, {"type": "turnStarted", "playerId": incoming.id, "turn": state.turn})
+	# 只跳过移动仍有本回合。离线未轮到的席位不补牌，回座也不追发。
+	if incoming.get("hasCompletedTurn", false) and incoming.id not in state.unavailablePlayerIds:
+		var region: String = state.map.tiles[incoming.position].region
+		var draw := State.deal_cursor(state.map.seed, data, state.turn)
+		var kind := Rarity.pick_by_rarity(draw, data.pools.scrolls, data.scrolls, data.rarity.order, data.initial.turnDraw[region])
+		Resources.grant_scroll(state, incoming, data, kind)
 	State.add_history(state, line, {}, data.limits.history)
 
 

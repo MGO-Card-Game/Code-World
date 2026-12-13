@@ -3120,6 +3120,10 @@
     }
   },
   "initial": {
+    "dealSeeds": {
+      "factor": 1831565813,
+      "turnStep": 2654435769
+    },
     "defaults": {
       "player1": {
         "color": "#ff7a4d",
@@ -3140,7 +3144,6 @@
     },
     "openingHand": {
       "count": 5,
-      "seedFactor": 1831565813,
       "weights": {
         "N": 50,
         "PR": 0,
@@ -3187,7 +3190,27 @@
       "player2",
       "player3",
       "player4"
-    ]
+    ],
+    "turnDraw": {
+      "foothill": {
+        "N": 75,
+        "PR": 0,
+        "R": 25,
+        "SR": 0
+      },
+      "mountainside": {
+        "N": 60,
+        "PR": 0,
+        "R": 35,
+        "SR": 5
+      },
+      "summit": {
+        "N": 45,
+        "PR": 1,
+        "R": 44,
+        "SR": 10
+      }
+    }
   },
   "limits": {
     "baseDie": 6,

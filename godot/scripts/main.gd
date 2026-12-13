@@ -397,7 +397,7 @@ func _sync_map_center() -> void:
 	var roll_event: bool = playback.queue.current_event().get("type") == "movementRolled"
 	# 领奖背景透明，收起下层重复的阶段标题、旁白和位置，最小化后恢复。
 	router.sync_info(modal_open or reading or board.travel.visible or roll_event, board.is_preview())
-	board.set_center_occupied(modal_open or reading or router.info.visible or router.movement_die.visible, router.info.visible)
+	board.set_center_occupied(modal_open or reading or roster.deal.visible or router.info.visible or router.movement_die.visible, router.info.visible)
 
 
 func _on_create_room(name_text: String, selected_capacity: int) -> void:
@@ -436,6 +436,7 @@ func _apply_mute(muted: bool, music_muted: bool) -> void:
 	battle_music.muted = music_muted
 	campfire.muted = muted
 	event_audio.volume_linear = 0.0 if muted else 1.0
+	roster.deal.muted = muted
 
 
 func _on_copy_room_code(code: String) -> void:
@@ -462,7 +463,7 @@ func _set_playback_speed(fast: bool) -> void:
 	playback_speed.text = "2×" if fast else "1×"
 	speed_badge.text = playback_speed.text
 	playback_speed.accessibility_name = "演出倍速 %s" % playback_speed.text
-	playback_speed.accessibility_description = "切换至 %s，适用于掷骰、走格、战斗和领奖" % ("1×" if fast else "2×")
+	playback_speed.accessibility_description = "切换至 %s，适用于发牌、掷骰、走格、战斗和领奖" % ("1×" if fast else "2×")
 	playback_speed.tooltip_text = playback_speed.accessibility_name + " · " + playback_speed.accessibility_description
 	_sync_presentation_rate()
 

@@ -1,14 +1,12 @@
-import { addHistory, emit, nextPlayerId } from "./state";
+import { pickScrollKind } from "./content/scrolls";
+import { grantScroll } from "./resources";
+import { addHistory, dealCursor, emit, nextPlayerId, nextRandom, TURN_DRAW } from "./state";
 import type { GameState } from "./types";
 
-/**
- * 回合交接与会话级的事件 id 水位线。
- *
- * 只依赖 state.ts，所以任何规则模块都能安全地推进回合，不必绕回 engine。
- */
-
+/** 在交接时结算，跳过离线席位也能分别记住每位玩家的第一次行动。 */
 export function advanceCompletedTurn(state: GameState) {
   const outgoing = state.players[state.activePlayerId];
+  outgoing.hasCompletedTurn = true;
   if (outgoing.timedStatPenalties) {
     const expired: string[] = [];
     outgoing.timedStatPenalties = outgoing.timedStatPenalties.flatMap((penalty) => {
@@ -41,6 +39,11 @@ export function advanceCompletedTurn(state: GameState) {
     playerId: state.activePlayerId,
     turn: state.turn,
   });
+  if (incoming.hasCompletedTurn && !state.unavailablePlayerIds.includes(incoming.id)) {
+    const region = state.map.tiles[incoming.position].region;
+    const draw = dealCursor(state.map.seed, state.turn);
+    grantScroll(state, incoming, pickScrollKind(() => nextRandom(draw), TURN_DRAW[region]));
+  }
   addHistory(
     state,
     skipped

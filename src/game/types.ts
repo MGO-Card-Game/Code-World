@@ -117,6 +117,8 @@ export interface Player {
   /** 商店格累计购买的永久属性次数；跨阶段保留，用于递增定价。 */
   statPurchases: number;
   position: number;
+  /** 首次完成自己的回合后标记。离线跳过的席位不消耗首回合。 */
+  hasCompletedTurn?: true;
   /** 三个阶段各自独立的环数、目标和一次性格子状态。 */
   stageProgress: Record<MapRegionId, StageProgress>;
   /**

@@ -124,7 +124,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	var ready_to_show := true
 	if kind == "turnComplete" and playing and _growth_receipt(state, viewer, playback.queue.current_event()):
 		return
-	if playing and kind in ["shop", "turnComplete", "awaitingRoll"] and playback.lingering_battle.is_empty() \
+	if playing and not playback.queue.is_dealing() and kind in ["shop", "turnComplete", "awaitingRoll"] and playback.lingering_battle.is_empty() \
 			and _show_pickup(state, viewer, playback.queue.current_event()):
 		return
 	match kind:

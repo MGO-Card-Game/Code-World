@@ -82,9 +82,9 @@
       "step": 1
     },
     "bossGateChoice": {
-      "seed": 108,
+      "seed": 1442249111,
       "count": 2,
-      "step": 92
+      "step": 116
     },
     "mapEventTravelChoice": {
       "seed": 3082780638,
@@ -94,7 +94,7 @@
     "statGrowthChoice": {
       "seed": 0,
       "count": 2,
-      "step": 115
+      "step": 142
     },
     "pvp/a/pending/pending": {
       "seed": 4294967295,
@@ -122,9 +122,9 @@
       "step": 27
     },
     "blessingChoice": {
-      "seed": 3082780638,
+      "seed": 4096684880,
       "count": 2,
-      "step": 115
+      "step": 149
     },
     "mapEventHarmonyChoice": {
       "seed": 4294967295,
@@ -142,9 +142,9 @@
       "step": 8
     },
     "gameOver": {
-      "seed": 175,
+      "seed": 3,
       "count": 2,
-      "step": 861
+      "step": 1043
     },
     "mapEventEquipmentChoice": {
       "seed": 188994541,
@@ -154,7 +154,7 @@
     "casino/result": {
       "seed": 4294967295,
       "count": 3,
-      "step": 128
+      "step": 76
     },
     "pvp/b/declined/pending": {
       "seed": 2769414579,
@@ -172,14 +172,14 @@
       "step": 12
     },
     "pvp/a/chosen/pending": {
-      "seed": 1831565813,
-      "count": 3,
-      "step": 19
+      "seed": 815621826,
+      "count": 4,
+      "step": 20
     },
     "scrollDiscardChoice": {
       "seed": 175,
-      "count": 3,
-      "step": 68
+      "count": 4,
+      "step": 142
     },
     "pvp/b/pending/chosen": {
       "seed": 1831565813,
@@ -202,9 +202,9 @@
       "step": 22
     },
     "offer/pending/offered": {
-      "seed": 0,
+      "seed": 1829526068,
       "count": 2,
-      "step": 27
+      "step": 30
     },
     "tradeConfirmation": {
       "seed": 3,

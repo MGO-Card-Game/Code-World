@@ -1,11 +1,12 @@
 import { generateMap } from "./map";
-import { REWARD_RARITY_TIERS } from "./content/rarity";
+import { REWARD_RARITY_TIERS, type RarityWeights } from "./content/rarity";
 import { pickScrollKind } from "./content/scrolls";
 import type {
   GameEvent,
   GameEventBody,
   GameState,
   LogEntry,
+  MapRegionId,
   Player,
   PlayerId,
   StageProgress,
@@ -14,12 +15,25 @@ import type {
 export const PLAYER_IDS: PlayerId[] = ["player1", "player2", "player3", "player4"];
 export const DEFAULT_PLAYER_IDS: PlayerId[] = PLAYER_IDS.slice(0, 2);
 
-/** 起手只保留标准池的 N、R 权重，按 5:3 抽取。混合种子，避免相邻种子的首抽过于相似。 */
+/** 起手只保留标准池的 N、R 权重，按 5:3 抽取。 */
 export const OPENING_HAND = {
   count: 5,
   weights: { ...REWARD_RARITY_TIERS.standard, SR: 0, PR: 0 },
-  seedFactor: 0x6d2b79f5,
 } as const;
+
+export const TURN_DRAW = {
+  foothill:     { N: 75, R: 25, SR: 0,  PR: 0 },
+  mountainside: { N: 60, R: 35, SR: 5,  PR: 0 },
+  summit:       { N: 45, R: 44, SR: 10, PR: 1 },
+} as const satisfies Record<MapRegionId, RarityWeights>;
+
+/** 起手和回合抽牌使用独立随机序列，避免改变行走、战斗与掉落的随机数。 */
+export const DEAL_SEEDS = { factor: 0x6d2b79f5, turnStep: 0x9e3779b9 } as const;
+
+export function dealCursor(seed: number, turn = 0) {
+  const mixed = normalizedSeed(seed) ^ Math.imul(turn, DEAL_SEEDS.turnStep);
+  return { rngSeed: normalizedSeed(Math.imul(mixed, DEAL_SEEDS.factor)) };
+}
 
 /**
  * 为规则结算创建可变草稿。
@@ -178,7 +192,7 @@ export function createInitialGame(
   state.activePlayerId = starter;
   state.startingPlayerId = starter;
   // 初始手牌随建局快照一起送达，不播放逐张领奖，也不消耗后续掷骰的随机序列。
-  const deal = { rngSeed: normalizedSeed(Math.imul(normalized, OPENING_HAND.seedFactor)) };
+  const deal = dealCursor(normalized);
   for (const id of uniquePlayerIds) {
     for (let i = 0; i < OPENING_HAND.count; i++) {
       const kind = pickScrollKind(() => nextRandom(deal), OPENING_HAND.weights);

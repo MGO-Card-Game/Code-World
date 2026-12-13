@@ -4,6 +4,7 @@ extends RefCounted
 const Client = preload("res://scripts/net/game_client.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
 const Encounters = preload("res://scripts/rules/encounters.gd")
+const Resources = preload("res://scripts/rules/resources.gd")
 const A := "player1"
 const B := "player2"
 
@@ -25,6 +26,8 @@ func _settle() -> void:
 
 func run() -> void:
 	check.call(main.router.dispatch_callable == client.dispatch, "本机回归使用真实 GameClient 派发")
+	await _test_opening_deal()
+	await _test_turn_draw()
 	var original := client.local_seed_source
 	var seeds := [108, 1, 1, 108]
 	client.local_seed_source = func() -> int: return seeds.pop_front()
@@ -39,6 +42,112 @@ func run() -> void:
 	await _test_discard()
 	main._on_leave_room()
 	client.local_seed_source = original
+	await _settle()
+
+
+func _test_opening_deal() -> void:
+	var running := main.is_processing()
+	var fast: bool = main.playback_speed.button_pressed
+	main.set_process(false)
+	main.playback_speed.set_pressed_no_signal(false)
+	main._set_playback_speed(false)
+	client.start_local_game(108)
+	await _settle()
+	var deal = main.roster.deal
+	var cards: Array = main.roster._buttons.values()
+	var original := client._local_host._game.snapshot()
+	check.call(deal.visible and cards.size() == 5 and main.router.info.visible
+		and cards.all(func(card): return card.disabled and not card.face.visible), "先攻期间保留五张牌的落点，牌面不可见且不能操作")
+	main._process(1.7)
+	check.call(main.playback.queue.is_dealing() and is_equal_approx(deal._time, 800.0)
+		and not main.router.info.visible and not main.board.summary.visible and not main.router.movement_die.visible,
+		"发牌时棋盘中央不叠加地名、先攻文字或移动骰")
+	check.call(cards[0].face.visible and cards[0].face.scale.x > 0.0 and cards[0].face.scale.x < 1.0
+		and not cards[1].face.visible, "首张牌正在翻面，第二张仍为牌背")
+	client._publish_local_room()
+	check.call(is_equal_approx(deal._time, 800.0) and cards[0].face.visible, "重复快照不重发起手牌")
+	main._set_local_menu(true)
+	main._process(0.5)
+	check.call(is_equal_approx(deal._time, 800.0), "本机菜单暂停发牌")
+	main._set_local_menu(false)
+	main.playback_speed.set_pressed_no_signal(true)
+	main._set_playback_speed(true)
+	main._process(0.1)
+	check.call(is_equal_approx(deal._time, 1000.0) and cards[1].face.visible and not cards[2].face.visible,
+		"发牌途中切到双倍速，翻面顺序不变")
+	main._process(0.41)
+	check.call(not deal.visible and main.router.movement_die.visible and cards.all(func(card):
+		return card.face.visible and card.face.scale == Vector2.ONE and not card.disabled)
+		and client._local_host._game.snapshot() == original, "发牌完成后交还操作，手牌和规则事件不变")
+	client.dispatch({"type":"restart", "seed":108})
+	main._process(0.85)
+	check.call(deal.visible and not cards.back().face.visible, "同种子重开重新演出")
+	main._skip_playback()
+	check.call(not deal.visible and not deal._slide.playing and not deal._chime.playing
+		and cards.all(func(card): return card.face.visible and card.face.scale == Vector2.ONE),
+		"跳过发牌立即复原五张手牌并停止音效")
+	client.dispatch({"type":"restart", "seed":108})
+	main._process(0.85)
+	var resumed := client.room.duplicate(true)
+	resumed.resumed = true
+	resumed.state.lastEvents = []
+	main._on_room_changed(resumed)
+	check.call(not deal.visible and not main.playback.is_playing() and main.router.movement_die.visible
+		and cards.all(func(card): return card.face.visible and not card.disabled), "回座快照不播放发牌，清理断线前的演出")
+	main._on_leave_room()
+	main.playback_speed.set_pressed_no_signal(fast)
+	main._set_playback_speed(fast)
+	main.set_process(running)
+	await _settle()
+
+
+func _test_turn_draw() -> void:
+	var running := main.is_processing()
+	main.set_process(false)
+	client.start_local_game(92)
+	main._skip_playback()
+	var host = client._local_host
+	var game = host._game
+	var player: Dictionary = game._state.players[B]
+	player.position = game._state.map.regions[2].entryIndex
+	for i in 5:
+		Resources.grant_scroll(game._state, player, game._data, "guard")
+	game._state.phase = {"kind":"turnComplete"}
+	client.dispatch({"type":"endTurn"})
+	check.call(client.room.seat == A and client.room.state.players[A].scrolls.size() == 5
+		and not client.room.state.lastEvents.any(func(e): return e.type == "scrollGranted"), "后手的第一次行动仍只有起手牌")
+	main._skip_playback()
+	game._state.phase = {"kind":"turnComplete"}
+	client.dispatch({"type":"endTurn"})
+	await _settle()
+	var hand: Array = client.room.state.players[B].scrolls
+	var id: String = hand.back().instanceId
+	var roster = main.roster
+	var deal = roster.deal
+	check.call(hand.size() == 11 and hand.back().kind == "rewriteFate" and not roster._buttons.has(id),
+		"峰顶第二回合获得一张 PR，交接期间先隐藏新牌")
+	main._process(0.72 / main._presentation_rate)
+	check.call(deal.visible and deal._cards.size() == 1 and deal._cards[0] == roster._buttons[id]
+		and not main.overlay_host.visible and roster.hand_list.is_visible_in_tree() and roster.hand_list.page == 1
+		and not roster._buttons[id].face.visible and roster._buttons[hand[8].instanceId].face.visible,
+		"补牌自动定位到第二页，仅翻新牌，普通领奖界面不遮挡手牌")
+	client._publish_local_room()
+	main._process(0.26 / main._presentation_rate)
+	check.call(roster._buttons[id].face.visible and roster._buttons[id].rarity == "PR"
+		and roster._buttons[id].disabled and not main.outcome_overlay.visible, "重复广播不复位，金色牌面落位后等待演出结束")
+	main._skip_playback()
+	check.call(not deal.visible and not roster._buttons[id].disabled and roster.hand_list.page == 1
+		and main.router.movement_die.visible, "跳过补牌后保留新牌所在页并可移动")
+	var observer: Dictionary = host.room_for_peer("local/" + A)
+	main._reset_presentation()
+	main._on_room_changed(observer)
+	main._process(0.72 / main._presentation_rate)
+	check.call(deal.visible and deal._cards.is_empty() and deal._recipient == roster._cards[B].hp_bar
+		and not deal._chime.playing and not observer.state.lastEvents[1].has("kind")
+		and not observer.state.players[B].scrolls.back().has("kind"), "旁观者只播放卡背飞向对方头像，不泄露稀有度")
+	main._on_leave_room()
+	check.call(not deal.visible and deal._recipient == null, "离房清除飞牌和头像引用")
+	main.set_process(running)
 	await _settle()
 
 

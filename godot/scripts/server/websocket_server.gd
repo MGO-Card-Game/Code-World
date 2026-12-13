@@ -7,6 +7,7 @@ const Wire = preload("res://scripts/net/room_protocol.gd")
 const MAX_CONNECTIONS := 256
 const HANDSHAKE_MS := 10000
 const ADMISSION_MS := 20000
+const CLOSE_FLUSH_MS := 2000
 const BURST := 32
 const PER_SECOND := 12
 
@@ -15,6 +16,7 @@ class Connection:
 	var tls: StreamPeerTLS
 	var ws: WebSocketPeer
 	var opened: int
+	var flush_until := 0
 	var rate_since: int
 	var tokens := float(BURST)
 	var failed := false
@@ -88,8 +90,14 @@ func _send(peer: String, bytes: PackedByteArray) -> void:
 
 func _poll_peer(peer: String, connection: Connection, now: int) -> bool:
 	if connection.failed: return false
-	if now - connection.opened > ADMISSION_MS and not rooms.is_seated(peer):
-		return false
+	if rooms.is_seated(peer):
+		connection.flush_until = now + CLOSE_FLUSH_MS
+	elif now - connection.opened > ADMISSION_MS:
+		# Removing a room queues roomClosed before releasing the seats. Let TLS
+		# flush that final frame without accepting more requests from the peer.
+		if now >= connection.flush_until: return false
+		connection.ws.poll()
+		return connection.ws.get_ready_state() == WebSocketPeer.STATE_OPEN
 	if connection.ws == null:
 		if now - connection.opened > HANDSHAKE_MS: return false
 		return _handshake(connection)

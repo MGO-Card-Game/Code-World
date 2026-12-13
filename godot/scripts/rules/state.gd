@@ -2,6 +2,7 @@ extends RefCounted
 
 const BoardMap = preload("res://scripts/rules/map.gd")
 const Random = preload("res://scripts/rules/random.gd")
+const Rarity = preload("res://scripts/rules/content/rarity.gd")
 
 
 static func create_initial_game(seed_value: int, names: Dictionary, seats: Array, data: Dictionary) -> Dictionary:
@@ -35,6 +36,13 @@ static func create_initial_game(seed_value: int, names: Dictionary, seats: Array
 	state.turnOrder = order
 	state.activePlayerId = order[0]
 	state.startingPlayerId = order[0]
+	# 起手牌是初始资源，随各席快照发放。单独的随机序列不挤占先攻、移动和后续奖励。
+	var hand: Dictionary = data.initial.openingHand
+	var deal := {"rngSeed": Random.normalize(Random.normalize(seed_value) * int(hand.seedFactor))}
+	for seat: String in seats:
+		for i in int(hand.count):
+			var kind := Rarity.pick_by_rarity(deal, data.pools.scrolls, data.scrolls, data.rarity.order, hand.weights)
+			players[seat].scrolls.append({"instanceId": make_instance_id(state, "scroll"), "kind": kind})
 	emit(state, {"type": "gameStarted", "starterId": order[0], "rolls": rolls, "turnOrder": order.duplicate()})
 	var scores := PackedStringArray()
 	for seat: String in order:

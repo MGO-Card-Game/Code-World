@@ -197,17 +197,18 @@ func _shelf(extended: bool) -> void:
 	check.call(not shop.visible and not shop.scenery.visible and main.router.restore.is_visible_in_tree(), "收起商栈后显示恢复入口")
 	await _click(main.router.restore)
 	check.call(shop.is_visible_in_tree() and client.room == before and shop.counter.selected == "offer-1", "恢复保留货架")
+	var hand_size: int = _player().scrolls.size()
 	_button(0).grab_focus()
 	await _key(KEY_ENTER)
 	check.call(client.room.state.phase.shop.offers[0].get("sold", false) and _player().gold == 160 \
-		and _player().scrolls.size() == 1, "Enter 购买卷轴，扣款一次")
+		and _player().scrolls.size() == hand_size + 1, "Enter 购买卷轴，扣款一次")
 	main._skip_playback()
 	await _settle()
 	check.call(shop.is_visible_in_tree() and _button(0).disabled and _button(0).get_node("Goods").sold, "购买后原处售罄")
 	if extended:
 		await _shot("sold")
 		await _click(_button(0))
-		check.call(_player().gold == 160 and _player().scrolls.size() == 1, "售罄商品不能再次购买")
+		check.call(_player().gold == 160 and _player().scrolls.size() == hand_size + 1, "售罄商品不能再次购买")
 		Pointer.click_button(_button(1))
 		main._process(0.16 / main._presentation_rate)
 		await _settle()
@@ -394,9 +395,10 @@ func _camp(extended: bool) -> void:
 	await _settle()
 	check.call(not healing.disabled and healing.text.contains("恢复 2 点"), "实际恢复量受生命上限限制")
 	await _shot("camp-hurt")
+	var hand_size: int = _player().scrolls.size()
 	await _click(scroll)
 	check.call(shop.showing_rewards() and shop.loot.get_child_count() == 1 and _player().gold == 100 \
-		and _player().scrolls.size() == 1 and healing.is_visible_in_tree() and not healing.disabled, "卷轴购买后可继续治疗")
+		and _player().scrolls.size() == hand_size + 1 and healing.is_visible_in_tree() and not healing.disabled, "卷轴购买后可继续治疗")
 	await _shot("camp-scroll")
 	_fits_receipt()
 	if extended:
@@ -412,7 +414,7 @@ func _camp(extended: bool) -> void:
 		await _shot("camp-healed")
 	else:
 		await _click(scroll)
-		check.call(_player().gold == 0 and _player().scrolls.size() == 2 and scroll.disabled and healing.disabled \
+		check.call(_player().gold == 0 and _player().scrolls.size() == hand_size + 2 and scroll.disabled and healing.disabled \
 			and shop.loot.get_child_count() == 1, "回执连续买两张，扣到零金币")
 	await _click(shop.leave_camp)
 	check.call(not shop.visible and not shop.camp_shop_open and main.router.camp_shop.is_visible_in_tree() \

@@ -156,7 +156,7 @@ describe("营地旅商", () => {
 
     expect(bought).not.toBe(state);
     expect(bought.players[player.id].gold).toBe(0);
-    expect(bought.players[player.id].scrolls).toHaveLength(1);
+    expect(bought.players[player.id].scrolls).toHaveLength(player.scrolls.length + 1);
     expect(bought.phase.kind).toBe("turnComplete");
     expect(bought.lastEvents.map((event) => event.type)).toContain("goldChanged");
     expect(bought.lastEvents.map((event) => event.type)).toContain("scrollGranted");

@@ -72,6 +72,7 @@ function rolledValue(state: GameState) {
 
 function landOnEvent(seed: number) {
   const state = createInitialGame(seed);
+  for (const seat of Object.values(state.players)) seat.scrolls = [];
   const player = state.players[state.activePlayerId];
   // 留出 10 点回血空间，1d10 温泉才能完整生效；金币断言按“从 0 起”核对。
   player.hp = 10;
@@ -410,6 +411,7 @@ describe("地图事件结算", () => {
     for (let seed = 1; seed <= 4000; seed += 1) {
       const state = createInitialGame(seed, {}, ["player1", "player2", "player3"]);
       const takerId = state.activePlayerId;
+      state.players[takerId].scrolls = [];
       const donors = state.turnOrder.filter((id) => id !== takerId);
       prepare(state, donors);
       const resolved = landOnEventFrom(state);

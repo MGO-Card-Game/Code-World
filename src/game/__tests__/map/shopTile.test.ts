@@ -228,7 +228,7 @@ describe("商店格联机与地图语义", () => {
     const shopping = gameReducer(state, { type: "rollMovement" });
     const sold = gameReducer(shopping, { type: "buyShopOffer", offerId: 0 });
     const choosing = gameReducer(sold, { type: "buyShopOffer", offerId: 1 });
-    const card = choosing.players[buyer].scrolls[0];
+    const card = choosing.players[buyer].scrolls.at(-1)!;
     for (const seat of state.turnOrder) {
       const view = viewFor(choosing, seat);
       if (view.phase.kind !== "equipmentChoice" || view.phase.choice.resume.kind !== "shop") {

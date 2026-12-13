@@ -146,6 +146,10 @@ func _text() -> String:
 
 func _notice(id: String) -> void:
 	await _start(id)
+	# 这两条通知专测无人有牌时的分支，有牌分支在 _transfers 和 _lists 中覆盖。
+	if id in ["requisition", "twinSlayer"]:
+		for seat: String in client.room.state.players:
+			client.edit_local_game(seat, "clear")
 	await _roll()
 	var info := Event.Catalog.map_event_info(id)
 	var reward := id in REWARDS
@@ -317,6 +321,7 @@ func _edges() -> void:
 func _lists() -> void:
 	await _start("twinSlayer")
 	var seat: String = client.room.seat
+	client.edit_local_game(seat, "clear")
 	for i in 12:
 		client.edit_local_game(seat, "grant", "guard" if i % 2 == 0 else "might")
 	await _roll()

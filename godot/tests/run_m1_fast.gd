@@ -60,7 +60,7 @@ func _run() -> void:
 			if failure.is_empty(): _restart(restart)
 			if failure.is_empty(): _movement(movement)
 			if failure.is_empty(): _handlers_and_rollback(prefixes)
-			if failure.is_empty(): _affixes(prefixes)
+			if failure.is_empty(): _affixes(anchors)
 			if failure.is_empty(): _enemy_skills()
 			if failure.is_empty(): _combat_scrolls()
 			if failure.is_empty(): _equipment_and_combat_blessings()
@@ -475,14 +475,15 @@ func _observe_state(state: Dictionary, data: Dictionary) -> Dictionary:
 	return {"state": state, "actor": Multi.current_actor(state), "views": views}
 
 
-func _affixes(prefixes: Array) -> void:
+func _affixes(anchors: Array) -> void:
 	var before: Dictionary = {}
-	for fixture: Dictionary in prefixes:
-		if fixture.initial.seed == 108 and fixture.initial.seats.size() == 2 and fixture.steps.size() > 14:
-			before = fixture.steps[14].expected.state
+	for fixture: Dictionary in anchors:
+		if fixture.initial.seed == 108 and fixture.initial.seats.size() == 2:
+			# Use the recorded first turn so policy choices with opening cards cannot change the encounter.
+			before = fixture.steps.back().state
 			break
 	if before.is_empty():
-		failure = "Missing seed 108 two-seat TS state before input 15"
+		failure = "Missing seed 108 two-seat TS state before turn 2"
 		return
 	var data := RulesData.load_rules()
 	var blessed := State.clone_game_state(before)
@@ -503,12 +504,12 @@ func _affixes(prefixes: Array) -> void:
 		return
 	var directed := data.duplicate(true)
 	for id: String in ["agile", "frenzied", "ironclad", "honed", "vigorous", "venomous", "cornered"]:
-		# Input 15 draws agile naturally. For the other witnesses change only the affix pool.
+		# Turn 2 draws agile naturally. For the other witnesses change only the affix pool.
 		directed.pools.affixes = [id]
 		var rules := data if id == "agile" else directed
 		var started := EngineRules.game_reducer(before, {"type": "rollMovement"}, rules, 0)
 		if started.phase.kind != "battle" or started.phase.battle.get("enemyAffix") != id or started.phase.battle.enemyId != "slime":
-			failure = "Seed 108 input 15 failed to start the " + id + " slime battle"
+			failure = "Seed 108 turn 2 failed to start the " + id + " slime battle"
 			return
 		var battle: Dictionary = started.phase.battle
 		var stats := {"name": str(data.affixes[id].name) + str(data.enemies.slime.name),
@@ -811,6 +812,7 @@ func _combat_scrolls() -> void:
 func _scroll_battle(data: Dictionary, enemy: String, cards: Array, setup: Dictionary = {}) -> Dictionary:
 	var state := State.create_initial_game(108, {}, ["player1", "player2"], data)
 	var player: Dictionary = state.players[state.activePlayerId]
+	player.scrolls.clear()
 	player.baseAttack = 0
 	player.baseDefense = setup.get("defense", 2)
 	player.hp = setup.get("hp", player.hp)

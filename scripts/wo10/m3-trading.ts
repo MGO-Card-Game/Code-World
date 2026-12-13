@@ -14,6 +14,7 @@ const ids = (items: { instanceId: string }[]) => items.map(i => i.instanceId);
 
 function approach(seats: number, type: "spring" | "elite" = "spring") {
   const state = createInitialGame(108, {}, PLAYER_IDS.slice(0, seats));
+  for (const seat of state.turnOrder) state.players[seat].scrolls = [];
   const [a, b] = state.turnOrder.map(seat => state.players[seat]);
   const tile = state.map.tiles.find(t => t.region === "foothill" && t.type === type)!;
   a.position = tile.id - 1;

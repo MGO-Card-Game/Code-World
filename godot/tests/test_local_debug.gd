@@ -109,7 +109,7 @@ func _test_panel() -> void:
 	await _settle()
 	var panel = main.local_menu.debug_panel
 	check.call(client.can_debug_local() and panel != null and panel.is_visible_in_tree()
-		and panel.target == B and panel.stats.scroll.text == "手牌 0", "开局 F3 默认选择当前操作席")
+		and panel.target == B and panel.stats.scroll.text == "手牌 5", "开局 F3 默认选择当前操作席")
 	if panel == null:
 		return
 	check.call(main.playback.is_playing(), "开局事件仍在播放")
@@ -119,11 +119,11 @@ func _test_panel() -> void:
 		Pointer.click_button(panel.commands[key])
 	var state := client._local_host._game.snapshot()
 	var hand: Array = state.players[A].scrolls
-	check.call(hand.map(func(c: Dictionary) -> String: return c.kind) == ["might", "guard", "fate", "dragonStrike"]
-		and panel.stats.scroll.text == "手牌 4", "四种快捷卷轴按顺序发往目标席")
-	check.call(client.room.seat == B and client.room.state.activePlayerId == B and state.players[B].scrolls.is_empty()
+	check.call(hand.slice(5).map(func(c: Dictionary) -> String: return c.kind) == ["might", "guard", "fate", "dragonStrike"]
+		and panel.stats.scroll.text == "手牌 9", "四种快捷卷轴按顺序发往目标席")
+	check.call(client.room.seat == B and client.room.state.activePlayerId == B and state.players[B].scrolls.size() == 5
 		and main.roster._cards[B].hp_bar.large and main.roster._hand_owner == B
-		and client.room.state.players[A].scrolls.all(_hidden) and before.state.players[A].scrolls.is_empty(),
+		and client.room.state.players[A].scrolls.all(_hidden) and before.state.players[A].scrolls.size() == 5,
 		"切换目标不切观察席或行动者，对方只显示暗牌，旧视图不被原地改写")
 	check.call(not main.playback.is_playing() and main.playback.queue.current_event().is_empty()
 		and main.playback.queue.pending_events().is_empty() and state.lastEvents.is_empty()
@@ -150,7 +150,7 @@ func _test_panel() -> void:
 		and client._local_host._game.snapshot() == state, "按名选择卷轴后尚未发牌")
 	Pointer.click_button(panel.commands.grant)
 	check.call(client._local_host._game._state.players[A].scrolls.back().kind == panel.scroll_kind
-		and panel.stats.scroll.text == "手牌 5", "发放选定的特殊卷轴")
+		and panel.stats.scroll.text == "手牌 10", "发放选定的特殊卷轴")
 	Pointer.click_button(panel.commands.clear)
 	check.call(panel.commands.clear.disabled and panel.stats.scroll.text == "手牌 0", "清空后禁止重复清空")
 	_key(KEY_F3)
@@ -178,6 +178,7 @@ func _filter(panel: Control, query: String) -> void:
 
 func _test_full_hand() -> void:
 	await _start(108)
+	_edit(B, "clear")
 	_key(KEY_F3)
 	await _settle()
 	var panel = main.local_menu.debug_panel
@@ -337,6 +338,7 @@ func _test_movement() -> void:
 
 func _test_choices() -> void:
 	await _start(52)
+	_edit(B, "clear")
 	_edit(B, "stock")
 	await _act({"type":"rollMovement"})
 	_reject(B, "clear")
@@ -356,9 +358,11 @@ func _test_choices() -> void:
 	await _act({"type":"acknowledgeTreasureReward"})
 	await _act({"type":"endTurn"})
 	check.call(client.room.seat == A and client.room.state.players[B].scrolls.size() == 157
-		and client.room.state.players[B].scrolls.all(_hidden) and main.roster._buttons.is_empty(),
+		and client.room.state.players[B].scrolls.all(_hidden) and main.roster._buttons.size() == 5,
 		"调试 156 张加正式宝箱 1 张，换席后全部为暗牌")
 	await _start(1)
+	_edit(A, "clear")
+	_edit(B, "clear")
 	_edit(A, "grant", "disarm")
 	_edit(B, "grant", "guard")
 	_edit(B, "grant", "might")
@@ -431,6 +435,7 @@ func _test_choices() -> void:
 func _test_encounter(intent: String) -> void:
 	await _start(1)
 	for seat: String in [A, B]:
+		_edit(seat, "clear")
 		_edit(seat, "move", 2)
 		_edit(seat, "grant", "might")
 	var game := client._local_host._game
@@ -445,6 +450,7 @@ func _test_encounter(intent: String) -> void:
 
 func _test_reset() -> void:
 	await _start(108)
+	var opening: Array = client.room.state.players[A].scrolls.duplicate(true)
 	_edit(A, "stock")
 	_edit(B, "fill")
 	_key(KEY_F3)
@@ -453,7 +459,7 @@ func _test_reset() -> void:
 	Pointer.click_button(main.local_menu.debug_panel.scroll_select)
 	await _act({"type":"restart", "seed":108})
 	check.call(not main.local_menu.visible and main.local_menu.debug_panel == null
-		and client.room.state.players[A].scrolls.is_empty() and client.room.state.players[B].maxHp == 20,
+		and client.room.state.players[A].scrolls == opening and client.room.state.players[B].maxHp == 20,
 		"同种子重开清除调试目标、选择器与所有改动")
 	for size in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		window.size = size

@@ -62,7 +62,7 @@ describe("赌场转盘定价", () => {
         const goldAfterSpend = 10_000 - price;
         if (
           after.gold > goldAfterSpend &&
-          after.scrolls.length === 0 &&
+          after.scrolls.length === state.players[playerId].scrolls.length &&
           after.equipment.length === 0
         ) {
           expect(after.gold).toBe(goldAfterSpend + roundGold(price * CASINO_PRICES.goldPayoutMultiplier));
@@ -108,7 +108,7 @@ describe("赌场转盘游玩", () => {
       expect(result.phase.casino.result).toBeDefined();
 
       const after = result.players[playerId];
-      if (after.scrolls.length > 0) {
+      if (after.scrolls.length > before.scrolls.length) {
         outcomes.add("scroll");
         expect(after.gold).toBe(goldAfterSpend);
       } else if (after.equipment.length > 0) {

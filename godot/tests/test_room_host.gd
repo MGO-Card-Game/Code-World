@@ -23,6 +23,7 @@ func _init(check_fn: Callable) -> void:
 
 func run() -> void:
 	_lobby()
+	_opening_hands()
 	_requests()
 	_deadlines()
 	_overlapping_timeouts()
@@ -30,6 +31,32 @@ func run() -> void:
 	_battle()
 	_shop()
 	_discard_after_timeout()
+
+
+func _opening_hands() -> void:
+	for count in [2, 3, 4]:
+		var sim := Sim.new([108, 108])
+		check.call(sim.open(count).is_empty(), "开局发牌 %d 席" % count)
+		var state := sim.host.snapshot()
+		var data := sim.host._game._data
+		var ids := {}
+		for seat: String in state.players:
+			var player: Dictionary = state.players[seat]
+			check.call(player.gold == 50 and player.scrolls.size() == 5, "每席 50 金币和 5 张卷轴 " + seat)
+			for card: Dictionary in player.scrolls:
+				check.call(card.kind in data.pools.scrolls and data.scrolls[card.kind].rarity in ["N", "R"]
+					and not ids.has(card.instanceId), "起手牌可抽取、稀有度不超过 R、实例唯一")
+				ids[card.instanceId] = true
+			for room: Dictionary in sim.rooms.values():
+				var hand: Array = room.state.players[seat].scrolls
+				check.call(hand == player.scrolls if room.seat == seat else hand.size() == 5 and hand.all(
+					func(c): return c.get("hidden", false) and not c.has("kind") and not ids.has(c.instanceId)),
+					"仅持有席收到起手牌面 " + seat)
+		check.call(state.nextInstanceId == count * 5 + 1 and state.lastEvents.size() == 2
+			and state.lastEvents[0].type == "gameStarted" and state.lastEvents[1].type == "narration", "起手牌不触发逐张领奖")
+		check.call(sim.reconnect("b", "returned").is_empty() and sim.rooms.returned.state.players[B].scrolls == state.players[B].scrolls,
+			"回座不重复发牌")
+		check.call(sim.act("a", RESTART).is_empty() and sim.host.snapshot().players == state.players, "同种子重开重新发放相同起手牌")
 
 
 func _lobby() -> void:
@@ -158,6 +185,10 @@ func _encounter() -> Sim:
 	var s := game._state
 	s.activePlayerId = A
 	s.lastEvents = []
+	# 交易、决斗用例指定双方各一张牌，旁观者空手。
+	for player: Dictionary in s.players.values():
+		player.scrolls.clear()
+	s.nextInstanceId = 1
 	for seat: String in [A, B]:
 		s.players[seat].position = 0
 		s.players[seat].gold = 100
@@ -294,7 +325,7 @@ func _shop() -> void:
 	var bought := sim.host.snapshot()
 	check.call(sim.host.receive(owner, buy).is_empty() and sim.host.snapshot() == bought, "商店重试不重扣金币或重复发牌")
 	sim.act(owner, {"type":"buyShopOffer", "offerId":1})
-	var card: Dictionary = bought.players[buyer].scrolls[0]
+	var card: Dictionary = bought.players[buyer].scrolls.back()
 	var stock: Dictionary = sim.rooms[owner].state.phase.choice.resume.shop.offers[0].stock
 	var raw: String = sim.packets[viewer].get_string_from_utf8()
 	check.call(card.kind == stock.kind and not raw.contains(card.kind) and not raw.contains(card.instanceId)
@@ -311,9 +342,10 @@ func _discard_after_timeout() -> void:
 	sim.open(3)
 	var game := sim.host._game
 	game._state.activePlayerId = A
+	game._state.players[B].scrolls.clear()
 	Resources.grant_scroll(game._state, game._state.players[A], game._data, "disarm")
 	Resources.grant_scroll(game._state, game._state.players[B], game._data, "guard")
-	sim.act("a", {"type":"useMapScroll", "instanceId":"scroll-1"})
+	sim.act("a", {"type":"useMapScroll", "instanceId":game._state.players[A].scrolls.back().instanceId})
 	sim.host.disconnect_peer("b")
 	sim.advance(30000)
 	check.call(sim.host.snapshot().phase.kind == "scrollTargetChoice", "等待出牌者时不替他选人")

@@ -54,7 +54,7 @@ func _round(observing: bool) -> void:
 	if not await _until("售罄", func(): return peers.all(func(p: Client): return p.room.state.phase.shop.offers[0].get("sold", false))): return
 	main._skip_playback()
 	var buyer: Dictionary = actor.room.state.players.player2
-	if int(actor.room.nextRequestId) != request + 1 or buyer.scrolls.size() != 1 or buyer.scrolls[0].kind != secret \
+	if int(actor.room.nextRequestId) != request + 1 or buyer.scrolls.size() != 6 or buyer.scrolls.back().kind != secret \
 			or int(buyer.gold) != 50 - int(offer.price) or not shop.options.buttons["offer-0"].disabled \
 			or not shop.options.buttons["offer-0"].text.contains("已售罄") or not _correct_view(shop, observing, label):
 		failure = "扣款、发牌、售罄或重复提交错误"
@@ -62,7 +62,7 @@ func _round(observing: bool) -> void:
 	for peer in peers:
 		if peer == actor: continue
 		var view: Dictionary = peer.room.state
-		if view.phase.shop.offers[0].stock.has("kind") or not view.players.player2.scrolls[0].get("hidden", false) \
+		if view.phase.shop.offers[0].stock.has("kind") or not view.players.player2.scrolls.all(_hidden_card) \
 				or view.lastEvents.any(func(e: Dictionary): return e.type == "scrollGranted" and e.has("kind")):
 			failure = "旁观席收到了暗牌"
 			return

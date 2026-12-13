@@ -30,6 +30,7 @@ function bless(state: GameState, player: Player, kind: BlessingKind) {
 
 function spring(seats: number) {
   const state = createInitialGame(108, {}, PLAYER_IDS.slice(0, seats));
+  for (const seat of state.turnOrder) state.players[seat].scrolls = [];
   const a = state.players[state.turnOrder[0]], b = state.players[state.turnOrder[1]];
   const tile = state.map.tiles.find(t => t.region === "foothill" && t.type === "spring")!;
   a.position = b.position = tile.id;

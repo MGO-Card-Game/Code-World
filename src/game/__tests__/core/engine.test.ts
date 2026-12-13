@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { REWARD_RARITY_TIERS } from "../../content/rarity";
-import { createInitialGame, gameReducer } from "../../engine";
+import { drawableScrollKinds, SCROLLS } from "../../content/scrolls";
+import { createInitialGame, gameReducer, PLAYER_IDS } from "../../engine";
+import { viewFor } from "../../multiplayer";
 import {
   advanceAutomatically,
   makeBattle,
@@ -12,6 +14,51 @@ import { EQUIPMENT, EQUIPMENT_SLOT_LIMITS, equipmentCategory } from "../../conte
 import type { GameState } from "../../types";
 
 describe("game engine", () => {
+  it.each([2, 3, 4])("每局为 %i 席各发五张独立暗牌，并保留初始金币", (count) => {
+    const seats = PLAYER_IDS.slice(0, count);
+    const state = createInitialGame(108, {}, seats);
+    const ids = new Set<string>();
+    const pool = drawableScrollKinds();
+    for (const id of seats) {
+      const player = state.players[id];
+      expect(player.gold).toBe(50);
+      expect(player.scrolls).toHaveLength(5);
+      for (const card of player.scrolls) {
+        expect(pool).toContain(card.kind);
+        expect(["N", "R"]).toContain(SCROLLS[card.kind].rarity);
+        ids.add(card.instanceId);
+      }
+      const view = viewFor(state, id);
+      expect(view.players[id].scrolls).toEqual(player.scrolls);
+      for (const other of seats.filter(seat => seat !== id)) {
+        expect(view.players[other].scrolls).toEqual(
+          state.players[other].scrolls.map(({ instanceId }) => ({ instanceId, hidden: true })),
+        );
+      }
+    }
+    expect(ids.size).toBe(5 * count);
+    expect(state.lastEvents.map(event => event.type)).toEqual(["gameStarted", "narration"]);
+    state.players.player1.scrolls.pop();
+    const next = gameReducer(state, { type: "restart", seed: 108 });
+    expect(next.players).toEqual(createInitialGame(108, {}, seats).players);
+  });
+
+  it("起手牌只从 N 和 R 中按标准池的 5:3 比例抽取", () => {
+    let normal = 0;
+    const samples = 128;
+    for (let seed = 1; seed <= samples; seed++) {
+      const game = createInitialGame(seed, {}, PLAYER_IDS);
+      for (const player of Object.values(game.players)) {
+        for (const card of player.scrolls) {
+          const rarity = SCROLLS[card.kind].rarity;
+          if (rarity === "N") normal++;
+          else expect(rarity).toBe("R");
+        }
+      }
+    }
+    expect(normal / (samples * 4 * 5)).toBeCloseTo(0.625, 1);
+  });
+
   it("accepts player names and preserves them when restarting", () => {
     let state = createInitialGame(20260806, {
       player1: "云雀",
@@ -59,6 +106,7 @@ describe("game engine", () => {
 
       for (let seed = 1; seed <= 100 && outcomes.size < 2; seed += 1) {
         let state = createInitialGame(seed);
+        const handSize = state.players.player1.scrolls.length;
         state.players.player1.baseAttack = 99;
         state.phase = {
           kind: "battle",
@@ -66,7 +114,7 @@ describe("game engine", () => {
         };
 
         state = resolveRound(state);
-        outcomes.add(state.players.player1.scrolls.length > 0 ? "scroll" : "equipment");
+        outcomes.add(state.players.player1.scrolls.length > handSize ? "scroll" : "equipment");
       }
 
       expect(outcomes).toEqual(new Set(["scroll", "equipment"]));
@@ -167,7 +215,7 @@ describe("game engine", () => {
     expect(state.phase.notice.rewards.filter((reward) => reward.resourceType === "gold"))
       .toHaveLength(2);
     expect(state.players[player.id].equipment).toHaveLength(1);
-    expect(state.players[player.id].scrolls).toHaveLength(1);
+    expect(state.players[player.id].scrolls).toHaveLength(player.scrolls.length + 1);
 
     state = gameReducer(state, { type: "acknowledgePveReward" });
     expect(state.phase.kind).toBe("turnComplete");

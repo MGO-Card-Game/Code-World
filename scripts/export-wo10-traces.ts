@@ -41,10 +41,10 @@ type Observation = ReturnType<typeof snapshot>;
 // independent frozen matrix and must reach victory regardless of native coverage.
 const FAST_PREFIXES = [
   [108, 2, 6], [175, 2, 2],
-  [0xffffffff, 2, 40], // Occupied event tile, PvP through round 16, penalty returns to the event.
+  [0xffffffff, 2, 40], // Occupied event tile, PvP, penalty returns to the event.
   [0x6d2b79f5, 3, 2], [175, 3, 2],
   [3470057595, 4, 2], [72, 4, 2],
-  [0x6d2b79f5, 4, 34], // Both sides confirm a trade on an occupied treasure tile.
+  [4, 4, 13], // Both sides confirm a card trade on an occupied event tile.
 ] as const;
 
 function authorityFixtures() {

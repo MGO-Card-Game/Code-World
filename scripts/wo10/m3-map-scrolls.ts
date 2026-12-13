@@ -14,6 +14,7 @@ const pass = (side: "a" | "b"): GameAction => ({ type: "submitScrollChoice", sid
 
 function prepare(kind: ScrollKind, count = 2) {
   const state = createInitialGame(108, {}, PLAYER_IDS.slice(0, count));
+  for (const seat of state.turnOrder) state.players[seat].scrolls = [];
   const [a, b] = state.turnOrder.map(id => state.players[id]);
   grantScroll(state, a, kind);
   const use = { type: "useMapScroll", instanceId: a.scrolls[0].instanceId } as const;

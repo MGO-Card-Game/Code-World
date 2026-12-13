@@ -85,7 +85,7 @@ function peerView(state: GameState, seat: PlayerId) {
 const coverage = new Set<string>();
 const winners = new Set<string>();
 const trades = new Set<number>();
-const games = [[2, 3082780638], [2, 46], [3, 108], [3, 815621826], [4, 1829526068], [4, 108]];
+const games = [[2, 3082780638], [2, 46], [3, 108], [3, 815621826], [4, 1829526068], [4, 24]];
 for (const [count, seed] of games) {
   const { seats } = config(seed, count);
   assert.equal(seats[0], "player1");

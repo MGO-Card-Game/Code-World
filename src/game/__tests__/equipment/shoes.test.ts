@@ -102,10 +102,12 @@ describe("迅雷战靴", () => {
 describe("逐日靴", () => {
   function battle(seed: number) {
     const state = createInitialGame(seed);
+    const openingHand = [...state.players.player1.scrolls];
     state.players.player1.equipment = [
       { instanceId: `boots-${seed}`, kind: "sunchaserBoots" },
     ];
     startBattle(state, "pvp", "player1", undefined, "player2");
+    expect(state.players.player1.scrolls).toEqual(openingHand);
     if (state.phase.kind !== "battle") throw new Error("应该已经进入战斗");
     for (const player of Object.values(state.players)) {
       player.baseAttack = 0;
@@ -120,7 +122,6 @@ describe("逐日靴", () => {
       const state = battle(seed);
       const memo = state.players.player1.equipment[0].battleMemo;
       if (memo !== undefined) byMemo.set(memo, state);
-      expect(state.players.player1.scrolls).toHaveLength(0);
     }
 
     expect([...byMemo.keys()].sort()).toEqual([1, 2]);

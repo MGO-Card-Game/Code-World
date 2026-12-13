@@ -3138,6 +3138,16 @@
         "name": "星辉旅者"
       }
     },
+    "openingHand": {
+      "count": 5,
+      "seedFactor": 1831565813,
+      "weights": {
+        "N": 50,
+        "PR": 0,
+        "R": 30,
+        "SR": 0
+      }
+    },
     "player": {
       "baseAttack": 5,
       "baseDefense": 2,

@@ -64,8 +64,18 @@ func _start_round() -> void:
 		if not await _until("入座", func(): return owner.room.members.size() == i + 1 and not peers[i].room.is_empty()): return
 	owner.start_game()
 	if not await _until("开局", func(): return peers.all(func(p: Client): return p.room.get("state") is Dictionary)): return
+	for peer in peers:
+		for seat: String in peer.room.state.players:
+			var hand: Array = peer.room.state.players[seat].scrolls
+			if hand.size() != 5 or not hand.all(func(c): return c.has("kind") if seat == peer.room.seat else _hidden_card(c)):
+				failure = "起手牌数量或可见性错误"
+				return
 	main._skip_playback()
 	actor.dispatch({"type":"rollMovement"})
+
+
+func _hidden_card(card: Dictionary) -> bool:
+	return card.get("hidden", false) and not card.has("kind")
 
 
 func _round(observing: bool) -> void:
@@ -81,7 +91,11 @@ func _round(observing: bool) -> void:
 	if not modal.showing_rewards() or modal.loot.get_child_count() != 1 or modal.waiting.visible != observing:
 		failure = "领奖和等待席错位"
 		return
-	var scroll: Dictionary = actor.room.state.players.player2.scrolls[0]
+	var hand: Array = actor.room.state.players.player2.scrolls.duplicate(true)
+	if hand.size() != 6:
+		failure = "事件未在起手牌后追加一张卷轴"
+		return
+	var scroll: Dictionary = hand.back()
 	var label: String = modal.Catalog.scroll_info(scroll.kind).name
 	var slot := modal.loot.get_child(0)
 	var card: ScrollCard = slot.get_node("Stage/Art/Scroll")
@@ -91,7 +105,7 @@ func _round(observing: bool) -> void:
 		return
 	for peer in peers:
 		if peer == actor: continue
-		if not peer.room.state.players.player2.scrolls[0].get("hidden", false) \
+		if not peer.room.state.players.player2.scrolls.all(_hidden_card) \
 				or JSON.stringify(peer.room.state.phase).contains(label) or peer.room.state.lastEvents.any(
 				func(ev: Dictionary): return ev.type == "scrollGranted" and ev.has("kind")):
 			failure = "等待席收到秘密牌面"
@@ -122,7 +136,7 @@ func _round(observing: bool) -> void:
 			return
 		Pointer.click_button(button)
 	if not await _until("确认", func(): return peers.all(func(p: Client): return p.room.state.phase.kind == "turnComplete")): return
-	if int(actor.room.nextRequestId) != request + 1 or actor.room.state.players.player2.scrolls != [scroll] or modal.visible:
+	if int(actor.room.nextRequestId) != request + 1 or actor.room.state.players.player2.scrolls != hand or modal.visible:
 		failure = "重复提交或重复发奖"
 		return
 	print("WO18 WebSocket PASS ", peers.size(), " seats / ", "observer" if observing else "recipient")

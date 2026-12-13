@@ -26,6 +26,7 @@ describe("第二批地图卷轴", () => {
   it("搜刮只允许选择有卷轴的玩家，并随机转移一张暗牌", () => {
     const { state, playerId } = withScroll("plunder", ["player1", "player2", "player3"]);
     const targets = state.turnOrder.filter((id) => id !== playerId);
+    state.players[targets[1]].scrolls = [];
     state.players[targets[0]].scrolls = [
       { instanceId: "loot-1", kind: "might" },
       { instanceId: "loot-2", kind: "guard" },

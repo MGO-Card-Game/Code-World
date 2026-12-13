@@ -1,4 +1,6 @@
 import { generateMap } from "./map";
+import { REWARD_RARITY_TIERS } from "./content/rarity";
+import { pickScrollKind } from "./content/scrolls";
 import type {
   GameEvent,
   GameEventBody,
@@ -9,15 +11,15 @@ import type {
   StageProgress,
 } from "./types";
 
-/**
- * 对局状态的地基：随机数、事件流、旁白、实例 ID、建局。
- *
- * 单独成一个模块是因为所有其他部分都要用它，而它谁都不用——依赖只朝一个方向走，
- * 规则层怎么长都不会绕回来。
- */
-
 export const PLAYER_IDS: PlayerId[] = ["player1", "player2", "player3", "player4"];
 export const DEFAULT_PLAYER_IDS: PlayerId[] = PLAYER_IDS.slice(0, 2);
+
+/** 起手只保留标准池的 N、R 权重，按 5:3 抽取。混合种子，避免相邻种子的首抽过于相似。 */
+export const OPENING_HAND = {
+  count: 5,
+  weights: { ...REWARD_RARITY_TIERS.standard, SR: 0, PR: 0 },
+  seedFactor: 0x6d2b79f5,
+} as const;
 
 /**
  * 为规则结算创建可变草稿。
@@ -49,7 +51,7 @@ function normalizedSeed(seed: number) {
   return value === 0 ? 0x9e3779b9 : value;
 }
 
-export function nextRandom(state: GameState) {
+export function nextRandom(state: Pick<GameState, "rngSeed">) {
   let value = state.rngSeed >>> 0;
   value ^= value << 13;
   value ^= value >>> 17;
@@ -175,6 +177,14 @@ export function createInitialGame(
   const starter = state.turnOrder[0];
   state.activePlayerId = starter;
   state.startingPlayerId = starter;
+  // 初始手牌随建局快照一起送达，不播放逐张领奖，也不消耗后续掷骰的随机序列。
+  const deal = { rngSeed: normalizedSeed(Math.imul(normalized, OPENING_HAND.seedFactor)) };
+  for (const id of uniquePlayerIds) {
+    for (let i = 0; i < OPENING_HAND.count; i++) {
+      const kind = pickScrollKind(() => nextRandom(deal), OPENING_HAND.weights);
+      players[id].scrolls.push({ instanceId: makeInstanceId(state, "scroll"), kind });
+    }
+  }
   emit(state, {
     type: "gameStarted",
     starterId: starter,

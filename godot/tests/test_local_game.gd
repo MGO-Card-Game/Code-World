@@ -72,8 +72,8 @@ func _test_victory(winner: String) -> void:
 		"任一席获胜均可重开并交给新局先攻 " + winner)
 	if next.phase.kind == "awaitingRoll":
 		check.call(main.roster.journal.texts().is_empty() and not main.overlay_host.visible
-			and main.roster._buttons.is_empty() and main.playback.queue.current_event().type == "gameStarted"
-			and main.playback.queue.seen_events() == next.lastEvents, "重开立即清除手记、手牌、结算和旧队列 " + winner)
+			and main.roster._buttons.size() == 5 and main.playback.queue.current_event().type == "gameStarted"
+			and main.playback.queue.seen_events() == next.lastEvents, "重开立即换成五张新手牌，清除手记、结算和旧队列 " + winner)
 		main._skip_playback()
 		await _settle()
 		var actor: String = client.room.seat
@@ -139,7 +139,7 @@ func _test_menu() -> void:
 	Pointer.click_button(main.local_menu.restart)
 	check.call(client.room.state.map.seed == 108 and client.room.seat == B and client.room.state.turn == 1
 		and not main.local_menu.visible and not main.overlay_host.visible and not main.router.restore.visible
-		and main.outcome_overlay.phase_key.is_empty() and main.roster._buttons.is_empty(), "领奖时重开，清除待办和旧手牌")
+		and main.outcome_overlay.phase_key.is_empty() and main.roster._buttons.size() == 5, "领奖时重开，清除待办并发放新手牌")
 	main._skip_playback()
 	await _settle()
 	Pointer.click_button(main.router.movement_die)

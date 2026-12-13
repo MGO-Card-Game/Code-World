@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { createInitialGame, PLAYER_IDS } from "../src/game/state";
+import { createInitialGame, OPENING_HAND, PLAYER_IDS } from "../src/game/state";
 import { MAP_COLUMNS, MAP_REGION_SIZE, MAP_REGIONS, MAP_TILE_LIMITS, MAP_TILE_LABELS,
   MAP_EXPANSION_BATTLE_TILES, MAP_TUNNEL_PAIR_CHANCE } from "../src/game/map";
 import { COMBAT_TILE_TYPES } from "../src/game/types";
@@ -62,7 +62,7 @@ function rewardSources() {
 
 export function buildGodotRulesData() {
   const opening = createInitialGame(1, {}, PLAYER_IDS);
-  // Position depends on the board. Only seed-independent player defaults are exported.
+  // The template excludes both board position and the seed-specific opening draw.
   const { id, name, color, position, ...playerTemplate } = opening.players.player1;
   const baseDie = defaultNumber("state.ts", "rollDie", "sides");
   const handlers: Record<string, Handler> = {};
@@ -93,7 +93,8 @@ export function buildGodotRulesData() {
     initial: {
       seats: PLAYER_IDS,
       defaults: projectTable(opening.players, player => ({ name: player.name, color: player.color })),
-      player: playerTemplate,
+      player: { ...playerTemplate, scrolls: [] },
+      openingHand: OPENING_HAND,
     },
     limits: {
       baseDie, maxAttacksPerRound: MAX_ATTACKS_PER_ROUND,

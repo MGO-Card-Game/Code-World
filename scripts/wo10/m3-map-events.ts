@@ -26,6 +26,8 @@ const end: GameAction = { type: "endTurn" };
 
 function approaching(kind: MapEventKind, region: MapRegionId = "foothill", seats = 2) {
   const state = createInitialGame(108, {}, PLAYER_IDS.slice(0, seats));
+  // Transfer and discard cases supply their own hands, including empty hands.
+  for (const seat of state.turnOrder) state.players[seat].scrolls = [];
   const tile = state.map.tiles.filter(t => t.region === region && t.type === "event").at(-1)!;
   const player = state.players[state.activePlayerId];
   player.position = tile.id - 1;

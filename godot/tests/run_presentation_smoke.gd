@@ -426,10 +426,10 @@ func _inspect_pending_reward() -> bool:
 		failure = "winner's player card did not open their resources during the pending reward"
 		return false
 	var cards: Array = inspect_ui.inventory.scroll_buttons.values()
-	if not inspect_ui.restore.is_visible_in_tree() or inspect_ui.restore.text != "返回战斗奖励" or cards.size() != 1 or cards[0].card_name != "坚守卷轴" or not cards[0].is_visible_in_tree():
+	if not inspect_ui.restore.is_visible_in_tree() or inspect_ui.restore.text != "返回战斗奖励" or cards.size() != 6 or cards.back().card_name != "坚守卷轴" or not cards.back().is_visible_in_tree():
 		failure = "winner's resources did not show the granted scroll and return control"
 		return false
-	Pointer.click_button(cards[0])
+	Pointer.click_button(cards.back())
 	await process_frame
 	if inspect_ui.get_node("%DetailTitle").text != "坚守卷轴" or not inspect_ui.use_card.disabled or inspect_ui.portrait.texture.get_size() != Vector2(80, 80):
 		failure = "reward inspection did not present the native traveler and the selected battle scroll"
@@ -466,7 +466,8 @@ func _local_handoff() -> void:
 	if main.playback_speed.button_pressed != double_speed or client.load_fast_playback() != double_speed:
 		failure = "local handoff forgot playback speed"
 		return
-	if state.players.player2.scrolls != [{"instanceId": "scroll-1", "hidden": true}] or JSON.stringify(state).contains("坚守卷轴"):
+	if state.players.player2.scrolls.size() != 6 or not state.players.player2.scrolls.all(
+			func(card: Dictionary): return card.get("hidden", false) and not card.has("kind")) or JSON.stringify(state).contains("坚守卷轴"):
 		failure = "reward was visible after handing the window to seat one"
 		return
 	await _snapshot("08-handoff")
@@ -479,7 +480,7 @@ func _local_handoff() -> void:
 		return
 	if not await _update(Pointer.click_button.bind(main.local_button), "awaitingRoll"):
 		return
-	if client.room.state.nextEventId != 3 or client.room.state.players.player2.scrolls.size() != 0:
+	if client.room.state.nextEventId != 3 or client.room.state.players.player2.scrolls.size() != 5:
 		failure = "new local session retained events or cards"
 		return
 	if main.playback_speed.button_pressed != double_speed:

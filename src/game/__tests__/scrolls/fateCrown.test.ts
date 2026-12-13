@@ -62,6 +62,7 @@ describe("命运王冠", () => {
 
   it("没戴王冠就不发牌", () => {
     let state = wearingCrown(4242);
+    const hand = state.players.player1.scrolls;
     state.players.player1.equipment = [];
     state.players.player1.position = 0;
     for (let id = 1; id <= 6; id += 1) {
@@ -77,7 +78,7 @@ describe("命运王冠", () => {
     state = gameReducer(state, { type: "rollMovement" });
 
     expect(state.phase.kind).toBe("battle");
-    expect(state.players.player1.scrolls).toHaveLength(0);
+    expect(state.players.player1.scrolls).toEqual(hand);
   });
 
   it("打出后第一颗骰直接是最高面，其余骰子照常随机", () => {

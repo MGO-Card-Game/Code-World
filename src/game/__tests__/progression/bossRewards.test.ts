@@ -16,8 +16,9 @@ function afterStageBossVictory(
   regionIndex = 0,
 ): { state: GameState; region: MapRegion } {
   const state = createInitialGame(seed);
-  // 断言的是首领这一档单独发了多少金币；玩家开局自带的金币会把它糊掉，先清零。
+  // 只统计本次首领奖励。
   state.players.player1.gold = 0;
+  state.players.player1.scrolls = [];
   const region = state.map.regions[regionIndex];
   finishBattle(
     state,

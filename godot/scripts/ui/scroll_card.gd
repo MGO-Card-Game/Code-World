@@ -136,6 +136,11 @@ func set_chosen(chosen: bool) -> void:
 	_set_raised(_raised)
 
 
+## 地图选点期间保留金框。地图手牌不是战斗中的多选按钮。
+func show_targeting(active: bool) -> void:
+	_selection_outline.visible = active
+
+
 func _sync_badge() -> void:
 	# 悬停、键盘聚焦和领奖大卡只放大原角标，左上角位置不变。
 	var large := _pixel_scale > 1 or _raised

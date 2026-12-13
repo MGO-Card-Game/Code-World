@@ -278,18 +278,6 @@ unique_name_in_owner = true
 alignment = 2
 theme_override_constants/separation = 6
 
-[node name="Parameter" type="SpinBox" parent="Layout/Columns/Inventory/DetailFrame/Detail/Actions"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(130, 30)
-rounded = true
-update_on_text_changed = true
-
-[node name="Preview" type="Label" parent="Layout/Columns/Inventory/DetailFrame/Detail/Actions"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-autowrap_mode = 3
-theme_type_variation = &"StatusLabel"
-
 [node name="Reason" type="Label" parent="Layout/Columns/Inventory/DetailFrame/Detail/Actions"]
 unique_name_in_owner = true
 size_flags_horizontal = 3

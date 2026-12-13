@@ -25,11 +25,12 @@ const StageProgress = preload("res://scripts/ui/stage_progress.gd")
 var dispatch_callable: Callable
 var _cards: Dictionary[String, PlayerCard] = {}
 var _buttons: Dictionary[String, Button] = {}
-var _direct_play: Dictionary[String, bool] = {}
+var _direct_actions: Dictionary[String, Dictionary] = {}
 var _details: Dictionary[String, String] = {}
 var _empty_hand: Label
 var _peeked := ""
 var _hand_owner := ""
+var _targeting := ""
 var info_card := TravelerInfo.new()
 var _expanded := ""
 var _event: Dictionary = {}
@@ -341,6 +342,7 @@ class TravelerInfo extends Button:
 
 
 func reset_seating() -> void:
+	set_movement_card("")
 	deal.finish()
 	close_info()
 	_hand_owner = ""
@@ -476,7 +478,7 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 		hand_list.page = 0
 		hand_list.queue_sort()
 	var scrolls: Array = state.players[viewer].scrolls
-	_direct_play.clear()
+	_direct_actions.clear()
 	_details.clear()
 	var present := {}
 	var single: bool = dealing and _event.type == "scrollGranted"
@@ -509,8 +511,11 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 		if not hidden:
 			var info := Catalog.scroll_info(kind)
 			var reason := MapUse.disabled_reason(state, viewer, id, info, playing and not dealing and not handing_off)
-			_direct_play[id] = reason.is_empty() and info.mapConfig == "none"
-			var hint: String = reason if not reason.is_empty() else ("立即使用" if _direct_play[id] else "选择使用参数")
+			var use := MapUse.new(id, info)
+			_direct_actions[id] = use.action if reason.is_empty() and use.mode == MapUse.Mode.DIRECT else {}
+			var hint := reason
+			if hint.is_empty():
+				hint = "点击后在地图选择落点" if use.mode == MapUse.Mode.PICK_TILE else "立即使用"
 			button.tooltip_text = hint
 			button.show_card(info, reason.is_empty(), kind)
 			if dealing and (not single or id == _event.instanceId):
@@ -555,7 +560,26 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 		card_peeked.emit(_details.get(_peeked, ""))
 
 
+func set_movement_card(id: String) -> void:
+	if id == _targeting:
+		return
+	_targeting = id
+	var picking := not id.is_empty()
+	close_info()
+	for area: Control in [players_list, hand_list]:
+		area.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED if picking else MOUSE_BEHAVIOR_INHERITED
+		area.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED if picking else FOCUS_BEHAVIOR_INHERITED
+	for key: String in _buttons:
+		var card: ScrollCardNode = _buttons[key]
+		card.modulate = Color(0.58, 0.58, 0.66) if picking and key != id else Color.WHITE
+		card.show_targeting(picking and key == id)
+	if picking and not _peeked.is_empty():
+		_unpeek(_peeked)
+
+
 func _peek(id: String) -> void:
+	if not _targeting.is_empty():
+		return
 	_peeked = id
 	card_peeked.emit(_details.get(id, ""))
 
@@ -567,10 +591,10 @@ func _unpeek(id: String) -> void:
 
 
 func _play_scroll(id: String) -> void:
-	if not _direct_play.has(id) or _buttons[id].disabled or not _buttons[id].is_visible_in_tree():
+	if not _targeting.is_empty() or not _direct_actions.has(id) or _buttons[id].disabled or not _buttons[id].is_visible_in_tree():
 		return
-	if _direct_play[id]:
-		dispatch_callable.call({"type": "useMapScroll", "instanceId": id})
+	if not _direct_actions[id].is_empty():
+		dispatch_callable.call(_direct_actions[id])
 	else:
 		scroll_configure_requested.emit(id)
 

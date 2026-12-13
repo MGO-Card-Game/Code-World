@@ -26,6 +26,7 @@ const Trade = preload("res://scripts/ui/trade_overlay.gd")
 const Modal = preload("res://scripts/ui/phase_modal.gd")
 const MapEvent = preload("res://scripts/ui/map_event_overlay.gd")
 const Catalog = preload("res://scripts/data/content_catalog.gd")
+const MapUse = preload("res://scripts/ui/map_scroll_use.gd")
 const Inspect = preload("res://scripts/ui/inspect_overlay.gd")
 const ShopCasino = preload("res://scripts/ui/shop_casino_overlay.gd")
 const Scenery = preload("res://scripts/ui/lobby_scenery.gd")
@@ -132,6 +133,11 @@ func _fit_window() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if board.movement_picker.visible and (event.is_action_pressed("ui_cancel") or (event is InputEventMouseButton \
+			and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT)):
+		_cancel_movement_pick()
+		get_viewport().set_input_as_handled()
+		return
 	if room_leave.visible:
 		if event.is_action_pressed("ui_cancel"):
 			room_leave.hide()
@@ -291,7 +297,10 @@ func _ready() -> void:
 	for modal: Modal in decision_modals:
 		modal.minimize_requested.connect(_minimize_decision.bind(modal))
 	roster.player_inspected.connect(_open_resources)
-	roster.scroll_configure_requested.connect(func(id: String) -> void: _open_resources(_current_room.seat, id))
+	roster.scroll_configure_requested.connect(_configure_scroll)
+	inspect_overlay.destination_requested.connect(_configure_scroll)
+	board.movement_picker.cancelled.connect(_cancel_movement_pick)
+	board.movement_picker.chosen.connect(_confirm_movement_pick)
 	board.boss_inspected.connect(_open_boss)
 	router.camp_shop_requested.connect(_set_camp_shop_open.bind(true))
 	shop_casino_overlay.camp_exit_requested.connect(_set_camp_shop_open.bind(false))
@@ -383,7 +392,8 @@ func _sync_map_center() -> void:
 	var receiving := outcome_overlay.showing_rewards() or map_event_overlay.showing_rewards() or shop_casino_overlay.showing_rewards()
 	# 领奖卡面和操作按钮下方不再重复显示刚发放的手牌。收起结果即恢复原页。
 	roster.hand_list.visible = not receiving
-	var locked := playing or router.choices.visible or modal_open
+	var picking := board.movement_picker.visible
+	var locked := playing or router.choices.visible or modal_open or picking
 	for button: Button in [journal_toggle, region_title, region_prev, region_next]:
 		button.disabled = locked
 	if locked:
@@ -396,8 +406,8 @@ func _sync_map_center() -> void:
 	router.extras.visible = not modal_open and not board.region_tabs.visible and not board.rolling_own_die()
 	var roll_event: bool = playback.queue.current_event().get("type") == "movementRolled"
 	# 领奖背景透明，收起下层重复的阶段标题、旁白和位置，最小化后恢复。
-	router.sync_info(modal_open or reading or board.travel.visible or roll_event, board.is_preview())
-	board.set_center_occupied(modal_open or reading or roster.deal.visible or router.info.visible or router.movement_die.visible, router.info.visible)
+	router.sync_info(picking or modal_open or reading or board.travel.visible or roll_event, board.is_preview())
+	board.set_center_occupied(picking or modal_open or reading or roster.deal.visible or router.info.visible or router.movement_die.visible, router.info.visible or picking)
 
 
 func _on_create_room(name_text: String, selected_capacity: int) -> void:
@@ -449,6 +459,7 @@ func _on_copy_room_code(code: String) -> void:
 func _on_game_menu() -> void:
 	if not game_menu.is_visible_in_tree():
 		return
+	_cancel_movement_pick()
 	roster.close_info()
 	if GameClient.is_local_game():
 		_set_local_menu(true)
@@ -493,6 +504,8 @@ func _sync_game_tools() -> void:
 func _set_local_menu(open: bool) -> void:
 	if open == local_menu.visible:
 		return
+	if open:
+		_cancel_movement_pick()
 	if open and GameClient.can_debug_local():
 		local_menu.enable_debug()
 	if not open:
@@ -551,6 +564,8 @@ func _on_leave_room() -> void:
 
 
 func _on_status_changed(next_status: String) -> void:
+	if next_status not in ["local", "online"]:
+		_cancel_movement_pick()
 	game_menu.accessibility_description = "暂停、重新开局或返回大厅" if next_status == "local" else "房间操作"
 	game_menu.tooltip_text = "菜单 · " + game_menu.accessibility_description
 	if next_status != "local" and local_menu.debug_button != null:
@@ -703,6 +718,8 @@ func _skip_playback() -> void:
 func _on_decision_request_pending(pending: bool) -> void:
 	if _current_room.get("state") is not Dictionary:
 		return
+	if pending:
+		_cancel_movement_pick()
 	if not outcome_overlay.phase_key.is_empty() and outcome_overlay.phase_key[0] in ["scrollDiscardChoice", "pvpPenalty", "statGrowthChoice", "bossGateChoice", "equipmentChoice"]:
 		_show_game(_current_room.state)
 	elif not map_event_overlay.phase_key.is_empty():
@@ -727,6 +744,8 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	game_room_code.visible = not same_screen
 	game_room_code.text = "" if same_screen else "房间 %s" % str(_current_room.get("code", "-----"))
 	var map_view := playback.map_view(state)
+	if board.movement_picker.visible and not _movement_pick_valid():
+		_cancel_movement_pick()
 	roster.set_game_state(map_view, viewer, playback)
 	roster.journal.set_game_state(state, str(_current_room.get("code", "")), viewer, playback)
 	board.set_game_state(map_view, board_region, playback, viewer)
@@ -825,8 +844,66 @@ func _inspect_combatant(side: String) -> void:
 
 
 func _can_inspect() -> bool:
-	return game_panel.visible and not overlay_host.visible and not board.rolling_own_die() \
+	return game_panel.visible and not overlay_host.visible and not board.movement_picker.visible and not board.rolling_own_die() \
 		and _current_room.state.phase.kind != "scrollTargetChoice"
+
+
+func _movement_card(id: String) -> Dictionary:
+	if not game_panel.visible or local_menu.visible or GameClient.has_pending_action() or playback.is_playing() \
+			or GameClient.status in ["offline", "connecting"] or _current_room.get("state") is not Dictionary:
+		return {}
+	var state: Dictionary = _current_room.state
+	var viewer: String = _current_room.seat
+	if state.phase.kind != "awaitingRoll" or state.activePlayerId != viewer:
+		return {}
+	for card: Dictionary in state.players[viewer].scrolls:
+		if card.instanceId != id or not card.has("kind"):
+			continue
+		var info := Catalog.scroll_info(card.kind)
+		if MapUse.new(id, info).mode == MapUse.Mode.PICK_TILE and MapUse.disabled_reason(state, viewer, id, info, false).is_empty():
+			return card
+	return {}
+
+
+func _configure_scroll(id: String) -> void:
+	var card := _movement_card(id)
+	if card.is_empty():
+		_open_resources(_current_room.seat, id)
+		return
+	if inspect_overlay.visible:
+		_close_inspect()
+	if not _can_inspect():
+		return
+	board.start_movement_pick(card, Catalog.scroll_info(card.kind))
+	roster.set_movement_card(id)
+	_close_map_tools()
+
+
+func _movement_pick_valid() -> bool:
+	var picker := board.movement_picker
+	if _movement_card(picker.instance_id).get("kind") != picker.kind or picker.player_id != _current_room.seat:
+		return false
+	var state: Dictionary = _current_room.state
+	return picker.turn == state.turn and picker.origin == state.players[picker.player_id].position
+
+
+func _cancel_movement_pick() -> void:
+	if board.movement_picker.visible:
+		board.stop_movement_pick()
+		roster.set_movement_card("")
+		_sync_map_center()
+
+
+func _confirm_movement_pick(tile_id: int) -> void:
+	var picker := board.movement_picker
+	if not picker.visible or not picker.targets.has(tile_id):
+		return
+	if not _movement_pick_valid():
+		_cancel_movement_pick()
+		return
+	var action := {"type": "useMapScroll", "instanceId": picker.instance_id}.merged(picker.targets[tile_id].args)
+	_cancel_movement_pick()
+	router.dispatch_action(action)
 
 
 func _open_resources(player_id: String, selected_id := "") -> void:
@@ -892,6 +969,7 @@ func _reset_presentation() -> void:
 
 ## 同房间、同先攻甚至同回合均可重开。事件队列识别新局时也清空上一局界面。
 func _clear_game_ui(keep_board := false, keep_event := false) -> void:
+	_cancel_movement_pick()
 	room_leave.hide()
 	_set_local_menu(false)
 	local_menu.reset_debug()

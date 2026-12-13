@@ -489,7 +489,7 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 	var movement: ScrollCardNode = roster.hand_list.get_child(1)
 	_check(card.hp_bar.value == 16 and card.hp_text.text == "16/18" and card.gold_value.text == "70" and card.tooltip_text.contains("金币 70"), "initial HP and gold")
 	_check(playable.card_name == Catalog.scroll_name("plunder") and movement.card_name == Catalog.scroll_name("remoteDice"), "catalog hand labels")
-	_check(not movement.disabled and movement.tooltip_text == "选择使用参数", "movement card opens configuration")
+	_check(not movement.disabled and movement.tooltip_text == "点击后在地图选择落点", "movement card selects a tile")
 	state.players.player1.hp = 7
 	state.players.player1.gold = 31
 	state.unavailablePlayerIds = ["player2"]

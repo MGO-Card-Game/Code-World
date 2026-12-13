@@ -1,5 +1,65 @@
 extends RefCounted
 
+const Movement = preload("res://scripts/rules/movement.gd")
+const Blessings = preload("res://scripts/rules/blessings.gd")
+const RulesData = preload("res://scripts/data/rules_data.gd")
+
+## 交互只分两类。按效果参数推导，固定步数或固定目的地都不需要玩家选点。
+## 逐格走和直接传送的区别由原有规则结算，不能用来判断是否要选点。
+enum Mode { DIRECT, PICK_TILE }
+
+var mode := Mode.DIRECT
+var action: Dictionary
+var is_movement: bool
+
+
+func _init(id: String, info: Dictionary) -> void:
+	is_movement = info.get("group") == "movement"
+	action = {"type": "useMapScroll", "instanceId": id}
+	match info.mapConfig:
+		"chooseMovement", "teleportAnywhere":
+			mode = Mode.PICK_TILE
+		"teleport":
+			if int(info.teleportMaxDistance) == 1:
+				action.distance = 1
+			else:
+				mode = Mode.PICK_TILE
+
+
+## 用落点查原始动作参数。指定移动要交给房主的是骰点，不能把赐福加成再算一次。
+static func destinations(state: Dictionary, info: Dictionary, region: Dictionary) -> Dictionary:
+	var targets := {}
+	var player: Dictionary = state.players[state.activePlayerId]
+	var origin := int(player.position)
+	var start := int(region.startIndex)
+	var end := int(region.endIndex) + 1
+	match info.mapConfig:
+		"chooseMovement":
+			var sides := int(state.playerDerived[player.id].movementSides)
+			var bonus := Blessings.movement_roll_bonus(player, RulesData.load_rules())
+			for face in range(1, sides + 1):
+				# 只在副本上模拟计圈、拦停。多种点数都到同一格时，保留最小点数。
+				var probe := {"position": origin, "stageProgress": player.stageProgress.duplicate(true)}
+				var travel := Movement.advance_along_loop(state, probe, face + bonus)
+				if not targets.has(probe.position):
+					var hint := "指定 %d 点  ·  前进 %d 格" % [face, travel.steps]
+					if travel.interceptedAtGate:
+						hint += "  ·  门前停下"
+					elif travel.passedCamp:
+						hint += "  ·  经过营地"
+					targets[probe.position] = {"args": {"distance": face}, "hint": hint}
+				if travel.interceptedAtGate:
+					break
+		"teleport":
+			for distance in range(1, int(info.teleportMaxDistance) + 1):
+				targets[wrapi(origin + distance, start, end)] = {
+					"args": {"distance": distance}, "hint": "前方 %d 格" % distance}
+		"teleportAnywhere":
+			for tile in range(start, end):
+				targets[tile] = {"args": {"targetPosition": tile}, "hint": "当前所在格" if tile == origin else ""}
+	return targets
+
+
 ## Callers pass only a revealed card owned by the viewer.
 static func disabled_reason(state: Dictionary, viewer: String, id: String, info: Dictionary, playing: bool) -> String:
 	if "map" not in info.timings:

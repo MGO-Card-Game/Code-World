@@ -459,6 +459,9 @@ func _activate_by_tab(button: Button) -> void:
 
 func _test_map_input(actions: Array[Dictionary]) -> void:
 	Pointer._hover_at(main.get_viewport(), Vector2(240, 260))
+	# 预览灵活行动会走实际环路，补全原本只展示门与营地的山脚地图。
+	for i in range(2, 32):
+		state.map.tiles.insert(i, {"id":i, "region":"foothill", "type":"event", "label":"岔路奇遇"})
 	_deal(10)
 	state.viewerPlayableScrollIds.map = ["h0", "h1"]
 	_broadcast()
@@ -496,9 +499,8 @@ func _test_map_input(actions: Array[Dictionary]) -> void:
 		"键盘聚焦显示卷轴说明并可直接使用")
 	_activate_by_tab(cards[1])
 	await _settle()
-	var selected: ScrollCardNode = main.inspect_overlay.inventory.scroll_buttons["h1"]
-	check.call(selected.button_pressed and selected._selection_outline.is_visible_in_tree()
-		and main.inspect_overlay.parameter.visible, "参数牌在背包中以金框标出选中状态")
+	check.call(cards[1]._selection_outline.is_visible_in_tree() and main.board.movement_picker.visible
+		and main.board.movement_picker.targets.size() == 6 and not main.inspect_overlay.visible, "灵活行动在地图上选择六个可达落点")
 	_key(KEY_ESCAPE)
 	actions.clear()
 	Pointer._click_at(main.get_viewport(), cards[0].global_position + Vector2(12, 40))

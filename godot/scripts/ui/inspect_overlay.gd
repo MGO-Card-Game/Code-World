@@ -2,6 +2,7 @@ class_name InspectOverlay
 extends PanelContainer
 
 signal action_requested(action: Dictionary)
+signal destination_requested(instance_id: String)
 signal close_requested
 signal restore_requested
 
@@ -21,8 +22,6 @@ const StageProgress = preload("res://scripts/ui/stage_progress.gd")
 @onready var kicker: Label = %Kicker
 @onready var title: Label = %Title
 @onready var details: Label = %Details
-@onready var parameter: SpinBox = %Parameter
-@onready var preview: Label = %Preview
 @onready var use_card: Button = %UseCard
 @onready var close_button: Button = %Close
 @onready var restore: Button = %Restore
@@ -40,8 +39,7 @@ var _enemy_id := ""
 var _enemy_info: Dictionary
 var _region_id := ""
 var _selected_id := ""
-var _configured_id := ""
-var _config := ""
+var _map_use: MapUse
 var _blessing_slots: Array = []
 var _entry_key: Array = []
 
@@ -90,7 +88,6 @@ func _ready() -> void:
 	close_button.pressed.connect(close_requested.emit)
 	restore.pressed.connect(restore_requested.emit)
 	inventory.selected.connect(_select_item)
-	parameter.value_changed.connect(func(_value: float) -> void: _update_preview())
 	use_card.pressed.connect(_use_selected)
 
 
@@ -105,7 +102,6 @@ func _draw_rule() -> void:
 func open_resources(player_id: String, selected_id := "") -> void:
 	_player_id = player_id
 	_selected_id = selected_id
-	_configured_id = ""
 	%DetailScroll.scroll_vertical = 0
 	%BlessingScroll.scroll_vertical = 0
 	inventory.page = 0
@@ -175,15 +171,14 @@ func _open(page: String) -> void:
 
 
 func has_scroll_selection() -> bool:
-	return not _configured_id.is_empty() or inventory.scroll_buttons.has(_selected_id)
+	return inventory.scroll_buttons.has(_selected_id)
 
 
 func dismiss() -> void:
 	hide()
 	_page = ""
 	_selected_id = ""
-	_configured_id = ""
-	_config = ""
+	_map_use = null
 	inventory.clear_items()
 
 
@@ -242,7 +237,7 @@ func _show_resources() -> void:
 		_selected_id = ""
 		_show_details({})
 	elif selection.scroll:
-		_show_scroll(selection.info, player, region)
+		_show_scroll(selection.info)
 	else:
 		_show_details(selection.info)
 
@@ -325,15 +320,13 @@ func _show_blessings(blessings: Array, capacity: int, pending: Array) -> void:
 
 func _select_item(id: String) -> void:
 	_selected_id = "" if _selected_id == id else id
-	_configured_id = ""
 	%DetailScroll.scroll_vertical = 0
 	_show_resources()
 
 
 func _show_details(info: Dictionary) -> void:
-	_config = ""
-	_configured_id = ""
-	_scroll_controls(false, false, "")
+	_map_use = null
+	_scroll_controls(false, "")
 	if info.is_empty():
 		%DetailTitle.text = "物品详情"
 		%DetailType.text = ""
@@ -349,56 +342,22 @@ func _item_text(info: Dictionary) -> void:
 	details.text = _effect(info)
 
 
-func _show_scroll(info: Dictionary, player: Dictionary, region: Dictionary) -> void:
+func _show_scroll(info: Dictionary) -> void:
 	_item_text(info)
 	var reason := MapUse.disabled_reason(_state, _viewer, _selected_id, info, _playback.is_playing())
-	_config = info.mapConfig
-	var configurable := reason.is_empty() and _config != "none"
-	_scroll_controls(true, configurable, reason, info.get("keywords", []).size() > 1)
-	use_card.text = "确认使用" if configurable else "立即使用"
-	if not configurable:
-		return
-	var low := 1
-	var high: int
-	match _config:
-		"chooseMovement":
-			high = _state.playerDerived[_viewer].movementSides
-		"teleport":
-			high = info.teleportMaxDistance
-		"teleportAnywhere":
-			low = region.startIndex
-			high = region.endIndex
-	var initial: int = player.position if _config == "teleportAnywhere" else high
-	var value := int(parameter.value) if _configured_id == _selected_id else initial
-	# Avoid rewriting the LineEdit during a broadcast while a target is being typed.
-	parameter.set_block_signals(true)
-	if parameter.min_value != low:
-		parameter.min_value = low
-	if parameter.max_value != high:
-		parameter.max_value = high
-	var next_value := clampi(value, low, high)
-	if parameter.value != next_value:
-		parameter.value = next_value
-	parameter.set_block_signals(false)
-	var prefix := "目标格" if _config == "teleportAnywhere" else "移动格数"
-	if parameter.prefix != prefix:
-		parameter.prefix = prefix
-	_configured_id = _selected_id
-	_update_preview()
+	_map_use = MapUse.new(_selected_id, info)
+	_scroll_controls(true, reason, info.get("keywords", []).size() > 1)
+	use_card.text = "地图选点" if _map_use.mode == MapUse.Mode.PICK_TILE else "立即使用"
 
 
-func _scroll_controls(selected: bool, configuring: bool, reason: String, long_rules := false) -> void:
-	# 双关键字的长说明可占五行，无输入框时把操作并入标题，保持详情栏和手牌位置不动。
-	var host: Container = %Caption if selected and long_rules and not configuring else %Detail
+func _scroll_controls(selected: bool, reason: String, long_rules := false) -> void:
+	# 多关键字的长说明需要额外空间，将操作并入标题，保持手牌位置不动。
+	var host: Container = %Caption if selected and long_rules else %Detail
 	if %Actions.get_parent() != host:
 		%Actions.reparent(host, false)
 	%Actions.visible = selected
 	use_card.visible = selected
 	use_card.disabled = not selected or not reason.is_empty()
-	parameter.visible = configuring
-	preview.visible = configuring
-	if not configuring:
-		preview.text = ""
 	%Reason.text = reason
 	%Reason.visible = not reason.is_empty()
 
@@ -419,23 +378,14 @@ func _region(position_id := -1) -> Dictionary:
 	return {}
 
 
-func _update_preview() -> void:
-	if not parameter.visible:
-		return
-	var target := int(parameter.value)
-	if _config != "teleportAnywhere":
-		var player: Dictionary = _state.players[_viewer]
-		var region := _region()
-		target = wrapi(int(player.position) + target, int(region.startIndex), int(region.endIndex) + 1)
-	preview.text = "预计落点 · %02d · %s" % [target, _tile_at(target).get("label", "—")]
-
-
 func _use_selected() -> void:
-	if not use_card.is_visible_in_tree() or use_card.disabled or _player_id != _viewer:
+	if _map_use == null or not use_card.is_visible_in_tree() or use_card.disabled or _player_id != _viewer:
 		return
-	var action := {"type": "useMapScroll", "instanceId": _selected_id}
-	if _config != "none":
-		action["targetPosition" if _config == "teleportAnywhere" else "distance"] = int(parameter.value)
+	if _map_use.mode == MapUse.Mode.PICK_TILE:
+		destination_requested.emit(_selected_id)
+		return
+	var action := _map_use.action
+	if _map_use.is_movement:
 		close_requested.emit()
 	action_requested.emit(action)
 

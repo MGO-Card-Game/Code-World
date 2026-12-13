@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Catalog = preload("res://scripts/data/content_catalog.gd")
+const MapUse = preload("res://scripts/ui/map_scroll_use.gd")
 const EventOverlay = preload("res://scripts/ui/map_event_overlay.gd")
 const Inspect = preload("res://scripts/ui/inspect_overlay.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
@@ -336,6 +337,142 @@ func _open_hand(id: String) -> void:
 	check.call(inspect_ui.is_visible_in_tree() and actions.is_empty(), "inspect without dispatch: " + id)
 
 
+func _test_movement_cards() -> void:
+	var board = main.board
+	var picker = board.movement_picker
+	var hand = main.roster._buttons
+	for kind: String in ["somersault", "leapForward", "townPortal", "retrace", "withinReach"]:
+		var use := MapUse.new("fixed", Catalog.scroll_info(kind))
+		var expected := {"type":"useMapScroll", "instanceId":"fixed"}
+		if kind == "withinReach":
+			expected.distance = 1
+		check.call(use.mode == MapUse.Mode.DIRECT and use.action == expected, "固定落点直接使用 " + kind)
+	for kind: String in ["remoteDice", "shortRangeTeleportCharm", "anywhereDoor"]:
+		check.call(MapUse.new("pick", Catalog.scroll_info(kind)).mode == MapUse.Mode.PICK_TILE, "可选落点走棋盘 " + kind)
+	var short_id := "shortRangeTeleportCharm"
+	actions.clear()
+	board.cycle_region(1)
+	board.camera.zoom_at(2, Vector2(200, 160))
+	await _click(hand[short_id])
+	check.call(picker.visible and not main.overlay_host.visible and actions.is_empty()
+		and not main.router.movement_die.visible and not board.is_preview() and board.camera.zoom == 1,
+		"从预览或放大视图点传送牌，回到自己所在的环路选点")
+	check.call(picker.targets.keys() == [63, 32, 33] and board._tile_buttons[2].disabled and not board._tile_buttons[0].disabled,
+		"短程传送仅高亮前方三格，越过本层末端后从本层起点继续")
+	await _click(board._tile_buttons[2])
+	_broadcast()
+	check.call(actions.is_empty() and picker.visible and hand[short_id]._selection_outline.visible, "点不可达格不出牌，重复快照保留选择")
+	await _click(board._tile_buttons[0])
+	check.call(actions == [{"type":"useMapScroll", "instanceId":short_id, "distance":2}] and not picker.visible
+		and not inspect_ui.visible and main.router.movement_die.visible, "门格作为落点只派发一次相对距离，不打开首领情报")
+	actions.clear()
+	await _click(hand.anywhereDoor)
+	check.call(picker.targets.size() == 32 and picker.targets.has(62) and not picker.targets.has(64), "任意门限本层，允许原地落点")
+	await _click(board._tile_buttons[13])
+	check.call(actions == [{"type":"useMapScroll", "instanceId":"anywhereDoor", "targetPosition":45}],
+		"从手牌直接点路点提交绝对格号")
+	actions.clear()
+	main._open_resources(A, "anywhereDoor")
+	await _click(inspect_ui.use_card)
+	check.call(not inspect_ui.visible and picker.visible and actions.is_empty(), "档案内点地图选点直接回到棋盘")
+	await _click(picker.cancel)
+	check.call(not picker.visible and actions.is_empty() and not main.region_title.disabled, "取消选点不出牌并恢复地图工具")
+	for key_cancel in [true, false]:
+		await _click(hand[short_id])
+		var cancel: InputEvent
+		if key_cancel:
+			var esc := InputEventKey.new()
+			esc.keycode = KEY_ESCAPE
+			esc.pressed = true
+			cancel = esc
+		else:
+			var right := InputEventMouseButton.new()
+			right.button_index = MOUSE_BUTTON_RIGHT
+			right.pressed = true
+			cancel = right
+		main.get_viewport().push_input(cancel, true)
+		cancel.pressed = false
+		main.get_viewport().push_input(cancel, true)
+		check.call(not picker.visible and actions.is_empty() and not hand[short_id]._selection_outline.visible,
+			"Esc 和右键均可取消选点并清除金框")
+	await _click(hand.anywhereDoor)
+	state.activePlayerId = B
+	_broadcast()
+	check.call(not picker.visible and actions.is_empty(), "回合变更自动取消旧选择")
+	state.activePlayerId = A
+	hero.scrolls.append({"instanceId":"reach", "kind":"withinReach"})
+	state.viewerPlayableScrollIds.map.append("reach")
+	_broadcast()
+	await _click(hand.reach)
+	var one_step := {"type":"useMapScroll", "instanceId":"reach", "distance":1}
+	check.call(actions == [one_step] and not picker.visible and not inspect_ui.visible and hand.reach.tooltip_text == "立即使用",
+		"触手可得点牌直接前进一格")
+	main._open_resources(A, "reach")
+	check.call(inspect_ui.use_card.text == "立即使用", "档案内触手可得使用同一操作分类")
+	_press(inspect_ui.use_card, one_step)
+	check.call(not picker.visible and not inspect_ui.visible, "档案中使用固定移动牌后直接回到棋盘")
+	hero.scrolls.pop_back()
+	state.viewerPlayableScrollIds.map.erase("reach")
+	_broadcast()
+	actions.clear()
+	await _click(hand[short_id])
+	var next: Button = board._tile_buttons[31]
+	next.grab_focus()
+	_broadcast()
+	check.call(next.has_focus(), "重复房间快照保留键盘选点焦点")
+	var enter := InputEventKey.new()
+	enter.keycode = KEY_ENTER
+	enter.pressed = true
+	main.get_viewport().push_input(enter, true)
+	enter.pressed = false
+	main.get_viewport().push_input(enter, true)
+	check.call(actions == [{"type":"useMapScroll", "instanceId":short_id, "distance":1}] and not picker.visible,
+		"键盘确认短程传送一格")
+
+
+func _test_chosen_movement() -> void:
+	var board = main.board
+	var picker = board.movement_picker
+	var hand = main.roster._buttons
+	var region: Dictionary = state.map.regions[1]
+	var requirements: Array = region.requirements
+	actions.clear()
+	await _click(hand["s-2"])
+	check.call(picker.visible and not inspect_ui.visible and actions.is_empty()
+		and picker.targets.keys() == [63, 32] and board._tile_buttons[1].disabled, "已达标时灵活行动只亮到守关门，同一格保留最小点数")
+	await _click(board._tile_buttons[0])
+	check.call(actions == [{"type":"useMapScroll", "instanceId":"s-2", "distance":2}], "点守关门发送原始骰点")
+	region.requirements = [{"type":"laps","target":2,"label":"山腰环数"}]
+	_broadcast()
+	var before: Dictionary = main._current_room.state.players[A].stageProgress.duplicate(true)
+	actions.clear()
+	main._open_resources(A, "s-2")
+	await _click(inspect_ui.use_card)
+	check.call(picker.targets.keys() == [63,32,33,34,35,36,37,38,39] and not main.overlay_host.visible,
+		"未达标可继续前进，双骰仍按单颗 D9 的范围选点")
+	_broadcast()
+	await _click(board._tile_buttons[3])
+	check.call(actions == [{"type":"useMapScroll", "instanceId":"s-2", "distance":5}], "跨环落点反推五点")
+	check.call(main._current_room.state.players[A].stageProgress == before, "预览不会累加圈数")
+	hero.blessings.append({"instanceId":"wind", "kind":"windrunner"})
+	_broadcast()
+	actions.clear()
+	await _click(hand["s-2"])
+	check.call(not picker.targets.has(63) and picker.targets.has(40), "逐风者使实际可达位置前移一格")
+	await _click(board._tile_buttons[3])
+	check.call(actions == [{"type":"useMapScroll", "instanceId":"s-2", "distance":4}], "逐风者前进五格只提交四点")
+	hero.stageProgress.mountainside.laps = 1
+	_broadcast()
+	actions.clear()
+	await _click(hand["s-2"])
+	check.call(picker.targets.keys() == [32] and picker.targets[32].args.distance == 1, "过门时刚好达标也会被截停")
+	await _click(picker.cancel)
+	hero.stageProgress.mountainside.laps = 0
+	hero.blessings.pop_back()
+	region.requirements = requirements
+	_broadcast()
+
+
 func _test_resources() -> void:
 	state.phase = {"kind": "awaitingRoll"}
 	hero.position = 62
@@ -345,42 +482,8 @@ func _test_resources() -> void:
 	state.playerDerived[A].movementDiceCount = 2
 	state.playerDerived[A].movementSides = 9
 	_broadcast()
-	for entry: Array in [["s-2", 1, 9, 5, 35], ["shortRangeTeleportCharm", 1, 3, 3, 33], ["anywhereDoor", 32, 63, 44, 44]]:
-		var id: String = entry[0]
-		_open_hand(id)
-		check.call(inspect_ui.parameter.min_value == entry[1] and inspect_ui.parameter.max_value == entry[2], "authoritative bounds: " + id)
-		inspect_ui.parameter.value = entry[3]
-		_broadcast()
-		check.call(inspect_ui.parameter.value == entry[3] and inspect_ui.preview.text.ends_with("山道%d" % entry[4]), "parameter persists and wraps inside region")
-		if id == "anywhereDoor":
-			var input := inspect_ui.parameter.get_line_edit()
-			await main.get_tree().process_frame
-			input.grab_focus()
-			input.edit()
-			await main.get_tree().process_frame
-			input.select_all()
-			for digit: String in ["4", "5"]:
-				var key := InputEventKey.new()
-				key.pressed = true
-				key.keycode = digit.unicode_at(0) as Key
-				key.unicode = digit.unicode_at(0)
-				input.get_viewport().push_input(key, true)
-				key.pressed = false
-				input.get_viewport().push_input(key, true)
-			await main.get_tree().process_frame
-			check.call(inspect_ui.preview.text.ends_with("山道45"), "typed target after editing: text=%s focus=%s value=%s preview=%s" % [input.text, input.has_focus(), inspect_ui.parameter.value, inspect_ui.preview.text])
-			_broadcast()
-			check.call(input.has_focus() and int(inspect_ui.parameter.value) == 45, "broadcast preserves edited target and focus")
-		var expected := {"type": "useMapScroll", "instanceId": id}
-		if id == "anywhereDoor":
-			expected.targetPosition = 45
-			actions.clear()
-			await _click(inspect_ui.use_card)
-			check.call(actions == [expected], "pointer confirmation sends typed absolute target")
-		else:
-			expected.distance = entry[3]
-			_press(inspect_ui.use_card, expected)
-		check.call(not main.overlay_host.visible, "confirm closes configuration")
+	await _test_chosen_movement()
+	await _test_movement_cards()
 	_press(main.roster._buttons.gameMeat, {"type": "useMapScroll", "instanceId": "gameMeat"})
 	main.roster._cards[A].pressed.emit()
 	main.roster.info_card.pressed.emit()
@@ -408,7 +511,7 @@ func _test_resources() -> void:
 	await _test_inventory_sizes()
 	bag.scroll_buttons.anywhereDoor.pressed.emit()
 	inspect_ui.sync(state, B, main.playback, false)
-	check.call(bag.scroll_buttons.is_empty() and bag.back_face.visible and inspect_ui.preview.text.is_empty()
+	check.call(bag.scroll_buttons.is_empty() and bag.back_face.visible and not inspect_ui.has_scroll_selection()
 		and not inspect_ui.use_card.visible and not _labels(inspect_ui).contains(Catalog.scroll_name("anywhereDoor")), "changing viewer removes previous faces, parameter, preview and rules immediately")
 	inspect_ui.close_button.pressed.emit()
 	main.roster._cards[B].pressed.emit()
@@ -421,7 +524,7 @@ func _test_resources() -> void:
 	# Even an unredacted input and an explicitly requested opponent instance cannot identify it.
 	inspect_ui.sync(state, A, main.playback, false)
 	inspect_ui.open_resources(B, "theirs")
-	check.call(bag.scroll_buttons.is_empty() and bag.back_face.card_name == "未知卷轴" and not inspect_ui.parameter.visible
+	check.call(bag.scroll_buttons.is_empty() and bag.back_face.card_name == "未知卷轴" and not inspect_ui.has_scroll_selection()
 		and inspect_ui.get_node("%DetailType").text.is_empty() and not _labels(inspect_ui).contains(Catalog.scroll_name("guard")), "opponent identity is never bound to the hand or detail")
 	check.call(inspect_ui._movement.text == "移动 1D6" and inspect_ui._attack.text == "攻击 4"
 		and inspect_ui._gold.text == "金币 %d" % state.players[B].gold, "opponent profile uses opponent derived values")
@@ -442,6 +545,7 @@ func _test_resources() -> void:
 	state.phase = {"kind": "turnComplete"}
 	_broadcast()
 	_check_reason("s-2", "本回合已经移动")
+	_check_reason("shortRangeTeleportCharm", "本回合已经移动")
 	_check_reason("battlefieldMedicine", "不能再放弃移动")
 	state.viewerPlayableScrollIds.map.erase("s-1")
 	_broadcast()
@@ -481,7 +585,7 @@ func _test_resources() -> void:
 
 func _check_reason(id: String, reason: String) -> void:
 	_open_hand(id)
-	check.call(inspect_ui.get_node("%Reason").is_visible_in_tree() and inspect_ui.get_node("%Reason").text.contains(reason) and not inspect_ui.parameter.visible, "readable reason: " + reason)
+	check.call(inspect_ui.get_node("%Reason").is_visible_in_tree() and inspect_ui.get_node("%Reason").text.contains(reason) and not main.board.movement_picker.visible, "readable reason: " + reason)
 	_locked(inspect_ui.use_card)
 	inspect_ui.close_button.pressed.emit()
 
@@ -543,10 +647,8 @@ func _test_inventory_sizes() -> void:
 			and not bag.gear_buttons.armor.button_pressed, "selected scroll shows every rule at %s" % canvas)
 		check.call(hand.get_global_rect() == upper and frame.get_global_rect() == lower and not lower.intersects(upper)
 			and bag.scroll_buttons.anywhereDoor.face.get_global_rect() == face and upper.encloses(face), "switching from gear to scroll keeps hand and detail in place at %s" % canvas)
-		for control: Control in [inspect_ui.parameter, inspect_ui.preview, inspect_ui.use_card]:
-			check.call(control.is_visible_in_tree() and lower.encloses(control.get_global_rect()), "visible map action fits detail at %s: %s" % [canvas, control.name])
-		check.call(not inspect_ui.parameter.get_global_rect().intersects(inspect_ui.preview.get_global_rect())
-			and not inspect_ui.preview.get_global_rect().intersects(inspect_ui.use_card.get_global_rect()), "map input, destination and use button do not overlap at %s" % canvas)
+		check.call(inspect_ui.use_card.is_visible_in_tree() and inspect_ui.use_card.text == "地图选点"
+			and lower.encloses(inspect_ui.use_card.get_global_rect()), "任意门用地图选点替代格号输入且按钮完整显示 %s" % canvas)
 		bag.scroll_buttons.anywhereDoor.pressed.emit()
 		await _settle_layout()
 		check.call(not inspect_ui.use_card.visible and inspect_ui.details.text.contains("选择装备或卷轴")

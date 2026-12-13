@@ -13,6 +13,7 @@ const TravelBanner = preload("res://scripts/ui/travel_banner.gd")
 const MapTrail = preload("res://scripts/ui/map_trail.gd")
 const MapScenery = preload("res://scripts/ui/map_scenery.gd")
 const BoardCamera = preload("res://scripts/ui/board_camera.gd")
+const MovementPicker = preload("res://scripts/ui/movement_picker.gd")
 const RulesData = preload("res://scripts/data/rules_data.gd")
 
 const TILE_EFFECTS := {
@@ -58,6 +59,7 @@ var _points := PackedVector2Array()
 var _tile_buttons: Array[Button] = []
 var _gate_index := -1
 var camera := BoardCamera.new()
+var movement_picker := MovementPicker.new()
 var _shade := ColorRect.new()
 var _shade_material := ShaderMaterial.new()
 var scenery := MapScenery.new()
@@ -222,6 +224,7 @@ func _ready() -> void:
 	_gate_hint.hide()
 	add_child(_gate_hint)
 	add_child(travel)
+	add_child(movement_picker)
 	summary.z_index = 2
 	travel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	travel.set_anchor(SIDE_TOP, 0.46, true)
@@ -234,6 +237,7 @@ func _ready() -> void:
 
 
 func reset_selection() -> void:
+	movement_picker.finish()
 	camera.overview()
 	_region_id = ""
 	_motion = {}
@@ -476,18 +480,18 @@ func _rebuild_nodes() -> void:
 		_tile_buttons.append(button)
 		camera.add_child(button)
 		button.gui_input.connect(camera.handle_input.bind(button))
+		button.pressed.connect(_press_tile.bind(id))
 	if _gate_index >= 0:
 		var gate := _tile_buttons[_gate_index]
 		gate.focus_mode = Control.FOCUS_ALL
 		gate.focus_entered.connect(_focus_gate)
 		gate.focus_exited.connect(_gate_hint.hide)
-		gate.pressed.connect(_inspect_gate)
 		gate.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
 func _focus_gate() -> void:
 	var gate := _tile_buttons[_gate_index]
-	if gate.disabled or gate.is_hovered():
+	if movement_picker.visible or gate.disabled or gate.is_hovered():
 		return
 	if not get_global_rect().encloses(gate.get_global_rect()):
 		camera.overview()
@@ -497,9 +501,28 @@ func _focus_gate() -> void:
 	_gate_hint.show()
 
 
-## 查看情报不提交对局动作。买钥匙和挑战继续由「首领入口」处理。
-func _inspect_gate() -> void:
-	if _gate_index >= 0 and not _tile_buttons[_gate_index].disabled and not rolling_own_die() and not camera.dragging:
+func start_movement_pick(card: Dictionary, info: Dictionary) -> void:
+	_gate_hint.hide()
+	camera.overview()
+	if is_preview():
+		_show_region(_active_region_id())
+	movement_picker.begin(_state, card, info, _selected_region())
+	_show_region(_region_id)
+
+
+func stop_movement_pick() -> void:
+	movement_picker.finish()
+	_show_region(_region_id)
+
+
+func _press_tile(id: int) -> void:
+	if rolling_own_die() or camera.dragging:
+		return
+	if movement_picker.visible:
+		if movement_picker.targets.has(id):
+			movement_picker.chosen.emit(id)
+		return
+	if _gate_index >= 0 and id == _tile_ids[_gate_index] and not _tile_buttons[_gate_index].disabled:
 		_gate_hint.hide()
 		boss_inspected.emit(_region_id)
 
@@ -543,9 +566,16 @@ func _update_tile(button: Button, tile: Dictionary) -> void:
 		var names := occupants.map(func(id: String) -> String: return _state.players[id].get("name", id))
 		var line := "、".join(names)
 		button.tooltip_text += "\n驻留：%s" % (line if line.length() <= 22 else "\n　　　".join(names))
-	if _gate_index >= 0 and button == _tile_buttons[_gate_index]:
-		button.disabled = _state.phase.kind == "scrollTargetChoice" or _selected_region().get("bossEnemyId", "").is_empty()
-		button.tooltip_text += "\n查看首领情报"
+	var gate := _gate_index >= 0 and button == _tile_buttons[_gate_index]
+	button.modulate = Color.WHITE
+	if movement_picker.visible:
+		movement_picker.mark(button, tile)
+	else:
+		button.focus_mode = Control.FOCUS_ALL if gate else Control.FOCUS_NONE
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if gate else Control.CURSOR_ARROW
+		button.disabled = gate and (_state.phase.kind == "scrollTargetChoice" or _selected_region().get("bossEnemyId", "").is_empty())
+		if gate:
+			button.tooltip_text += "\n查看首领情报"
 	button.accessibility_name = button.tooltip_text
 	var active: String = _state.get("activePlayerId", "")
 	var current: bool = _positions.get(active, -1) == tile_id

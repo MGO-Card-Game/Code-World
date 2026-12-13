@@ -95,7 +95,8 @@ func _test_music() -> void:
 	var playing: AudioStreamPlayback = music.get_stream_playback()
 	var draw: int = music._random.state
 	_check.call(draw != initial and playing != null and music.stream in music.TRACKS
-		and music.stream.loop and music.bus == &"Music", "开战只从共用的循环曲库选曲")
+		and music.stream not in music.BOSS_TRACKS and music.stream.loop and music.bus == &"Music",
+		"普通战只从常规战斗曲库选曲")
 	main._on_room_changed(fixture.duplicate(true))
 	main._skip_playback()
 	var next := fixture.duplicate(true)
@@ -1059,7 +1060,12 @@ func _test_opening_names() -> void:
 		]
 		main.playback_speed.button_pressed = pass_index == 0
 		var rate := 2.0 if pass_index == 0 else 1.0
+		var music = main.battle_music
+		var before: int = music._random.state
 		_broadcast()
+		var tune: AudioStreamPlayback = music.get_stream_playback()
+		_check.call(music._random.state != before and tune != null and music.stream in music.BOSS_TRACKS
+			and music.stream not in music.TRACKS and music.stream.loop, "开场从首领专属曲库随机选曲 " + battle.enemyId)
 		await main.get_tree().process_frame
 		await main.get_tree().process_frame
 		var intro := panel.opening
@@ -1075,6 +1081,8 @@ func _test_opening_names() -> void:
 		main._process(0.6 / rate)
 		var alpha := intro.modulate.a
 		_broadcast()
+		_check.call(music.get_stream_playback() == tune and music.pitch_scale == 1.0,
+			"首领战重复广播保持曲目和原速 " + battle.enemyId)
 		_check.call(alpha > 0 and alpha < 1 and intro.modulate.a == alpha, "重复广播不重播淡出")
 		main._process(0.1 / rate)
 		_check.call(not intro.visible and panel.initiative.visible and not a.total.visible and not b.total.visible

@@ -22,7 +22,7 @@ func reset() -> void:
 	_played_id = -1
 
 
-func present(event: Dictionary, progress: float, in_battle: bool, viewer_side: String) -> void:
+func present(event: Dictionary, progress: float, viewer_side: String) -> void:
 	if event.is_empty() or int(event.id) == _played_id:
 		return
 	match event.get("type"):
@@ -35,7 +35,7 @@ func present(event: Dictionary, progress: float, in_battle: bool, viewer_side: S
 				return
 			stream = IMPACT if int(event.get("amount", 0)) > 0 else BLOCK
 		"scrollConsumed":
-			if not in_battle:
+			if not event.has("castCards"):
 				return
 			stream = CAST
 		"battleEnded":

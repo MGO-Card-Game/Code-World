@@ -38,7 +38,7 @@ func sync_state(state: Dictionary) -> void:
 	if not queue.is_playing() and not events.is_empty() and int(events.back().id) > previous_id:
 		_caption = ""
 	var phase: Dictionary = state.get("phase", {})
-	queue.enqueue(_with_spin(events, phase))
+	queue.enqueue(_with_casts(_with_spin(events, phase), state))
 	if phase.get("kind") == "battle":
 		if not _live_battle or events.any(func(e: Dictionary) -> bool: return e.type == "battleStarted" and int(e.id) > previous_id):
 			battle_instance += 1
@@ -48,6 +48,32 @@ func sync_state(state: Dictionary) -> void:
 	else:
 		_live_battle = false
 		_release_finished_battle()
+
+
+## 只在播放副本上把同一人连续打出的牌分组。当前事件只引用已经亮出的牌。
+func _with_casts(events: Array, state: Dictionary) -> Array:
+	var result := events
+	var in_battle: bool = _live_battle or state.get("phase", {}).get("kind") == "battle" or not Visual.first_of_type(events, "battleEnded").is_empty()
+	var index := 0
+	while index < events.size():
+		var event: Dictionary = events[index]
+		# 地图上的缴械也会消耗目标的牌。只有当前行动者能主动使用地图卷轴。
+		if event.type != "scrollConsumed" or not event.has("kind") or not event.has("playerId") \
+				or (not in_battle and event.playerId != state.get("activePlayerId")):
+			index += 1
+			continue
+		if is_same(result, events):
+			result = events.duplicate()
+		var end := index + 1
+		while end < mini(events.size(), index + Queue.CAST_BATCH):
+			var other: Dictionary = events[end]
+			if other.type != "scrollConsumed" or not other.has("kind") or other.get("playerId") != event.playerId:
+				break
+			end += 1
+		for i in range(index, end):
+			result[i] = events[i].merged({"castCards": events.slice(index, i + 1), "castCount": end - index})
+		index = end
+	return result
 
 
 ## 只在扣费事件的演出副本记录奖项类别。满槽装备先经过取舍，恢复领奖时不会再转一次。

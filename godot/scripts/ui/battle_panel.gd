@@ -20,6 +20,7 @@ const Journal = preload("res://scripts/ui/battle_journal.gd")
 const Opening = preload("res://scripts/ui/battle_opening.gd")
 const Giants = preload("res://scripts/ui/giant_arena.gd")
 const DragonStrike = preload("res://scripts/ui/dragon_strike.gd")
+const ScrollCast = preload("res://scripts/anim/scroll_cast.gd")
 const HANDOFF_SECONDS := 2.8
 
 @onready var opening: Opening = %Opening
@@ -40,6 +41,7 @@ var presentation_rate := 1.0
 var hand := HandRailNode.new(true)
 var journal := Journal.new()
 var strike := DragonStrike.new()
+var cast := ScrollCast.new()
 var _buttons: Dictionary[String, ScrollCardNode] = {}
 var _selected: Array[String] = []
 var _submission_note := ""
@@ -78,6 +80,7 @@ func _ready() -> void:
 	# 龙爪盖住地面的光圈，龙头、飘字和结算判定仍在前面。
 	side_b.add_child(strike)
 	side_b.move_child(strike, 0)
+	$Stage.add_child(cast)
 	%Cards.add_child(hand)
 	hand.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	confirm.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -201,6 +204,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 		_last_viewer = viewer
 	if not visible:
 		_clear_handoff()
+		cast.clear()
 		close_popups()
 		opening.hide()
 		initiative.hide()
@@ -290,15 +294,19 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 	initiative.visible = kind == "initiativeRolled"
 	side_b.boss_name.visible = giant and not opening.visible
 	_place_prompts()
+	var actors := {}
 	for side: String in ["a", "b"]:
 		var actor := side_a if side == "a" else side_b
-		actor.cast.visible = current.get("type") == "scrollConsumed" and current.has("playerId") and current.playerId == battle.get(side + "PlayerId")
+		if battle.has(side + "PlayerId"):
+			actors[battle[side + "PlayerId"]] = actor.portrait
+		actor.cast.visible = current.has("castCards") and current.playerId == battle.get(side + "PlayerId")
 		if actor.cast.visible:
 			actor.cast_name.text = Catalog.scroll_name(current.kind)
 			actor.cast_icon.texture = Sprites.scroll_badge(Catalog.scroll_info(current.kind))
 		else:
 			actor.cast_icon.texture = null
 			actor.cast_name.text = ""
+	cast.sync(state, viewer, playback, hand, _buttons, actors, true, giant)
 	var attack := Visual.visual_roll("attack", timeline, pending)
 	var defense := Visual.visual_roll("defense", timeline, pending)
 	var hp_a := Visual.visual_battle_hp(battle, "a", pending)
@@ -352,6 +360,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 func animate(event: Dictionary, progress: float) -> void:
 	if not visible:
 		return
+	cast.animate(progress)
 	if journal.reveal(event, progress):
 		_render_log()
 	var striking := side_b.portrait.texture == Giants.PORTRAITS.dragon and Visual.is_dragon_strike(event)

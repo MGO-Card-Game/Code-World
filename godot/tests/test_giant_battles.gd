@@ -366,7 +366,9 @@ func _strike_edges() -> void:
 			check.call(queue.current_event().type == "attackRolled" and not panel.strike.visible,
 				"巨龙生命恰好 40 时直接投攻击骰")
 		elif scenario == "cost":
-			main._process(0.45 / rate)
+			check.call(queue.current_event().type == "scrollConsumed" and panel.cast.visible and not panel.strike.visible,
+				"护盾卷轴先亮牌，再结算黑日碎片和龙爪")
+			main._process((queue.remaining_ms() + 10.0) / 1000.0 / rate)
 			check.call(queue.current_event().type == "battleDamage" and not panel.strike.visible and panel.side_a.bar.value == 19,
 				"使用卷轴时黑日碎片的自损不触发龙爪")
 			main._process(0.56 / rate)

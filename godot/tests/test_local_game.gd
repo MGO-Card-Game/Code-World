@@ -104,6 +104,11 @@ func _test_opening_deal() -> void:
 func _test_turn_draw() -> void:
 	var running := main.is_processing()
 	main.set_process(false)
+	var window: Window = main.get_window()
+	var old_size := window.size
+	var old_mode := window.content_scale_mode
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	window.size = Vector2i(1280, 720)
 	client.start_local_game(92)
 	main._skip_playback()
 	var host = client._local_host
@@ -127,10 +132,16 @@ func _test_turn_draw() -> void:
 	check.call(hand.size() == 11 and hand.back().kind == "rewriteFate" and not roster._buttons.has(id),
 		"峰顶第二回合获得一张 PR，交接期间先隐藏新牌")
 	main._process(0.72 / main._presentation_rate)
+	var rail: HandRail = roster.hand_list
+	check.call(not rail.next.visible and rail.page == 0 and rail.get_global_rect().encloses(roster._buttons[id].get_global_rect()),
+		"宽画布补第十一张牌时仍在同一页")
+	window.size = Vector2i(960, 540)
+	await _settle()
 	check.call(deal.visible and deal._cards.size() == 1 and deal._cards[0] == roster._buttons[id]
-		and not main.overlay_host.visible and roster.hand_list.is_visible_in_tree() and roster.hand_list.page == 1
+		and not main.overlay_host.visible and rail.is_visible_in_tree() and rail.page == 1
+		and rail.get_global_rect().encloses(roster._buttons[id].get_global_rect())
 		and not roster._buttons[id].face.visible and roster._buttons[hand[8].instanceId].face.visible,
-		"补牌自动定位到第二页，仅翻新牌，普通领奖界面不遮挡手牌")
+		"发牌中缩窄窗口后自动定位到第二页，仅翻新牌，普通领奖界面不遮挡手牌")
 	client._publish_local_room()
 	main._process(0.26 / main._presentation_rate)
 	check.call(roster._buttons[id].face.visible and roster._buttons[id].rarity == "PR"
@@ -147,6 +158,8 @@ func _test_turn_draw() -> void:
 		and not observer.state.players[B].scrolls.back().has("kind"), "旁观者只播放卡背飞向对方头像，不泄露稀有度")
 	main._on_leave_room()
 	check.call(not deal.visible and deal._recipient == null, "离房清除飞牌和头像引用")
+	window.size = old_size
+	window.content_scale_mode = old_mode
 	main.set_process(running)
 	await _settle()
 
@@ -368,6 +381,8 @@ func _test_discard() -> void:
 	check.call(not main.router.card_detail.text.is_empty() and main.roster.journal.texts().has("一席的私密记录"),
 		"一席可查看自己手牌与私密手记")
 	client.dispatch({"type":"useMapScroll", "instanceId":"effect"})
+	check.call(main.roster.cast.is_visible_in_tree() and main.roster.cast.cards[0].card_name == "缴械"
+		and not main.router.choices.visible, "先亮出缴械，随后再选目标")
 	main._skip_playback()
 	client.dispatch({"type":"chooseScrollTarget", "targetId":B})
 	main._skip_playback()
@@ -381,6 +396,8 @@ func _test_discard() -> void:
 	Pointer.click_button(main.outcome_overlay.loss.scrolls._buttons["b-attack"])
 	check.call(client.room.state.phase.kind == "scrollDiscardChoice" and not main.outcome_overlay.loss.confirm.disabled, "选择后等待弃牌确认")
 	Pointer.click_button(main.outcome_overlay.loss.confirm)
+	check.call(not main.roster.cast.visible and not main.playback.queue.current_event().has("castCards"),
+		"目标弃掉的卷轴不能被当作主动使用")
 	main._skip_playback()
 	check.call(client.room.seat == A and client.room.state.phase.kind == "awaitingRoll"
 		and client.room.state.players[B].scrolls == [{"instanceId":"b-block","hidden":true}]

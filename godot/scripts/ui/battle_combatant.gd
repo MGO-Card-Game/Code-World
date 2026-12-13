@@ -421,7 +421,8 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 		cast.size = Vector2(220, 26)
 		var origin := Vector2(_actor_slot.position.x - 226, _actor_slot.position.y + 16) if giant and _side == "a" else _change_origin - Vector2(40, 0)
 		cast.position = origin - Vector2(0, roundi(14 * progress))
-		cast.modulate.a = clampf((1.0 - progress) * 3, 0, 1)
+		# 抬手时在角色身边短暂标明出牌，放大卡面落位后让出空间。
+		cast.modulate.a = 1.0 - smoothstep(0.06, 0.22, progress)
 	var offset_x := 0
 	var offset_y := 0
 	var tint := Color.WHITE

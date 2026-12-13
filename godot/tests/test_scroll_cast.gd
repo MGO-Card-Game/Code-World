@@ -1,0 +1,241 @@
+extends RefCounted
+
+const Client = preload("res://scripts/net/game_client.gd")
+const Pointer = preload("res://tests/test_battle_pve.gd")
+const Pve = preload("res://scripts/rules/pve.gd")
+const Queue = preload("res://scripts/anim/event_queue.gd")
+const A := "player1"
+const B := "player2"
+
+var main: Node
+var client: Client
+var check: Callable
+var capture: Callable
+
+
+func _init(check_fn: Callable, scene: Node, game_client: Client) -> void:
+	main = scene
+	client = game_client
+	check = check_fn
+
+
+func _settle() -> void:
+	for frame in 3:
+		await main.get_tree().process_frame
+
+
+func _shot(label: String) -> void:
+	if capture.is_valid():
+		Pointer._hover_at(main.get_window(), Vector2(5, 5))
+		await capture.call(label)
+
+
+func _advance(ms: float) -> void:
+	main._process(ms / 1000.0 / main._presentation_rate)
+
+
+func run() -> void:
+	var window: Window = main.get_window()
+	var old_size := window.size
+	var old_mode := window.content_scale_mode
+	var running := main.is_processing()
+	main.set_process(false)
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	window.size = Vector2i(960, 540)
+	await _map()
+	await _inventory()
+	await _duel()
+	await _lethal()
+	await _boss()
+	window.size = old_size
+	window.content_scale_mode = old_mode
+	main.set_process(running)
+	await _settle()
+
+
+func _map() -> void:
+	client.start_local_game(52)
+	main._skip_playback()
+	var state := client._local_host._game._state
+	state.lastEvents = []
+	state.players[B].position = 2
+	state.players[B].scrolls.clear()
+	for kind in ["might", "guard", "anywhereDoor", "remoteDice", "heavyStrike"]:
+		state.players[B].scrolls.append({"kind":kind, "instanceId":kind})
+	client._publish_local_room()
+	await _settle()
+	var cast = main.roster.cast
+	var button: Button = main.roster._buttons.anywhereDoor
+	Pointer.click_button(button)
+	main._cancel_movement_pick()
+	check.call(not cast.visible and not main.playback.is_playing(), "取消任意门选点不亮牌")
+	Pointer.click_button(button)
+	main._confirm_movement_pick(14)
+	check.call(cast.is_visible_in_tree() and cast.cards[0].card_name == "任意门" and cast.caster.text == state.players[B].name
+		and cast.effects[0].text.contains(state.map.tiles[14].label) and main.event_audio.stream == main.event_audio.CAST
+		and not main.router.info.visible and not main.board.summary.visible, "地图亮牌显示出牌人和落点，隐藏中央旁白")
+	check.call(not client.room.state.lastEvents[0].has("castCards") and cast._origins.has("anywhereDoor"),
+		"保留手牌起点，房主事件没有演出字段")
+	_advance(120)
+	var pos: Vector2 = cast.cards[0].position
+	main._set_local_menu(true)
+	main._process(1.0)
+	main._set_local_menu(false)
+	client._publish_local_room()
+	check.call(pos == cast.cards[0].position and cast.visible, "暂停和重复快照不重播亮牌")
+	Pointer.click_button(main.playback_speed)
+	_advance(310)
+	Pointer.click_button(main.playback_speed)
+	main.playback_speed.release_focus()
+	await _settle()
+	check.call(cast.cards[0].scale == Vector2.ONE and is_equal_approx(cast._elapsed, 430.0),
+		"倍速切换延续同一张双倍卡面")
+	await _shot("map")
+	_advance(Queue.CAST_MS - 429)
+	check.call(not cast.visible and main.playback.queue.current_event().type == "playerMoved",
+		"亮牌结束才播放传送")
+	main._skip_playback()
+	main._on_leave_room()
+
+
+func _inventory() -> void:
+	client.start_local_game(52)
+	main._skip_playback()
+	var state := client._local_host._game._state
+	state.lastEvents = []
+	state.players[B].hp = 10
+	state.players[B].scrolls = [{"instanceId":"herb", "kind":"regenerativeTonic"}]
+	client._publish_local_room()
+	main._open_resources(B, "herb")
+	await _settle()
+	var bag = main.inspect_overlay
+	var origin: Vector2 = bag.inventory.scroll_buttons.herb.face.get_global_rect().get_center()
+	Pointer.click_button(bag.use_card)
+	var cast = main.roster.cast
+	check.call(cast.visible and cast.cards[0].get_global_rect().get_center().distance_to(origin) < 2,
+		"背包内立即使用的药剂从选中卡面飞出")
+	_advance(400)
+	await _settle()
+	check.call(cast.caster.visible and cast.effects[0].text.contains("7") and bag.get_node("%HP").text == "10/20",
+		"药剂亮牌时保留治疗前的血量")
+	await _shot("inventory")
+	main._skip_playback()
+	check.call(not cast.visible and bag.visible and bag.get_node("%HP").text == "17/20",
+		"用药后保留档案并显示实际血量")
+	main._on_leave_room()
+
+
+func _duel() -> void:
+	client.start_local_game(1)
+	main._skip_playback()
+	var game := client._local_host._game
+	var state := game._state
+	state.lastEvents = []
+	state.players[A].scrolls = [{"kind":"might", "instanceId":"power"}, {"kind":"frenzy", "instanceId":"double"}]
+	state.players[B].scrolls = [{"kind":"guard", "instanceId":"shield"}]
+	Pve.start_battle(state, state.players[A], "pvp", B, game._data)
+	state.phase.battle.attacker = "a"
+	client._publish_local_room()
+	main._skip_playback()
+	await _settle()
+	var panel = main.battle_panel
+	var cast = panel.cast
+	client.dispatch({"type":"submitScrollChoice", "side":"a", "instanceIds":["power", "double"]})
+	main._skip_playback()
+	await _settle()
+	check.call(client.room.seat == B and not cast.visible and cast.badges.is_empty(), "防守方接手时不能看到对手的选择")
+	Pointer.click_button(panel._buttons.shield)
+	Pointer.click_button(panel.confirm)
+	check.call(cast.visible and cast.cards[0].visible and not cast.cards[1].visible and not main.roster.cast.visible,
+		"同屏对战只亮首张，地图层不重复播放")
+	_advance(Queue.CAST_STAGGER_MS + 360)
+	await _settle()
+	check.call(cast.cards[1].visible and cast.cards[1].card_name == "狂暴卷轴"
+		and not cast.cards[0].get_global_rect().intersects(cast.cards[1].get_global_rect())
+		and not panel.side_b.cast.visible, "攻方连打依次入场并排亮牌，尚未展示防守牌")
+	await _shot("attack")
+	_advance(Queue.CAST_MS)
+	await _settle()
+	check.call(cast.badges.get(A, []) == ["might", "frenzy"] and cast.cards[0].card_name == "护盾卷轴"
+		and not cast.cards[1].visible, "防守亮牌保留攻方卡面")
+	await _shot("defense")
+	_advance(Queue.CAST_MS)
+	await _settle()
+	check.call(cast.badges.size() == 2 and not cast.caster.visible and not cast.cards[0].visible,
+		"掷骰阶段只留双方本轮已公开的卡牌")
+	await _shot("roll")
+	main._skip_playback()
+	check.call(not cast.visible and cast.badges.is_empty(), "跳过清空所有出牌反馈")
+	main._on_leave_room()
+
+
+func _lethal() -> void:
+	client.start_local_game(1)
+	main._skip_playback()
+	var game := client._local_host._game
+	var state := game._state
+	state.lastEvents = []
+	state.players[A].scrolls = [{"kind":"heavyStrike", "instanceId":"hit"}]
+	state.players[B].scrolls = [{"kind":"guard", "instanceId":"defend"}]
+	Pve.start_battle(state, state.players[A], "pvp", B, game._data)
+	state.phase.battle.attacker = "a"
+	state.phase.battle.hpB = 1
+	client._publish_local_room()
+	main._skip_playback()
+	client.dispatch({"type":"submitScrollChoice", "side":"a", "instanceIds":["hit"]})
+	client.dispatch({"type":"submitScrollChoice", "side":"b", "instanceIds":["defend"]})
+	var cast = main.battle_panel.cast
+	check.call(cast.is_visible_in_tree() and cast.cards[0].card_name == "痛击" and client.room.state.phase.kind != "battle",
+		"规则已结束战斗时仍能看到致胜牌")
+	var exposed := []
+	for i in 20:
+		if not main.playback.is_playing():
+			break
+		if cast.visible and cast.cards[0].visible:
+			exposed.append(cast.cards[0].card_name)
+		_advance(main.playback.queue.remaining_ms() + 0.01)
+	check.call(exposed == ["痛击"] and not cast.visible, "提前击败时不亮出未结算的防守牌")
+	main._on_leave_room()
+
+
+func _boss() -> void:
+	client.start_local_game(108)
+	main._skip_playback()
+	var game := client._local_host._game
+	var state := game._state
+	state.lastEvents = []
+	var player: Dictionary = state.players[B]
+	player.scrolls.clear()
+	for i in 12:
+		player.scrolls.append({"kind":"might", "instanceId":"power%d" % i})
+	Pve.start_battle(state, player, "boss", "dragon", game._data, {"stageId":"summit"})
+	state.phase.battle.attacker = "a"
+	client._publish_local_room()
+	main._skip_playback()
+	await _settle()
+	var panel = main.battle_panel
+	var cast = panel.cast
+	client.dispatch({"type":"submitScrollChoice", "side":"a", "instanceIds":["power0", "power1", "power2", "power11"]})
+	_advance(550)
+	await _settle()
+	check.call(cast.cards.all(func(card): return card.visible and panel.get_global_rect().encloses(card.get_global_rect()))
+		and cast.cards.all(func(card): return not card.get_global_rect().intersects(panel.side_a.portrait.get_global_rect()))
+		and cast.effects.all(func(label): return not label.get_global_rect().intersects(panel.side_a.bar.get_global_rect()))
+		and cast.badges.is_empty(), "同名多牌先并排展示三张")
+	await _shot("triple")
+	_advance(Queue.CAST_MS + 2 * Queue.CAST_STAGGER_MS)
+	await _settle()
+	check.call(cast.cards[0].visible and not cast.cards[1].visible and cast.badges.get(B, []).size() == 3
+		and not cast.cards[0].get_global_rect().intersects(panel.side_a.portrait.get_global_rect()),
+		"下一批跨页手牌避开背身旅者")
+	await _shot("boss")
+	main.get_window().size = Vector2i(1280, 720)
+	await _settle()
+	check.call(cast.visible and cast.cards[0].get_global_rect().get_center().x == 358,
+		"放大窗口仍能在首领战左侧看到卡牌")
+	await _shot("boss-wide")
+	var resumed := client.room.duplicate(true)
+	resumed.resumed = true
+	main._on_room_changed(resumed)
+	check.call(not cast.visible and cast.badges.is_empty() and not main.playback.is_playing(), "同局回座不重播出牌")
+	main._on_leave_room()

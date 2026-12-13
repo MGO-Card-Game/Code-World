@@ -4,6 +4,7 @@ const BattleControls = preload("res://tests/test_battle_controls.gd")
 const GiantBattles = preload("res://tests/test_giant_battles.gd")
 const MapEvents = preload("res://tests/test_map_events.gd")
 const ShopUI = preload("res://tests/test_shop_ui.gd")
+const ScrollCastTests = preload("res://tests/test_scroll_cast.gd")
 var checks := 0
 
 ## Real RoomView + main scene, input, event clock and audio mixer. --muted silences the
@@ -27,6 +28,12 @@ func _play() -> void:
 			double_speed = true
 		if arg.begins_with("--captures="):
 			captures = arg.trim_prefix("--captures=")
+	if "--scroll-casts" in OS.get_cmdline_user_args():
+		var casts := ScrollCastTests.new(_check, main, client)
+		casts.capture = _snapshot
+		await casts.run()
+		print("WO23 scrolls: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
+		return
 	if "--shops" in OS.get_cmdline_user_args():
 		var shops := ShopUI.new(_check, main, client)
 		shops.capture = _snapshot

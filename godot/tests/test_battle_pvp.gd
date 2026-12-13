@@ -103,9 +103,12 @@ func _test_public_casts() -> void:
 		]
 		_broadcast(viewer)
 		check.call(panel.side_a.cast_name.text == "力量卷轴" and panel.side_a.cast.visible and not panel.side_b.cast.visible, "A's first public cast is visible to " + viewer)
-		main._process(0.44)
+		main._process(main.playback.queue.remaining_ms() / 1000.0 / main._presentation_rate)
+		check.call(panel.cast.badges.get(A, []) == ["might"] and panel.cast.cards[0].card_name == "护盾卷轴",
+			"防守方亮牌时保留已公开的攻方卷轴 " + viewer)
 		check.call(panel.side_b.cast_name.text == "护盾卷轴" and panel.side_b.cast.visible and not panel.side_a.cast.visible, "B's next public cast is visible to " + viewer)
-		main._process(0.44)
+		main._process(main.playback.queue.remaining_ms() / 1000.0 / main._presentation_rate)
+		check.call(not panel.cast.visible and panel.cast.badges.is_empty(), "战斗结束清理出牌 " + viewer)
 		if viewer == C:
 			check.call(main.event_audio._played_id == 2, "spectator hears neither winner nor loser cue")
 		else:

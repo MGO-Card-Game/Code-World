@@ -235,6 +235,11 @@ func _exposed(cards: Array) -> float:
 
 
 func _test_hand_layouts() -> void:
+	var window: Window = main.get_window()
+	var old_size := window.size
+	var old_mode := window.content_scale_mode
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	window.size = Vector2i(960, 540)
 	_deal(0)
 	await _settle()
 	var die: Button = main.router.movement_die
@@ -288,7 +293,7 @@ func _test_hand_layouts() -> void:
 	check.call(die.visible and die.get_global_rect() == die_rect, "出现翻页键后骰子仍在原位")
 	var rail: Control = main.roster.hand_list
 	shown = _on_page()
-	check.call(shown.size() == 8 and _cards().size() == 14 and _exposed(shown) >= 62.0, "翻页时每页八张，每张至少露出 62 像素")
+	check.call(shown.size() == 8 and _cards().size() == 14 and _exposed(shown) >= 62.0, "960 画布翻页时每页八张，每张至少露出 62 像素")
 	check.call(rail.next.is_visible_in_tree() and rail.next.text.ends_with("6") and rail.previous.disabled, "pager counts hidden cards")
 	_activate_by_tab(rail.next)
 	await _settle()
@@ -298,6 +303,15 @@ func _test_hand_layouts() -> void:
 	_broadcast()
 	await _settle()
 	check.call(rail.page == 1 and shown[0].has_focus(), "同一席重复广播保留页码和焦点")
+	window.size = Vector2i(1280, 720)
+	await _settle()
+	check.call(not rail.next.visible and rail.page == 0 and _on_page().size() == 14 and shown[0].has_focus(),
+		"加宽后合并为一页，不丢失焦点")
+	shown.back().grab_focus()
+	window.size = Vector2i(960, 540)
+	await _settle()
+	check.call(rail.page == 1 and shown.back().has_focus() and _on_page().has(shown.back()),
+		"缩窄后自动显示聚焦牌所在页")
 	for i in 11:
 		state.players[B].scrolls.append({"instanceId": "b%d" % i, "kind": "guard"})
 	_broadcast(B)
@@ -307,6 +321,9 @@ func _test_hand_layouts() -> void:
 	_deal(5)
 	await _settle()
 	check.call(_on_page().size() == 5 and rail.page == 0 and not rail.next.visible, "page resets when the hand shrinks")
+	window.size = old_size
+	window.content_scale_mode = old_mode
+	await _settle()
 
 
 ## 交叠时点哪张露出的部分就该点中哪张。

@@ -406,8 +406,9 @@ func _sync_map_center() -> void:
 	router.extras.visible = not modal_open and not board.region_tabs.visible and not board.rolling_own_die()
 	var roll_event: bool = playback.queue.current_event().get("type") == "movementRolled"
 	# 领奖背景透明，收起下层重复的阶段标题、旁白和位置，最小化后恢复。
-	router.sync_info(picking or modal_open or reading or board.travel.visible or roll_event, board.is_preview())
-	board.set_center_occupied(picking or modal_open or reading or roster.deal.visible or router.info.visible or router.movement_die.visible, router.info.visible or picking)
+	var casting := roster.cast.visible
+	router.sync_info(picking or modal_open or reading or board.travel.visible or roll_event or casting, board.is_preview())
+	board.set_center_occupied(picking or modal_open or reading or casting or roster.deal.visible or router.info.visible or router.movement_die.visible, router.info.visible or picking)
 
 
 func _on_create_room(name_text: String, selected_capacity: int) -> void:
@@ -698,7 +699,7 @@ func _advance_playback(delta_ms: float) -> bool:
 
 
 func _present_audio() -> void:
-	event_audio.present(playback.queue.current_event(), playback.queue.progress(), battle_panel.visible, battle_panel.viewer_side)
+	event_audio.present(playback.queue.current_event(), playback.queue.progress(), battle_panel.viewer_side)
 
 
 func _skip_playback() -> void:
@@ -747,6 +748,10 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	if board.movement_picker.visible and not _movement_pick_valid():
 		_cancel_movement_pick()
 	roster.set_game_state(map_view, viewer, playback)
+	# 背包直接用药时档案继续打开，亮牌从被用掉的物品位置飞出。
+	if roster.cast.visible and inspect_overlay.visible and viewer == playback.queue.current_event().playerId:
+		roster.cast.remember_origins(state, inspect_overlay.inventory, inspect_overlay.inventory.scroll_buttons)
+		roster.cast.animate(playback.queue.progress())
 	roster.journal.set_game_state(state, str(_current_room.get("code", "")), viewer, playback)
 	board.set_game_state(map_view, board_region, playback, viewer)
 	var had_choices := router.choices.visible

@@ -2,21 +2,30 @@ class_name HandRail
 extends Container
 
 ## 把手牌排成一排。张数多时缩短步距，卡图和角标保持原位，牌名按露出的宽度换行。
-## 超过 MAX_ON_ONE_PAGE 张按页翻。翻页按钮是内部节点，不参与手牌排序。
+## 地图手牌按可用宽度决定何时翻页，战斗手牌沿用固定页长。
 
 const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
 
 const BATTLE_STACK_STEP := ScrollCardNode.CARD_SIZE.x - 8.0
-const MAX_ON_ONE_PAGE := 10
-const PAGE_SIZE := 8
+const BATTLE_MAX_ON_ONE_PAGE := 10
+const BATTLE_PAGE_SIZE := 8
+const MAP_MIN_EXPOSED := 55.0
 const ARROW_WIDTH := 18.0
+const ARROW_GAP := 4.0
 const PARKED_X := -4000.0
 const CARD_GAP := 6.0
 
-var page := 0
+# 用牌的下标记住阅读位置，改变窗口宽度后仍能看到原来的牌。
+var page: int:
+	get:
+		return floori(float(_anchor_index) / _page_size)
+	set(value):
+		_anchor_index = value * _page_size
 var previous := Button.new()
 var next := Button.new()
 var _battle_hand: bool
+var _anchor_index := 0
+var _page_size := 1
 
 
 func _init(battle_hand := false) -> void:
@@ -53,12 +62,25 @@ func _notification(what: int) -> void:
 		_arrange()
 
 
-func show_newest_card(count: int) -> void:
-	page = floori(float(count - 1) / PAGE_SIZE) if count > MAX_ON_ONE_PAGE else 0
-	_arrange()
+func show_newest_card() -> void:
+	_arrange(true)
 
 
-func _arrange() -> void:
+func _map_capacity(area: float) -> int:
+	# 最后一张必须完整显示，其余每张至少露出牌名和角标。
+	return 1 + maxi(0, floori((area - ScrollCardNode.CARD_SIZE.x) / MAP_MIN_EXPOSED))
+
+
+func _map_arrow_width(total: int) -> float:
+	# 按总张数的位数预留两侧按钮，避免翻页时余牌数字变短导致每页张数变化。
+	var sample := "◀\n▶\n" + "8".repeat(str(total).length())
+	var font := next.get_theme_font("font")
+	var font_size := next.get_theme_font_size("font_size")
+	var text_width := font.get_multiline_string_size(sample, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	return maxf(ARROW_WIDTH, text_width + next.get_theme_stylebox("normal").get_minimum_size().x)
+
+
+func _arrange(show_newest := false) -> void:
 	# 棋盘手牌区左侧留给头像与展开信息，右侧留给回合按钮。
 	# 牌少时与骰子对齐，空间不够时才向右借用余量。
 	var center := size.x * 0.5 if _battle_hand else get_parent_control().size.x * 0.5 - position.x
@@ -70,20 +92,37 @@ func _arrange() -> void:
 		elif child is Control:
 			fit_child_in_rect(child, Rect2(0, 0, center * 2, size.y))
 
-	var paged := cards.size() > MAX_ON_ONE_PAGE
-	var pages := ceili(cards.size() / float(PAGE_SIZE)) if paged else 1
-	page = clampi(page, 0, pages - 1)
-	var first := page * PAGE_SIZE if paged else 0
-	var count := mini(PAGE_SIZE, cards.size() - first) if paged else cards.size()
+	var capacity := BATTLE_MAX_ON_ONE_PAGE if _battle_hand else _map_capacity(size.x)
+	var paged := cards.size() > capacity
+	var arrow_width := 0.0
+	var slots := cards.size()
+	if paged:
+		if _battle_hand:
+			slots = BATTLE_PAGE_SIZE
+		else:
+			arrow_width = _map_arrow_width(cards.size())
+			slots = _map_capacity(size.x - 2.0 * (arrow_width + ARROW_GAP))
+	if _battle_hand and not paged:
+		_anchor_index = 0
+	elif show_newest:
+		_anchor_index = cards.size() - 1
+	elif not _battle_hand and slots != _page_size:
+		var focus := get_viewport().gui_get_focus_owner()
+		if focus is ScrollCardNode and focus.get_parent() == self and focus.visible:
+			_anchor_index = cards.find(focus)
+	_page_size = maxi(1, slots)
+	_anchor_index = clampi(_anchor_index, 0, maxi(0, cards.size() - 1))
+	var first := page * _page_size
+	var count := mini(slots, cards.size() - first)
 	var width := ScrollCardNode.CARD_SIZE.x
 	previous.text = "◀\n%d" % first
 	next.text = "▶\n%d" % (cards.size() - first - count)
-	var arrow_width := maxf(ARROW_WIDTH, maxf(previous.get_combined_minimum_size().x, next.get_combined_minimum_size().x))
-	var inset := arrow_width + 4.0 if paged else 0.0
+	if _battle_hand:
+		arrow_width = maxf(ARROW_WIDTH, maxf(previous.get_combined_minimum_size().x, next.get_combined_minimum_size().x))
+	var inset := arrow_width + ARROW_GAP if paged else 0.0
 	if _battle_hand:
 		inset += ScrollCardNode.OUTLINE_WIDTH
 	var area := size.x - 2.0 * inset
-	var slots := PAGE_SIZE if paged else count
 	var step := minf(width + CARD_GAP, (area - width) / maxf(1.0, slots - 1))
 	var y := size.y - ScrollCardNode.CARD_SIZE.y
 	if _battle_hand:
@@ -92,6 +131,9 @@ func _arrange() -> void:
 		y = floorf((size.y - ScrollCardNode.CARD_SIZE.y + ScrollCardNode.CHOSEN_LIFT) * 0.5)
 	var span := width + maxi(slots - 1, 0) * step
 	var x := floorf(clampf(center - span * 0.5, inset, maxf(inset, size.x - inset - span)))
+	if not _battle_hand and count < slots:
+		# 末页牌少时恢复间距，翻页键仍留在整页的两侧。
+		step = minf(width + CARD_GAP, (area - width) / maxf(1.0, count - 1))
 
 	for index in cards.size():
 		var card := cards[index]
@@ -109,7 +151,7 @@ func _arrange() -> void:
 	previous.visible = paged
 	next.visible = paged
 	if paged:
-		# 始终以一整页为准，末页不足八张时两个箭头仍在原位。
+		# 始终以一整页为准，末页不足一页时两个箭头仍在原位。
 		var left_edge := x - inset
 		var right_edge := roundf(x + span + inset)
 		fit_child_in_rect(previous, Rect2(left_edge, y, arrow_width, ScrollCardNode.CARD_SIZE.y))

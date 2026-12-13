@@ -336,9 +336,12 @@ func _test_party(resolution: String) -> void:
 	state.players.player3.scrolls = [{"kind":"guard", "instanceId":"c-guard"}, {"kind":"might", "instanceId":"c-might"},
 		{"kind":"anywhereDoor", "instanceId":"c-door"}, {"kind":"fate", "instanceId":"c-fate"}]
 	state.players.player4.position = 23
-	for kind: String in ["might", "guard", "fate", "plunder", "steadfast", "remoteDice", "heavyStrike", "somersault",
-			"shortRangeTeleportCharm", "frostNail", "regenerativeTonic", "reverseScale", "bodySwap"]:
-		hero.scrolls.append({"instanceId": "card-" + kind, "kind": kind})
+	var limit: int = {960: 10, 1280: 15, 1920: 27}[int(board.size.x)]
+	var kinds := ["might", "guard", "fate", "plunder", "steadfast", "remoteDice", "heavyStrike", "somersault",
+			"shortRangeTeleportCharm", "frostNail", "regenerativeTonic", "reverseScale", "bodySwap"]
+	hero.scrolls.clear()
+	for i in limit:
+		hero.scrolls.append({"instanceId": "card-%d" % i, "kind": kinds[i % kinds.size()]})
 	sim.host._broadcast()
 	client._handle_message({"type":"roomState", "room":sim.rooms.b})
 	await _settle()
@@ -349,6 +352,16 @@ func _test_party(resolution: String) -> void:
 	var info := roster.info_card
 	var hand := roster.hand_list
 	var end: Button = main.router.end_turn
+	var stacked := hand.get_children()
+	var fits := stacked.size() == limit and not hand.previous.visible and not hand.next.visible
+	for i in stacked.size():
+		fits = fits and hand.get_global_rect().encloses(stacked[i].get_global_rect())
+		if i > 0:
+			var exposed: float = stacked[i].position.x - stacked[i - 1].position.x
+			fits = fits and exposed >= 55 and exposed < 72
+	check.call(fits, "牌数达到当前画布容量时先交叠，每张至少露出 55 像素 " + resolution)
+	await _shot("stacked-" + resolution)
+	hero.scrolls.append({"instanceId": "card-extra", "kind": "guard"})
 	check.call(local.hp_bar.large and first.position == Vector2(12, 4) and last.position == Vector2(148, 4)
 		and local.progress_icons.progress.laps == 0, "二席在左下，其他席按座号左上排列 " + resolution)
 	sim.act("b", {"type":"rollMovement"})
@@ -371,10 +384,11 @@ func _test_party(resolution: String) -> void:
 		and camp_rect.position.y > board.summary.get_global_rect().end.y and camp_rect.end.y < board.size.y * 0.6
 		and camp.icon != null, "旅商补给居中且位于格名下方 " + resolution)
 	var shown := hand.get_children().filter(func(card: Button) -> bool: return card.focus_mode == Control.FOCUS_ALL)
-	var gap := 62 if board.size.x == 960 else 78
-	var spread: bool = shown.size() == 8 and hand.previous.get_global_rect().end.x < shown.front().global_position.x
+	var page_size: int = {960: 8, 1280: 14, 1920: 26}[int(board.size.x)]
+	var spread: bool = shown.size() == page_size and hand.previous.visible and hand.next.visible \
+		and hand.previous.get_global_rect().end.x < shown.front().global_position.x
 	for index in range(1, shown.size()):
-		spread = spread and shown[index].position.x - shown[index - 1].position.x >= gap
+		spread = spread and shown[index].position.x - shown[index - 1].position.x >= 55
 	check.call(spread and shown.back().get_global_rect().end.x < hand.next.global_position.x
 		and hand.next.get_global_rect().end.x + 12 <= end.global_position.x, "翻页键贴近牌列，两侧操作留有间隔 " + resolution)
 	await _shot("party-" + resolution)
@@ -434,8 +448,12 @@ func _test_party(resolution: String) -> void:
 	main.router.dispatch_callable = func(action: Dictionary) -> void:
 		actions.append(action)
 		sim.act("back", action)
+	var next_rect := hand.next.get_global_rect()
 	Pointer.click_button(hand.next)
-	check.call(hand.page == 1 and actions.is_empty(), "下一页不提交动作 " + resolution)
+	check.call(hand.page == 1 and actions.is_empty() and hand.next.disabled and hand.next.get_global_rect() == next_rect
+		and hand.get_child(page_size).has_focus() and hand.get_child(limit).focus_mode == Control.FOCUS_ALL
+		and hand.get_child(limit).position.x - hand.get_child(limit - 1).position.x == 78,
+		"末页手牌完整铺开，翻页键不移动也不提交动作 " + resolution)
 	Pointer.click_button(hand.previous)
 	check.call(hand.page == 0 and actions.is_empty(), "上一页不提交动作 " + resolution)
 	Pointer.click_button(end)

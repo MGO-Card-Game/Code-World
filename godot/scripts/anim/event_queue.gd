@@ -35,6 +35,9 @@ const DEFAULT_DURATIONS := {
 const SEEN_LIMIT := 200
 const DEAL_MS := 1800
 const TURN_DRAW_MS := 820
+const CAST_MS := 900
+const CAST_STAGGER_MS := 100
+const CAST_BATCH := 3
 
 var _current: Dictionary = {}
 var _elapsed := 0.0
@@ -71,6 +74,9 @@ func enqueue(events: Array, speed: float = 1.0) -> bool:
 			base = DEAL_MS
 		elif turn_draw:
 			base = TURN_DRAW_MS
+		elif event.has("castCards"):
+			# 每张牌仍按原 ID 进入队列。最后一张负责整组的停留和收牌。
+			base = CAST_STAGGER_MS if event.castCards.size() < event.castCount else CAST_MS
 		elif event.has("wheelPrize"):
 			base = 2200
 		elif event.get("type") == "playerMoved":

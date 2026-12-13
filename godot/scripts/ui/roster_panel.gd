@@ -16,6 +16,7 @@ const Playback = preload("res://scripts/anim/playback_controller.gd")
 const Visual = preload("res://scripts/anim/visual_state.gd")
 const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
 const OpeningDeal = preload("res://scripts/anim/opening_deal.gd")
+const ScrollCast = preload("res://scripts/anim/scroll_cast.gd")
 const StageProgress = preload("res://scripts/ui/stage_progress.gd")
 
 @onready var players_list: Control = $Players
@@ -35,6 +36,7 @@ var info_card := TravelerInfo.new()
 var _expanded := ""
 var _event: Dictionary = {}
 var deal := OpeningDeal.new()
+var cast := ScrollCast.new()
 var presentation_rate := 1.0:
 	set(rate):
 		presentation_rate = rate
@@ -344,6 +346,7 @@ class TravelerInfo extends Button:
 func reset_seating() -> void:
 	set_movement_card("")
 	deal.finish()
+	cast.clear()
 	close_info()
 	_hand_owner = ""
 
@@ -394,6 +397,9 @@ func _input(event: InputEvent) -> void:
 
 func _ready() -> void:
 	add_child(deal)
+	add_child(cast)
+	# 允许从背包直接出牌，亮牌位于档案上方、暂停菜单下方。
+	cast.z_index = 19
 	add_child(info_card)
 	info_card.pressed.connect(_inspect_expanded)
 	players_list.visibility_changed.connect(close_info)
@@ -416,7 +422,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	var others := order.duplicate()
 	others.erase(viewer)
 	others.sort()
-	var locked: bool = dealing or state.phase.kind == "scrollTargetChoice" or (_event.get("type") == "movementRolled" and _event.get("playerId") == viewer)
+	var locked: bool = dealing or _event.has("castCards") or state.phase.kind == "scrollTargetChoice" or (_event.get("type") == "movementRolled" and _event.get("playerId") == viewer)
 	if not _expanded.is_empty() and (viewer != _hand_owner or _expanded not in order or locked):
 		close_info()
 	for id: String in _cards.keys():
@@ -446,6 +452,10 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 
 	_sync_info()
 	hand_list.modulate.a = 1.0
+	if _event.has("castCards") and playback.lingering_battle.is_empty() and _cards.has(_event.playerId):
+		cast.sync(state, viewer, playback, hand_list, _buttons, {_event.playerId: _cards[_event.playerId].hp_bar})
+	else:
+		cast.clear()
 	_update_hand(state, viewer, playing, pending, dealing)
 	if playing:
 		animate(playback.queue.progress())
@@ -453,6 +463,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 
 ## 与棋盘共用回放进度，重复广播不重开动画，跳过或换席不遗留旧反馈。
 func animate(progress: float) -> void:
+	cast.animate(progress)
 	if deal.visible:
 		deal.animate(0.0 if _event.type == "gameStarted" else progress)
 	if _event.get("type") == "turnStarted":
@@ -507,7 +518,7 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 		button.show()
 		var kind: String = scroll.get("kind", "")
 		var hidden: bool = scroll.get("hidden", false)
-		button.disabled = dealing or handing_off or hidden or state.phase.kind == "scrollTargetChoice"
+		button.disabled = dealing or cast.visible or handing_off or hidden or state.phase.kind == "scrollTargetChoice"
 		if not hidden:
 			var info := Catalog.scroll_info(kind)
 			var reason := MapUse.disabled_reason(state, viewer, id, info, playing and not dealing and not handing_off)
@@ -552,7 +563,7 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 		if single and viewer != _event.playerId:
 			recipient = _cards[_event.playerId].hp_bar
 		elif single and not dealt_cards.is_empty():
-			hand_list.show_newest_card(visible_count)
+			hand_list.show_newest_card()
 		deal.prepare(hand_list, dealt_cards, recipient)
 		if not _peeked.is_empty():
 			_unpeek(_peeked)

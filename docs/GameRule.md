@@ -5,7 +5,7 @@
 * 文档版本：v0.2
 * 游戏类型：多人竞争、棋盘冒险、骰子战斗、卡牌构筑
 * 玩家人数：2–4 人
-* Godot 版支持固定 2 人本地热座和 2–4 人联机。Web 版保留 2–4 人本地热座和联机。[版本差异与迁移进度](godot-migration.md)
+* Godot 支持固定 2 人本地热座和 2–4 人联机。[项目进度与历史记录](godot-migration.md)
 * 当前地图：三地区受约束随机地图
 * 核心胜利条件：率先完成三阶段并击败峰顶巨龙
 * 当前状态：核心玩法企划阶段
@@ -898,7 +898,7 @@ interface Enemy extends Character {
 
 后两类带副作用（能直接把目标打倒），只能按提交顺序结算：**目标倒下就停止结算，但所有已提交的卡一律消耗**——打出去就是打出去了，不因为对面先死而退回手里。
 
-新增效果类型时必须先确定它的合并方式，`rollModifiers.test.ts` 有一条登记表测试挡着漏项。
+新增效果类型时，先确定它在[战斗结算](../godot/scripts/rules/battle_round.gd)中的合并方式，再补对应的规则测试。
 
 ---
 
@@ -1946,67 +1946,27 @@ interface GameMap {
 
 ---
 
-# 24. 推荐项目目录
+# 24. Godot 项目目录
 
 ```text
-src/
-├─ components/
-│  ├─ Board/
-│  ├─ MapTile/
-│  ├─ PlayerPiece/
-│  ├─ Dice/
-│  ├─ PlayerPanel/
-│  ├─ BattlePanel/
-│  ├─ PvPBattlePanel/
-│  ├─ ScrollCard/
-│  ├─ EquipmentCard/
-│  ├─ RewardDialog/
-│  ├─ EventDialog/
-│  └─ ResultDialog/
-│
-├─ data/
-│  ├─ maps.ts
-│  ├─ enemies.ts
-│  ├─ bosses.ts
-│  ├─ scrolls.ts
-│  ├─ equipments.ts
-│  ├─ blessings.ts
-│  └─ events.ts
-│
-├─ game/
-│  ├─ dice.ts
-│  ├─ movement.ts
-│  ├─ turn.ts
-│  ├─ battle.ts
-│  ├─ pvpBattle.ts
-│  ├─ damage.ts
-│  ├─ scrollResolver.ts
-│  ├─ equipmentResolver.ts
-│  ├─ tileResolver.ts
-│  ├─ rewards.ts
-│  └─ victory.ts
-│
-├─ stores/
-│  ├─ gameStore.ts
-│  ├─ playerStore.ts
-│  ├─ battleStore.ts
-│  └─ mapStore.ts
-│
-├─ types/
-│  ├─ player.ts
-│  ├─ character.ts
-│  ├─ map.ts
-│  ├─ battle.ts
-│  ├─ pvp.ts
-│  ├─ card.ts
-│  ├─ blessing.ts
-│  └─ event.ts
-│
-└─ pages/
-   ├─ StartPage/
-   ├─ GamePage/
-   └─ ResultPage/
+godot/
+├─ project.godot
+├─ assets/           美术、字体和音频
+├─ data/             内容目录、规则数据和公网证书
+├─ scenes/           主场景与独立房间服入口
+├─ scripts/
+│  ├─ anim/          事件播放和演出
+│  ├─ data/          数据读取
+│  ├─ debug/         本机开发工具
+│  ├─ host/          本机房主和多人房主
+│  ├─ net/           客户端与联机协议
+│  ├─ rules/         规则、结算和内容处理器
+│  ├─ server/        房间目录与网络服务
+│  └─ ui/            棋盘、卡牌、战斗和弹层
+└─ tests/            数据、规则、场景和联机回归
 ```
+
+参见[内容扩展指南](content-extension.md)和[测试说明](../godot/README.md#内容同步与测试)。
 
 ---
 

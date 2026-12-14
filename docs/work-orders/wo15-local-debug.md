@@ -4,7 +4,7 @@
 
 ![本机调试面板。二席从空手获得 156 张卷轴](reference/wo15/panel.png)
 
-[Web 调试面板](../../src/DebugPanel.tsx) · [状态修改逻辑](../../src/game/debug.ts) · [Godot 本机对局](../../godot/scripts/host/local_game.gd) · [迁移路线](../godot-migration.md)
+[Web 调试面板](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/src/DebugPanel.tsx) · [状态修改逻辑](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/src/game/debug.ts) · [Godot 本机对局](../../godot/scripts/host/local_game.gd) · [迁移路线](../godot-migration.md)
 
 ## 功能
 
@@ -49,7 +49,7 @@
 |---|---|
 | Godot 4.8 stable | 工作区和首次导入副本各 2,095 项通过。独立 [WO15 用例](../../godot/tests/test_local_debug.gd) 109 项已计入总数，覆盖 960×540、1280×720、1920×1080。运行时错误和孤儿节点均为 0。项目保留 4.7 配置。 |
 | 本机整局 | [WO14 回放](wo14-local-game.md#复测命令)通过 213 项棋盘检查及 12 局对照。两席各胜 6 局，重开前共 22,743 次输入，重开和下一手一致。 |
-| 联机 | 实际连接 TypeScript 房间服。[房主和访客](../../godot/tests/run_ws_smoke.gd)及[单人双席](../../godot/tests/run_solo_debug_smoke.gd)拒绝本机修改，视图不变、没有待发请求。重连、交接、7 组奖励及静音和有声演出通过。 |
+| 联机 | 实际连接 TypeScript 房间服。[房主和访客](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/godot/tests/run_ws_smoke.gd)及[单人双席](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/godot/tests/run_solo_debug_smoke.gd)拒绝本机修改，视图不变、没有待发请求。重连、交接、7 组奖励及静音和有声演出通过。 |
 | Windows x86_64 | [5 次导出启动记录](reference/wo15/windows-export.json)。Debug 可打开、发 156 张并补 5 件。分别排除和保留 `scripts/debug/*` 的两种 Release 均以默认参数和 `--dev-tools` 启动，菜单和 F3 都无入口。每次拒绝两席共 14 次修改，状态不变，能继续进入首战。保留脚本时直接调用编辑方法也被拒绝。临时测试包仅用于隔离验证，正式发行验收见 [WO17](wo17-desktop-release.md)。 |
 | WO10 Fast 与 Vitest | 快速对照两遍通过，每遍验证 33 种正式动作和 5,168 项授权判断。Vitest 62 个文件、699 项测试通过。 |
 
@@ -59,11 +59,10 @@
 
 ```powershell
 godot --headless --path godot --script res://tests/run_tests.gd
-$shots = Join-Path (Get-Location) 'node_modules/.cache/wo15-screens'
+$shots = Join-Path (Get-Location) 'builds/checks/wo15-screens'
 godot --path godot --resolution 960x540 --script res://tests/run_wo15_smoke.gd -- "--captures=$shots"
 .\scripts\check-wo15-export.ps1
-.\scripts\check-wo10.ps1 -Tier Fast
-npm.cmd test
+.\scripts\check-room.ps1
 ```
 
-[房间服、双客户端和单人双席复测](../../godot/README.md#内容同步与测试)
+[房间服和双客户端复测](../../godot/README.md#内容同步与测试)

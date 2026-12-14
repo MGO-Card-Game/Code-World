@@ -1,6 +1,6 @@
 # 骰境登峰 Godot 客户端
 
-本次发布使用 Godot 4.8。用编辑器打开 `project.godot` 并运行主场景。点「本机双人」即可离线同屏玩完整局，**本机固定 2 人**。开局木牌上的队伍人数只影响联机建房。点「修改」调整旅者名和队伍人数，再点「创建远征队」。加入已有房间时，点「凭邀请码加入」并输入五位房间码。
+项目入口是 [project.godot](project.godot)。WO24 本机回归使用 Godot 4.7.2，既有公网发布记录使用 4.8。在编辑器中运行主场景。点「本机双人」即可离线同屏玩完整局，**本机固定 2 人**。开局木牌上的队伍人数只影响联机建房。点「修改」调整旅者名和队伍人数，再点「创建远征队」。加入已有房间时，点「凭邀请码加入」并输入五位房间码。
 
 Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间服。源码默认连本机，详见[启动与双人联调](#启动与双人联调)和[打包、部署及回滚](../docs/godot-server.md)。
 
@@ -153,7 +153,7 @@ python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/trav
 
 ## 启动与双人联调
 
-**本机双人**由 Godot 在本机结算，全程可关闭 Node 房间服。窗口自动切到当前需要操作的席位，包括相遇意向、交易双方、战斗攻守方和缴械弃牌者。只有该席可见自己的手牌，战斗换席时会在操作区提示，交易等弹层标明需要操作的席位。
+**本机双人**由 Godot 在本机结算，无需启动房间服。窗口自动切到当前需要操作的席位，包括相遇意向、交易双方、战斗攻守方和缴械弃牌者。只有该席可见自己的手牌，战斗换席时会在操作区提示，交易等弹层标明需要操作的席位。
 
 要复现史莱姆首战，可在仓库根目录运行 `godot --path godot -- --local-seed=108`，再选择「本机双人」。二席先动，掷骰后进入史莱姆战。这个参数只固定本次进程中的本机开局与重开种子。去掉参数即可恢复随机开局。
 
@@ -175,17 +175,11 @@ godot --path godot -- --profile=p2
 
 地址优先级从高到低为 `--server=<地址>`、`DICEBOUND_SERVER_URL`、项目设置 `network/dicebound/server_url`。源码默认地址为 `ws://127.0.0.1:8787`。也可用 `DICEBOUND_PROFILE` 指定身份。仅对项目配置的公网地址自动加载随包公钥证书。
 
-**旧 Web 联调**保留 `npm.cmd ci`、`npm.cmd run dev:server` 和 `npm.cmd run dev`。与本机 Godot 房间服分开启动，避免占用同一端口。「单人双席调试」要求旧 TypeScript 服务。公网 Godot 服只接受多人房间，开发版的本机状态编辑始终限于本机双人。
-
 ## 内容同步与测试
 
-展示数据和客户端和独立房间服共享的规则参数分别写入 `content_catalog.json`、`rules_data.json`。两者都从 TypeScript 生成，Vitest 逐字节核对。内容定义变更后，从仓库根目录运行下列命令。[展示导出](../scripts/export-godot-catalog.ts) · [规则导出](../scripts/export-godot-rules.ts)
+直接维护 [content_catalog.json](data/content_catalog.json) 的展示资料和 [rules_data.json](data/rules_data.json) 的规则参数。两份文件由客户端与独立房间服共享。修改后请同步更新两端，否则内容指纹不同会导致连接被拒。详见[内容扩展指南](../docs/content-extension.md)。
 
-```powershell
-npm.cmd run export:godot-catalog
-node --import tsx scripts/export-godot-rules.ts
-npm.cmd test
-```
+[数据完整性检查](tests/test_data_integrity.gd)随 [run_tests.gd](tests/run_tests.gd) 自动执行，核对 ID、卡池与槽位、处理器、价格与权重、地图和美术资源。[规则测试](tests/test_rules_core.gd)另查越权、满槽换装、交易、商栈、轮盘、地图事件和战败代价。
 
 地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/ui/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、9 种赐福、金币、空宝箱与转盘。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json)
 
@@ -195,29 +189,24 @@ Godot 的无界面测试覆盖主场景、32 格环路、卡图与暗牌、座�
 python scripts/pixelize_asset.py check godot/assets/map godot/assets/scrolls godot/assets/rewards
 godot --headless --path godot --import
 godot --headless --path godot --script res://tests/run_tests.gd
-godot --path godot --script res://tests/run_presentation_smoke.gd -- --local-first-battle --muted
+godot --path godot --script res://tests/run_presentation_smoke.gd -- --muted
 godot --path godot --resolution 960x540 --script res://tests/run_presentation_smoke.gd -- --battle-controls
 godot --path godot --resolution 960x540 --script res://tests/run_presentation_smoke.gd -- --giant-battles
 ```
 
-[WO14 桌面回放](../docs/work-orders/wo14-local-game.md#复测命令)覆盖三种画布下的棋盘输入。可选的 12 局整局对照经过主场景和客户端，逐步核对两席视图，最后点击「再来一局」和新局移动骰。
+桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 108 覆盖开局与首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。
 
-[WO15 本机调试回归](../docs/work-orders/wo15-local-debug.md#复测命令)可单独保存发牌、战斗和跨区定位截图。安装 Windows 导出模板后，还可以运行 `.\scripts\check-wo15-export.ps1` 验证 Debug 和 Release 的入口与调用权限。
-
-[WO16 多人房主模拟](../docs/work-orders/wo16-steam-multiplayer.md#复测命令)从仓库根目录运行 `.\scripts\check-wo16.ps1`。脚本用 Node 生成参考数据，在独立副本中运行 Godot 主场景检查、2–4 席整局和 30 秒断线处理，无需房间服或 Steam。当前可玩的联机模式仍使用 WebSocket。
-
-**独立房间服回归**从仓库根目录运行 `.\scripts\check-room.ps1`。它自动选用本机临时端口，核对五客户端双房间、断线重连、双进程主场景操作和真实 30 秒超时。可指定已解压的 `-ClientPack` 和 `-ServerExe`。[完整复测命令](../docs/godot-server.md)
-
-**旧 Web 兼容回归**使用本地 TypeScript 服务。以下脚本中涉及单人双席、固定种子和旧协议的测试均需先运行 `npm.cmd run dev:server`。
+以下命令从仓库根目录运行。多人模拟和导出测试会创建隔离工程，默认输出到 `builds/checks/`。PowerShell 脚本支持通过 `-Godot` 或环境变量 `GODOT_BIN` 指定引擎。
 
 ```powershell
-godot --headless --path godot --script res://tests/run_ws_smoke.gd
-godot --headless --path godot --script res://tests/run_solo_debug_smoke.gd
+godot --headless --path godot --script res://tests/run_wo14_smoke.gd -- --journeys
+godot --headless --path godot --script res://tests/run_wo15_smoke.gd
+.\scripts\check-wo16.ps1
+.\scripts\check-room.ps1
+.\scripts\check-wo15-export.ps1
 ```
 
-连接本地 TypeScript 服务可在桌面主场景回放种子 108 的史莱姆战和种子 175 的地道转移。脚本操作对局按钮并检查画面与混音，穿越地道后主动断线重连，再核对位置、生命、金币和可用操作。加 `--muted` 可用静音复跑。要保存实机画面，可在 `--` 后添加 `--captures=<已有目录>`。
-
-```powershell
-godot --path godot --script res://tests/run_presentation_smoke.gd
-godot --path godot --script res://tests/run_presentation_smoke.gd -- --muted
-```
+- [本机整局](tests/run_wo14_smoke.gd)通过主场景和客户端逐手核对房主、操作者与两席视图。默认只检查棋盘，`--journeys` 追加 12 局、重开和新局移动骰。
+- [多人模拟](tests/run_wo16_smoke.gd)使用 [GDScript 决策器](tests/journey_policy.gd)驱动 2、3、4 席各两局，对比规则状态、广播与暗牌，验证 25 个阶段的超时决策，以及重开和首手。生成的 JSONL 可交给真实网络回放。
+- [房间服检查](../scripts/check-room.ps1)自动选择本机端口，验证五客户端双房间、断线重连、双进程开局和真实 30 秒超时。可指定已解压的 `-ClientPack` 和 `-ServerExe`。详见[联机复测](../docs/godot-server.md)。
+- [本机调试](tests/run_wo15_smoke.gd)检查 F3 调试面板。[Windows 导出检查](../scripts/check-wo15-export.ps1)使用匹配引擎的导出模板，验证 Debug 功能与 Release 隔离。

@@ -46,8 +46,8 @@
 
 ## 4. 实施与验收
 
-- [ ] 在 [TypeScript 战斗](../../src/game/battle.ts)、[商栈](../../src/game/shop.ts)和[经济配置](../../src/game/economy.ts)按地区和来源选档。独立配置战斗与商栈，不覆盖其他来源共用的默认档。缺少战斗地区的旧测试局面沿用原值。
-- [ ] 更新[规则导出](../../scripts/export-godot-rules.ts)及 Godot 的 [PvE 结算](../../godot/scripts/rules/pve.gd)、[资源抽取](../../godot/scripts/rules/resources.gd)和[商栈](../../godot/scripts/rules/shop.gd)。普通怪抽到卷轴的分支也要传入层级。沿用既有抽取次序与随机数消耗，按新规则更新[规则说明](../GameRule.md)中不一致的旧表述。
+- [ ] 在 [规则数据](../../godot/data/rules_data.json)和[经济结算](../../godot/scripts/rules/economy.gd)中按地区和来源选档。独立配置战斗与商栈，不覆盖其他来源共用的默认档。缺少战斗地区的旧测试局面沿用原值。
+- [ ] 更新 Godot 的 [PvE 结算](../../godot/scripts/rules/pve.gd)、[资源抽取](../../godot/scripts/rules/resources.gd)和[商栈](../../godot/scripts/rules/shop.gd)。普通怪抽到卷轴的分支也要传入层级。沿用既有抽取次序与随机数消耗，按新规则更新[规则说明](../GameRule.md)中不一致的旧表述。
 - [ ] 逐行断言权重之和、各档边界和空档处理。覆盖三层各类战斗、点石成金、战争财阀、满槽替换、首领跨层与终局。检查金币、奖励弹窗、手记三处一致。
-- [ ] 验证商栈五个货位的类别与权重、成长价、售罄状态和旁观者暗牌。运行 Vitest、Godot 主场景测试及 [TS 与 Godot 规则对照](wo10-m3.md)。
+- [ ] 验证商栈五个货位的类别与权重、成长价、售罄状态和旁观者暗牌。运行 [Godot 数据和主场景回归](../../godot/tests/run_tests.gd)、[多人整局模拟](../../scripts/check-wo16.ps1)和[房间服检查](../../scripts/check-room.ps1)。
 - [ ] 先冻结现有卡池，按相同种子和行动策略比较调参前后，再加入 WO21 候选复测。按层报告上表实测值、购买力和同款重复情况。分别保留两个改动的结果，方便独立调回。

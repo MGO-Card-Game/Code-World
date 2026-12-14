@@ -26,4 +26,4 @@
 - [ ] 验证普通移动、指定落点、重复到访和同格相遇。若需玩家选择，检查取消、换席和断线回座后不会重复结算。
 - [ ] 对照调整前后的每圈战斗次数、资源收入与单局时长，记录玩家主动前往或绕开的理由。
 
-实现参考包括 [地图配置](../../src/game/map.ts)、[Godot 地图生成](../../godot/scripts/rules/map.gd)、[落点结算](../../godot/scripts/rules/tiles.gd)和[棋盘展示](../../godot/scripts/ui/mountain_board.gd)。
+实现参考包括 [地图配置](../../godot/data/rules_data.json)、[Godot 地图生成](../../godot/scripts/rules/map.gd)、[落点结算](../../godot/scripts/rules/tiles.gd)和[棋盘展示](../../godot/scripts/ui/mountain_board.gd)。

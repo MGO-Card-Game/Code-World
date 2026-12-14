@@ -1,76 +1,45 @@
 # 骰境登峰
 
-骰境登峰是一款骰子棋盘游戏。**Godot 本机同屏固定 2 人，联机支持 2–4 人。** 在大厅选择「本机双人」即可离线随机开局。局中可从「菜单」重新开局或返回大厅，两席获胜后都能点「再来一局」。[本机双人和棋盘操作](docs/work-orders/wo14-local-game.md)
+《骰境登峰》是一款骰子棋盘游戏。**本机同屏固定 2 人，联机支持 2–4 人。** 从山脚一路登上峰顶，沿途收集卷轴和装备，击败峰顶巨龙即可获胜。
 
-## 和朋友玩 Godot 版
+本仓库只维护 Godot 客户端、GDScript 规则和 Godot 独立房间服。旧网页原型已停止维护，保存在 [Code-World-Web](https://github.com/Rys1amNXxx/Code-World-Web)。
 
-1. 两人各自解压 `builds/Dicebound-WindowsClient-x64.zip`，保留同目录的 `Dicebound.exe` 和 `Dicebound.pck`，运行 `Dicebound.exe`。
-2. 房主点「修改」设置昵称和人数上限，点「创建远征队」，把五位邀请码发给朋友。
-3. 朋友点「凭邀请码加入」，输入房间码并点「加入」。至少两人入座且全员在线后，由房主点「开始登山」。
+## 开始游戏
 
-Windows 测试包默认连接公网 Godot 房间服。玩家无需安装编辑器、Node 或 Steam。用编辑器启动时默认连本机，公网参数、导出、维护与回滚见 [Godot 独立房间服](docs/godot-server.md)。
+解压同一版本的 Windows 客户端包，保留全部文件并运行 `Dicebound.exe`。
 
-[游戏规则](docs/GameRule.md) · [Godot 启动说明](godot/README.md) · [迁移进度和后续工单](docs/godot-migration.md)
+- **本机双人**直接从大厅随机开局，按提示交接操作。两席都可以从菜单重开或返回大厅。
+- **联机**由房主在「修改」中设定旅者名和人数，点「创建远征队」后把五位邀请码发给朋友。其他玩家点「凭邀请码加入」。至少两人入座且全员在线后，由房主点「开始登山」。
 
-## 旧 Web 版本地运行
+Windows 测试包默认连接公网房间服。源码默认使用本机服务。联机双方需要使用内容版本相同的客户端和房间服。
 
-公网 8787 已交给 Godot，原网页入口已停用。下文仅说明保留的 Web 工程和 TypeScript 参考实现。`deploy.ps1` 与 `compose.yaml` 只用于旧版，请勿用它们更新 Godot 服务。
+## 从源码运行
 
-Web 版本地 2–4 人同屏热座只需启动前端。
-
-```powershell
-npm.cmd install
-npm.cmd run dev
-```
-
-联机对战还需要另开一个终端跑房间服务器：
+在 Godot 编辑器中导入 [godot/project.godot](godot/project.godot) 并运行主场景，或从仓库根目录执行以下命令。开本机双人无需启动服务。
 
 ```powershell
-npm.cmd run dev:server
+godot --headless --path godot --import
+godot --path godot
 ```
 
-在菜单选「联机对战」，房主选择 2–4 人房间上限并获得 5 位房间码；至少两人入座且全员在线后，房主可以开始游戏。
-本机自测可以打开多个浏览器标签页。
-
-生产构建后 `npm start` 会同时提供静态页面和 WebSocket 服务：
+本地联机时，在单独的终端启动房间服，再分别启动两个客户端。用不同的 profile 保存各自的玩家身份。
 
 ```powershell
-npm.cmd run build
-npm.cmd start
-npm.cmd test
+godot --headless --path godot res://scenes/room_server.tscn
+godot --path godot -- --profile=p1
+godot --path godot -- --profile=p2
 ```
 
-## Web 版当前已实现
+## 开发与验证
 
-- 全员投骰决定固定行动顺序、2–4 人轮流移动和三阶段 96 格循环棋盘
-- 每个地区独立限制战斗、事件、宝箱、赐福与泉水的最小/最大数量
-- 三张矩形环形棋盘采用阶段分页，页签显示各阶段玩家，并支持拖动、缩放与行动者定位
-- 战斗、事件、一次性宝箱、赐福、泉水、守关门与三名阶段首领
-- 先攻骰、攻防骰、0 点完全防御和战败退回休整点
-- 共 52 种卷轴，其中 46 种进入常规抽取池，稀有度分为 N/R/SR/PR
-- 装备分类槽位、槽满替换，以及攻击/防御/移动骰面的装备修正
-- 9 种永久赐福，涵盖数值强化、骰点保底、移动、额外奖励、金币增益与 PvP 免罚
-- PvE、宝箱和事件金币产出，安全营地旅商、每阶段随机商店格，以及点石成金收益倍率
-- 同格相遇意向、战斗强制优先、金币/卷轴/装备双确认交易，以及战后生命回溯与惩罚
-- 独立阶段条件、可点击的首领情报、山匪头目/霜牙巨兽过关，以及带龙鳞与暴怒的巨龙终战
-- 带 seed 的确定性随机源和纯 TypeScript 规则引擎
+- 在 [godot/data](godot/data/) 直接维护内容和规则。新增卷轴、装备、敌人或事件时，按[内容扩展指南](docs/content-extension.md)同步数据、处理器和美术。
+- 从根目录运行以下检查。脚本默认从 PATH 寻找 Godot，也可以设置 `GODOT_BIN` 或传入 `-Godot`。Windows 导出需要匹配引擎的导出模板。
 
-## 旧 Web 版联机
+```powershell
+godot --headless --path godot --script res://tests/run_tests.gd
+.\scripts\check-room.ps1
+.\scripts\check-wo16.ps1
+.\scripts\check-wo15-export.ps1
+```
 
-- 服务器权威：客户端只发 action，服务器跑引擎并把状态推回来
-- 每位玩家收到的是**按自己座位裁剪过的视图**，不是同一份状态
-- 卷轴为暗牌：对手手牌只显示张数与牌背；本回合待结算的卷轴选择也只透出「已提交」
-- 身份用 `playerToken` 而非连接标识，断线后凭同一 token 回到原座位，对局不中断
-- 掉线席位有 30 秒重连宽限；超时后自动跳过待操作阶段，PvP 中按战败及可支付资源自动处理
-- 房间状态只在内存里，服务重启即清空；全员掉线超过 10 分钟的房间会被回收
-
-## Web 原型规则
-
-- 本地热座同样按暗牌处理：屏幕只显示当前该操作者的手牌，需要传递设备。
-- 事件可以重复触发；每个宝箱由每名玩家分别领取一次。
-- 装备槽限制为武器 1、防具 1、鞋具 1、饰品 2；槽满时替换或放弃。
-- PvE 战败后恢复一半生命，并退至最近的前置休整点。
-- Boss 战败时返回本阶段检查点，Boss 再次挑战时恢复全部生命。
-
-这些规则集中在 `src/game`，后续调整不会依赖界面组件。
-新增卡牌与特殊效果的约定见 [`docs/content-extension.md`](docs/content-extension.md)。
+[游戏规则](docs/GameRule.md) · [Godot 操作与测试](godot/README.md) · [构建和部署](docs/godot-server.md) · [项目进度和工单](docs/godot-migration.md)

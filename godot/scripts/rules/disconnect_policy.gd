@@ -1,6 +1,6 @@
 extends RefCounted
 
-## 与 src/game/disconnectPolicy.ts 对照。计时、连接和重连归房间管理。
+## 计时、连接和重连归房间管理。
 ## 只在草稿上操作，未轮到该席或结算失败时保留原状态、事件和随机游标。
 const State = preload("res://scripts/rules/state.gd")
 const Turns = preload("res://scripts/rules/turns.gd")
@@ -138,7 +138,7 @@ static func _resolve(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 	return _finish_turn(draft, seat, data)
 
 
-## 与 Web 再次进入超时处理一致。只保留最后一段待播事件，保留全部历史。
+## 连续处理同一席的待办时，只保留最后一段待播事件，保留全部历史。
 static func _continue(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 	var events: Array = draft.lastEvents
 	draft.lastEvents = []

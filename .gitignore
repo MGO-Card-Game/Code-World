@@ -1,13 +1,6 @@
-node_modules/
-dist/
-.vite/
-coverage/
 *.log
-*.tsbuildinfo
-vite.config.js
-vite.config.d.ts
 
-# Godot editor/import cache (the project itself lives in godot/)
+# Godot
 godot/.godot/
 godot/export_presets.cfg
 builds/

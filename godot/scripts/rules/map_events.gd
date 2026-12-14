@@ -146,7 +146,7 @@ func _land_at(player: Dictionary, target: Dictionary) -> void:
 	State.emit(state, {"type": "playerMoved", "playerId": player.id, "from": origin, "to": player.position})
 
 
-## As in TS: false continues the effect list, true hands off to the installed phase,
+## False continues the effect list, true hands off to the installed phase,
 ## and a tile debt waits for acknowledgment. Handlers.reject marks failures on the draft.
 func apply_map_event_effect(player: Dictionary, effect: Dictionary, source: Dictionary) -> Variant:
 	match effect.type:

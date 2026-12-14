@@ -1,6 +1,6 @@
 extends RefCounted
 
-## The TypeScript engine uses unsigned 32-bit xorshift. Mask between shifts
+## Use unsigned 32-bit xorshift. Mask between shifts
 ## so that GDScript's signed 64-bit integers give the same logical right shift.
 static func normalize(value: int) -> int:
 	var unsigned := value & 0xffffffff

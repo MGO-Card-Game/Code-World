@@ -47,12 +47,9 @@ func run() -> void:
 func _test_lobby() -> void:
 	# 独立大厅只记录操作信号，回车测试无需连接房间服。
 	var lobby := Lobby.new()
-	lobby.show_dev_tools = false
 	main.add_child(lobby)
 	check.call(main.status_row.get_children() == [main.status_chip], "左上角只保留连接状态")
-	check.call(not lobby.solo_debug_button.visible and lobby.mute_button.is_visible_in_tree(), "隐藏调试入口时仍可操作音效")
-	lobby.show_dev_tools = true
-	check.call(lobby.solo_debug_button.is_visible_in_tree(), "可显式启用调试入口")
+	check.call(lobby.local_button.is_visible_in_tree() and lobby.mute_button.is_visible_in_tree(), "大厅保留本机双人和音效开关")
 
 	var requests: Array = []
 	var saved: Array[String] = []
@@ -65,8 +62,7 @@ func _test_lobby() -> void:
 	lobby.create_button.pressed.emit()
 	check.call(requests == [["青岚", 4]], "默认设置一键建队")
 	lobby.set_busy(true)
-	check.call(lobby.create_button.text == "连接中…" and lobby.join_button.text == "加入"
-		and lobby.solo_debug_button.text == "单人双席调试", "只标记正在连接的入口")
+	check.call(lobby.create_button.text == "连接中…" and lobby.join_button.text == "加入" and lobby.local_button.disabled, "只标记正在连接的入口")
 	lobby.set_busy(false)
 	lobby.edit_button.pressed.emit()
 	check.call(lobby.player_name.has_focus() and lobby._settings.visible, "修改设置聚焦姓名")
@@ -139,11 +135,6 @@ func _test_lobby() -> void:
 		face = face % 6 + 1
 		lobby.create_button.mouse_entered.emit()
 		check.call(lobby.create_button.icon == Sprites.scaled("d%d" % face, 24), "建队悬停切换至骰面 %d" % face)
-	lobby.solo_debug_button.pressed.emit()
-	lobby.set_busy(true)
-	check.call(lobby.solo_debug_button.text == "连接中…" and lobby.create_button.text == "创建远征队"
-		and lobby.join_button.text == "加入", "调试连接中只更新调试文案")
-	lobby.set_busy(false)
 	lobby.invite_toggle.pressed.emit()
 
 	lobby.set_collapsed(true, true)

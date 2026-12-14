@@ -131,21 +131,20 @@ func _process(delta: float) -> void:
 		_handle_socket_closed(_socket.get_close_reason())
 
 
-func create_room(player_name: String, capacity: int, solo_debug := false) -> void:
+func create_room(player_name: String, capacity: int) -> void:
 	if _local_host != null:
 		disconnect_from_server()
 	_player_name = _normalized_name(player_name)
 	_save_identity(_player_name)
 	_last_join.clear()
 	_pending_message = {
-		"type": "createSoloDebug" if solo_debug else "createRoom",
+		"type": "createRoom",
+		"capacity": clampi(capacity, 2, 4),
 		"requestId": _next_request_id(),
 		"playerName": _player_name,
 		"playerToken": _load_or_create_token(),
 		"versions": Wire.versions(),
 	}
-	if not solo_debug:
-		_pending_message.capacity = clampi(capacity, 2, 4)
 	_connect_to_server()
 
 
@@ -226,24 +225,15 @@ func dispatch(action: Dictionary) -> void:
 		return
 	if not _in_flight_request.is_empty():
 		return
-	if room.has("nextRequestId"):
-		if status != "online" or room.get("state") == null:
-			return
-		var frame := Wire.request(room, action)
-		if _send_frame(frame):
-			_pending_frame = frame
-			_in_flight_request = str(int(room.nextRequestId))
-			_action_timeout_remaining = ACTION_TIMEOUT_SECONDS
-		else:
-			_handle_socket_closed("发送操作失败")
+	if status != "online" or room.get("state") == null or not room.has("nextRequestId"):
 		return
-	var request_id := _next_request_id()
-	var message := {"type": "action", "requestId": request_id, "action": action}
-	if room.get("soloDebug", false):
-		message.expectedSeat = room.seat
-	if _send(message):
-		_in_flight_request = request_id
+	var frame := Wire.request(room, action)
+	if _send_frame(frame):
+		_pending_frame = frame
+		_in_flight_request = str(int(room.nextRequestId))
 		_action_timeout_remaining = ACTION_TIMEOUT_SECONDS
+	else:
+		_handle_socket_closed("发送操作失败")
 
 
 func leave_room() -> void:

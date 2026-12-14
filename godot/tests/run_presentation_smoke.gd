@@ -543,13 +543,30 @@ func _check_summit_music() -> void:
 		return
 	var boundary := playlist.get_list_stream(0).get_length()
 	_check(peak.get_playback_position() < 2.0, "首次到达峰顶从 A 开始")
+	# 跳转后部分引擎版本从零开始计播放时间。另用同一列表从头混音，核验两个实际分界。
+	var playback := playlist.instantiate_playback()
+	playback.start()
+	for end in [boundary, playlist.get_length()]:
+		var frames := roundi((end + 0.5) * AudioServer.get_mix_rate())
+		if end != boundary: frames -= roundi((boundary + 0.5) * AudioServer.get_mix_rate())
+		while frames > 0:
+			var block := mini(frames, 1024)
+			if playback.mix_audio(1.0, block).size() != block:
+				failure = "峰顶播放列表提前结束"
+				return
+			frames -= block
+		if end == boundary:
+			_check(playback.get_playback_position() > boundary and playback.get_loop_count() == 0, "峰顶 A 接 B")
+		else:
+			_check(playback.get_loop_count() == 1 and playback.get_playback_position() < 2.0, "峰顶 B 接 A")
+	playback.stop()
 	peak.seek(boundary - 0.45)
 	await create_timer(0.95).timeout
-	_check(peak.get_playback_position() > boundary and _bus_peak(&"Music") > 0.001, "A 播完后接 B")
+	_check(peak.playing and peak.get_stream_playback().get_loop_count() == 0 and _bus_peak(&"Music") > 0.001, "A 播完后接 B")
 	await _check_music_speed(peak)
 	peak.seek(playlist.get_length() - 0.45)
 	await create_timer(0.95).timeout
-	_check(peak.playing and peak.get_playback_position() < 2.0 and _bus_peak(&"Music") > 0.001, "B 播完后回到 A")
+	_check(peak.playing and peak.get_stream_playback().get_loop_count() == 1 and peak.get_playback_position() < 2.0 and _bus_peak(&"Music") > 0.001, "B 播完后回到 A")
 
 
 func _tunnel() -> void:

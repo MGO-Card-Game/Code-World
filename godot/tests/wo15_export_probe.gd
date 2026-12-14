@@ -53,7 +53,11 @@ func _verify() -> void:
 			panel.close_button.pressed.emit()
 		report.cards = client.room.state.players.player2.scrolls.size()
 		report.gear = client.room.state.players.player2.equipment.size()
-		valid = valid and report.open and report.cards == 156 and report.gear == 5 and not main.local_menu.visible
+		var opening: Array = before.players.player2.scrolls
+		var hand: Array = client.room.state.players.player2.scrolls
+		valid = valid and report.open and hand.slice(0, opening.size()) == opening \
+			and report.cards == opening.size() + 3 * Catalog.load_catalog().scrolls.size() \
+			and report.gear == 5 and not main.local_menu.visible
 	else:
 		report.locked = not client.can_debug_local() and not client._local_host._game.has_method("edit")
 		report.f3Closed = not main.local_menu.visible

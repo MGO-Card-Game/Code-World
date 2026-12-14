@@ -115,7 +115,6 @@ func receive(peer: String, bytes: PackedByteArray) -> void:
 		match message.get("type"):
 			"health": outgoing.emit(peer, Wire.encode(health()))
 			"createRoom", "joinRoom": _admit(peer, message)
-			"createSoloDebug": _error(peer, "独立房间服只开放多人对局。单机测试请选本机双人。")
 			_: _error(peer, "请先创建或加入房间")
 		return
 	var code: String = _peers[peer].code

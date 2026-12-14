@@ -6,7 +6,6 @@ extends Control
 signal create_requested(player_name: String, capacity: int)
 signal join_requested(code: String, player_name: String)
 signal local_requested
-signal solo_debug_requested
 signal mute_toggled(muted: bool, music_muted: bool)
 signal capacity_changed(capacity: int)
 signal player_name_saved(value: String)
@@ -29,7 +28,6 @@ const ROOM_CODE_LENGTH := 5
 @onready var create_button: Button = _drawer.get_node("%Create")
 @onready var join_button: Button = _drawer.get_node("%Join")
 @onready var local_button: Button = _drawer.get_node("%Local")
-@onready var solo_debug_button: Button = _drawer.get_node("%Debug")
 @onready var mute_button: Button = _drawer.get_node("%Mute")
 @onready var music_button: Button = _drawer.get_node("%MusicMute")
 @onready var collapse_button: Button = _drawer.get_node("%Handle")
@@ -44,12 +42,6 @@ const ROOM_CODE_LENGTH := 5
 @onready var _capacity_buttons: Array[Button] = [
 	_drawer.get_node("%Seats2"), _drawer.get_node("%Seats3"), _drawer.get_node("%Seats4"),
 ]
-
-var show_dev_tools := OS.is_debug_build() or OS.get_cmdline_user_args().has("--dev-tools"):
-	set(value):
-		show_dev_tools = value
-		if is_instance_valid(solo_debug_button):
-			solo_debug_button.visible = value
 
 var _invalid_code_chars := RegEx.create_from_string("[^A-Za-z0-9]+")
 var _selected_capacity := 4
@@ -72,7 +64,6 @@ func _ready() -> void:
 	_style_drawer()
 	create_button.pressed.connect(_request_online.bind(create_button))
 	join_button.pressed.connect(_request_online.bind(join_button))
-	solo_debug_button.pressed.connect(_request_online.bind(solo_debug_button))
 	local_button.pressed.connect(_start_local)
 	edit_button.pressed.connect(_set_editing.bind(true))
 	done_button.pressed.connect(_set_editing.bind(false))
@@ -87,7 +78,6 @@ func _ready() -> void:
 	for i in _capacity_buttons.size():
 		_capacity_buttons[i].pressed.connect(_select_capacity.bind(i + 2))
 	resized.connect(_layout_drawer)
-	solo_debug_button.visible = show_dev_tools
 	_select_capacity(4)
 	set_muted(_muted, _music_muted)
 	set_busy(_busy)
@@ -116,8 +106,6 @@ func _style_drawer() -> void:
 	for button: Button in [mute_button, music_button]:
 		_style_button(button, Color("36463d"), Color("665b50"), 4, Color("e6dcb8"))
 		button.add_theme_stylebox_override("pressed", button.get_theme_stylebox("normal"))
-	solo_debug_button.tooltip_text = "连接房间服，单窗口自动切换两个席位"
-	Palette.style_ghost_button(solo_debug_button)
 	for button in _capacity_buttons:
 		Palette.style_tab_button(button, Palette.WOOD)
 	var field := Palette.flat_box(Color("211d2b"), Color("816b51"), 2, 0)
@@ -311,7 +299,7 @@ func set_busy(busy: bool) -> void:
 	_busy = busy
 	if not busy:
 		_request_button = null
-	for button: Button in [create_button, local_button, invite_toggle, edit_button, done_button, solo_debug_button]:
+	for button: Button in [create_button, local_button, invite_toggle, edit_button, done_button]:
 		button.disabled = busy
 	for button in _capacity_buttons:
 		button.disabled = busy
@@ -321,7 +309,6 @@ func set_busy(busy: bool) -> void:
 	local_button.modulate = Palette.CARD_UNUSABLE_TINT if busy else Color.WHITE
 	create_button.text = "连接中…" if _request_button == create_button else "创建远征队"
 	join_button.text = "连接中…" if _request_button == join_button else "加入"
-	solo_debug_button.text = "连接中…" if _request_button == solo_debug_button else "单人双席调试"
 
 
 func _request_online(button: Button) -> void:
@@ -334,8 +321,6 @@ func _request_online(button: Button) -> void:
 		create_requested.emit(player_name.text, _selected_capacity)
 	elif button == join_button:
 		join_requested.emit(room_code_input.text, player_name.text)
-	else:
-		solo_debug_requested.emit()
 
 
 func _start_local() -> void:

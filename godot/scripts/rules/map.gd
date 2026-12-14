@@ -69,7 +69,7 @@ static func _make_type_pool(rules: Dictionary, capacity: int, rng: Dictionary) -
 	return _arrange_remaining(pool, rng, rules.combatTypes)
 
 
-## Same fallback as map.ts after 80 unsuccessful shuffles. Choose an index
+## Fallback after exhausting the configured shuffle attempts. Choose an index
 ## among all feasible remaining tiles, including repeated copies of a type.
 static func _arrange_remaining(pool: Array, rng: Dictionary, combat_types: Array) -> Array:
 	var result := []

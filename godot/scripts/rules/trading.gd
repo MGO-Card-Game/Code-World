@@ -62,7 +62,7 @@ func _capacity_error(player: Dictionary, outgoing: Array, incoming: Array) -> St
 	for item: Dictionary in retained + incoming:
 		var category: String = data.equipment[item.kind].category
 		counts[category] = int(counts.get(category, 0)) + 1
-	# Same first-error priority as the TS slot limits, independent of JSON key order.
+	# Report the first full slot in a stable order, independent of JSON key order.
 	for category: String in ["weapon", "armor", "shoes", "accessory"]:
 		if counts.get(category, 0) > data.slots[category]:
 			return "%s的%s槽位不足" % [player.name, Catalog.load_catalog().equipmentCategories.names[category]]

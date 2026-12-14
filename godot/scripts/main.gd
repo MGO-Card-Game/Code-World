@@ -50,7 +50,6 @@ var player_name: LineEdit
 var room_code_input: LineEdit
 var create_button: Button
 var join_button: Button
-var solo_debug_button: Button
 var local_button: Button
 var waiting_code: Label
 var waiting_members: HBoxContainer
@@ -233,7 +232,6 @@ func _ready() -> void:
 	room_code_input = lobby_panel.room_code_input
 	create_button = lobby_panel.create_button
 	join_button = lobby_panel.join_button
-	solo_debug_button = lobby_panel.solo_debug_button
 	local_button = lobby_panel.local_button
 	waiting_code = room_panel.code_label
 	waiting_members = room_panel.members_row
@@ -247,7 +245,6 @@ func _ready() -> void:
 	lobby_panel.player_name_saved.connect(GameClient.save_player_name)
 	lobby_panel.join_requested.connect(_on_join_room)
 	lobby_panel.local_requested.connect(GameClient.start_local_game)
-	lobby_panel.solo_debug_requested.connect(_on_solo_debug)
 	lobby_panel.capacity_changed.connect(_on_capacity_changed)
 	lobby_panel.mute_toggled.connect(_on_mute_toggled)
 	room_panel.start_requested.connect(GameClient.start_game)
@@ -425,11 +422,6 @@ func _on_join_room(raw_code: String, name_text: String) -> void:
 	GameClient.join_room(code, name_text)
 
 
-func _on_solo_debug() -> void:
-	_clear_notice()
-	GameClient.create_room(player_name.text, 2, true)
-
-
 func _on_capacity_changed(selected_capacity: int) -> void:
 	lobby_scenery.traveler_count = selected_capacity
 
@@ -593,7 +585,7 @@ func _on_room_changed(next_room: Dictionary) -> void:
 		_minimized_decision_key = ""
 		var incoming = next_room.get("state")
 		playback.change_viewer(incoming.get("lastEvents", []) if incoming is Dictionary else [])
-		if GameClient.is_local_game() or next_room.get("soloDebug", false):
+		if GameClient.is_local_game():
 			shop_casino_overlay.close_camp_shop()
 	if next_room.get("code") != _current_room.get("code"):
 		_reset_presentation()
@@ -741,9 +733,8 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	game_panel.visible = true
 	var viewer: String = _current_room.get("seat", "")
 	var local := GameClient.is_local_game()
-	var same_screen: bool = local or _current_room.get("soloDebug", false)
-	game_room_code.visible = not same_screen
-	game_room_code.text = "" if same_screen else "房间 %s" % str(_current_room.get("code", "-----"))
+	game_room_code.visible = not local
+	game_room_code.text = "" if local else "房间 %s" % str(_current_room.get("code", "-----"))
 	var map_view := playback.map_view(state)
 	if board.movement_picker.visible and not _movement_pick_valid():
 		_cancel_movement_pick()
@@ -759,8 +750,8 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	router.set_game_state(state, viewer, playback, true)
 	if inspect_overlay.visible and router.choices.visible and not had_choices:
 		inspect_overlay.dismiss()
-	battle_panel.set_game_state(state, viewer, playback, same_screen, GameClient.has_pending_action())
-	outcome_overlay.set_game_state(state, viewer, playback, router, same_screen or viewer == _current_room.get("hostSeat", ""),
+	battle_panel.set_game_state(state, viewer, playback, local, GameClient.has_pending_action())
+	outcome_overlay.set_game_state(state, viewer, playback, router, local or viewer == _current_room.get("hostSeat", ""),
 		_current_room.get("enemyKills", {}), GameClient.has_pending_action())
 	trade_overlay.set_game_state(state, viewer, playback)
 	shop_casino_overlay.set_game_state(state, viewer, playback, GameClient.has_pending_action())

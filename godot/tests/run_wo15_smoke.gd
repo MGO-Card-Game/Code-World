@@ -1,4 +1,4 @@
-extends "res://tests/run_solo_debug_smoke.gd"
+extends "res://tests/scene_smoke.gd"
 
 ## 只使用开发版离线双人，传入 --captures=<目录> 保存主场景实机截图。
 const DebugTests = preload("res://tests/test_local_debug.gd")
@@ -16,7 +16,6 @@ func _play() -> void:
 			failure = "无法创建截图目录"
 			return
 		suite.capture = _snapshot
-	main.lobby_panel.show_dev_tools = false
 	main.set_process(false)
 	await suite.run()
 	main.set_process(true)

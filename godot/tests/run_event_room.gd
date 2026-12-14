@@ -1,4 +1,4 @@
-extends "res://tests/run_solo_debug_smoke.gd"
+extends "res://tests/scene_smoke.gd"
 
 ## 独立的 GameClient 通过回环 WebSocket 进入真实房间。二席首掷获得随机卷轴。
 ## 主场景分别以领奖席和旁观席启动，测试断线回座时的空 lastEvents 快照。

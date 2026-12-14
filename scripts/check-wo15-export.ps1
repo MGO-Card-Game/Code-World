@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $Godot) { $Godot = (Get-Command godot -ErrorAction Stop).Source }
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $OutputDirectory) {
-    $OutputDirectory = Join-Path $root ('node_modules/.cache/wo15-' + [guid]::NewGuid().ToString('N'))
+    $OutputDirectory = Join-Path $root ('builds/checks/wo15-' + [guid]::NewGuid().ToString('N'))
 }
 $work = (New-Item -Path $OutputDirectory -ItemType Directory -Force).FullName
 $project = (New-Item -Path (Join-Path $work 'project') -ItemType Directory).FullName

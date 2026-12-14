@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $Godot) { $Godot = (Get-Command godot -ErrorAction Stop).Source }
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $OutputDirectory) {
-    $OutputDirectory = Join-Path $root ('node_modules/.cache/wo16-' + [guid]::NewGuid().ToString('N'))
+    $OutputDirectory = Join-Path $root ('builds/checks/wo16-' + [guid]::NewGuid().ToString('N'))
 }
 $output = (New-Item -ItemType Directory -Path $OutputDirectory -Force).FullName
 $project = (New-Item -ItemType Directory -Path (Join-Path $output 'project')).FullName
@@ -41,16 +41,13 @@ function Invoke-Wo16Suite([string]$name, [string[]]$options, [string]$marker) {
 
 Push-Location -LiteralPath $root
 try {
-    & node --import ./scripts/wo10/native-ts.mjs scripts/export-wo16-reference.ts $output
-    if ($LASTEXITCODE -ne 0) { throw 'TypeScript reference generation failed' }
     Invoke-Wo16Suite 'import' @('--import') ''
     $scenes = @('--script', 'res://tests/run_tests.gd')
     if ($Capture) { $scenes += @('--', "--wo16-captures=$output") }
     Invoke-Wo16Suite 'scenes' $scenes '^Godot M3c: \d+ checks, 0 failed, 0 runtime errors during tests, 0 orphan nodes'
-    Invoke-Wo16Suite 'simulation' @('--script', 'res://tests/run_wo16_smoke.gd', '--', "--fixtures=$output") '^WO16 simulation PASS'
+    Invoke-Wo16Suite 'simulation' @('--script', 'res://tests/run_wo16_smoke.gd', '--', "--output=$output") '^WO16 simulation PASS'
     $matched = Select-String -LiteralPath (Join-Path $output 'simulation.log') -Pattern '^WO16 report (.+)$'
     $report = $matched.Matches[0].Groups[1].Value | ConvertFrom-Json
-    $report | Add-Member -NotePropertyName node -NotePropertyValue (& node --version)
     $reportPath = Join-Path $output 'simulation.json'
     [IO.File]::WriteAllText($reportPath, (($report | ConvertTo-Json -Depth 10) + [Environment]::NewLine))
     Write-Output "WO16 simulation passed. See $reportPath"

@@ -1,4 +1,4 @@
-extends "res://tests/run_solo_debug_smoke.gd"
+extends "res://tests/scene_smoke.gd"
 
 const BattleControls = preload("res://tests/test_battle_controls.gd")
 const GiantBattles = preload("res://tests/test_giant_battles.gd")
@@ -10,7 +10,6 @@ var checks := 0
 ## Real RoomView + main scene, input, event clock and audio mixer. --muted silences the
 ## music and cues. --captures=<directory> writes rendered checkpoints.
 var muted := false
-var local_first_battle := false
 var double_speed := false
 var captures := ""
 var peaks := {}
@@ -20,8 +19,6 @@ var id_offset := 0
 
 func _play() -> void:
 	for arg in OS.get_cmdline_user_args():
-		if arg == "--local-first-battle":
-			local_first_battle = true
 		if arg == "--muted":
 			muted = true
 		if arg == "--double-speed":
@@ -58,18 +55,16 @@ func _play() -> void:
 	if AudioServer.get_bus_index(&"Music") < 0 or AudioServer.get_bus_index(&"SFX") < 0:
 		failure = "missing audio buses"
 		return
-	if local_first_battle:
-		await _check_lobby_mix()
-		if not failure.is_empty():
-			return
+	await _check_lobby_mix()
+	if not failure.is_empty():
+		return
 	process_frame.connect(_measure)
 	await _seed_108()
 	if failure.is_empty():
 		print("Presentation speed: ", main.playback_speed.text)
 		print("Seed 108: movement 1/2/3, initiative 3:2, HP 8/2/0, block 20/20, reward hidden, inspected, restored and acknowledged; muted=", muted, ", audio peaks by event=", peaks)
-		if local_first_battle:
-			await _local_handoff()
-		else:
+		await _local_handoff()
+		if failure.is_empty():
 			await _tunnel()
 	process_frame.disconnect(_measure)
 
@@ -159,18 +154,12 @@ func _check_music_speed(music: AudioStreamPlayer) -> void:
 
 
 func _seed_108() -> void:
-	if local_first_battle:
-		client.local_seed_source = func() -> int: return 108
-		if not await _update(Pointer.click_button.bind(main.local_button), "awaitingRoll"):
-			return
-		if client.status != "local" or client._socket != null or client.room.seat != "player2":
-			failure = "local lobby button did not start the native two-seat game"
-			return
-	else:
-		if not await _update(Pointer.click_button.bind(main.solo_debug_button), "awaitingRoll"):
-			return
-		if not await _update(client.dispatch.bind({"type": "restart", "seed": 108}), "awaitingRoll"):
-			return
+	client.local_seed_source = func() -> int: return 108
+	if not await _update(Pointer.click_button.bind(main.local_button), "awaitingRoll"):
+		return
+	if client.status != "local" or client._socket != null or client.room.seat != "player2":
+		failure = "local lobby button did not start the native two-seat game"
+		return
 	id_offset = int(client.room.state.lastEvents.front().id) - 1
 	peaks.clear()
 	if double_speed:
@@ -187,7 +176,7 @@ func _seed_108() -> void:
 	if not muted and (music_peak < 0.01 or foothill.pitch_scale != 1.0):
 		failure = "no audible foothill music at normal pitch"
 		return
-	if local_first_battle and not muted:
+	if not muted:
 		await _check_music_speed(foothill)
 		if not failure.is_empty():
 			return
@@ -593,24 +582,6 @@ func _tunnel() -> void:
 	if main.router.end_turn.disabled:
 		failure = "board input remained locked after leaving tunnel"
 		return
-	var before := _board_snapshot()
-	if not await _update(client._socket.close, "turnComplete"):
-		return
-	if client.status != "online" or main.game_connection.visible or main.playback.is_playing() \
-			or not board.trail.trace.is_empty() or board.trail.pulse != 0 or before != _board_snapshot():
-		failure = "rejoining changed the board, controls, or replayed the tunnel"
-		return
-	if not main.playback_speed.is_visible_in_tree() or main.playback_speed.button_pressed != double_speed or client.load_fast_playback() != double_speed:
-		failure = "rejoining forgot the local playback speed"
-		return
-	print("Seed 175: walk 1 to 6, tunnel 6 to 3, position, resources, actions and speed preserved on reconnect")
-
-
-func _board_snapshot() -> Array:
-	var snapshot := [client.room.code, client.room.seat, main.playback.queue.watermark(), main.board._region_id,
-		main.router.end_turn.is_visible_in_tree(), main.router.end_turn.disabled, main.router.movement_die.visible,
-		main.router.camp_shop.is_visible_in_tree(), main.router.boss_gate.is_visible_in_tree()]
-	for id: String in client.room.state.turnOrder:
-		var card = main.roster._cards[id]
-		snapshot.append([main.board._positions[id], card.hp_text.text, card.gold_value.text, card.hp_bar.active])
-	return snapshot
+	_check(client.room.state.players.player2.position == 3 and main.playback_speed.button_pressed == double_speed,
+		"本机穿越地道后的位置和倍速")
+	print("Seed 175: walk 1 to 6, tunnel 6 to 3, controls restored")

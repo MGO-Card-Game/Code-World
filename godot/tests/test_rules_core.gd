@@ -1,0 +1,131 @@
+extends RefCounted
+
+## 有意构造难以靠整局覆盖的错误输入，检查拒绝后不扣费、不消耗随机数、不丢失待办。
+const Game = preload("res://scripts/host/local_game.gd")
+const Resources = preload("res://scripts/rules/resources.gd")
+const Shop = preload("res://scripts/rules/shop.gd")
+const A = "player1"
+const B = "player2"
+var check: Callable
+var data := Game.RulesData.load_rules()
+
+
+func _init(check_fn: Callable) -> void:
+	check = check_fn
+
+
+func run() -> void:
+	_equipment()
+	_commerce()
+	_trade()
+	_penalty()
+	_event()
+
+
+func _reject(game: Game, seat: String, action: Dictionary, label: String) -> void:
+	var before := game.snapshot()
+	check.call(not game.submit(seat, action) and game.snapshot() == before, label + "，完整状态不变")
+
+
+func _equipment() -> void:
+	var game := Game.new(108)
+	var state := game._state
+	var player: Dictionary = state.players[A]
+	Resources.grant_equipment(state, player, data, "sword")
+	Resources.grant_equipment(state, player, data, "shield")
+	var old: String = player.equipment[0].instanceId
+	var armor: String = player.equipment[1].instanceId
+	Resources.grant_equipment(state, player, data, "militiaSabre")
+	check.call(state.phase.kind == "equipmentChoice", "满槽进入换装")
+	var swap := {"type":"chooseEquipment", "replaceInstanceId":old}
+	_reject(game, B, swap, "禁止替其他席换装")
+	_reject(game, A, {"type":"chooseEquipment", "replaceInstanceId":armor}, "禁止跨槽替换")
+	var resume: Dictionary = state.phase.choice.resume
+	state.phase.choice.resume = {"kind":"invalid"}
+	_reject(game, A, swap, "装备结算后续阶段无效时回滚换装与折价")
+	state.phase.choice.resume = resume
+	check.call(game.submit(A, swap) and game._state.phase.kind == "turnComplete"
+		and game._state.players[A].equipment.map(func(item): return item.kind) == ["shield", "militiaSabre"]
+		and game._state.players[A].gold > player.gold, "同槽替换并折价一次")
+
+
+func _commerce() -> void:
+	var game := Game.new(108)
+	var state := game._state
+	var player: Dictionary = state.players[B]
+	var shop := Shop.roll_shop_stock(state, player, data)
+	state.phase = {"kind":"shop", "shop":shop}
+	var buy := {"type":"buyShopOffer", "offerId":0}
+	player.gold = shop.offers[0].price - 1
+	_reject(game, B, buy, "商栈余额不足")
+	player.gold += 1
+	_reject(game, A, buy, "旁观者购买")
+	check.call(game.submit(B, buy) and game._state.players[B].gold == 0 and game._state.phase.shop.offers[0].sold,
+		"商栈刚好付清并售罄")
+	_reject(game, B, buy, "重复购买已售罄货物")
+	state = game._state
+	state.phase = {"kind":"casino", "casino":{"playerId":B, "tileIndex":player.position, "spins":0}}
+	var spin := {"type":"spinCasino"}
+	_reject(game, B, spin, "余额不足不能转动轮盘")
+	state.players[B].gold = 1000
+	check.call(game.submit(B, spin) and game._state.phase.casino.spins == 1, "轮盘只扣一次费")
+	_reject(game, B, spin, "未查看结果前不能重复付费")
+	_reject(game, B, {"type":"leaveCasino"}, "未确认结果不能离开")
+	check.call(game.submit(B, {"type":"acknowledgeCasinoResult"}) and game.submit(B, {"type":"leaveCasino"})
+		and game._state.phase.kind == "turnComplete", "确认轮盘结果后离开")
+
+
+func _trade() -> void:
+	var game := Game.new(108)
+	var state := game._state
+	state.phase = {"kind":"tradeOffer", "trade":{"aPlayerId":A, "bPlayerId":B, "tileIndex":1,
+		"offerA":{"status":"pending"}, "offerB":{"status":"pending"}}}
+	var item: String = state.players[A].scrolls[0].instanceId
+	var offer := {"type":"submitTradeOffer", "side":"a", "gold":1, "scrollInstanceIds":[item], "equipmentInstanceIds":[]}
+	_reject(game, B, offer, "禁止代报价")
+	_reject(game, A, offer.merged({"scrollInstanceIds":[item, item]}, true), "禁止重复报价同一卷轴")
+	_reject(game, A, offer.merged({"gold":-1}, true), "禁止负数报价")
+	Resources.grant_equipment(state, state.players[A], data, "sword")
+	Resources.grant_equipment(state, state.players[B], data, "militiaSabre")
+	var other := {"type":"submitTradeOffer", "side":"b", "gold":0, "scrollInstanceIds":[],
+		"equipmentInstanceIds":[state.players[B].equipment[0].instanceId]}
+	check.call(game.submit(A, offer) and game.submit(B, other) and game._state.phase.trade.has("error")
+		and game._state.phase.trade.offerA.status == "pending" and game._state.phase.trade.offerB.status == "pending"
+		and game._state.players == state.players, "满槽交易要求重新报价且双方资产不变")
+
+
+func _penalty() -> void:
+	var game := Game.new(108)
+	var state := game._state
+	state.phase = {"kind":"pvpPenalty", "penalty":{"winnerId":A, "loserId":B, "tileIndex":1, "resume":"turnComplete"}}
+	var pay := {"type":"choosePvpPenalty", "choice":"resource", "resourceType":"scroll"}
+	_reject(game, A, {"type":"choosePvpPenalty", "choice":"gold"}, "胜者不能替败者支付")
+	_reject(game, B, pay.merged({"instanceId":"missing"}), "处罚不能转移不存在的资源")
+	_reject(game, B, {"type":"choosePvpPenalty", "choice":"hp"}, "胜者满血不转移生命")
+	var card: Dictionary = state.players[B].scrolls[0]
+	check.call(game.submit(B, pay.merged({"instanceId":card.instanceId})) and game._state.phase.kind == "turnComplete"
+		and card in game._state.players[A].scrolls and card not in game._state.players[B].scrolls,
+		"败者交出原卷轴并恢复落点结算")
+	_reject(game, B, {"type":"choosePvpPenalty", "choice":"gold"}, "同一场代价只能支付一次")
+
+
+func _event() -> void:
+	var rules := data.duplicate(true)
+	rules.pools.regions.foothill.events = [["campfire", 1]]
+	var game := Game.new(108, {}, [A, B], rules)
+	var state := game._state
+	state.players[B].forcedMovementRoll = 2
+	state.map.tiles[3].type = "event"
+	var narration: Dictionary = rules.events.campfire.effects[0].narration
+	var id: String = narration.handler
+	narration.handler = "missing"
+	var roll := {"type":"rollMovement"}
+	_reject(game, B, roll, "事件文案处理器缺失时撤销移动和发牌")
+	narration.handler = id
+	check.call(game.submit(B, roll) and game._state.phase.kind == "mapEventNotice"
+		and game._state.players[B].scrolls.size() == state.players[B].scrolls.size() + 2,
+		"处理器恢复后同一投骰触发篝火")
+	var ack := {"type":"acknowledgeMapEvent"}
+	_reject(game, A, ack, "只有当事席能确认事件")
+	check.call(game.submit(B, ack) and game._state.phase.kind == "turnComplete", "事件确认恢复到回合结束")
+	_reject(game, B, ack, "重复确认不再次发牌")

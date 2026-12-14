@@ -1,10 +1,10 @@
 extends SceneTree
 
-## Optional WO16 fixture replay over real TCP. The deterministic seed is
+## Optional Godot journey replay over real TCP. The deterministic seed is
 ## injected in this test only, never accepted by a deployed server.
 const Client = preload("res://scripts/net/game_client.gd")
 const Server = preload("res://scripts/server/websocket_server.gd")
-const Diff = preload("res://tests/rule_diff.gd")
+const Journey = preload("res://tests/journey_policy.gd")
 const Errors = preload("res://tests/engine_errors.gd")
 var _errors := Errors.new()
 var _profiles: DirAccess
@@ -114,6 +114,6 @@ func _replay(path: String) -> String:
 		if complete.phase.kind == "gameOver": winner = complete.phase.winnerId
 		var views := {}
 		for seat: String in _clients: views[seat] = _clients[seat].room.state
-		if Diff.digest({"state": complete, "views": views}) != row.hash: return "state or view mismatch"
+		if Journey.digest(complete, views) != row.hash: return "state or view mismatch"
 		_step += 1
 	return "truncated input"

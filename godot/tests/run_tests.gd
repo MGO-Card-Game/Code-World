@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DataTests = preload("res://tests/test_data_integrity.gd")
+const CoreTests = preload("res://tests/test_rules_core.gd")
 const Catalog = preload("res://scripts/data/content_catalog.gd")
 const Client = preload("res://scripts/net/game_client.gd")
 const Board = preload("res://scripts/ui/mountain_board.gd")
@@ -47,6 +49,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	DataTests.new(_check).run()
+	CoreTests.new(_check).run()
 	_test_catalog()
 	_test_scroll_art()
 	_test_config()

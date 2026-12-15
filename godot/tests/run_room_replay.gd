@@ -61,7 +61,7 @@ func _wait(revision: int, count: int) -> bool:
 
 func _replay(path: String) -> String:
 	var stream := FileAccess.open(path, FileAccess.READ)
-	if stream == null: return "supply --journey=<game-count-seed.jsonl> from check-wo16"
+	if stream == null: return "supply --journey=<game-count-seed.jsonl> from check-multiplayer"
 	var header: Dictionary = JSON.parse_string(stream.get_line())
 	var seeds := [int(header.seed), int(header.seed) + 1]
 	var rooms := Server.Registry.new(Time.get_ticks_msec, func() -> int: return seeds.pop_front())

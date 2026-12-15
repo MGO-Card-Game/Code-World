@@ -9,7 +9,7 @@ const COLS := Art.ATLAS_COLUMNS
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() != 1 or not DirAccess.dir_exists_absolute(args[0]):
-		printerr("Usage: godot --headless --path godot --script ../scripts/import-shop-art.gd -- <originals>")
+		printerr("Usage: godot --headless --path godot --script ../scripts/art/import-shop-art.gd -- <originals>")
 		quit(1)
 		return
 	var source := DirAccess.open(args[0]).get_current_dir()

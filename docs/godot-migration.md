@@ -49,7 +49,7 @@ Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/
 | Steam 好友联机 | 待接入 | 用两台客户端完成好友邀请、房主结算、来客操作与断线回座，验证秘密信息按席位交付。 |
 | M4 发行 | 部分完成 | Windows x64 测试包已可分发，待完成干净系统、音频、设置和正式渠道验收。 |
 
-2026-12-14 主场景、数据和规则回归通过 6,772 项检查，无运行错误或孤立节点。[多人模拟](../scripts/check-wo16.ps1)跑通 6 局、25 个阶段的 1,607 个超时样本。[独立房间服检查](../scripts/check-room.ps1)覆盖真实连接、双进程开局和超时接管。[导出检查](../scripts/check-wo15-export.ps1)验证了开发版与发行版的调试隔离。
+2026-12-14 主场景、数据和规则回归通过 6,772 项检查，无运行错误或孤立节点。[多人模拟](../scripts/verify/check-multiplayer.ps1)跑通 6 局、25 个阶段的 1,607 个超时样本。[独立房间服检查](../scripts/verify/check-room.ps1)覆盖真实连接、双进程开局和超时接管。[导出检查](../scripts/verify/check-export-isolation.ps1)验证了开发版与发行版的调试隔离。
 
 ## 已完成工单
 

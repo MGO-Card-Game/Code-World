@@ -5,21 +5,21 @@ param(
 
 # Probe real Windows builds in a disposable copy. No project presets or binaries are installed.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'project-files.ps1')
+. (Join-Path $PSScriptRoot '../build/project-files.ps1')
 if (-not $Godot) { $Godot = (Get-Command godot -ErrorAction Stop).Source }
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $OutputDirectory) {
-    $OutputDirectory = Join-Path $root ('builds/checks/wo15-' + [guid]::NewGuid().ToString('N'))
+    $OutputDirectory = Join-Path $root ('builds/checks/export-isolation-' + [guid]::NewGuid().ToString('N'))
 }
 $work = (New-Item -Path $OutputDirectory -ItemType Directory -Force).FullName
 $project = (New-Item -Path (Join-Path $work 'project') -ItemType Directory).FullName
 $null = Copy-DiceboundProject (Join-Path $root 'godot') $project Isolation (Join-Path $work 'copy.json')
 $configPath = Join-Path $project 'project.godot'
-$config = [IO.File]::ReadAllText($configPath).Replace('Dicebound Summit', 'Dicebound WO15 QA')
+$config = [IO.File]::ReadAllText($configPath).Replace('Dicebound Summit', 'Dicebound Export QA')
 $config = Add-DiceboundExportProbe $config
 [IO.File]::WriteAllText($configPath, $config)
 
-function Invoke-Wo15Check([string]$exe, [string]$name, [string[]]$arguments, [switch]$Probe) {
+function Invoke-ExportCheck([string]$exe, [string]$name, [string[]]$arguments, [switch]$Probe) {
     $log = Join-Path $work "$name.log"
     $options = @('--headless', '--log-file', $log) + $arguments
     $quoted = $options | ForEach-Object { '"{0}"' -f $_ }
@@ -41,14 +41,14 @@ function Invoke-Wo15Check([string]$exe, [string]$name, [string[]]$arguments, [sw
 }
 
 $results = [ordered]@{}
-Invoke-Wo15Check $Godot 'import' @('--path', $project, '--import')
+Invoke-ExportCheck $Godot 'import' @('--path', $project, '--import')
 foreach ($build in 'debug', 'release', 'release-with-scripts') {
     $directory = (New-Item -Path (Join-Path $work $build) -ItemType Directory).FullName
     $exe = Join-Path $directory 'Dicebound.exe'
     $exclude = if ($build -eq 'release') { 'scripts/debug/*' } else { '' }
     $preset = @"
 [preset.0]
-name="WO15"
+name="Isolation"
 platform="Windows Desktop"
 runnable=true
 export_filter="all_resources"
@@ -63,13 +63,13 @@ application/modify_resources=false
 "@
     [IO.File]::WriteAllText((Join-Path $project 'export_presets.cfg'), $preset)
     $mode = if ($build -eq 'debug') { '--export-debug' } else { '--export-release' }
-    Invoke-Wo15Check $Godot "export-$build" @('--path', $project, $mode, 'WO15', $exe)
+    Invoke-ExportCheck $Godot "export-$build" @('--path', $project, $mode, 'Isolation', $exe)
     $flags = @('--quit-after', '240', '--')
     if ($build -eq 'debug') { $flags += '--expect-debug' }
     if ($build -eq 'release') { $flags += '--expect-stripped' }
-    Invoke-Wo15Check $exe $build $flags -Probe
+    Invoke-ExportCheck $exe $build $flags -Probe
     if ($build -ne 'debug') {
-        Invoke-Wo15Check $exe "$build-dev-tools" ($flags + '--dev-tools') -Probe
+        Invoke-ExportCheck $exe "$build-dev-tools" ($flags + '--dev-tools') -Probe
     }
 }
 if ($results.Count -ne 5) { throw 'Incomplete export isolation matrix' }

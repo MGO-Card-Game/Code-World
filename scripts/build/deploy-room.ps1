@@ -11,7 +11,7 @@ Set-StrictMode -Version Latest
 if ($Server -notmatch '^[a-zA-Z0-9_][a-zA-Z0-9_.-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$') {
     throw 'Expected user@host'
 }
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $sshOptions = @('-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=10')
 function Invoke-RoomCommand([string]$Command) {
     & ssh.exe @sshOptions $Server $Command

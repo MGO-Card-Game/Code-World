@@ -6,17 +6,17 @@ param(
 
 # One local simulation, no platform account, network service or editor state required.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'project-files.ps1')
+. (Join-Path $PSScriptRoot '../build/project-files.ps1')
 if (-not $Godot) { $Godot = (Get-Command godot -ErrorAction Stop).Source }
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $OutputDirectory) {
-    $OutputDirectory = Join-Path $root ('builds/checks/wo16-' + [guid]::NewGuid().ToString('N'))
+    $OutputDirectory = Join-Path $root ('builds/checks/multiplayer-' + [guid]::NewGuid().ToString('N'))
 }
 $output = (New-Item -ItemType Directory -Path $OutputDirectory -Force).FullName
 $project = (New-Item -ItemType Directory -Path (Join-Path $output 'project')).FullName
 $null = Copy-DiceboundProject (Join-Path $root 'godot') $project Multiplayer (Join-Path $output 'copy.json')
 
-function Invoke-Wo16Suite([string]$name, [string[]]$options, [string]$marker) {
+function Invoke-MultiplayerSuite([string]$name, [string[]]$options, [string]$marker) {
     $log = Join-Path $output "$name.log"
     $display = if ($Capture -and $name -eq 'scenes') {
         @('--resolution', '960x540', '--audio-driver', 'Dummy')
@@ -38,11 +38,11 @@ function Invoke-Wo16Suite([string]$name, [string[]]$options, [string]$marker) {
 
 Push-Location -LiteralPath $root
 try {
-    Invoke-Wo16Suite 'import' @('--import') '\[ DONE \] loading_editor_layout'
+    Invoke-MultiplayerSuite 'import' @('--import') '\[ DONE \] loading_editor_layout'
     $scenes = @('--script', 'res://tests/run_tests.gd')
     if ($Capture) { $scenes += @('--', "--wo16-captures=$output") }
-    Invoke-Wo16Suite 'scenes' $scenes '^Godot M3c: \d+ checks, 0 failed, 0 runtime errors during tests, 0 orphan nodes'
-    Invoke-Wo16Suite 'simulation' @('--script', 'res://tests/run_wo16_smoke.gd', '--', "--output=$output") '^WO16 simulation PASS'
+    Invoke-MultiplayerSuite 'scenes' $scenes '^Godot M3c: \d+ checks, 0 failed, 0 runtime errors during tests, 0 orphan nodes'
+    Invoke-MultiplayerSuite 'simulation' @('--script', 'res://tests/run_wo16_smoke.gd', '--', "--output=$output") '^WO16 simulation PASS'
     $matched = Select-String -LiteralPath (Join-Path $output 'simulation.log') -Pattern '^WO16 report (.+)$'
     if (@($matched).Count -ne 1) { throw 'Expected one WO16 simulation report' }
     $report = $matched.Matches[0].Groups[1].Value | ConvertFrom-Json

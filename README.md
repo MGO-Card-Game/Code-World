@@ -37,9 +37,9 @@ godot --path godot -- --profile=p2
 
 ```powershell
 godot --headless --path godot --script res://tests/run_tests.gd
-.\scripts\check-room.ps1
-.\scripts\check-wo16.ps1
-.\scripts\check-wo15-export.ps1
+.\scripts\verify\check-room.ps1
+.\scripts\verify\check-multiplayer.ps1
+.\scripts\verify\check-export-isolation.ps1
 ```
 
 [游戏规则](docs/GameRule.md) · [Godot 操作与测试](godot/README.md) · [构建和部署](docs/godot-server.md) · [项目进度和工单](docs/godot-migration.md)

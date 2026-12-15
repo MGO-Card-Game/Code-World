@@ -49,8 +49,8 @@
 godot --headless --path godot --import
 godot --headless --path godot --script res://tests/run_tests.gd
 godot --headless --path godot --script res://tests/run_wo14_smoke.gd -- --journeys
-.\scripts\check-wo16.ps1
-.\scripts\check-room.ps1
+.\scripts\verify\check-multiplayer.ps1
+.\scripts\verify\check-room.ps1
 ```
 
 [本机回放](../godot/tests/run_wo14_smoke.gd)通过主场景检查两席视图。[多人模拟](../godot/tests/run_wo16_smoke.gd)覆盖 2、3、4 席、超时和重开。涉及新阶段时，同步更新[自动决策器](../godot/tests/journey_policy.gd)和超时样本断言。发行前按[构建与复测](godot-server.md#在-windows-上构建与复测)检查导出包。

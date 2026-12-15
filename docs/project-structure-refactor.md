@@ -44,7 +44,7 @@
 
 ### 1.2 依赖检查从第一阶段开始生效
 
-[依赖检查](../godot/tests/test_architecture.gd)已接入 `run_tests.gd`。检查范围限定在 `res://` 内，使多人验证副本也能运行。仓库根目录的脚本、文档和正式包清单由[外部验证脚本](../scripts/check-refactor.ps1)检查。
+[依赖检查](../godot/tests/test_architecture.gd)已接入 `run_tests.gd`。检查范围限定在 `res://` 内，使多人验证副本也能运行。仓库根目录的脚本、文档和正式包清单由[外部验证脚本](../scripts/verify/check-refactor.ps1)检查。
 
 阶段 1 先按原有文件映射逻辑角色。阶段 2 起按 `scripts/shared/`、`scripts/server/`、`scripts/client/` 与 `scripts/debug/` 判断归属，其他脚本目录即使没有对外引用也会报错。阶段 3 调整客户端内部映射，阶段 5 再把检查移入 `tests/unit/`。
 
@@ -55,7 +55,7 @@
 
 ### 1.3 先补齐导出验证
 
-[正式构建](../scripts/build-room.ps1)、[多人模拟](../scripts/check-wo16.ps1)和 [Windows 导出隔离](../scripts/check-wo15-export.ps1)共用[文件分类与复制逻辑](../scripts/project-files.ps1)。阶段 2 已将 `Get-DiceboundFileRole` 切换到目录判断，并同步调整必需文件、探针注入、[包外清单](../scripts/inspect-pack.gd)的校验规则与回归反例。
+[正式构建](../scripts/build/build-room.ps1)、[多人模拟](../scripts/verify/check-multiplayer.ps1)和 [Windows 导出隔离](../scripts/verify/check-export-isolation.ps1)共用[文件分类与复制逻辑](../scripts/build/project-files.ps1)。阶段 2 已将 `Get-DiceboundFileRole` 切换到目录判断，并同步调整必需文件、探针注入、[包外清单](../scripts/build/inspect-pack.gd)的校验规则与回归反例。
 
 - 三个脚本共享相对路径复制和必需文件校验逻辑，分别保留各自的清单。记录复制前后的相对路径，检查缺项和禁止项。避免复制整个 `godot/` 后依赖排除规则补救。
 - 对正式包另做内容检查。从包外运行检查脚本，读取最终 PCK 的资源清单，识别编译映射和导入资源，核对入口、关键资源及禁止项。检查器与临时探针不得随正式包分发。
@@ -250,7 +250,7 @@ flowchart LR
 将 `battle_landscape.gdshader`、`board_shade.gdshader`、`impact_flash.gdshader`、`map_landscape.gdshader`、`trail_surface.gdshader` 及配套 UID 移至 `godot/shaders/`。同时更新以下位置。
 
 - [inspect_overlay.tscn](../godot/scenes/inspect_overlay.tscn) 直接引用战斗背景 Shader。另查 `battle_scenery.gd`、`mountain_board.gd`、`battle_combatant.gd`、`map_scenery.gd` 和 `map_trail.gd`。
-- 检查 `main.tscn`、`battle_panel.tscn`、`inspect_overlay.tscn` 和 `lobby_drawer.tscn` 的脚本与资源引用，以及 [import-shop-art.gd](../scripts/import-shop-art.gd) 对 `shop_art.gd` 的预加载。
+- 检查 `main.tscn`、`battle_panel.tscn`、`inspect_overlay.tscn` 和 `lobby_drawer.tscn` 的脚本与资源引用，以及 [import-shop-art.gd](../scripts/art/import-shop-art.gd) 对 `shop_art.gd` 的预加载。
 - 更新阶段 2 的副本清单，验证正式客户端、多人模拟、导出隔离均能独立导入，房间服没有 Shader。桌面启动后检查棋盘、路线、战斗背景、命中闪光和敌人检视。
 
 ### 3.3 原 UI 目录的 55 个脚本
@@ -461,11 +461,11 @@ if ($renamed) {
     $tests = 'res://tests'
     $local = 'run_wo14_smoke'
     $debug = 'run_wo15_smoke'
-    $multi = '.\scripts\check-wo16.ps1'
-    $room = '.\scripts\check-room.ps1'
-    $export = '.\scripts\check-wo15-export.ps1'
-    $build = '.\scripts\build-room.ps1'
-    $compare = '.\scripts\check-refactor.ps1'
+    $multi = '.\scripts\verify\check-multiplayer.ps1'
+    $room = '.\scripts\verify\check-room.ps1'
+    $export = '.\scripts\verify\check-export-isolation.ps1'
+    $build = '.\scripts\build\build-room.ps1'
+    $compare = '.\scripts\verify\check-refactor.ps1'
 }
 ```
 

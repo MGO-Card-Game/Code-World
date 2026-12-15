@@ -15,7 +15,7 @@ const CELLS := {
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() != 3 or not CELLS.has(args[0]):
-		printerr("Usage: godot --headless --script scripts/import-giant-art.gd -- <id> <source.png> <output-directory>")
+		printerr("Usage: godot --headless --script scripts/art/import-giant-art.gd -- <id> <source.png> <output-directory>")
 		quit(1)
 		return
 	var path := args[2].path_join(args[0] + ".png")

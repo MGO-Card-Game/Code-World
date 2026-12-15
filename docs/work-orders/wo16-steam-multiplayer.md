@@ -47,10 +47,10 @@
 当前版本由 [Godot 自动决策器](../../godot/tests/journey_policy.gd)驱动整局回放。在仓库根目录执行。用 `GODOT_BIN` 指定 Godot 可执行文件，或把 `godot` 加入 PATH。
 
 ```powershell
-.\scripts\check-wo16.ps1
+.\scripts\verify\check-multiplayer.ps1
 ```
 
-[复测脚本](../../scripts/check-wo16.ps1)在独立工程副本导入资源，运行主场景检查和房间模拟。它会输出包含 `simulation.json` 的目录。加 `-Capture` 可在桌面环境保存两张交易截图。整局轨迹默认留在 `builds/checks/`，可用于[独立房间服回放](../godot-server.md)。另见[本机回放](wo14-local-game.md#复测命令)和 [WebSocket 联机复测](../../godot/README.md#内容同步与测试)。
+[复测脚本](../../scripts/verify/check-multiplayer.ps1)在独立工程副本导入资源，运行主场景检查和房间模拟。它会输出包含 `simulation.json` 的目录。加 `-Capture` 可在桌面环境保存两张交易截图。整局轨迹默认留在 `builds/checks/`，可用于[独立房间服回放](../godot-server.md)。另见[本机回放](wo14-local-game.md#复测命令)和 [WebSocket 联机复测](../../godot/README.md#内容同步与测试)。
 
 ## 验收
 

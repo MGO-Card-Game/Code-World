@@ -9,7 +9,7 @@ param(
 # so the desktop autoload, debug tools and art cannot enter the server build.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'project-files.ps1')
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $Godot) { $Godot = (Get-Command godot -ErrorAction Stop).Source }
 $Godot = (Resolve-Path -LiteralPath $Godot).Path
 $engineDir = Split-Path -Parent $Godot

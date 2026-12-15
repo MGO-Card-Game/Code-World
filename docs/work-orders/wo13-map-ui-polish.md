@@ -137,7 +137,7 @@
 | 领奖与取舍 | [共用布局](../../godot/scripts/client/ui/common/reward_modal.gd)、[物品展示](../../godot/scripts/client/ui/common/pve_loot_cards.gd)、[战斗、宝箱及赐福](../../godot/scripts/client/ui/overlays/outcome_overlay.gd)、[地图事件](../../godot/scripts/client/ui/map_event/map_event_overlay.gd)、[商店与转盘](../../godot/scripts/client/ui/shop/shop_casino_overlay.gd) |
 | 验收 | [地图布局测试](../../godot/tests/test_main_screen.gd)、[环路与状态测试](../../godot/tests/test_map_board.gd)、[事件回放测试](../../godot/tests/test_anim_playback.gd)、[运行与联机测试说明](../../godot/README.md) |
 
-美术采用内置 ImageGen。地图与卷轴以本项目的营地和四席旅者为风格参考。[原稿提示词、切图命令和图集顺序](reference/wo13/art-prompts.json)记录了每批来源。[像素后处理脚本](../../scripts/pixelize_asset.py)负责二值透明、描边、调色板和采样。成品分为[地图素材](../../godot/assets/map/)、[卷轴图集](../../godot/assets/scrolls/)和[领奖图标](../../godot/assets/rewards/items.png)。
+美术采用内置 ImageGen。地图与卷轴以本项目的营地和四席旅者为风格参考。[原稿提示词、切图命令和图集顺序](reference/wo13/art-prompts.json)记录了每批来源。[像素后处理脚本](../../scripts/art/pixelize_asset.py)负责二值透明、描边、调色板和采样。成品分为[地图素材](../../godot/assets/map/)、[卷轴图集](../../godot/assets/scrolls/)和[领奖图标](../../godot/assets/rewards/items.png)。
 
 每阶段建议单独提交，记录改动、截图、测试结果和待处理问题。布局在 `960×540`、`1280×720` 逻辑画布及 `1920×1080` 默认双倍窗口复查。涉及切席、移动或事件时，增加本机双席与联机回放。
 

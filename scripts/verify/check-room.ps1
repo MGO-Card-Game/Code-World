@@ -10,7 +10,7 @@ param(
 # is always a new loopback-only listener with an unused local port.
 $ErrorActionPreference = 'Stop'
 if (-not $Godot) { $Godot = (Get-Command godot -ErrorAction Stop).Source }
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $project = Join-Path $root 'godot'
 $folder = (New-Item -ItemType Directory -Path (Join-Path $root ('builds/checks/' + [guid]::NewGuid().ToString('N')))).FullName
 $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)

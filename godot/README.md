@@ -35,7 +35,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 左右对峙的战斗使用 `assets/battle/` 下的独立资产。四席旅者采用 80×80 透明立绘，脚底位于从 0 起算的第 77 行。旅者原图朝右，PvP 右侧旅者使用水平翻转的副本，史莱姆原图朝左。山脚、山腰、峰顶各有一张 480×270 背景。背景与战斗立绘的每个美术像素占 2×2 画布像素，大画布向两侧延展山景。[阶段一实机截图](../docs/work-orders/reference/wo12/stage1-seed108.png)
 
-内容目录中的 21 种敌人均在 `assets/battle/enemies/` 下有同名侧身 PNG。史莱姆为 64×56，看守者飞龙为 112×88，峰顶巨龙为 120×104。地图保留守关门地标，首领情报弹窗使用 1× 原图。地面单位与旅者共用脚底基线，岩穴蝠群、霜幕怨灵、雷羽鹰、看守者飞龙和撼雷鹏在原图底边留出 11px，阴影与攻守光圈绘在下方地面上。[单怪体型表](../scripts/enemy_art_specs.json) · [旅者与 21 种敌人的原生比例尺](../docs/work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](../docs/work-orders/reference/wo12/stage3-live.png) · [阶段三生成提示词与处理命令](../docs/work-orders/reference/wo12/stage3-prompts.json)
+内容目录中的 21 种敌人均在 `assets/battle/enemies/` 下有同名侧身 PNG。史莱姆为 64×56，看守者飞龙为 112×88，峰顶巨龙为 120×104。地图保留守关门地标，首领情报弹窗使用 1× 原图。地面单位与旅者共用脚底基线，岩穴蝠群、霜幕怨灵、雷羽鹰、看守者飞龙和撼雷鹏在原图底边留出 11px，阴影与攻守光圈绘在下方地面上。[单怪体型表](../scripts/art/enemy_art_specs.json) · [旅者与 21 种敌人的原生比例尺](../docs/work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](../docs/work-orders/reference/wo12/stage3-live.png) · [阶段三生成提示词与处理命令](../docs/work-orders/reference/wo12/stage3-prompts.json)
 
 点击玩家头像展开信息卡，再点卡片查看旅者档案。左侧显示双倍立绘、位置、生命、金币、攻防、常驻骰面与赐福。悬停攻防数值或骰面可查看加成来源。右侧有五个固定装备槽，手牌每页六张，用箭头、滚轮或 Page Up / Page Down 翻页。绿线标出当前地图可用的卷轴。点选装备或卷轴查看详情。移动卷轴根据是否需要选择落点显示「立即使用」或「地图选点」。对手手牌只显示张数与牌背。
 
@@ -47,22 +47,22 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 峰顶巨龙在祭坛后露出肩颈、喉鳞和翼根。生命低于 40 时，巨龙会在攻击掷骰前发动[真·巨龙打击](../docs/work-orders/reference/wo15.5/giants/dragon-strike.mp4)。前爪从画面左侧探出，击中时同步扣血和播放音效。房间服通过伤害事件的可选字段 `abilitySource` 标识技能来源。连接旧房间服时保留普通受击反馈。
 
-[首领近景、龙身与前爪、两张场地和背身旅者](assets/battle/giants/)由内置 ImageGen 生成。[布局脚本](scripts/client/ui/battle/giant_arena.gd)按战场尺寸选取 2、3、4 倍像素大小，以冰崖或祭坛边缘对齐角色与投影。背身旅者共用一张 42×48 底图，四席各自缓存一份换色副本。在仓库根目录运行 `godot --headless --script scripts/import-giant-art.gd -- <id> <原稿路径> <输出目录>` 可处理单张原稿。素材 ID、提示词和参考图见[生成清单](../docs/work-orders/reference/wo15.5/giants/generation.json)。
+[首领近景、龙身与前爪、两张场地和背身旅者](assets/battle/giants/)由内置 ImageGen 生成。[布局脚本](scripts/client/ui/battle/giant_arena.gd)按战场尺寸选取 2、3、4 倍像素大小，以冰崖或祭坛边缘对齐角色与投影。背身旅者共用一张 42×48 底图，四席各自缓存一份换色副本。在仓库根目录运行 `godot --headless --script scripts/art/import-giant-art.gd -- <id> <原稿路径> <输出目录>` 可处理单张原稿。素材 ID、提示词和参考图见[生成清单](../docs/work-orders/reference/wo15.5/giants/generation.json)。
 
-WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为风格参考生成原创图。原图保存在项目外。仓库根目录下的后处理脚本使用 Python 3.10+ 和 Pillow，将角色按脚底居中、最近邻采样并清理透明边。背景按 16:9 居中裁切，`--horizon` 指定原图中平台起始高度的比例。以下命令分别处理单张素材、检查游戏资产和生成验收合图。[生成提示词](../docs/work-orders/reference/wo12/stage1-prompts.json) · [后处理脚本](../scripts/pixelize_asset.py)
+WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为风格参考生成原创图。原图保存在项目外。仓库根目录下的后处理脚本使用 Python 3.10+ 和 Pillow，将角色按脚底居中、最近邻采样并清理透明边。背景按 16:9 居中裁切，`--horizon` 指定原图中平台起始高度的比例。以下命令分别处理单张素材、检查游戏资产和生成验收合图。[生成提示词](../docs/work-orders/reference/wo12/stage1-prompts.json) · [后处理脚本](../scripts/art/pixelize_asset.py)
 
 敌人由 `--enemy` 指定单怪规格，可加 `--preserve-accents` 保留眼睛、毒滴和雷羽等小面积亮色。看守者飞龙按完整轮廓居中，地面怪按脚部居中。[阶段二原始参数](../docs/work-orders/reference/wo12/stage2-prompts.json) · [飞龙对照](../docs/work-orders/reference/wo12/stage2-wyvern-fit.png)
 
 [高频图标](assets/icons/)由两张透明图集拆分。7 种词条、霜冻与崩解使用 16×16 原图，4 类装备使用 24×24 原图。卷轴角标使用 5 种 12×12 像素图。背包空槽使用装备分类小图。装备领奖、穿戴、商栈货架、购物入包、交易、交付、装备取舍和终局战绩共用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。领奖时将装备图标按整数倍放大到 96×96，保留稀有度光晕和星芒。缺图时回退到分类图。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
 
 ```powershell
-python scripts/pixelize_asset.py sprite raw-traveler.png traveler.png --size 80 --baseline 77 --height 68 --outline --accent "#55bde8"
-python scripts/pixelize_asset.py background raw-landscape.png landscape.png --horizon 0.63
-python scripts/pixelize_asset.py sprite raw-wolf.png wolf.png --enemy wolf --outline --preserve-accents
-python scripts/pixelize_asset.py icons raw-status.png godot/assets/icons --group status
-python scripts/pixelize_asset.py icons raw-categories.png godot/assets/icons --group categories
-python scripts/pixelize_asset.py check godot/assets/battle godot/assets/icons
-python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/travelers godot/assets/battle/enemies godot/assets/battle/backgrounds
+python scripts/art/pixelize_asset.py sprite raw-traveler.png traveler.png --size 80 --baseline 77 --height 68 --outline --accent "#55bde8"
+python scripts/art/pixelize_asset.py background raw-landscape.png landscape.png --horizon 0.63
+python scripts/art/pixelize_asset.py sprite raw-wolf.png wolf.png --enemy wolf --outline --preserve-accents
+python scripts/art/pixelize_asset.py icons raw-status.png godot/assets/icons --group status
+python scripts/art/pixelize_asset.py icons raw-categories.png godot/assets/icons --group categories
+python scripts/art/pixelize_asset.py check godot/assets/battle godot/assets/icons
+python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/travelers godot/assets/battle/enemies godot/assets/battle/backgrounds
 ```
 
 大厅和等候室使用[《火光下的远山》A 版与《松柴轻响》B 版](../docs/work-orders/wo15.5-audio-plan.md)。木牌底部的「音乐」控制配乐，「音效」控制篝火与对局音效。两项设置保存在本机，旧档第一次沿用原静音选择。建房、入座时两条音轨继续播放，开始登山时一起淡出，回到大厅时续播。
@@ -181,7 +181,7 @@ godot --path godot -- --profile=p2
 
 [数据完整性检查](tests/test_data_integrity.gd)随 [run_tests.gd](tests/run_tests.gd) 自动执行，核对 ID、卡池与槽位、处理器、价格与权重、地图和美术资源。[规则测试](tests/test_rules_core.gd)另查越权、满槽换装、交易、商栈、轮盘、地图事件和战败代价。
 
-[依赖检查](tests/test_architecture.gd)在同一入口检查脚本之间的引用。[构建脚本](../scripts/project-files.ps1)按目录决定文件归属，新增脚本及其 `.uid` 放在对应目录即可。
+[依赖检查](tests/test_architecture.gd)在同一入口检查脚本之间的引用。[构建脚本](../scripts/build/project-files.ps1)按目录决定文件归属，新增脚本及其 `.uid` 放在对应目录即可。
 
 - [shared/](scripts/shared/) 存放两端共用的规则、数据读取、`LocalGame`、协议与 TLS 工具。
 - [client/](scripts/client/) 存放主场景脚本、`GameClient`、本机双人房主 `LocalHost`、[界面](scripts/client/ui/)、[演出时序](scripts/client/playback/)和[音频](scripts/client/audio/)。
@@ -194,7 +194,7 @@ godot --path godot -- --profile=p2
 
 [界面目录](../docs/GameRule.md#24-godot-项目目录)按功能划分。主题和图集放在 [art/](scripts/client/ui/art/)，通用控件和弹层基类放在 [common/](scripts/client/ui/common/)，发牌和亮牌动画放在 [effects/](scripts/client/ui/effects/)。这三处都不引用具体业务界面。装备图标通过 [ShopArt.equipment_icon](scripts/client/ui/art/shop_art.gd) 处理缺图回退，落骰画面和音效共用 [VisualState.ROLL_LAND_AT](scripts/client/playback/visual_state.gd)。
 
-Shader 与对应的 `.uid` 放在 [shaders/](shaders/)。新增时同步更新[必需资源](../scripts/project-files.ps1)与[导出加载测试](tests/wo15_export_probe.gd)。正式房间服不包含该目录。
+Shader 与对应的 `.uid` 放在 [shaders/](shaders/)。新增时同步更新[必需资源](../scripts/build/project-files.ps1)与[导出加载测试](tests/wo15_export_probe.gd)。正式房间服不包含该目录。
 
 正式构建会在包外读取 PCK，生成每个目标的 `.copy.json` 和 `.inventory.json`。整理目录时按[结构重构验收步骤](../docs/project-structure-refactor.md#验收步骤)复测并比较逐局基线。
 
@@ -203,7 +203,7 @@ Shader 与对应的 `.uid` 放在 [shaders/](shaders/)。新增时同步更新[�
 Godot 的无界面测试覆盖主场景、32 格环路、卡图与暗牌、座位操作、事件去重、演出中途切速、Esc 快捷键和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，最后三条在桌面窗口回放本机首战、[战斗操作](../docs/work-orders/wo15.5-improvements.md#第三步验收)和[两场首领战](../docs/work-orders/wo15.5-improvements.md#第四步验收)。首战和首领挑战命令可追加 `--double-speed`，用 2× 复跑。
 
 ```powershell
-python scripts/pixelize_asset.py check godot/assets/map godot/assets/scrolls godot/assets/rewards
+python scripts/art/pixelize_asset.py check godot/assets/map godot/assets/scrolls godot/assets/rewards
 godot --headless --path godot --import
 godot --headless --path godot --script res://tests/run_tests.gd
 godot --path godot --script res://tests/run_presentation_smoke.gd -- --muted
@@ -219,12 +219,12 @@ godot --path godot --resolution 960x540 --script res://tests/run_presentation_sm
 ```powershell
 godot --headless --path godot --script res://tests/run_wo14_smoke.gd -- --journeys
 godot --headless --path godot --script res://tests/run_wo15_smoke.gd
-.\scripts\check-wo16.ps1
-.\scripts\check-room.ps1
-.\scripts\check-wo15-export.ps1
+.\scripts\verify\check-multiplayer.ps1
+.\scripts\verify\check-room.ps1
+.\scripts\verify\check-export-isolation.ps1
 ```
 
 - [本机整局](tests/run_wo14_smoke.gd)通过主场景和客户端逐手核对房主、操作者与两席视图。默认只检查棋盘，`--journeys` 追加 12 局、重开和新局移动骰。
 - [多人模拟](tests/run_wo16_smoke.gd)使用 [GDScript 决策器](tests/journey_policy.gd)驱动 2、3、4 席各两局，对比规则状态、广播与暗牌，验证 25 个阶段的超时决策，以及重开和首手。生成的 JSONL 可交给真实网络回放。
-- [房间服检查](../scripts/check-room.ps1)自动选择本机端口，验证五客户端双房间、断线重连、双进程开局和真实 30 秒超时。可指定已解压的 `-ClientPack` 和 `-ServerExe`。详见[联机复测](../docs/godot-server.md)。
-- [本机调试](tests/run_wo15_smoke.gd)检查 F3 调试面板。[Windows 导出检查](../scripts/check-wo15-export.ps1)使用匹配引擎的导出模板，验证 Debug 功能与 Release 隔离。
+- [房间服检查](../scripts/verify/check-room.ps1)自动选择本机端口，验证五客户端双房间、断线重连、双进程开局和真实 30 秒超时。可指定已解压的 `-ClientPack` 和 `-ServerExe`。详见[联机复测](../docs/godot-server.md)。
+- [本机调试](tests/run_wo15_smoke.gd)检查 F3 调试面板。[Windows 导出检查](../scripts/verify/check-export-isolation.ps1)使用匹配引擎的导出模板，验证 Debug 功能与 Release 隔离。

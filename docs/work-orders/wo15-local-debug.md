@@ -55,7 +55,7 @@
 
 ## 复测命令
 
-在仓库根目录运行。首次检出先用 Godot 导入项目。桌面截图使用真实窗口，输出目录可自选。Windows 导出测试需要安装匹配版本的 x86_64 Debug 与 Release 模板，[脚本](../../scripts/check-wo15-export.ps1)会在独立目录创建临时工程并挂载[测试节点](../../godot/tests/wo15_export_probe.gd)，保留本次日志与 `report.json`。
+在仓库根目录运行。首次检出先用 Godot 导入项目。桌面截图使用真实窗口，输出目录可自选。Windows 导出测试需要安装匹配版本的 x86_64 Debug 与 Release 模板，[脚本](../../scripts/verify/check-export-isolation.ps1)会在独立目录创建临时工程并挂载[测试节点](../../godot/tests/wo15_export_probe.gd)，保留本次日志与 `report.json`。
 
 ```powershell
 godot --headless --path godot --script res://tests/run_tests.gd

@@ -7,7 +7,7 @@
 | 已完成阶段 | 交付与依据 |
 |---|---|
 | 一、二 | [旅者、背景和史莱姆](reference/wo12/stage1-sheet.png)及[首领和精英](reference/wo12/stage2-sheet.png)。提交 `39eac91`、`cd4fb76`，名称与血条优化 `a96a183`。 |
-| 2.5、2.6 | [单怪体型表](../../scripts/enemy_art_specs.json)和[双栏档案](reference/wo12/stage2.6-inspect.png)。提交 `2c4b452`、`ccc2bd7`。 |
+| 2.5、2.6 | [单怪体型表](../../scripts/art/enemy_art_specs.json)和[双栏档案](reference/wo12/stage2.6-inspect.png)。提交 `2c4b452`、`ccc2bd7`。 |
 | 三 | 补齐 10 种普通怪，覆盖 21/21 种敌人。提交 `284ed36`。[立绘与参数](reference/wo12/stage3-prompts.json) |
 | 四 | 补齐 17/17 枚图标，验证战斗、敌情、装备和卷轴展示。[图标与参数](reference/wo12/stage4-prompts.json) |
 

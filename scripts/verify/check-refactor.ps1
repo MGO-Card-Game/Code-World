@@ -6,8 +6,8 @@ param(
 # Compare a completed refactor run with the clean pre-migration checkout.
 # Do not update the reference implicitly when a comparison fails.
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'project-files.ps1')
-$root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot '../build/project-files.ps1')
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $run = (Resolve-Path -LiteralPath $RunDirectory).Path
 $project = Join-Path $root 'godot'
 

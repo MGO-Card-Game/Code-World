@@ -7,7 +7,7 @@ const SIZE := 144
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() != 1 or not DirAccess.dir_exists_absolute(args[0]):
-		printerr("Usage: godot --headless --path godot --script ../scripts/import-event-art.gd -- <source-directory>")
+		printerr("Usage: godot --headless --path godot --script ../scripts/art/import-event-art.gd -- <source-directory>")
 		quit(1)
 		return
 	var src := DirAccess.open(args[0]).get_current_dir()

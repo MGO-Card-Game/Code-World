@@ -26,7 +26,7 @@
 - [WebSocket 专项](../../godot/tests/run_event_room.gd)在本机启动房间服，2、3、4 人房分别用种子 9、294、433。各席使用独立客户端连接，二席首掷获得随机卷轴。[领奖人](reference/wo18/gift-owner.png)断线回座后仍能领取原卡，两次点击只提交一次。双人房另验[等待席](reference/wo18/gift-observer.png)回座后仍看不到牌面且不能操作。未连接公网，也未做跨设备实测。
 - Windows Debug 与 Release 的[临时导出检查](../../godot/tests/wo15_export_probe.gd)逐张加载 21 份插画，并触发山路落石和旅人篝火。随后与商店界面一起[打包上线](../godot-server.md#2026-12-13-上线记录)。规则、联机协议和房间服代码均未改动。
 
-[原生 PNG](../../godot/assets/events/)由内置 ImageGen 分别生成。[生成清单](reference/wo18/generation.json)记录通用提示词和逐图构图。将方形原稿按事件 ID 命名，用[导入脚本](../../scripts/import-event-art.gd)按最近邻采样为 144×144。普通与选择界面显示 288×288 插画。领奖时按整数倍铺满画面，为人物和物品调整裁切位置。缺图时保留类别图标与操作。
+[原生 PNG](../../godot/assets/events/)由内置 ImageGen 分别生成。[生成清单](reference/wo18/generation.json)记录通用提示词和逐图构图。将方形原稿按事件 ID 命名，用[导入脚本](../../scripts/art/import-event-art.gd)按最近邻采样为 144×144。普通与选择界面显示 288×288 插画。领奖时按整数倍铺满画面，为人物和物品调整裁切位置。缺图时保留类别图标与操作。
 
 ## 改版前的实机画面
 

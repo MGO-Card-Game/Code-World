@@ -1,6 +1,6 @@
 # Godot 项目结构与可维护性重构方案
 
-> **状态为待实施。** 2026-12-14 修订，目录和依赖以 `6417a1e` 为准。测试数据取自 [WO24 验收记录](work-orders/wo24-archive-web-and-pure-godot.md#验收记录)。本文中的目标路径和新增检查均为计划，当前命令见[验收步骤](#验收步骤)。
+> **阶段 1 已完成，下一步为阶段 2。** 2026-12-15 在干净的 `6417a1e` 副本复测 [WO24](work-orders/wo24-archive-web-and-pure-godot.md#验收记录) 并保存[逐局基线](work-orders/reference/refactor/phase1.json)。当前目录保持不变，阶段 2–6 的路径均为规划。[阶段 1 验收记录](#阶段-1-验收记录) · [复测命令](#验收步骤)
 
 **先保证每一步都能交付可运行的客户端和房间服，再整理 UI、拆分主场景。** 建议在 WO20–WO22 大规模改动规则和内容之前完成前四阶段。工具改名与文档归类随后进行。媒体清理和数据分片单独评估。
 
@@ -44,7 +44,7 @@
 
 ### 1.2 依赖检查从第一阶段开始生效
 
-在 `godot/tests/test_architecture.gd` 新增检查并接入 `run_tests.gd`。检查范围限定在 `res://` 内，使多人验证副本也能运行。仓库根目录的脚本、文档和正式包清单由外部验证脚本检查。
+[依赖检查](../godot/tests/test_architecture.gd)已接入 `run_tests.gd`。检查范围限定在 `res://` 内，使多人验证副本也能运行。仓库根目录的脚本、文档和正式包清单由[外部验证脚本](../scripts/check-refactor.ps1)检查。
 
 先按当前物理路径映射逻辑角色，例如 `host/local_game.gd` 属于共用会话，`host/room_host.gd` 属于服务端。阶段 2、3 切换目录时同步更新映射并移除旧路径。阶段 5 再把检查移入 `tests/unit/`。
 
@@ -55,12 +55,43 @@
 
 ### 1.3 先补齐导出验证
 
-当前 [正式构建](../scripts/build-room.ps1)、[多人模拟](../scripts/check-wo16.ps1)和 [Windows 导出隔离](../scripts/check-wo15-export.ps1)会分别创建工程副本。正式构建仍逐个选择部分脚本，后两者只复制指定的顶层目录。这是迁移顺序的主要约束。
+[正式构建](../scripts/build-room.ps1)、[多人模拟](../scripts/check-wo16.ps1)和 [Windows 导出隔离](../scripts/check-wo15-export.ps1)已共用[文件分类与复制逻辑](../scripts/project-files.ps1)。当前仍按文件划分 `host/`、`net/`。阶段 2 迁移时同步更新 `Get-DiceboundFileRole`、必需文件、探针、[包外检查](../scripts/inspect-pack.gd)与回归反例。
 
 - 三个脚本共享相对路径复制和必需文件校验逻辑，分别保留各自的清单。记录复制前后的相对路径，检查缺项和禁止项。避免复制整个 `godot/` 后依赖排除规则补救。
 - 对正式包另做内容检查。从包外运行检查脚本，读取最终 PCK 的资源清单，识别编译映射和导入资源，核对入口、关键资源及禁止项。检查器与临时探针不得随正式包分发。
 - 保留 Windows 隔离测试的 Debug、标准 Release、故意带调试脚本的测试 Release 三种样本。后两种各跑普通启动和 `--dev-tools` 启动，共五种组合。最后一种样本验证即使脚本存在，运行时仍拒绝修改。它只用于测试。
 - 先在原路径跑通，再改目录。任何关键文件缺失、Autoload 注入未匹配、日志缺少成功标记、报告缺失或进程异常退出都应判失败。
+
+### 阶段 1 验收记录
+
+2026-12-15 在 Windows x64 使用 PowerShell 7.7、Godot 4.7.2 Steam 编辑器和 `4.7.2.stable` 导出模板。基线为 `6417a1e`，检查器为 `a4bdb1e`，构建与隔离验证为 `9200ff3`。后两次提交的 `godot/` 目录完全相同。本机整局使用检查器提交，其余复验使用构建提交。所有运行均从独立检出目录开始。
+
+| 验收组 | 基线耗时 | 复验耗时 | 复验结果 |
+|---|---:|---:|---|
+| 导入 | 13 秒 | 9 秒 | 两份验证副本均完成独立导入，无需原工作区缓存 |
+| 主测试、场景与源码联机 | 164 秒 | 172 秒 | 主测试从 6,772 项增至 6,789 项，新增 17 项架构检查。扫描 124 个文件，0 违规、0 失败、0 运行错误、0 孤立节点。调试、事件和商栈、有声和静音演出、双进程开局、重连及超时通过 |
+| 本机双人 | 375 秒 | 401 秒 | 12 局的种子、胜席、回合、操作和换手次数逐局一致，两席各胜 6 局，重开及下一手通过 |
+| 多人模拟 | 205 秒 | 223 秒 | 6 份 JSONL 的 SHA-256 均与基线相同，含每手动作、接受结果、状态和视图摘要。25 阶段 1,607 个超时样本中 705 次推进、902 次保持。协议与内容指纹未变 |
+| 三端导出、包联机与隔离 | 120 秒 | 131 秒 | 三个 PCK 内容和压缩包校验值通过。导出 Windows 服务端与客户端 PCK 完成双进程联机、30 秒超时及回座。5 种隔离组合通过。Linux 只验证导出及包内容，未在 Linux 主机运行 |
+
+各组有并行运行，耗时用于估算复测时间。完整运行命令见[验收步骤](#验收步骤)，未执行公网部署。归档文件含时间等元数据，以下校验值仅用于核对本次产物。行为比较使用[固定种子与轨迹摘要](work-orders/reference/refactor/phase1.json)。
+
+| 输出 | PCK 逻辑资源数 | 基线压缩包 SHA-256 | 复验压缩包 SHA-256 |
+|---|---:|---|---|
+| Windows 客户端 | 288 | `03b547d4bbe97d6a1080d7cde8651036be29dfc49dec3aafe7bbb8536d56ea07` | `50f68371a603196016ad589130a8de8ad1a0a90dfc049e40355bc3271ae28f1f` |
+| Windows 房间服 | 51 | `f4350dca14c96819f44e9cffa1263f35f1861db022232a1ac2b348052fa329d6` | `88518e78f949dfcbea25f2c02e44801e5b37dcbfc5550cc450c9a90f47df518c` |
+| Linux 房间服 | 51 | `ef7442527cbd177fc5b07c480c22d0c421b2aa36f831a3cc3573c859bdcf1e67` | `4dec750507b57cd171cce0051a48bfb56ac038b5bccb94945bc87bef73fa7a10` |
+
+本次本机记录在 `builds/checks/refactor-1-20261215/`。`baseline/` 保存原始基线，`candidate/` 保存本机整局，`validation/` 汇总复验日志、`multiplayer/simulation.json`、逐局 JSONL、`isolation/report.json` 和 `packages/` 中的复制及 PCK 清单。原始日志和包不提交。可用以下命令在这台机器上复核。
+
+```powershell
+$checks = '.\builds\checks\refactor-1-20261215'
+.\scripts\check-refactor.ps1 -RunDirectory "$checks\validation" -BaselineDirectory "$checks\baseline"
+```
+
+**已验证的失败路径。** 清单反例包括漏掉 Shader、混入测试或调试脚本、服务端带美术、编译后混入服务端文件、私钥后缀、错误启动场景、探针注入失败和缺少成功标记。另在临时副本改动一条已拒绝动作，比较脚本定位到 `game-2-26.jsonl` 第 3 行。
+
+**后续迁移注意事项。** `pixel_sprites.gd`、`shop_art.gd`、`map_event_art.gd` 使用运行时路径查找美术，`phase_overlay_router.gd` 与 `roster_panel.gd` 通过节点获取 `GameClient`，调试入口见 `DEBUG_LOADS`。移动这些文件时仍需实际加载。阶段 3 要移除 `TEMPORARY_EDGES` 中列出的旧依赖，并把合法的特效引用改用新目录规则。
 
 ## 阶段 2 · 先落地双端目录和构建
 
@@ -254,6 +285,8 @@ flowchart LR
 | `scripts/check-room.ps1` | `scripts/verify/check-room.ps1` |
 | `scripts/check-wo16.ps1` | `scripts/verify/check-multiplayer.ps1` |
 | `scripts/check-wo15-export.ps1` | `scripts/verify/check-export-isolation.ps1` |
+| `scripts/check-refactor.ps1` | `scripts/verify/check-refactor.ps1` |
+| `scripts/project-files.ps1`、`scripts/inspect-pack.gd` | `scripts/build/` 下同名文件，更新验证脚本的相对引用 |
 | `scripts/pixelize_asset.py`、`scripts/enemy_art_specs.json` | `scripts/art/` 下同名文件 |
 | `scripts/import-event-art.gd`、`scripts/import-giant-art.gd`、`scripts/import-shop-art.gd` | `scripts/art/` 下同名文件 |
 | `scripts/deploy-remote.sh` | 原位保留旧调用的拒绝入口，仅更新提示中的 Godot 发布路径，继续以非零状态退出 |
@@ -334,6 +367,7 @@ if ($renamed) {
     $room = '.\scripts\verify\check-room.ps1'
     $export = '.\scripts\verify\check-export-isolation.ps1'
     $build = '.\scripts\build\build-room.ps1'
+    $compare = '.\scripts\verify\check-refactor.ps1'
 } else {
     $tests = 'res://tests'
     $local = 'run_wo14_smoke'
@@ -342,6 +376,7 @@ if ($renamed) {
     $room = '.\scripts\check-room.ps1'
     $export = '.\scripts\check-wo15-export.ps1'
     $build = '.\scripts\build-room.ps1'
+    $compare = '.\scripts\check-refactor.ps1'
 }
 ```
 
@@ -399,9 +434,12 @@ $clientDir = Join-Path $run 'client'
 Expand-Archive -LiteralPath (Join-Path $packages 'Dicebound-WindowsServer-x64.zip') -DestinationPath $serverDir
 Expand-Archive -LiteralPath (Join-Path $packages 'Dicebound-WindowsClient-x64.zip') -DestinationPath $clientDir
 & $room -Godot $engine -ServerExe (Join-Path $serverDir 'DiceboundServer.exe') -ClientPack (Join-Path $clientDir 'Dicebound.pck')
+& $compare -RunDirectory $run
 ```
 
 检查 `isolation/report.json` 五种组合、正式包资源清单、房主和来客两个进程的成功标记、断线接管与回座结果。`-ClientPack` 由测试引擎加载已导出的客户端资源，测试脚本留在包外。记录 Linux 包的校验值，只有在 Linux 主机上实际运行过才记为实机通过。
+
+比较脚本读取已提交的逐局基线，不会重写它。若保留了首次运行的完整输出，可加 `-BaselineDirectory <基线目录>`，在轨迹摘要不一致时报告首个不同的 JSONL 行。后续主动修改规则或升级引擎时，单独复核差异再决定是否更新基线。
 
 ### 合入记录与回退
 

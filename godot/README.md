@@ -181,6 +181,8 @@ godot --path godot -- --profile=p2
 
 [数据完整性检查](tests/test_data_integrity.gd)随 [run_tests.gd](tests/run_tests.gd) 自动执行，核对 ID、卡池与槽位、处理器、价格与权重、地图和美术资源。[规则测试](tests/test_rules_core.gd)另查越权、满槽换装、交易、商栈、轮盘、地图事件和战败代价。
 
+[依赖检查](tests/test_architecture.gd)在同一入口检查规则、客户端、独立房间服和调试代码的边界。新增脚本时还要核对[工程文件归属](../scripts/project-files.ps1)。正式构建会在包外读取 PCK，生成每个目标的 `.copy.json` 和 `.inventory.json`。整理目录时按[结构重构验收步骤](../docs/project-structure-refactor.md#验收步骤)复测并比较逐局基线。
+
 地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/ui/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、9 种赐福、金币、空宝箱与转盘。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json)
 
 Godot 的无界面测试覆盖主场景、32 格环路、卡图与暗牌、座位操作、事件去重、演出中途切速、Esc 快捷键和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，最后三条在桌面窗口回放本机首战、[战斗操作](../docs/work-orders/wo15.5-improvements.md#第三步验收)和[两场首领战](../docs/work-orders/wo15.5-improvements.md#第四步验收)。首战和首领挑战命令可追加 `--double-speed`，用 2× 复跑。

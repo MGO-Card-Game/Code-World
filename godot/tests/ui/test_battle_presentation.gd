@@ -144,11 +144,11 @@ func _test_hand() -> void:
 	battle.attacker = "b"
 	state.viewerPlayableScrollIds.beforeDefenseRoll = []
 	_broadcast()
-	check.call(panel.beat_text.text == "本回合没有可用卷轴", "穿着魔战肩防守时保留普通空手提示")
+	check.call(panel.beat_text.text == "本轮没有可用卷轴", "穿着魔战肩防守时保留普通空手提示")
 	battle.attacker = "a"
 	state.players.player1.equipment = []
 	_broadcast()
-	check.call(panel.beat_text.text == "本回合没有可用卷轴", "未穿魔战肩攻击时保留普通空手提示")
+	check.call(panel.beat_text.text == "本轮没有可用卷轴", "未穿魔战肩攻击时保留普通空手提示")
 	battle.enemyAffix = "vigorous"
 	state.battleEnemy = {"name": "生命旺盛的诡异肉块", "maxHp": 107, "attack": 3, "defense": 4}
 	state.viewerPlayableScrollIds.beforeAttackRoll = ["blade", "med", "elite"]
@@ -173,7 +173,7 @@ func _test_hand() -> void:
 	room.seat = "player3"
 	state.erase("viewerPlayableScrollIds")
 	_broadcast()
-	check.call(panel.round_label.text == "第 2 回合" and panel.beat_text.text == "等待青岚选牌", "spectator waits for named participant")
+	check.call(panel.round_label.text == "第 2 轮" and panel.beat_text.text == "等待青岚选牌", "spectator waits for named participant")
 	check.call(panel.hand.get_child_count() == 0 and not panel.confirm.is_visible_in_tree(), "spectator has no cards or submit even with legacy fixture")
 	check.call(panel.get_instance_id() == panel_id, "one mounted panel through choices, events and battles")
 	room.seat = "player1"

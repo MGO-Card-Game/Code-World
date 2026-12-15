@@ -250,7 +250,7 @@ func _test_shop() -> void:
 		"three offers plus a fixed exit below the shelf")
 	for label: String in ["搜刮", "明牌卷轴", "R", "【", Catalog.scroll_info("plunder").description]:
 		check.call(shelf[0].text.contains(label), "scroll offer shows " + label)
-	for label: String in ["嗜血战甲", "防具", "SR", "【无视防御】", Catalog.equipment_info("bloodthirstyBattleplate").description]:
+	for label: String in ["嗜血战甲", "防具", "SR", "【额外伤害】", Catalog.equipment_info("bloodthirstyBattleplate").description]:
 		check.call(shelf[1].text.contains(label), "equipment offer shows " + label)
 	var growth := Catalog.stat_growth_info("maxHp")
 	check.call(shelf[2].text.contains(growth.name) and shelf[2].text.contains(growth.description) and shelf[2].text.contains("已售罄"), "sold permanent growth")

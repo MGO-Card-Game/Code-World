@@ -132,19 +132,25 @@ func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: P
 				var tile: Dictionary = state.map.tiles[int(ev.to)]
 				var verb := "传送至" if "skipsPath" in info.get("keywords", []) else "前往"
 				return verb + str(tile.label)
-	# 简短提示直接沿用规则数值。复合效果保留原说明，避免漏掉限制和代价。
+	# 三张同时亮牌时每张只有 126 像素，跨阶段代价按当前场景显示。
 	var rules: Array = Rules.load_rules().scrolls.get(kind, {}).get("effects", [])
+	if info.get("forfeitsMovement", false):
+		var cost := "跳过下次地图移动" if _battle else "放弃本回合移动"
+		return "恢复 %d 点生命，%s" % [rules[0].amount, cost]
+	if rules.size() == 2 and rules[0].type == "dieSidesBonus" and rules[1].type == "postRoundSelfHpLoss":
+		return "本次骰子上限 +%d\n轮末若战斗继续\n自损 %d 点生命" % [rules[0].value, rules[1].amount]
 	if rules.size() == 1:
 		var rule: Dictionary = rules[0]
 		match rule.type:
-			"rollTwice": return "每骰两投取高"
+			"heal": return "恢复 %d 点生命" % rule.amount
+			"rollTwice": return "每颗骰取高，黑铁巨剑仍取低" if "takeLow" in info.keywords else "每颗骰取高"
 			"extraDice": return "多掷 %d 颗骰" % rule.count
-			"minimumRoll": return "每骰最低 %d" % rule.value
-			"fixedRoll": return "首骰固定为 %d" % rule.value
-			"maxRoll": return "首骰取最高面"
-			"damageReduction": return "最终伤害 −%d" % rule.amount
-			"directDamage": return "伤害 %d − 防御" % rule.amount
-			"dieSides": return "改用 D%d" % rule.sides
+			"minimumRoll": return "每颗骰保底 %d" % rule.value
+			"fixedRoll": return "首颗骰定点 %d" % rule.value
+			"maxRoll": return "首颗骰取最高面"
+			"damageReduction": return "攻防伤害 −%d" % rule.amount
+			"directDamage": return "掷骰前伤害 %d" % rule.amount
+			"dieSides": return "基础面数改为 %d" % rule.sides
 			"targetPlayer":
 				match rule.apply.type:
 					"forceDiscardScroll": return "令对手弃一张牌"
@@ -153,7 +159,7 @@ func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: P
 					"startPvpBattle": return "向对手发起决斗"
 					"stealGold": return "抢走对手 %d 金币" % rule.apply.amount
 	var text: String = info.get("description", "")
-	return text.trim_prefix("地图阶段使用：").trim_prefix("代替本次移动：").trim_prefix("本次")
+	return text.replace("\n", "").trim_prefix("本次").trim_suffix("。")
 
 
 ## 从当前回合已经播完的事件还原，长帧跨牌、重复广播都不会增减张数。

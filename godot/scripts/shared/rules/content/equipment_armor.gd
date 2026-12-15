@@ -19,7 +19,7 @@ static func bloodthirsty_after_opposed_roll(context: Dictionary, _parameters: Di
 	if context.attackRoll.sum > context.defenseRoll.sum:
 		var bonus := floori(context.random.call() * 2) + 1
 		context.modifiers.bonusDamage += bonus
-		context.addBattleLog.call("嗜血战甲汲取攻势，本次攻击附加 %d 点伤害。" % bonus)
+		context.addBattleLog.call("嗜血战甲比点胜出，额外伤害 +%d。" % bonus)
 
 
 static func cracked_bulwark_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -30,7 +30,7 @@ static func cracked_bulwark_before_roll(context: Dictionary, _parameters: Dictio
 static func cracked_bulwark_before_damage(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if context.incoming > 0 and not context.item.has("battleMemo"):
 		context.item.battleMemo = 1
-		context.addBattleLog.call("裂口重盾被这一击震开，本场防御骰上限 -1。")
+		context.addBattleLog.call("裂口重盾被这一击震开，本场防御骰上限 −1。")
 
 
 static func dusk_bell_before_damage(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -78,7 +78,7 @@ static func slime_suit_before_damage(context: Dictionary, parameters: Dictionary
 static func steadfast_after_defensive_opposed_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if context.attackRoll.sum > context.defenseRoll.sum:
 		context.modifiers.flatBonus += 2
-		context.addBattleLog.call("坚毅披风迎住强攻，本回合防御 +2。")
+		context.addBattleLog.call("坚毅披风比点落败，本次防御 +2。")
 
 
 static func stoneheart_after_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

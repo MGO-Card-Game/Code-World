@@ -339,7 +339,7 @@ func _item_text(info: Dictionary) -> void:
 	%DetailTitle.text = info.name
 	%DetailType.text = "%s · %s" % [Inventory.category_label(info), info.rarity]
 	%DetailType.add_theme_color_override("font_color", Palette.RARITY_LINE[info.rarity])
-	details.text = _effect(info)
+	details.text = Catalog.detail_text(info)
 
 
 func _show_scroll(info: Dictionary) -> void:
@@ -408,7 +408,7 @@ func _show_enemy() -> void:
 	if boss:
 		kicker.text = "首领情报"
 	kicker.add_theme_color_override("font_color", Palette.ENEMY_NAME if boss else Palette.MUTED)
-	%Context.text = "战斗中    ·    第 %d 回合" % enemy.round if boss and fighting else region.get("name", "山路遭遇")
+	%Context.text = "战斗中    ·    第 %d 轮" % enemy.round if boss and fighting else region.get("name", "山路遭遇")
 	%Context.tooltip_text = ""
 	%Emblem.texture = Sprites.scaled("crown" if boss else "sword", 24)
 	var edge: Color = Palette.REGION_PALETTES.get(_region_id, Palette.REGION_PALETTES.foothill)[2]
@@ -433,7 +433,7 @@ func _show_enemy() -> void:
 	if not affix.is_empty():
 		_add_label(%EnemyEntries, "精英词条", Palette.GOLD)
 		var icon := Sprites.affix_icon(battle.get("enemyAffix", "") if fighting else "")
-		_add_entry(%EnemyEntries, "%s · %s" % [affix.name, affix.rarity], _effect(affix), Palette.RARITY_LINE[affix.rarity], icon, true)
+		_add_entry(%EnemyEntries, "%s · %s" % [affix.name, affix.rarity], Catalog.detail_text(affix), Palette.RARITY_LINE[affix.rarity], icon, true)
 	if fighting and boss:
 		_boss_skills(enemy, hero_id)
 		return
@@ -443,7 +443,7 @@ func _show_enemy() -> void:
 	else:
 		_add_label(%EnemyEntries, "特殊能力", Palette.GOLD)
 		for ability: Dictionary in abilities:
-			_add_entry(%EnemyEntries, ability.name, _effect(ability), Palette.TEXT)
+			_add_entry(%EnemyEntries, ability.name, Catalog.detail_text(ability), Palette.TEXT)
 	if gate:
 		var victory := "胜利即赢得本局。" if region.id == "summit" else "胜利后进入下一阶段。"
 		_add_entry(%EnemyEntries, "挑战结果", victory + "战败后恢复至半血并返回本阶段检查点。", Palette.ENEMY_NAME)
@@ -490,11 +490,11 @@ func _boss_skills(enemy: Dictionary, actor: String) -> void:
 			var active: Dictionary = skills[1 if first else 0]
 			_warning("头目首次攻击" if first else "攻击骰掷出最高面", active.name, active.description,
 				Sprites.scroll_art("heavyStrike", "attack"))
-			_phase("最高面", skills[0].name, _effect(skills[0]), true)
+			_phase("最高面", skills[0].name, Catalog.detail_text(skills[0]), true)
 			_phase("首次攻击", skills[1].name, skills[1].description, first, "已触发")
 		_:
 			for ability: Dictionary in skills:
-				_add_entry(%EnemyEntries, ability.name, _effect(ability), Palette.TEXT)
+				_add_entry(%EnemyEntries, ability.name, Catalog.detail_text(ability), Palette.TEXT)
 
 
 func _phase(trigger: String, skill: String, effect: String, active: bool, inactive := "未触发", accent := Palette.GOLD_BRIGHT) -> void:
@@ -522,14 +522,6 @@ func _phase(trigger: String, skill: String, effect: String, active: bool, inacti
 	status.add_theme_color_override("font_color", tint)
 	heading.add_child(status)
 	_add_label(copy, effect, Palette.TEXT if active else Palette.MUTED)
-
-
-static func _effect(info: Dictionary) -> String:
-	var lines := PackedStringArray([info.description])
-	for keyword: String in info.get("keywords", []):
-		var rule := Catalog.keyword_info(keyword)
-		lines.append("【%s】%s" % [rule.label, rule.rule])
-	return "\n".join(lines)
 
 
 static func _clear_entries(list: VBoxContainer) -> void:

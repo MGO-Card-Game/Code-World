@@ -245,7 +245,7 @@ func _seed_108() -> void:
 				or music.pitch_scale != 1.0 or _bus_peak(&"Music") < 0.001):
 			failure = "战斗曲应在选牌和换回合时按原速持续播放"
 			return
-		if not panel.round_label.visible or panel.round_label.text != "第 %d 回合" % (round_index + 1) or panel.initiative.visible or panel.opening.visible:
+		if not panel.round_label.visible or panel.round_label.text != "第 %d 轮" % (round_index + 1) or panel.initiative.visible or panel.opening.visible:
 			failure = "wrong battle round or persistent intro"
 			return
 		if round_index == 0 and not captures.is_empty():

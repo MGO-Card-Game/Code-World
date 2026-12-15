@@ -30,19 +30,19 @@ static func lynx_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dict
 	if c.dieKind == "attack" and not c.item.has("battleMemo"):
 		c.item.battleMemo = 1
 		c.modifiers.minimumRoll = maxi(c.modifiers.minimumRoll, 2)
-		c.addBattleLog.call("山猫软靴让起手步伐更稳，本场第一次攻击的骰子最低为 2。")
+		c.addBattleLog.call("山猫软靴让起手步伐更稳，本场首次攻击时，每颗攻击骰保底 2。")
 
 
 static func headwind_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	var bonus := -1 if c.battle.round <= 2 else 1
 	c.modifiers.sidesOverride = int(c.modifiers.get("sidesOverride", 6)) + bonus
-	c.addBattleLog.call("逆风长靴尚未卸去风阻，本次骰面上限 -1。" if bonus < 0 else "逆风长靴借逆风蓄势，本次骰面上限 +1。")
+	c.addBattleLog.call("逆风长靴尚未卸去风阻，本次骰子上限 −1。" if bonus < 0 else "逆风长靴借逆风蓄势，本次骰子上限 +1。")
 
 
 static func stormstep_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if c.dieKind == "attack" and c.battle.round == 1:
 		c.modifiers.extraDice += 1
-		c.addBattleLog.call("迅雷战靴踏雷而起，本次攻击额外投 1 个骰子。")
+		c.addBattleLog.call("迅雷战靴踏雷而起，本次攻击骰数量 +1。")
 
 
 static func sunchaser_battle_start(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

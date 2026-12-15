@@ -849,6 +849,7 @@
         }
       },
       "keywords": [
+        "takeLow",
         "ignoreDefense"
       ],
       "modifiers": [],
@@ -935,6 +936,7 @@
         }
       },
       "keywords": [
+        "compareRolls",
         "ignoreDefense"
       ],
       "modifiers": [
@@ -1034,6 +1036,9 @@
           "handler": "equipment.crackedDieFace.effects.onBattleStart"
         }
       },
+      "keywords": [
+        "fixedRoll"
+      ],
       "modifiers": [],
       "name": "裂纹骰面",
       "rarity": "N"
@@ -1045,6 +1050,9 @@
           "handler": "equipment.dawnHalberd.effects.beforeRoll"
         }
       },
+      "keywords": [
+        "rollFloor"
+      ],
       "modifiers": [
         {
           "die": "attack",
@@ -1132,6 +1140,9 @@
           "handler": "equipment.fateCoin.effects.beforeRoll"
         }
       },
+      "keywords": [
+        "highestFace"
+      ],
       "modifiers": [
         {
           "die": "attack",
@@ -1154,6 +1165,9 @@
           "handler": "equipment.fateCrown.effects.onBattleStart"
         }
       },
+      "keywords": [
+        "highestFace"
+      ],
       "modifiers": [],
       "name": "命运王冠",
       "rarity": "PR"
@@ -1327,6 +1341,9 @@
           "handler": "equipment.lynxBoots.effects.beforeRoll"
         }
       },
+      "keywords": [
+        "rollFloor"
+      ],
       "modifiers": [
         {
           "die": "movement",
@@ -1433,6 +1450,7 @@
         }
       },
       "keywords": [
+        "highestFace",
         "ignoreDefense"
       ],
       "modifiers": [
@@ -1472,6 +1490,9 @@
           "handler": "equipment.oniBlade.effects.modifiers"
         }
       },
+      "keywords": [
+        "damageFloor"
+      ],
       "modifiers": [
         {
           "die": "initiative",
@@ -1572,6 +1593,7 @@
         }
       },
       "keywords": [
+        "compareRolls",
         "ignoreDefense"
       ],
       "modifiers": [],
@@ -1639,6 +1661,9 @@
           "handler": "equipment.starbreakerSword.effects.beforeRoll"
         }
       },
+      "keywords": [
+        "highestFace"
+      ],
       "modifiers": [
         {
           "die": "attack",
@@ -1656,6 +1681,9 @@
           "handler": "equipment.steadfastCloak.effects.afterDefensiveOpposedRoll"
         }
       },
+      "keywords": [
+        "compareRolls"
+      ],
       "modifiers": [
         {
           "die": "defense",
@@ -1943,6 +1971,9 @@
           "handler": "equipment.whetstoneDagger.effects.beforeRoll"
         }
       },
+      "keywords": [
+        "rollFloor"
+      ],
       "modifiers": [
         {
           "die": "attack",
@@ -3114,7 +3145,7 @@
     },
     "scrolls.decapitationOrder.effects.0.resolve": {
       "parameters": {
-        "body.body[0].expression.right": 3
+        "bonusDamage": 3
       },
       "source": "content/scrolls/combatSwing.ts#scrolls.decapitationOrder.effects.0.resolve"
     },
@@ -3124,7 +3155,7 @@
     },
     "scrolls.headhuntOrder.effects.0.resolve": {
       "parameters": {
-        "body.body[0].expression.right": 5
+        "bonusDamage": 5
       },
       "source": "content/scrolls/combatSwing.ts#scrolls.headhuntOrder.effects.0.resolve"
     },
@@ -4207,8 +4238,7 @@
       ],
       "keywords": [
         "needsTarget",
-        "replacesMovement",
-        "skipsPath"
+        "replacesMovement"
       ],
       "name": "移形换影",
       "rarity": "SR",
@@ -4241,7 +4271,8 @@
         }
       ],
       "keywords": [
-        "needsTarget"
+        "needsTarget",
+        "freeMovement"
       ],
       "name": "绊马索",
       "rarity": "N",
@@ -4255,7 +4286,9 @@
           "type": "rollTwice"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "takeHigh"
+      ],
       "name": "沉稳",
       "rarity": "R",
       "timings": [
@@ -4272,7 +4305,8 @@
         }
       ],
       "keywords": [
-        "battleOnly"
+        "battleOnly",
+        "fixedRoll"
       ],
       "name": "裂纹骰面",
       "rarity": "N",
@@ -4291,8 +4325,8 @@
         }
       ],
       "keywords": [
-        "ignoreDefense",
-        "eliteOnly"
+        "eliteOnly",
+        "ignoreDefense"
       ],
       "name": "斩首命令",
       "rarity": "R",
@@ -4327,7 +4361,8 @@
         }
       ],
       "keywords": [
-        "needsTarget"
+        "needsTarget",
+        "freeMovement"
       ],
       "name": "缴械",
       "rarity": "SR",
@@ -4396,7 +4431,8 @@
         }
       ],
       "keywords": [
-        "needsTarget"
+        "needsTarget",
+        "freeMovement"
       ],
       "name": "勒索信",
       "rarity": "R",
@@ -4428,7 +4464,8 @@
         }
       ],
       "keywords": [
-        "battleOnly"
+        "battleOnly",
+        "highestFace"
       ],
       "name": "命运王冠",
       "rarity": "PR",
@@ -4444,7 +4481,9 @@
           "type": "heal"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "freeMovement"
+      ],
       "name": "急救绷带",
       "rarity": "N",
       "timings": [
@@ -4459,7 +4498,10 @@
           "type": "rollTwice"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "takeHigh",
+        "takeLow"
+      ],
       "name": "狂暴卷轴",
       "rarity": "R",
       "timings": [
@@ -4492,7 +4534,9 @@
           "type": "heal"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "freeMovement"
+      ],
       "name": "野味",
       "rarity": "N",
       "timings": [
@@ -4525,8 +4569,8 @@
         }
       ],
       "keywords": [
-        "ignoreDefense",
-        "eliteOnly"
+        "eliteOnly",
+        "ignoreDefense"
       ],
       "name": "猎头令",
       "rarity": "SR",
@@ -4560,7 +4604,9 @@
           "value": 3
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "rollFloor"
+      ],
       "name": "铁壁令",
       "rarity": "N",
       "timings": [
@@ -4577,7 +4623,9 @@
           "type": "skipNextAttack"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "damageCap"
+      ],
       "name": "最后壁垒",
       "rarity": "SR",
       "timings": [
@@ -4592,7 +4640,8 @@
         }
       ],
       "keywords": [
-        "replacesMovement"
+        "replacesMovement",
+        "normalMovement"
       ],
       "name": "跃进",
       "rarity": "R",
@@ -4627,7 +4676,9 @@
           "type": "postRoundSelfHpLoss"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "selfCost"
+      ],
       "name": "极限突破",
       "rarity": "SR",
       "timings": [
@@ -4708,7 +4759,8 @@
         }
       ],
       "keywords": [
-        "needsTarget"
+        "needsTarget",
+        "freeMovement"
       ],
       "name": "太空步",
       "rarity": "R",
@@ -4757,7 +4809,8 @@
         }
       ],
       "keywords": [
-        "needsTarget"
+        "needsTarget",
+        "freeMovement"
       ],
       "name": "搜刮",
       "rarity": "R",
@@ -4772,7 +4825,9 @@
           "value": 4
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "rollFloor"
+      ],
       "name": "精准卷轴",
       "rarity": "N",
       "timings": [
@@ -4790,7 +4845,9 @@
           "type": "selfHpLoss"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "selfCost"
+      ],
       "name": "孤注一掷",
       "rarity": "R",
       "timings": [
@@ -4804,7 +4861,9 @@
           "type": "heal"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "freeMovement"
+      ],
       "name": "再生秘药",
       "rarity": "R",
       "timings": [
@@ -4820,7 +4879,8 @@
         }
       ],
       "keywords": [
-        "replacesMovement"
+        "replacesMovement",
+        "normalMovement"
       ],
       "name": "灵活行动",
       "rarity": "SR",
@@ -4835,7 +4895,8 @@
         }
       ],
       "keywords": [
-        "replacesMovement"
+        "replacesMovement",
+        "skipsPath"
       ],
       "name": "折返",
       "rarity": "R",
@@ -4854,7 +4915,9 @@
           "type": "maxRoll"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "highestFace"
+      ],
       "name": "逆鳞",
       "rarity": "PR",
       "timings": [
@@ -4872,7 +4935,9 @@
           "type": "maxRoll"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "highestFace"
+      ],
       "name": "突破",
       "rarity": "PR",
       "timings": [
@@ -4922,7 +4987,8 @@
         }
       ],
       "keywords": [
-        "replacesMovement"
+        "replacesMovement",
+        "normalMovement"
       ],
       "name": "翻跟头",
       "rarity": "N",
@@ -4937,7 +5003,9 @@
           "value": 4
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "rollFloor"
+      ],
       "name": "坚守卷轴",
       "rarity": "N",
       "timings": [
@@ -4982,7 +5050,8 @@
         }
       ],
       "keywords": [
-        "replacesMovement"
+        "replacesMovement",
+        "skipsPath"
       ],
       "name": "回城卷轴",
       "rarity": "SR",
@@ -5001,7 +5070,8 @@
         }
       ],
       "keywords": [
-        "needsTarget"
+        "needsTarget",
+        "freeMovement"
       ],
       "name": "绊索",
       "rarity": "N",

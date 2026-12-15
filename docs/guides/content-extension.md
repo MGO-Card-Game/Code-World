@@ -11,6 +11,20 @@
 
 两份 JSON 都参与[联机内容指纹](../../godot/scripts/shared/net/room_protocol.gd)的计算。即使只改文案，联机时也要同步更新客户端和房间服。旧处理器中的 `source` 是历史来源说明，运行时只使用 ID 和参数。既有参数键与对应函数成对修改，新处理器使用含义明确的参数名。
 
+## 卡面描述
+
+装备和卷轴的 `descriptionBlocks` 按顺序组成卡面。[排版代码](../../godot/scripts/shared/data/card_description.gd)在加载目录时生成 `description`，现有界面仍读取这个字段。仅有旧式 `description` 的条目继续可用。卡面、关键词和图鉴用词见[描述规范](../design/equipment-balance.md#装备与卷轴描述规范)。
+
+| 描述块示例 | 数值来源和用途 |
+|---|---|
+| `{"modifiers":true}` | 按规则中的装备 `modifiers` 输出属性、正负号和非交易获得时的生命恢复 |
+| `{"effect":0,"text":"本次攻击 +{value}。"}` | 从卷轴第 1 个效果取数值，编号从 0 开始。目标类取 `apply`，自定义效果取 `resolve` 引用的处理器参数 |
+| `{"hook":"afterOpposedRoll","text":"攻击时，若比点胜出，额外伤害 +{bonusDamage}。"}` | 用装备钩子找到处理器，读取 `parameters.bonusDamage` |
+| `{"grant":"throneBreakerStrike"}` | 复用同名临时卷轴的类别及正文。先登记卷轴，再从装备引用 |
+| `{"title":"攻守转换","text":"基础攻击减半，向下取整。防御增加等同于扣除的攻击点数。"}` | 直接描述特殊机制。标题可省略，规则常量写在脚本中的效果应逐项核对 |
+
+词条名称与解释放在目录的 `ruleTerms` 和 `keywords`，新增关键词同时更新 `keywordOrder`。已有术语可用 `{"term":"highestFace"}` 引用。两份 JSON 的卡牌 `keywords` 填相同 ID。一般关键词在正文首次出现处自动标出，`forms` 可指定「比点胜出」「比点落败」等变体。`tag: true` 表示前置标签，正文无需重复。`ignoreDefense` 和 `skipsPath` 保留原 ID，分别显示为「额外伤害」「传送」。
+
 ## 新增内容
 
 ### 卷轴

@@ -101,10 +101,10 @@ func _test_offer() -> void:
 	check.call(cards[0].icon == Trade.Sprites.scroll_thumbnail("plunder") and not trade.body_scroll.is_ancestor_of(trade.primary)
 		and not trade.body_scroll.is_ancestor_of(trade.cancel), "交易报价显示卷轴缩略图，操作区不随列表滚动")
 	cards[0].mouse_entered.emit()
-	check.call(cards[0].text.contains("搜刮") and trade._description.text.contains("【") and trade._description.text.contains("随机抽走"),
+	check.call(cards[0].text.contains("搜刮") and trade._description.text.contains("【不消耗移动】") and trade._description.text.contains("随机抽取 1 张卷轴"),
 		"悬停显示卷轴关键字和完整效果")
 	gear[0].grab_focus()
-	check.call(gear[0].text.contains("铁剑") and trade._description.text.contains("攻击永久 +1")
+	check.call(gear[0].text.contains("铁剑") and trade._description.text.contains("攻击 +1")
 		and gear[0].icon == Art.icon("sword"), "聚焦显示装备效果与专属图标")
 	for list: Array in [cards, gear]:
 		list[0].pressed.emit()

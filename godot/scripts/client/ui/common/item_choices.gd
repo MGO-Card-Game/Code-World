@@ -81,6 +81,7 @@ func _make_button(kind: String) -> Button:
 	button.text = "%s\n%s  ·  %s" % [info.name, info.rarity, info.categoryName]
 	button.accessibility_name = info.name
 	button.accessibility_description = Modal.card_description(info)
+	button.tooltip_text = Catalog.detail_text(info)
 	button.icon = Sprites.scroll_thumbnail(kind) if _scrolls else Art.equipment_icon(kind)
 	button.add_theme_constant_override("h_separation", 8)
 	var base := Palette.FIELD_BG.lerp(tint, 0.08)

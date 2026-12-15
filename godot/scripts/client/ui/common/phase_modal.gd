@@ -94,8 +94,7 @@ func set_minimizable(allowed: bool) -> void:
 
 
 static func card_description(info: Dictionary) -> String:
-	var tags := PackedStringArray()
-	for keyword: String in info.get("keywords", []):
-		tags.append("【%s】" % Catalog.keyword_info(keyword).get("label", keyword))
-	tags.append(info.get("description", ""))
-	return " ".join(tags)
+	var text: String = info.get("description", "")
+	if info.has("descriptionBlocks") or not info.has("keywords"):
+		return text
+	return Catalog.CardDescription.mark_keywords(text, info.keywords, Catalog.load_catalog().keywords, true)

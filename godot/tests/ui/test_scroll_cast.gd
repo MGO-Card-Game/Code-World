@@ -2,6 +2,7 @@ extends "res://tests/support/client_scene_case.gd"
 
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const A := "player1"
 const B := "player2"
 
@@ -28,10 +29,30 @@ func run() -> void:
 	await _duel()
 	await _lethal()
 	await _boss()
+	_check_cast_text()
 	window.size = old_size
 	window.content_scale_mode = old_mode
 	main.set_process(running)
 	await _settle()
+
+
+func _check_cast_text() -> void:
+	# 三张同时亮牌是战斗里最窄的展示位置。用实际字体检查代价和例外能否完整显示。
+	var cast = main.battle_panel.cast
+	var label: Label = cast.effects[0]
+	var scrolls: Dictionary = Catalog.load_catalog().scrolls
+	for id: String in scrolls:
+		var info: Dictionary = scrolls[id]
+		if info.timings == ["map"]: continue
+		label.size = Vector2(126, 58)
+		label.add_theme_font_size_override("font_size", 12)
+		label.text = cast._effect_text(id, info, {}, main.playback)
+		check.call(label.get_line_count() == label.get_visible_line_count(), "战斗亮牌效果不截断 " + id)
+		if id == "battlefieldMedicine":
+			check.call(label.text.contains("跳过下次地图移动"), "战斗亮牌保留跨阶段代价")
+		elif id == "limitBreak":
+			check.call(label.text.contains("轮末若战斗继续") and label.text.contains("自损 2 点生命"), "亮牌保留极限突破的条件和代价")
+	label.text = ""
 
 
 func _map() -> void:

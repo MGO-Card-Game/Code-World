@@ -28,7 +28,7 @@ static func blank_talisman_before_roll(context: Dictionary, _parameters: Diction
 static func blood_oath_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if context.ownHp * 2 < context.ownMaxHp:
 		context.modifiers.sidesOverride = int(context.modifiers.get("sidesOverride", 6)) + 1
-		context.addBattleLog.call("血誓指环回应伤势，本次骰面上限 +1。")
+		context.addBattleLog.call("血誓指环回应伤势，本次骰子上限 +1。")
 
 
 static func cracked_die_face_battle_start(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -59,7 +59,7 @@ static func reverse_hourglass_before_roll(context: Dictionary, _parameters: Dict
 		context.item.battleMemo = spent | spent_flag
 		context.modifiers.extraDice += 1
 		var die_name := "攻击" if attack else "防御"
-		context.addBattleLog.call("逆刻沙漏倒转片刻，本场第一次%s额外投 1 个骰子。" % die_name)
+		context.addBattleLog.call("逆刻沙漏倒转片刻，本场首次%s，%s骰数量 +1。" % [die_name, die_name])
 
 
 static func scavengers_satchel_battle_start(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

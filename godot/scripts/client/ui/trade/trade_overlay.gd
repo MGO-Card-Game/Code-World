@@ -141,7 +141,7 @@ func _scrolled(_amount: float) -> void:
 func _preview(button: Button) -> void:
 	_previewed = button
 	if button != null:
-		_description.text = "%s    ·    %s" % [button.accessibility_name, button.accessibility_description]
+		_description.text = "%s    ·    %s" % [button.accessibility_name, button.accessibility_description.replace("\n", "")]
 		_description.add_theme_color_override("font_color", Palette.TEXT)
 		return
 	var selected := scrolls.selected_names() + equipment.selected_names()

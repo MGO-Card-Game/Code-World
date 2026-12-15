@@ -206,7 +206,7 @@ func _test_opening_names() -> void:
 		main.playback_speed.button_pressed = false
 		_broadcast()
 		check.call(not intro.visible and not panel.initiative.visible and not a._dice_stack.visible and not b._dice_stack.visible
-			and not main.playback.is_playing() and panel.round_label.visible and panel.round_label.text == "第 1 回合"
+			and not main.playback.is_playing() and panel.round_label.visible and panel.round_label.text == "第 1 轮"
 			and a.attack_ring_visible, "自然结束、内部收尾或切席后均只留回合与金圈")
 		b.inspect_button.grab_focus()
 		check.call(b.status_hint.is_visible_in_tree() and b.status_hint.text == b.actor_name + " · 防守方"

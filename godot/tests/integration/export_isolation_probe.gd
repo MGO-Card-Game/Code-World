@@ -92,7 +92,7 @@ func _verify() -> void:
 	await get_tree().process_frame
 	var battle = main.battle_panel
 	report.battleUI = battle.is_visible_in_tree() and battle.confirm.is_visible_in_tree() and battle.confirm.text.is_empty() \
-		and battle.confirm.icon != null and battle.round_label.text == "第 1 回合" and battle.log_button.is_visible_in_tree() \
+		and battle.confirm.icon != null and battle.round_label.text == "第 1 轮" and battle.log_button.is_visible_in_tree() \
 		and not main.overlay_host.has_node("DebugSeat") and main.game_menu.is_visible_in_tree() and main.speed_badge.is_visible_in_tree()
 	valid = valid and report.battleUI
 	report.giants = []

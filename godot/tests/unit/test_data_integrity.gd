@@ -40,6 +40,59 @@ func run() -> void:
 	_prices_and_weights()
 	_map()
 	_test_catalog()
+	_card_descriptions()
+
+
+func _card_descriptions() -> void:
+	_same_ids(c.keywordOrder, c.keywords.keys(), "关键词顺序")
+	for id: String in c.keywords:
+		var keyword: Dictionary = c.keywords[id]
+		check.call(not keyword.label.is_empty() and not keyword.rule.is_empty(), "关键词定义 " + id)
+	for table: String in ["equipment", "scrolls"]:
+		for id: String in c[table]:
+			var info: Dictionary = c[table][id]
+			var rule: Dictionary = r[table][id]
+			var text: String = info.description
+			check.call(not text.is_empty() and not text.contains("{") and not text.contains("}") and not text.contains(".0"), "卡面数值完整 " + id)
+			_same_ids(info.keywords, rule.get("keywords", []), "关键词与规则一致 " + id)
+			for key: String in info.keywords:
+				var keyword: Dictionary = c.keywords.get(key, {})
+				check.call(not keyword.is_empty(), "关键词引用 " + id + "." + key)
+				if keyword.is_empty(): continue
+				var marked := 0
+				for word: String in keyword.get("forms", [keyword.label]):
+					marked += text.count("【%s】" % word)
+				check.call(marked == 1 and Catalog.detail_text(info).contains(keyword.rule), "只标记一次且可查定义 " + id + "." + key)
+			if table == "equipment":
+				var blocks: Array = info.get("descriptionBlocks", [])
+				var attributes: Array = blocks.filter(func(b): return b.has("modifiers"))
+				check.call(attributes.size() == (0 if rule.modifiers.is_empty() else 1), "装备常驻属性 " + id)
+				for block: Dictionary in blocks:
+					if block.has("grant"):
+						var granted: Dictionary = c.scrolls[block.grant]
+						check.call(granted.name == info.name and "battleOnly" in granted.keywords and not granted.drawable,
+							"同名装备引用本场限定卷轴 " + id)
+			else:
+				check.call(info.replacesMovement == ("replacesMovement" in info.keywords)
+					and info.needsTarget == ("needsTarget" in info.keywords), "移动与目标限制 " + id)
+	check.call(c.equipment.shadowlessSword.description.contains("【比点胜出】")
+		and c.equipment.steadfastCloak.description.contains("【比点落败】"), "比点从佩戴者视角描述")
+	check.call(c.equipment.twinRapier.description.contains("首颗") and c.equipment.twinRapier.description.contains("首次攻击不触发")
+		and c.equipment.stormstepBoots.description.contains("第 1 轮由你先攻") and "damageFloor" in c.equipment.oniBlade.keywords,
+		"首颗骰、先攻和伤害下限")
+	check.call(c.equipment.ultimateWall.description.begins_with("【攻守转换】基础攻击减半")
+		and not c.keywords.has("ultimateWall"), "独有标题不引入通用关键词")
+	check.call(c.scrolls.lureHornTaunt.description.contains("攻击总值 −2")
+		and not c.equipment.warDrumEarring.description.contains("骰点总值"), "固定加值不改变比点")
+	var changed: Dictionary = r.scrolls.might.duplicate(true)
+	changed.effects[0].value = 7
+	check.call(Catalog.CardDescription.compose(c.scrolls.might, changed, c, r.handlers) == "本次攻击 +7。", "卷轴取实际效果值")
+	changed = r.equipment.sword.duplicate(true)
+	changed.modifiers[0].value = -2
+	check.call(Catalog.CardDescription.compose(c.equipment.sword, changed, c, r.handlers) == "攻击 −2。", "属性按实际符号变化")
+	var hooks := {r.equipment.shadowlessSword.effects.afterOpposedRoll.handler: {"parameters": {"bonusDamage": 8}}}
+	check.call(Catalog.CardDescription.compose(c.equipment.shadowlessSword, r.equipment.shadowlessSword, c, hooks).contains("【额外伤害】 +8"),
+		"处理器数值随规则自动同步")
 
 
 func _integer(value: Variant) -> bool:
@@ -153,7 +206,7 @@ func _test_catalog() -> void:
 		if Catalog.enemy_info(id).get("tier") == "boss":
 			bosses += 1
 	check.call(interference == 8 and bosses == 3, "8 interference scrolls and 3 bosses")
-	check.call(Catalog.keyword_info("ignoreDefense").get("label") == "无视防御", "public keyword")
+	check.call(Catalog.keyword_info("ignoreDefense").get("label") == "额外伤害", "public keyword")
 	check.call(Catalog.rule_term_info("maxHp").get("group") == "stat", "rule term")
 	check.call(Catalog.equipment_info("bloodthirstyBattleplate").get("category") == "armor", "equipment")
 	check.call(Catalog.blessing_info("giantStrength").get("enabled") == true, "blessing")

@@ -246,7 +246,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 		pending.push_front(current)
 	var kind: String = current.get("type", "")
 	var attacker := Visual.visual_attacker(battle, pending)
-	# 交接开始时同步换金圈与回合号。落地后才给新一方出牌。
+	# 交接开始时同步换金圈与轮次。落地后才给新一方出牌。
 	if kind == "battleRoundAdvanced":
 		attacker = current.get("attacker", attacker)
 	_round_attacker = attacker
@@ -287,7 +287,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 	$Stage/Scenery.set_region(region, giant_id)
 	var initiative_pending := not Visual.first_of_type(pending, "initiativeRolled").is_empty()
 	_opening = initiative_pending or kind in ["battleStarted", "initiativeRolled"]
-	round_label.text = "第 %d 回合" % maxi(1, shown_round)
+	round_label.text = "第 %d 轮" % maxi(1, shown_round)
 	round_label.visible = not _opening
 	opening.visible = kind == "battleStarted"
 	initiative.visible = kind == "initiativeRolled"
@@ -446,7 +446,7 @@ func _show_choice(state: Dictionary, battle: Dictionary, viewer: String) -> void
 			if timing == "beforeAttackRoll" and equipment.any(func(item: Dictionary) -> bool: return item.kind == "warcasterPauldron"):
 				beat_text.text = "受魔战肩影响，攻击时无法使用卷轴"
 			else:
-				beat_text.text = "本回合没有可用卷轴"
+				beat_text.text = "本轮没有可用卷轴"
 			%BeatIcon.texture = Sprites.scaled("scroll", 24)
 		var other := "choiceB" if _choosing_side == "a" else "choiceA"
 		if battle.get("kind") == "pvp" and battle.get(other, {}).get("status", "pending") != "pending":
@@ -502,9 +502,10 @@ func _sync_cards(cards: Dictionary, playing: bool) -> void:
 		var button := _buttons[id]
 		var info := Catalog.scroll_info(cards[id])
 		button.show_card(info, not playing, cards[id])
-		button.tooltip_text = "%s · %s · %s\n%s" % [info.name, info.rarity, info.categoryName, Modal.card_description(info)]
+		var caption := "%s · %s · %s\n" % [info.name, info.rarity, info.categoryName]
+		button.tooltip_text = caption + Catalog.detail_text(info)
 		button.accessibility_name = info.name
-		button.accessibility_description = button.tooltip_text
+		button.accessibility_description = caption + info.description.replace("\n", " ")
 		button.disabled = playing
 		button.set_chosen(id in _selected)
 		if button.get_index() != index:
@@ -530,7 +531,7 @@ func _update_hand_hint() -> void:
 	if not _handoff.is_empty():
 		hint = _handoff
 	if card != null:
-		hint = card.tooltip_text
+		hint = card.accessibility_description
 	if confirm.has_focus() and not confirm.disabled:
 		hint = confirm.tooltip_text
 	if _request_pending and confirm.visible:

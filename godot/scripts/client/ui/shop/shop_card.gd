@@ -73,6 +73,7 @@ func show_offer(offer: Dictionary, gold: int, mine: bool) -> void:
 				art = Sprites.scaled("star", 48)
 	caption = info.get("name", "一张卷轴" if _concealed else category)
 	rarity = info.get("rarity", "")
+	button.tooltip_text = Catalog.detail_text(info) if info.has("descriptionBlocks") else ""
 	effect = "牌面仅对正在选购的玩家可见" if _concealed else Modal.card_description(info)
 	tint = Palette.RARITY_LINE.get(rarity, Palette.MUTED if _concealed else Palette.HEALING)
 	price_note = "还差 %d" % (cost - gold) if mine and not sold and gold < cost else ""
@@ -86,6 +87,7 @@ func show_offer(offer: Dictionary, gold: int, mine: bool) -> void:
 
 func show_supply(scroll: bool, player: Dictionary, compact: bool) -> void:
 	_camp = true
+	button.tooltip_text = ""
 	_compact = compact
 	var prices := Catalog.camp_shop_info()
 	cost = int(prices.scrollPrice if scroll else prices.healingPrice)

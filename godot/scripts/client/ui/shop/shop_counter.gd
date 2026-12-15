@@ -289,7 +289,8 @@ func _preview(key: String) -> void:
 	var card: Card = _options.buttons[key].get_node("Goods")
 	preview_name.text = card.caption + "   ·   " + card.category
 	preview_name.add_theme_color_override("font_color", card.tint)
-	description.text = card.effect
+	# 货架预览只有两行，独立效果用句号分隔并按可用宽度换行。
+	description.text = card.effect.replace("\n", "")
 	balance_hint.add_theme_color_override("font_color", Palette.MUTED)
 	if card.sold:
 		balance_hint.text = "已售罄"

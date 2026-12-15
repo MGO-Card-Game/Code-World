@@ -152,6 +152,13 @@ func _enter(seed_value: int, gold := 50, region := "foothill") -> void:
 
 func _shelf(extended: bool) -> void:
 	await _enter(10, 200)
+	var note := shop.counter.description
+	var original := note.text
+	var data := Catalog.load_catalog()
+	for info: Dictionary in data.equipment.values() + data.scrolls.values():
+		note.text = info.description.replace("\n", "")
+		check.call(note.get_line_count() <= 2, "%s 商栈预览超过两行 %s" % [info.name, window.size])
+	note.text = original
 	_fits(shop.options.get_children() + [shop.counter.portrait, shop.counter.description, shop.counter.balance_hint,
 		shop.counter.bag, shop.minimize, shop.leave_shop])
 	check.call(shop.options.columns == 3 and shop.counter.preview_name.text.contains("八面骰印") \
@@ -174,7 +181,7 @@ func _shelf(extended: bool) -> void:
 	check.call(before == client.room, "禁用商品不扣款")
 	_button(0).grab_focus()
 	await _key(KEY_TAB)
-	check.call(_button(1).has_focus() and shop.counter.description.text.contains("无视防御") \
+	check.call(_button(1).has_focus() and shop.counter.description.text.contains("额外伤害") \
 		and shop.counter.balance_hint.text.contains("90 金币"), "键盘焦点更新预览")
 	Pointer.hover_at(window, _button(0).get_global_rect().get_center())
 	await _settle()
@@ -296,6 +303,8 @@ func _long_text() -> void:
 		check.call(note.get_line_count() <= 2 and note.get_line_count() == note.get_visible_line_count() \
 			and shop.counter.portrait.size == Vector2(320, 424) and shop.size == Store.Counter.PANEL_MARKET,
 			"长商品说明不截断 %d 行数 %d/%d 店主 %s 画框 %s" % [i, note.get_visible_line_count(), note.get_line_count(), shop.counter.portrait.size, shop.size])
+		if i == 1:
+			check.call(_button(i).tooltip_text.contains(Catalog.keyword_info("damageFloor").rule), "购买前悬停可查鬼切的伤害下限")
 		if i in [0, 1, 4]:
 			await _shot("long-%d" % i)
 	await _click(_button(5))

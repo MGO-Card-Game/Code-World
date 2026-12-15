@@ -120,12 +120,12 @@ func _test_visuals() -> void:
 	check.call(panel.opening.name_a.get_theme_color("font_color") == Color(state.players.player1.color).lightened(0.38)
 		and panel.opening.name_b.get_theme_color("font_color") == panel.Palette.ENEMY_NAME.lightened(0.38), "敌我按阵营着色")
 	check.call(panel.confirm.size == Vector2(76, 76) and panel.confirm.text.is_empty() and panel.beat_text.get_theme_font_size("font_size") == 12, "方形图标操作键")
-	check.call(not panel.initiative.visible and not panel.round_label.visible and panel.round_label.text == "第 1 回合" and not panel.confirm.visible,
+	check.call(not panel.initiative.visible and not panel.round_label.visible and panel.round_label.text == "第 1 轮" and not panel.confirm.visible,
 		"入场不显示常驻标题、未来回合或预选操作")
 	check.call(panel.side_a.bar.value == 14 and panel.side_b.bar.value == 9 and panel.side_b.bar.max_value == 102, "pending HP on both sides, affixed maximum")
 	check.call(panel.side_a.status.get_node("frost").tooltip_text == "霜冻侵蚀 · 下一次攻击 -2" and panel.side_b.status.get_node("disintegrate").tooltip_text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
 	var affix_button: Button = panel.side_b.status.get_node("affix")
-	check.call(affix_button.tooltip_text.contains("R · 怪物词条 · 淬毒的") and affix_button.tooltip_text.contains("【无视防御】") and affix_button.tooltip_text.contains("额外造成 1 点伤害"), "affix rarity, name, keyword, description")
+	check.call(affix_button.tooltip_text.contains("R · 怪物词条 · 淬毒的") and affix_button.tooltip_text.contains("【额外伤害】 +1") and affix_button.tooltip_text.count("额外伤害") == 1, "affix rarity, name, keyword, description")
 	check.call(panel.log_text.text.is_empty() and panel.log_text.get_parent() is ScrollContainer, "new battle with queued rolls does not disclose the settled log")
 	affix_button.grab_focus()
 	check.call(panel.side_b.status_hint.visible and panel.side_b.status_hint.text == affix_button.tooltip_text, "keyboard focus reveals the full affix description")
@@ -141,7 +141,7 @@ func _test_visuals() -> void:
 		if label.is_visible_in_tree():
 			traits.append(label.text)
 	check.call(inspect.is_visible_in_tree() and inspect.title.text == "淬毒的诡异肉块" and inspect._stats.info.attack == 3 and inspect._stats.info.defense == 4
-		and "\n".join(traits).contains("崩解") and "\n".join(traits).contains("无视防御"), "portrait opens authoritative elite stats, abilities and affix")
+		and "\n".join(traits).contains("崩解") and "\n".join(traits).contains("额外伤害"), "portrait opens authoritative elite stats, abilities and affix")
 	var affix_card: PanelContainer = inspect.get_node("%EnemyEntries").get_child(1)
 	check.call(affix_card.find_children("*", "TextureRect", true, false)[0].texture == affix_button.icon,
 		"战斗和敌情页展示同一词条图标")
@@ -217,7 +217,7 @@ func _test_visuals() -> void:
 	check.call(log_at_impact.contains("9 → 5") and log_at_impact == panel.log_text.text, "the log records each visible hit once")
 	_step()
 	check.call(not panel.initiative.visible, "initiative leaves the header after round one")
-	check.call(panel.round_label.text == "第 2 回合" and panel.side_b.is_attacking and panel.side_b.inspect_button.tooltip_text == "淬毒的诡异肉块 · 攻击方" and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
+	check.call(panel.round_label.text == "第 2 轮" and panel.side_b.is_attacking and panel.side_b.inspect_button.tooltip_text == "淬毒的诡异肉块 · 攻击方" and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
 	check.call(panel.confirm.visible and panel.confirm.disabled, "decision visible but locked until presentation finishes")
 	_step()
 	check.call(panel.side_a.portrait.position == Vector2.ZERO and panel.side_b.portrait.position == Vector2.ZERO
@@ -354,7 +354,7 @@ func _test_ending(equipment_first: bool) -> void:
 func _test_equipment_options() -> void:
 	var offered := outcome.loot.get_child(1)
 	check.call(outcome.title.text.contains("青岚获得了嗜血战甲") and offered.get_node("Source").text.contains("SR · 防具")
-		and offered.get_node("Note").text.contains("【无视防御】") and offered.get_node("Note").text.contains("防御骰上限 +1"),
+		and offered.get_node("Note").text.contains("【额外伤害】") and offered.get_node("Note").text.contains("防御骰上限 +1"),
 		"new item details from catalog")
 	check.call(outcome.loot.get_child_count() == 2 and outcome.loot.get_child(0).find_child("CardName", true, false).text == "边境皮甲"
 		and offered.get_node("Stage/Art/Icon").texture == Outcome.ShopArt.icon("bloodthirstyBattleplate")

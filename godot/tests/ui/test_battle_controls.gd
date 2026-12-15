@@ -86,8 +86,8 @@ func _test_choices(resolution: String) -> void:
 		for neighbor in action_row:
 			if neighbor != tool:
 				tools_ok = tools_ok and not tool.get_global_rect().intersects(neighbor.get_global_rect())
-	check.call(tools_ok and panel.round_label.text == "第 1 回合" and main.game_panel.visible and not main.overlay_host.has_node("DebugSeat"),
-		"棋盘第 39 回合不影响战斗第 1 回合，右上按钮对齐且可读屏 " + resolution)
+	check.call(tools_ok and panel.round_label.text == "第 1 轮" and main.game_panel.visible and not main.overlay_host.has_node("DebugSeat"),
+		"棋盘第 39 回合不影响战斗第 1 轮，右上按钮对齐且可读屏 " + resolution)
 	var badge: Label = main.speed_badge
 	var speed: Button = main.playback_speed
 	Pointer.click_at(window, badge.get_global_rect().get_center())
@@ -151,7 +151,7 @@ func _test_choices(resolution: String) -> void:
 	Pointer.click_button(action)
 	main._process(12.0)
 	await _settle()
-	check.call(panel.round_label.text == "第 2 回合" and panel.log_preview.visible and panel.log_preview.text.contains("生命")
+	check.call(panel.round_label.text == "第 2 轮" and panel.log_preview.visible and panel.log_preview.text.contains("生命")
 		and not panel.log_preview.text.contains("\n") and panel.log_text.text.contains("基础"), "正常提交后仅预览最近结算 " + resolution)
 	await _test_scrolling(resolution)
 	main._on_leave_room()
@@ -189,7 +189,7 @@ func _test_damage() -> void:
 		[2, 6, "", 20, "防御成功", "格挡", "攻 2 对 防 6 · 伤害 0", "", "block"],
 		[6, 6, "", 20, "防御成功", "格挡", "攻 6 对 防 6 · 伤害 0", "", "tie"],
 		[8, 6, "stoneheartArmor", 20, "伤害抵消", "0", "攻 8 对 防 6 · 实际伤害 0", "本次伤害减少 3", "cancelled"],
-		[3, 6, "blackIronGreatsword", 20, "命中", "−2", "攻 3 对 防 6 · 实际伤害 2", "额外造成 2 点伤害", "bonus"],
+		[3, 6, "blackIronGreatsword", 20, "命中", "−2", "攻 3 对 防 6 · 实际伤害 2", "额外伤害 +2", "bonus"],
 		[8, 2, "waningMoonCuirass", 20, "命中", "−3", "攻 8 对 防 2 · 实际伤害 3", "伤害减半至 3", "reduced"],
 		[8, 2, "undyingKingPlate", 2, "命中", "−1", "生命 2 → 1", "保留 1 点生命", "survive"],
 	]

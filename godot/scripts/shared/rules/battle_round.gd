@@ -297,7 +297,7 @@ func _apply_scroll_effect(source: String, target: String, title: String, effect:
 		"damageCap":
 			modifiers.damageCap = mini(modifiers.damageCap, maxi(0, effect.amount))
 		"selfHpLoss":
-			var line := "%s使用%s，损失 %d 点生命。" % [names[source], title, effect.amount]
+			var line := "%s使用%s，自损 %d 点生命。" % [names[source], title, effect.amount]
 			if _lose_hp(source, effect.amount, line):
 				winner = target
 		"postRoundSelfHpLoss":
@@ -374,7 +374,7 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 		var penalty: int = battle.nextPlayerAttackPenalty
 		battle.nextPlayerAttackPenalty = 0
 		attack.flatBonus -= penalty
-		_log("霜冻侵蚀武器，本次攻击 -%d。" % penalty)
+		_log("霜冻侵蚀武器，本次攻击 −%d。" % penalty)
 	var attack_roll := roll_for_side(attacker, "attack", attack)
 	var defense_roll := roll_for_side(defender, "defense", defense)
 	attack_context.roll = attack_roll
@@ -420,12 +420,12 @@ func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) 
 	battle.erase("nextAttackDieSidesPenalty" + suffix)
 	if sides_penalty > 0:
 		attack.dieSidesBonus -= sides_penalty
-		_log("%s受到寒霜钉干扰，本次攻击骰上限 -%d。" % [names[attacker], sides_penalty])
+		_log("%s受到寒霜钉干扰，本次攻击骰上限 −%d。" % [names[attacker], sides_penalty])
 	var roll_penalty: int = battle.get("nextAttackRollPenalty" + suffix, 0)
 	battle.erase("nextAttackRollPenalty" + suffix)
 	if roll_penalty > 0:
 		attack.flatBonus -= roll_penalty
-		_log("%s受到诱敌号角干扰，本次攻击骰结果 -%d。" % [names[attacker], roll_penalty])
+		_log("%s受到诱敌号角干扰，本次攻击总值 −%d。" % [names[attacker], roll_penalty])
 	if not _resolve_scroll_effects(attack_scrolls, attacker, defender, attack):
 		return false
 	if not winner.is_empty():
@@ -477,4 +477,4 @@ func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) 
 
 
 func _pay_round_cost(side: String, amount: int) -> bool:
-	return amount > 0 and _lose_hp(side, amount, "%s为极限突破支付代价，损失 %d 点生命。" % [names[side], amount])
+	return amount > 0 and _lose_hp(side, amount, "%s为极限突破支付代价，自损 %d 点生命。" % [names[side], amount])

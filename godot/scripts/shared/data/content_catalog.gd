@@ -2,6 +2,8 @@ class_name ContentCatalog
 extends RefCounted
 
 const CATALOG_PATH := "res://data/content_catalog.json"
+const CardDescription = preload("res://scripts/shared/data/card_description.gd")
+const Rules = preload("res://scripts/shared/data/rules_data.gd")
 
 static var _data: Dictionary = {}
 static var _loaded := false
@@ -18,6 +20,7 @@ static func load_catalog(force_reload: bool = false) -> Dictionary:
 			var json := JSON.new()
 			if json.parse(file.get_as_text()) == OK and json.data is Dictionary and json.data.get("schemaVersion") == 1:
 				_data = json.data
+				CardDescription.prepare(_data, Rules.load_rules())
 			else:
 				push_error("内容目录格式无效：%s" % CATALOG_PATH)
 	return _data
@@ -82,6 +85,14 @@ static func map_event_info(kind: String) -> Dictionary:
 
 static func keyword_info(kind: String) -> Dictionary:
 	return _info("keywords", kind)
+
+
+static func detail_text(info: Dictionary) -> String:
+	var lines := PackedStringArray([info.description])
+	for key: String in info.get("keywords", []):
+		var keyword := keyword_info(key)
+		lines.append("【%s】%s" % [keyword.label, keyword.rule])
+	return "\n".join(lines)
 
 
 static func rule_term_info(kind: String) -> Dictionary:

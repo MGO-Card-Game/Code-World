@@ -230,6 +230,8 @@ func _create_item(entry: Dictionary) -> VBoxContainer:
 	note.name = "Note"
 	slot.add_child(note)
 	_set_note(slot, info.get("description", entry.balance))
+	if info.has("descriptionBlocks"):
+		slot.tooltip_text = Catalog.detail_text(info)
 	slot.accessibility_name = " · ".join(PackedStringArray([entry.name]) + tags)
 	return slot
 

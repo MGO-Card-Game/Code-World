@@ -14,14 +14,14 @@ static func black_iron_before_roll(c: Dictionary, _parameters: Dictionary, _data
 	if c.dieKind == "attack":
 		c.modifiers.rollAttempts = maxi(c.modifiers.rollAttempts, 2)
 		c.modifiers.rollSelection = "lowest"
-		c.addBattleLog.call("黑铁巨剑沉重难驭，本次攻击投 2 次并取较低值。")
+		c.addBattleLog.call("黑铁巨剑沉重难驭，每颗攻击骰掷 2 次取低。")
 
 
 static func black_iron_after_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
 	if c.dieKind == "attack":
 		var bonus := int(parameters.bonusDamage)
 		c.modifiers.bonusDamage += bonus
-		c.addBattleLog.call("黑铁巨剑以重量碾过防线，额外造成 %d 点伤害。" % bonus)
+		c.addBattleLog.call("黑铁巨剑以重量碾过防线，额外伤害 +%d。" % bonus)
 
 
 static func oni_modifiers(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> Array:
@@ -31,20 +31,20 @@ static func oni_modifiers(c: Dictionary, _parameters: Dictionary, _data: Diction
 static func oni_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if c.dieKind == "attack" and _oni_unlocked(c.player):
 		c.modifiers.minimumDamage = maxi(c.modifiers.minimumDamage, 3)
-		c.addBattleLog.call("鬼切已经解锁，本次攻击至少造成 3 点固定伤害。")
+		c.addBattleLog.call("鬼切已经解锁，本次攻击的伤害下限为 3。")
 
 
 static func shadowless_after_opposed_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
 	if c.attackRoll.sum > c.defenseRoll.sum:
 		var bonus := int(parameters.bonusDamage)
 		c.modifiers.bonusDamage += bonus
-		c.addBattleLog.call("无影剑越过防守的空隙，本次攻击附加 %d 点伤害。" % bonus)
+		c.addBattleLog.call("无影剑比点胜出，额外伤害 +%d。" % bonus)
 
 
 static func old_knight_after_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if c.dieKind == "attack" and c.roll.sides in c.roll.dice:
 		c.modifiers.bonusDamage += 1
-		c.addBattleLog.call("旧骑士长剑掷出 %d，额外造成 1 点伤害。" % c.roll.sides)
+		c.addBattleLog.call("旧骑士长剑掷出 %d，额外伤害 +1。" % c.roll.sides)
 
 
 static func whetstone_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -79,7 +79,7 @@ static func twin_rapier_after_roll(c: Dictionary, _parameters: Dictionary, _data
 static func cold_iron_after_roll(c: Dictionary, _parameters: Dictionary, data: Dictionary) -> void:
 	if c.dieKind == "attack" and Scrolls.targets_elite_or_boss(c.battle, data):
 		c.modifiers.bonusDamage += 3
-		c.addBattleLog.call("寒铁长枪贯穿强敌，额外造成 3 点伤害。")
+		c.addBattleLog.call("寒铁长枪贯穿强敌，额外伤害 +3。")
 
 
 static func momentum_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -98,19 +98,19 @@ static func dawn_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dict
 	if c.dieKind == "attack" and not c.item.has("battleMemo"):
 		c.item.battleMemo = 1
 		c.modifiers.minimumRoll = maxi(c.modifiers.minimumRoll, 4)
-		c.addBattleLog.call("晨曦长戟迎光刺出，本场第一次攻击的骰子最低为 4。")
+		c.addBattleLog.call("晨曦长戟迎光刺出，本场首次攻击时，每颗攻击骰保底 4。")
 
 
 static func starbreaker_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if c.dieKind == "attack" and c.item.erase("battleMemo"):
 		c.modifiers.extraDice += 1
-		c.addBattleLog.call("断星剑的余势未散，本次攻击额外投 1 个骰子。")
+		c.addBattleLog.call("断星剑的余势未散，本次攻击骰数量 +1。")
 
 
 static func starbreaker_after_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if c.dieKind == "attack" and c.roll.sides in c.roll.dice:
 		c.item.battleMemo = 1
-		c.addBattleLog.call("断星剑掷出 %d，下一次攻击将额外投 1 个骰子。" % c.roll.sides)
+		c.addBattleLog.call("断星剑掷出 %d，下次攻击骰数量 +1。" % c.roll.sides)
 
 
 static func echo_after_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

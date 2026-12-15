@@ -83,7 +83,7 @@
       "rarity": "R"
     },
     "venomous": {
-      "description": "攻击时额外造成 1 点伤害",
+      "description": "攻击时，额外伤害 +1。",
       "keywords": [
         "ignoreDefense"
       ],
@@ -101,7 +101,7 @@
     "banditChief": {
       "abilities": [
         {
-          "description": "攻击骰掷出最高面时，额外造成 2 点伤害",
+          "description": "攻击骰掷出最高面时，额外伤害 +2",
           "keywords": [
             "ignoreDefense"
           ],
@@ -280,7 +280,7 @@
     "mireHexer": {
       "abilities": [
         {
-          "description": "攻击骰掷出最高面时，额外造成 2 点伤害",
+          "description": "攻击骰掷出最高面时，额外伤害 +2",
           "keywords": [
             "ignoreDefense"
           ],
@@ -301,7 +301,7 @@
     "mistSpider": {
       "abilities": [
         {
-          "description": "攻击骰掷出最高面时，额外造成 1 点伤害",
+          "description": "攻击骰掷出最高面时，额外伤害 +1",
           "keywords": [
             "ignoreDefense"
           ],
@@ -420,7 +420,7 @@
     "thunderRoc": {
       "abilities": [
         {
-          "description": "攻击骰掷出最高面时，额外造成 2 点伤害",
+          "description": "攻击骰掷出最高面时，额外伤害 +2",
           "keywords": [
             "ignoreDefense"
           ],
@@ -499,7 +499,14 @@
     "ashenIronCuirass": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +1；本场战斗第一次受到伤害时，伤害减少 1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "本场首次受伤时，受到的伤害 −1。"
+        }
+      ],
       "keywords": [],
       "name": "灰铁胸甲",
       "rarity": "N"
@@ -507,8 +514,14 @@
     "blackIronGreatsword": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "每颗攻击骰投 2 次取较低值，本次攻击额外造成 2 点伤害",
+      "descriptionBlocks": [
+        {
+          "hook": "afterRoll",
+          "text": "每颗攻击骰取低。每次攻击额外伤害 +{bonusDamage}。"
+        }
+      ],
       "keywords": [
+        "takeLow",
         "ignoreDefense"
       ],
       "name": "黑铁巨剑",
@@ -517,7 +530,14 @@
     "blackSunShard": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "攻击骰上限 +1；防御骰上限 +1；地图移动骰上限 +1；每使用一张卷轴，损失 1 点生命",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "每使用 1 张卷轴，自损 1 点生命。"
+        }
+      ],
       "keywords": [
         "selfCost"
       ],
@@ -527,7 +547,15 @@
     "blacksmithsApron": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +1，单次受到 4 点及以上伤害时，伤害减少 1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "beforeDamage",
+          "text": "单次受到至少 {threshold} 点伤害时，伤害 −{reduction}。"
+        }
+      ],
       "keywords": [],
       "name": "铁匠围裙",
       "rarity": "R"
@@ -535,7 +563,11 @@
     "blankTalisman": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "每场战斗开始时，随机将攻击或防御骰上限 +2，持续整场",
+      "descriptionBlocks": [
+        {
+          "text": "开战时随机使攻击骰或防御骰上限 +2，各 50%，持续至战斗结束。"
+        }
+      ],
       "keywords": [],
       "name": "空白护符",
       "rarity": "R"
@@ -543,7 +575,11 @@
     "bloodOathRing": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "战斗生命值低于一半时，攻击骰上限 +1；防御骰上限 +1",
+      "descriptionBlocks": [
+        {
+          "text": "自身生命低于 50% 时，攻击骰和防御骰上限各 +1。"
+        }
+      ],
       "keywords": [],
       "name": "血誓指环",
       "rarity": "R"
@@ -551,8 +587,16 @@
     "bloodthirstyBattleplate": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +1；若本次攻击骰点数高于对手防御骰点数，额外造成 1D2 点伤害",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "攻击时，若比点胜出，额外伤害 +1 或 +2，各 50%。"
+        }
+      ],
       "keywords": [
+        "compareRolls",
         "ignoreDefense"
       ],
       "name": "嗜血战甲",
@@ -561,7 +605,11 @@
     "borderLeather": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "边境皮甲",
       "rarity": "N"
@@ -569,7 +617,11 @@
     "brassCompass": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "地图移动骰上限 +1；攻击骰上限 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "黄铜罗盘",
       "rarity": "N"
@@ -577,7 +629,11 @@
     "charm": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "生命上限 +4，获得时恢复 4 点生命",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "生命护符",
       "rarity": "R"
@@ -585,7 +641,14 @@
     "coldIronSpear": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +1；对精英敌人和首领额外造成 3 点伤害",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "对精英或首领，额外伤害 +3。"
+        }
+      ],
       "keywords": [
         "ignoreDefense"
       ],
@@ -595,7 +658,14 @@
     "crackedBulwark": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +2；本场战斗一旦受到伤害，此后防御骰上限 -1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "本场首次受伤后，防御骰上限 −1，持续至战斗结束。"
+        }
+      ],
       "keywords": [],
       "name": "裂口重盾",
       "rarity": "N"
@@ -603,23 +673,42 @@
     "crackedDieFace": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "每场战斗开始时获得一张「裂纹骰面」卷轴，可将一颗骰定为 4",
-      "keywords": [],
+      "descriptionBlocks": [
+        {
+          "grant": "crackedDieFaceLock"
+        }
+      ],
+      "keywords": [
+        "fixedRoll"
+      ],
       "name": "裂纹骰面",
       "rarity": "N"
     },
     "dawnHalberd": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +2；本场战斗第一次攻击时，每颗攻击骰最低视为 4",
-      "keywords": [],
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "本场首次攻击时，每颗攻击骰保底 4。"
+        }
+      ],
+      "keywords": [
+        "rollFloor"
+      ],
       "name": "晨曦长戟",
       "rarity": "SR"
     },
     "dragonHeart": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +2，生命上限 +4",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "巨龙之心",
       "rarity": "SR"
@@ -627,7 +716,14 @@
     "duskBellPlate": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +1；战斗第 4 回合起，每次受到的伤害减少 2",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "从战斗第 4 轮起，每次受到的伤害 −2。"
+        }
+      ],
       "keywords": [],
       "name": "暮钟板甲",
       "rarity": "SR"
@@ -635,7 +731,14 @@
     "echoBlade": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +1；本次攻击骰点数之和的一半（向下取整）加到下一次防御总值上",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "下次防御增加本次攻击骰点总值的 50%，向下取整。"
+        }
+      ],
       "keywords": [],
       "name": "回响之剑",
       "rarity": "SR"
@@ -643,7 +746,11 @@
     "engravedArmlet": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "攻击骰上限 +1；防御骰上限 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "刻纹臂环",
       "rarity": "R"
@@ -651,23 +758,42 @@
     "fateCoin": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "攻击骰和防御骰上限各 +4，每颗只会掷出 1 或最高面",
-      "keywords": [],
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "每颗攻击骰和防御骰只掷出 1 或最高面，各 50%。随后应用保底或定点。"
+        }
+      ],
+      "keywords": [
+        "highestFace"
+      ],
       "name": "命运硬币",
       "rarity": "PR"
     },
     "fateCrown": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "每场战斗开始时获得一张「命运王冠」卷轴，可将一颗骰视为最高面",
-      "keywords": [],
+      "descriptionBlocks": [
+        {
+          "grant": "fateCrownDecree"
+        }
+      ],
+      "keywords": [
+        "highestFace"
+      ],
       "name": "命运王冠",
       "rarity": "PR"
     },
     "formationBreakerAxe": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +2，但先攻骰上限 -1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "破阵长柄斧",
       "rarity": "R"
@@ -675,7 +801,14 @@
     "frayedBracers": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "攻击骰上限 +1；防御骰上限 +1；每使用一张卷轴，损失 1 点生命",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "每使用 1 张卷轴，自损 1 点生命。"
+        }
+      ],
       "keywords": [
         "selfCost"
       ],
@@ -685,7 +818,14 @@
     "gamekeepersBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "移动骰上限 +1；对手是精英或首领时，防御骰上限 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "对精英或首领，防御骰上限 +1。"
+        }
+      ],
       "keywords": [],
       "name": "护卫靴",
       "rarity": "R"
@@ -693,7 +833,14 @@
     "headwindBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "地图移动骰上限 +2；战斗前 2 回合，战斗骰上限 -1，之后各 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "战斗第 1～2 轮，攻击骰和防御骰上限各 −1。第 3 轮起改为各 +1。"
+        }
+      ],
       "keywords": [],
       "name": "逆风长靴",
       "rarity": "N"
@@ -701,7 +848,11 @@
     "heavyBulwark": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +2，但地图移动骰上限 -1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "沉重壁垒",
       "rarity": "R"
@@ -709,7 +860,11 @@
     "houndstepBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "移动骰上限 +2，但防御骰上限 -1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "猎踪靴",
       "rarity": "N"
@@ -717,7 +872,11 @@
     "huntersPointer": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "地图移动骰上限 +1；攻击骰上限 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "猎人的指针",
       "rarity": "N"
@@ -725,7 +884,11 @@
     "inkBambooBracelet": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "地图移动骰数量 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "墨竹手环",
       "rarity": "SR"
@@ -733,7 +896,11 @@
     "ironRimShield": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御永久 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "包铁圆盾",
       "rarity": "N"
@@ -741,7 +908,11 @@
     "lureHorn": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "每场战斗限一次：令对方下一次攻击骰结果 -2",
+      "descriptionBlocks": [
+        {
+          "grant": "lureHornTaunt"
+        }
+      ],
       "keywords": [],
       "name": "诱敌号角",
       "rarity": "SR"
@@ -749,15 +920,28 @@
     "lynxBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "地图移动骰上限 +1；本场战斗第一次攻击时，每颗攻击骰最低视为 2",
-      "keywords": [],
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "本场首次攻击时，每颗攻击骰保底 2。"
+        }
+      ],
+      "keywords": [
+        "rollFloor"
+      ],
       "name": "山猫软靴",
       "rarity": "N"
     },
     "militiaSabre": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +1；先攻骰上限 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "民兵短剑",
       "rarity": "N"
@@ -765,7 +949,14 @@
     "momentumHammer": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +1；攻击骰首颗掷出 1 或 2 时，下一次攻击 +2",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "首颗攻击骰为 1 或 2 时，下次攻击 +2。"
+        }
+      ],
       "keywords": [],
       "name": "蓄势战锤",
       "rarity": "R"
@@ -773,7 +964,14 @@
     "monsterHunterBlade": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +1；攻击生命值低于一半的目标时，攻击额外 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "目标生命低于 50% 时，本次攻击 +1。"
+        }
+      ],
       "keywords": [],
       "name": "猎魔短刃",
       "rarity": "N"
@@ -781,7 +979,14 @@
     "namelessKnightArmor": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +2；战斗生命值低于三成时，防御骰再 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "自身生命低于 30% 时，防御骰上限再 +1。"
+        }
+      ],
       "keywords": [],
       "name": "无名骑士遗甲",
       "rarity": "R"
@@ -789,7 +994,14 @@
     "oathkeeperCloak": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +1；对手的基础攻击高于你的基础防御时，本场战斗防御 +2",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "对方基础攻击高于自身基础防御时，本次防御 +2。"
+        }
+      ],
       "keywords": [],
       "name": "缄誓披风",
       "rarity": "SR"
@@ -797,8 +1009,16 @@
     "oldKnightSword": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +1；攻击骰掷出最高面时，额外造成 1 点伤害",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "任一攻击骰掷出最高面时，额外伤害 +1。"
+        }
+      ],
       "keywords": [
+        "highestFace",
         "ignoreDefense"
       ],
       "name": "旧骑士长剑",
@@ -807,7 +1027,11 @@
     "oldLeatherBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "地图移动骰上限 +1；先攻骰上限 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "旧皮行靴",
       "rarity": "N"
@@ -815,15 +1039,28 @@
     "oniBlade": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "先攻骰上限 +1；累计击败 2 次精英后解锁：攻击骰上限 +3，攻击被完全抵挡时仍造成 3 点固定伤害",
-      "keywords": [],
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "跨阶段累计击败 2 只精英怪后，攻击骰上限 +3，攻击伤害下限为 3。仍受伤害上限和受击装备影响。"
+        }
+      ],
+      "keywords": [
+        "damageFloor"
+      ],
       "name": "鬼切",
       "rarity": "SR"
     },
     "parryShield": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "完全抵挡对方攻击后，下一次攻击骰上限 +4",
+      "descriptionBlocks": [
+        {
+          "text": "完全挡下攻击，受到 0 点伤害时，下次攻击骰上限 +4。"
+        }
+      ],
       "keywords": [],
       "name": "招架盾",
       "rarity": "SR"
@@ -831,7 +1068,11 @@
     "postRoadBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "地图移动骰上限 +2",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "驿路长靴",
       "rarity": "R"
@@ -839,7 +1080,11 @@
     "rendingAxe": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +2，但防御骰上限 -1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "裂甲战斧",
       "rarity": "R"
@@ -847,7 +1092,11 @@
     "reverseHourglass": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "每场战斗第一次攻击和第一次防御各额外投 1 个骰子",
+      "descriptionBlocks": [
+        {
+          "text": "本场首次攻击和首次防御时，对应骰子数量各 +1。"
+        }
+      ],
       "keywords": [],
       "name": "逆刻沙漏",
       "rarity": "PR"
@@ -855,7 +1104,14 @@
     "runnersBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "移动骰上限 +1；本场战斗第一次结算己方防御骰时，防御骰上限额外 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "本场首次防御时，防御骰上限 +1。"
+        }
+      ],
       "keywords": [],
       "name": "逃亡者短靴",
       "rarity": "R"
@@ -863,7 +1119,11 @@
     "scavengersSatchel": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "每场战斗开始时获得一张「拾荒者背袋」卷轴，可将本次防御 +2",
+      "descriptionBlocks": [
+        {
+          "grant": "scavengersSatchelGuard"
+        }
+      ],
       "keywords": [],
       "name": "拾荒者背袋",
       "rarity": "N"
@@ -871,8 +1131,14 @@
     "shadowlessSword": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰点数之和高于对手防御骰点数之和时，额外造成 5 点伤害",
+      "descriptionBlocks": [
+        {
+          "hook": "afterOpposedRoll",
+          "text": "攻击时，若比点胜出，额外伤害 +{bonusDamage}。"
+        }
+      ],
       "keywords": [
+        "compareRolls",
         "ignoreDefense"
       ],
       "name": "无影剑",
@@ -881,7 +1147,11 @@
     "shield": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御永久 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "木盾",
       "rarity": "N"
@@ -889,7 +1159,14 @@
     "sigilCarversKnife": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +1；本场战斗你每打出一张卷轴，本次攻击 +1（最多 +2）",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "本场每使用 1 张卷轴，攻击 +1，最多 +2。计入本次已用的卷轴。"
+        }
+      ],
       "keywords": [],
       "name": "符匠刻刀",
       "rarity": "N"
@@ -897,7 +1174,19 @@
     "slimeSuit": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "生命上限 +4，防御骰最多 4 面，单次受到的伤害不超过 3 点",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "beforeRoll",
+          "text": "防御骰最多 {defenseSidesCap} 面。"
+        },
+        {
+          "hook": "beforeDamage",
+          "text": "单次受伤的伤害上限为 {damageCap}。"
+        }
+      ],
       "keywords": [
         "damageCap"
       ],
@@ -907,23 +1196,48 @@
     "starbreakerSword": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +2；攻击骰掷出最高面时，下一次攻击额外投 1 个骰子",
-      "keywords": [],
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "任一攻击骰掷出最高面时，下次攻击骰数量 +1。"
+        }
+      ],
+      "keywords": [
+        "highestFace"
+      ],
       "name": "断星剑",
       "rarity": "SR"
     },
     "steadfastCloak": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +1；防守时若对方攻击骰点数高于你的防御骰点数，本回合防御 +2",
-      "keywords": [],
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "防守时，若比点落败，本次防御 +2。"
+        }
+      ],
+      "keywords": [
+        "compareRolls"
+      ],
       "name": "坚毅披风",
       "rarity": "PR"
     },
     "stoneheartArmor": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +1；防御骰掷出 1 时，本次伤害减少 3",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "任一防御骰掷出 1 时，本次攻防受到的伤害 −3。"
+        }
+      ],
       "keywords": [],
       "name": "岩心甲",
       "rarity": "R"
@@ -931,7 +1245,14 @@
     "stormstepBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "移动骰上限 +1，攻击骰上限 +1；本场战斗第一次由己方发起攻击时，本次攻击额外投 1 个骰子",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "仅战斗第 1 轮由你先攻时，本次攻击骰数量 +1。"
+        }
+      ],
       "keywords": [],
       "name": "迅雷战靴",
       "rarity": "SR"
@@ -939,7 +1260,14 @@
     "sunchaserBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "移动骰上限 +2；每场战斗开始时，随机使本场攻击或防御 +3",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "开战时随机获得攻击 +3 或防御 +3，各 50%，持续至战斗结束。"
+        }
+      ],
       "keywords": [],
       "name": "逐日靴",
       "rarity": "PR"
@@ -947,7 +1275,11 @@
     "sword": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击永久 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "铁剑",
       "rarity": "N"
@@ -955,7 +1287,14 @@
     "throneBreaker": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +3；攻击永久 +2；每场战斗开始时获得一张「王座破坏者」攻击牌",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "grant": "throneBreakerStrike"
+        }
+      ],
       "keywords": [],
       "name": "王座破坏者",
       "rarity": "PR"
@@ -963,7 +1302,11 @@
     "towerShield": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +2，但先攻骰上限 -1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "塔楼重盾",
       "rarity": "R"
@@ -971,7 +1314,11 @@
     "travelerBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "地图移动骰上限 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "旅行者短靴",
       "rarity": "N"
@@ -979,7 +1326,11 @@
     "turtleShell": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "地图移动骰上限 -2；防御骰上限 +4",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "龟壳",
       "rarity": "R"
@@ -987,7 +1338,14 @@
     "twinRapier": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +1；攻击骰点数与上一次攻击不同时，本次攻击额外 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "若本次与上次攻击的首颗骰点不同，本次攻击 +1。首次攻击不触发。"
+        }
+      ],
       "keywords": [],
       "name": "双生刺剑",
       "rarity": "R"
@@ -995,7 +1353,12 @@
     "ultimateWall": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "基础攻击降为一半（向下取整）；防御提升等同于因此降低的攻击值",
+      "descriptionBlocks": [
+        {
+          "title": "攻守转换",
+          "text": "基础攻击减半，向下取整。防御增加等同于扣除的攻击点数。"
+        }
+      ],
       "keywords": [],
       "name": "终极之壁",
       "rarity": "PR"
@@ -1003,7 +1366,14 @@
     "undyingKingPlate": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +3；防御永久 +1；本场战斗第一次受到致命伤害时，保留一半生命上限（向上取整）",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "本场首次受到致命伤害时，生命保留或恢复至上限的 50%，向上取整。"
+        }
+      ],
       "keywords": [],
       "name": "不灭王铠",
       "rarity": "PR"
@@ -1011,7 +1381,15 @@
     "veteransMarchBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "移动骰上限 +1，仅在战斗第 3、4 轮攻击与防御各 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "beforeRoll",
+          "text": "仅战斗第 {firstRound}～{lastRound} 轮，攻击和防御各 +{bonus}。"
+        }
+      ],
       "keywords": [],
       "name": "士兵行军靴",
       "rarity": "N"
@@ -1019,7 +1397,14 @@
     "waningMoonCuirass": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +2；本场战斗第一次受到伤害时，伤害减半（向下取整）",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "本场首次受伤时，受到的伤害减半，向下取整。"
+        }
+      ],
       "keywords": [],
       "name": "残月胸甲",
       "rarity": "SR"
@@ -1027,7 +1412,17 @@
     "warDrumEarring": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "攻击骰上限 +1；防御骰上限 +1；任一骰掷出 1 时，下一次相反类型的骰点总值 +3",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "任一攻击骰掷出 1 时，下次防御 +3。"
+        },
+        {
+          "text": "任一防御骰掷出 1 时，下次攻击 +3。"
+        }
+      ],
       "keywords": [],
       "name": "战鼓耳坠",
       "rarity": "SR"
@@ -1035,7 +1430,14 @@
     "warcasterPauldron": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 -2；自己攻击时不能使用卷轴，但攻击骰数量 +1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "主动攻击时不能使用卷轴。"
+        }
+      ],
       "keywords": [],
       "name": "魔战肩",
       "rarity": "SR"
@@ -1043,15 +1445,28 @@
     "whetstoneDagger": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 +1；每颗攻击骰最低视为 2",
-      "keywords": [],
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "每颗攻击骰保底 2。"
+        }
+      ],
+      "keywords": [
+        "rollFloor"
+      ],
       "name": "磨石短匕",
       "rarity": "N"
     },
     "windboundWraps": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "移动骰上限 +1；生命上限 +2",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
       "keywords": [],
       "name": "疾风绑腿",
       "rarity": "N"
@@ -1059,7 +1474,14 @@
     "wornIronArmor": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +1；每次受到伤害都会减少 1",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "每次受到的伤害 −1。"
+        }
+      ],
       "keywords": [],
       "name": "磨损铁甲",
       "rarity": "R"
@@ -1080,52 +1502,104 @@
     }
   },
   "keywordOrder": [
+    "compareRolls",
+    "highestFace",
+    "rollFloor",
+    "fixedRoll",
+    "takeHigh",
+    "takeLow",
     "ignoreDefense",
     "directDamage",
+    "damageFloor",
     "damageCap",
     "selfCost",
     "battleOnly",
     "eliteOnly",
     "needsTarget",
     "replacesMovement",
-    "skipsPath"
+    "freeMovement",
+    "skipsPath",
+    "normalMovement"
   ],
   "keywords": {
     "battleOnly": {
       "label": "本场战斗限定",
-      "rule": "战斗开始时发到手上，结束时收回；不进常驻手牌，也不会从宝箱或战斗奖励里抽到。"
+      "rule": "开战时由装备发放，战斗结束时收回未用的牌。",
+      "tag": true
+    },
+    "compareRolls": {
+      "label": "比点",
+      "rule": "只比较双方的骰点总值，不计属性和固定加值。点数高者胜出，低者落败，平点时两者均不触发。",
+      "forms": [
+        "比点胜出",
+        "比点落败"
+      ]
     },
     "damageCap": {
       "label": "伤害上限",
-      "rule": "单次受到的伤害不会超过这个数，攻防差与掷骰前伤害一并压住。"
+      "rule": "指定范围内的单次伤害最多为此值。仅限本次攻防时，不限制掷骰前伤害。"
+    },
+    "damageFloor": {
+      "label": "伤害下限",
+      "rule": "攻防差加上额外伤害并扣除本次攻防减伤后，至少按此值计算。随后仍可被伤害上限和受击装备降低。"
     },
     "directDamage": {
       "label": "掷骰前伤害",
-      "rule": "在双方掷骰之前先结算，减去目标当前的防御值，并照常经过受击方的减伤。"
+      "rule": "掷骰前先扣除目标当前防御，最低为 0，再结算受击装备。防御骰和本次攻防减伤不参与。"
     },
     "eliteOnly": {
       "label": "精英与首领限定",
-      "rule": "只能对精英怪、带词条的漫游怪和阶段首领打出；其他战斗里它根本不进可选列表。"
+      "rule": "仅可对精英怪、带词条的漫游怪或阶段首领使用。",
+      "tag": true
+    },
+    "fixedRoll": {
+      "label": "定点",
+      "rule": "将指定骰的点数设为指定值，不超过最高面。定点在保底之后生效。"
+    },
+    "freeMovement": {
+      "label": "不消耗移动",
+      "rule": "可在掷移动骰前或行动结算后、结束回合前使用。"
+    },
+    "highestFace": {
+      "term": "highestFace"
     },
     "ignoreDefense": {
-      "label": "无视防御",
-      "rule": "这份伤害不参与攻防差，直接加进本次结算；但仍会经过受击方的减伤与伤害上限。"
+      "label": "额外伤害",
+      "rule": "在攻防差上追加，攻防差为 0 时也生效。仍受减伤和伤害上限影响。"
     },
     "needsTarget": {
       "label": "需选目标",
-      "rule": "打出后先选一名其他玩家，效果落在他身上。"
+      "rule": "选择 1 名其他玩家作为目标。卡面列出额外限制。",
+      "tag": true
+    },
+    "normalMovement": {
+      "label": "正常移动",
+      "rule": "沿所在环路前进，照常结算沿途和落点。"
     },
     "replacesMovement": {
       "label": "代替移动",
-      "rule": "用它代替本回合的移动骰，只能在还没掷骰时使用。"
+      "rule": "仅可在掷移动骰前使用，消耗本回合的移动机会。",
+      "tag": true
+    },
+    "rollFloor": {
+      "label": "保底",
+      "rule": "低于指定值的骰点提高至该值，不超过最高面。"
     },
     "selfCost": {
       "label": "自损",
-      "rule": "损失生命不是受到伤害，不触发减伤类效果；战斗里可以把自己扣倒，地图上至少保留 1 点。"
+      "rule": "直接扣除生命，不能减免，不触发受伤效果。战斗中可以致命，地图上至少保留 1 点生命。"
     },
     "skipsPath": {
-      "label": "不经沿途",
-      "rule": "只结算落点，途中的营地回血与守关门计次都不会触发。"
+      "label": "传送",
+      "rule": "跳过沿途效果。途中的营地不回血，守关门不计圈。落点照常结算。"
+    },
+    "takeHigh": {
+      "label": "取高",
+      "rule": "每颗骰掷 2 次，保留较高的点数。与取低同时生效时优先取低。"
+    },
+    "takeLow": {
+      "label": "取低",
+      "rule": "每颗骰掷 2 次，保留较低的点数。与取高同时生效时优先取低。"
     }
   },
   "mapEvents": {
@@ -1242,6 +1716,12 @@
     "PR"
   ],
   "ruleTerms": {
+    "attack": {
+      "aliases": [],
+      "group": "stat",
+      "label": "攻击",
+      "rule": "计入攻击总值的属性。固定攻击加值不改变骰点。"
+    },
     "attackDiceCount": {
       "aliases": [],
       "group": "die",
@@ -1260,7 +1740,19 @@
       ],
       "group": "die",
       "label": "攻击骰上限",
-      "rule": "攻击骰能掷出的最高点数，也就是 D 后面的数字；例如上限 7 表示使用 D7。"
+      "rule": "攻击骰能掷出的最高点数，也就是 D 后面的数字。例如上限 7 表示使用 D7。"
+    },
+    "attackTotal": {
+      "aliases": [],
+      "group": "result",
+      "label": "攻击总值",
+      "rule": "攻击、攻击骰点总值和本次攻击加值之和。"
+    },
+    "baseSides": {
+      "aliases": [],
+      "group": "die",
+      "label": "基础面数",
+      "rule": "计入装备和其他修正前的面数。多张改面卷轴同时使用时取最大值。"
     },
     "combatDieLimit": {
       "aliases": [
@@ -1269,7 +1761,13 @@
       ],
       "group": "die",
       "label": "战斗骰上限",
-      "rule": "本次攻击骰或防御骰能掷出的最高点数，也就是投掷结果里的最高面。"
+      "rule": "当前使用的攻击骰或防御骰的上限，不含先攻骰和移动骰。"
+    },
+    "defense": {
+      "aliases": [],
+      "group": "stat",
+      "label": "防御",
+      "rule": "计入防御总值的属性。掷骰前伤害也会扣除目标当前的防御。"
     },
     "defenseDiceCount": {
       "aliases": [],
@@ -1289,19 +1787,37 @@
       ],
       "group": "die",
       "label": "防御骰上限",
-      "rule": "防御骰能掷出的最高点数，也就是 D 后面的数字；例如上限 8 表示使用 D8。"
+      "rule": "防御骰能掷出的最高点数，也就是 D 后面的数字。例如上限 8 表示使用 D8。"
+    },
+    "defenseTotal": {
+      "aliases": [],
+      "group": "result",
+      "label": "防御总值",
+      "rule": "防御、防御骰点总值和本次防御加值之和。"
+    },
+    "dieFace": {
+      "aliases": [],
+      "group": "result",
+      "label": "骰点",
+      "rule": "单颗骰子经过取高、取低、保底或定点等处理后的点数。"
+    },
+    "difference": {
+      "aliases": [],
+      "group": "result",
+      "label": "攻防差",
+      "rule": "攻击总值减去防御总值，最低为 0。"
     },
     "highestFace": {
       "aliases": [],
       "group": "result",
       "label": "最高面",
-      "rule": "骰子当前能掷出的最大点数。它会随骰面上限变化，不固定等于 6。"
+      "rule": "当前骰子能掷出的最大点数。例如 D8 的最高面为 8。"
     },
     "initiativeDie": {
       "aliases": [],
       "group": "die",
       "label": "先攻骰",
-      "rule": "战斗开始时双方用来决定第一次攻击方的骰子；之后双方轮流攻击。"
+      "rule": "战斗开始时双方用来决定第一次攻击方的骰子。之后双方轮流攻击。"
     },
     "initiativeDieLimit": {
       "aliases": [
@@ -1323,7 +1839,7 @@
       ],
       "group": "die",
       "label": "移动骰数量",
-      "rule": "地图移动时投几颗骰子；多颗移动骰的点数相加，作为本次移动距离。"
+      "rule": "地图移动时投几颗骰子。多颗移动骰的点数相加，作为本次移动距离。"
     },
     "movementDie": {
       "aliases": [
@@ -1341,7 +1857,7 @@
       ],
       "group": "die",
       "label": "移动骰上限",
-      "rule": "地图移动骰能掷出的最高点数。它改变可随机走出的最远距离，不直接增加每次移动结果。"
+      "rule": "每颗移动骰能掷出的最高点数。提高上限不会直接增加移动步数。"
     },
     "rollTotal": {
       "aliases": [
@@ -1354,7 +1870,19 @@
       ],
       "group": "result",
       "label": "骰点总值",
-      "rule": "本次所有骰子的点数之和；固定攻击、防御与其他加值不包含在内。"
+      "rule": "本次所有骰点之和，不含属性和固定加值。"
+    },
+    "round": {
+      "aliases": [],
+      "group": "time",
+      "label": "轮",
+      "rule": "战斗中一方攻击、另一方防守算 1 轮。第 1 轮由先攻方攻击。"
+    },
+    "turn": {
+      "aliases": [],
+      "group": "time",
+      "label": "回合",
+      "rule": "地图上轮到一名玩家行动的时间。"
     }
   },
   "schemaVersion": 1,
@@ -1377,7 +1905,11 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "地图阶段使用：直接传送至当前阶段地图上的任意一格，不触发沿途任何效果",
+      "descriptionBlocks": [
+        {
+          "text": "传送至本阶段任意 1 格，跳过沿途效果，结算落点。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "movement",
@@ -1401,7 +1933,15 @@
       "category": "healing",
       "categoryName": "疗牌",
       "categorySigil": "疗",
-      "description": "恢复 5 点生命；地图使用时放弃本回合移动，战斗中使用时下次无法移动",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "恢复 {amount} 点生命。"
+        },
+        {
+          "text": "地图上仅限移动前使用，放弃本回合移动。战斗中使用则跳过下次地图移动。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": true,
       "group": "recovery",
@@ -1424,15 +1964,18 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "代替本次掷骰：与同区域内的一名玩家交换位置，只有你会结算换到的新格子",
+      "descriptionBlocks": [
+        {
+          "text": "与同区域的目标交换位置，跳过沿途效果，仅你结算新落点。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
       "keywords": [
         "needsTarget",
-        "replacesMovement",
-        "skipsPath"
+        "replacesMovement"
       ],
       "mapConfig": "none",
       "name": "移形换影",
@@ -1449,7 +1992,12 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "本次攻击额外投 1 个攻击骰，结果求和",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击骰数量 +{count}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -1470,13 +2018,19 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "选择一名其他玩家，他下一次掷骰移动结果 -2，最低为 1",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "不消耗移动，目标下次掷骰移动的总步数 −{amount}，最低为 1，可叠加。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
       "keywords": [
-        "needsTarget"
+        "needsTarget",
+        "freeMovement"
       ],
       "mapConfig": "none",
       "name": "绊马索",
@@ -1493,12 +2047,18 @@
       "category": "defense",
       "categoryName": "防守牌",
       "categorySigil": "防",
-      "description": "本次每颗防御骰投掷两次，取较高结果",
+      "descriptionBlocks": [
+        {
+          "text": "本次每颗防御骰取高。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
-      "keywords": [],
+      "keywords": [
+        "takeHigh"
+      ],
       "mapConfig": "none",
       "name": "沉稳",
       "needsTarget": false,
@@ -1514,13 +2074,19 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "本次攻或防的第一颗骰直接定为 4",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻防首颗骰定点 {value}。"
+        }
+      ],
       "drawable": false,
       "forfeitsMovement": false,
       "group": "diceBoost",
       "healsHp": false,
       "keywords": [
-        "battleOnly"
+        "battleOnly",
+        "fixedRoll"
       ],
       "mapConfig": "none",
       "name": "裂纹骰面",
@@ -1538,14 +2104,19 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "本次攻击额外造成 3 点伤害",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击额外伤害 +{bonusDamage}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
       "keywords": [
-        "ignoreDefense",
-        "eliteOnly"
+        "eliteOnly",
+        "ignoreDefense"
       ],
       "mapConfig": "none",
       "name": "斩首命令",
@@ -1562,7 +2133,12 @@
       "category": "defense",
       "categoryName": "防守牌",
       "categorySigil": "防",
-      "description": "本次防御额外投 1 个防御骰，结果求和",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次防御骰数量 +{count}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -1583,13 +2159,18 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "选择一名持有卷轴的其他玩家，由他自选弃掉一张卷轴",
+      "descriptionBlocks": [
+        {
+          "text": "不消耗移动，让有手牌的目标自行选择并弃掉 1 张卷轴。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
       "keywords": [
-        "needsTarget"
+        "needsTarget",
+        "freeMovement"
       ],
       "mapConfig": "none",
       "name": "缴械",
@@ -1606,7 +2187,12 @@
       "category": "defense",
       "categoryName": "防守牌",
       "categorySigil": "防",
-      "description": "本次攻防结算的最终伤害减少 3，最低减至 0",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻防受到的伤害 −{amount}，最低为 0。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -1627,7 +2213,12 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "造成 10 点伤害，减去其当前防御",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "向对方造成 {amount} 点掷骰前伤害。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -1651,7 +2242,11 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "地图阶段使用：代替本次移动，选择一名其他玩家立即发起战斗；双方位置不变",
+      "descriptionBlocks": [
+        {
+          "text": "与可参战的目标立即决斗，双方位置不变。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
@@ -1675,13 +2270,19 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "选定一名其他玩家，抢走他 100 金币",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "不消耗移动，拿走目标 {amount} 金币，不足时取其全部余额。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
       "keywords": [
-        "needsTarget"
+        "needsTarget",
+        "freeMovement"
       ],
       "mapConfig": "none",
       "name": "勒索信",
@@ -1698,7 +2299,12 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "本次攻击或防御骰改为 D20",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击骰或防御骰的基础面数改为 {sides}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "diceBoost",
@@ -1720,13 +2326,18 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "本次攻或防的第一颗骰直接视为最高面",
+      "descriptionBlocks": [
+        {
+          "text": "本次攻防首颗骰取最高面。"
+        }
+      ],
       "drawable": false,
       "forfeitsMovement": false,
       "group": "diceBoost",
       "healsHp": false,
       "keywords": [
-        "battleOnly"
+        "battleOnly",
+        "highestFace"
       ],
       "mapConfig": "none",
       "name": "命运王冠",
@@ -1744,12 +2355,19 @@
       "category": "healing",
       "categoryName": "疗牌",
       "categorySigil": "疗",
-      "description": "恢复 3 点生命",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "恢复 {amount} 点生命。地图使用不消耗移动。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "recovery",
       "healsHp": true,
-      "keywords": [],
+      "keywords": [
+        "freeMovement"
+      ],
       "mapConfig": "none",
       "name": "急救绷带",
       "needsTarget": false,
@@ -1767,12 +2385,19 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "本次每颗攻击骰投掷两次，取较高结果",
+      "descriptionBlocks": [
+        {
+          "text": "本次每颗攻击骰取高。装备黑铁巨剑时仍取低。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
-      "keywords": [],
+      "keywords": [
+        "takeHigh",
+        "takeLow"
+      ],
       "mapConfig": "none",
       "name": "狂暴卷轴",
       "needsTarget": false,
@@ -1788,7 +2413,16 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "本次攻击 +2；对方下一次攻击骰面上限 -2",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击 +{value}。"
+        },
+        {
+          "effect": 1,
+          "text": "对方下次攻击骰上限 −{amount}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -1809,12 +2443,19 @@
       "category": "healing",
       "categoryName": "疗牌",
       "categorySigil": "疗",
-      "description": "恢复 5 点生命",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "恢复 {amount} 点生命。地图使用不消耗移动。"
+        }
+      ],
       "drawable": false,
       "forfeitsMovement": false,
       "group": "recovery",
       "healsHp": true,
-      "keywords": [],
+      "keywords": [
+        "freeMovement"
+      ],
       "mapConfig": "none",
       "name": "野味",
       "needsTarget": false,
@@ -1832,7 +2473,12 @@
       "category": "defense",
       "categoryName": "防守牌",
       "categorySigil": "防",
-      "description": "本次防御 +3",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次防御 +{value}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -1853,14 +2499,19 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "本次攻击额外造成 5 点伤害",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击额外伤害 +{bonusDamage}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
       "keywords": [
-        "ignoreDefense",
-        "eliteOnly"
+        "eliteOnly",
+        "ignoreDefense"
       ],
       "mapConfig": "none",
       "name": "猎头令",
@@ -1877,7 +2528,12 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "造成 6 点伤害，减去其当前防御",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "向对方造成 {amount} 点掷骰前伤害。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -1900,12 +2556,19 @@
       "category": "defense",
       "categoryName": "防守牌",
       "categorySigil": "防",
-      "description": "本次防御中，每颗防御骰最低视为 3",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次防御时，每颗防御骰保底 {value}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
-      "keywords": [],
+      "keywords": [
+        "rollFloor"
+      ],
       "mapConfig": "none",
       "name": "铁壁令",
       "needsTarget": false,
@@ -1921,12 +2584,22 @@
       "category": "defense",
       "categoryName": "防守牌",
       "categorySigil": "防",
-      "description": "本次受到的最终伤害最多为 1；下一次轮到你主动攻击时跳过该攻击",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻防的伤害上限为 {amount}。"
+        },
+        {
+          "text": "跳过下次主动攻击。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
-      "keywords": [],
+      "keywords": [
+        "damageCap"
+      ],
       "mapConfig": "none",
       "name": "最后壁垒",
       "needsTarget": false,
@@ -1942,13 +2615,19 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "地图阶段使用：不掷骰，直接前进 4 格，落点触发",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "沿环路向前正常移动 {distance} 格，结算沿途和落点。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement"
+        "replacesMovement",
+        "normalMovement"
       ],
       "mapConfig": "none",
       "name": "跃进",
@@ -1965,7 +2644,12 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "造成 4 点伤害，减去其当前防御",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "向对方造成 {amount} 点掷骰前伤害。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -1988,12 +2672,23 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "本次攻击或防御骰面上限 +3；本轮结算后损失 2 点生命",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击骰或防御骰上限 +{value}。"
+        },
+        {
+          "effect": 1,
+          "text": "本轮结束时，若战斗仍在继续，自损 {amount} 点生命。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "diceBoost",
       "healsHp": false,
-      "keywords": [],
+      "keywords": [
+        "selfCost"
+      ],
       "mapConfig": "none",
       "name": "极限突破",
       "needsTarget": false,
@@ -2010,7 +2705,12 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "本次攻或防额外投 2 个骰子，结果求和",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击骰或防御骰数量 +{count}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "diceBoost",
@@ -2032,7 +2732,12 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "令对方下一次攻击骰结果 -2",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "对方下次攻击总值 −{amount}。不影响正在进行的攻击。"
+        }
+      ],
       "drawable": false,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -2056,7 +2761,12 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "本次攻击 +3",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击 +{value}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -2077,7 +2787,12 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "本次攻击或防御骰改为 D10",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击骰或防御骰的基础面数改为 {sides}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "diceBoost",
@@ -2099,13 +2814,19 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "选定一名其他玩家，让他沿环路后退 2 格",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "不消耗移动，目标沿环路后退 {distance} 格，不触发落点。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
       "keywords": [
-        "needsTarget"
+        "needsTarget",
+        "freeMovement"
       ],
       "mapConfig": "none",
       "name": "太空步",
@@ -2122,7 +2843,12 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "双方各受到 4 点伤害，减去其当前防御；同时倒下时你判负",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "双方各受 {amount} 点掷骰前伤害。同时倒下时你判负。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -2145,7 +2871,12 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "本次攻击或防御骰改为 D8",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击骰或防御骰的基础面数改为 {sides}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "diceBoost",
@@ -2167,13 +2898,18 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "选择一名持有卷轴的其他玩家，随机抽走他一张卷轴",
+      "descriptionBlocks": [
+        {
+          "text": "不消耗移动，从有手牌的目标手中随机抽取 1 张卷轴，加入自己手牌。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
       "keywords": [
-        "needsTarget"
+        "needsTarget",
+        "freeMovement"
       ],
       "mapConfig": "none",
       "name": "搜刮",
@@ -2190,12 +2926,19 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "本次攻击中，每颗攻击骰最低视为 4",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击时，每颗攻击骰保底 {value}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
-      "keywords": [],
+      "keywords": [
+        "rollFloor"
+      ],
       "mapConfig": "none",
       "name": "精准卷轴",
       "needsTarget": false,
@@ -2211,12 +2954,23 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "本次攻击额外投 2 个骰子；立即损失 2 点生命",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击骰数量 +{count}。"
+        },
+        {
+          "effect": 1,
+          "text": "立即自损 {amount} 点生命。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "diceBoost",
       "healsHp": false,
-      "keywords": [],
+      "keywords": [
+        "selfCost"
+      ],
       "mapConfig": "none",
       "name": "孤注一掷",
       "needsTarget": false,
@@ -2232,12 +2986,19 @@
       "category": "healing",
       "categoryName": "疗牌",
       "categorySigil": "疗",
-      "description": "恢复 7 点生命",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "恢复 {amount} 点生命。地图使用不消耗移动。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "recovery",
       "healsHp": true,
-      "keywords": [],
+      "keywords": [
+        "freeMovement"
+      ],
       "mapConfig": "none",
       "name": "再生秘药",
       "needsTarget": false,
@@ -2255,13 +3016,18 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "地图阶段使用：指定本回合的移动点数（不超过当前移动骰上限）",
+      "descriptionBlocks": [
+        {
+          "text": "自选 1 至当前单颗移动骰上限的步数，另计移动赐福。正常移动，结算沿途和落点。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement"
+        "replacesMovement",
+        "normalMovement"
       ],
       "mapConfig": "chooseMovement",
       "name": "灵活行动",
@@ -2278,13 +3044,18 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "代替本次移动：回到上一次停留的同阶段格子，并重新触发落点",
+      "descriptionBlocks": [
+        {
+          "text": "传送回本阶段上次停留的格子，重新结算落点。上次位置须存在且与当前位置不同。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement"
+        "replacesMovement",
+        "skipsPath"
       ],
       "mapConfig": "none",
       "name": "折返",
@@ -2301,12 +3072,19 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "本次攻击额外投 2 个骰子，第一颗骰直接视为最高面",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击骰数量 +{count}，首颗骰取最高面。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "diceBoost",
       "healsHp": false,
-      "keywords": [],
+      "keywords": [
+        "highestFace"
+      ],
       "mapConfig": "none",
       "name": "逆鳞",
       "needsTarget": false,
@@ -2322,12 +3100,19 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "本次攻或防额外投 1 个骰子，第一颗骰直接视为最高面",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击骰或防御骰数量 +{count}，首颗骰取最高面。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "diceBoost",
       "healsHp": false,
-      "keywords": [],
+      "keywords": [
+        "highestFace"
+      ],
       "mapConfig": "none",
       "name": "突破",
       "needsTarget": false,
@@ -2344,7 +3129,12 @@
       "category": "defense",
       "categoryName": "防守牌",
       "categorySigil": "防",
-      "description": "本次防御 +2",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次防御 +{value}。"
+        }
+      ],
       "drawable": false,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -2367,7 +3157,12 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "地图阶段使用：直接跃至前方至多 3 格处；途中的营地回血与守关门计次都不会触发",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "向前传送 1～{maxDistance} 格，距离自选，跳过沿途效果，结算落点。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "movement",
@@ -2391,13 +3186,19 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "地图阶段使用：不掷骰，直接前进 2 格，落点触发",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "沿环路向前正常移动 {distance} 格，结算沿途和落点。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement"
+        "replacesMovement",
+        "normalMovement"
       ],
       "mapConfig": "none",
       "name": "翻跟头",
@@ -2414,12 +3215,19 @@
       "category": "defense",
       "categoryName": "防守牌",
       "categorySigil": "防",
-      "description": "本次防御中，每颗防御骰最低视为 4",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次防御时，每颗防御骰保底 {value}。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
-      "keywords": [],
+      "keywords": [
+        "rollFloor"
+      ],
       "mapConfig": "none",
       "name": "坚守卷轴",
       "needsTarget": false,
@@ -2435,7 +3243,12 @@
       "category": "defense",
       "categoryName": "防守牌",
       "categorySigil": "防",
-      "description": "本次攻防结算的最终伤害减少 5，最低减至 0",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻防受到的伤害 −{amount}，最低为 0。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
@@ -2456,7 +3269,12 @@
       "category": "attack",
       "categoryName": "攻击牌",
       "categorySigil": "攻",
-      "description": "本次攻击额外投 2 个骰子，结果求和",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本次攻击骰数量 +{count}。"
+        }
+      ],
       "drawable": false,
       "forfeitsMovement": false,
       "group": "diceBoost",
@@ -2479,13 +3297,18 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "代替本次移动：传送回当前阶段营地并计为完成一圈",
+      "descriptionBlocks": [
+        {
+          "text": "传送回本阶段营地，回满生命，绕圈进度 +1。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement"
+        "replacesMovement",
+        "skipsPath"
       ],
       "mapConfig": "none",
       "name": "回城卷轴",
@@ -2502,13 +3325,19 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "选定一名其他玩家，他下一次掷骰移动只能走 1 格",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "不消耗移动，目标下次掷骰移动固定走 {value} 格。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
       "keywords": [
-        "needsTarget"
+        "needsTarget",
+        "freeMovement"
       ],
       "mapConfig": "none",
       "name": "绊索",
@@ -2525,7 +3354,12 @@
       "category": "universal",
       "categoryName": "通用牌",
       "categorySigil": "通",
-      "description": "地图阶段使用：直接前进 1 格，代替正常移动",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "向前传送 {maxDistance} 格，结算落点。"
+        }
+      ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "movement",

@@ -129,12 +129,12 @@
 
 | 改动位置 | 主要入口 |
 |---|---|
-| 布局、中央区域与阶段操作 | [主场景](../../godot/scenes/main.tscn)、[主界面](../../godot/scripts/main.gd)、[阶段操作](../../godot/scripts/ui/phase_overlay_router.gd) |
-| 道路、站位与移动 | [棋盘](../../godot/scripts/ui/mountain_board.gd)、[移动提示](../../godot/scripts/ui/travel_banner.gd) |
-| 地形与环路绘制 | [地图场景](../../godot/scripts/ui/map_scenery.gd)、[地形着色](../../godot/scripts/ui/map_landscape.gdshader)、[路径采样](../../godot/scripts/ui/map_trail.gd)、[路面着色](../../godot/scripts/ui/trail_surface.gdshader) |
-| 头像、回合与事件 | [玩家状态](../../godot/scripts/ui/roster_panel.gd)、[播放控制](../../godot/scripts/anim/playback_controller.gd)、[显示数值](../../godot/scripts/anim/visual_state.gd) |
-| 卡面与资源 | [卷轴卡](../../godot/scripts/ui/scroll_card.gd)、[手牌排布](../../godot/scripts/ui/hand_rail.gd)、[贴图选择](../../godot/scripts/ui/pixel_sprites.gd) |
-| 领奖与取舍 | [共用布局](../../godot/scripts/ui/reward_modal.gd)、[物品展示](../../godot/scripts/ui/pve_loot_cards.gd)、[战斗、宝箱及赐福](../../godot/scripts/ui/outcome_overlay.gd)、[地图事件](../../godot/scripts/ui/map_event_overlay.gd)、[商店与转盘](../../godot/scripts/ui/shop_casino_overlay.gd) |
+| 布局、中央区域与阶段操作 | [主场景](../../godot/scenes/main.tscn)、[主界面](../../godot/scripts/client/main.gd)、[阶段操作](../../godot/scripts/client/ui/phase_overlay_router.gd) |
+| 道路、站位与移动 | [棋盘](../../godot/scripts/client/ui/mountain_board.gd)、[移动提示](../../godot/scripts/client/ui/travel_banner.gd) |
+| 地形与环路绘制 | [地图场景](../../godot/scripts/client/ui/map_scenery.gd)、[地形着色](../../godot/scripts/client/ui/map_landscape.gdshader)、[路径采样](../../godot/scripts/client/ui/map_trail.gd)、[路面着色](../../godot/scripts/client/ui/trail_surface.gdshader) |
+| 头像、回合与事件 | [玩家状态](../../godot/scripts/client/ui/roster_panel.gd)、[播放控制](../../godot/scripts/client/anim/playback_controller.gd)、[显示数值](../../godot/scripts/client/anim/visual_state.gd) |
+| 卡面与资源 | [卷轴卡](../../godot/scripts/client/ui/scroll_card.gd)、[手牌排布](../../godot/scripts/client/ui/hand_rail.gd)、[贴图选择](../../godot/scripts/client/ui/pixel_sprites.gd) |
+| 领奖与取舍 | [共用布局](../../godot/scripts/client/ui/reward_modal.gd)、[物品展示](../../godot/scripts/client/ui/pve_loot_cards.gd)、[战斗、宝箱及赐福](../../godot/scripts/client/ui/outcome_overlay.gd)、[地图事件](../../godot/scripts/client/ui/map_event_overlay.gd)、[商店与转盘](../../godot/scripts/client/ui/shop_casino_overlay.gd) |
 | 验收 | [地图布局测试](../../godot/tests/test_main_screen.gd)、[环路与状态测试](../../godot/tests/test_map_board.gd)、[事件回放测试](../../godot/tests/test_anim_playback.gd)、[运行与联机测试说明](../../godot/README.md) |
 
 美术采用内置 ImageGen。地图与卷轴以本项目的营地和四席旅者为风格参考。[原稿提示词、切图命令和图集顺序](reference/wo13/art-prompts.json)记录了每批来源。[像素后处理脚本](../../scripts/pixelize_asset.py)负责二值透明、描边、调色板和采样。成品分为[地图素材](../../godot/assets/map/)、[卷轴图集](../../godot/assets/scrolls/)和[领奖图标](../../godot/assets/rewards/items.png)。

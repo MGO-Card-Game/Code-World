@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Optional Godot journey replay over real TCP. The deterministic seed is
 ## injected in this test only, never accepted by a deployed server.
-const Client = preload("res://scripts/net/game_client.gd")
+const Client = preload("res://scripts/client/net/game_client.gd")
 const Server = preload("res://scripts/server/websocket_server.gd")
 const Journey = preload("res://tests/journey_policy.gd")
 const Errors = preload("res://tests/engine_errors.gd")

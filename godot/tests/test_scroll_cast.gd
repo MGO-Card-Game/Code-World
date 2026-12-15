@@ -1,9 +1,9 @@
 extends RefCounted
 
-const Client = preload("res://scripts/net/game_client.gd")
+const Client = preload("res://scripts/client/net/game_client.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
-const Pve = preload("res://scripts/rules/pve.gd")
-const Queue = preload("res://scripts/anim/event_queue.gd")
+const Pve = preload("res://scripts/shared/rules/pve.gd")
+const Queue = preload("res://scripts/client/anim/event_queue.gd")
 const A := "player1"
 const B := "player2"
 

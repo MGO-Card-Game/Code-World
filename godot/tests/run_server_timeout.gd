@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Real-time grace-period check on a running dedicated server. Deliberately
 ## disconnect the player whose roll is pending, then reclaim that seat.
-const Client = preload("res://scripts/net/game_client.gd")
+const Client = preload("res://scripts/client/net/game_client.gd")
 const Errors = preload("res://tests/engine_errors.gd")
 var errors := Errors.new()
 var failure := ""

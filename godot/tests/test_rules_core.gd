@@ -1,9 +1,9 @@
 extends RefCounted
 
 ## 有意构造难以靠整局覆盖的错误输入，检查拒绝后不扣费、不消耗随机数、不丢失待办。
-const Game = preload("res://scripts/host/local_game.gd")
-const Resources = preload("res://scripts/rules/resources.gd")
-const Shop = preload("res://scripts/rules/shop.gd")
+const Game = preload("res://scripts/shared/session/local_game.gd")
+const Resources = preload("res://scripts/shared/rules/resources.gd")
+const Shop = preload("res://scripts/shared/rules/shop.gd")
 const A = "player1"
 const B = "player2"
 var check: Callable

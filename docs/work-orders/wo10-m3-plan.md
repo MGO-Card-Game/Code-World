@@ -4,11 +4,11 @@
 
 **目标**　在 2、3、4 席本机对局中，从开局走到胜利、房主重开并接受下一手。Godot 与 TypeScript 对每个输入的授权、是否接受、完整状态、行动者及各席视图应一致。正式验收使用 16 个固定种子 × 3 种席数，共 48 局，逐输入比对两遍。
 
-**实施起点**　在 `D:\Code\Code-World` 从 `main` 的 `e13d43c` 新建 `feat/wo10-m3`。该基线已合入 M1、M2，Fast 两遍通过。M2 审查记录中，48 局首次差异分别落在地图事件 32 局、相遇 9 局、商店 6 局、地图卷轴 1 局。先实现商店和赌场，地图事件即可复用这两个阶段。地图卷轴放在最后，以便换位和决斗走完整的相遇、战斗和落点结算。[M2 审阅记录](wo10-m2.md) · [本机规则目录](../../godot/scripts/rules/)
+**实施起点**　在 `D:\Code\Code-World` 从 `main` 的 `e13d43c` 新建 `feat/wo10-m3`。该基线已合入 M1、M2，Fast 两遍通过。M2 审查记录中，48 局首次差异分别落在地图事件 32 局、相遇 9 局、商店 6 局、地图卷轴 1 局。先实现商店和赌场，地图事件即可复用这两个阶段。地图卷轴放在最后，以便换位和决斗走完整的相遇、战斗和落点结算。[M2 审阅记录](wo10-m2.md) · [本机规则目录](../../godot/scripts/shared/rules/)
 
 ## 提交顺序
 
-基线 reducer 已接通 13/33 种 `GameAction`，注册表已有 79/114 个 handler。每行是一个原子提交，包含实现、对应测试和 Godot 生成的文件。该提交独立通过 Fast 后再开始下一行。[TS 动作定义](../../src/game/types.ts) · [TS 动作分发](../../src/game/engine.ts) · [Godot 动作分发](../../godot/scripts/rules/engine.gd)
+基线 reducer 已接通 13/33 种 `GameAction`，注册表已有 79/114 个 handler。每行是一个原子提交，包含实现、对应测试和 Godot 生成的文件。该提交独立通过 Fast 后再开始下一行。[TS 动作定义](../../src/game/types.ts) · [TS 动作分发](../../src/game/engine.ts) · [Godot 动作分发](../../godot/scripts/shared/rules/engine.gd)
 
 | 提交 | 新接通的动作 | 累计动作 |
 |---|---|---:|
@@ -21,9 +21,9 @@
 ### 共用约束与差分方法
 
 - 以本分支的 `src/game/` 为行为基准，`src/` 下的 TS 业务代码保持只读。沿用 `godot/data/rules_data.json`、`content_catalog.json` 和现有导出器。若某条定向样本证实缺少声明式参数，先停下，报告内容 ID、输入、TS 所读参数及现有导出字段。
-- `engine.gd` 继续用 `State.clone_game_state(state)` 创建草稿，共享只读地图。非法动作返回原状态对象。遇到尚待后续提交实现的分支，走 `Handlers.reject` 丢弃整份草稿。测试同时核对原对象、随机游标、实例与事件编号、历史和各席视图，并验证合法重试。[草稿结算](../../godot/scripts/rules/action_result.gd)
+- `engine.gd` 继续用 `State.clone_game_state(state)` 创建草稿，共享只读地图。非法动作返回原状态对象。遇到尚待后续提交实现的分支，走 `Handlers.reject` 丢弃整份草稿。测试同时核对原对象、随机游标、实例与事件编号、历史和各席视图，并验证合法重试。[草稿结算](../../godot/scripts/shared/rules/action_result.gd)
 - 沿用 M2b 的 TS 序列格式。可在 `scripts/wo10/m3-cases.ts` 按提交补样本，由 `scripts/export-wo10-traces.ts` 导出。每步让真实 `gameReducer` 产生接受结果和预期快照，再由 `godot/tests/run_m1_fast.gd` 从同一初态连续执行，逐字段比较。记录席数、种子或定向初态、动作顺序及实际触发的内容 ID。[M2b 样本](../../scripts/wo10/m2-rewards.ts) · [Fast 套件](../../godot/tests/run_m1_fast.gd)
-- 相遇、PvP 和交易另用绑定席位的 `LocalHost.submit` 验证错误席位、双方提交次序互换、同侧重复提交，以及同一连接重发同一请求 ID 时的状态与回执。按席核对 `canAct` 和 `viewFor`，包括第三、第四席可见的暗选状态、事件和旁白。[本机房主](../../godot/scripts/host/local_host.gd) · [TS 授权与投影](../../src/game/multiplayer.ts)
+- 相遇、PvP 和交易另用绑定席位的 `LocalHost.submit` 验证错误席位、双方提交次序互换、同侧重复提交，以及同一连接重发同一请求 ID 时的状态与回执。按席核对 `canAct` 和 `viewFor`，包括第三、第四席可见的暗选状态、事件和旁白。[本机房主](../../godot/scripts/client/session/local_host.gd) · [TS 授权与投影](../../src/game/multiplayer.ts)
 - 所有新增 `.gd` 由 Godot 导入生成同名 `.uid`，两者随对应提交一起入库。
 
 ## 提交 1 · 商店、营地旅商与赌场
@@ -43,7 +43,7 @@
 
 ## 提交 2 · 地图事件与 35 个旁白 handler
 
-新增 `map_events.gd` 和 `content/events.gd`。前者实现 `resolve_random_map_event`、`apply_map_event_effect` 和五个事件动作，`tiles.gd` 接事件格。后者按 `rules_data.json.handlers` 的完整 ID，在 `handlers.gd` 注册 35 个 `events.*` 旁白回调，经注册表取回文字。验收逐项核对 114 个已声明 ID 的绑定，另按实际触发记录旁白与效果证据。[事件结算](../../src/game/mapEvents.ts) · [事件定义](../../src/game/content/events/) · [handler 注册表](../../godot/scripts/rules/handlers.gd)
+新增 `map_events.gd` 和 `content/events.gd`。前者实现 `resolve_random_map_event`、`apply_map_event_effect` 和五个事件动作，`tiles.gd` 接事件格。后者按 `rules_data.json.handlers` 的完整 ID，在 `handlers.gd` 注册 35 个 `events.*` 旁白回调，经注册表取回文字。验收逐项核对 114 个已声明 ID 的绑定，另按实际触发记录旁白与效果证据。[事件结算](../../src/game/mapEvents.ts) · [事件定义](../../src/game/content/events/) · [handler 注册表](../../godot/scripts/shared/rules/handlers.gd)
 
 | 21 个事件用到的 17 种效果 | 实现与定向验收 |
 |---|---|

@@ -1,6 +1,6 @@
 # Godot 项目结构与可维护性重构方案
 
-> **阶段 1 已完成，下一步为阶段 2。** 2026-12-15 在干净的 `6417a1e` 副本复测 [WO24](work-orders/wo24-archive-web-and-pure-godot.md#验收记录) 并保存[逐局基线](work-orders/reference/refactor/phase1.json)。当前目录保持不变，阶段 2–6 的路径均为规划。[阶段 1 验收记录](#阶段-1-验收记录) · [复测命令](#验收步骤)
+> **阶段 2 已完成，下一步为阶段 3。** 共用层、客户端和独立房间服已按目录划分，`client/ui/` 和 `client/anim/` 暂时保留原内部布局。[当前目录](GameRule.md#24-godot-项目目录) · [阶段 1 验收记录](#阶段-1-验收记录) · [阶段 2 验收记录](#阶段-2-验收记录) · [复测命令](#验收步骤)
 
 **先保证每一步都能交付可运行的客户端和房间服，再整理 UI、拆分主场景。** 建议在 WO20–WO22 大规模改动规则和内容之前完成前四阶段。工具改名与文档归类随后进行。媒体清理和数据分片单独评估。
 
@@ -20,7 +20,7 @@
 ## 保持不变的行为与边界
 
 - **对局。** 本机双人和 2–4 席独立房间服继续共用同一套 GDScript 规则。保留随机数消耗顺序、动作授权、拒绝回滚、按席位裁剪、断线接管、重开和新局首手。UI 只能提交动作或在独立副本上预览。
-- **联机。** 阶段 1–5 保持两份 [JSON](../godot/data/)、[协议版本与指纹算法](../godot/scripts/net/room_protocol.gd)、证书和线上 `ops/room/` 不变。基线协议为 `1`，内容指纹为 `75d0da583dab5bcb833f49d1ad777815d7e2130a3d9acf53a31cd7eaf6322901`。验收只使用本机回环服务，不部署或重启公网服务。
+- **联机。** 阶段 1–5 保持两份 [JSON](../godot/data/)、[协议版本与指纹算法](../godot/scripts/shared/net/room_protocol.gd)、证书和线上 `ops/room/` 不变。基线协议为 `1`，内容指纹为 `75d0da583dab5bcb833f49d1ad777815d7e2130a3d9acf53a31cd7eaf6322901`。验收只使用本机回环服务，不部署或重启公网服务。
 - **场景。** 保留 `res://scenes/main.tscn`、`res://scenes/room_server.tscn`、主场景节点路径、`GameClient` 单例名和 `res://tests/run_tests.gd` 入口。资源文件移动时一起移动已有的同名 `.uid`。
 - **调试隔离。** 仅编辑器和 Debug 包的本机双人可修改状态。正常 Release 客户端和房间服不携带调试脚本、测试脚本或私钥。联机对局中 F3 与状态修改调用始终无效。
 - **范围。** 本轮不改玩法、卡池、画面设计或美术音频文件，不增加平台功能，不重写 Git 历史。目录数量和文件行数用于发现维护热点，不能替代行为验收。
@@ -46,7 +46,7 @@
 
 [依赖检查](../godot/tests/test_architecture.gd)已接入 `run_tests.gd`。检查范围限定在 `res://` 内，使多人验证副本也能运行。仓库根目录的脚本、文档和正式包清单由[外部验证脚本](../scripts/check-refactor.ps1)检查。
 
-先按当前物理路径映射逻辑角色，例如 `host/local_game.gd` 属于共用会话，`host/room_host.gd` 属于服务端。阶段 2、3 切换目录时同步更新映射并移除旧路径。阶段 5 再把检查移入 `tests/unit/`。
+阶段 1 先按原有文件映射逻辑角色。阶段 2 起按 `scripts/shared/`、`scripts/server/`、`scripts/client/` 与 `scripts/debug/` 判断归属，其他脚本目录即使没有对外引用也会报错。阶段 3 调整客户端内部映射，阶段 5 再把检查移入 `tests/unit/`。
 
 1. 收集 `.gd` 的 `preload`、`load`、`extends` 和 `class_name` 声明。建立类名到脚本的索引，检查跨模块继承、类型标注和构造调用。同步检查 `.tscn`、`.tres` 的外部资源，以及 `project.godot` 的启动场景和 Autoload。
 2. 用相对路径归一化后的目标判断所属模块。区分注释、字符串和真实依赖。动态拼接路径、通过单例或节点查找的调用，列出已知入口并用实际加载测试补足。静态扫描无法证明所有运行路径都可用。
@@ -55,7 +55,7 @@
 
 ### 1.3 先补齐导出验证
 
-[正式构建](../scripts/build-room.ps1)、[多人模拟](../scripts/check-wo16.ps1)和 [Windows 导出隔离](../scripts/check-wo15-export.ps1)已共用[文件分类与复制逻辑](../scripts/project-files.ps1)。当前仍按文件划分 `host/`、`net/`。阶段 2 迁移时同步更新 `Get-DiceboundFileRole`、必需文件、探针、[包外检查](../scripts/inspect-pack.gd)与回归反例。
+[正式构建](../scripts/build-room.ps1)、[多人模拟](../scripts/check-wo16.ps1)和 [Windows 导出隔离](../scripts/check-wo15-export.ps1)共用[文件分类与复制逻辑](../scripts/project-files.ps1)。阶段 2 已将 `Get-DiceboundFileRole` 切换到目录判断，并同步调整必需文件、探针注入、[包外清单](../scripts/inspect-pack.gd)的校验规则与回归反例。
 
 - 三个脚本共享相对路径复制和必需文件校验逻辑，分别保留各自的清单。记录复制前后的相对路径，检查缺项和禁止项。避免复制整个 `godot/` 后依赖排除规则补救。
 - 对正式包另做内容检查。从包外运行检查脚本，读取最终 PCK 的资源清单，识别编译映射和导入资源，核对入口、关键资源及禁止项。检查器与临时探针不得随正式包分发。
@@ -82,7 +82,7 @@
 | Windows 房间服 | 51 | `f4350dca14c96819f44e9cffa1263f35f1861db022232a1ac2b348052fa329d6` | `88518e78f949dfcbea25f2c02e44801e5b37dcbfc5550cc450c9a90f47df518c` |
 | Linux 房间服 | 51 | `ef7442527cbd177fc5b07c480c22d0c421b2aa36f831a3cc3573c859bdcf1e67` | `4dec750507b57cd171cce0051a48bfb56ac038b5bccb94945bc87bef73fa7a10` |
 
-本次本机记录在 `builds/checks/refactor-1-20261215/`。`baseline/` 保存原始基线，`candidate/` 保存本机整局，`validation/` 汇总复验日志、`multiplayer/simulation.json`、逐局 JSONL、`isolation/report.json` 和 `packages/` 中的复制及 PCK 清单。原始日志和包不提交。可用以下命令在这台机器上复核。
+本次本机记录在 `builds/checks/refactor-1-20261215/`。`baseline/` 保存原始基线，`candidate/` 保存本机整局，`validation/` 汇总复验日志、`multiplayer/simulation.json`、逐局 JSONL、`isolation/report.json` 和 `packages/` 中的复制及 PCK 清单。原始日志和包不提交。以下复核命令使用阶段 1 的 `6b59b70` 检出目录和对应的旧路径清单。
 
 ```powershell
 $checks = '.\builds\checks\refactor-1-20261215'
@@ -97,7 +97,7 @@ $checks = '.\builds\checks\refactor-1-20261215'
 
 ### 2.1 目标结构
 
-以下目录以 `godot/` 为根。`client/ui/`、`client/playback/` 和 `client/audio/` 的细分在阶段 3 完成，`client/app/` 在阶段 4 建立。
+以下是阶段 4 完成后的目标结构。阶段 2 的[实际目录](GameRule.md#24-godot-项目目录)仍将演出和音频放在 `client/anim/`，Shader 放在 `client/ui/`。阶段 3 再分别整理，阶段 4 建立 `client/app/`。
 
 ```text
 godot/
@@ -129,7 +129,7 @@ godot/
 
 表中路径相对 `godot/scripts/`。先整目录移动，保持原类名、节点结构和行为。此阶段暂不拆文件。
 
-| 现有路径 | 阶段 2 路径 | 归属 |
+| 阶段 1 路径 | 阶段 2 路径 | 归属 |
 |---|---|---|
 | `data/`、`rules/` | `shared/data/`、`shared/rules/` | 双端共用，保留 `rules/content/` |
 | `host/local_game.gd` | `shared/session/local_game.gd` | 规则会话 |
@@ -191,6 +191,34 @@ flowchart LR
 - 此阶段 Shader 随 `client/ui/` 一起打包。阶段 3 移出时同步把 `shaders/` 加入上表的三个客户端相关副本，并将目录缺失视为失败。新增 `client/app/` 后无需再改脚本白名单。
 - 批量迁移先列出旧路径与新路径的逐文件映射，检查目标冲突。用 `git mv` 移动源码和 UID，更新 `.gd`、`.tscn`、`.tres`、`project.godot`、PowerShell、美术导入脚本、测试及现行文档。检查旧路径残留和孤立 UID，再从干净副本导入。
 
+### 阶段 2 验收记录
+
+2026-12-15 从 `6b59b70` 开始迁移，验收记录与迁移在同一提交。使用 Windows x64、PowerShell 7.7、Godot 4.7.2 Steam 和 `4.7.2.stable` 模板，从暂存区导出独立副本验证。`godot/scripts/` 的 Git 树为 `7ddb58d1d6a12f504ab98a2e8222c39a40700191`。共移动 116 个脚本和 Shader 及对应的 116 个 UID。逐文件比对确认运行代码仅更新路径，全部 122 个 UID 原值保留且无重复。
+
+| 验收组 | 耗时 | 结果 |
+|---|---:|---|
+| 独立导入 | 9 秒 | 无旧缓存的副本首次导入通过 |
+| 主测试、场景与源码联机 | 171 秒 | 新增 7 项跨端依赖与目录归属反例，共 6,796 项，0 失败、0 运行错误、0 孤立节点。扫描 124 个文件，0 违规。调试、事件、商栈、演出及静音、双进程开局、断线回座通过 |
+| 本机双人 | 405 秒 | 12 局共 33,023 次操作，两席各胜 6 局，逐局种子、胜席、回合、步数和换手次数与基线一致，重开及首手通过 |
+| 多人模拟 | 228 秒 | 164 项房主检查，6 局共接受 17,667 次操作，6 份 JSONL 与原始基线逐字节一致。25 阶段 1,607 次超时中 705 次推进、902 次保持。协议和指纹未变 |
+| 导出、包联机及隔离 | 130 秒 | 三个 PCK 按迁移表还原后逻辑资源清单与阶段 1 一致。Windows 导出房间服与客户端 PCK 通过双进程联机、真实 30 秒超时和回座。5 种调试隔离组合通过 |
+| 额外 TCP 回放 | 90 秒 | 在原工作区用 `run_room_replay.gd` 重放基线 `game-2-26.jsonl`。两席接受 1,157 次操作，胜席、重开和下一手通过 |
+
+| 本次产物 | PCK 逻辑资源数 | 压缩包 SHA-256 |
+|---|---:|---|
+| Windows 客户端 | 288 | `9019a63d8af5e08ffd532d6349f756e358890a58cc34d76e28ecab3b8e8f8d34` |
+| Windows 房间服 | 51 | `ef6063f27c3330a148194997746fc2aca514c2588975fbaa1ddd665100156d5f` |
+| Linux 房间服 | 51 | `fde1920a441fd5f03898a10b6ec4726db92b82d0d237edb5c1749fcf611fa392` |
+
+各组并行计时。Linux 仅验证导出和包内容，未在 Linux 主机运行。所有联机验证使用本机回环，未部署或重启公网服务。原工作区首次导入时，旧缓存仍引用迁移前的 `GameClient`。再次执行 `--headless --import` 后导入和主测试均通过，未提交缓存或导入器产生的素材配置差异。
+
+本机日志、清单和包位于 `builds/checks/refactor-2-20261215/validation/`，原工作区复测日志在同级 `workspace/`。完整运行方式见[验收步骤](#验收步骤)。以下命令核对本次逐局结果、隔离报告、包内容和源目录覆盖，并验证跨端混入、未知脚本目录等失败路径。
+
+```powershell
+.\scripts\check-refactor.ps1 -RunDirectory '.\builds\checks\refactor-2-20261215\validation' `
+    -BaselineDirectory '.\builds\checks\refactor-1-20261215\baseline'
+```
+
 ## 阶段 3 · 整理 UI、演出与美术
 
 ### 3.1 先处理依赖，再移动文件
@@ -242,7 +270,7 @@ flowchart LR
 
 ## 阶段 4 · 拆分主场景职责
 
-[当前 main.gd](../godot/scripts/main.gd) 有 1,023 行、61 个方法。按原方案列出的 25 个方法估算，可迁出约 339 行。`_ready()`、样式、菜单、演出推进与重置仍占较大篇幅。**第一轮以 500–600 行作为观察目标**，按职责是否独立、状态是否只有一个所有者、测试是否能定位问题决定拆分深度。
+[当前 main.gd](../godot/scripts/client/main.gd) 有 1,023 行、61 个方法。按原方案列出的 25 个方法估算，可迁出约 339 行。`_ready()`、样式、菜单、演出推进与重置仍占较大篇幅。**第一轮以 500–600 行作为观察目标**，按职责是否独立、状态是否只有一个所有者、测试是否能定位问题决定拆分深度。
 
 ### 4.1 四次小步提取
 

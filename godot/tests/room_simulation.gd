@@ -1,9 +1,9 @@
 extends RefCounted
 
 ## Real encoded room messages, simulated authenticated connections and clock.
-const Host = preload("res://scripts/host/room_host.gd")
-const Protocol = preload("res://scripts/net/room_protocol.gd")
-const Game = preload("res://scripts/host/local_game.gd")
+const Host = preload("res://scripts/server/room_host.gd")
+const Protocol = preload("res://scripts/shared/net/room_protocol.gd")
+const Game = preload("res://scripts/shared/session/local_game.gd")
 var identities := {"a": "account-A", "b": "account-B", "c": "account-C", "d": "account-D", "e": "account-E"}
 var now := 0
 var host: Host

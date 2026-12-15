@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Dedicated-server lifetime is independent of the first player's connection.
 const Registry = preload("res://scripts/server/room_registry.gd")
-const Wire = preload("res://scripts/net/room_protocol.gd")
+const Wire = preload("res://scripts/shared/net/room_protocol.gd")
 var check: Callable
 var registry: Registry
 var replies := {}

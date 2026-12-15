@@ -1,11 +1,11 @@
 extends RefCounted
 
 ## 直接维护两份 JSON。逐个核对跨表引用，避免加载时的占位图或默认值掩盖漏项。
-const Catalog = preload("res://scripts/data/content_catalog.gd")
-const Rules = preload("res://scripts/data/rules_data.gd")
-const Handlers = preload("res://scripts/rules/handlers.gd")
-const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
-const ShopArt = preload("res://scripts/ui/shop_art.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
+const Rules = preload("res://scripts/shared/data/rules_data.gd")
+const Handlers = preload("res://scripts/shared/rules/handlers.gd")
+const Sprites = preload("res://scripts/client/ui/pixel_sprites.gd")
+const ShopArt = preload("res://scripts/client/ui/shop_art.gd")
 const TABLES := {"scrolls":"scrolls", "equipment":"equipment", "enemies":"enemies",
 	"blessings":"blessings", "eliteAffixes":"affixes", "mapEvents":"events"}
 const ENEMY_STATS := ["attack", "defense", "maxHp", "attackDice", "defenseDice", "attackSides", "defenseSides"]

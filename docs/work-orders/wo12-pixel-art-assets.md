@@ -100,7 +100,7 @@
 | `frostFang` | 霜牙巨兽 | `mountainside` | 冰蓝色巨型雪原剑齿魔狼/冰兽，背脊与獠牙覆盖冰晶与霜气 |
 | `dragon` | 峰顶巨龙 | `summit` | 暗黑紫金鳞甲的高山雷龙，双翼张开、翼膜带电弧与暗金纹路 |
 
-- [棋盘](../../godot/scripts/ui/mountain_board.gd)和首领战共用这 3 张正式首领立绘。阶段 2.5 后由 `boss(enemy_id)` 获取原图。
+- [棋盘](../../godot/scripts/client/ui/mountain_board.gd)和首领战共用这 3 张正式首领立绘。阶段 2.5 后由 `boss(enemy_id)` 获取原图。
 
 ### 7 位精英怪
 
@@ -143,7 +143,7 @@
 
 ## 阶段 2.6 · 背包与角色状态页重构（`InspectOverlay`）
 
-阶段 2.6 将原先单列的纯文字弹窗重构为[双栏旅者档案和敌情页](../../godot/scripts/ui/inspect_overlay.gd)。
+阶段 2.6 将原先单列的纯文字弹窗重构为[双栏旅者档案和敌情页](../../godot/scripts/client/ui/inspect_overlay.gd)。
 
 **1. 玩家状态与背包页（`open_resources`）改为双栏 RPG 面板。**
 - 适度放宽 [main.tscn](../../godot/scenes/main.tscn) 中 `InspectOverlay` 的锚点范围（如左右 `0.10–0.90`、上下 `0.07–0.93`），在 `960×540`、`1280×720`、`1920×1080` 下均不溢出、不截断文字。
@@ -201,12 +201,12 @@
 **1. 精英词条与战斗状态图标（`16×16`，存放 `godot/assets/icons/`）。**
 - 7 个精英词条：`affix_agile`（迅羽/疾风）、`affix_cornered`（裂心怒焰）、`affix_frenzied`（赤红狂刃）、`affix_honed`（寒光利锋）、`affix_ironclad`（重铁甲片）、`affix_venomous`（毒液滴瓶）、`affix_vigorous`（翠绿生机心）。
 - 2 个战斗状态：`status_frost`（冰晶雪花，替代 `drop`）、`status_disintegrate`（裂解沙漏/裂纹，替代 `skull`）。
-- [战斗面板](../../godot/scripts/ui/battle_panel.gd)按词条和状态选择图标。敌情页复用同一词条贴图，缺图时仍可显示通用图标。
+- [战斗面板](../../godot/scripts/client/ui/battle_panel.gd)按词条和状态选择图标。敌情页复用同一词条贴图，缺图时仍可显示通用图标。
 
 **2. 装备与卷轴大类图标（`24×24`，存放 `godot/assets/icons/`）。**
 - 装备 4 大类：`eq_weapon`（长剑）、`eq_armor`（胸甲/圆盾）、`eq_shoes`（旅靴）、`eq_accessory`（护符/戒指）。
 - 卷轴 4 大类：`scroll_attack`（赤焰战卷）、`scroll_defense`（苍蓝盾卷）、`scroll_utility`（金纹秘卷）、`scroll_heal`（翠绿疗卷）。
-- [领奖物品](../../godot/scripts/ui/pve_loot_cards.gd)按装备类别取图。[卷轴卡](../../godot/scripts/ui/scroll_card.gd)在展开和领奖时显示 24px 类别图标，窄条保留 WO13 的 12px 简图。
+- [领奖物品](../../godot/scripts/client/ui/pve_loot_cards.gd)按装备类别取图。[卷轴卡](../../godot/scripts/client/ui/scroll_card.gd)在展开和领奖时显示 24px 类别图标，窄条保留 WO13 的 12px 简图。
 
 **验收。**
 - 生成阶段四图标合图（`docs/work-orders/reference/wo12/stage4-icons.png`）并目视核对在 1× 与 2× 下的清晰度。

@@ -20,7 +20,7 @@ buses/default_bus_layout="res://assets/audio/buses.tres"
 
 [autoload]
 
-GameClient="*res://scripts/net/game_client.gd"
+GameClient="*res://scripts/client/net/game_client.gd"
 
 [display]
 

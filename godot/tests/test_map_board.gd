@@ -1,12 +1,12 @@
 extends RefCounted
 
 ## 用规则生成的实际环路复查地标、鼠标命中和当前席位可见的信息。
-const BoardMap = preload("res://scripts/rules/map.gd")
-const RulesData = preload("res://scripts/data/rules_data.gd")
-const Palette = preload("res://scripts/ui/ui_theme.gd")
-const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
-const Board = preload("res://scripts/ui/mountain_board.gd")
-const Playback = preload("res://scripts/anim/playback_controller.gd")
+const BoardMap = preload("res://scripts/shared/rules/map.gd")
+const RulesData = preload("res://scripts/shared/data/rules_data.gd")
+const Palette = preload("res://scripts/client/ui/ui_theme.gd")
+const Sprites = preload("res://scripts/client/ui/pixel_sprites.gd")
+const Board = preload("res://scripts/client/ui/mountain_board.gd")
+const Playback = preload("res://scripts/client/anim/playback_controller.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
 const A := "player1"
 const B := "player2"

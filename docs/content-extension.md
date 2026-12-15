@@ -6,38 +6,38 @@
 |---|---|
 | [content_catalog.json](../godot/data/content_catalog.json) | 卡面、名称、描述、关键词、类型和玩家可见的属性 |
 | [rules_data.json](../godot/data/rules_data.json) | 客户端与房间服共用的效果、抽取池、价格、地图和数值 |
-| [handlers.gd](../godot/scripts/rules/handlers.gd) | 处理器 ID 与 GDScript 函数的绑定 |
+| [handlers.gd](../godot/scripts/shared/rules/handlers.gd) | 处理器 ID 与 GDScript 函数的绑定 |
 | [test_data_integrity.gd](../godot/tests/test_data_integrity.gd) | 跨表引用、槽位、掉落、地图、处理器和资源检查 |
 
-两份 JSON 都参与[联机内容指纹](../godot/scripts/net/room_protocol.gd)的计算。即使只改文案，联机时也要同步更新客户端和房间服。旧处理器中的 `source` 是历史来源说明，运行时只使用 ID 和参数。既有参数键与对应函数成对修改，新处理器使用含义明确的参数名。
+两份 JSON 都参与[联机内容指纹](../godot/scripts/shared/net/room_protocol.gd)的计算。即使只改文案，联机时也要同步更新客户端和房间服。旧处理器中的 `source` 是历史来源说明，运行时只使用 ID 和参数。既有参数键与对应函数成对修改，新处理器使用含义明确的参数名。
 
 ## 新增内容
 
 ### 卷轴
 
 1. 用同一 ID 在两份数据的 `scrolls` 登记。可参考 `might` 的基础效果或 `headhuntOrder` 的条件效果。核对名称、稀有度、可用时机、说明、关键词和目标选择。
-2. 常规卷轴设置 `drawable: true`，加入 `pools.scrolls`。事件或装备专属卷轴设置为 `false`，只从对应效果发放。地图出牌由 [map_actions.gd](../godot/scripts/rules/map_actions.gd) 结算，战斗时机见 [selectors.gd](../godot/scripts/rules/selectors.gd) 和 [battle_round.gd](../godot/scripts/rules/battle_round.gd)。
-3. 在 [scrolls](../godot/assets/scrolls/) 补齐图集，按实际格子顺序更新 [PixelSprites.SCROLL_SHEETS](../godot/scripts/ui/pixel_sprites.gd)。检查手牌、出牌演出、暗牌和背包详情。
+2. 常规卷轴设置 `drawable: true`，加入 `pools.scrolls`。事件或装备专属卷轴设置为 `false`，只从对应效果发放。地图出牌由 [map_actions.gd](../godot/scripts/shared/rules/map_actions.gd) 结算，战斗时机见 [selectors.gd](../godot/scripts/shared/rules/selectors.gd) 和 [battle_round.gd](../godot/scripts/shared/rules/battle_round.gd)。
+3. 在 [scrolls](../godot/assets/scrolls/) 补齐图集，按实际格子顺序更新 [PixelSprites.SCROLL_SHEETS](../godot/scripts/client/ui/pixel_sprites.gd)。检查手牌、出牌演出、暗牌和背包详情。
 
 ### 装备与赐福
 
 1. 在两份数据的 `equipment` 登记装备。同步 `category`、稀有度和说明，规则中配置 `modifiers` 或 `effects`。将 ID 加入 `pools.equipment` 和对应的 `pools.equipmentByCategory`。分类须与 `slots`、商栈货位及目录槽位一致。
-2. 补齐 [商栈图集](../godot/assets/shop/items.png)，同步 [ShopArt.SHEETS](../godot/scripts/ui/shop_art.gd)。实际购买、交易和满槽替换分别查看 [shop.gd](../godot/scripts/rules/shop.gd)、[trading.gd](../godot/scripts/rules/trading.gd) 和 [rewards.gd](../godot/scripts/rules/rewards.gd)。
-3. 赐福在两份数据的 `blessings` 登记，核对 `enabled`、`weight`、`pools.blessings` 和领奖图标。验证 [blessings.gd](../godot/scripts/rules/blessings.gd) 中的获得、替换和移交行为。
+2. 补齐 [商栈图集](../godot/assets/shop/items.png)，同步 [ShopArt.SHEETS](../godot/scripts/client/ui/shop_art.gd)。实际购买、交易和满槽替换分别查看 [shop.gd](../godot/scripts/shared/rules/shop.gd)、[trading.gd](../godot/scripts/shared/rules/trading.gd) 和 [rewards.gd](../godot/scripts/shared/rules/rewards.gd)。
+3. 赐福在两份数据的 `blessings` 登记，核对 `enabled`、`weight`、`pools.blessings` 和领奖图标。验证 [blessings.gd](../godot/scripts/shared/rules/blessings.gd) 中的获得、替换和移交行为。
 
 ### 敌人、词条与地图事件
 
 - 敌人使用 `enemies`。同步基础属性和 `tier`。普通、精英敌人加入 `pools.regions.<区域>.roaming` 或 `elite`，首领关联 `map.regions[].bossEnemyId`。在 [battle/enemies](../godot/assets/battle/enemies/) 添加同名 PNG。精英词条在目录的 `eliteAffixes` 与规则的 `affixes` 登记，另补 `pools.affixes` 和 `icons/affix_<ID>.png`。
-- 地图事件在目录的 `mapEvents` 与规则的 `events` 登记。同步事件的 `regions` 和 `pools.regions.<区域>.events` 权重，在 [events](../godot/assets/events/) 添加同名 PNG。带选择的事件还要验证 [map_events.gd](../godot/scripts/rules/map_events.gd) 中的继续结算、[multiplayer.gd](../godot/scripts/rules/multiplayer.gd) 中的可见范围和 [断线策略](../godot/scripts/rules/disconnect_policy.gd)。
-- 增加格子类型时，检查 `map.quotas`、区域文案、图标、[地图生成](../godot/scripts/rules/map.gd)和[落点结算](../godot/scripts/rules/tiles.gd)。预留营地和关门后，配额范围加额外战斗格必须容纳每圈剩余格数。
+- 地图事件在目录的 `mapEvents` 与规则的 `events` 登记。同步事件的 `regions` 和 `pools.regions.<区域>.events` 权重，在 [events](../godot/assets/events/) 添加同名 PNG。带选择的事件还要验证 [map_events.gd](../godot/scripts/shared/rules/map_events.gd) 中的继续结算、[multiplayer.gd](../godot/scripts/shared/rules/multiplayer.gd) 中的可见范围和 [断线策略](../godot/scripts/shared/rules/disconnect_policy.gd)。
+- 增加格子类型时，检查 `map.quotas`、区域文案、图标、[地图生成](../godot/scripts/shared/rules/map.gd)和[落点结算](../godot/scripts/shared/rules/tiles.gd)。预留营地和关门后，配额范围加额外战斗格必须容纳每圈剩余格数。
 
 ## 新增处理器
 
-已有声明式效果可以直接复用。需要新行为时，在 [rules/content](../godot/scripts/rules/content/) 实现函数，参照同类钩子的入参和返回值。在 `rules_data.json` 的 `handlers` 声明 ID 和 `parameters`，在实际效果的 `handler` 字段引用该 ID，并在 `Handlers.Registry._callbacks` 注册函数。引用、声明、注册三处必须一致。为成功结算和拒绝回滚各补一个用例。
+已有声明式效果可以直接复用。需要新行为时，在 [rules/content](../godot/scripts/shared/rules/content/) 实现函数，参照同类钩子的入参和返回值。在 `rules_data.json` 的 `handlers` 声明 ID 和 `parameters`，在实际效果的 `handler` 字段引用该 ID，并在 `Handlers.Registry._callbacks` 注册函数。引用、声明、注册三处必须一致。为成功结算和拒绝回滚各补一个用例。
 
 ## 调整掉落与价格
 
-[resources.gd](../godot/scripts/rules/resources.gd) 根据 `rarity.sources` 选择 `rarity.tiers` 的档位，再由 [rarity.gd](../godot/scripts/rules/content/rarity.gd) 按 `rarity.order` 抽取。空档不参与抽取。开局和回合补牌使用 `initial.openingHand.weights` 与 `initial.turnDraw`。检查 `shop.prices`、`economy.shop` 和装备折价时，同时核对目录里的营地价格。
+[resources.gd](../godot/scripts/shared/rules/resources.gd) 根据 `rarity.sources` 选择 `rarity.tiers` 的档位，再由 [rarity.gd](../godot/scripts/shared/rules/content/rarity.gd) 按 `rarity.order` 抽取。空档不参与抽取。开局和回合补牌使用 `initial.openingHand.weights` 与 `initial.turnDraw`。检查 `shop.prices`、`economy.shop` 和装备折价时，同时核对目录里的营地价格。
 
 调整权重、候选数量或候选顺序都可能改变固定种子的后续对局。先对照相同种子下的首个差异，检查是否符合新规则，再更新相应断言。扩池还要复核卡图、调试发牌和分页测试中的数量。
 

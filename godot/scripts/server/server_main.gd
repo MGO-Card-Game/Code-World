@@ -1,8 +1,8 @@
 extends Node
 
 const Server = preload("res://scripts/server/websocket_server.gd")
-const Protocol = preload("res://scripts/net/room_protocol.gd")
-const RoomTLS = preload("res://scripts/net/room_tls.gd")
+const Protocol = preload("res://scripts/shared/net/room_protocol.gd")
+const RoomTLS = preload("res://scripts/shared/net/room_tls.gd")
 var _server: Server
 var _probe: WebSocketPeer
 var _sent := false

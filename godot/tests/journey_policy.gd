@@ -1,10 +1,10 @@
 extends RefCounted
 
 ## 测试专用。决策使用独立随机序列，不改变游戏的骰子或掉落。
-const Game = preload("res://scripts/host/local_game.gd")
+const Game = preload("res://scripts/shared/session/local_game.gd")
 const Multi = Game.Multiplayer
 const Selectors = Multi.Selectors
-const Map = preload("res://scripts/rules/map.gd")
+const Map = preload("res://scripts/shared/rules/map.gd")
 const LOCAL_SEEDS = [52, 108, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
 const GAMES = [[2, 26], [2, 46], [3, 108], [3, 9], [4, 1829526068], [4, 88]]
 const LIMIT := 11000

@@ -2,10 +2,10 @@ extends RefCounted
 
 ## 大厅交互与布局，以及对局中的手牌、冒险手记、棋子和阶段页签。
 
-const Lobby = preload("res://scripts/ui/lobby_screen.gd")
-const Palette = preload("res://scripts/ui/ui_theme.gd")
-const Sprites = preload("res://scripts/ui/pixel_sprites.gd")
-const ScrollCardNode = preload("res://scripts/ui/scroll_card.gd")
+const Lobby = preload("res://scripts/client/ui/lobby_screen.gd")
+const Palette = preload("res://scripts/client/ui/ui_theme.gd")
+const Sprites = preload("res://scripts/client/ui/pixel_sprites.gd")
+const ScrollCardNode = preload("res://scripts/client/ui/scroll_card.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
 const KINDS := ["plunder", "remoteDice", "might", "guard", "fate", "steadfast", "anywhereDoor",
 	"shortRangeTeleportCharm", "heavyStrike", "somersault", "frostNail", "regenerativeTonic", "reverseScale", "bodySwap"]

@@ -1,5 +1,7 @@
 # Godot 项目进度与迁移记录
 
+**2026-12-15 已完成[目录重构阶段 2](project-structure-refactor.md#阶段-2-验收记录)。** 共用逻辑、客户端与房间服已分别移入 `scripts/shared/`、`scripts/client/` 和 `scripts/server/`。构建按目录选择脚本，场景入口、协议和公网部署保持不变。参见[项目目录](GameRule.md#24-godot-项目目录)。
+
 **2026-12-14 已完成 [WO24](work-orders/wo24-archive-web-and-pure-godot.md)。** 客户端、独立房间服和规则回归统一使用 Godot。旧网页原型已停止维护，保存在 [Code-World-Web](https://github.com/Rys1amNXxx/Code-World-Web)。历史工单里的双引擎对照与旧工程路径按当时基线留存，当前操作以 [Godot 测试说明](../godot/README.md#内容同步与测试)为准。
 
 本机双人默认随机开局，局中和终局都可以重开。两席各通过 6 场完整主场景回放，均能重开并投出下一手。[WO14 本机双人和棋盘操作](work-orders/wo14-local-game.md)　公网联机已切换到 [Godot 独立房间服](godot-server.md)，Windows 测试包使用五位房间码。Steam 好友局暂缓。
@@ -18,17 +20,17 @@
 
 ## 当前架构
 
-Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/server/server_main.gd)。[房间目录](../godot/scripts/server/room_registry.gd)按邀请码管理连接与回座。[RoomHost](../godot/scripts/host/room_host.gd)检查座位、局号、请求号和动作，调用 Godot 规则引擎，按席位发送 [RoomView](../godot/scripts/net/room_protocol.gd)。随机种子和完整状态留在服务器。建房者负责开始和重开，房主掉线时服务器继续运行。
+Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/server/server_main.gd)。[房间目录](../godot/scripts/server/room_registry.gd)按邀请码管理连接与回座。[RoomHost](../godot/scripts/server/room_host.gd)检查座位、局号、请求号和动作，调用 Godot 规则引擎，按席位发送 [RoomView](../godot/scripts/shared/net/room_protocol.gd)。随机种子和完整状态留在服务器。建房者负责开始和重开，房主掉线时服务器继续运行。
 
-「本机双人」在 Godot 进程中生成地图、结算动作和分发座位视图，无需房间服或 Steam。大厅只创建两席，自动切换到当前需要操作的人。联机建房人数设置不影响本机。底层保留 2–4 席能力，供多人联机和规则回放使用。[本机入口](../godot/scripts/net/game_client.gd) · [本机房主](../godot/scripts/host/local_host.gd) · [本机规则](../godot/scripts/rules/engine.gd)
+「本机双人」在 Godot 进程中生成地图、结算动作和分发座位视图，无需房间服或 Steam。大厅只创建两席，自动切换到当前需要操作的人。联机建房人数设置不影响本机。底层保留 2–4 席能力，供多人联机和规则回放使用。[本机入口](../godot/scripts/client/net/game_client.gd) · [本机房主](../godot/scripts/client/session/local_host.gd) · [本机规则](../godot/scripts/shared/rules/engine.gd)
 
-每次行动的 `lastEvents` 决定投骰、移动、伤害和旁白的播放顺序。随包的 `content_catalog.json` 提供公开资料，`rules_data.json` 提供本机和房间服的结算参数。两份数据直接在 [godot/data](../godot/data/) 维护。[数据检查](../godot/tests/test_data_integrity.gd)核对目录、卡池、处理器和资源。[内容扩展指南](content-extension.md) · [事件播放控制器](../godot/scripts/anim/playback_controller.gd)
+每次行动的 `lastEvents` 决定投骰、移动、伤害和旁白的播放顺序。随包的 `content_catalog.json` 提供公开资料，`rules_data.json` 提供本机和房间服的结算参数。两份数据直接在 [godot/data](../godot/data/) 维护。[数据检查](../godot/tests/test_data_integrity.gd)核对目录、卡池、处理器和资源。[内容扩展指南](content-extension.md) · [事件播放控制器](../godot/scripts/client/anim/playback_controller.gd)
 
 ## Steam 好友局的目标架构
 
-[Godot 多人房主](../godot/scripts/host/room_host.gd)已在单机模拟中完成 2、3、4 席各两局。已验证原身份回座、请求去重、按席位发包和 30 秒超时结算。Steam 平台接入暂缓，当前没有新增大厅入口。[WO16 模拟验收](work-orders/wo16-steam-multiplayer.md#本地模拟验收)
+[Godot 多人房主](../godot/scripts/server/room_host.gd)已在单机模拟中完成 2、3、4 席各两局。已验证原身份回座、请求去重、按席位发包和 30 秒超时结算。Steam 平台接入暂缓，当前没有新增大厅入口。[WO16 模拟验收](work-orders/wo16-steam-multiplayer.md#本地模拟验收)
 
-玩家在 Steam 大厅邀请好友并绑定座位。来客发送 `GameAction`，房主的 Godot 进程保存完整对局、验证动作、掷骰和结算，再将按座位裁剪的结果分别发回。暗牌和秘密报价的可见性由房主处理。本地双席和好友局共用这套规则，桌面发行包可独立结算。[Steam 好友大厅](https://partner.steamgames.com/doc/features/multiplayer/matchmaking) · [Steam 网络传输](https://partner.steamgames.com/doc/features/multiplayer/networking) · [座位裁剪参考](../godot/scripts/rules/multiplayer.gd)
+玩家在 Steam 大厅邀请好友并绑定座位。来客发送 `GameAction`，房主的 Godot 进程保存完整对局、验证动作、掷骰和结算，再将按座位裁剪的结果分别发回。暗牌和秘密报价的可见性由房主处理。本地双席和好友局共用这套规则，桌面发行包可独立结算。[Steam 好友大厅](https://partner.steamgames.com/doc/features/multiplayer/matchmaking) · [Steam 网络传输](https://partner.steamgames.com/doc/features/multiplayer/networking) · [座位裁剪参考](../godot/scripts/shared/rules/multiplayer.gd)
 
 ## 里程碑与验收
 

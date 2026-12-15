@@ -1,10 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/inspect_overlay.gd" id="1_inspect"]
-[ext_resource type="Shader" path="res://scripts/ui/battle_landscape.gdshader" id="2_landscape"]
-[ext_resource type="Script" path="res://scripts/ui/inspect_inventory.gd" id="3_inventory"]
+[ext_resource type="Script" path="res://scripts/client/ui/inspect_overlay.gd" id="1_inspect"]
+[ext_resource type="Shader" path="res://scripts/client/ui/battle_landscape.gdshader" id="2_landscape"]
+[ext_resource type="Script" path="res://scripts/client/ui/inspect_inventory.gd" id="3_inventory"]
 
-[ext_resource type="Script" path="res://scripts/ui/inspect_enemy_stats.gd" id="4_stats"]
+[ext_resource type="Script" path="res://scripts/client/ui/inspect_enemy_stats.gd" id="4_stats"]
 
 [sub_resource type="ShaderMaterial" id="Landscape"]
 resource_local_to_scene = true

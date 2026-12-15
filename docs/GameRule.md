@@ -898,7 +898,7 @@ interface Enemy extends Character {
 
 后两类带副作用（能直接把目标打倒），只能按提交顺序结算：**目标倒下就停止结算，但所有已提交的卡一律消耗**——打出去就是打出去了，不因为对面先死而退回手里。
 
-新增效果类型时，先确定它在[战斗结算](../godot/scripts/rules/battle_round.gd)中的合并方式，再补对应的规则测试。
+新增效果类型时，先确定它在[战斗结算](../godot/scripts/shared/rules/battle_round.gd)中的合并方式，再补对应的规则测试。
 
 ---
 
@@ -1955,14 +1955,19 @@ godot/
 ├─ data/             内容目录、规则数据和公网证书
 ├─ scenes/           主场景与独立房间服入口
 ├─ scripts/
-│  ├─ anim/          事件播放和演出
-│  ├─ data/          数据读取
-│  ├─ debug/         本机开发工具
-│  ├─ host/          本机房主和多人房主
-│  ├─ net/           客户端与联机协议
-│  ├─ rules/         规则、结算和内容处理器
-│  ├─ server/        房间目录与网络服务
-│  └─ ui/            棋盘、卡牌、战斗和弹层
+│  ├─ shared/
+│  │  ├─ data/       数据读取
+│  │  ├─ rules/      规则、结算和内容处理器
+│  │  ├─ session/    本机和联机共用的 LocalGame
+│  │  └─ net/        联机协议与 TLS 工具
+│  ├─ client/
+│  │  ├─ main.gd     主场景入口
+│  │  ├─ net/        GameClient 单例
+│  │  ├─ session/    本机双人房主 LocalHost
+│  │  ├─ anim/       事件播放、演出和音频
+│  │  └─ ui/         棋盘、卡牌、战斗和弹层
+│  ├─ server/        多人房主 RoomHost、房间目录与网络服务
+│  └─ debug/         本机开发工具
 └─ tests/            数据、规则、场景和联机回归
 ```
 

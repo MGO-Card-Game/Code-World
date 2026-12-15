@@ -28,10 +28,10 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 - 字号取 12 的整数倍。字体导入时关闭了抗锯齿、微调和子像素定位。
 - 控件使用原生尺寸，动效用整像素位移或逐帧图片。棋盘查看时只对地形、道路、路点和棋子的共同父节点做整数倍缩放。
 
-通用颜色、字体和像素边框见 [`scripts/ui/ui_theme.gd`](scripts/ui/ui_theme.gd)。开局木牌的九宫格边框和箭头使用 `assets/lobby/drawer-trim.png`。邀请码输入框使用从同一款缝合像素字体提取的字母和数字，按固定格宽显示。
+通用颜色、字体和像素边框见 [`scripts/client/ui/ui_theme.gd`](scripts/client/ui/ui_theme.gd)。开局木牌的九宫格边框和箭头使用 `assets/lobby/drawer-trim.png`。邀请码输入框使用从同一款缝合像素字体提取的字母和数字，按固定格宽显示。
 
 - 字体：[缝合像素字体](https://github.com/TakWolf/fusion-pixel-font) 12px 比例版简体中文，发布版本 2026.11.10，SIL OFL 1.1。许可与上游字体许可见 [`assets/fonts/`](assets/fonts/)。发行包需要一并附上这些许可文件。
-- `assets/sprites/` 是从[设计稿源文件](../docs/design/pixel-ui/README.md)导出的像素图，1 像素对应 1 个美术像素。界面通过 [`scripts/ui/pixel_sprites.gd`](scripts/ui/pixel_sprites.gd) 取图。棋盘上的旅者统一使用 [`hero.png`](assets/sprites/hero.png) 的斗篷小人，[独自行走](../docs/work-orders/reference/wo14/pawn-walk.png)时显示为 32×32，多人同格时各显示为 16×16。替换素材时要同步更新代码中两种斗篷颜色的色值。
+- `assets/sprites/` 是从[设计稿源文件](../docs/design/pixel-ui/README.md)导出的像素图，1 像素对应 1 个美术像素。界面通过 [`scripts/client/ui/pixel_sprites.gd`](scripts/client/ui/pixel_sprites.gd) 取图。棋盘上的旅者统一使用 [`hero.png`](assets/sprites/hero.png) 的斗篷小人，[独自行走](../docs/work-orders/reference/wo14/pawn-walk.png)时显示为 32×32，多人同格时各显示为 16×16。替换素材时要同步更新代码中两种斗篷颜色的色值。
 
 左右对峙的战斗使用 `assets/battle/` 下的独立资产。四席旅者采用 80×80 透明立绘，脚底位于从 0 起算的第 77 行。旅者原图朝右，PvP 右侧旅者使用水平翻转的副本，史莱姆原图朝左。山脚、山腰、峰顶各有一张 480×270 背景。背景与战斗立绘的每个美术像素占 2×2 画布像素，大画布向两侧延展山景。[阶段一实机截图](../docs/work-orders/reference/wo12/stage1-seed108.png)
 
@@ -47,7 +47,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 峰顶巨龙在祭坛后露出肩颈、喉鳞和翼根。生命低于 40 时，巨龙会在攻击掷骰前发动[真·巨龙打击](../docs/work-orders/reference/wo15.5/giants/dragon-strike.mp4)。前爪从画面左侧探出，击中时同步扣血和播放音效。房间服通过伤害事件的可选字段 `abilitySource` 标识技能来源。连接旧房间服时保留普通受击反馈。
 
-[首领近景、龙身与前爪、两张场地和背身旅者](assets/battle/giants/)由内置 ImageGen 生成。[布局脚本](scripts/ui/giant_arena.gd)按战场尺寸选取 2、3、4 倍像素大小，以冰崖或祭坛边缘对齐角色与投影。背身旅者共用一张 42×48 底图，四席各自缓存一份换色副本。在仓库根目录运行 `godot --headless --script scripts/import-giant-art.gd -- <id> <原稿路径> <输出目录>` 可处理单张原稿。素材 ID、提示词和参考图见[生成清单](../docs/work-orders/reference/wo15.5/giants/generation.json)。
+[首领近景、龙身与前爪、两张场地和背身旅者](assets/battle/giants/)由内置 ImageGen 生成。[布局脚本](scripts/client/ui/giant_arena.gd)按战场尺寸选取 2、3、4 倍像素大小，以冰崖或祭坛边缘对齐角色与投影。背身旅者共用一张 42×48 底图，四席各自缓存一份换色副本。在仓库根目录运行 `godot --headless --script scripts/import-giant-art.gd -- <id> <原稿路径> <输出目录>` 可处理单张原稿。素材 ID、提示词和参考图见[生成清单](../docs/work-orders/reference/wo15.5/giants/generation.json)。
 
 WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为风格参考生成原创图。原图保存在项目外。仓库根目录下的后处理脚本使用 Python 3.10+ 和 Pillow，将角色按脚底居中、最近邻采样并清理透明边。背景按 16:9 居中裁切，`--horizon` 指定原图中平台起始高度的比例。以下命令分别处理单张素材、检查游戏资产和生成验收合图。[生成提示词](../docs/work-orders/reference/wo12/stage1-prompts.json) · [后处理脚本](../scripts/pixelize_asset.py)
 
@@ -69,7 +69,7 @@ python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/trav
 
 山脚荒径循环播放《松针小径》B 版，云雾山腰循环播放《雾里回声》B 版。雷鸣峰顶使用[《雷云之上》播放列表](assets/audio/summit.tres)，首次到达从 A 版开始，接着播放 B 版，再回到 A 版。两首合计 3 分 24.25 秒。全部音频随客户端打包，离线可听。
 
-山匪头目、霜牙巨兽和峰顶巨龙共用《撼山》A、B 两版。普通怪、精英和 PvP 使用《狭路相逢》A、B 两版。每次参战时，[战斗播放器](scripts/anim/battle_music.gd)从对应曲库等概率随机选一首，允许连续抽到同一首。单场内循环，换回合、本机换手和同场回座都保留播放进度。选曲不消耗游戏规则的随机数。
+山匪头目、霜牙巨兽和峰顶巨龙共用《撼山》A、B 两版。普通怪、精英和 PvP 使用《狭路相逢》A、B 两版。每次参战时，[战斗播放器](scripts/client/anim/battle_music.gd)从对应曲库等概率随机选一首，允许连续抽到同一首。单场内循环，换回合、本机换手和同场回座都保留播放进度。选曲不消耗游戏规则的随机数。
 
 - 联机时各听自己所在阶段的曲子。自己参战时地图曲淡出暂停，旁观其他旅者战斗时继续播放本席地图曲。
 - 本机双人按进度最快的旅者所在阶段播放。第一人进入山腰后，轮到山脚的旅者操作也继续播放山腰曲。
@@ -111,7 +111,7 @@ python scripts/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/trav
 | 地图选点 | 灵活行动 | 根据移动骰上限、赐福与守关门拦停规则计算可达节点。点击后自动换算成原始骰点，逐格前进 |
 | 地图选点 | 短程传送符、任意门 | 分别可选前方 1 至 3 格、本层任意一格。跳过沿途，只结算落点 |
 
-手牌栏和档案共用 [map_scroll_use.gd](scripts/ui/map_scroll_use.gd) 中的操作分类。新增沿用已有效果的牌时，无需按牌名增加分支。新增选点效果时，在该文件补充落点和动作参数的映射，并在[移动牌测试](tests/test_m3c_phases.gd)覆盖可达范围与提交动作。
+手牌栏和档案共用 [map_scroll_use.gd](scripts/client/ui/map_scroll_use.gd) 中的操作分类。新增沿用已有效果的牌时，无需按牌名增加分支。新增选点效果时，在该文件补充落点和动作参数的映射，并在[移动牌测试](tests/test_m3c_phases.gd)覆盖可达范围与提交动作。
 
 ### 交付、成长和结算
 
@@ -181,9 +181,16 @@ godot --path godot -- --profile=p2
 
 [数据完整性检查](tests/test_data_integrity.gd)随 [run_tests.gd](tests/run_tests.gd) 自动执行，核对 ID、卡池与槽位、处理器、价格与权重、地图和美术资源。[规则测试](tests/test_rules_core.gd)另查越权、满槽换装、交易、商栈、轮盘、地图事件和战败代价。
 
-[依赖检查](tests/test_architecture.gd)在同一入口检查规则、客户端、独立房间服和调试代码的边界。新增脚本时还要核对[工程文件归属](../scripts/project-files.ps1)。正式构建会在包外读取 PCK，生成每个目标的 `.copy.json` 和 `.inventory.json`。整理目录时按[结构重构验收步骤](../docs/project-structure-refactor.md#验收步骤)复测并比较逐局基线。
+[依赖检查](tests/test_architecture.gd)在同一入口检查脚本之间的引用。[构建脚本](../scripts/project-files.ps1)按目录决定文件归属，新增脚本及其 `.uid` 放在对应目录即可。
 
-地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/ui/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、9 种赐福、金币、空宝箱与转盘。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json)
+- [shared/](scripts/shared/) 存放两端共用的规则、数据读取、`LocalGame`、协议与 TLS 工具。
+- [client/](scripts/client/) 存放主场景脚本、`GameClient`、本机双人房主 `LocalHost`、界面与演出。
+- [server/](scripts/server/) 存放独立房间服入口、`RoomHost`、房间目录与 WebSocket 服务。
+- [debug/](scripts/debug/) 仅用于本机调试，两个正式包均排除该目录。
+
+正式构建会在包外读取 PCK，生成每个目标的 `.copy.json` 和 `.inventory.json`。整理目录时按[结构重构验收步骤](../docs/project-structure-refactor.md#验收步骤)复测并比较逐局基线。
+
+地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/client/ui/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、9 种赐福、金币、空宝箱与转盘。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json)
 
 Godot 的无界面测试覆盖主场景、32 格环路、卡图与暗牌、座位操作、事件去重、演出中途切速、Esc 快捷键和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，最后三条在桌面窗口回放本机首战、[战斗操作](../docs/work-orders/wo15.5-improvements.md#第三步验收)和[两场首领战](../docs/work-orders/wo15.5-improvements.md#第四步验收)。首战和首领挑战命令可追加 `--double-speed`，用 2× 复跑。
 

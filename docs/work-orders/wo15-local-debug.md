@@ -4,7 +4,7 @@
 
 ![本机调试面板。二席从空手获得 156 张卷轴](reference/wo15/panel.png)
 
-[Web 调试面板](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/src/DebugPanel.tsx) · [状态修改逻辑](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/src/game/debug.ts) · [Godot 本机对局](../../godot/scripts/host/local_game.gd) · [迁移路线](../godot-migration.md)
+[Web 调试面板](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/src/DebugPanel.tsx) · [状态修改逻辑](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/src/game/debug.ts) · [Godot 本机对局](../../godot/scripts/shared/session/local_game.gd) · [迁移路线](../godot-migration.md)
 
 ## 功能
 
@@ -43,7 +43,7 @@
 
 ### 隔离与回归结果
 
-[GameClient](../../godot/scripts/net/game_client.gd) 仅在开发版的离线开局创建[可编辑的本机局](../../godot/scripts/debug/local_debug_game.gd)。修改使用规则引擎的实例号与装备属性计算，随后重新生成当前席位的裁剪视图。未新增正式动作、网络消息或房主权限。普通 [LocalGame](../../godot/scripts/host/local_game.gd) 和 [LocalHost](../../godot/scripts/host/local_host.gd) 保持原接口。
+[GameClient](../../godot/scripts/client/net/game_client.gd) 仅在开发版的离线开局创建[可编辑的本机局](../../godot/scripts/debug/local_debug_game.gd)。修改使用规则引擎的实例号与装备属性计算，随后重新生成当前席位的裁剪视图。未新增正式动作、网络消息或房主权限。普通 [LocalGame](../../godot/scripts/shared/session/local_game.gd) 和 [LocalHost](../../godot/scripts/client/session/local_host.gd) 保持原接口。
 
 | 项目 | 2026-12-12 结果 |
 |---|---|

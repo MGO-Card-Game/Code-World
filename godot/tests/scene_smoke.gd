@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Client = preload("res://scripts/net/game_client.gd")
+const Client = preload("res://scripts/client/net/game_client.gd")
 const EngineErrors = preload("res://tests/engine_errors.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
 

@@ -1,11 +1,11 @@
 extends RefCounted
 
 const Sim = preload("res://tests/room_simulation.gd")
-const Client = preload("res://scripts/net/game_client.gd")
-const Protocol = preload("res://scripts/net/room_protocol.gd")
-const Encounters = preload("res://scripts/rules/encounters.gd")
-const Pve = preload("res://scripts/rules/pve.gd")
-const Resources = preload("res://scripts/rules/resources.gd")
+const Client = preload("res://scripts/client/net/game_client.gd")
+const Protocol = preload("res://scripts/shared/net/room_protocol.gd")
+const Encounters = preload("res://scripts/shared/rules/encounters.gd")
+const Pve = preload("res://scripts/shared/rules/pve.gd")
+const Resources = preload("res://scripts/shared/rules/resources.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
 const A := "player1"
 const B := "player2"

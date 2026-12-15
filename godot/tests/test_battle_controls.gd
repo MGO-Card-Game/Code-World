@@ -1,11 +1,11 @@
 extends RefCounted
 
 ## 实机输入和布局检查。用本机房主准备手牌与对手，再走正常的选择、结算和按席位回包。
-const Client = preload("res://scripts/net/game_client.gd")
-const PanelUI = preload("res://scripts/ui/battle_panel.gd")
+const Client = preload("res://scripts/client/net/game_client.gd")
+const PanelUI = preload("res://scripts/client/ui/battle_panel.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
-const Pve = preload("res://scripts/rules/pve.gd")
-const Round = preload("res://scripts/rules/battle_round.gd")
+const Pve = preload("res://scripts/shared/rules/pve.gd")
+const Round = preload("res://scripts/shared/rules/battle_round.gd")
 const A := "player1"
 const B := "player2"
 const HAND := ["might", "fate", "heavyStrike", "battlefieldMedicine", "frenzy", "firstAidBandage", "lightStrike", "crackedDieFaceLock",

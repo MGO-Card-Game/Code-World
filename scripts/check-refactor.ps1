@@ -98,11 +98,27 @@ foreach ($target in 'LinuxServer','WindowsServer','WindowsClient') {
     Compare-DiceboundFiles $copy.selected $copy.copied $target
     Assert-DiceboundFiles $profileName $copy.copied
     Assert-DiceboundPack $profileName $copy.copied $pack $project
+    # Derive coverage from the source tree independently of the exporter's file selection.
+    $roots = @('scripts/shared', "scripts/$($profileName.ToLowerInvariant())")
+    $scripts = foreach ($folder in $roots) {
+        Get-ChildItem -LiteralPath (Join-Path $project $folder) -Recurse -File |
+            Where-Object { $_.Extension -in '.gd','.gdshader' } |
+            ForEach-Object { $_.FullName.Substring($project.Length + 1).Replace('\','/') }
+    }
+    Compare-DiceboundFiles $scripts @($pack.resources | Where-Object { $_ -clike 'scripts/*' }) "$target script coverage"
     if ($profileName -eq 'Client') {
         $clientCopy = $copy
         $clientPack = $pack
+        Assert-DiceboundFiles Client ($copy.copied + 'scripts/client/app/example.gd')
+        Test-ExpectedFailure 'Forbidden file' { Assert-DiceboundFiles Client ($copy.copied + 'scripts/server/room_host.gd') }
     } else {
         Test-ExpectedFailure 'Forbidden file' { Assert-DiceboundFiles Server ($copy.copied + 'assets/preview.png') }
+        Test-ExpectedFailure 'Forbidden file' { Assert-DiceboundFiles Server ($copy.copied + 'scripts/client/session/local_host.gd') }
+        Test-ExpectedFailure 'Forbidden physical' {
+            $invalid = $pack.PSObject.Copy()
+            $invalid.files = $pack.files + 'scripts/client/net/game_client.gdc'
+            Assert-DiceboundPack Server $copy.copied $invalid $project
+        }
     }
     $archive = if ($target -eq 'LinuxServer') { "$prefix.tar.gz" } else { "$prefix.zip" }
     $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
@@ -115,10 +131,11 @@ foreach ($target in 'LinuxServer','WindowsServer','WindowsClient') {
 $copy = $clientCopy
 $pack = $clientPack
 Test-ExpectedFailure 'Missing required file' {
-    Assert-DiceboundFiles Client @($copy.copied | Where-Object { $_ -ne 'scripts/ui/board_shade.gdshader' })
+    Assert-DiceboundFiles Client @($copy.copied | Where-Object { $_ -ne 'scripts/client/ui/board_shade.gdshader' })
 }
 Test-ExpectedFailure 'Forbidden file' { Assert-DiceboundFiles Client ($copy.copied + 'tests/unexpected.gd') }
 Test-ExpectedFailure 'Forbidden file' { Assert-DiceboundFiles Client ($copy.copied + 'scripts/debug/tool.gd') }
+Test-ExpectedFailure 'Unclassified project file' { Assert-DiceboundFiles Client ($copy.copied + 'scripts/unassigned/example.gd') }
 Test-ExpectedFailure 'Unexpected key' { Assert-DiceboundFiles Client ($copy.copied + 'assets/private.key') }
 Test-ExpectedFailure 'File mismatch' { Compare-DiceboundFiles $copy.selected ($copy.copied + 'extra.gd') 'copy' }
 Test-ExpectedFailure 'Forbidden physical' {

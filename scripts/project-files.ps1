@@ -1,10 +1,10 @@
 # Shared by the production exporter and both disposable QA projects.
-# Keep the current host/net split explicit until the directory migration.
+# All scripts under a deployment root belong to that role, including future subdirectories.
 function Get-DiceboundFileRole([string]$Path) {
     switch -Regex -CaseSensitive ($Path -creplace '\.uid$','') {
-        '^(data/(content_catalog|rules_data)\.json|scripts/(data/.*|rules/.*|host/local_game\.gd|net/room_(protocol|tls)\.gd))$' { return 'Shared' }
-        '^(scripts/server/|scripts/host/room_host\.gd$|scenes/room_server\.tscn$)' { return 'Server' }
-        '^(assets/|scenes/|scripts/(anim|ui)/|scripts/(host/local_host|net/game_client|main)\.gd$|data/room_server\.pem$)' { return 'Client' }
+        '^(scripts/shared/|data/(content_catalog|rules_data)\.json$)' { return 'Shared' }
+        '^(scripts/server/|scenes/room_server\.tscn$)' { return 'Server' }
+        '^(scripts/client/|assets/|scenes/|data/room_server\.pem$)' { return 'Client' }
         '^scripts/debug/' { return 'Debug' }
         '^tests/wo15_export_probe\.gd$' { return 'Probe' }
         '^tests/' { return 'Test' }
@@ -25,17 +25,17 @@ function Get-DiceboundRoles([string]$Profile) {
 
 function Assert-DiceboundFiles {
     param([string]$Profile, [string[]]$Files)
-    $required = @('data/content_catalog.json','data/rules_data.json','scripts/rules/engine.gd',
-        'scripts/host/local_game.gd','scripts/net/room_protocol.gd','scripts/net/room_tls.gd')
+    $required = @('data/content_catalog.json','data/rules_data.json','scripts/shared/rules/engine.gd',
+        'scripts/shared/session/local_game.gd','scripts/shared/net/room_protocol.gd','scripts/shared/net/room_tls.gd')
     $roles = Get-DiceboundRoles $Profile
     if ('Server' -in $roles) {
-        $required += @('scenes/room_server.tscn','scripts/server/server_main.gd','scripts/host/room_host.gd')
+        $required += @('scenes/room_server.tscn','scripts/server/server_main.gd','scripts/server/room_host.gd')
     }
     if ('Client' -in $roles) {
-        $required += @('scenes/main.tscn','scripts/main.gd','scripts/host/local_host.gd','scripts/net/game_client.gd',
+        $required += @('scenes/main.tscn','scripts/client/main.gd','scripts/client/session/local_host.gd','scripts/client/net/game_client.gd',
             'data/room_server.pem','assets/audio/buses.tres','assets/fonts/invite-code.fnt',
-            'scripts/ui/battle_landscape.gdshader','scripts/ui/board_shade.gdshader','scripts/ui/impact_flash.gdshader',
-            'scripts/ui/map_landscape.gdshader','scripts/ui/trail_surface.gdshader')
+            'scripts/client/ui/battle_landscape.gdshader','scripts/client/ui/board_shade.gdshader','scripts/client/ui/impact_flash.gdshader',
+            'scripts/client/ui/map_landscape.gdshader','scripts/client/ui/trail_surface.gdshader')
     }
     if ('Debug' -in $roles) {
         $required += @('scripts/debug/local_debug_game.gd','scripts/debug/local_debug_panel.gd','scripts/debug/debug_picker.gd')
@@ -103,7 +103,7 @@ function Copy-DiceboundProject {
 }
 
 function Add-DiceboundExportProbe([string]$Config) {
-    $autoload = 'GameClient="*res://scripts/net/game_client.gd"'
+    $autoload = 'GameClient="*res://scripts/client/net/game_client.gd"'
     if ([regex]::Matches($Config, '(?m)^\s*GameClient\s*=').Count -ne 1 -or
         $Config -cnotmatch ('(?m)^' + [regex]::Escape($autoload) + '\r?$') -or
         $Config -match '(?m)^\s*Probe\s*=') { throw 'Expected one GameClient and no existing Probe autoload' }
@@ -125,15 +125,15 @@ function Assert-DiceboundPack([string]$Profile, [string[]]$Copied, $Inventory, [
     $server = $Profile -eq 'Server'
     foreach ($file in $Inventory.files) {
         if ($file -match '^(tests/|scripts/debug/)|\.(key|p12|pfx)$' -or
-            ($server -and $file -match '^(assets/|shaders/|\.godot/imported/)|\.pem$') -or
-            (-not $server -and $file -match '^(scripts/server/|scripts/host/room_host\.|scenes/room_server\.)')) {
+            ($server -and $file -match '^(scripts/client/|assets/|shaders/|\.godot/imported/)|\.pem$') -or
+            (-not $server -and $file -match '^(scripts/server/|scenes/room_server\.)')) {
             throw "[$Profile] Forbidden physical PCK file: $file"
         }
     }
     $entry = if ($server) { 'res://scenes/room_server.tscn' } else { 'res://scenes/main.tscn' }
     $autoloads = @($Inventory.autoloads.PSObject.Properties | ForEach-Object { $_.Name })
     if ($Inventory.mainScene -cne $entry -or ($server -and $autoloads.Count) -or
-        (-not $server -and ($autoloads.Count -ne 1 -or $Inventory.autoloads.'autoload/GameClient' -cne '*res://scripts/net/game_client.gd'))) {
+        (-not $server -and ($autoloads.Count -ne 1 -or $Inventory.autoloads.'autoload/GameClient' -cne '*res://scripts/client/net/game_client.gd'))) {
         throw "[$Profile] Wrong startup scene or autoloads"
     }
     # The bitmap font embeds its source PNG. Font licenses ship next to the executable.

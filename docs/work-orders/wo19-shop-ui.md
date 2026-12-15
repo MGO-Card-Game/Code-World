@@ -33,9 +33,9 @@
 
 [场景和图集](../../godot/assets/shop/)由内置 ImageGen 生成。三张商栈立绘各 160×212，旅商立绘 160×160，均按两倍显示。四张背景各 480×270，随窗口按整数倍铺满。七张透明原稿切出 69 件装备、3 项永久成长、神秘卷轴、药水和钱袋，每格 32×32。货架上的明牌卷轴沿用已有的 64×64 插画。原稿存放在项目外。
 
-[图集索引](../../godot/scripts/ui/shop_art.gd)指定每组的切片顺序。将 15 份原稿按[生成清单](reference/wo19/generation.json)命名后，在仓库根目录运行 `godot --headless --path godot --script ../scripts/import-shop-art.gd -- <原稿目录>`，再用 Godot 导入资源。[导入脚本](../../scripts/import-shop-art.gd)按透明边界校准切片，用最近邻采样输出图片。
+[图集索引](../../godot/scripts/client/ui/shop_art.gd)指定每组的切片顺序。将 15 份原稿按[生成清单](reference/wo19/generation.json)命名后，在仓库根目录运行 `godot --headless --path godot --script ../scripts/import-shop-art.gd -- <原稿目录>`，再用 Godot 导入资源。[导入脚本](../../scripts/import-shop-art.gd)按透明边界校准切片，用最近邻采样输出图片。
 
-[弹层](../../godot/scripts/ui/shop_casino_overlay.gd)管理购买、旁观和回执。[柜台](../../godot/scripts/ui/shop_counter.gd)处理布局、焦点和同槽对比。[商品卡](../../godot/scripts/ui/shop_card.gd)在取图之前检查卷轴可见性。[店内背景](../../godot/scripts/ui/shop_scenery.gd)只按已收到的事件显示付款和回血。旧 Web 版、数值表、规则和房间协议没有改动。
+[弹层](../../godot/scripts/client/ui/shop_casino_overlay.gd)管理购买、旁观和回执。[柜台](../../godot/scripts/client/ui/shop_counter.gd)处理布局、焦点和同槽对比。[商品卡](../../godot/scripts/client/ui/shop_card.gd)在取图之前检查卷轴可见性。[店内背景](../../godot/scripts/client/ui/shop_scenery.gd)只按已收到的事件显示付款和回血。旧 Web 版、数值表、规则和房间协议没有改动。
 
 ## 验收
 

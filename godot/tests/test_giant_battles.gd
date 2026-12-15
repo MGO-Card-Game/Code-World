@@ -1,8 +1,8 @@
 extends "res://tests/test_battle_controls.gd"
 
 ## 近景的满手牌构图使用固定攻防值。实际挑战另行从地图按钮进入，每次出牌均由本机房主结算。
-const Giants = preload("res://scripts/ui/giant_arena.gd")
-const State = preload("res://scripts/rules/state.gd")
+const Giants = preload("res://scripts/client/ui/giant_arena.gd")
+const State = preload("res://scripts/shared/rules/state.gd")
 const CANVASES := [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080),
 	Vector2i(960, 720), Vector2i(1280, 540)]
 const EYES := {

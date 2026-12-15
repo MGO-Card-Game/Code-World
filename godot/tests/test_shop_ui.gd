@@ -1,11 +1,11 @@
 extends RefCounted
 
 ## 商店使用实际房主生成货架和处理购买。首掷种子 10 自然到达山脚商栈。
-const Client = preload("res://scripts/net/game_client.gd")
+const Client = preload("res://scripts/client/net/game_client.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
-const Store = preload("res://scripts/ui/shop_casino_overlay.gd")
-const Art = preload("res://scripts/ui/shop_art.gd")
-const Catalog = preload("res://scripts/data/content_catalog.gd")
+const Store = preload("res://scripts/client/ui/shop_casino_overlay.gd")
+const Art = preload("res://scripts/client/ui/shop_art.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Sim = preload("res://tests/room_simulation.gd")
 
 var check: Callable

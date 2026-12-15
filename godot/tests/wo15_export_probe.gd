@@ -2,11 +2,11 @@ extends Node
 
 ## 只由 check-wo15-export.ps1 挂到临时工程，随实际游戏主场景启动。
 const DEBUG_DIR := "res://scripts/debug/"
-const Pve = preload("res://scripts/rules/pve.gd")
-const Giants = preload("res://scripts/ui/giant_arena.gd")
-const EventArt = preload("res://scripts/ui/map_event_art.gd")
-const ShopArt = preload("res://scripts/ui/shop_art.gd")
-const Catalog = preload("res://scripts/data/content_catalog.gd")
+const Pve = preload("res://scripts/shared/rules/pve.gd")
+const Giants = preload("res://scripts/client/ui/giant_arena.gd")
+const EventArt = preload("res://scripts/client/ui/map_event_art.gd")
+const ShopArt = preload("res://scripts/client/ui/shop_art.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 
 
 func _ready() -> void:

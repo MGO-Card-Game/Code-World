@@ -36,7 +36,7 @@
 
 1. 用文末命令导出 TypeScript 参考轨迹。在 Godot headless 中从相同输入独立建局、提交相同动作。逐步比较完整状态（含地图及 RNG 游标）、事件 ID 和所有字段、`currentActor` 以及两席的游戏视图。按解析后的 JSON 值比较，对象键忽略顺序，数组保留顺序，可选字段按实际出现情况比较。发现偏差时报告首个不同的步骤、座位、字段路径和两边的值。
 2. 连续跑两遍 Godot 回放。两次都应通过七个检查点，运行时错误和孤儿节点为 0。参考轨迹只作测试期对照，游戏运行时由规则进行掷骰、抽牌和结算。
-3. 关闭 Node 房间服，从 Godot 本地双席入口运行同一局。通过主场景完成掷骰、三次空选、领奖确认和交接。已有网络单人调试仍可作为对照。复测现有 Web 与 Godot 回归套件，记录 headless 结果及本地窗口观察。[Godot 主场景](../../godot/scripts/main.gd) · [既有网络调试样例](../../godot/tests/run_solo_debug_smoke.gd)
+3. 关闭 Node 房间服，从 Godot 本地双席入口运行同一局。通过主场景完成掷骰、三次空选、领奖确认和交接。已有网络单人调试仍可作为对照。复测现有 Web 与 Godot 回归套件，记录 headless 结果及本地窗口观察。[Godot 主场景](../../godot/scripts/client/main.gd) · [既有网络调试样例](../../godot/tests/run_solo_debug_smoke.gd)
 
 ## 从首验到 Steam 好友局
 

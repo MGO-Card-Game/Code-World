@@ -1,9 +1,9 @@
 extends RefCounted
 
 ## 实际投递指针事件，避免只检查坐标计算、漏掉遮挡和按钮松开时的误触。
-const Client = preload("res://scripts/net/game_client.gd")
-const Board = preload("res://scripts/ui/mountain_board.gd")
-const Controls = preload("res://scripts/ui/board_controls.gd")
+const Client = preload("res://scripts/client/net/game_client.gd")
+const Board = preload("res://scripts/client/ui/mountain_board.gd")
+const Controls = preload("res://scripts/client/ui/board_controls.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
 const Sim = preload("res://tests/room_simulation.gd")
 

@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Trade = preload("res://scripts/ui/trade_overlay.gd")
-const Outcome = preload("res://scripts/ui/outcome_overlay.gd")
-const Multi = preload("res://scripts/rules/multiplayer.gd")
+const Trade = preload("res://scripts/client/ui/trade_overlay.gd")
+const Outcome = preload("res://scripts/client/ui/outcome_overlay.gd")
+const Multi = preload("res://scripts/shared/rules/multiplayer.gd")
 const A := "player1"
 const B := "player2"
 const C := "player3"

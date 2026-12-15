@@ -1,7 +1,7 @@
-extends "res://scripts/host/local_game.gd"
+extends "res://scripts/shared/session/local_game.gd"
 
 ## 仅供开发版的本机双人会话使用。普通房主没有这些方法，也不接受调试动作。
-const Resources = preload("res://scripts/rules/resources.gd")
+const Resources = preload("res://scripts/shared/rules/resources.gd")
 const CATEGORIES := ["weapon", "armor", "shoes", "accessory"]
 # 固定选择有可见属性加成的装备，不推进对局随机数。饰品优先补不同种类。
 const KIT := ["sword", "shield", "windboundWraps", "charm", "inkBambooBracelet"]

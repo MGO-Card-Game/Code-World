@@ -1,0 +1,311 @@
+class_name PhaseOverlayRouter
+extends Control
+
+signal restore_requested
+signal camp_shop_requested
+
+const THEME_FACTORY = preload("res://scripts/client/ui/ui_theme.gd")
+const Playback = preload("res://scripts/client/anim/playback_controller.gd")
+const Visual = preload("res://scripts/client/anim/visual_state.gd")
+
+const PHASE_GUIDANCE := {
+	"awaitingRoll": "移动阶段 · 掷移动骰",
+	"turnComplete": "行动完成 · 结束当前回合",
+	"encounterChoice": "旅者相遇 · 选择相遇对象",
+	"scrollTargetChoice": "干扰卷轴 · 选择一名玩家",
+	"scrollDiscardChoice": "缴械 · 目标需要弃置卷轴",
+	"encounterDecision": "相遇抉择",
+	"tradeOffer": "秘密报价",
+	"tradeConfirmation": "交易确认",
+	"bossGateChoice": "首领入口",
+	"battle": "战斗阶段",
+	"blessingChoice": "赐福抉择",
+	"pvpPenalty": "相遇战代价",
+	"equipmentChoice": "装备取舍",
+	"pveReward": "战利品结算",
+	"treasureReward": "宝箱收获",
+	"blessingReward": "赐福获得",
+	"mapEventNotice": "旅途见闻",
+	"mapEventScrollChoice": "选择卷轴",
+	"mapEventEquipmentChoice": "选择装备",
+	"mapEventTravelChoice": "商会驿站",
+	"mapEventHarmonyChoice": "调和属性",
+	"statGrowthChoice": "永久成长",
+	"shop": "沿途商栈",
+	"casino": "赌场转盘",
+	"gameOver": "登峰决胜",
+}
+
+const RESTORE_LABELS := {
+	"equipmentChoice": "继续装备取舍", "blessingChoice": "继续赐福抉择", "pveReward": "查看战斗奖励",
+	"treasureReward": "查看宝箱收获", "blessingReward": "查看新赐福", "mapEventNotice": "查看事件结果",
+	"mapEventScrollChoice": "继续选择卷轴", "mapEventEquipmentChoice": "继续收藏家交易",
+	"mapEventTravelChoice": "继续商会驿站行程", "mapEventHarmonyChoice": "继续调和攻防",
+	"statGrowthChoice": "继续永久成长", "bossGateChoice": "返回首领入口", "pvpPenalty": "继续交付代价",
+	"scrollDiscardChoice": "继续选择弃牌", "tradeConfirmation": "继续核对交易",
+	"shop": "回到商栈", "casino": "回到赌场",
+}
+
+const Sprites = preload("res://scripts/client/ui/pixel_sprites.gd")
+const INTENTS := {"trade": "提出交易", "greet": "友好招呼", "battle": "发起战斗"}
+
+@onready var info: VBoxContainer = $Info
+@onready var tile_actions: VBoxContainer = $TileActions
+@onready var extras: VBoxContainer = $Extras
+@onready var restore: Button = $Extras/Restore
+@onready var message: Label = $Info/Message
+@onready var card_detail: Label = $Info/CardDetail
+@onready var choices: HBoxContainer = $Info/TargetChoices
+@onready var guidance: Label = $Info/Guidance
+@onready var movement_die: Button = $MovementDie
+@onready var roll_glow: Panel = $MovementDie/RollGlow
+@onready var end_turn: Button = $EndTurn
+@onready var boss_gate: Button = $TileActions/BossGate
+@onready var camp_shop: Button = $TileActions/CampShop
+
+var dispatch_callable: Callable
+var _playback: Playback
+var _pulse: Tween
+var _has_turn_action := false
+var _can_open_gate := false
+var _can_visit_camp := false
+var _tile_decision := false
+# A draft or minimized overlay belongs to this phase instance. Its controls
+# can change independently when the viewer submits or gains a choice.
+var _phase_key := ""
+var _choice_actions: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	if not dispatch_callable.is_valid():
+		dispatch_callable = get_node("/root/GameClient").dispatch
+	movement_die.pressed.connect(_on_primary_pressed.bind(movement_die, "rollMovement"))
+	end_turn.pressed.connect(_on_primary_pressed.bind(end_turn, "endTurn"))
+	boss_gate.pressed.connect(func() -> void:
+		if boss_gate.is_visible_in_tree():
+			dispatch_action({"type": "openBossGate"}))
+	camp_shop.pressed.connect(func() -> void:
+		if camp_shop.is_visible_in_tree():
+			camp_shop_requested.emit())
+	restore.pressed.connect(restore_requested.emit)
+	THEME_FACTORY.style_primary_button(end_turn, THEME_FACTORY.FONT_SIZE)
+	end_turn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_style_tile_action(camp_shop, "tent")
+	_style_tile_action(boss_gate, "crown")
+	THEME_FACTORY.style_map_button(movement_die)
+	var pressed_face := StyleBoxEmpty.new()
+	pressed_face.content_margin_top = 4
+	movement_die.add_theme_stylebox_override("pressed", pressed_face)
+	movement_die.icon = Sprites.scaled("d6", 60)
+	var rim := THEME_FACTORY.flat_box(Color.TRANSPARENT, THEME_FACTORY.GOLD_BRIGHT, 2, 0)
+	rim.set_corner_radius_all(8)
+	rim.shadow_color = Color(THEME_FACTORY.GOLD, 0.5)
+	rim.shadow_size = 9
+	roll_glow.add_theme_stylebox_override("panel", rim)
+	movement_die.visibility_changed.connect(_sync_die_glow)
+	THEME_FACTORY.apply_text_shadow(guidance, 2)
+	THEME_FACTORY.apply_text_shadow(card_detail, 1)
+
+
+func _style_tile_action(button: Button, glyph: String) -> void:
+	button.icon = Sprites.scaled(glyph, 24)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.add_theme_constant_override("h_separation", 8)
+	for entry: Array in [
+		["normal", THEME_FACTORY.WOOD, THEME_FACTORY.GOLD, THEME_FACTORY.WOOD_DARK],
+		["hover", THEME_FACTORY.BUTTON_HOVER_BG, THEME_FACTORY.GOLD_BRIGHT, THEME_FACTORY.BUTTON_SHADE],
+		["pressed", THEME_FACTORY.BUTTON_PRESSED_BG, THEME_FACTORY.BUTTON_PRESSED_BORDER, THEME_FACTORY.BUTTON_PRESSED_SHADE],
+	]:
+		var style := THEME_FACTORY.pixel_box(entry[1], entry[2], 6, entry[3])
+		style.content_margin_left = 16
+		style.content_margin_right = 16
+		button.add_theme_stylebox_override(entry[0], style)
+
+
+## 只让边缘明暗起伏，骰面和点击范围保持不动。
+func _sync_die_glow() -> void:
+	if _pulse != null:
+		_pulse.kill()
+		_pulse = null
+	if movement_die.is_visible_in_tree():
+		roll_glow.self_modulate.a = 1.0
+		_pulse = roll_glow.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		_pulse.tween_property(roll_glow, "self_modulate:a", 0.32, 0.68)
+		_pulse.tween_property(roll_glow, "self_modulate:a", 1.0, 0.68)
+
+
+func reset_phase() -> void:
+	_phase_key = ""
+	_clear_choices()
+
+
+func presentation_ready(reveal_after_event_id: Variant) -> bool:
+	if _playback == null:
+		return true
+	return Visual.presentation_ready(_playback.queue.current_event(), _playback.queue.pending_events(), reveal_after_event_id)
+
+
+func set_game_state(state: Dictionary, viewer: String, playback: Playback = null, defer_layout := false) -> void:
+	_playback = playback
+	var playing := playback != null and playback.is_playing()
+	var phase: Dictionary = state.get("phase", {})
+	var kind: String = phase.get("kind", "")
+	var active: String = state.get("activePlayerId", "")
+	var turn: int = state.get("turn", 0)
+	var players: Dictionary = state.get("players", {})
+	var choice: Dictionary = phase.get("choice", {})
+	var key: Array = [kind]
+	var actions: Array[Dictionary] = []
+	var labels: Array[String] = []
+	message.text = playback.dock_message(state) if playback != null else state.get("message", {}).get("text", "")
+	guidance.text = PHASE_GUIDANCE.get(kind, kind)
+	if playing:
+		var event := playback.queue.current_event()
+		match event.get("type"):
+			"gameStarted":
+				guidance.text = "先攻顺序"
+			"movementRolled":
+				guidance.text = "掷移动骰"
+			"playerMoved", "playerRetreated":
+				guidance.text = "棋盘移动"
+			"turnStarted":
+				guidance.text = "交接回合"
+			"playerHpChanged":
+				guidance.text = "恢复生命" if event.get("to", 0) > event.get("from", 0) else "损失生命"
+			"goldChanged":
+				guidance.text = "获得金币" if event.get("to", 0) > event.get("from", 0) else "扣除金币"
+			"maxHpChanged", "baseStatChanged":
+				guidance.text = "属性变化"
+	guidance.tooltip_text = ""
+	_has_turn_action = kind in ["awaitingRoll", "turnComplete"]
+	var can_act := not playing and viewer == active
+	movement_die.disabled = not can_act or kind != "awaitingRoll"
+	end_turn.disabled = not can_act or kind != "turnComplete"
+	end_turn.visible = not end_turn.disabled
+	_can_open_gate = not movement_die.disabled and state.get("canOpenBossGate", false)
+	_can_visit_camp = not end_turn.disabled and state.get("canUseCampShop", false)
+	_tile_decision = kind in ["bossGateChoice", "shop", "casino"]
+
+	match kind:
+		"awaitingRoll", "turnComplete":
+			key.append_array([turn, active])
+			if kind == "awaitingRoll":
+				var dice: Dictionary = state.playerDerived[active]
+				var count_text := "%d" % dice.movementDiceCount if dice.movementDiceCount > 1 else ""
+				movement_die.accessibility_name = "掷移动骰 · %sD%d" % [count_text, dice.movementSides]
+		"scrollTargetChoice":
+			var ids: Array = choice.get("candidateIds", [])
+			key.append_array([turn, choice.get("playerId"), choice.get("scrollKind"), choice.get("effectIndex"), choice.get("resume"), ids])
+			if choice.get("playerId") == viewer:
+				for id: String in ids:
+					actions.append({"type": "chooseScrollTarget", "targetId": id})
+					labels.append("选择 %s" % players.get(id, {}).get("name", id))
+			else:
+				guidance.text += " · 等待出牌者选择"
+		"encounterChoice":
+			var ids: Array = choice.get("opponentIds", [])
+			key.append_array([turn, choice.get("tileIndex"), choice.get("challengerId"), ids])
+			if choice.get("challengerId") == viewer:
+				for id: String in ids:
+					actions.append({"type": "chooseEncounterOpponent", "opponentId": id})
+					labels.append("接近 %s" % players.get(id, {}).get("name", id))
+			else:
+				guidance.text += " · 等待行动者选择"
+		"encounterDecision":
+			var encounter: Dictionary = phase.get("encounter", {})
+			key.append_array([turn, encounter.get("tileIndex"), encounter.get("aPlayerId"), encounter.get("bPlayerId")])
+			var side := ""
+			if encounter.get("aPlayerId") == viewer:
+				side = "a"
+			elif encounter.get("bPlayerId") == viewer:
+				side = "b"
+			var own_choice: Dictionary = encounter.get("choice" + side.to_upper(), {})
+			if not side.is_empty() and own_choice.get("status") == "pending":
+				for intent: String in INTENTS:
+					actions.append({"type": "chooseEncounterIntent", "side": side, "intent": intent})
+					labels.append(INTENTS[intent])
+			else:
+				guidance.text += " · 等待相遇双方决定"
+		"battle", "pveReward", "equipmentChoice", "pvpPenalty", "tradeOffer", "tradeConfirmation", "scrollDiscardChoice", "statGrowthChoice", "gameOver", \
+		"bossGateChoice", "blessingChoice", "blessingReward", "treasureReward", "shop", "casino", \
+		"mapEventNotice", "mapEventScrollChoice", "mapEventEquipmentChoice", "mapEventTravelChoice", "mapEventHarmonyChoice":
+			pass # The mounted modal owns these actions.
+		_:
+			guidance.text += " · 当前版本仅展示此阶段"
+
+	_sync_choices(JSON.stringify(key), actions, labels)
+	choices.visible = not actions.is_empty() and not playing and (playback == null or playback.lingering_battle.is_empty())
+	if not defer_layout:
+		sync_info()
+
+
+func sync_info(covered := false, preview := false) -> void:
+	var pending := not _has_turn_action and not restore.visible
+	var playing := _playback != null and _playback.is_playing()
+	var show_tile := not covered and not preview
+	boss_gate.visible = _can_open_gate and show_tile
+	camp_shop.visible = _can_visit_camp and show_tile
+	# 格名下留出一行操作。骰子更高，入口下移以避开金边。
+	tile_actions.offset_top = 40 if boss_gate.visible else 28
+	tile_actions.offset_bottom = tile_actions.offset_top + 36
+	# 暂时隐藏的商栈、赌场和首领入口仍在原格下方打开。阅读手记时把恢复入口让到右下角。
+	var restore_parent := tile_actions if restore.visible and _tile_decision and show_tile else extras
+	if restore.get_parent() != restore_parent:
+		restore.reparent(restore_parent, false)
+	tile_actions.visible = boss_gate.visible or camp_shop.visible or restore_parent == tile_actions
+	# 等待玩家选择时，手牌悬停和键盘焦点都不能盖住问题。
+	card_detail.visible = not card_detail.text.is_empty() and not choices.visible
+	message.visible = not card_detail.visible
+	guidance.visible = not card_detail.visible
+	info.visible = not covered and (playing or pending or card_detail.visible or choices.visible) \
+		and not (playing and _playback.queue.is_dealing())
+	movement_die.visible = not movement_die.disabled and not covered and not preview and not info.visible
+
+
+func _sync_choices(key: String, actions: Array[Dictionary], labels: Array[String]) -> void:
+	if key != _phase_key or actions != _choice_actions:
+		_clear_choices()
+		_phase_key = key
+		_choice_actions = actions
+		for action in actions:
+			var button := Button.new()
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.clip_text = true
+			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			if action.type == "chooseEncounterIntent":
+				button.custom_minimum_size = Vector2(100, 28)
+				if action.intent == "battle":
+					button.add_theme_color_override("font_color", THEME_FACTORY.HOSTILE_CHOICE_TEXT)
+			button.pressed.connect(_on_choice_pressed.bind(action))
+			choices.add_child(button)
+	for index in labels.size():
+		var button: Button = choices.get_child(index)
+		button.text = labels[index]
+		button.tooltip_text = labels[index]
+
+
+func _clear_choices() -> void:
+	for child in choices.get_children():
+		choices.remove_child(child)
+		child.queue_free()
+	_choice_actions = []
+	choices.hide()
+
+
+func _on_choice_pressed(action: Dictionary) -> void:
+	if choices.visible and action in _choice_actions:
+		dispatch_action(action)
+
+
+func _on_primary_pressed(button: Button, action: String) -> void:
+	if button.is_visible_in_tree() and not button.disabled:
+		dispatch_action({"type": action})
+
+
+func dispatch_action(action: Dictionary) -> void:
+	dispatch_callable.call(action)
+
+
+## 看某张手牌时，用它的说明顶替旁白；传空串恢复旁白。
+func show_card_detail(detail: String) -> void:
+	card_detail.text = detail

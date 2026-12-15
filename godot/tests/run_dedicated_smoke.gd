@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Against a separate Godot process. No fixed seeds or privileged commands.
-const Client = preload("res://scripts/net/game_client.gd")
+const Client = preload("res://scripts/client/net/game_client.gd")
 const Errors = preload("res://tests/engine_errors.gd")
 var clients: Array[Client] = []
 var profiles: DirAccess

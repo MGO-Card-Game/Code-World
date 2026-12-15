@@ -3,7 +3,7 @@ extends RefCounted
 ## One polling loop owns all streams and game state. Never block on a slow
 ## client, and defer removal until after a room has finished broadcasting.
 const Registry = preload("res://scripts/server/room_registry.gd")
-const Wire = preload("res://scripts/net/room_protocol.gd")
+const Wire = preload("res://scripts/shared/net/room_protocol.gd")
 const MAX_CONNECTIONS := 256
 const HANDSHAKE_MS := 10000
 const ADMISSION_MS := 20000

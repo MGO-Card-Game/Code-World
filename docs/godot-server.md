@@ -20,10 +20,10 @@
 
 ## 如何维护
 
-服务入口是 [room_server.tscn](../godot/scenes/room_server.tscn) 和 [server_main.gd](../godot/scripts/server/server_main.gd)。[WebSocket 传输](../godot/scripts/server/websocket_server.gd)处理 TCP、TLS、心跳、队列和速率限制。[房间目录](../godot/scripts/server/room_registry.gd)管理五位邀请码、连接与玩家令牌摘要。[RoomHost](../godot/scripts/host/room_host.gd) 绑定座位、检查动作、执行 [Godot 规则](../godot/scripts/host/local_game.gd)，再通过[协议](../godot/scripts/net/room_protocol.gd)分别发给每一席。所有客户端都只拿到各自可见的牌面和状态。
+服务入口是 [room_server.tscn](../godot/scenes/room_server.tscn) 和 [server_main.gd](../godot/scripts/server/server_main.gd)。[WebSocket 传输](../godot/scripts/server/websocket_server.gd)处理 TCP、TLS、心跳、队列和速率限制。[房间目录](../godot/scripts/server/room_registry.gd)管理五位邀请码、连接与玩家令牌摘要。[RoomHost](../godot/scripts/server/room_host.gd) 绑定座位、检查动作、执行 [Godot 规则](../godot/scripts/shared/session/local_game.gd)，再通过[协议](../godot/scripts/shared/net/room_protocol.gd)分别发给每一席。所有客户端都只拿到各自可见的牌面和状态。
 
 - 开局和整局重开由房主发起。随机种子、完整状态与回放只保留在服务器。客户端请求携带局号、版本号和连续请求号，重复发送只返回结果。协议握手会比对版本及两份 JSON 的内容指纹。
-- 等待室中来客断线 30 秒释放席位，房主断线 30 秒会关闭等待室。对局中所有席位都有 30 秒宽限期，超时按[当前阶段](../godot/scripts/rules/disconnect_policy.gd)处理。原成员仍可回座，不撤销已经结算的动作。
+- 等待室中来客断线 30 秒释放席位，房主断线 30 秒会关闭等待室。对局中所有席位都有 30 秒宽限期，超时按[当前阶段](../godot/scripts/shared/rules/disconnect_policy.gd)处理。原成员仍可回座，不撤销已经结算的动作。
 - 房间仅存在内存中，重启会清空。开局后全员断线保留 10 分钟，有人在线但 2 小时无操作会回收。服务器上限为 64 个房间、256 条连接。单条请求最大 64 KiB，每个连接每秒补充 12 次请求额度，最多积存 32 次。这些是配置上限，未做满载容量承诺。
 - 公网只开放多人房间。离线同屏独立运行，开发版的本机调试仅限本机双人。Steam 接入仍暂缓。
 
@@ -68,7 +68,7 @@ ssh ubuntu@212.129.221.32 "sudo journalctl -u dicebound-room@current -n 50 --no-
 
 ### 证书
 
-[客户端](../godot/scripts/net/room_tls.gd)仅对配置的公网端点自动加载 [room_server.pem](../godot/data/room_server.pem)，按 `dicebound-room.invalid` 验证身份。私钥留在服务器 `/etc/dicebound-room/server.key`，由 systemd 凭据传入，禁止打进客户端或放入仓库。其他 WSS 地址默认走系统信任链。参见 [Godot TLSOptions](https://docs.godotengine.org/en/stable/classes/class_tlsoptions.html)。
+[客户端](../godot/scripts/shared/net/room_tls.gd)仅对配置的公网端点自动加载 [room_server.pem](../godot/data/room_server.pem)，按 `dicebound-room.invalid` 验证身份。私钥留在服务器 `/etc/dicebound-room/server.key`，由 systemd 凭据传入，禁止打进客户端或放入仓库。其他 WSS 地址默认走系统信任链。参见 [Godot TLSOptions](https://docs.godotengine.org/en/stable/classes/class_tlsoptions.html)。
 
 本次证书到期时间为 **2029-12-11 12:07:44 UTC**。在到期前安排维护窗口，预先生成新证书和密钥，使用新的公钥证书构建并测试对应客户端，再协调切换两端。保留旧证书、密钥和配套客户端以便回退。首次准备新主机可在主机上运行 [prepare.sh](../ops/room/prepare.sh)，它不会覆盖已有密钥。现有上线脚本针对本机已有部署或已备份的旧 Web 服务。
 

@@ -1,10 +1,10 @@
 extends RefCounted
 
 ## 走主场景、客户端和本机房主。只在准备终局、相遇和起始手牌时直接设置局面。
-const Client = preload("res://scripts/net/game_client.gd")
+const Client = preload("res://scripts/client/net/game_client.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
-const Encounters = preload("res://scripts/rules/encounters.gd")
-const Resources = preload("res://scripts/rules/resources.gd")
+const Encounters = preload("res://scripts/shared/rules/encounters.gd")
+const Resources = preload("res://scripts/shared/rules/resources.gd")
 const A := "player1"
 const B := "player2"
 

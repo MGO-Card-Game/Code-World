@@ -109,13 +109,13 @@
 
 ## 第三步 · 接入与验收
 
-本单只改 Godot 客户端的地图事件展示。沿用[规则结算](../../godot/scripts/rules/map_events.gd)、[按席位裁剪的视图](../../godot/scripts/rules/multiplayer.gd)和现有联机协议。抽取概率、数值、操作权限、手记及旧 Web 版保持不变。商店、赌场、装备取舍和战斗只核对交接。
+本单只改 Godot 客户端的地图事件展示。沿用[规则结算](../../godot/scripts/shared/rules/map_events.gd)、[按席位裁剪的视图](../../godot/scripts/shared/rules/multiplayer.gd)和现有联机协议。抽取概率、数值、操作权限、手记及旧 Web 版保持不变。商店、赌场、装备取舍和战斗只核对交接。
 
 | 入口 | 实施要求 |
 |---|---|
-| [事件弹层](../../godot/scripts/ui/map_event_overlay.gd) | `mapEventNotice` 使用 `notice.kind`，后续四类选择使用 `choice.eventKind` 取图。确认仍提交 `acknowledgeMapEvent`，按房主返回的阶段进入选择、赌场、装备取舍或目标格结算。 |
-| [共用领奖布局](../../godot/scripts/ui/reward_modal.gd) · [物品展示](../../godot/scripts/ui/pve_loot_cards.gd) | 事件背景只在事件领奖时生效。复用现有发放记录、暗牌牌背与领取操作。切换回普通通知时清空上一轮物品和背景。 |
-| [主场景](../../godot/scripts/main.gd) · [演出控制](../../godot/scripts/anim/playback_controller.gd) | 等落点和 `revealAfterEventId` 边界满足后再淡入，沿用 1×、2× 和暂停。结算中锁定提交。Esc 仅跳过演出，隐藏、恢复和同一通知刷新不重播、不代选。 |
+| [事件弹层](../../godot/scripts/client/ui/map_event_overlay.gd) | `mapEventNotice` 使用 `notice.kind`，后续四类选择使用 `choice.eventKind` 取图。确认仍提交 `acknowledgeMapEvent`，按房主返回的阶段进入选择、赌场、装备取舍或目标格结算。 |
+| [共用领奖布局](../../godot/scripts/client/ui/reward_modal.gd) · [物品展示](../../godot/scripts/client/ui/pve_loot_cards.gd) | 事件背景只在事件领奖时生效。复用现有发放记录、暗牌牌背与领取操作。切换回普通通知时清空上一轮物品和背景。 |
+| [主场景](../../godot/scripts/client/main.gd) · [演出控制](../../godot/scripts/client/anim/playback_controller.gd) | 等落点和 `revealAfterEventId` 边界满足后再淡入，沿用 1×、2× 和暂停。结算中锁定提交。Esc 仅跳过演出，隐藏、恢复和同一通知刷新不重播、不代选。 |
 
 ### 完成条件
 

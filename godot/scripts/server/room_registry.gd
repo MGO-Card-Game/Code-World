@@ -4,8 +4,8 @@ extends RefCounted
 ## belongs to the token presented at admission, never to an action field.
 signal outgoing(peer: String, bytes: PackedByteArray)
 
-const Host = preload("res://scripts/host/room_host.gd")
-const Wire = preload("res://scripts/net/room_protocol.gd")
+const Host = preload("res://scripts/server/room_host.gd")
+const Wire = preload("res://scripts/shared/net/room_protocol.gd")
 const ALPHABET := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const EMPTY_TTL_MS := 10 * 60 * 1000
 const IDLE_TTL_MS := 2 * 60 * 60 * 1000

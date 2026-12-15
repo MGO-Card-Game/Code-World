@@ -1,9 +1,9 @@
 extends RefCounted
 
-const Catalog = preload("res://scripts/data/content_catalog.gd")
-const Router = preload("res://scripts/ui/phase_overlay_router.gd")
-const Outcome = preload("res://scripts/ui/outcome_overlay.gd")
-const ShopCasino = preload("res://scripts/ui/shop_casino_overlay.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
+const Router = preload("res://scripts/client/ui/phase_overlay_router.gd")
+const Outcome = preload("res://scripts/client/ui/outcome_overlay.gd")
+const ShopCasino = preload("res://scripts/client/ui/shop_casino_overlay.gd")
 const A := "player1"
 const B := "player2"
 

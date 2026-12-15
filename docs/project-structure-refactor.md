@@ -1,396 +1,408 @@
-# 项目结构整理与可维护性重构方案
+# Godot 项目结构与可维护性重构方案
 
-> 适用阶段：WO24（纯 Godot 仓库纯化）完成后  
-> 核心原则：**不改变游戏规则与对外玩法、不破坏双端隔离导出、按阶段小步合入、每步全量自动化验收。**
+> **状态为待实施。** 2026-12-14 修订，目录和依赖以 `6417a1e` 为准。测试数据取自 [WO24 验收记录](work-orders/wo24-archive-web-and-pure-godot.md#验收记录)。本文中的目标路径和新增检查均为计划，当前命令见[验收步骤](#验收步骤)。
 
----
+**先保证每一步都能交付可运行的客户端和房间服，再整理 UI、拆分主场景。** 建议在 WO20–WO22 大规模改动规则和内容之前完成前四阶段。工具改名与文档归类随后进行。媒体清理和数据分片单独评估。
 
-## 1. 现状诊断与重构目标
+## 实施顺序
 
-### 1.1 必须保留的架构优势
+| 阶段 | 独立交付内容 | 合入前最重要的证据 |
+|---|---|---|
+| 1 · 基线与检查 | 在现有目录建立依赖检查、导出清单和行为基线 | 能检出越界引用、漏打资源和错误打包，当前版本通过完整回归 |
+| 2 · 双端目录与构建 | 先建立 `shared/`、`client/`、`server/`，同步调整导出与验证脚本 | 客户端和房间服能从独立副本导出，实际 Windows 包通过联机验证 |
+| 3 · UI、演出与美术 | 消除公共组件对业务的反向依赖，再按领域迁移，独立存放 Shader | 全部映射有归属，公共层无业务反向引用，隔离工程能加载所有 Shader |
+| 4 · 主场景拆分 | 按窗口、音频、弹层、输入依次迁出状态和行为 | 换席、回座、重开、快捷键和演出时序保持一致 |
+| 5 · 工具、测试与文档 | 按能力命名，分开纯规则和场景测试，区分在办与归档文档 | 新入口、日志解析、文档链接和历史证据可用 |
+| 6 · 按需立项 | 历史媒体外移、规则数据分片分别决策 | 有明确收益、回退路径和独立验收后再开始 |
 
-当前项目核心设计非常扎实，重构过程中必须严格保持：
+阶段 1–5 各用独立 PR 或一组可单独回退的提交。目录移动、路径替换、对应构建脚本和当前使用说明在同一提交内生效。每阶段合入前执行完整验收。阶段内按改动范围先跑针对性检查。出现回归先在当前阶段解决，避免跨阶段叠加路径和逻辑变更。
 
-- **规则层高度纯净**：`godot/scripts/rules/`（29 个规则脚本 + `content/` 下 10 个内容处理器）仅依赖 `scripts/data/`，完全脱离 UI、动画和网络；[engine.gd](../godot/scripts/rules/engine.gd) 采用不可变草稿 + 纯 reducer 模式，本机同屏与独立房间服完全共用一套确定性规则。
-- **数据驱动与完整性兜底**：[rules_data.json](../godot/data/rules_data.json) 与 [content_catalog.json](../godot/data/content_catalog.json) 配合 [handlers.gd](../godot/scripts/rules/handlers.gd) 和 [test_data_integrity.gd](../godot/tests/test_data_integrity.gd) 形成闭环校验。
-- **单向业务数据流**：`scripts/ui/` 对 `scripts/rules/` 的 10 处引用均停留在 `selectors`、`economy`、`movement`、`blessings` 等只读查询/预览侧，未破坏房主权威边界。
-- **测试与导出闭环已跑通**：`godot/tests/` 下 37 个测试/冒烟脚本覆盖规则、房间状态机、表现演出、断线重连和整局回放；[build-room.ps1](../scripts/build-room.ps1) 已支持客户端与独立服务端隔离打包。
+## 保持不变的行为与边界
 
-### 1.2 亟待治理的四类结构问题
+- **对局。** 本机双人和 2–4 席独立房间服继续共用同一套 GDScript 规则。保留随机数消耗顺序、动作授权、拒绝回滚、按席位裁剪、断线接管、重开和新局首手。UI 只能提交动作或在独立副本上预览。
+- **联机。** 阶段 1–5 保持两份 [JSON](../godot/data/)、[协议版本与指纹算法](../godot/scripts/net/room_protocol.gd)、证书和线上 `ops/room/` 不变。基线协议为 `1`，内容指纹为 `75d0da583dab5bcb833f49d1ad777815d7e2130a3d9acf53a31cd7eaf6322901`。验收只使用本机回环服务，不部署或重启公网服务。
+- **场景。** 保留 `res://scenes/main.tscn`、`res://scenes/room_server.tscn`、主场景节点路径、`GameClient` 单例名和 `res://tests/run_tests.gd` 入口。资源文件移动时一起移动已有的同名 `.uid`。
+- **调试隔离。** 仅编辑器和 Debug 包的本机双人可修改状态。正常 Release 客户端和房间服不携带调试脚本、测试脚本或私钥。联机对局中 F3 与状态修改调用始终无效。
+- **范围。** 本轮不改玩法、卡池、画面设计或美术音频文件，不增加平台功能，不重写 Git 历史。目录数量和文件行数用于发现维护热点，不能替代行为验收。
 
-| 优先级 | 问题 | 量化现状 | 长期维护风险 |
-|---|---|---|---|
-| **P0** | `scripts/ui/` 过度扁平 + `main.gd` 职责过重 | `scripts/ui/` 单层堆放 **60 个文件**（55 `.gd` + 5 `.gdshader`）；[main.gd](../godot/scripts/main.gd) 达 **1023 行 / 60+ 方法**；`anim/` 与 `ui/` 存在双向依赖（`ui->anim` 23 处，`anim->ui` 7 处） | 新增弹窗、阶段交互或快捷键几乎必改 `main.gd`，合并冲突多、心智负担高 |
-| **P0** | 端侧边界未映射到目录，全靠构建脚本手写白名单 | [build-room.ps1](../scripts/build-room.ps1) 手动挑拣 `scripts/host/` 与 `scripts/net/` 中的单个文件区分共用/客户端/服务端 | 拆分或新增文件时容易漏改白名单，导致服务端缺文件或混入客户端代码 |
-| **P1** | 历史工单产物与代号残留，仓库体积倒挂 | `docs/` 占 **44.59 MB**（其中 `docs/work-orders/` 含 236 张 PNG / 42.36 MB + 1 个 MP4 / 1.30 MB），是 `godot/`（22.73 MB）的近 2 倍；`wo14/15/16`、`m3a/b/c` 代号散落在脚本与测试名中 | 克隆体积持续膨胀；根目录草稿与现行规范混杂；历史代号难以表达测试职责 |
-| **P2** | 内容 JSON 体量增长与路径强耦合 | `rules_data.json` 5074 行、`content_catalog.json` 2566 行；仅 21/117 个脚本有 `class_name`，大多硬编码 `preload("res://...")` | 目录整理拖得越晚，路径修改成本越高；内容翻倍后大 JSON 的 Diff 审阅变困难 |
+## 阶段 1 · 建立检查与基线
 
-### 1.3 可量化完成标准
+### 1.1 记录可复现的起点
 
-- `main.gd` 瘦身至 **400 行以内**，只负责顶层场景装配与高层状态路由。
-- `scripts/ui/` 任意子目录文件数控制在 **12 个以内**，Shader 独立存放。
-- 依赖方向严格单向：**消除 `anim <-> ui` 双向依赖**，并通过静态测试自动守护。
-- `build-room.ps1` 改为**按目录打包**（`shared/`、`client/`、`server/`），不再维护单文件白名单。
-- 消除对外入口、脚本、测试名中的历史工单代号（`wo14/15/16`、`m3a/b/c`），现行文档与历史归档清晰分离。
-- 所有自动化测试、整局回放、多人模拟、房间服联调与双端导出隔离检查 **100% 通过**。
+在干净的检出目录运行[验收步骤](#验收步骤)，记录提交号、Godot 和导出模板版本、实际命令、耗时、报告路径和产物校验值。WO24 在 Windows x64、Godot 4.7.2 下的结果用于对照。
 
----
+| 范围 | 已有基线 | 迁移中需核对 |
+|---|---|---|
+| 主测试 | 6,772 项，0 失败、0 运行错误、0 孤立节点 | 保留原覆盖，新增架构测试单列。若拆分后计数变化，逐项说明迁移关系 |
+| 内容 | 179 个内容 ID，114 个处理器 | 核对声明、引用、注册、数值、素材及两端指纹 |
+| 本机双人 | 12 局，重开前 33,023 次操作，两席各胜 6 局 | 对照每个种子的胜席、步数、换手和新局第一手 |
+| 多人模拟 | 2、3、4 席各两局，共 17,667 次接受操作 | 对照各局动作、状态和视图摘要，覆盖四个胜席、各人数交易确认及房主重开 |
+| 超时 | 25 个阶段、1,607 个样本，705 次推进、902 次保持 | 保留拒绝、旁观席、秘密提交和真实 30 秒断线回座检查 |
+| 导出 | Windows 客户端、Windows 和 Linux 房间服，另有 5 种 Windows 调试隔离组合 | 分别检查产物内容和运行行为。Linux 包的导出记录与 Linux 实机验证分开写 |
 
-## 2. 目标架构与依赖规范
+固定 [journey_policy.gd](../godot/tests/journey_policy.gd) 中的种子和决策策略。基线和迁移后都保留 `simulation.json`、每局 JSONL 与主场景日志。若相同输入出现差异，从第一处不同的动作或状态开始定位，避免用换种子或放宽断言消除失败。
 
-### 2.1 目标目录结构
+### 1.2 依赖检查从第一阶段开始生效
+
+在 `godot/tests/test_architecture.gd` 新增检查并接入 `run_tests.gd`。检查范围限定在 `res://` 内，使多人验证副本也能运行。仓库根目录的脚本、文档和正式包清单由外部验证脚本检查。
+
+先按当前物理路径映射逻辑角色，例如 `host/local_game.gd` 属于共用会话，`host/room_host.gd` 属于服务端。阶段 2、3 切换目录时同步更新映射并移除旧路径。阶段 5 再把检查移入 `tests/unit/`。
+
+1. 收集 `.gd` 的 `preload`、`load`、`extends` 和 `class_name` 声明。建立类名到脚本的索引，检查跨模块继承、类型标注和构造调用。同步检查 `.tscn`、`.tres` 的外部资源，以及 `project.godot` 的启动场景和 Autoload。
+2. 用相对路径归一化后的目标判断所属模块。区分注释、字符串和真实依赖。动态拼接路径、通过单例或节点查找的调用，列出已知入口并用实际加载测试补足。静态扫描无法证明所有运行路径都可用。
+3. 对已有的目录级双向引用列出具体来源和移除阶段。新增违规立即失败，迁移到目标目录后删除对应例外。错误信息包含来源文件、行号、目标和违反的规则。
+4. 给检查器增加小型正反例，覆盖共用层引用客户端、房间服通过场景引入美术、客户端静态加载调试脚本，以及合法的开发版动态加载。用测试样本验证失败路径，避免把故意损坏的资源放进正式工程。
+
+### 1.3 先补齐导出验证
+
+当前 [正式构建](../scripts/build-room.ps1)、[多人模拟](../scripts/check-wo16.ps1)和 [Windows 导出隔离](../scripts/check-wo15-export.ps1)会分别创建工程副本。正式构建仍逐个选择部分脚本，后两者只复制指定的顶层目录。这是迁移顺序的主要约束。
+
+- 三个脚本共享相对路径复制和必需文件校验逻辑，分别保留各自的清单。记录复制前后的相对路径，检查缺项和禁止项。避免复制整个 `godot/` 后依赖排除规则补救。
+- 对正式包另做内容检查。从包外运行检查脚本，读取最终 PCK 的资源清单，识别编译映射和导入资源，核对入口、关键资源及禁止项。检查器与临时探针不得随正式包分发。
+- 保留 Windows 隔离测试的 Debug、标准 Release、故意带调试脚本的测试 Release 三种样本。后两种各跑普通启动和 `--dev-tools` 启动，共五种组合。最后一种样本验证即使脚本存在，运行时仍拒绝修改。它只用于测试。
+- 先在原路径跑通，再改目录。任何关键文件缺失、Autoload 注入未匹配、日志缺少成功标记、报告缺失或进程异常退出都应判失败。
+
+## 阶段 2 · 先落地双端目录和构建
+
+### 2.1 目标结构
+
+以下目录以 `godot/` 为根。`client/ui/`、`client/playback/` 和 `client/audio/` 的细分在阶段 3 完成，`client/app/` 在阶段 4 建立。
 
 ```text
-Code-World/
-├── README.md
-├── docs/
-│   ├── guides/                      # 现行长期维护文档（唯一事实源）
-│   │   ├── game-rules.md            # 原 GameRule.md
-│   │   ├── content-extension.md
-│   │   ├── server-and-deploy.md     # 原 godot-server.md
-│   │   └── project-structure-refactor.md
-│   ├── media/                       # 仅保留 godot/README.md 实际引用的精选参考图
-│   ├── design/                      # 像素美术源稿（pixel-ui 等）
-│   └── archive/                     # 历史草稿、已关闭工单、旧迁移记录
-│       ├── drafts/                  # 寰宇之剑.md、新卷轴grok.md、buff.md、newCard.md 等
-│       ├── specs/                   # 原 docs/superpowers/specs/
-│       └── work-orders/             # 仅保留 markdown 记录，剥离冗余验收截屏
-├── ops/
-│   └── room/                        # systemd 与部署运维脚本（不变）
+godot/
+├── project.godot
+├── assets/                     美术、字体、音频
+├── data/                       两份 JSON 和客户端公钥证书
+├── scenes/                     主场景、界面子场景、独立房间服入口
+├── shaders/                    客户端 Shader
 ├── scripts/
-│   ├── build/                       # build-room.ps1, deploy-room.ps1, deploy-remote.sh
-│   ├── verify/                      # check-room.ps1, check-multiplayer.ps1, check-export.ps1
-│   └── art/                         # pixelize_asset.py, enemy_art_specs.json, import-*-art.gd
-└── godot/
-    ├── project.godot
-    ├── README.md
-    ├── assets/                      # 美术、音频、字体（不变）
-    ├── data/                        # rules_data.json, content_catalog.json, room_server.pem
-    ├── scenes/                      # main.tscn, battle_panel.tscn, inspect_overlay.tscn, lobby_drawer.tscn, room_server.tscn
-    ├── shaders/                     # 独立存放 5 个 .gdshader
-    ├── scripts/
-    │   ├── shared/                  # 双端共用（客户端 + 房间服均打包）
-    │   │   ├── data/                # content_catalog.gd, rules_data.gd
-    │   │   ├── rules/               # 完整保留现有 rules/ 与 rules/content/
-    │   │   ├── session/             # local_game.gd（规则引擎会话封装）
-    │   │   └── net/                 # room_protocol.gd, room_tls.gd
-    │   ├── server/                  # 仅独立房间服打包
-    │   │   ├── room_host.gd         # 原 host/room_host.gd
-    │   │   ├── room_registry.gd
-    │   │   ├── server_main.gd
-    │   │   └── websocket_server.gd
-    │   ├── client/                  # 仅桌面客户端打包
-    │   │   ├── main.gd              # 顶层装配入口
-    │   │   ├── app/                 # 从 main.gd 拆出的应用级协作者
-    │   │   │   ├── audio_director.gd
-    │   │   │   ├── input_router.gd
-    │   │   │   ├── overlay_coordinator.gd
-    │   │   │   └── window_fit.gd
-    │   │   ├── net/                 # game_client.gd
-    │   │   ├── session/             # local_host.gd
-    │   │   ├── audio/               # battle_music.gd, event_audio.gd, loop_audio.gd
-    │   │   ├── playback/            # 纯演出编排：event_queue.gd, playback_controller.gd, visual_state.gd
-    │   │   └── ui/                  # 按领域拆分的界面模块
-    │   │       ├── common/
-    │   │       ├── lobby/
-    │   │       ├── board/
-    │   │       ├── battle/
-    │   │       ├── shop/
-    │   │       ├── trade/
-    │   │       ├── map_event/
-    │   │       ├── inspect/
-    │   │       ├── overlays/
-    │   │       └── effects/         # 原 anim/ 中强耦合 UI 卡牌的特效
-    │   └── debug/                   # 仅编辑器与 Debug 包可用，永不进入 Release/Server 包
-    │       ├── debug_picker.gd
-    │       ├── local_debug_game.gd
-    │       └── local_debug_panel.gd
-    └── tests/
-        ├── run_tests.gd             # 主测试入口（保持路径兼容）
-        ├── support/                 # engine_errors.gd, journey_policy.gd, room_simulation.gd, scene_smoke.gd
-        ├── unit/                    # 规则、数据、房间主机、回放核心单测
-        ├── ui/                      # 棋盘、战斗、商店、事件、检视、主界面、演出单测
-        └── integration/             # 整局回放、多人模拟、超时、导出探针、联调冒烟
+│   ├── shared/
+│   │   ├── data/               数据加载
+│   │   ├── rules/              规则与 content/ 处理器
+│   │   ├── session/            LocalGame
+│   │   └── net/                RoomProtocol、RoomTLS
+│   ├── server/                 RoomHost、房间目录、WebSocket 服务和启动入口
+│   ├── client/
+│   │   ├── main.gd             主场景装配
+│   │   ├── app/                窗口、音频、弹层、输入协调
+│   │   ├── net/                GameClient
+│   │   ├── session/            LocalHost
+│   │   ├── playback/           事件队列、时序和视觉状态
+│   │   ├── audio/              音效与配乐播放
+│   │   └── ui/                 美术、通用控件、业务界面和特效
+│   └── debug/                  仅用于本机开发调试
+└── tests/                      测试入口、公共工具及各类用例
 ```
 
-### 2.2 模块依赖方向规则
+### 2.2 目录迁移表
+
+表中路径相对 `godot/scripts/`。先整目录移动，保持原类名、节点结构和行为。此阶段暂不拆文件。
+
+| 现有路径 | 阶段 2 路径 | 归属 |
+|---|---|---|
+| `data/`、`rules/` | `shared/data/`、`shared/rules/` | 双端共用，保留 `rules/content/` |
+| `host/local_game.gd` | `shared/session/local_game.gd` | 规则会话 |
+| `net/room_protocol.gd`、`net/room_tls.gd` | `shared/net/` 下同名文件 | 协议与 TLS 工具 |
+| `host/room_host.gd` | `server/room_host.gd` | 仅独立服，现有 `server/` 其余脚本原位保留 |
+| `host/local_host.gd` | `client/session/local_host.gd` | 本机双人 |
+| `net/game_client.gd` | `client/net/game_client.gd` | 客户端单例 |
+| `main.gd` | `client/main.gd` | 客户端主入口 |
+| `ui/`、`anim/` | `client/ui/`、`client/anim/` | 临时保持原内部布局，阶段 3 再拆分 |
+| `debug/` | 保持原位 | 更新对共用层和客户端的引用 |
+
+`RoomHost` 按**当前发布形态**归入服务端。若以后 Steam 房主需要在客户端运行同一份房主逻辑，再把与传输无关的部分移到 `shared/session/`，客户端仍不得直接依赖 `server/`。
+
+### 2.3 依赖方向
+
+箭头从调用方指向依赖方。图中展示主要路径，以下边界由测试持续检查。
 
 ```mermaid
 flowchart LR
-    Data["shared/data"]
-    Rules["shared/rules"]
-    SharedSession["shared/session & shared/net"]
-    Server["server/"]
-    ClientNet["client/net & client/session"]
-    Playback["client/playback"]
-    UICommon["client/ui/common"]
-    UIDomains["client/ui/{battle,board,shop,...}"]
-    UIEffects["client/ui/effects & client/audio"]
-    App["client/main.gd & client/app/"]
-    Debug["debug/ (动态 load)"]
-
-    Rules --> Data
-    SharedSession --> Rules
-    SharedSession --> Data
-    Server --> SharedSession
-    ClientNet --> SharedSession
-    ClientNet -.动态 load.-> Debug
-    Playback --> Data
-    UICommon --> Data
-    UIDomains --> UICommon
-    UIDomains --> Playback
-    UIDomains --> Rules
-    UIEffects --> UICommon
-    UIEffects --> Playback
-    App --> ClientNet
-    App --> Playback
-    App --> UIDomains
-    App --> UIEffects
-    App -.动态 load.-> Debug
+    Server["server"] --> Wire["shared/net"]
+    Server --> Game["shared/session"]
+    Client["client/net + session"] --> Wire
+    Client --> Game
+    Wire --> Game
+    Game --> Rules["shared/rules"]
+    Rules --> Data["shared/data"]
+    Main["client/main + app"] --> Client
+    Main --> UI["业务界面"]
+    Main --> Audio["client/audio"]
+    Main --> Playback["client/playback"]
+    UI --> Effects["ui/effects"]
+    UI --> Common["ui/common"]
+    UI --> Art["ui/art"]
+    UI --> Playback
+    UI --> Rules
+    Effects --> Common
+    Effects --> Playback
+    Common --> Art
+    Art --> Data
+    Audio --> Playback
 ```
 
-**硬性禁止清单（建议在单元测试中用脚本自动扫描守护）：**
+- `shared/` 只依赖共用代码和规则数据。禁止引用客户端、服务端、调试工具、测试和表现资源。`shared/rules/` 不回调会话或网络层。
+- `server/` 只依赖自身和 `shared/`。`client/` 不引用 `server/`。开发调试例外限于 `GameClient` 与本机菜单已有的动态加载入口，保留构建类型和本机对局检查，禁止静态预加载。
+- `client/playback/` 不引用 UI、音频或网络。`client/audio/` 可以读取演出状态，不引用 UI 控件。`ui/art/`、`ui/common/` 和 `ui/effects/` 不依赖业务目录。
+- 客户端可读取规则查询和展示数据。`equipment_preview.gd` 在副本上调用装备与折价逻辑，必须保留原玩家、事件和随机游标不变的测试。动作仍经 `GameClient` 与房主提交。
 
-1. `shared/rules/` 禁止引用 `shared/net/`、`server/`、`client/`、`debug/`。
-2. `shared/` 任何文件禁止引用 `server/`、`client/`、`debug/`。
-3. `server/` 禁止引用 `client/`、`debug/`、`shaders/`、`assets/`。
-4. `client/playback/` 禁止反向引用 `client/ui/`（消除原有 `anim <-> ui` 双向依赖）。
-5. `client/` 对 `debug/` 只能通过动态 `load(...)` 并在运行期检查开关，禁止 `preload`（保证 Release 导出剔除 `debug/` 后不报加载错误）。
+### 2.4 同一提交内更新所有构建入口
 
----
-
-## 3. 分阶段实施路线图
-
-建议拆成 **4 个独立 PR / 工单** 顺序落地，每个阶段独立提交、独立验收，避免一次性大改难以定位回归。
-
----
-
-### Phase 1：外围治理、文档分级与语义重命名（零运行时逻辑变更）
-
-**目标**：先解决仓库膨胀、文档杂乱、脚本分类和历史工单代号问题，风险最低、立竿见影。
-
-#### 1.1 文档与媒体治理
-1. 在 `docs/` 下建立 `guides/`、`media/`、`archive/drafts/`、`archive/specs/`、`archive/work-orders/`。
-2. 移动现行长期文档至 `docs/guides/`，并同步更新根目录 [README.md](../README.md) 与 [godot/README.md](../godot/README.md) 的相对链接。
-3. 将 `docs/` 根目录零散构思文档（`寰宇之剑.md`、`新卷轴grok.md`、`buff.md`、`newCard.md`、`手牌UI重构.md`、`UI视觉重做.md`）归入 `docs/archive/drafts/`；`docs/superpowers/specs/` 归入 `docs/archive/specs/`。
-4. **安全处理 `docs/work-orders/` 中 42.36 MB 截屏与 1.30 MB 视频**：
-   - 先扫描 [godot/README.md](../godot/README.md) 实际引用的截图路径（如 `docs/work-orders/reference/wo15.5/...`、`wo14/pawn-walk.png`、`wo15/panel.png`），仅将**仍被引用的少量核心示意图**迁入 `docs/media/` 并更新链接。
-   - 其余未被引用的历史验收截屏/录屏从工作树移出（可另存为 GitHub Release / 外部归档）；后续工单验收图统一输出到已忽略的 `builds/captures/`，禁止再提交进仓库。
-   - > **注意**：仅删除工作树文件可立刻阻止仓库继续膨胀；若希望同步把 `.git` 目录从 74.5 MB 瘦身，可在团队确认后单独执行一次 `git filter-repo` 清理历史大二进制对象（属于改写历史操作，不要与常规代码提交混做）。
-
-#### 1.2 根目录 `scripts/` 分类与语义化重命名
-
-| 原路径 | 目标路径 | 职责 |
+| 使用方 | 工程副本必须包含 | 必须排除或单独处理 |
 |---|---|---|
-| `scripts/build-room.ps1` | `scripts/build/build-room.ps1` | 双端构建与打包 |
-| `scripts/deploy-room.ps1` | `scripts/build/deploy-room.ps1` | 发布部署 |
-| `scripts/deploy-remote.sh` | `scripts/build/deploy-remote.sh` | 远端部署脚本 |
-| `scripts/check-room.ps1` | `scripts/verify/check-room.ps1` | 房间服与双端联调检查 |
-| `scripts/check-wo16.ps1` | `scripts/verify/check-multiplayer.ps1` | 2–4 人模拟、超时与主场景核验 |
-| `scripts/check-wo15-export.ps1` | `scripts/verify/check-export-isolation.ps1` | Debug/Release 导出隔离校验 |
-| `scripts/pixelize_asset.py` | `scripts/art/pixelize_asset.py` | 像素化处理工具 |
-| `scripts/enemy_art_specs.json` | `scripts/art/enemy_art_specs.json` | 敌人立绘规格 |
-| `scripts/import-event-art.gd` | `scripts/art/import-event-art.gd` | 事件图集导入 |
-| `scripts/import-giant-art.gd` | `scripts/art/import-giant-art.gd` | 巨型首领素材导入 |
-| `scripts/import-shop-art.gd` | `scripts/art/import-shop-art.gd` | 商栈图集导入 |
+| 正式房间服 | 两份 JSON、`scripts/shared/`、`scripts/server/`、`scenes/room_server.tscn`，单独生成服务端项目配置 | 禁止客户端、`GameClient`、界面场景、`assets/`、`shaders/`、调试、测试和私钥 |
+| 正式客户端 | 两份 JSON、`data/room_server.pem`、`scripts/shared/`、`scripts/client/`、客户端场景、`assets/`，阶段 3 起含 `shaders/` | 禁止 `scripts/server/`、`scenes/room_server.tscn`、调试、测试和私钥。保留字体许可与默认连接地址 |
+| 多人验证副本 | `project.godot`、`assets/`、`data/`、`scripts/`、`scenes/`、`tests/`，阶段 3 起含 `shaders/` | 独立导入，禁止复用本机 `.godot/` 缓存 |
+| 导出隔离副本 | 客户端工程、临时探针、按样本需要加入的调试代码，阶段 3 起含 `shaders/` | 探针注入只发生在临时副本，检查其实际复制位置与 Autoload 路径一致 |
 
-> 脚本内部使用 `$PSScriptRoot` 计算仓库根目录的语句（如 `$root = Split-Path -Parent $PSScriptRoot`）需同步改为向上两级。
+- 更新 [project.godot](../godot/project.godot) 的 `GameClient="*res://scripts/client/net/game_client.gd"`、主场景根脚本及所有场景外链。同步更新导出隔离脚本中用于插入探针的匹配字符串，并断言恰好匹配一次。
+- 正式构建以顶层目录决定脚本归属。服务端入口仍单独选择。客户端复制场景时排除房间服入口。保留 JSON 和公钥的导出过滤规则。
+- 此阶段 Shader 随 `client/ui/` 一起打包。阶段 3 移出时同步把 `shaders/` 加入上表的三个客户端相关副本，并将目录缺失视为失败。新增 `client/app/` 后无需再改脚本白名单。
+- 批量迁移先列出旧路径与新路径的逐文件映射，检查目标冲突。用 `git mv` 移动源码和 UID，更新 `.gd`、`.tscn`、`.tres`、`project.godot`、PowerShell、美术导入脚本、测试及现行文档。检查旧路径残留和孤立 UID，再从干净副本导入。
 
-#### 1.3 测试脚本语义化重命名与分组
+## 阶段 3 · 整理 UI、演出与美术
 
-保持 `godot/tests/run_tests.gd` 入口路径不变（兼容所有外部习惯），将其余测试归类到 `support/`、`unit/`、`ui/`、`integration/`，并替换历史工单代号：
+### 3.1 先处理依赖，再移动文件
 
-| 原文件 | 目标路径 | 说明 |
+当前 `ui/` 与 `anim/` 在目录层面双向引用。事件队列、播放控制器和视觉状态已经可以独立于 UI 工作。主要调整集中在特效、骰面时序、通用图标与弹层基类。
+
+| 现有耦合 | 处理方式 | 验证点 |
 |---|---|---|
-| `engine_errors.gd`、`journey_policy.gd`、`room_simulation.gd`、`scene_smoke.gd` | `tests/support/` | 测试公共基座 |
-| `test_data_integrity.gd`、`test_rules_core.gd`、`test_room_host.gd`、`test_room_registry.gd`、`test_local_game.gd` | `tests/unit/` | 纯规则/数据/会话单测 |
-| `test_m3a_phases.gd` | `tests/ui/test_trade_and_outcome_ui.gd` | 交易与胜负结算弹层 |
-| `test_m3b_phases.gd` | `tests/ui/test_shop_and_router_ui.gd` | 商店/转盘与阶段路由 |
-| `test_m3c_phases.gd` | `tests/ui/test_map_scroll_and_inspect_ui.gd` | 地图用牌、事件与检视 |
-| 其余 `test_*.gd`（战斗/棋盘/演出/商店/主界面/调试） | `tests/ui/` | 客户端 UI 与演出单测 |
-| `run_wo14_smoke.gd` | `tests/integration/run_local_journey_smoke.gd` | 本机双人整局回放 |
-| `run_wo15_smoke.gd` | `tests/integration/run_local_debug_smoke.gd` | 本机 F3 调试面板冒烟 |
-| `run_wo16_smoke.gd` | `tests/integration/run_multiplayer_sim.gd` | 2–4 人模拟与超时矩阵 |
-| `wo15_export_probe.gd` | `tests/integration/export_isolation_probe.gd` | 导出隔离探针 |
-| 其余 `run_*.gd` | `tests/integration/` | 联机/超时/场景冒烟 |
+| `item_choices.gd` 为取装备图标引用 `trade_side.gd` | 把 `TradeSide.equipment_icon` 的图集查找和分类回退移入 `ui/art/shop_art.gd`，交易和物品选择共用 | 有图、缺图回退、暗牌和选中状态 |
+| `item_choices.gd`、交易、商栈和战斗共用 `phase_modal.gd` | 将 `phase_modal.gd`、`reward_modal.gd` 和其依赖 `pve_loot_cards.gd` 一起放入 `common/` | 弹层继承、物品说明、领奖和最小化恢复 |
+| `loss_picker.gd` 依赖商栈美术和装备预览 | 与 `equipment_preview.gd` 一起归入结算弹层，图标通过公共美术层取得 | 战败代价、满槽换装预览，预览不改变对局 |
+| `casino_wheel.gd` 引用 `journey_art.gd`，后者又引用 `shop_art.gd` | 两个美术提供者一起归入 `art/`。主题与基础图集也在这一层，避免基础图集回引通用控件 | 商栈、轮盘、事件和成长卡片可独立渲染 |
+| `event_audio.gd` 直接读取 `RollFace.LAND_AT` | 将落骰时点放入 `playback/` 的共享时序定义，画面和音效读同一值 | 各倍速下落骰和音效同步，跳过后无重复音效 |
 
----
+`inspect/` 目前复用棋盘的地图用牌、阶段进度和战斗场景展示。`map_event/` 复用弹层路由。先保留这些单向依赖，并检查对应业务目录不反向引用。只有出现新的复用需求时再提取公共组件。
 
-### Phase 2：`main.gd` 职责拆分（解决日常开发最大热点）
+### 3.2 演出和 Shader 迁移
 
-**目标**：在不改变任何节点路径（`$Game/...`、`$OverlayHost/...`）和对外行为的前提下，把 [main.gd](../godot/scripts/main.gd)（1023 行）拆成纯装配壳 + 4 个高内聚协作者。
+从阶段 2 的 `scripts/client/anim/` 拆出以下八个文件。目标路径相对 `godot/scripts/client/`。
 
-#### 2.1 拆分职责边界表
-
-| 新建模块（`scripts/client/app/`） | 承接原 `main.gd` 函数与状态 | 核心职责 |
+| 目录 | 原文件 | 负责内容 |
 |---|---|---|
-| **`window_fit.gd`** | `SMALL_WINDOW`、`_fill_window()`、`_fit_window()` | 像素整数倍缩放画布适配与窗口初始居中 |
-| **`audio_director.gd`** | `event_audio`、`battle_music`、`map_music`、`lobby_music`、`campfire`、`_on_mute_toggled()`、`_apply_mute()`、`_present_lobby_audio()`、`_present_game_music()`、`_present_audio()` | 统一管理大厅/地图区域/首领战 BGM 切换、营火环境音、演出事件音效与静音持久化 |
-| **`overlay_coordinator.gd`** | `decision_modals`、`_minimized_decision_key`、`_inspect_battle_instance`、`_inspecting_shop`、`_sync_overlay_visibility()`、`_minimize_decision()`、`_restore_decision()`、`_inspect_combatant()`、`_can_inspect()`、`_open_resources()`、`_inspect_shop_inventory()`、`_open_boss()`、`_close_inspect()`、`_set_camp_shop_open()`、`_set_overlay_visible()` | 统一维护 5 个决策弹层与 `inspect_overlay` 的互斥显隐、最小化/恢复和遮罩层开关 |
-| **`input_router.gd`** | `_space_fast`、`_input()`、`_unhandled_key_input()`、`_movement_card()`、`_configure_scroll()`、`_movement_pick_valid()`、`_cancel_movement_pick()`、`_confirm_movement_pick()` | 统一管理全局热键（`F3`、`Space` 加速）与分层 `ESC` 取消优先级栈，以及地图移动选点交互 |
+| `playback/` | `event_queue.gd`、`playback_controller.gd`、`visual_state.gd` | 队列、时序、表现快照 |
+| `audio/` | `battle_music.gd`、`loop_audio.gd`、`event_audio.gd` | 战斗音乐、循环播放和事件音效 |
+| `ui/effects/` | `opening_deal.gd`、`scroll_cast.gd` | 持有卡牌控件和图集的发牌、出牌演出 |
 
-#### 2.2 拆分后 `main.gd` 保留内容（目标 ≤ 350 行）
-- `@onready` 场景节点引用与 `_ready()` 信号接线；
-- 顶层屏幕切换（`_show_lobby()`、`_show_waiting_room()`、`_show_game()`）；
-- 与 `GameClient` 的交互回调（`_on_status_changed`、`_on_room_changed`、`_on_room_closed`、创建/加入/离开房间）；
-- `_process()` 中驱动 `playback` 推进并委托 `audio_director` / `overlay_coordinator` 刷新；
-- 顶部轻量通知条（`_show_notice` / `_clear_notice`）。
+将 `battle_landscape.gdshader`、`board_shade.gdshader`、`impact_flash.gdshader`、`map_landscape.gdshader`、`trail_surface.gdshader` 及配套 UID 移至 `godot/shaders/`。同时更新以下位置。
 
-> **兼容提示**：[run_tests.gd](../godot/tests/run_tests.gd) 与 `test_main_screen.gd` 等测试可能直接访问 `main` 的部分属性（如 `main.playback`、`main.decision_modals`、`main.battle_panel`、`main.playback_speed`）。拆分时保持 `main` 上原有公开字段名不变，或者在 `main.gd` 提供转发访问器，确保既有 UI 测试零改动或最小改动通过。
+- [inspect_overlay.tscn](../godot/scenes/inspect_overlay.tscn) 直接引用战斗背景 Shader。另查 `battle_scenery.gd`、`mountain_board.gd`、`battle_combatant.gd`、`map_scenery.gd` 和 `map_trail.gd`。
+- 检查 `main.tscn`、`battle_panel.tscn`、`inspect_overlay.tscn` 和 `lobby_drawer.tscn` 的脚本与资源引用，以及 [import-shop-art.gd](../scripts/import-shop-art.gd) 对 `shop_art.gd` 的预加载。
+- 更新阶段 2 的副本清单，验证正式客户端、多人模拟、导出隔离均能独立导入，房间服没有 Shader。桌面启动后检查棋盘、路线、战斗背景、命中闪光和敌人检视。
 
----
+### 3.3 原 UI 目录的 55 个脚本
 
-### Phase 3：`scripts/ui/` 领域拆分 + Shader 独立 + 消除 `anim <-> ui` 循环依赖
+下表每个文件只出现一次。目标目录相对 `godot/scripts/client/ui/`。`effects/` 的两个文件来自原 `anim/`，不重复计入。
 
-**目标**：把 60 个平铺的 UI/Shader 文件按领域归档，彻底理清 `playback / audio / ui` 三层单向依赖。
-
-#### 3.1 Shader 独立迁移（5 个文件）
-全部迁入 `godot/shaders/`：
-- `battle_landscape.gdshader`（同步更新 `scenes/inspect_overlay.tscn` 引用）
-- `board_shade.gdshader`
-- `impact_flash.gdshader`
-- `map_landscape.gdshader`
-- `trail_surface.gdshader`
-
-#### 3.2 原 `scripts/anim/` 拆分（消除 `anim <-> ui` 双向依赖）
-
-| 原文件（`scripts/anim/`） | 目标路径 | 理由 |
-|---|---|---|
-| `event_queue.gd` | `scripts/client/playback/event_queue.gd` | 纯事件队列与时序编排，无 UI 依赖 |
-| `playback_controller.gd` | `scripts/client/playback/playback_controller.gd` | 纯播放控制器，无 UI 依赖 |
-| `visual_state.gd` | `scripts/client/playback/visual_state.gd` | 纯视觉快照状态，无 UI 依赖 |
-| `battle_music.gd` | `scripts/client/audio/battle_music.gd` | 战斗配乐状态机 |
-| `loop_audio.gd` | `scripts/client/audio/loop_audio.gd` | 循环音频淡入淡出封装 |
-| `event_audio.gd` | `scripts/client/audio/event_audio.gd` | 事件音效（顺手把对 `roll_face.gd` 的骰面常量依赖抽到纯数据或 `playback` 中，断开反向依赖） |
-| `opening_deal.gd` | `scripts/client/ui/effects/opening_deal.gd` | 强依赖 `scroll_card`、`pixel_sprites`、`ui_theme`，本质是 UI 发牌演出 |
-| `scroll_cast.gd` | `scripts/client/ui/effects/scroll_cast.gd` | 强依赖 `scroll_card`、`pixel_sprites`、`ui_theme`，本质是 UI 出牌特效 |
-
-#### 3.3 原 `scripts/ui/` 完整领域归档映射表（55 个 `.gd` 文件）
-
-| 目标子目录（`scripts/client/ui/`） | 文件数 | 包含脚本 |
+| 目标目录 | 数量 | 文件 |
 |---|---:|---|
-| **`common/`**（通用主题、图集、基础卡片控件） | 8 | `ui_theme.gd`、`pixel_sprites.gd`、`scroll_card.gd`、`hand_rail.gd`、`roll_face.gd`、`equipment_preview.gd`、`item_choices.gd`、`loss_picker.gd` |
-| **`lobby/`**（大厅、等待房、本机菜单） | 4 | `lobby_screen.gd`、`lobby_scenery.gd`、`waiting_room_panel.gd`、`local_game_menu.gd` |
-| **`board/`**（登山棋盘、镜头、路线、HUD、手记） | 12 | `mountain_board.gd`、`board_camera.gd`、`board_controls.gd`、`board_icons.gd`、`map_scenery.gd`、`map_trail.gd`、`map_scroll_use.gd`、`movement_picker.gd`、`roster_panel.gd`、`journal_panel.gd`、`stage_progress.gd`、`travel_banner.gd` |
-| **`battle/`**（常规战斗、巨型首领战、战报） | 8 | `battle_panel.gd`、`battle_combatant.gd`、`battle_duel.gd`、`battle_opening.gd`、`battle_scenery.gd`、`battle_journal.gd`、`giant_arena.gd`、`dragon_strike.gd` |
-| **`shop/`**（商栈、货架、转盘） | 6 | `shop_casino_overlay.gd`、`shop_art.gd`、`shop_card.gd`、`shop_counter.gd`、`shop_scenery.gd`、`casino_wheel.gd` |
-| **`trade/`**（旅者交易） | 2 | `trade_overlay.gd`、`trade_side.gd` |
-| **`map_event/`**（地图事件弹层与配图） | 4 | `map_event_overlay.gd`、`map_event_art.gd`、`map_event_results.gd`、`journey_art.gd` |
-| **`inspect/`**（角色/敌人/背包检视面板） | 4 | `inspect_overlay.gd`、`inspect_combat.gd`、`inspect_enemy_stats.gd`、`inspect_inventory.gd` |
-| **`overlays/`**（阶段路由、领奖、成长、结算弹窗） | 7 | `phase_overlay_router.gd`、`phase_modal.gd`、`reward_modal.gd`、`outcome_overlay.gd`、`pve_loot_cards.gd`、`growth_card.gd`、`final_standings.gd` |
+| `art/` | 4 | `ui_theme.gd`、`pixel_sprites.gd`、`shop_art.gd`、`journey_art.gd` |
+| `common/` | 7 | `scroll_card.gd`、`hand_rail.gd`、`roll_face.gd`、`item_choices.gd`、`phase_modal.gd`、`reward_modal.gd`、`pve_loot_cards.gd` |
+| `lobby/` | 4 | `lobby_screen.gd`、`lobby_scenery.gd`、`waiting_room_panel.gd`、`local_game_menu.gd` |
+| `board/` | 12 | `mountain_board.gd`、`board_camera.gd`、`board_controls.gd`、`board_icons.gd`、`map_scenery.gd`、`map_trail.gd`、`map_scroll_use.gd`、`movement_picker.gd`、`roster_panel.gd`、`journal_panel.gd`、`stage_progress.gd`、`travel_banner.gd` |
+| `battle/` | 8 | `battle_panel.gd`、`battle_combatant.gd`、`battle_duel.gd`、`battle_opening.gd`、`battle_scenery.gd`、`battle_journal.gd`、`giant_arena.gd`、`dragon_strike.gd` |
+| `shop/` | 5 | `shop_casino_overlay.gd`、`shop_card.gd`、`shop_counter.gd`、`shop_scenery.gd`、`casino_wheel.gd` |
+| `trade/` | 2 | `trade_overlay.gd`、`trade_side.gd` |
+| `map_event/` | 3 | `map_event_overlay.gd`、`map_event_art.gd`、`map_event_results.gd` |
+| `inspect/` | 4 | `inspect_overlay.gd`、`inspect_combat.gd`、`inspect_enemy_stats.gd`、`inspect_inventory.gd` |
+| `overlays/` | 6 | `phase_overlay_router.gd`、`outcome_overlay.gd`、`loss_picker.gd`、`equipment_preview.gd`、`growth_card.gd`、`final_standings.gd` |
 
-#### 3.4 必须同步更新的非脚本引用点
-- 4 个场景文件：`godot/scenes/main.tscn`、`battle_panel.tscn`、`inspect_overlay.tscn`（`lobby_drawer.tscn` 无脚本外链，但需复核）。
-- 根目录美术脚本：`scripts/art/import-shop-art.gd` 中对 `shop_art.gd` 的 `preload` 路径。
-- 移动每个 `.gd` / `.gdshader` 时，**连同同名 `.uid` 文件一起 `git mv`**，迁移完成后执行 `godot --headless --path godot --import` 校验所有 UID 与资源引用零报错。
+## 阶段 4 · 拆分主场景职责
 
----
+[当前 main.gd](../godot/scripts/main.gd) 有 1,023 行、61 个方法。按原方案列出的 25 个方法估算，可迁出约 339 行。`_ready()`、样式、菜单、演出推进与重置仍占较大篇幅。**第一轮以 500–600 行作为观察目标**，按职责是否独立、状态是否只有一个所有者、测试是否能定位问题决定拆分深度。
 
-### Phase 4：显式化 `shared / client / server` 边界并简化构建脚本
+### 4.1 四次小步提取
 
-**目标**：让物理目录与部署形态一一对应，彻底告别构建脚本里的手工单文件白名单。
+每次只迁移一组状态和操作，先补行为用例，再迁出实现。协作者放在 `scripts/client/app/`。优先传入所需控件、数据和回调，避免四个模块都持有整个 `main` 并互相修改内部字段。
 
-#### 4.1 目录归位映射表
-
-| 原路径 | 目标路径 | 归属端 |
+| 顺序与模块 | 迁出的职责 | 保留的调用约定与验证 |
 |---|---|---|
-| `scripts/data/*` | `scripts/shared/data/*` | 双端共用 |
-| `scripts/rules/**` | `scripts/shared/rules/**` | 双端共用 |
-| `scripts/host/local_game.gd` | `scripts/shared/session/local_game.gd` | 双端共用 |
-| `scripts/net/room_protocol.gd` | `scripts/shared/net/room_protocol.gd` | 双端共用 |
-| `scripts/net/room_tls.gd` | `scripts/shared/net/room_tls.gd` | 双端共用 |
-| `scripts/host/room_host.gd` | `scripts/server/room_host.gd` | 仅服务端 |
-| `scripts/server/*` | `scripts/server/*`（不变） | 仅服务端 |
-| `scripts/host/local_host.gd` | `scripts/client/session/local_host.gd` | 仅客户端 |
-| `scripts/net/game_client.gd` | `scripts/client/net/game_client.gd` | 仅客户端 |
-| `scripts/main.gd` | `scripts/client/main.gd` | 仅客户端 |
+| 1. `window_fit.gd` | `SMALL_WINDOW`、`_fill_window()`、`_fit_window()`，初始居中与整数缩放 | 主场景仍从原帧回调驱动检查。覆盖 960×540、1280×720、1920×1080 和 F11，验证整数缩放余量变化 |
+| 2. `audio_director.gd` | 大厅、篝火、区域、战斗音乐和事件音效实例，静音应用、音乐切换、事件播放与重置 | 配置读写继续经 `GameClient`。验证同屏按领先玩家选曲、首领战、峰顶两曲衔接、静音、跳过和重连 |
+| 3. `overlay_coordinator.gd` | 四个 `decision_modals`、最小化键、商栈检视上下文、战斗实例、恢复、遮罩与焦点互斥 | 战斗面板与检视面板单独协调。验证领取前查看地图、商栈进背包、战斗检视、换席和回座后恢复正确待办 |
+| 4. `input_router.gd` | 全局按键分发、空格临时加速、地图选点的配置、校验、确认和取消 | `main.gd` 保留引擎输入回调并委托处理。保持输入消费顺序，验证失焦时释放空格和 F3 权限 |
 
-#### 4.2 同步更新配置与构建脚本
-1. **`godot/project.godot`**：更新 Autoload 为 `GameClient="*res://scripts/client/net/game_client.gd"`。
-2. **`godot/scenes/main.tscn`**：更新根脚本为 `res://scripts/client/main.gd`。
-3. **`scripts/build/build-room.ps1`**：将原来的手写文件列表收敛为声明式目录拷贝：
-   ```powershell
-   # 双端共用
-   $files = @('data/rules_data.json', 'data/content_catalog.json', 'scripts/shared')
-   if ($server) {
-       $files += @('scripts/server', 'scenes/room_server.tscn')
-   } else {
-       $files += @('assets', 'scenes', 'shaders', 'scripts/client', 'data/room_server.pem')
-   }
-   ```
-   > `scripts/debug/` 自然不在任何发布白名单内，无需额外剔除逻辑。
-4. **`scripts/verify/check-export-isolation.ps1`**：同步更新对 `GameClient` Autoload 路径的字符串匹配，以及验证服务端/Release 客户端产物中不含 `scripts/debug/`。
+### 4.2 主场景保留的工作
 
----
+- 主场景组装节点、连接信号、处理大厅与房间生命周期、路由当前屏幕和通知。`_input` 与 `_unhandled_key_input` 分别委托，不能合并为一个回调或让两个节点同时消费一次按键。
+- `_process` 统一驱动演出。偏好倍速、菜单暂停、空格临时加速分开保存。长帧跨出战斗后恢复所选倍速。跳过时完成棋子落点、手牌交接、领奖和音效清理。
+- `_clear_game_ui(keep_board, keep_event)` 继续作为重置入口，按原有顺序通知协作者。分别测试新局、离房、换席、同局回座，确保旧决策键和临时状态不会带到新局，回座时也不会重复发奖或重播事件。
+- 盘点主场景方法的外部调用。测试可暂时通过只读转发访问音频、弹层和演出状态，随后改为验证可见行为。避免同一状态在 `main.gd` 与协作者中分别保存一份。
 
-### Phase 5（可选，按需触发）：内容数据分片策略
+### 4.3 容易回归的交互
 
-当前 `rules_data.json`（5074 行）与 `content_catalog.json`（2566 行）在单人或小团队维护下仍可接受，**建议暂不在本次重构中强行拆分**，避免引入额外构建步骤。
+| 操作 | 预期行为 |
+|---|---|
+| 移动选点时按 Esc 或右键 | 只取消选点，同一次输入不能再打开菜单或提交动作 |
+| 检视、战斗弹窗、地图工具打开时按 Esc | 按当前上下文先关闭最上层可取消内容，保留底层待办和焦点恢复路径 |
+| 本机调试选择器打开时按 Esc | 先退出选择器，再次取消才关闭菜单。联机和 Release 无调试入口 |
+| 同席同局断线回座 | 保留棋盘视角与事件水位，丢弃未提交的草稿，按最新快照恢复待办 |
+| 切换操作席或重开同一种子的对局 | 清除旧席的手牌详情、选牌和最小化状态。新局即使首席和回合相同也重新初始化 |
 
-当满足以下任一条件时再启动拆分：
-- 单份 JSON 超过 **8,000 行**，或频繁出现多人同时编辑导致的合并冲突；
-- 需要在编辑器外接入表格/策划工具生成局部数据。
+第二轮再看剩余职责。地图工具栏、区域切换与居中逻辑优先归还 `board/`。样式初始化交给相应控件。本机菜单和调试生命周期仍复杂时再提取。`roster_panel.gd` 与 `phase_overlay_router.gd` 现有的 `/root/GameClient` 查找可改由主场景注入 `dispatch_callable`，用真实客户端和测试替身各验证一次。
 
-**预留拆分方案**：
-- 将 `godot/data/` 拆为 `data/rules/{scrolls,equipment,enemies,events,affixes,blessings,map,economy}.json` 与对应的 `data/catalog/*.json`；
-- 由 `shared/data/rules_data.gd` 和 `content_catalog.gd` 在加载时按固定文件顺序合并为与现在完全一致的 `Dictionary` 结构，并按固定顺序计算联机内容指纹（[room_protocol.gd](../godot/scripts/net/room_protocol.gd)），上层规则代码零改动。
+## 阶段 5 · 工具、测试和文档
 
----
+### 5.1 仓库根目录工具
 
-## 4. 长期架构守护（防止结构回退）
+| 当前路径 | 目标路径 |
+|---|---|
+| `scripts/build-room.ps1` | `scripts/build/build-room.ps1` |
+| `scripts/deploy-room.ps1` | `scripts/build/deploy-room.ps1` |
+| `scripts/check-room.ps1` | `scripts/verify/check-room.ps1` |
+| `scripts/check-wo16.ps1` | `scripts/verify/check-multiplayer.ps1` |
+| `scripts/check-wo15-export.ps1` | `scripts/verify/check-export-isolation.ps1` |
+| `scripts/pixelize_asset.py`、`scripts/enemy_art_specs.json` | `scripts/art/` 下同名文件 |
+| `scripts/import-event-art.gd`、`scripts/import-giant-art.gd`、`scripts/import-shop-art.gd` | `scripts/art/` 下同名文件 |
+| `scripts/deploy-remote.sh` | 原位保留旧调用的拒绝入口，仅更新提示中的 Godot 发布路径，继续以非零状态退出 |
 
-在 Phase 3–4 完成后，建议在 `godot/tests/unit/test_architecture.gd` 中增加约 40 行的轻量静态扫描测试，接入 `run_tests.gd` 每次自动运行：
+脚本下移后统一从 `$PSScriptRoot` 向上两级解析根目录，避免依赖调用者的工作目录。同时更新阶段 1 新增的公共脚本、命令示例、美术工具的用法提示和所有现行文档。部署脚本只做路径检查，保留默认只读行为，不把上传和激活纳入重构测试。
 
-1. **层间依赖扫描**：扫描 `godot/scripts/**/*.gd` 中的 `preload("res://...")` / `load("res://...")`：
-   - 断言 `scripts/shared/rules/` 不引用 `scripts/shared/net/`、`scripts/server/`、`scripts/client/`、`scripts/debug/`；
-   - 断言 `scripts/server/` 不引用 `scripts/client/`、`scripts/debug/`；
-   - 断言 `scripts/client/playback/` 不引用 `scripts/client/ui/`；
-   - 断言 `scripts/client/` 不存在对 `scripts/debug/` 的静态 `preload`。
-2. **文件膨胀预警（软告警）**：对超过 600 行的非测试脚本输出提示，避免新的上帝脚本悄然形成。
-3. **工单命名约束**：在文档规范中明确，测试与脚本按**能力/领域**命名，不在代码文件名中带入工单号。
+### 5.2 测试按实际运行环境分组
 
----
+保留 `godot/tests/run_tests.gd`。其余路径相对 `godot/tests/`。先分离混合职责，再重命名。移入 `unit/` 的代码不能依赖主场景、窗口输入或真实网络连接。
 
-## 5. 执行安全策略与验收清单
+| 当前脚本或职责 | 目标位置与处理方式 |
+|---|---|
+| `engine_errors.gd`、`journey_policy.gd`、`room_simulation.gd`、`scene_smoke.gd` | `support/`，另将 `test_battle_pve.gd` 中被多处复用的点击、悬停等工具抽到 `support/` |
+| `test_architecture.gd`、`test_rules_core.gd`、`test_room_registry.gd` | `unit/` 下同名脚本 |
+| `test_data_integrity.gd` | 数据、规则与处理器检查放 `unit/`。依赖图集、贴图和界面脚本的检查放 `ui/test_art_integrity.gd` |
+| `test_room_host.gd` | 协议、授权、模拟时钟放 `unit/test_room_host.gd`。依赖场景、客户端、截屏和键盘输入的用例放 `ui/test_room_views.gd` |
+| `test_local_game.gd` | 本机房主权限和重试用例移至 `unit/test_local_host.gd`。经主场景操作客户端的测试放 `integration/test_local_game.gd` |
+| `test_m3a_phases.gd` | `ui/test_trade_and_outcome_ui.gd`，覆盖交易、弃牌、成长和终局 |
+| `test_m3b_phases.gd` | `ui/test_shop_and_router_ui.gd`，覆盖行动栏、关门、赐福、宝箱、商栈和轮盘 |
+| `test_m3c_phases.gd` | `ui/test_map_scroll_and_inspect_ui.gd`，覆盖事件、地图用牌、检视与恢复 |
+| 其余 `test_*.gd` | 保留名称移至 `ui/`。若脚本混有独立的时序计算测试，可单独拆入 `unit/` |
+| `run_wo14_smoke.gd` | `integration/run_local_journey_smoke.gd` |
+| `run_wo15_smoke.gd` | `integration/run_local_debug_smoke.gd` |
+| `run_wo16_smoke.gd` | `integration/run_multiplayer_sim.gd` |
+| `wo15_export_probe.gd` | `integration/export_isolation_probe.gd` |
+| 除主入口外的其他 `run_*.gd` | `integration/` 下同名文件，保留脚本之间的继承关系 |
 
-### 5.1 批量迁移防错要点
-- **全程用 `git mv`**：保留文件 Git 历史，确保 `git log --follow` 可追溯。
-- **成对移动 `.uid`**：Godot 4.7 依赖 `.gd.uid` / `.gdshader.uid` 维护资源 UID，迁移时脚本与 `.uid` 必须同路径移动。
-- **路径替换脚本化**：Phase 3 与 Phase 4 涉及较多 `res://scripts/...` 替换，先编写一次性映射字典批量替换 `.gd`、`.tscn`、`.ps1`、`project.godot`，替换后用全文正则检查是否残留旧路径（如 `res://scripts/ui/`、`res://scripts/anim/`、`res://scripts/host/`、`res://scripts/net/`）。
-- **先跑 `--import` 再跑测试**：每次移动目录后第一时间执行 `godot --headless --path godot --import`，让引擎校验全部资源/脚本/Shader 引用无报错。
+一次更新所有调用者，特别核对以下三处。
 
-### 5.2 每阶段必跑验收门禁
+1. `check-room.ps1` 的 `res://tests/$name.gd` 动态路径及 `tests/run_desktop_pair.gd` 的磁盘路径分别更新。客户端通过 `--main-pack` 加载正式资源，测试脚本仍在包外。
+2. 导出探针原先被复制到临时工程根目录。修改源位置、临时目标文件名和 `Probe` Autoload 时保持三者一致。导出脚本与探针同时修改成功标记。
+3. 多人脚本与 GDScript 同步替换 `WO16 report`、`WO16 simulation PASS`、`Godot M3c`、`--wo16-captures` 等字符串。保留 `-Capture`、`-OutputDirectory`、`-ReplayDirectory` 和 `simulation.json` 的既有用途。验证有截图、无截图与报告解析路径。
 
-每个 Phase 提交前，均需从仓库根目录按顺序执行以下命令且全部零报错：
+### 5.3 文档与历史证据
+
+| 目标位置 | 内容与迁移规则 |
+|---|---|
+| `docs/guides/` | `GameRule.md` 改名为 `game-rules.md`，`godot-server.md` 改为 `server-and-deploy.md`，`content-extension.md` 保持原名。现行指南随代码同步维护 |
+| `docs/work-orders/` | 保留进行中、待设计和待验收工单。当前包括 WO16、WO17、WO20–WO22 及 WO23 未完成部分。其余逐单核对状态 |
+| `docs/godot-migration.md` | 保留现有入口作为项目索引，链接现行指南、在办工单与已完成记录。重构期间本方案保持当前路径 |
+| `docs/design/` | 保留像素设计源稿和资源说明 |
+| `docs/archive/drafts/`、`docs/archive/specs/` | 归类 `寰宇之剑.md`、`新卷轴grok.md`、`buff.md`、`newCard.md`、`手牌UI重构.md`、`UI视觉重做.md` 和已结束的 `docs/superpowers/specs/` |
+| `docs/archive/work-orders/` | 只归档已确认关闭的工单。移动文档时修正链接，保留原验收日期、版本、结果和复现上下文 |
+| `docs/work-orders/reference/` | 保持现有媒体、JSON 报告、生成参数和提示词的位置，避免搬文档时一起丢失证据 |
+
+基线中共有 237 份 PNG 和 MP4。[Godot README](../godot/README.md) 链接其中 54 份，另有 180 份被其他 Markdown 引用。该统计按不同文件去重，只覆盖可解析的相对链接。未命中的文件也可能被脚本、HTML 或人工验收使用。
+
+阶段 5 保留全部原始媒体。新增的临时截图、录屏与运行日志默认写入已忽略的 `builds/`，需要长期引用的材料随对应文档保存。检查根 README、Godot README、指南、项目索引、工单、设计稿和脚本中的引用。历史命令可注明原提交，现行复测命令必须可用。
+
+## 阶段 6 · 按需单独立项
+
+**历史媒体归档。** 只有在检出体积或维护成本实际影响协作时才启动。先生成包含来源路径、引用者、目标地址、大小与 SHA-256 的清单。验证归档可访问、可恢复，更新引用并通过链接检查后，再决定是否移出工作树。单纯删除工作树文件不会清除历史对象。改写 Git 历史不在本方案范围内。
+
+**内容数据分片。** 目前保留 `rules_data.json` 和 `content_catalog.json`。持续发生多人合并冲突或接入策划工具时再评估按卷轴、装备、敌人、事件等领域分片。先验证合并顺序、重复 ID、缺失字段和固定种子结果。当前握手基于两份 JSON 的文本摘要，合并后的字典相等也可能产生不同指纹。分片前须选定可复现原指纹的序列化方式，或单独安排客户端和房间服同步升级。文件行数只作观察指标。
+
+## 验收步骤
+
+从仓库根目录运行。以下命令适用于 Windows PowerShell 环境，需要 Godot 和匹配的 Windows、Linux 导出模板。每轮使用新的输出目录。在干净工作副本导入，检查日志和 Git 差异，避免把编辑器重写的无关导入设置带入提交。
+
+### 选择当前阶段的入口
+
+阶段 1–4 使用现有入口。阶段 5 完成重命名后将 `$renamed` 置为 `$true`。只运行与当前阶段对应的一组路径。引擎可通过 `GODOT_BIN` 指定，或使用 PATH 中的 `godot`。
 
 ```powershell
-# 1. 重建导入缓存，校验场景与资源引用无断链
-godot --headless --path godot --import
+$ErrorActionPreference = 'Stop'
+$renamed = $false
+$engine = $env:GODOT_BIN
+if (-not $engine) { $engine = (Get-Command godot -ErrorAction Stop).Source }
+$engine = (Resolve-Path -LiteralPath $engine).Path
+$run = Join-Path (Get-Location) ('builds/checks/refactor-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $run | Out-Null
 
-# 2. 全量单元测试与 UI/演出/数据完整性检查（含 0 runtime errors, 0 orphan nodes）
-godot --headless --path godot --script res://tests/run_tests.gd
-
-# 3. 本机双人整局回放（Phase 1 改名后使用新路径）
-godot --headless --path godot --script res://tests/integration/run_local_journey_smoke.gd -- --journeys
-
-# 4. 多人模拟、超时矩阵与主场景核验（Phase 1 改名后）
-.\scripts\verify\check-multiplayer.ps1
-
-# 5. 独立房间服与双端联调（含断线超时）
-.\scripts\verify\check-room.ps1
-
-# 6. Debug / Release 导出隔离校验（Phase 4 改动构建脚本后必跑）
-.\scripts\verify\check-export-isolation.ps1
-.\scripts\build\build-room.ps1 -Target All
+if ($renamed) {
+    $tests = 'res://tests/integration'
+    $local = 'run_local_journey_smoke'
+    $debug = 'run_local_debug_smoke'
+    $multi = '.\scripts\verify\check-multiplayer.ps1'
+    $room = '.\scripts\verify\check-room.ps1'
+    $export = '.\scripts\verify\check-export-isolation.ps1'
+    $build = '.\scripts\build\build-room.ps1'
+} else {
+    $tests = 'res://tests'
+    $local = 'run_wo14_smoke'
+    $debug = 'run_wo15_smoke'
+    $multi = '.\scripts\check-wo16.ps1'
+    $room = '.\scripts\check-room.ps1'
+    $export = '.\scripts\check-wo15-export.ps1'
+    $build = '.\scripts\build-room.ps1'
+}
 ```
 
----
+### 导入、主场景和联机
 
-## 6. 建议执行节奏
+下列 PowerShell 代码沿用上面的变量。桌面演出保留图形渲染，用 Dummy 音频驱动分别验证有声混音和静音。检查日志中的脚本错误、失败标记、运行错误及孤立节点。
 
-| 阶段 | 预计改动范围 | 风险等级 | 建议方式 |
-|---|---|---|---|
-| **Phase 1** 外围/文档/脚本/测试命名 | `docs/`、`scripts/`、`godot/tests/`、`README.md` | 低 | 独立 PR，不改一行游戏运行时逻辑 |
-| **Phase 2** `main.gd` 拆分为 4 个协作者 | `godot/scripts/main.gd` + 4 个新协作者 | 中低 | 独立 PR，先拆最独立的 `window_fit` / `audio_director`，再拆 `overlay_coordinator` / `input_router` |
-| **Phase 3** `ui/` 领域拆分 + `shaders/` + `anim/` 解耦 | `godot/scripts/ui/`、`anim/`、`scenes/*.tscn` | 中 | 独立 PR，脚本化批量替换路径 + `--import` + 全量测试 |
-| **Phase 4** `shared / client / server` 端侧归位 + 构建脚本简化 | `scripts/host/`、`net/`、`data/`、`rules/`、`build-room.ps1` | 中 | 独立 PR，全量跑通双端导出与隔离校验 + 接入 `test_architecture.gd` |
+```powershell
+function Invoke-RefactorGodotCheck([string]$Name, [string[]]$Options, [string]$Success = '^Scene smoke PASS') {
+    $log = Join-Path $run "$Name.log"
+    $arguments = @('--path', 'godot', '--log-file', $log) + $Options
+    $quoted = $arguments | ForEach-Object { '"{0}"' -f $_ }
+    $process = Start-Process -FilePath $engine -ArgumentList $quoted -WindowStyle Hidden -Wait -PassThru
+    if ($process.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $log) -or
+        (Select-String -LiteralPath $log -CaseSensitive -Pattern 'ERROR:|\bFAIL\b' -Quiet)) {
+        throw "Godot check failed. See $log"
+    }
+    if ($Success -and -not (Select-String -LiteralPath $log -CaseSensitive -Pattern $Success -Quiet)) {
+        throw "Missing success marker. See $log"
+    }
+    Get-Content -LiteralPath $log -Encoding UTF8 -Tail 3
+}
+
+Invoke-RefactorGodotCheck 'import' @('--headless', '--import') ''
+$mainPass = '\d+ checks, 0 failed, 0 runtime errors during tests, 0 orphan nodes'
+Invoke-RefactorGodotCheck 'main' @('--headless', '--script', 'res://tests/run_tests.gd') $mainPass
+Invoke-RefactorGodotCheck 'journeys' @('--headless', '--script', "$tests/$local.gd", '--', '--journeys')
+Invoke-RefactorGodotCheck 'debug' @('--headless', '--script', "$tests/$debug.gd")
+Invoke-RefactorGodotCheck 'events' @('--headless', '--script', "$tests/run_event_room.gd")
+Invoke-RefactorGodotCheck 'shop' @('--headless', '--script', "$tests/run_shop_room.gd")
+$desktop = @('--resolution', '960x540', '--audio-driver', 'Dummy', '--script', "$tests/run_presentation_smoke.gd")
+Invoke-RefactorGodotCheck 'presentation' $desktop
+Invoke-RefactorGodotCheck 'muted' ($desktop + @('--', '--muted'))
+& $multi -Godot $engine -OutputDirectory (Join-Path $run 'multiplayer')
+& $room -Godot $engine
+```
+
+核对日志中的最终成功行、12 局本机结果和 `multiplayer/simulation.json`。阶段 5 需另用新输出目录加 `-Capture` 验证截图参数。涉及网络回放路径或轨迹格式时，追加 `& $room -Godot $engine -ReplayDirectory (Join-Path $run 'multiplayer')`。该选项用独立回环服务重放轨迹，不能替代下面的发布包联机验证。
+
+### 正式产物与调试隔离
+
+```powershell
+& $export -Godot $engine -OutputDirectory (Join-Path $run 'isolation')
+$packages = Join-Path $run 'packages'
+& $build -Godot $engine -Target All -OutputDirectory $packages
+
+foreach ($file in 'Dicebound-WindowsClient-x64.zip', 'Dicebound-WindowsServer-x64.zip', 'Dicebound-LinuxServer-x64.tar.gz') {
+    $path = Join-Path $packages $file
+    $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+    $expected = (Get-Content -LiteralPath "$path.sha256" -Raw).Trim().Split(' ')[0]
+    if ($hash -ne $expected) { throw "Checksum mismatch for $file" }
+}
+$serverDir = Join-Path $run 'server'
+$clientDir = Join-Path $run 'client'
+Expand-Archive -LiteralPath (Join-Path $packages 'Dicebound-WindowsServer-x64.zip') -DestinationPath $serverDir
+Expand-Archive -LiteralPath (Join-Path $packages 'Dicebound-WindowsClient-x64.zip') -DestinationPath $clientDir
+& $room -Godot $engine -ServerExe (Join-Path $serverDir 'DiceboundServer.exe') -ClientPack (Join-Path $clientDir 'Dicebound.pck')
+```
+
+检查 `isolation/report.json` 五种组合、正式包资源清单、房主和来客两个进程的成功标记、断线接管与回座结果。`-ClientPack` 由测试引擎加载已导出的客户端资源，测试脚本留在包外。记录 Linux 包的校验值，只有在 Linux 主机上实际运行过才记为实机通过。
+
+### 合入记录与回退
+
+每阶段记录基线与待合入提交、变更路径、工具版本、测试计数及差异、日志目录、包校验值和未执行项。复核 `git diff --check`、资源引用、文档链接和未跟踪文件。任一关键回归失败时暂停合入，保留失败日志。需要回退时将该阶段的目录、调用路径、配置和构建清单一起回退，按上一阶段入口复测。

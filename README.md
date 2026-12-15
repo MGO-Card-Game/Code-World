@@ -32,7 +32,7 @@ godot --path godot -- --profile=p2
 
 ## 开发与验证
 
-- 在 [godot/data](godot/data/) 直接维护内容和规则。新增卷轴、装备、敌人或事件时，按[内容扩展指南](docs/content-extension.md)同步数据、处理器和美术。
+- 在 [godot/data](godot/data/) 直接维护内容和规则。新增卷轴、装备、敌人或事件时，按[内容扩展指南](docs/guides/content-extension.md)同步数据、处理器和美术。
 - 只改规则时可先运行[单元测试](godot/tests/unit/run_unit_tests.gd)。完整测试已经包含这组检查。下列命令从仓库根目录运行。PowerShell 脚本默认从 PATH 寻找 Godot，也可以设置 `GODOT_BIN` 或传入 `-Godot`。Windows 导出需要匹配引擎的导出模板。
 
 ```powershell
@@ -43,4 +43,4 @@ godot --headless --path godot --script res://tests/run_tests.gd
 .\scripts\verify\check-export-isolation.ps1
 ```
 
-[游戏规则](docs/GameRule.md) · [Godot 操作与测试](godot/README.md) · [构建和部署](docs/godot-server.md) · [项目进度和工单](docs/godot-migration.md)
+[游戏规则](docs/guides/game-rules.md) · [Godot 操作与测试](godot/README.md) · [构建和部署](docs/guides/server-and-deploy.md) · [项目进度和工单](docs/godot-migration.md) · [历史资料](docs/archive/README.md)

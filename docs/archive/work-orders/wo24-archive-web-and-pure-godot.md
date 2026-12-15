@@ -2,13 +2,13 @@
 
 **2026-12-14 · 四个阶段均已完成** · 基线 `2e7dbcb` · [验收记录](#验收记录)
 
-> 主仓现仅维护 Godot。旧版保存在 [Code-World-Web](https://github.com/Rys1amNXxx/Code-World-Web)。下文保留迁移前的背景和执行清单，日常使用请看 [Godot 启动与测试](../../godot/README.md#内容同步与测试)。
+> 主仓现仅维护 Godot。旧版保存在 [Code-World-Web](https://github.com/Rys1amNXxx/Code-World-Web)。下文保留迁移前的背景和执行清单，日常使用请看 [Godot 启动与测试](../../../godot/README.md#内容同步与测试)。
 
 Godot 版已具备完整的离线双人、2–4 人公网独立房间服、全部正式像素美术与界面重构。原有的 React 网页前端与 Node 房间服已停用，但仓库里仍保留 `src/game/` 作为数据导出和双引擎对照源，导致每次改规则都要同时修改 TypeScript 与 GDScript 并重刷差分文件。
 
 本工单分两步彻底完成交接：**先将当前可运行的 Web/TypeScript 工程完整剥离并推送到新建的 GitHub 归档仓库留存，再把主仓库清理为纯 Godot 工程**，为后续 WO20–WO22 的单栈开发扫清障碍。
 
-[工单索引](../godot-migration.md) · [WO10 整局核验](wo10-m3.md) · [WO20 分层战利品](wo20-stage-rewards.md)
+[工单索引](../../godot-migration.md) · [WO10 整局核验](wo10-m3.md) · [WO20 分层战利品](../../work-orders/wo20-stage-rewards.md)
 
 ## 归档前的三项确认（已完成）
 
@@ -129,10 +129,10 @@ Godot 版已具备完整的离线双人、2–4 人公网独立房间服、全�
 ## 阶段四 · 更新文档与全量验收
 
 **1. 文档更新。**
-- [README.md](../../README.md)：移除「旧 Web 版本地运行 / 旧 Web 版联机 / Web 原型规则」段落；开头补充 Web 原型独立归档仓库链接；聚焦 Godot 版游玩、独立房间服、开发与测试指引。
-- [godot/README.md](../../godot/README.md)：移除 `npm.cmd`、`export:godot-catalog`、`export-godot-rules.ts`、`run_ws_smoke.gd`、`run_solo_debug_smoke.gd` 等过期命令；写明 `content_catalog.json` / `rules_data.json` 为直接维护数据，以及 `test_data_integrity.gd` 校验方式。
-- [docs/content-extension.md](../content-extension.md)：改写为面向 Godot 工程的扩展指南（如何新增卷轴/装备/敌人/事件：编辑 `godot/data/content_catalog.json`、`godot/data/rules_data.json`、注册 `godot/scripts/rules/` 处理器、补素材并运行 `test_data_integrity.gd`），直接服务于接下来的 WO20–WO22。
-- [docs/godot-migration.md](../godot-migration.md)：更新「当前架构」「里程碑与验收」与「后续工单」，记录仓库已去 Web/TS 纯化，注明旧 Web 归档仓库链接。
+- [README.md](../../../README.md)：移除「旧 Web 版本地运行 / 旧 Web 版联机 / Web 原型规则」段落；开头补充 Web 原型独立归档仓库链接；聚焦 Godot 版游玩、独立房间服、开发与测试指引。
+- [godot/README.md](../../../godot/README.md)：移除 `npm.cmd`、`export:godot-catalog`、`export-godot-rules.ts`、`run_ws_smoke.gd`、`run_solo_debug_smoke.gd` 等过期命令；写明 `content_catalog.json` / `rules_data.json` 为直接维护数据，以及 `test_data_integrity.gd` 校验方式。
+- [docs/content-extension.md](../../guides/content-extension.md)：改写为面向 Godot 工程的扩展指南（如何新增卷轴/装备/敌人/事件：编辑 `godot/data/content_catalog.json`、`godot/data/rules_data.json`、注册 `godot/scripts/rules/` 处理器、补素材并运行 `test_data_integrity.gd`），直接服务于接下来的 WO20–WO22。
+- [docs/godot-migration.md](../../godot-migration.md)：更新「当前架构」「里程碑与验收」与「后续工单」，记录仓库已去 Web/TS 纯化，注明旧 Web 归档仓库链接。
 
 **2. 全量回归与交付标准。**
 

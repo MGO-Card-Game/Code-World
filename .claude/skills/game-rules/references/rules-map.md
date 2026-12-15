@@ -1,36 +1,38 @@
-# GameRule.md 索引与已知问题
+# game-rules.md 索引与已知问题
 
-`docs/GameRule.md` 有 2267 行。先在这张表里定位到章，再去读那一章，不要全文扫。
+`docs/guides/game-rules.md` 按章节组织。先在这张表里定位到章，再去读那一章，不要全文扫。
 
 **「代码为准」那一列不是说文档写错了**，而是说那一段只描述设计意图，实际数值和边界已经由代码持有——要准确答案就去读代码。
 
 ## 一、章节索引
+
+下表中 GDScript 路径相对 `godot/scripts/shared/rules/`，JSON 路径相对 `godot/data/`。
 
 | 想知道 | 去哪 |
 |---|---|
 | 游戏定位、核心循环 | §1 |
 | 人数、胜利条件、Boss 挑战失败 | §2 |
 | 开局顺序、地图回合顺序、一个玩家的回合做什么 | §3 |
-| 地图形式与三阶段编号（各 32 格，共 96） | §4.1；**格子生成约束以 `map.ts` 为准** |
-| 每区域各类格子的数量限制 | §4.2；`map.ts` 的 `MAP_REGION_SIZE` 等常量为准 |
-| 移动规则、经过与停留、守关门与进入下一阶段 | §4.4–4.6；`movement.ts` / `mapActions.ts` |
+| 地图形式与三阶段编号（各 32 格，共 96） | §4.1；**格子生成约束以 `map.gd` 为准** |
+| 每区域各类格子的数量限制 | §4.2；见 `rules_data.json` 的 `map.regions` 和 `map.quotas` |
+| 移动规则、经过与停留、守关门与进入下一阶段 | §4.4–4.6；`movement.gd` / `map_actions.gd` |
 | 战斗格 / 精英格 / 事件 / 宝箱 / 赐福 / 泉水 / 商店 | §5 |
-| 角色基础属性、玩家与敌人数据结构 | §6；实际字段以 `types.ts` 为准 |
-| 先攻、攻击/防御/伤害计算、一个攻击回合的步骤 | §7；**结算细节以 `battleRound.ts` 为准** |
+| 角色基础属性、玩家与敌人数据结构 | §6；见 `state.gd`、`rules_data.json` 的 `initial` 和 `enemies` |
+| 先攻、攻击/防御/伤害计算、一个攻击回合的步骤 | §7；**结算细节以 `battle_round.gd` 为准** |
 | 卷轴定位、获取方式、使用时机与生效范围 | §8.1–8.4 |
-| 稀有度与权重 | §8.2.1，但**只写了通用档**；五个档位（meager/basic/standard/premium/highQuality）在 `content/rarity.ts` |
+| 稀有度与权重 | §8.2.1，但**只写了通用档**；五个档位（meager/basic/standard/premium/highQuality）在 `rules_data.json` 的 `rarity` 和 `content/rarity.gd` |
 | 一回合能打几张卷轴、多张怎么叠 | §8.5，**这一节是权威**，叠加表和代码一致 |
 | 敌人用不用卷轴 | §8.6 |
 | 装备定位、槽位、重复获得、类型分档 | §9.1–9.5 |
 | 卷轴 / 装备 / 赐福的分工 | §10 |
 | 相遇意向、交易流程、相遇战规则 | §11 |
 | 相遇战的生命回溯：记录什么、恢复什么、不恢复什么 | §12 |
-| 相遇战失败惩罚：选择、资源转移、装备转移、生命支付 | §13；**数值以 `economy.ts` / `pvpPenalty.ts` 为准** |
+| 相遇战失败惩罚：选择、资源转移、装备转移、生命支付 | §13；**数值以 `economy.gd` / `pvp_penalty.gd` 为准** |
 | 相遇战后双方位置、怎么避免重复触发、多人同格 | §14 |
 | 相遇与格子事件谁先结算 | §15 |
 | 安全区域 | §16 |
 | 最终 Boss 与玩家相遇 | §17 |
-| 资源实例、相遇数据结构、状态机、地图数据结构 | §18–21；**一律以 `types.ts` 为准** |
+| 资源实例、相遇数据结构、状态机、地图数据结构 | §18–21；**见 `resources.gd`、`encounters.gd`、`state.gd` 和 `map.gd`** |
 | 一个完整战斗的算例 | §22 |
 | **当前已确定规则**（正式企划内容，29 条） | §26 |
 | **当前暂定规则**（为开发提出的建议，16 条） | §27 |
@@ -43,13 +45,15 @@
 
 | 章节 | 现在看哪 |
 |---|---|
-| §8.8 第一批卷轴建议、§9.6 第一批装备建议 | 提案。实际卡表在 `src/game/content/scrolls/`、`equipment/` |
+| §8.8 第一批卷轴建议、§9.6 第一批装备建议 | 提案。实际卡表在 `content_catalog.json` 和 `rules_data.json` |
 | §23 第一阶段最小可玩版本、§29 推荐开发顺序 | 排期文档，已经走完 |
-| §24 推荐项目目录 | 目录早就变了。真的模块划分在 `docs/content-extension.md` |
-| §25 第一版界面规划 | 界面已重做。见 `docs/UI视觉重做.md` 和 `src/ui/` |
+| §24 Godot 项目目录 | 参见 `docs/guides/game-rules.md` 与 `godot/README.md` |
+| §25 第一版界面规划 | 界面已重做。见 `docs/archive/drafts/UI视觉重做.md` 和 `godot/scripts/client/ui/` |
 | §28 待定问题 | 技术选型、暗牌、事件重复触发、移动类与干扰类卷轴等多条已经有答案了；读之前先确认它是不是还悬着 |
 
-## 三、已知冲突
+## 三、旧 Web 原型的已知冲突
+
+下文的 TypeScript 文件仅用于追溯。当前卷轴提交见 `pve.gd` 的 `submit_scroll_choice`。
 
 ### 一回合能打几张卷轴 —— 代码注释写反了
 
@@ -65,8 +69,8 @@
 
 新增或修订规则说明时，按这个放，不要重复：
 
-- **怎么加一张卡、钩子有哪些时机、暗格与临时牌的约定** → `docs/content-extension.md`
+- **怎么加一张卡、注册处理器与检查数据** → `docs/guides/content-extension.md`
 - **牌面措辞与关键字** → 本 skill 的 `references/keywords.md`
-- **原型对企划的有意偏离** → `README.md#当前原型规则`
-- **一个特性为什么这么设计** → `docs/superpowers/specs/` 新开一份
-- **企划层面的规则本身变了** → `docs/GameRule.md`，并同步 §26 / §27
+- **实现对企划的有意偏离** → `docs/guides/game-rules.md` §27
+- **一个特性为什么这么设计** → 进行中的设计见 `docs/work-orders/`，历史方案见 `docs/archive/specs/`
+- **企划层面的规则本身变了** → `docs/guides/game-rules.md`，并同步 §26 / §27

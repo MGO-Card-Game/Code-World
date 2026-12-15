@@ -4,11 +4,11 @@
 
 **目标**　在 2、3、4 席本机对局中，从开局走到胜利、房主重开并接受下一手。Godot 与 TypeScript 对每个输入的授权、是否接受、完整状态、行动者及各席视图应一致。正式验收使用 16 个固定种子 × 3 种席数，共 48 局，逐输入比对两遍。
 
-**实施起点**　在 `D:\Code\Code-World` 从 `main` 的 `e13d43c` 新建 `feat/wo10-m3`。该基线已合入 M1、M2，Fast 两遍通过。M2 审查记录中，48 局首次差异分别落在地图事件 32 局、相遇 9 局、商店 6 局、地图卷轴 1 局。先实现商店和赌场，地图事件即可复用这两个阶段。地图卷轴放在最后，以便换位和决斗走完整的相遇、战斗和落点结算。[M2 审阅记录](wo10-m2.md) · [本机规则目录](../../godot/scripts/shared/rules/)
+**实施起点**　在 `D:\Code\Code-World` 从 `main` 的 `e13d43c` 新建 `feat/wo10-m3`。该基线已合入 M1、M2，Fast 两遍通过。M2 审查记录中，48 局首次差异分别落在地图事件 32 局、相遇 9 局、商店 6 局、地图卷轴 1 局。先实现商店和赌场，地图事件即可复用这两个阶段。地图卷轴放在最后，以便换位和决斗走完整的相遇、战斗和落点结算。[M2 审阅记录](wo10-m2.md) · [本机规则目录](../../../godot/scripts/shared/rules/)
 
 ## 提交顺序
 
-基线 reducer 已接通 13/33 种 `GameAction`，注册表已有 79/114 个 handler。每行是一个原子提交，包含实现、对应测试和 Godot 生成的文件。该提交独立通过 Fast 后再开始下一行。[TS 动作定义](../../src/game/types.ts) · [TS 动作分发](../../src/game/engine.ts) · [Godot 动作分发](../../godot/scripts/shared/rules/engine.gd)
+基线 reducer 已接通 13/33 种 `GameAction`，注册表已有 79/114 个 handler。每行是一个原子提交，包含实现、对应测试和 Godot 生成的文件。该提交独立通过 Fast 后再开始下一行。TS 动作定义（历史路径 `src/game/types.ts`） · TS 动作分发（历史路径 `src/game/engine.ts`） · [Godot 动作分发](../../../godot/scripts/shared/rules/engine.gd)
 
 | 提交 | 新接通的动作 | 累计动作 |
 |---|---|---:|
@@ -21,16 +21,16 @@
 ### 共用约束与差分方法
 
 - 以本分支的 `src/game/` 为行为基准，`src/` 下的 TS 业务代码保持只读。沿用 `godot/data/rules_data.json`、`content_catalog.json` 和现有导出器。若某条定向样本证实缺少声明式参数，先停下，报告内容 ID、输入、TS 所读参数及现有导出字段。
-- `engine.gd` 继续用 `State.clone_game_state(state)` 创建草稿，共享只读地图。非法动作返回原状态对象。遇到尚待后续提交实现的分支，走 `Handlers.reject` 丢弃整份草稿。测试同时核对原对象、随机游标、实例与事件编号、历史和各席视图，并验证合法重试。[草稿结算](../../godot/scripts/shared/rules/action_result.gd)
-- 沿用 M2b 的 TS 序列格式。可在 `scripts/wo10/m3-cases.ts` 按提交补样本，由 `scripts/export-wo10-traces.ts` 导出。每步让真实 `gameReducer` 产生接受结果和预期快照，再由 `godot/tests/run_m1_fast.gd` 从同一初态连续执行，逐字段比较。记录席数、种子或定向初态、动作顺序及实际触发的内容 ID。[M2b 样本](../../scripts/wo10/m2-rewards.ts) · [Fast 套件](../../godot/tests/run_m1_fast.gd)
-- 相遇、PvP 和交易另用绑定席位的 `LocalHost.submit` 验证错误席位、双方提交次序互换、同侧重复提交，以及同一连接重发同一请求 ID 时的状态与回执。按席核对 `canAct` 和 `viewFor`，包括第三、第四席可见的暗选状态、事件和旁白。[本机房主](../../godot/scripts/client/session/local_host.gd) · [TS 授权与投影](../../src/game/multiplayer.ts)
+- `engine.gd` 继续用 `State.clone_game_state(state)` 创建草稿，共享只读地图。非法动作返回原状态对象。遇到尚待后续提交实现的分支，走 `Handlers.reject` 丢弃整份草稿。测试同时核对原对象、随机游标、实例与事件编号、历史和各席视图，并验证合法重试。[草稿结算](../../../godot/scripts/shared/rules/action_result.gd)
+- 沿用 M2b 的 TS 序列格式。可在 `scripts/wo10/m3-cases.ts` 按提交补样本，由 `scripts/export-wo10-traces.ts` 导出。每步让真实 `gameReducer` 产生接受结果和预期快照，再由 `godot/tests/run_m1_fast.gd` 从同一初态连续执行，逐字段比较。记录席数、种子或定向初态、动作顺序及实际触发的内容 ID。M2b 样本（历史路径 `scripts/wo10/m2-rewards.ts`） · Fast 套件（历史路径 `godot/tests/run_m1_fast.gd`）
+- 相遇、PvP 和交易另用绑定席位的 `LocalHost.submit` 验证错误席位、双方提交次序互换、同侧重复提交，以及同一连接重发同一请求 ID 时的状态与回执。按席核对 `canAct` 和 `viewFor`，包括第三、第四席可见的暗选状态、事件和旁白。[本机房主](../../../godot/scripts/client/session/local_host.gd) · TS 授权与投影（历史路径 `src/game/multiplayer.ts`）
 - 所有新增 `.gd` 由 Godot 导入生成同名 `.uid`，两者随对应提交一起入库。
 
 ## 提交 1 · 商店、营地旅商与赌场
 
-`economy.gd` 补齐 `round_gold`、`can_use_shop`、`buy_shop_item`。营地旅商只接受当前行动者在 `turnComplete` 且位于本阶段营地或守关门时的购买。定向测试覆盖回血、购卷轴、满血买治疗、金币不足及位置错误，核对实际扣款、回血量和卷轴旁白。[经济规则](../../src/game/economy.ts)
+`economy.gd` 补齐 `round_gold`、`can_use_shop`、`buy_shop_item`。营地旅商只接受当前行动者在 `turnComplete` 且位于本阶段营地或守关门时的购买。定向测试覆盖回血、购卷轴、满血买治疗、金币不足及位置错误，核对实际扣款、回血量和卷轴旁白。经济规则（历史路径 `src/game/economy.ts`）
 
-新增 `shop.gd`、`casino.gd`，在 `tiles.gd` 接商店格，在 `engine.gd` 接本提交六个动作，在 `rewards.gd` 的 `resume_after_equipment_choice` 接回 `shop` 和 `casino`。赌场入口随提交 2 的事件落地，本提交可从 TS 赌场阶段样本开始。[商店](../../src/game/shop.ts) · [赌场](../../src/game/casino.ts) · [装备选择后的恢复](../../src/game/rewards.ts)
+新增 `shop.gd`、`casino.gd`，在 `tiles.gd` 接商店格，在 `engine.gd` 接本提交六个动作，在 `rewards.gd` 的 `resume_after_equipment_choice` 接回 `shop` 和 `casino`。赌场入口随提交 2 的事件落地，本提交可从 TS 赌场阶段样本开始。商店（历史路径 `src/game/shop.ts`） · 赌场（历史路径 `src/game/casino.ts`） · 装备选择后的恢复（历史路径 `src/game/rewards.ts`）
 
 | 路径 | Fast 验收证据 |
 |---|---|
@@ -43,7 +43,7 @@
 
 ## 提交 2 · 地图事件与 35 个旁白 handler
 
-新增 `map_events.gd` 和 `content/events.gd`。前者实现 `resolve_random_map_event`、`apply_map_event_effect` 和五个事件动作，`tiles.gd` 接事件格。后者按 `rules_data.json.handlers` 的完整 ID，在 `handlers.gd` 注册 35 个 `events.*` 旁白回调，经注册表取回文字。验收逐项核对 114 个已声明 ID 的绑定，另按实际触发记录旁白与效果证据。[事件结算](../../src/game/mapEvents.ts) · [事件定义](../../src/game/content/events/) · [handler 注册表](../../godot/scripts/shared/rules/handlers.gd)
+新增 `map_events.gd` 和 `content/events.gd`。前者实现 `resolve_random_map_event`、`apply_map_event_effect` 和五个事件动作，`tiles.gd` 接事件格。后者按 `rules_data.json.handlers` 的完整 ID，在 `handlers.gd` 注册 35 个 `events.*` 旁白回调，经注册表取回文字。验收逐项核对 114 个已声明 ID 的绑定，另按实际触发记录旁白与效果证据。事件结算（历史路径 `src/game/mapEvents.ts`） · 事件定义（历史路径 `src/game/content/events`） · [handler 注册表](../../../godot/scripts/shared/rules/handlers.gd)
 
 | 21 个事件用到的 17 种效果 | 实现与定向验收 |
 |---|---|
@@ -61,7 +61,7 @@
 
 ## 提交 3 · 相遇、PvP 战斗与战败代价
 
-新增 `encounters.gd` 和 `pvp_penalty.gd`，扩展 `tiles.gd`、`pve.gd`、`battle_round.gd` 和 `engine.gd`。在本提交将 `consume_scroll`、`consume_scrolls` 提到 `resources.gd`，战斗与提交 5 的地图卷轴共用实例删除及 `scrollConsumed` 事件。[相遇规则](../../src/game/encounters.ts) · [战斗生命周期](../../src/game/battle.ts) · [战斗回合](../../src/game/battleRound.ts) · [代价结算](../../src/game/pvpPenalty.ts)
+新增 `encounters.gd` 和 `pvp_penalty.gd`，扩展 `tiles.gd`、`pve.gd`、`battle_round.gd` 和 `engine.gd`。在本提交将 `consume_scroll`、`consume_scrolls` 提到 `resources.gd`，战斗与提交 5 的地图卷轴共用实例删除及 `scrollConsumed` 事件。相遇规则（历史路径 `src/game/encounters.ts`） · 战斗生命周期（历史路径 `src/game/battle.ts`） · 战斗回合（历史路径 `src/game/battleRound.ts`） · 代价结算（历史路径 `src/game/pvpPenalty.ts`）
 
 1. **相遇。** 在 `start_encounter_decision`、`choose_encounter_opponent`、`choose_encounter_intent` 中接通三条路径。非安全格有一名可用对手，进入 `encounterDecision`。有多名则进 `encounterChoice`，锁定并复核候选。`battle` 意图立即开战，非战斗意图等待对席，`greet + greet` 和 `trade + greet` 回到原格继续结算。双方都选 `trade` 时，本提交暂用 `Handlers.reject` 回滚第二次意图，保留第一次已接受的选择。
 2. **双侧战斗。** 以 `aPlayerId/bPlayerId` 取双方名字、先攻、派生属性与装备。两侧均从 `pending` 开始，双方提交后按攻守顺序结算。在适用侧执行 `onBattleStart`、`onScrollUsed`、`beforeRoll`、赐福修正、`afterRoll`、`afterOpposedRoll`、`afterDefensiveOpposedRoll`、`beforeDamage` 和动态 `modifiers`。PvP 攻守中的伤害与治疗只改 `battle.hpA/hpB`，保留 PvE 的 `syncPveHp` 行为。终战回收临时卷轴和 `battleMemo`，核对 `battleStarted` 与 `battleEnded(outcome: "pvpDecided")`。
@@ -72,7 +72,7 @@
 
 ## 提交 4 · 双人交易
 
-新增 `trading.gd`，实现 `create_trade_offer`、`trade_offer_has_value`、`trade_equipment_capacity_error`、`execute_trade`、`submit_trade_offer`、`confirm_trade`、`cancel_trade`。`encounters.gd` 将双方 `trade` 接入 `tradeOffer`。三个交易动作经 `Result.settle_action_result` 处理返回的落点。[交易规则](../../src/game/trading.ts) · [当事人与旁观席投影](../../src/game/multiplayer.ts)
+新增 `trading.gd`，实现 `create_trade_offer`、`trade_offer_has_value`、`trade_equipment_capacity_error`、`execute_trade`、`submit_trade_offer`、`confirm_trade`、`cancel_trade`。`encounters.gd` 将双方 `trade` 接入 `tradeOffer`。三个交易动作经 `Result.settle_action_result` 处理返回的落点。交易规则（历史路径 `src/game/trading.ts`） · 当事人与旁观席投影（历史路径 `src/game/multiplayer.ts`）
 
 | 输入或阶段 | 预期结果与 Fast 断言 |
 |---|---|
@@ -84,7 +84,7 @@
 
 ## 提交 5 · 地图卷轴与整局回放
 
-`map_actions.gd` 实现 `use_map_scroll`、`choose_scroll_target`、`choose_scroll_discard`，`engine.gd` 接最后三个动作，复用提交 3 的卷轴消费函数。按 TS 验证用牌阶段、实例归属、可用时机、候选和落点参数。[地图动作](../../src/game/mapActions.ts) · [移动与定位](../../src/game/movement.ts) · [卷轴定义](../../src/game/content/scrolls/)
+`map_actions.gd` 实现 `use_map_scroll`、`choose_scroll_target`、`choose_scroll_discard`，`engine.gd` 接最后三个动作，复用提交 3 的卷轴消费函数。按 TS 验证用牌阶段、实例归属、可用时机、候选和落点参数。地图动作（历史路径 `src/game/mapActions.ts`） · 移动与定位（历史路径 `src/game/movement.ts`） · 卷轴定义（历史路径 `src/game/content/scrolls`）
 
 | 卡牌 | Fast 验收证据 |
 |---|---|
@@ -134,7 +134,7 @@ foreach ($name in 'trace-2-3470057595', 'trace-4-0') {
 }
 ```
 
-**正式验收由审查方执行。** 在五个提交交付后运行 `.\scripts\check-wo10.ps1 -Tier Acceptance -Godot $g`，核对 48 局均走到终局、房主重开并接受下一手，两遍逐输入零差异。审查方负责代码审阅及 M3 审阅报告。[分层验证脚本](../../scripts/check-wo10.ps1) · [原生整局回放](../../godot/tests/run_wo10_journal.gd)
+**正式验收由审查方执行。** 在五个提交交付后运行 `.\scripts\check-wo10.ps1 -Tier Acceptance -Godot $g`，核对 48 局均走到终局、房主重开并接受下一手，两遍逐输入零差异。审查方负责代码审阅及 M3 审阅报告。分层验证脚本（历史路径 `scripts/check-wo10.ps1`） · 原生整局回放（历史路径 `godot/tests/run_wo10_journal.gd`）
 
 **实施方交付清单**
 

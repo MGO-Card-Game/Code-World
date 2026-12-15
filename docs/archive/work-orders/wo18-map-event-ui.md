@@ -2,31 +2,31 @@
 
 **2026-12-13 · 已实现并通过本机验收。** 玩家踩到问号格后，先从插画认出发生了什么，再看清本次得失或下一步选择。普通事件和选择事件改为左图右文，领奖保留大卡面。21 种事件各有一张原创像素插画。
 
-[迁移路线](../godot-migration.md) · [WO13 地图与领奖](wo13-map-ui-polish.md) · [WO15.5 演出倍速](wo15.5-improvements.md#第二步验收) · [Godot 客户端](../../godot/README.md)
+[迁移路线](../../godot-migration.md) · [WO13 地图与领奖](wo13-map-ui-polish.md) · [WO15.5 演出倍速](../../work-orders/wo15.5-improvements.md#第二步验收) · [Godot 客户端](../../../godot/README.md)
 
 ## 实机验收
 
-![21 张地图事件插画，按名称和事件 ID 标注](reference/wo18/event-gallery.png)
+![21 张地图事件插画，按名称和事件 ID 标注](../../work-orders/reference/wo18/event-gallery.png)
 
 | 场景 | 改版前 | 当前实机 |
 |---|---|---|
-| 普通事件 | [山路落石](reference/wo18/before-fallingRocks.png) | [损失 2 点生命](reference/wo18/fallingRocks-960x540.png) · [保留最后 1 点生命](reference/wo18/survive-960x540.png) · [满血泡温泉](reference/wo18/hotSpring-960x540.png) |
-| 多项结算 | [冲动消费](reference/wo18/before-impulseBuy.png) | [金币、攻击和生命依次显示](reference/wo18/impulseBuy-960x540.png) |
-| 调和 | [通知](reference/wo18/before-harmony.png) · [选项](reference/wo18/before-harmony-choice.png) | [通知](reference/wo18/harmony-960x540.png) · [强化攻击预览](reference/wo18/harmony-choice-960x540.png) · [1280×720](reference/wo18/harmony-choice-1280x720.png) |
-| 商会驿站 | [余额不足](reference/wo18/before-commerceOutpost-choice.png) | [目的地、车费与缺口](reference/wo18/commerceOutpost-choice-960x540.png) |
-| 领奖 | [旅人篝火](reference/wo18/before-campfire.png) · [石中武器](reference/wo18/before-weaponInStone.png) | [两张野味](reference/wo18/campfire-960x540.png) · [旧骑士长剑](reference/wo18/weaponInStone-960x540.png) |
+| 普通事件 | [山路落石](../../work-orders/reference/wo18/before-fallingRocks.png) | [损失 2 点生命](../../work-orders/reference/wo18/fallingRocks-960x540.png) · [保留最后 1 点生命](../../work-orders/reference/wo18/survive-960x540.png) · [满血泡温泉](../../work-orders/reference/wo18/hotSpring-960x540.png) |
+| 多项结算 | [冲动消费](../../work-orders/reference/wo18/before-impulseBuy.png) | [金币、攻击和生命依次显示](../../work-orders/reference/wo18/impulseBuy-960x540.png) |
+| 调和 | [通知](../../work-orders/reference/wo18/before-harmony.png) · [选项](../../work-orders/reference/wo18/before-harmony-choice.png) | [通知](../../work-orders/reference/wo18/harmony-960x540.png) · [强化攻击预览](../../work-orders/reference/wo18/harmony-choice-960x540.png) · [1280×720](../../work-orders/reference/wo18/harmony-choice-1280x720.png) |
+| 商会驿站 | [余额不足](../../work-orders/reference/wo18/before-commerceOutpost-choice.png) | [目的地、车费与缺口](../../work-orders/reference/wo18/commerceOutpost-choice-960x540.png) |
+| 领奖 | [旅人篝火](../../work-orders/reference/wo18/before-campfire.png) · [石中武器](../../work-orders/reference/wo18/before-weaponInStone.png) | [两张野味](../../work-orders/reference/wo18/campfire-960x540.png) · [旧骑士长剑](../../work-orders/reference/wo18/weaponInStone-960x540.png) |
 
 ### 复测结果与预置条件
 
-- Godot 4.8 主场景通过 3,040 项检查，运行错误和孤立节点均为零。其中[地图事件专项](../../godot/tests/ui/test_map_events.gd)的 320 项检查也在桌面独立通过。覆盖 960×540、1280×720 和 1920×1080 窗口。最后一种按整数倍显示 960×540 画布，检查使用实际画布尺寸。
-- [本机双人整局回放](../../godot/tests/integration/run_local_journey_smoke.gd)通过 309 项棋盘操作检查与 12 局完整对照。两席各胜 6 局，重开前共 22,743 次输入、3,437 次交接。终局重开和新局首掷均通过。
+- Godot 4.8 主场景通过 3,040 项检查，运行错误和孤立节点均为零。其中[地图事件专项](../../../godot/tests/ui/test_map_events.gd)的 320 项检查也在桌面独立通过。覆盖 960×540、1280×720 和 1920×1080 窗口。最后一种按整数倍显示 960×540 画布，检查使用实际画布尺寸。
+- [本机双人整局回放](../../../godot/tests/integration/run_local_journey_smoke.gd)通过 309 项棋盘操作检查与 12 局完整对照。两席各胜 6 局，重开前共 22,743 次输入、3,437 次交接。终局重开和新局首掷均通过。
 - 21 个首掷种子均由本机房主实际投骰。另将种子 14 的初始生命设为 1 验证保底，种子 68 以 18 点生命入泉，掷出 3 点后只恢复 2 点。种子 100 分别用初始的 50 金币和预置的 100 金币验证禁用与付费。种子 82 覆盖逐条显示、暂停、切速、Esc、零金币和仅剩 1 点生命。
-- 种子 89 预置 12 张卷轴，用 Tab 滚到[复制列表末尾](reference/wo18/scroll-list-960x540.png)，按 Enter 复制一张并保留原牌。同屏调试的五件套会将移动骰变成两颗七面骰，满装备分支使用种子 27 和 110。前者验证[木盾交易预览](reference/wo18/collector-preview-960x540.png)和[固定的拒绝按钮](reference/wo18/equipment-list-960x540.png)，后者进入石中武器的装备取舍。交出木盾后基础防御 2 → 3，实际防御仍为 3，与预览一致。
-- [四席模拟](../../godot/tests/support/room_simulation.gd)用种子 58，前三席各预置一张护盾卷轴，四席触发拿来主义。[收牌席](reference/wo18/requisition-d-960x540.png)能看到三张相同卷轴和各自的来源，[交牌席](reference/wo18/requisition-a-960x540.png)看到三张牌背。另核对 16 字昵称、切席和私有说明清除。
-- [WebSocket 专项](../../godot/tests/integration/run_event_room.gd)在本机启动房间服，2、3、4 人房分别用种子 9、294、433。各席使用独立客户端连接，二席首掷获得随机卷轴。[领奖人](reference/wo18/gift-owner.png)断线回座后仍能领取原卡，两次点击只提交一次。双人房另验[等待席](reference/wo18/gift-observer.png)回座后仍看不到牌面且不能操作。未连接公网，也未做跨设备实测。
-- Windows Debug 与 Release 的[临时导出检查](../../godot/tests/integration/export_isolation_probe.gd)逐张加载 21 份插画，并触发山路落石和旅人篝火。随后与商店界面一起[打包上线](../godot-server.md#2026-12-13-上线记录)。规则、联机协议和房间服代码均未改动。
+- 种子 89 预置 12 张卷轴，用 Tab 滚到[复制列表末尾](../../work-orders/reference/wo18/scroll-list-960x540.png)，按 Enter 复制一张并保留原牌。同屏调试的五件套会将移动骰变成两颗七面骰，满装备分支使用种子 27 和 110。前者验证[木盾交易预览](../../work-orders/reference/wo18/collector-preview-960x540.png)和[固定的拒绝按钮](../../work-orders/reference/wo18/equipment-list-960x540.png)，后者进入石中武器的装备取舍。交出木盾后基础防御 2 → 3，实际防御仍为 3，与预览一致。
+- [四席模拟](../../../godot/tests/support/room_simulation.gd)用种子 58，前三席各预置一张护盾卷轴，四席触发拿来主义。[收牌席](../../work-orders/reference/wo18/requisition-d-960x540.png)能看到三张相同卷轴和各自的来源，[交牌席](../../work-orders/reference/wo18/requisition-a-960x540.png)看到三张牌背。另核对 16 字昵称、切席和私有说明清除。
+- [WebSocket 专项](../../../godot/tests/integration/run_event_room.gd)在本机启动房间服，2、3、4 人房分别用种子 9、294、433。各席使用独立客户端连接，二席首掷获得随机卷轴。[领奖人](../../work-orders/reference/wo18/gift-owner.png)断线回座后仍能领取原卡，两次点击只提交一次。双人房另验[等待席](../../work-orders/reference/wo18/gift-observer.png)回座后仍看不到牌面且不能操作。未连接公网，也未做跨设备实测。
+- Windows Debug 与 Release 的[临时导出检查](../../../godot/tests/integration/export_isolation_probe.gd)逐张加载 21 份插画，并触发山路落石和旅人篝火。随后与商店界面一起[打包上线](../../guides/server-and-deploy.md#2026-12-13-上线记录)。规则、联机协议和房间服代码均未改动。
 
-[原生 PNG](../../godot/assets/events/)由内置 ImageGen 分别生成。[生成清单](reference/wo18/generation.json)记录通用提示词和逐图构图。将方形原稿按事件 ID 命名，用[导入脚本](../../scripts/art/import-event-art.gd)按最近邻采样为 144×144。普通与选择界面显示 288×288 插画。领奖时按整数倍铺满画面，为人物和物品调整裁切位置。缺图时保留类别图标与操作。
+[原生 PNG](../../../godot/assets/events/)由内置 ImageGen 分别生成。[生成清单](../../work-orders/reference/wo18/generation.json)记录通用提示词和逐图构图。将方形原稿按事件 ID 命名，用[导入脚本](../../../scripts/art/import-event-art.gd)按最近邻采样为 144×144。普通与选择界面显示 288×288 插画。领奖时按整数倍铺满画面，为人物和物品调整裁切位置。缺图时保留类别图标与操作。
 
 ## 改版前的实机画面
 
@@ -34,11 +34,11 @@
 
 | 画面 | 首掷种子 | 改版要点 |
 |---|---|---|
-| [山路落石](reference/wo18/before-fallingRocks.png) | 14 | 规则与旁白重复报伤害，按钮下方留白超过半个面板。让玩家一眼看到实际损失。 |
-| [调和通知](reference/wo18/before-harmony.png) → [选择方向](reference/wo18/before-harmony-choice.png) | 27 | 两步保留同一幅场景，选择时直接比较两种交换后的攻防。 |
-| [商会驿站](reference/wo18/before-commerceOutpost-choice.png) | 100 | 当前有 50 金币，车费 100。禁用搭乘时写明还差 50 金币。 |
-| [冲动消费](reference/wo18/before-impulseBuy.png) | 82 | 分开显示实际支付、永久增益和生命损失，去掉重复说明。 |
-| [旅人篝火](reference/wo18/before-campfire.png) · [石中武器](reference/wo18/before-weaponInStone.png) | 41、38 | 保留两张独立卷轴、装备图标、效果说明和醒目的领取按钮。 |
+| [山路落石](../../work-orders/reference/wo18/before-fallingRocks.png) | 14 | 规则与旁白重复报伤害，按钮下方留白超过半个面板。让玩家一眼看到实际损失。 |
+| [调和通知](../../work-orders/reference/wo18/before-harmony.png) → [选择方向](../../work-orders/reference/wo18/before-harmony-choice.png) | 27 | 两步保留同一幅场景，选择时直接比较两种交换后的攻防。 |
+| [商会驿站](../../work-orders/reference/wo18/before-commerceOutpost-choice.png) | 100 | 当前有 50 金币，车费 100。禁用搭乘时写明还差 50 金币。 |
+| [冲动消费](../../work-orders/reference/wo18/before-impulseBuy.png) | 82 | 分开显示实际支付、永久增益和生命损失，去掉重复说明。 |
+| [旅人篝火](../../work-orders/reference/wo18/before-campfire.png) · [石中武器](../../work-orders/reference/wo18/before-weaponInStone.png) | 41、38 | 保留两张独立卷轴、装备图标、效果说明和醒目的领取按钮。 |
 
 ## 第一步 · 做出三种实机样板
 
@@ -77,7 +77,7 @@
 
 ## 第二步 · 补齐 21 张插画
 
-以[内容目录](../../godot/data/content_catalog.json)的 `mapEvents` 为准。下表列出插画构图建议和可复现的首掷种子。每个事件 ID 对应一张独立原画，同一事件的通知和选择共用它。类别用文字与图标辅助识别。
+以[内容目录](../../../godot/data/content_catalog.json)的 `mapEvents` 为准。下表列出插画构图建议和可复现的首掷种子。每个事件 ID 对应一张独立原画，同一事件的通知和选择共用它。类别用文字与图标辅助识别。
 
 | 类别与强调色 | 事件 | 事件 ID | 首掷种子 | 画面主体 |
 |---|---|---|---|---|
@@ -103,19 +103,19 @@
 | 际遇 · 紫色 | 调和 | `harmony` | 27 | 剑与盾悬在天平两端 |
 | 赌局 · 琥珀 | 赌场转盘 | `casinoRoulette` | 232 | 灯下的转盘与筹码 |
 
-延续[棋盘](reference/wo13/map-foothill.png)与[战斗场景](../../godot/assets/battle/backgrounds/)的像素风格。统一画幅，使用最近邻采样和整数倍缩放。插画中不画文字、按钮、随机奖励或可识别的暗牌。
+延续[棋盘](../../work-orders/reference/wo13/map-foothill.png)与[战斗场景](../../../godot/assets/battle/backgrounds/)的像素风格。统一画幅，使用最近邻采样和整数倍缩放。插画中不画文字、按钮、随机奖励或可识别的暗牌。
 
 交付原生尺寸 PNG、按 ID 标注的总览图和素材来源记录。对照内容目录逐项检查缺图、重图和未使用的图。缺图时回退到类别图标，玩家仍能读完事件并继续操作。
 
 ## 第三步 · 接入与验收
 
-本单只改 Godot 客户端的地图事件展示。沿用[规则结算](../../godot/scripts/shared/rules/map_events.gd)、[按席位裁剪的视图](../../godot/scripts/shared/rules/multiplayer.gd)和现有联机协议。抽取概率、数值、操作权限、手记及旧 Web 版保持不变。商店、赌场、装备取舍和战斗只核对交接。
+本单只改 Godot 客户端的地图事件展示。沿用[规则结算](../../../godot/scripts/shared/rules/map_events.gd)、[按席位裁剪的视图](../../../godot/scripts/shared/rules/multiplayer.gd)和现有联机协议。抽取概率、数值、操作权限、手记及旧 Web 版保持不变。商店、赌场、装备取舍和战斗只核对交接。
 
 | 入口 | 实施要求 |
 |---|---|
-| [事件弹层](../../godot/scripts/client/ui/map_event/map_event_overlay.gd) | `mapEventNotice` 使用 `notice.kind`，后续四类选择使用 `choice.eventKind` 取图。确认仍提交 `acknowledgeMapEvent`，按房主返回的阶段进入选择、赌场、装备取舍或目标格结算。 |
-| [共用领奖布局](../../godot/scripts/client/ui/common/reward_modal.gd) · [物品展示](../../godot/scripts/client/ui/common/pve_loot_cards.gd) | 事件背景只在事件领奖时生效。复用现有发放记录、暗牌牌背与领取操作。切换回普通通知时清空上一轮物品和背景。 |
-| [主场景](../../godot/scripts/client/main.gd) · [演出控制](../../godot/scripts/client/playback/playback_controller.gd) | 等落点和 `revealAfterEventId` 边界满足后再淡入，沿用 1×、2× 和暂停。结算中锁定提交。Esc 仅跳过演出，隐藏、恢复和同一通知刷新不重播、不代选。 |
+| [事件弹层](../../../godot/scripts/client/ui/map_event/map_event_overlay.gd) | `mapEventNotice` 使用 `notice.kind`，后续四类选择使用 `choice.eventKind` 取图。确认仍提交 `acknowledgeMapEvent`，按房主返回的阶段进入选择、赌场、装备取舍或目标格结算。 |
+| [共用领奖布局](../../../godot/scripts/client/ui/common/reward_modal.gd) · [物品展示](../../../godot/scripts/client/ui/common/pve_loot_cards.gd) | 事件背景只在事件领奖时生效。复用现有发放记录、暗牌牌背与领取操作。切换回普通通知时清空上一轮物品和背景。 |
+| [主场景](../../../godot/scripts/client/main.gd) · [演出控制](../../../godot/scripts/client/playback/playback_controller.gd) | 等落点和 `revealAfterEventId` 边界满足后再淡入，沿用 1×、2× 和暂停。结算中锁定提交。Esc 仅跳过演出，隐藏、恢复和同一通知刷新不重播、不代选。 |
 
 ### 完成条件
 
@@ -124,7 +124,7 @@
 - [x] **四种选择**　核对提交参数和禁用状态。种子 89、103、139 首掷为空手分支，另预置可复制卷轴、可交易装备和多名持牌对手。补测车费刚好足够和基础属性为零。
 - [x] **本机和联机**　本机双人换席清除旧图、焦点和私有说明。联机 2–4 席只允许当事人操作，等待席仅见公开内容。双客户端核对暗牌、断线回座、重复广播和连续点击，确保不泄露牌面、不重复提交或发奖。
 - [x] **恢复与回归**　通知、选择、领奖均可暂时隐藏并从棋盘或档案恢复。两档倍速、暂停和跳过均不改变结算。共用弹层的宝箱、战斗奖励与赐福显示正常。
-- [x] **交付证据**　扩展[事件交互测试](../../godot/tests/ui/test_map_scroll_and_inspect_ui.gd)，运行[主场景回归](../../godot/tests/run_tests.gd)。在本单附改版前后同种子截图、21 图总览、两席可见内容对照及测试结果，注明预置条件和未测项。
+- [x] **交付证据**　扩展[事件交互测试](../../../godot/tests/ui/test_map_scroll_and_inspect_ui.gd)，运行[主场景回归](../../../godot/tests/run_tests.gd)。在本单附改版前后同种子截图、21 图总览、两席可见内容对照及测试结果，注明预置条件和未测项。
 
 ### 复现与回归命令
 

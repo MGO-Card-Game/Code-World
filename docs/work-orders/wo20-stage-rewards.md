@@ -2,7 +2,7 @@
 
 **2026-12-13 · 待实施**　适用于 Godot 本机和联机。以下是首轮试调值。以 `bf257b4` 的[运行规则](../../godot/data/rules_data.json)为基线，当前三层共用一套战斗和商栈权重。山脚保留原值，山腰提高换装机会，峰顶让玩家有机会在挑战巨龙前补足短板。
 
-[工单索引](../godot-migration.md) · [WO19 商栈](wo19-shop-ui.md) · [WO21 卷轴与装备扩池](wo21-pool-depth.md)
+[工单索引](../godot-migration.md) · [WO19 商栈](../archive/work-orders/wo19-shop-ui.md) · [WO21 卷轴与装备扩池](wo21-pool-depth.md)
 
 ## 1. 战斗金币
 
@@ -47,7 +47,7 @@
 ## 4. 实施与验收
 
 - [ ] 在 [规则数据](../../godot/data/rules_data.json)和[经济结算](../../godot/scripts/shared/rules/economy.gd)中按地区和来源选档。独立配置战斗与商栈，不覆盖其他来源共用的默认档。缺少战斗地区的旧测试局面沿用原值。
-- [ ] 更新 Godot 的 [PvE 结算](../../godot/scripts/shared/rules/pve.gd)、[资源抽取](../../godot/scripts/shared/rules/resources.gd)和[商栈](../../godot/scripts/shared/rules/shop.gd)。普通怪抽到卷轴的分支也要传入层级。沿用既有抽取次序与随机数消耗，按新规则更新[规则说明](../GameRule.md)中不一致的旧表述。
+- [ ] 更新 Godot 的 [PvE 结算](../../godot/scripts/shared/rules/pve.gd)、[资源抽取](../../godot/scripts/shared/rules/resources.gd)和[商栈](../../godot/scripts/shared/rules/shop.gd)。普通怪抽到卷轴的分支也要传入层级。沿用既有抽取次序与随机数消耗，按新规则更新[规则说明](../guides/game-rules.md)中不一致的旧表述。
 - [ ] 逐行断言权重之和、各档边界和空档处理。覆盖三层各类战斗、点石成金、战争财阀、满槽替换、首领跨层与终局。检查金币、奖励弹窗、手记三处一致。
 - [ ] 验证商栈五个货位的类别与权重、成长价、售罄状态和旁观者暗牌。运行 [Godot 数据和主场景回归](../../godot/tests/run_tests.gd)、[多人整局模拟](../../scripts/verify/check-multiplayer.ps1)和[房间服检查](../../scripts/verify/check-room.ps1)。
 - [ ] 先冻结现有卡池，按相同种子和行动策略比较调参前后，再加入 WO21 候选复测。按层报告上表实测值、购买力和同款重复情况。分别保留两个改动的结果，方便独立调回。

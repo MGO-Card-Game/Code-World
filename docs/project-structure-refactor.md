@@ -1,8 +1,8 @@
 # Godot 项目结构与可维护性重构方案
 
-> **阶段 4 已完成，下一步为阶段 5。** 主场景已拆出窗口、音频、弹层和输入协调。工具、测试和文档继续使用现有入口。[当前目录](GameRule.md#24-godot-项目目录) · [阶段 1](#阶段-1-验收记录) · [阶段 2](#阶段-2-验收记录) · [阶段 3](#阶段-3-验收记录) · [阶段 4 验收记录](#阶段-4-验收记录) · [复测命令](#验收步骤)
+> **阶段 1–5 已完成。** [当前目录](guides/game-rules.md#24-godot-项目目录) · [阶段 1](#阶段-1-验收记录) · [阶段 2](#阶段-2-验收记录) · [阶段 3](#阶段-3-验收记录) · [阶段 4](#阶段-4-验收记录) · [阶段 5 验收记录](#阶段-5-验收记录) · [复测命令](#验收步骤)
 
-**先保证每一步都能交付可运行的客户端和房间服，再整理 UI、拆分主场景。** 建议在 WO20–WO22 大规模改动规则和内容之前完成前四阶段。工具改名与文档归类随后进行。媒体清理和数据分片单独评估。
+共用规则、客户端与房间服已按目录分离，主场景、工具和测试完成拆分。历史媒体外移和规则数据分片保留为单独评估项。
 
 ## 实施顺序
 
@@ -46,7 +46,7 @@
 
 [依赖检查](../godot/tests/unit/test_architecture.gd)已接入 `run_tests.gd`。检查范围限定在 `res://` 内，使多人验证副本也能运行。仓库根目录的脚本、文档和正式包清单由[外部验证脚本](../scripts/verify/check-refactor.ps1)检查。
 
-阶段 1 先按原有文件映射逻辑角色。阶段 2 起按 `scripts/shared/`、`scripts/server/`、`scripts/client/` 与 `scripts/debug/` 判断归属，其他脚本目录即使没有对外引用也会报错。阶段 3 调整客户端内部映射，阶段 5 再把检查移入 `tests/unit/`。
+阶段 1 先按原有文件映射逻辑角色。阶段 2 起按 `scripts/shared/`、`scripts/server/`、`scripts/client/` 与 `scripts/debug/` 判断归属，其他脚本目录即使没有对外引用也会报错。阶段 3 调整客户端内部映射，阶段 5 已把检查移入 `tests/unit/`。
 
 1. 收集 `.gd` 的 `preload`、`load`、`extends` 和 `class_name` 声明。建立类名到脚本的索引，检查跨模块继承、类型标注和构造调用。同步检查 `.tscn`、`.tres` 的外部资源，以及 `project.godot` 的启动场景和 Autoload。
 2. 用相对路径归一化后的目标判断所属模块。区分注释、字符串和真实依赖。动态拼接路径、通过单例或节点查找的调用，列出已知入口并用实际加载测试补足。静态扫描无法证明所有运行路径都可用。
@@ -97,7 +97,7 @@ $checks = '.\builds\checks\refactor-1-20261215'
 
 ### 2.1 目标结构
 
-以下是阶段 4 完成后的结构。界面子目录及其职责见[项目目录](GameRule.md#24-godot-项目目录)。
+以下是阶段 4 完成后的结构。界面子目录及其职责见[项目目录](guides/game-rules.md#24-godot-项目目录)。
 
 ```text
 godot/
@@ -365,9 +365,11 @@ Linux 仅验证导出与包内容。联机验证均为本机回环，未部署�
 
 ## 阶段 5 · 工具、测试和文档
 
+阶段 1–4 记录中的命令对应各自的检出目录和日志格式。当前工程请使用下方的[复测命令](#验收步骤)。
+
 ### 5.1 仓库根目录工具
 
-| 当前路径 | 目标路径 |
+| 阶段 4 路径 | 当前路径 |
 |---|---|
 | `scripts/build-room.ps1` | `scripts/build/build-room.ps1` |
 | `scripts/deploy-room.ps1` | `scripts/build/deploy-room.ps1` |
@@ -384,9 +386,9 @@ Linux 仅验证导出与包内容。联机验证均为本机回环，未部署�
 
 ### 5.2 测试按实际运行环境分组
 
-保留 `godot/tests/run_tests.gd`。其余路径相对 `godot/tests/`。先分离混合职责，再重命名。移入 `unit/` 的代码不能依赖主场景、窗口输入或真实网络连接。
+保留 [完整入口](../godot/tests/run_tests.gd)，增加可单独运行的[单元入口](../godot/tests/unit/run_unit_tests.gd)。其余路径相对 `godot/tests/`。移入 `unit/` 的代码不能依赖主场景、窗口输入或真实网络连接。
 
-| 当前脚本或职责 | 目标位置与处理方式 |
+| 阶段 4 脚本或职责 | 当前位置与处理方式 |
 |---|---|
 | `engine_errors.gd`、`journey_policy.gd`、`room_simulation.gd`、`scene_smoke.gd` | `support/`，另将 `test_battle_pve.gd` 中被多处复用的点击、悬停等工具抽到 `support/` |
 | `test_architecture.gd`、`test_rules_core.gd`、`test_room_registry.gd` | `unit/` 下同名脚本 |
@@ -395,8 +397,11 @@ Linux 仅验证导出与包内容。联机验证均为本机回环，未部署�
 | `test_local_game.gd` | 本机房主权限和重试用例移至 `unit/test_local_host.gd`。经主场景操作客户端的测试放 `integration/test_local_game.gd` |
 | `test_m3a_phases.gd` | `ui/test_trade_and_outcome_ui.gd`，覆盖交易、弃牌、成长和终局 |
 | `test_m3b_phases.gd` | `ui/test_shop_and_router_ui.gd`，覆盖行动栏、关门、赐福、宝箱、商栈和轮盘 |
-| `test_m3c_phases.gd` | `ui/test_map_scroll_and_inspect_ui.gd`，覆盖事件、地图用牌、检视与恢复 |
-| 其余 `test_*.gd` | 保留名称移至 `ui/`。若脚本混有独立的时序计算测试，可单独拆入 `unit/` |
+| `test_m3c_phases.gd` | 事件选择、地图用牌和检视、弹层恢复分别由 `ui/test_event_choices.gd`、`ui/test_map_scroll_and_inspect_ui.gd`、`ui/test_overlay_restore.gd` 覆盖 |
+| `test_battle_pve.gd` | `ui/test_battle_presentation.gd`、`ui/test_battle_pve.gd`、`ui/test_battle_hand.gd` 依次检查战场展示、结算与手牌交互 |
+| `test_anim_playback.gd` | 时序和事件队列放在 `unit/test_playback_logic.gd`，依赖场景的演出留在 `ui/test_anim_playback.gd` |
+| `test_main_screen.gd`、`run_tests.gd` | 大厅操作、节点绑定和客户端配置分别放在 `ui/test_lobby.gd`、`ui/test_scene_wiring.gd` 和 `integration/test_client_profile.gd` |
+| 其余 `test_*.gd` | 保留名称移至 `ui/` |
 | `run_wo14_smoke.gd` | `integration/run_local_journey_smoke.gd` |
 | `run_wo15_smoke.gd` | `integration/run_local_debug_smoke.gd` |
 | `run_wo16_smoke.gd` | `integration/run_multiplayer_sim.gd` |
@@ -405,16 +410,16 @@ Linux 仅验证导出与包内容。联机验证均为本机回环，未部署�
 
 一次更新所有调用者，特别核对以下三处。
 
-1. `check-room.ps1` 的 `res://tests/$name.gd` 动态路径及 `tests/integration/run_desktop_pair.gd` 的磁盘路径分别更新。客户端通过 `--main-pack` 加载正式资源，测试脚本仍在包外。
-2. 导出探针原先被复制到临时工程根目录。修改源位置、临时目标文件名和 `Probe` Autoload 时保持三者一致。导出脚本与探针同时修改成功标记。
-3. 多人脚本与 GDScript 同步替换 `WO16 report`、`WO16 simulation PASS`、`Godot M3c`、`--wo16-captures` 等字符串。保留 `-Capture`、`-OutputDirectory`、`-ReplayDirectory` 和 `simulation.json` 的既有用途。验证有截图、无截图与报告解析路径。
+1. `check-room.ps1` 的 `res://tests/integration/$name.gd` 动态路径及 `tests/integration/run_desktop_pair.gd` 的磁盘路径分别更新。客户端通过 `--main-pack` 加载正式资源，测试脚本仍在包外。
+2. 隔离副本的探针路径和 `Probe` Autoload 均使用 `tests/integration/export_isolation_probe.gd`，成功标记为 `Isolation PASS`。正式包继续排除全部测试。
+3. 多人脚本与 GDScript 统一使用 `Multiplayer report`、`Multiplayer simulation PASS`、`Godot tests`、`--room-captures`。保留 `-Capture`、`-OutputDirectory`、`-ReplayDirectory` 和 `simulation.json` 的既有用途。验证有截图、无截图与报告解析路径。
 
 ### 5.3 文档与历史证据
 
 | 目标位置 | 内容与迁移规则 |
 |---|---|
 | `docs/guides/` | `GameRule.md` 改名为 `game-rules.md`，`godot-server.md` 改为 `server-and-deploy.md`，`content-extension.md` 保持原名。现行指南随代码同步维护 |
-| `docs/work-orders/` | 保留进行中、待设计和待验收工单。当前包括 WO16、WO17、WO20–WO22 及 WO23 未完成部分。其余逐单核对状态 |
+| `docs/work-orders/` | 保留进行中、待设计和待验收工单。当前包括 WO15.5 及音频方案、WO16、WO17、WO20–WO22 和 WO23 |
 | `docs/godot-migration.md` | 保留现有入口作为项目索引，链接现行指南、在办工单与已完成记录。重构期间本方案保持当前路径 |
 | `docs/design/` | 保留像素设计源稿和资源说明 |
 | `docs/archive/drafts/`、`docs/archive/specs/` | 归类 `寰宇之剑.md`、`新卷轴grok.md`、`buff.md`、`newCard.md`、`手牌UI重构.md`、`UI视觉重做.md` 和已结束的 `docs/superpowers/specs/` |
@@ -424,6 +429,48 @@ Linux 仅验证导出与包内容。联机验证均为本机回环，未部署�
 基线中共有 237 份 PNG 和 MP4。[Godot README](../godot/README.md) 链接其中 54 份，另有 180 份被其他 Markdown 引用。该统计按不同文件去重，只覆盖可解析的相对链接。未命中的文件也可能被脚本、HTML 或人工验收使用。
 
 阶段 5 保留全部原始媒体。新增的临时截图、录屏与运行日志默认写入已忽略的 `builds/`，需要长期引用的材料随对应文档保存。检查根 README、Godot README、指南、项目索引、工单、设计稿和脚本中的引用。历史命令可注明原提交，现行复测命令必须可用。
+
+### 阶段 5 验收记录
+
+2026-12-15 在 Windows x64、PowerShell 7.7、Godot 4.7.2 Steam 和 `4.7.2.stable` 模板上，从阶段 4 的 `60ffb2f` 开始。工具迁移为 `c35f9a7`，测试拆分为 `49cb9f7`，测试路径和日志切换为 `9618adc`。本记录与文档归档在同一提交。游戏脚本、场景、数据、素材、协议、证书和部署配置均未改动。
+
+**测试规模。** 按 `godot/tests/` 下的 GDScript 物理行统计，含注释和空行，不含 UID。原有 38 个 UID 均保留，20 个新增脚本各有独立 UID。拆分后按职责查找用例，只有需要场景的检查才启动主场景。
+
+| 项目 | 阶段 4 | 阶段 5 |
+|---|---:|---:|
+| 测试脚本 | 38 | 58，含 1 个完整入口、8 个单元脚本、24 个界面脚本、13 个集成脚本、12 个辅助脚本 |
+| 总行数 | 12,245 | 12,109，减少 136 行 |
+| 最长脚本 | 1,145 行 | 628 行 |
+| `run_tests.gd` | 612 行 | 112 行 |
+| 引用 PvE 用例模拟指针操作的其他脚本 | 13 | 0 |
+
+独立入口和完整入口共用同一组单元用例。对手暗牌的生成、动作派发次数和内容校验、窗口输入、等待布局、截图与错误收集已集中复用。保留各场景的等待帧数、交易隐私、退场清理和固定种子。首次拆分时场景测试错误地从主节点查找客户端，修正为显式传入后，完整检查恢复到原有 6,838 项。
+
+| 验收组 | 耗时 | 结果 |
+|---|---:|---|
+| 单元与完整测试 | 约 1–2 秒、36 秒 | 单元 3,001 项，完整 6,838 项，均为 0 失败、0 运行错误、0 孤立节点。架构扫描 128 个文件，无违规 |
+| 主场景、桌面与源码联机 | 179 秒 | 含上两项。F11、调试、事件、商栈、有声与静音、双进程开局、30 秒超时与回座通过 |
+| 本机双人 | 459 秒 | 12 局共 33,023 次操作，两席各胜 6 局，逐局结果和基线一致，重开与首手通过 |
+| 多人模拟 | 普通 260 秒，截图 249 秒 | 两次 `simulation.json` 相同，6 份 JSONL 均与原始基线逐字节一致。2–4 席共接受 17,667 次操作，164 项房主检查，25 阶段 1,607 次超时。截图模式额外验证两张交易视图，合计 6,840 项 |
+| 真实 TCP 回放 | 350 秒 | `-ReplayDirectory` 使用阶段 4 的相同轨迹，2、3、4 席分别接受 2,831、2,785、4,393 次操作。逐手比对视图和状态，均通过重开及新局首手 |
+| 正式导出和隔离 | 132 秒 | 三个包的逻辑资源清单、启动入口和数据摘要与阶段 4 一致。Windows 导出包联机、断线接管和回座通过，五种隔离组合通过 |
+
+桌面以 `--fixed-fps 60` 重跑出牌、巨型首领、战斗控件、商栈和地图事件，189 张截图与阶段 4 逐字节相同。完整回归的各组并行计时。普通多人副本导入时出现一次 Unicode 解析诊断，日志位置在字体导入附近。相同配置的独立副本未复现，源字体、导入后的字体和其余导入文件均与复测副本一致。复测的单元和完整入口均通过，原因未确定。
+
+| 本次产物 | PCK 逻辑资源数 | 压缩包 SHA-256 |
+|---|---:|---|
+| Windows 客户端 | 292 | `3a9febe079153a82145c9832249ac4582c9866bcaa0a42a469699ac524651445` |
+| Windows 房间服 | 51 | `5719769783cf755559d13d7a169a8cfb0116a7a5393cb65833c4a2e0ff40362e` |
+| Linux 房间服 | 51 | `b13fef5b425d31cb570e95fee668cc36d0f0cb937fa9757add1c1533c7534fd3` |
+
+归档 14 份已完成工单或验收记录、6 份草稿和 3 份旧设计。旧 Web 工程和已撤下的对照工具等 47 处失效链接已保留为历史路径。`docs/work-orders/reference/` 下 248 份文件完整保留，其中 PNG 和 MP4 共 237 份。当前文档入口见[项目索引](godot-migration.md)与[历史资料](archive/README.md)。
+
+本机证据位于 `builds/checks/refactor-5-20261215/`。`validation/` 保存完整日志和包，`validation/with-capture/` 包含两张交易截图，`visual/hashes.json` 保存桌面截图摘要，`fresh-multiplayer/` 为导入复测。Linux 仅检查导出和包内容，未执行远端状态查询、上传或激活。下列命令复核已生成的报告。
+
+```powershell
+.\scripts\verify\check-refactor.ps1 -RunDirectory '.\builds\checks\refactor-5-20261215\validation' `
+    -BaselineDirectory '.\builds\checks\refactor-1-20261215\baseline'
+```
 
 ## 阶段 6 · 按需单独立项
 
@@ -493,7 +540,7 @@ Invoke-RefactorGodotCheck 'muted' ($desktop + @('--', '--muted'))
 & $room -Godot $engine
 ```
 
-核对日志中的最终成功行、12 局本机结果和 `multiplayer/simulation.json`。阶段 5 需另用新输出目录加 `-Capture` 验证截图参数。涉及网络回放路径或轨迹格式时，追加 `& $room -Godot $engine -ReplayDirectory (Join-Path $run 'multiplayer')`。该选项用独立回环服务重放轨迹，不能替代下面的发布包联机验证。
+核对日志中的最终成功行、12 局本机结果和 `multiplayer/simulation.json`。另用新输出目录运行 `& $multi -Godot $engine -OutputDirectory (Join-Path $run 'with-capture') -Capture` 验证交易双方和旁观席截图。涉及网络回放路径或轨迹格式时，追加 `& $room -Godot $engine -ReplayDirectory (Join-Path $run 'multiplayer')`。该选项用独立回环服务重放轨迹，不能替代下面的发布包联机验证。
 
 ### 正式产物与调试隔离
 

@@ -13,11 +13,11 @@
 | 命中或防住 | 攻击方前探，目标受击时回弹。伤害数字、血条落点和命中音在同一拍出现。样板中的零伤害一击显示「防住」，目标稳住，血条持平。 | `battleDamage.targetSide` 决定目标，`amount` 决定伤害数字，`hpBefore`、`hpAfter` 决定血条起止 |
 | 末击与领奖 | 先让玩家看见史莱姆生命归零，胜利短音响一次。随后按已有时序揭示奖励，玩家点「收下奖励」后回到棋盘。 | `battleEnded.outcome == "playerWon"`、`pveReward` 和 `notice.revealAfterEventId` |
 
-Godot 从当前座位的 `RoomView` 读取结果，沿用现有战斗面板、选牌按钮和结算弹层。战利品名称取自该座位收到的奖励通知。[事件字段](../../src/game/types.ts) · [战斗面板](../../godot/scripts/client/ui/battle/battle_panel.gd) · [奖励弹层](../../godot/scripts/client/ui/overlays/outcome_overlay.gd)
+Godot 从当前座位的 `RoomView` 读取结果，沿用现有战斗面板、选牌按钮和结算弹层。战利品名称取自该座位收到的奖励通知。事件字段（历史路径 `src/game/types.ts`） · [战斗面板](../../../godot/scripts/client/ui/battle/battle_panel.gd) · [奖励弹层](../../../godot/scripts/client/ui/overlays/outcome_overlay.gd)
 
 ## 固定对局
 
-两人局，种子 **108**。在单人调试开局后，从调试脚本调用 `client.dispatch({"type": "restart", "seed": 108})`，等新的 `roomState` 到达。现有单人冒烟脚本演示了这一调用方式。以下数据已在基线规则引擎复现。WO10 从同种子的新局验证房主本机结算，两个工单共用下表的骰点、血量和奖励。[单人调试脚本](../../godot/tests/run_solo_debug_smoke.gd) · [WO10 规则对照](wo10-godot-rules-engine.md)
+两人局，种子 **108**。在单人调试开局后，从调试脚本调用 `client.dispatch({"type": "restart", "seed": 108})`，等新的 `roomState` 到达。现有单人冒烟脚本演示了这一调用方式。以下数据已在基线规则引擎复现。WO10 从同种子的新局验证房主本机结算，两个工单共用下表的骰点、血量和奖励。单人调试脚本（历史路径 `godot/tests/run_solo_debug_smoke.gd`） · [WO10 规则对照](wo10-godot-rules-engine.md)
 
 1. 二席先行动。点一次移动骰，掷出 2，落在山脚第 3 格，遇到普通史莱姆。先攻为旅者 3、史莱姆 2。
 2. 战斗中连续三次选「直接投骰」，每次都用空卷轴选择。每次结算后核对下表。
@@ -33,7 +33,7 @@ Godot 从当前座位的 `RoomView` 读取结果，沿用现有战斗面板、�
 
 ## 接入与验收
 
-沿用 `EventQueue` 的事件顺序和播放窗口。一次掷骰或受击只触发一次对应的动作和声音。界面刷新时从当前事件恢复读数，重复的房间广播也应如此。末击沿用 `lingering_battle` 保留战斗画面，奖励面板沿用已有的揭示边界。[事件队列](../../godot/scripts/client/playback/event_queue.gd) · [播放控制器](../../godot/scripts/client/playback/playback_controller.gd)
+沿用 `EventQueue` 的事件顺序和播放窗口。一次掷骰或受击只触发一次对应的动作和声音。界面刷新时从当前事件恢复读数，重复的房间广播也应如此。末击沿用 `lingering_battle` 保留战斗画面，奖励面板沿用已有的揭示边界。[事件队列](../../../godot/scripts/client/playback/event_queue.gd) · [播放控制器](../../../godot/scripts/client/playback/playback_controller.gd)
 
 | 验收方式 | 通过条件 |
 |---|---|
@@ -46,7 +46,7 @@ Godot 从当前座位的 `RoomView` 读取结果，沿用现有战斗面板、�
 
 Windows 桌面主场景连接真实房间服，单人双席运行种子 108。隐藏战斗日志后，先看到二席从 1 号格经 2 号格走到 3 号战斗格，再看到双方的先攻骰 3 和 2。首击两侧分别显示合计 8 和 2，史莱姆回弹并扣 6 点。反击时旅者显示「防住」，血量维持 20。末击同时显示伤害 5 和生命 2 → 0，随后出现胜利、坚守卷轴和 25 金币。点击「收下奖励」返回棋盘。
 
-有声回放按事件核对 Godot 主混音输出，移动骰、先攻骰、六次攻守骰、两次命中和胜利均有信号。静音回放复核相同的画面和操作。无界面回归覆盖跳过落骰和末击、重复广播、切席、重开、战利品揭示与原有阶段。[桌面回放与音频检查](../../godot/tests/integration/run_presentation_smoke.gd) · [运行方式](../../godot/README.md)
+有声回放按事件核对 Godot 主混音输出，移动骰、先攻骰、六次攻守骰、两次命中和胜利均有信号。静音回放复核相同的画面和操作。无界面回归覆盖跳过落骰和末击、重复广播、切席、重开、战利品揭示与原有阶段。[桌面回放与音频检查](../../../godot/tests/integration/run_presentation_smoke.gd) · [运行方式](../../../godot/README.md)
 
 本次 Godot 无界面回归 965 项全部通过，运行时错误和孤儿节点均为 0。双客户端与单人双席联机冒烟通过，TypeScript 回归 687 项通过，Web 构建通过。
 

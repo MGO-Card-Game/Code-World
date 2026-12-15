@@ -2,14 +2,14 @@
 
 **已实现，工单内所有阶段已验收。** 4 位旅者、3 张区域背景和全部 21 种敌人均有独立资产。7 个词条、2 个状态和 8 个物品类别均有专属图标。阶段三与四使用 Godot 4.8 复测，项目保留 4.7 配置。
 
-[普通怪实战](reference/wo12/stage3-live.png) · [全部敌人比例尺](reference/wo12/stage3-all-enemies.png) · [17 枚图标](reference/wo12/stage4-icons.png) · [词条与状态实录](reference/wo12/stage4-live.png) · [验收记录](#验收记录)
+[普通怪实战](../../work-orders/reference/wo12/stage3-live.png) · [全部敌人比例尺](../../work-orders/reference/wo12/stage3-all-enemies.png) · [17 枚图标](../../work-orders/reference/wo12/stage4-icons.png) · [词条与状态实录](../../work-orders/reference/wo12/stage4-live.png) · [验收记录](#验收记录)
 
 | 已完成阶段 | 交付与依据 |
 |---|---|
-| 一、二 | [旅者、背景和史莱姆](reference/wo12/stage1-sheet.png)及[首领和精英](reference/wo12/stage2-sheet.png)。提交 `39eac91`、`cd4fb76`，名称与血条优化 `a96a183`。 |
-| 2.5、2.6 | [单怪体型表](../../scripts/art/enemy_art_specs.json)和[双栏档案](reference/wo12/stage2.6-inspect.png)。提交 `2c4b452`、`ccc2bd7`。 |
-| 三 | 补齐 10 种普通怪，覆盖 21/21 种敌人。提交 `284ed36`。[立绘与参数](reference/wo12/stage3-prompts.json) |
-| 四 | 补齐 17/17 枚图标，验证战斗、敌情、装备和卷轴展示。[图标与参数](reference/wo12/stage4-prompts.json) |
+| 一、二 | [旅者、背景和史莱姆](../../work-orders/reference/wo12/stage1-sheet.png)及[首领和精英](../../work-orders/reference/wo12/stage2-sheet.png)。提交 `39eac91`、`cd4fb76`，名称与血条优化 `a96a183`。 |
+| 2.5、2.6 | [单怪体型表](../../../scripts/art/enemy_art_specs.json)和[双栏档案](../../work-orders/reference/wo12/stage2.6-inspect.png)。提交 `2c4b452`、`ccc2bd7`。 |
+| 三 | 补齐 10 种普通怪，覆盖 21/21 种敌人。提交 `284ed36`。[立绘与参数](../../work-orders/reference/wo12/stage3-prompts.json) |
+| 四 | 补齐 17/17 枚图标，验证战斗、敌情、装备和卷轴展示。[图标与参数](../../work-orders/reference/wo12/stage4-prompts.json) |
 
 代码差异基线为 `44b66ca`。下文保留各阶段的设计和演进过程。当前立绘尺寸遵循阶段 2.5 的单怪规格，棋盘首领位置与透明领奖界面遵循 [WO13](wo13-map-ui-polish.md)。
 
@@ -35,8 +35,8 @@
 
 | 参考资产 | 路径 | 约束作用 |
 |---|---|---|
-| 营地远景 | [summit-camp.png](../../godot/assets/lobby/summit-camp.png)（`480×270`） | 锁定场景笔触、暗紫暮色基调、冷暖对比、松林与岩层画法 |
-| 四席旅者 | [camp-travelers.png](../../godot/assets/lobby/camp-travelers.png)（`168×42`） | 锁定角色头身比、兜帽斗篷造型、深墨描边（`#0d0914`）与像素明暗层次 |
+| 营地远景 | [summit-camp.png](../../../godot/assets/lobby/summit-camp.png)（`480×270`） | 锁定场景笔触、暗紫暮色基调、冷暖对比、松林与岩层画法 |
+| 四席旅者 | [camp-travelers.png](../../../godot/assets/lobby/camp-travelers.png)（`168×42`） | 锁定角色头身比、兜帽斗篷造型、深墨描边（`#0d0914`）与像素明暗层次 |
 
 ### 统一制作规范
 
@@ -66,7 +66,7 @@
 - 在 `scripts/` 新增像素化与质检脚本，支持单张处理、批量校验与拼出预览合图（contact sheet）。
 
 **2. 4 席位旅者战斗立绘（`80×80`，面朝右）。**
-- 严格延续 [camp-travelers.png](../../godot/assets/lobby/camp-travelers.png) 的 4 位兜帽旅者造型，配手持剑/短杖的战斗站姿：
+- 严格延续 [camp-travelers.png](../../../godot/assets/lobby/camp-travelers.png) 的 4 位兜帽旅者造型，配手持剑/短杖的战斗站姿：
   - `seat_0.png`：暖红斗篷（`#ff7a4d`）
   - `seat_1.png`：苍蓝斗篷（`#55bde8`）
   - `seat_2.png`：松绿斗篷（`#8fc58a`）
@@ -100,7 +100,7 @@
 | `frostFang` | 霜牙巨兽 | `mountainside` | 冰蓝色巨型雪原剑齿魔狼/冰兽，背脊与獠牙覆盖冰晶与霜气 |
 | `dragon` | 峰顶巨龙 | `summit` | 暗黑紫金鳞甲的高山雷龙，双翼张开、翼膜带电弧与暗金纹路 |
 
-- [棋盘](../../godot/scripts/client/ui/board/mountain_board.gd)和首领战共用这 3 张正式首领立绘。阶段 2.5 后由 `boss(enemy_id)` 获取原图。
+- [棋盘](../../../godot/scripts/client/ui/board/mountain_board.gd)和首领战共用这 3 张正式首领立绘。阶段 2.5 后由 `boss(enemy_id)` 获取原图。
 
 ### 7 位精英怪
 
@@ -143,10 +143,10 @@
 
 ## 阶段 2.6 · 背包与角色状态页重构（`InspectOverlay`）
 
-阶段 2.6 将原先单列的纯文字弹窗重构为[双栏旅者档案和敌情页](../../godot/scripts/client/ui/inspect/inspect_overlay.gd)。
+阶段 2.6 将原先单列的纯文字弹窗重构为[双栏旅者档案和敌情页](../../../godot/scripts/client/ui/inspect/inspect_overlay.gd)。
 
 **1. 玩家状态与背包页（`open_resources`）改为双栏 RPG 面板。**
-- 适度放宽 [main.tscn](../../godot/scenes/main.tscn) 中 `InspectOverlay` 的锚点范围（如左右 `0.10–0.90`、上下 `0.07–0.93`），在 `960×540`、`1280×720`、`1920×1080` 下均不溢出、不截断文字。
+- 适度放宽 [main.tscn](../../../godot/scenes/main.tscn) 中 `InspectOverlay` 的锚点范围（如左右 `0.10–0.90`、上下 `0.07–0.93`），在 `960×540`、`1280×720`、`1920×1080` 下均不溢出、不截断文字。
 - **左栏（角色档案与状态，约 34%–38% 宽）：**
   - 展示该席位正式像素立绘（`battle_traveler` 按 `1×` 完整居中显示在带识别色边框的立绘框中，不裁切）；
   - 生命条与数值（`Visual.visual_hp` / `visual_max_hp`）、金币（`Visual.visual_gold`）；
@@ -201,12 +201,12 @@
 **1. 精英词条与战斗状态图标（`16×16`，存放 `godot/assets/icons/`）。**
 - 7 个精英词条：`affix_agile`（迅羽/疾风）、`affix_cornered`（裂心怒焰）、`affix_frenzied`（赤红狂刃）、`affix_honed`（寒光利锋）、`affix_ironclad`（重铁甲片）、`affix_venomous`（毒液滴瓶）、`affix_vigorous`（翠绿生机心）。
 - 2 个战斗状态：`status_frost`（冰晶雪花，替代 `drop`）、`status_disintegrate`（裂解沙漏/裂纹，替代 `skull`）。
-- [战斗面板](../../godot/scripts/client/ui/battle/battle_panel.gd)按词条和状态选择图标。敌情页复用同一词条贴图，缺图时仍可显示通用图标。
+- [战斗面板](../../../godot/scripts/client/ui/battle/battle_panel.gd)按词条和状态选择图标。敌情页复用同一词条贴图，缺图时仍可显示通用图标。
 
 **2. 装备与卷轴大类图标（`24×24`，存放 `godot/assets/icons/`）。**
 - 装备 4 大类：`eq_weapon`（长剑）、`eq_armor`（胸甲/圆盾）、`eq_shoes`（旅靴）、`eq_accessory`（护符/戒指）。
 - 卷轴 4 大类：`scroll_attack`（赤焰战卷）、`scroll_defense`（苍蓝盾卷）、`scroll_utility`（金纹秘卷）、`scroll_heal`（翠绿疗卷）。
-- [领奖物品](../../godot/scripts/client/ui/common/pve_loot_cards.gd)按装备类别取图。[卷轴卡](../../godot/scripts/client/ui/common/scroll_card.gd)在展开和领奖时显示 24px 类别图标，窄条保留 WO13 的 12px 简图。
+- [领奖物品](../../../godot/scripts/client/ui/common/pve_loot_cards.gd)按装备类别取图。[卷轴卡](../../../godot/scripts/client/ui/common/scroll_card.gd)在展开和领奖时显示 24px 类别图标，窄条保留 WO13 的 12px 简图。
 
 **验收。**
 - 生成阶段四图标合图（`docs/work-orders/reference/wo12/stage4-icons.png`）并目视核对在 1× 与 2× 下的清晰度。
@@ -226,45 +226,45 @@
 | 自动回归 | `godot --headless --path godot --script res://tests/run_tests.gd` 全部通过，运行时错误和孤儿节点均为 0，测试总数只增不减。 |
 | 联机与桌面回放 | `run_ws_smoke.gd`、`run_solo_debug_smoke.gd` 通过；`run_presentation_smoke.gd` 有声和 `--muted` 通过（如遇 Intel Arc OpenGL 退出异常，用 `--rendering-driver opengl3_angle` 复核）。 |
 | 规则不受影响 | `git diff 44b66ca --stat` 中不出现 `src/game/`、`server/`、`godot/scripts/rules/` 和两个 JSON 数据文件；`npm.cmd test` 通过（注意本机 CRLF 核对方式同 WO11）。 |
-| 文档与截图 | 在 `docs/work-orders/reference/wo12/` 保存各阶段预览合图与实机截图；更新 [godot/README.md](../../godot/README.md) 的「画面与素材」说明新增原创像素资产与后处理管线；在 [godot-migration.md](../godot-migration.md) 加入 WO12；在本文件末尾补齐「验收记录」并更新文首状态为「已实现」。 |
+| 文档与截图 | 在 `docs/work-orders/reference/wo12/` 保存各阶段预览合图与实机截图；更新 [godot/README.md](../../../godot/README.md) 的「画面与素材」说明新增原创像素资产与后处理管线；在 [godot-migration.md](../../godot-migration.md) 加入 WO12；在本文件末尾补齐「验收记录」并更新文首状态为「已实现」。 |
 
 ## 验收记录
 
 ### 阶段一 · 2026-12-11
 
-实现提交 `39eac91`。内置 ImageGen 的每次生成均引用营地远景与四席旅者原图，共交付 4 张旅者、1 张史莱姆和 3 张区域背景。原图留在游戏目录外，最终 PNG 经后处理入库。[生成提示词](reference/wo12/stage1-prompts.json) · [八张资产合图](reference/wo12/stage1-sheet.png)
+实现提交 `39eac91`。内置 ImageGen 的每次生成均引用营地远景与四席旅者原图，共交付 4 张旅者、1 张史莱姆和 3 张区域背景。原图留在游戏目录外，最终 PNG 经后处理入库。[生成提示词](../../work-orders/reference/wo12/stage1-prompts.json) · [八张资产合图](../../work-orders/reference/wo12/stage1-sheet.png)
 
 | 验收项 | 结果 |
 |---|---|
 | 像素与 Alpha | 5 张立绘均为 80×80，第 77 行落脚，透明底边 2px，半透明像素和孤立噪点均为 0。逐像素核对外轮廓为 `#0d0914`。3 张区域背景均为全不透明的 480×270，平台边缘对齐画面高度的 60%。 |
-| 实机目视 | 已逐张查看合图和种子 108 的三种逻辑画布。旅者朝右、史莱姆朝左，换攻时金圈与脚底阴影居中。名字、血条、骰面和对决数字清晰可见。三种尺寸均抽查山景色块的 2×2 画布像素网格，并修正了宽画布重复月亮及前景草丛的问题。[960×540](reference/wo12/stage1-seed108.png) · [1280×720](reference/wo12/stage1-seed108-1280x720.png) · [1920×1080](reference/wo12/stage1-seed108-1920x1080.png) |
+| 实机目视 | 已逐张查看合图和种子 108 的三种逻辑画布。旅者朝右、史莱姆朝左，换攻时金圈与脚底阴影居中。名字、血条、骰面和对决数字清晰可见。三种尺寸均抽查山景色块的 2×2 画布像素网格，并修正了宽画布重复月亮及前景草丛的问题。[960×540](../../work-orders/reference/wo12/stage1-seed108.png) · [1280×720](../../work-orders/reference/wo12/stage1-seed108-1280x720.png) · [1920×1080](../../work-orders/reference/wo12/stage1-seed108-1920x1080.png) |
 | 回归与冒烟 | Windows，Godot 4.7.2。无界面回归 1,144 项全部通过，较 WO11 增加 14 项，覆盖区域和首领背景、四席贴图、史莱姆原生朝向、PvP 翻转及缺图回退。双客户端、单人双席联机冒烟均通过。ANGLE 桌面有声与静音回放均通过种子 108 和 175。各次均为 0 运行时错误、0 孤儿节点。 |
 | 规则与数据 | 相对 `44b66ca` 核对规则目录、服务端、两份 JSON 数据及事件队列，差异为空。工作区直接运行 `npm.cmd test`，62 个文件、699 项全部通过。 |
 
 ### 阶段二 · 2026-12-12
 
-实现提交 `cd4fb76`。新增 3 位首领与 7 种精英怪，正式战斗立绘已覆盖 11/21 种敌人。内置 ImageGen 的每次生成均引用营地远景、四席旅者和阶段一苍蓝旅者样板。看守者飞龙重生为双足侧姿。调色保留了头狼的红眼、巫兽杖上的毒滴与怨灵手里的冰灯。[十张立绘合图](reference/wo12/stage2-sheet.png) · [生成提示词与处理参数](reference/wo12/stage2-prompts.json)
+实现提交 `cd4fb76`。新增 3 位首领与 7 种精英怪，正式战斗立绘已覆盖 11/21 种敌人。内置 ImageGen 的每次生成均引用营地远景、四席旅者和阶段一苍蓝旅者样板。看守者飞龙重生为双足侧姿。调色保留了头狼的红眼、巫兽杖上的毒滴与怨灵手里的冰灯。[十张立绘合图](../../work-orders/reference/wo12/stage2-sheet.png) · [生成提示词与处理参数](../../work-orders/reference/wo12/stage2-prompts.json)
 
-按实机反馈将双方姓名、HP 条、数值和状态移到脚下光圈下方。首领原图采用 96×96，棋盘牌以 1× 完整显示，战斗以 2× 显示。旅者和精英原图保持 80×80。以 960×540 画布上的可见轮廓计，霜牙巨兽由 98px 高增至 186px，峰顶巨龙由 124px 增至 170px，黑曜镇守者由 124px 增至 154px。[同场景调整前后对照](reference/wo12/stage2-scale.png)
+按实机反馈将双方姓名、HP 条、数值和状态移到脚下光圈下方。首领原图采用 96×96，棋盘牌以 1× 完整显示，战斗以 2× 显示。旅者和精英原图保持 80×80。以 960×540 画布上的可见轮廓计，霜牙巨兽由 98px 高增至 186px，峰顶巨龙由 124px 增至 170px，黑曜镇守者由 124px 增至 154px。[同场景调整前后对照](../../work-orders/reference/wo12/stage2-scale.png)
 
 | 验收项 | 结果 |
 |---|---|
 | 像素质量 | 10 张新增 PNG 均朝左，半透明像素和孤立噪点均为 0，外轮廓逐像素核对为 `#0d0914`。首领落脚在第 93 行，地面精英在第 77 行，三种悬空精英在第 68 行，距底边 11px。 |
-| 棋盘与战斗 | 在本机双席切换三区域棋盘页签。随后从种子 108 开局，按 WO10 的双席策略顺序向 Godot 房主提交 1,519 个合法操作，截取每种新敌人首次进入战斗的画面。山匪头目、霜牙巨兽、峰顶巨龙分别出现在第 29、98、217 回合。实机核对了三位首领在 960×540、1280×720、1920×1080 下的立绘、脚下血条与手牌边界。[三区域棋盘与首领战](reference/wo12/stage2-bosses.png) · [七种精英实机截图](reference/wo12/stage2-elites.png) |
+| 棋盘与战斗 | 在本机双席切换三区域棋盘页签。随后从种子 108 开局，按 WO10 的双席策略顺序向 Godot 房主提交 1,519 个合法操作，截取每种新敌人首次进入战斗的画面。山匪头目、霜牙巨兽、峰顶巨龙分别出现在第 29、98、217 回合。实机核对了三位首领在 960×540、1280×720、1920×1080 下的立绘、脚下血条与手牌边界。[三区域棋盘与首领战](../../work-orders/reference/wo12/stage2-bosses.png) · [七种精英实机截图](../../work-orders/reference/wo12/stage2-elites.png) |
 | 回归与冒烟 | Godot 4.7.2 无界面回归 1,176 项全部通过，比阶段一增加 32 项。双客户端和单人双席联机冒烟通过。ANGLE 桌面回放的有声与静音模式均通过种子 108、175。以上运行及十场新敌人实机采集均为 0 运行时错误、0 孤儿节点。 |
 | 规则与数据 | 相对 `44b66ca` 核对规则目录、服务端、事件队列与两份 JSON 数据文件，差异为空。`npm.cmd test` 通过 62 个文件、699 项测试。 |
 
 ### 阶段二补充 · 开场亮名与看守者飞龙取景 · 2026-12-12
 
-种子 108 的峰顶巨龙战中，开场先在旅者和巨龙上方显示双方名称，先攻落定后停留 1 秒并用 0.3 秒淡出。顶部 12 号对阵文字与先攻提示各占一行。脚下常驻行在这场战斗中宽 176px，以各自脚底为中心。已查看同场调整前、开场、可选两张手牌和中央显示 `15 » 12` 的四帧。三种逻辑画布均检查了首领名牌、中央对决与手牌的边界。[峰顶巨龙实机对照](reference/wo12/stage2-names.png)
+种子 108 的峰顶巨龙战中，开场先在旅者和巨龙上方显示双方名称，先攻落定后停留 1 秒并用 0.3 秒淡出。顶部 12 号对阵文字与先攻提示各占一行。脚下常驻行在这场战斗中宽 176px，以各自脚底为中心。已查看同场调整前、开场、可选两张手牌和中央显示 `15 » 12` 的四帧。三种逻辑画布均检查了首领名牌、中央对决与手牌的边界。[峰顶巨龙实机对照](../../work-orders/reference/wo12/stage2-names.png)
 
-同一张飞龙原稿按旧参数可逐像素复现旧立绘。将水平对齐点从爪尖移到完整轮廓中心后，80×80 贴图内的主体从 65×49 增至 78×58，实机从 130×98 增至 156×116。种子 108 同场前后对照中，两版立绘的绘制位置与 2× 倍率一致。核对了翼尖、尾刺、11px 原图悬空余量、深墨描边与二值 Alpha。[飞龙同倍率实机对照](reference/wo12/stage2-wyvern-fit.png) · [七种精英实机截图](reference/wo12/stage2-elites.png) · [十张立绘合图](reference/wo12/stage2-sheet.png)
+同一张飞龙原稿按旧参数可逐像素复现旧立绘。将水平对齐点从爪尖移到完整轮廓中心后，80×80 贴图内的主体从 65×49 增至 78×58，实机从 130×98 增至 156×116。种子 108 同场前后对照中，两版立绘的绘制位置与 2× 倍率一致。核对了翼尖、尾刺、11px 原图悬空余量、深墨描边与二值 Alpha。[飞龙同倍率实机对照](../../work-orders/reference/wo12/stage2-wyvern-fit.png) · [七种精英实机截图](../../work-orders/reference/wo12/stage2-elites.png) · [十张立绘合图](../../work-orders/reference/wo12/stage2-sheet.png)
 
 Godot 4.7.2 无界面回归 1,216 项全部通过，较阶段二增加 40 项，覆盖自然淡出、跳过、切席、重复广播、观战、键盘聚焦和血条边界。双客户端与单人双席联机冒烟通过，ANGLE 桌面有声和静音回放均通过种子 108、175。上述运行及十场战斗实机采集均为 0 运行时错误、0 孤儿节点。`npm.cmd test` 通过 62 个文件、699 项测试。
 
 ### 阶段 2.5 · 单怪体型校准 · 2026-12-12
 
-沿用阶段一、二的高清原稿重新取景，以每只怪的原生画布和目标主体高度控制体量。史莱姆、刃脊头狼、看守者飞龙和峰顶巨龙的可见轮廓分别为 57×34、87×54、102×76 和 101×101 美术像素。霜牙巨兽高 87px。战斗使用固定 2×，棋盘使用 1×，阴影按立绘底部十分之一的实像素跨度绘制并限制半径。地面怪底部留 2px，悬空怪留 11px，全部通过二值 Alpha、描边和站位校验。[原生比例尺](reference/wo12/stage2.5-scale-lineup.png) · [种子 108 三场战斗与巨龙棋盘牌](reference/wo12/stage2.5-live.png)
+沿用阶段一、二的高清原稿重新取景，以每只怪的原生画布和目标主体高度控制体量。史莱姆、刃脊头狼、看守者飞龙和峰顶巨龙的可见轮廓分别为 57×34、87×54、102×76 和 101×101 美术像素。霜牙巨兽高 87px。战斗使用固定 2×，棋盘使用 1×，阴影按立绘底部十分之一的实像素跨度绘制并限制半径。地面怪底部留 2px，悬空怪留 11px，全部通过二值 Alpha、描边和站位校验。[原生比例尺](../../work-orders/reference/wo12/stage2.5-scale-lineup.png) · [种子 108 三场战斗与巨龙棋盘牌](../../work-orders/reference/wo12/stage2.5-live.png)
 
 无界面回归 1,219 项通过，包含矩形贴图、共用地面基线及棋盘巨龙与文字边界检查。双客户端、单人双席联机冒烟和桌面回放通过。实机目视核对了巨龙翼尖、飞龙悬空阴影、史莱姆与旅者的身高差，以及首领牌文字的间距。
 
@@ -272,27 +272,27 @@ Godot 4.7.2 无界面回归 1,216 项全部通过，较阶段二增加 40 项，
 
 旅者档案使用 36% / 64% 双栏。有效攻防、移动骰与赐福容量取自当前查看席位的 `playerDerived`，生命与金币跟随演出事件。右栏底部为 156px 高的共用详情区。装备、卷轴与未选中状态之间切换时，手牌和操作区的位置固定。对手手牌只绑定公开数量与通用牌背。敌情页按 1× 居中显示原图，战斗中的生命与攻防取自战斗视图，基础攻防骰、技能和关键字取自内容目录。
 
-种子 108 的本机双席实机合图收录八个画面。首行是同一背包内切换嗜血战甲与猎头令。第二行演示移动 3 格至 61 号失落祭坛，以及用任意门选择 0 号守关之门。下两行展示对手两张暗牌、敏捷的史莱姆词条、看守者飞龙与峰顶巨龙。八个画面均在 960×540、1280×720、1920×1080 逻辑画布采集，用看图工具核对了立绘边界、文字与按钮。合图中的八帧保留 960×540 原始分辨率。[阶段 2.6 实机合图](reference/wo12/stage2.6-inspect.png)
+种子 108 的本机双席实机合图收录八个画面。首行是同一背包内切换嗜血战甲与猎头令。第二行演示移动 3 格至 61 号失落祭坛，以及用任意门选择 0 号守关之门。下两行展示对手两张暗牌、敏捷的史莱姆词条、看守者飞龙与峰顶巨龙。八个画面均在 960×540、1280×720、1920×1080 逻辑画布采集，用看图工具核对了立绘边界、文字与按钮。合图中的八帧保留 960×540 原始分辨率。[阶段 2.6 实机合图](../../work-orders/reference/wo12/stage2.6-inspect.png)
 
 Godot 4.7.2 无界面回归通过 1,275 项，较阶段 2.5 增加 56 项。覆盖五件装备同屏、键盘聚焦末张卷轴、广播后的目标格和焦点、对手手牌保密、原地详情与战斗立绘入口。双客户端和单人双席联机冒烟通过。ANGLE 桌面有声与静音回放均通过种子 108、175，验证了背包返回同一份待领取战利品。各次最终运行均为 0 运行时错误、0 孤儿节点。`npm.cmd test` 通过 62 个文件、699 项测试。相对基线 `44b66ca` 核对了规则目录、服务端、事件队列和两份 JSON 数据，差异为空。
 
 ### 阶段三 · 补齐普通怪 · 2026-12-12
 
-新增山狼、岩穴蝠群、荆背野猪、生化蛞蝓、石像守卫、雾毒蜘蛛、雷羽鹰、愤怒的熊、冰壳蜥和诡异肉块。内置 ImageGen 每次均引用营地远景、四席旅者、苍蓝旅者及刃脊头狼。山狼、雾毒蜘蛛与冰壳蜥在原尺寸复查后重绘，最终主体高为 44、47、48 像素。[生成提示词与处理命令](reference/wo12/stage3-prompts.json) · [十张立绘](reference/wo12/stage3-sheet.png) · [旅者和 21 种敌人的同台比例尺](reference/wo12/stage3-all-enemies.png)
+新增山狼、岩穴蝠群、荆背野猪、生化蛞蝓、石像守卫、雾毒蜘蛛、雷羽鹰、愤怒的熊、冰壳蜥和诡异肉块。内置 ImageGen 每次均引用营地远景、四席旅者、苍蓝旅者及刃脊头狼。山狼、雾毒蜘蛛与冰壳蜥在原尺寸复查后重绘，最终主体高为 44、47、48 像素。[生成提示词与处理命令](../../work-orders/reference/wo12/stage3-prompts.json) · [十张立绘](../../work-orders/reference/wo12/stage3-sheet.png) · [旅者和 21 种敌人的同台比例尺](../../work-orders/reference/wo12/stage3-all-enemies.png)
 
 地面怪底部留 2px，岩穴蝠群和雷羽鹰留 11px。所有新图均通过二值 Alpha、深墨描边、透明边距、噪点和脚底居中检查。复用现有按敌人 ID 查找贴图的路径，战斗按 2× 展示，敌情页按 1× 展示。新增目录遍历，逐张验证贴图独立、原图像素和两倍采样结果。
 
-沿用 [WO10 双席策略](../../scripts/wo10/trace.ts) 的种子 108，向 Godot 本机规则引擎顺序提交 2,189 个已接受的动作，覆盖全部 21 种敌人、7 个词条和两种状态。选取敌方攻击时的战斗截图，核对四足着地、翼尖、悬空阴影、金圈和血条。[十种新怪实战合图](reference/wo12/stage3-live.png)
+沿用 WO10 双席策略（历史路径 `scripts/wo10/trace.ts`） 的种子 108，向 Godot 本机规则引擎顺序提交 2,189 个已接受的动作，覆盖全部 21 种敌人、7 个词条和两种状态。选取敌方攻击时的战斗截图，核对四足着地、翼尖、悬空阴影、金圈和血条。[十种新怪实战合图](../../work-orders/reference/wo12/stage3-live.png)
 
 Godot 4.8 的 1,694 项无界面检查全部通过。双客户端、单人双席、本机首战和联机桌面静音及混音回放通过，运行时错误和孤儿节点均为 0。
 
 ### 阶段四 · 词条、状态与类别图标 · 2026-12-12
 
-[原生与两倍图标合图](reference/wo12/stage4-icons.png) · [七个词条和两种状态实录](reference/wo12/stage4-live.png) · [敌情页](reference/wo12/stage4-intel.png) · [生成提示词与处理命令](reference/wo12/stage4-prompts.json)
+[原生与两倍图标合图](../../work-orders/reference/wo12/stage4-icons.png) · [七个词条和两种状态实录](../../work-orders/reference/wo12/stage4-live.png) · [敌情页](../../work-orders/reference/wo12/stage4-intel.png) · [生成提示词与处理命令](../../work-orders/reference/wo12/stage4-prompts.json)
 
 - 9 枚 `16×16` 图标采用向外扩展一像素的深墨轮廓，保留雪花分叉和刀锋。战斗在同一按钮上更新词条图标，未触发的状态会清除计数和贴图。霜冻侵蚀显示下次攻击减值，崩解显示敌人已攻击次数。
-- 8 枚 `24×24` 图标分别用于[装备栏](reference/wo12/stage4-gear.png)、[替换操作](reference/wo12/stage4-compare.png)、[展开手牌](reference/wo12/stage4-hover.png)、公开出牌和[双倍领奖卡](reference/wo12/stage4-categories.png)。手牌收起时仍用五种小角标区分攻击、防守、攻防通用、地图与治疗。暗牌无图标。
-- [鞋履和饰品领奖对照](reference/wo12/stage4-haul.png)复用 WO13 既有的 48px 细节图，按统一装备类别映射。背包、类别和取舍截图使用指定状态，战斗与敌情截图来自种子 108 的实际对局。
+- 8 枚 `24×24` 图标分别用于[装备栏](../../work-orders/reference/wo12/stage4-gear.png)、[替换操作](../../work-orders/reference/wo12/stage4-compare.png)、[展开手牌](../../work-orders/reference/wo12/stage4-hover.png)、公开出牌和[双倍领奖卡](../../work-orders/reference/wo12/stage4-categories.png)。手牌收起时仍用五种小角标区分攻击、防守、攻防通用、地图与治疗。暗牌无图标。
+- [鞋履和饰品领奖对照](../../work-orders/reference/wo12/stage4-haul.png)复用 WO13 既有的 48px 细节图，按统一装备类别映射。背包、类别和取舍截图使用指定状态，战斗与敌情截图来自种子 108 的实际对局。
 
 Godot 4.8 工作区和无缓存副本各通过 1,720 项检查。复跑双客户端重连、单人双席、本机首战和联机静音及混音回放，运行时错误、孤儿节点均为 0。从阶段三、四的 12 张原稿重新处理，得到的 10 张敌人立绘和 17 枚图标与项目文件的 SHA-256 全部相同。所有新增图均通过尺寸、二值透明、描边和孤立像素校验。
 

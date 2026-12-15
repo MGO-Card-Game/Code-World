@@ -14,52 +14,48 @@ user-invocable: true
 
 | 层 | 位置 | 算什么 |
 |---|---|---|
-| 1 | `src/game/` 代码 | **已实现行为的唯一真相**。跑得出来的就是规则 |
-| 2 | `docs/content-extension.md` | 架构与扩展约定：新东西该加在哪、为什么这么切 |
-| 3 | `README.md#当前原型规则` | 原型对 GameRule 的**有意偏离**，已经落地 |
-| 4 | `docs/GameRule.md` §26 当前已确定规则 | 企划正式内容 |
-| 5 | `docs/GameRule.md` 正文 + §27 当前暂定规则 | 设计意图，其中有未实现的，也有已经被实现绕过的 |
-| 6 | `docs/superpowers/specs/*.md` | 单个特性的设计决策记录，写完那天为准 |
-| 7 | `docs/buff.md`、`docs/newCard.md` | **草稿**。里面既有早已实现的，也有永远不会做的 |
+| 1 | `godot/scripts/shared/rules/` 和 `godot/data/` | 当前 Godot 规则实现和配置。下文的 `src/` 路径仅用于追溯旧 Web 原型 |
+| 2 | `docs/guides/content-extension.md` | 架构与扩展约定：新东西该加在哪、为什么这么切 |
+| 3 | `godot/README.md#当前能玩到哪里` | 当前版本的可玩内容与运行方式 |
+| 4 | `docs/guides/game-rules.md` §26 当前已确定规则 | 企划正式内容 |
+| 5 | `docs/guides/game-rules.md` 正文 + §27 当前暂定规则 | 设计意图，其中有未实现的，也有已经被实现绕过的 |
+| 6 | `docs/archive/specs/*.md` | 单个特性的设计决策记录，写完那天为准 |
+| 7 | `docs/archive/drafts/buff.md`、`docs/archive/drafts/newCard.md` | **草稿**。里面既有早已实现的，也有永远不会做的 |
 
 判据只有一条：**代码与文档冲突时，先判定这是有意偏离还是 bug，不要自动改代码。**
 
-- 有意偏离 → 补一条 `README#当前原型规则` 或 GameRule §27，让偏离本身被记下来
+- 有意偏离 → 在 `docs/guides/game-rules.md` §27 记录原因和适用范围
 - bug → 改代码，并补一条用例
 
-`docs/寰宇之剑.md` 是空文件。
+`docs/archive/drafts/寰宇之剑.md` 是试炼格设计草稿。
 
 章节索引、已知过期段落和已知冲突见 [references/rules-map.md](references/rules-map.md)。
 
 ## 二、卡面关键字
 
-关键字表是**运行时代码**：`src/game/content/keywords.ts`。每条三列——`label`（牌面印的字）、`rule`（玩家点开读到的规则）、`engine`（它在引擎里落在哪）。
+查 `godot/data/content_catalog.json` 的 `keywords`、`keywordOrder` 和 `ruleTerms`。效果对应 `godot/data/rules_data.json` 和 `godot/scripts/shared/rules/` 中的处理器。
 
-文档不抄这张表。要查有哪些词、每个词什么意思，**直接读那个文件**；抄一份只会把漂移从「代码 vs 牌面」搬到「代码 vs 文档」。
-
-收词判据、推导与声明的分界、措辞标准，见 [references/keywords.md](references/keywords.md)。
+收词判据和措辞标准见 [references/keywords.md](references/keywords.md)。其中的 TypeScript 推导逻辑和测试清单仅记录旧 Web 原型，当前 Godot 用例见 `godot/tests/`。
 
 ## 三、加一张卡
 
-1. **先定它落在哪张表**。卷轴按效果主题分（`scrolls/diceBoost.ts` 等），装备按分类分（`equipment/weapons.ts` 等），分类由文件盖章，不写在卡上。跨表 kind 不能重名——展开合并会静默覆盖。
+1. 按 `docs/guides/content-extension.md` 在 `content_catalog.json` 与 `rules_data.json` 使用同一 ID，核对抽取池、分类和使用条件。
 2. **能用声明式 `effects` 就别写函数**。写不了才用 `custom` / 装备钩子；只有两个以上效果共享同一种稳定语义时，才把它提升成新的通用效果类型。
 3. **想清楚多张叠加怎么合并**。一回合可以打任意张卷轴（GameRule §8.5），累加类求和、`dieSides`/`minimumRoll`/`fixedRoll` 取最大、`rollTwice` 只启用一次——这几种换顺序结果不变，所以不需要优先级。带副作用的 `directDamage` 和 `custom` 按提交顺序结算。
-4. **按 [references/keywords.md](references/keywords.md) 写描述**，该声明的关键字声明上。能推导的不要手写。
-5. **跑 `npm run build` 和 `npm test`**。`tsc --noEmit` 不带 `-p` 是无效的，根 tsconfig 是 `files: []` 的引用壳。
+4. 按 [references/keywords.md](references/keywords.md) 写描述，核对目录中的关键字与实际效果。
+5. 从仓库根目录跑 `godot --headless --path godot --script res://tests/run_tests.gd`。首次导入、单元测试和整局验证见 `godot/README.md` 的「内容同步与测试」。
 
 ### 新增卡会打乱随机流
 
-加一张卡就会让同一颗种子的对局长度整个变样（补一批 N 档装备时从 17433 步涨到 24562 步）。整局跑通类测试挂了先确认是不是这个原因。
-
-顺序是固定的：**先量，再抬 `PLAYTHROUGH_CAP`，永远不换种子**。`engine.test.ts` 里 skip 的那条用例写了为什么不能靠换种子糊过去。
+新增卡可能改变固定种子的对局长度。整局回归失败时保留原种子，记录操作数和结束状态，检查是否出现循环或结算异常。确认只是对局变长后，再根据实测调整步数上限。
 
 ## 四、两条容易踩的语义
 
 这两条在引擎里是不同管线，写卡和读卡都不能混：
 
-- **「损失生命」不是「受到伤害」**。损失走 `applyBattleHpLoss`，不触发 `beforeDamage`，减伤装备接不住；伤害走 `dealBattleDamage`。走错管线的话，灰铁胸甲会拿自损白吃掉一次充能，不灭王铠还会替你挡住自己的代价。
+- **「损失生命」不是「受到伤害」**。损失走 `battle_round.gd` 的 `_lose_hp`，不触发 `beforeDamage`，减伤装备接不住；伤害走 `deal_battle_damage`。走错管线的话，灰铁胸甲会拿自损白吃掉一次充能，不灭王铠还会替你挡住自己的代价。
 - **「攻击 +2」不是「本次攻击 +3」**。前者是 `statBonus`（永久属性），后者是 `flatBonus`（单次投骰）。牌面上只差两个字，量纲完全不同。
 
 血量一律读上下文的 `ownHp` / `opponentHp`，不要读 `player.hp`——PvP 期间战斗血量在 `battle.hpA` / `hpB` 上，`player.hp` 不动。
 
-更细的钩子时机、暗格、临时牌约定在 `docs/content-extension.md`，那份是权威，不要在这里重复。
+处理器注册、数据约定和验证步骤见 `docs/guides/content-extension.md`。

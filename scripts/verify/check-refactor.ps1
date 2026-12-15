@@ -158,7 +158,9 @@ Test-ExpectedFailure 'Wrong startup' {
 Test-ExpectedFailure 'Expected one GameClient' { Add-DiceboundExportProbe '[autoload]' }
 Test-ExpectedFailure 'missing success marker' { Assert-DiceboundLog $main 0 '^Missing result$' }
 
-foreach ($doc in 'README.md','godot/README.md','docs/project-structure-refactor.md','docs/godot-migration.md','docs/godot-server.md','docs/content-extension.md') {
+$docs = @('README.md','godot/README.md') + @(Get-ChildItem -LiteralPath (Join-Path $root 'docs') -Recurse -File -Filter '*.md' |
+    ForEach-Object { $_.FullName.Substring($root.Length + 1) })
+foreach ($doc in $docs) {
     $path = Join-Path $root $doc
     $text = Get-Content -LiteralPath $path -Raw -Encoding UTF8
     foreach ($link in [regex]::Matches($text, '\]\(([^?#)]+)')) {

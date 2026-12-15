@@ -5,7 +5,7 @@
 * 文档版本：v0.2
 * 游戏类型：多人竞争、棋盘冒险、骰子战斗、卡牌构筑
 * 玩家人数：2–4 人
-* Godot 支持固定 2 人本地热座和 2–4 人联机。[项目进度与历史记录](godot-migration.md)
+* Godot 支持固定 2 人本地热座和 2–4 人联机。[项目进度与历史记录](../godot-migration.md)
 * 当前地图：三地区受约束随机地图
 * 核心胜利条件：率先完成三阶段并击败峰顶巨龙
 * 当前状态：核心玩法企划阶段
@@ -898,7 +898,7 @@ interface Enemy extends Character {
 
 后两类带副作用（能直接把目标打倒），只能按提交顺序结算：**目标倒下就停止结算，但所有已提交的卡一律消耗**——打出去就是打出去了，不因为对面先死而退回手里。
 
-新增效果类型时，先确定它在[战斗结算](../godot/scripts/shared/rules/battle_round.gd)中的合并方式，再补对应的规则测试。
+新增效果类型时，先确定它在[战斗结算](../../godot/scripts/shared/rules/battle_round.gd)中的合并方式，再补对应的规则测试。
 
 ---
 
@@ -1982,10 +1982,15 @@ godot/
 │  │     └─ overlays/ 弹层路由与结算
 │  ├─ server/        多人房主 RoomHost、房间目录与网络服务
 │  └─ debug/         本机开发工具
-└─ tests/            数据、规则、场景和联机回归
+└─ tests/
+   ├─ run_tests.gd   完整回归入口
+   ├─ unit/          规则、数据、权限与演出时序
+   ├─ ui/            图集、场景与控件交互
+   ├─ integration/   本机整局、回环联机、导出隔离
+   └─ support/       输入模拟、测试数据和通用断言
 ```
 
-参见[内容扩展指南](content-extension.md)和[测试说明](../godot/README.md#内容同步与测试)。
+参见[内容扩展指南](content-extension.md)和[测试说明](../../godot/README.md#内容同步与测试)。
 
 ---
 

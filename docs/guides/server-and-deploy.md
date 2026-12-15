@@ -20,10 +20,10 @@
 
 ## 如何维护
 
-服务入口是 [room_server.tscn](../godot/scenes/room_server.tscn) 和 [server_main.gd](../godot/scripts/server/server_main.gd)。[WebSocket 传输](../godot/scripts/server/websocket_server.gd)处理 TCP、TLS、心跳、队列和速率限制。[房间目录](../godot/scripts/server/room_registry.gd)管理五位邀请码、连接与玩家令牌摘要。[RoomHost](../godot/scripts/server/room_host.gd) 绑定座位、检查动作、执行 [Godot 规则](../godot/scripts/shared/session/local_game.gd)，再通过[协议](../godot/scripts/shared/net/room_protocol.gd)分别发给每一席。所有客户端都只拿到各自可见的牌面和状态。
+服务入口是 [room_server.tscn](../../godot/scenes/room_server.tscn) 和 [server_main.gd](../../godot/scripts/server/server_main.gd)。[WebSocket 传输](../../godot/scripts/server/websocket_server.gd)处理 TCP、TLS、心跳、队列和速率限制。[房间目录](../../godot/scripts/server/room_registry.gd)管理五位邀请码、连接与玩家令牌摘要。[RoomHost](../../godot/scripts/server/room_host.gd) 绑定座位、检查动作、执行 [Godot 规则](../../godot/scripts/shared/session/local_game.gd)，再通过[协议](../../godot/scripts/shared/net/room_protocol.gd)分别发给每一席。所有客户端都只拿到各自可见的牌面和状态。
 
 - 开局和整局重开由房主发起。随机种子、完整状态与回放只保留在服务器。客户端请求携带局号、版本号和连续请求号，重复发送只返回结果。协议握手会比对版本及两份 JSON 的内容指纹。
-- 等待室中来客断线 30 秒释放席位，房主断线 30 秒会关闭等待室。对局中所有席位都有 30 秒宽限期，超时按[当前阶段](../godot/scripts/shared/rules/disconnect_policy.gd)处理。原成员仍可回座，不撤销已经结算的动作。
+- 等待室中来客断线 30 秒释放席位，房主断线 30 秒会关闭等待室。对局中所有席位都有 30 秒宽限期，超时按[当前阶段](../../godot/scripts/shared/rules/disconnect_policy.gd)处理。原成员仍可回座，不撤销已经结算的动作。
 - 房间仅存在内存中，重启会清空。开局后全员断线保留 10 分钟，有人在线但 2 小时无操作会回收。服务器上限为 64 个房间、256 条连接。单条请求最大 64 KiB，每个连接每秒补充 12 次请求额度，最多积存 32 次。这些是配置上限，未做满载容量承诺。
 - 公网只开放多人房间。离线同屏独立运行，开发版的本机调试仅限本机双人。Steam 接入仍暂缓。
 
@@ -38,7 +38,7 @@ godot --headless --path godot --script res://tests/run_tests.gd
 .\scripts\build\build-room.ps1 -Target All
 ```
 
-[构建脚本](../scripts/build/build-room.ps1)支持单独指定 `LinuxServer`、`WindowsServer` 或 `WindowsClient`，默认写入仓库下的 `builds/` 目录，产物不提交到 Git，每个包旁有 `.sha256`。可用 `-OutputDirectory` 保留不同批次。服务端只打包规则、数据和网络所需文件，独立启动，不包含主界面、测试、调试面板和私钥。客户端包含图像、字体和许可。平台说明见 [Godot 专用服务器导出](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_dedicated_servers.html)。
+[构建脚本](../../scripts/build/build-room.ps1)支持单独指定 `LinuxServer`、`WindowsServer` 或 `WindowsClient`，默认写入仓库下的 `builds/` 目录，产物不提交到 Git，每个包旁有 `.sha256`。可用 `-OutputDirectory` 保留不同批次。服务端只打包规则、数据和网络所需文件，独立启动，不包含主界面、测试、调试面板和私钥。客户端包含图像、字体和许可。平台说明见 [Godot 专用服务器导出](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_dedicated_servers.html)。
 
 ```powershell
 Expand-Archive .\builds\Dicebound-WindowsServer-x64.zip .\builds\test-server -Force
@@ -46,20 +46,20 @@ Expand-Archive .\builds\Dicebound-WindowsClient-x64.zip .\builds\test-client -Fo
 .\scripts\verify\check-room.ps1 -ServerExe .\builds\test-server\DiceboundServer.exe -ClientPack .\builds\test-client\Dicebound.pck
 ```
 
-[联机检查](../scripts/verify/check-room.ps1)只在回环地址随机端口运行。默认测试五客户端双房间、双进程界面操作及真实 30 秒超时。传入 PCK 时由测试引擎加载发布资源，测试脚本保留在包外。加 `-SkipTimeout` 可快速检查。要再做完整对局对照，可先用 `.\scripts\verify\check-multiplayer.ps1 -OutputDirectory builds\reference` 生成参考轨迹，再用 `.\scripts\verify\check-room.ps1 -ReplayDirectory builds\reference`。[Godot 模拟](../godot/tests/integration/run_multiplayer_sim.gd)生成轨迹，重放会启动只监听回环地址的测试服务，固定的种子由测试注入。
+[联机检查](../../scripts/verify/check-room.ps1)只在回环地址随机端口运行。默认测试五客户端双房间、双进程界面操作及真实 30 秒超时。传入 PCK 时由测试引擎加载发布资源，测试脚本保留在包外。加 `-SkipTimeout` 可快速检查。要再做完整对局对照，可先用 `.\scripts\verify\check-multiplayer.ps1 -OutputDirectory builds\reference` 生成参考轨迹，再用 `.\scripts\verify\check-room.ps1 -ReplayDirectory builds\reference`。[Godot 模拟](../../godot/tests/integration/run_multiplayer_sim.gd)生成轨迹，重放会启动只监听回环地址的测试服务，固定的种子由测试注入。
 
-源码客户端默认连 `ws://127.0.0.1:8787`。手动开服和双客户端的命令见[联调说明](../godot/README.md#启动与双人联调)。使用源码连公网可运行 `godot --path godot -- --server=wss://212.129.221.32:8787`。发布包默认地址取自 [project.godot](../godot/project.godot) 中的 `network/dicebound/pinned_url`。可在构建时用 `-ServerUrl` 覆盖，运行时 `--server=` 优先于环境变量和包内设置。
+源码客户端默认连 `ws://127.0.0.1:8787`。手动开服和双客户端的命令见[联调说明](../../godot/README.md#启动与双人联调)。使用源码连公网可运行 `godot --path godot -- --server=wss://212.129.221.32:8787`。发布包默认地址取自 [project.godot](../../godot/project.godot) 中的 `network/dicebound/pinned_url`。可在构建时用 `-ServerUrl` 覆盖，运行时 `--server=` 优先于环境变量和包内设置。
 
 ## 检查与更新现有服务器
 
-Linux 服务为 `dicebound-room@current`，由 [systemd](../ops/room/dicebound-room@.service) 以动态用户运行，已启用开机启动和失败重启。程序目录为 `/opt/dicebound-room/releases/<压缩包 SHA256>/`，`current` 指向正在使用的版本。下面第一条命令只读，查询当前进程和实际 WSS 握手，健康响应只含版本与房间、在线席位数量。原来的 HTTP `/healthz` 仅用于 Web 版。
+Linux 服务为 `dicebound-room@current`，由 [systemd](../../ops/room/dicebound-room%40.service) 以动态用户运行，已启用开机启动和失败重启。程序目录为 `/opt/dicebound-room/releases/<压缩包 SHA256>/`，`current` 指向正在使用的版本。下面第一条命令只读，查询当前进程和实际 WSS 握手，健康响应只含版本与房间、在线席位数量。原来的 HTTP `/healthz` 仅用于 Web 版。
 
 ```powershell
 .\scripts\build\deploy-room.ps1 -Action Status
 ssh ubuntu@212.129.221.32 "sudo journalctl -u dicebound-room@current -n 50 --no-pager"
 ```
 
-后续更新用 [deploy-room.ps1](../scripts/build/deploy-room.ps1)，需要已信任的 SSH 主机、已配置的登录方式和服务器上的 sudo 权限。保留要发布的一批压缩包和对应校验文件。构建时如果指定了输出目录，后续 Stage 和 Activate 也要用相同的 `-OutputDirectory`。
+后续更新用 [deploy-room.ps1](../../scripts/build/deploy-room.ps1)，需要已信任的 SSH 主机、已配置的登录方式和服务器上的 sudo 权限。保留要发布的一批压缩包和对应校验文件。构建时如果指定了输出目录，后续 Stage 和 Activate 也要用相同的 `-OutputDirectory`。
 
 1. 先完成本机复测。运行 `.\scripts\build\deploy-room.ps1 -Action Stage`，把服务端包、公钥证书和部署脚本上传到服务器。它会比对 SHA-256、证书和候选服务的协议版本。候选进程只监听服务器的 `127.0.0.1:18787`。
 2. 如需联调候选版本，在一个终端保持 `ssh -N -L 127.0.0.1:18787:127.0.0.1:18787 ubuntu@212.129.221.32`。另一终端运行 `godot --headless --path godot --script res://tests/integration/run_dedicated_smoke.gd -- --server=wss://127.0.0.1:18787 --trusted-cert=res://data/room_server.pem`。完成后关闭隧道。
@@ -68,9 +68,9 @@ ssh ubuntu@212.129.221.32 "sudo journalctl -u dicebound-room@current -n 50 --no-
 
 ### 证书
 
-[客户端](../godot/scripts/shared/net/room_tls.gd)仅对配置的公网端点自动加载 [room_server.pem](../godot/data/room_server.pem)，按 `dicebound-room.invalid` 验证身份。私钥留在服务器 `/etc/dicebound-room/server.key`，由 systemd 凭据传入，禁止打进客户端或放入仓库。其他 WSS 地址默认走系统信任链。参见 [Godot TLSOptions](https://docs.godotengine.org/en/stable/classes/class_tlsoptions.html)。
+[客户端](../../godot/scripts/shared/net/room_tls.gd)仅对配置的公网端点自动加载 [room_server.pem](../../godot/data/room_server.pem)，按 `dicebound-room.invalid` 验证身份。私钥留在服务器 `/etc/dicebound-room/server.key`，由 systemd 凭据传入，禁止打进客户端或放入仓库。其他 WSS 地址默认走系统信任链。参见 [Godot TLSOptions](https://docs.godotengine.org/en/stable/classes/class_tlsoptions.html)。
 
-本次证书到期时间为 **2029-12-11 12:07:44 UTC**。在到期前安排维护窗口，预先生成新证书和密钥，使用新的公钥证书构建并测试对应客户端，再协调切换两端。保留旧证书、密钥和配套客户端以便回退。首次准备新主机可在主机上运行 [prepare.sh](../ops/room/prepare.sh)，它不会覆盖已有密钥。现有上线脚本针对本机已有部署或已备份的旧 Web 服务。
+本次证书到期时间为 **2029-12-11 12:07:44 UTC**。在到期前安排维护窗口，预先生成新证书和密钥，使用新的公钥证书构建并测试对应客户端，再协调切换两端。保留旧证书、密钥和配套客户端以便回退。首次准备新主机可在主机上运行 [prepare.sh](../../ops/room/prepare.sh)，它不会覆盖已有密钥。现有上线脚本针对本机已有部署或已备份的旧 Web 服务。
 
 ### 历史运维记录与恢复原 Web 服务
 
@@ -80,7 +80,7 @@ ssh ubuntu@212.129.221.32 "sudo journalctl -u dicebound-room@current -n 50 --no-
 ssh ubuntu@212.129.221.32 "sudo /var/backups/dicebound-room/last-web/rollback-web.sh"
 ```
 
-[回滚脚本](../ops/room/rollback-web.sh)先校验备份、核对原容器镜像，检测到仍有 Godot 房间或玩家时中止。容器不存在时从备份恢复。恢复后检查旧 Web 的 `/healthz`。主仓已停用旧网页发布入口。备份与回滚脚本只用于历史服务恢复。
+[回滚脚本](../../ops/room/rollback-web.sh)先校验备份、核对原容器镜像，检测到仍有 Godot 房间或玩家时中止。容器不存在时从备份恢复。恢复后检查旧 Web 的 `/healthz`。主仓已停用旧网页发布入口。备份与回滚脚本只用于历史服务恢复。
 
 ## 2026-12-13 上线记录
 
@@ -100,7 +100,7 @@ ssh ubuntu@212.129.221.32 "sudo /var/backups/dicebound-room/last-web/rollback-we
 
 ### 04:42（UTC+8）地图事件和商店
 
-从已推送的 `2baf156` 导出 Windows 客户端、Windows 服务端和 Linux 服务端，包含[地图事件](work-orders/wo18-map-event-ui.md)、[商店和统一局内菜单](work-orders/wo19-shop-ui.md)。本次沿用协议 1、原内容指纹和公钥证书。三个压缩包及配套的 `.sha256` 文件保存在构建机的 `builds/releases/2baf156/`，并更新了 `builds/` 下的同名文件。
+从已推送的 `2baf156` 导出 Windows 客户端、Windows 服务端和 Linux 服务端，包含[地图事件](../archive/work-orders/wo18-map-event-ui.md)、[商店和统一局内菜单](../archive/work-orders/wo19-shop-ui.md)。本次沿用协议 1、原内容指纹和公钥证书。三个压缩包及配套的 `.sha256` 文件保存在构建机的 `builds/releases/2baf156/`，并更新了 `builds/` 下的同名文件。
 
 | 包 | 字节 | SHA-256 |
 |---|---:|---|
@@ -110,7 +110,7 @@ ssh ubuntu@212.129.221.32 "sudo /var/backups/dicebound-room/last-web/rollback-we
 
 - **上线前**　Windows 导出服和 Linux 候选服均通过五客户端双房间检查，覆盖重连、重复请求、重开和首掷。真实断线宽限期结束后均只推进一回合，原席能重新入座。
 - **切换**　间隔 3 秒连续两次确认原服务有 0 个房间、0 名玩家。04:42（UTC+8）切换到新版，健康检查通过，线上可执行文件和 PCK 的 SHA-256 与 Linux 包一致，候选进程已停止。上版文件保留在构建机的 `builds/releases/20261212-6d858681/`，可按上文的 Stage 和 Activate 流程恢复。
-- **公网复测**　在同一台 Windows 电脑上用两个独立 Godot 进程加载新版客户端 PCK，使用默认公网地址。分别验证房主和客人先掷，双方结果一致。房主通过「菜单 → 离开房间」退出后两端均回到大厅。首次联调发现脚本直接断开连接会遗漏主场景的动画清理，已将[包外联调脚本](../godot/tests/integration/run_desktop_pair.gd)改为点击实际按钮并检查退出状态。
+- **公网复测**　在同一台 Windows 电脑上用两个独立 Godot 进程加载新版客户端 PCK，使用默认公网地址。分别验证房主和客人先掷，双方结果一致。房主通过「菜单 → 离开房间」退出后两端均回到大厅。首次联调发现脚本直接断开连接会遗漏主场景的动画清理，已将[包外联调脚本](../../godot/tests/integration/run_desktop_pair.gd)改为点击实际按钮并检查退出状态。
 
 ## 2026-12-12 上线记录
 
@@ -129,4 +129,4 @@ ssh ubuntu@212.129.221.32 "sudo /var/backups/dicebound-room/last-web/rollback-we
 | 本机 TCP 整局 | 2、3、4 席各 1 局，共 5,198 次请求，4,830 次接受，368 次拒绝。每步完整状态和各席视图匹配参考摘要，三局都完成胜利、重开和下一手。 |
 | 本机回归 | Godot 2,197 项检查通过。WO16 另跑 6 局和 25 个阶段共 1,424 个断线样本。旧 TypeScript 服务的双端和单人双席测试在本地通过。 |
 
-2026-12-14 更新见 [WO24](work-orders/wo24-archive-web-and-pure-godot.md)。两份内容数据已由 Godot 工程直接维护，主仓构建和全部回归均可独立运行。
+2026-12-14 更新见 [WO24](../archive/work-orders/wo24-archive-web-and-pure-godot.md)。两份内容数据已由 Godot 工程直接维护，主仓构建和全部回归均可独立运行。

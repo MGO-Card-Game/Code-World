@@ -1,0 +1,28 @@
+# 历史工单与设计资料
+
+当前开发入口见[项目进度](../godot-migration.md)、[游戏规则](../guides/game-rules.md)、[内容扩展](../guides/content-extension.md)和[构建部署](../guides/server-and-deploy.md)。
+
+## 已完成的工单
+
+原验收日期、提交号、当时的命令与结果保留在各工单中。历史路径以当时的仓库根目录为起点，已移出的源文件和旧测试用纯文本标注。复现旧结果时应使用记录中的对应版本。旧 Web 工程见 [Code-World-Web](https://github.com/Rys1amNXxx/Code-World-Web)。原始截图、录屏、生成参数与回归报告仍在 [work-orders/reference/](../work-orders/reference/)。
+
+| 工单 | 记录 |
+|---|---|
+| WO8 | [史莱姆战斗样板](work-orders/wo8-slime-combat.md) |
+| WO10 | [规则迁移](work-orders/wo10-godot-rules-engine.md) · [M1](work-orders/wo10-m1.md) · [M2](work-orders/wo10-m2.md) · [M3 方案](work-orders/wo10-m3-plan.md) · [整局验收](work-orders/wo10-m3.md) |
+| WO11 | [战斗画面精修](work-orders/wo11-battle-screen-polish.md) |
+| WO12 | [像素美术资产](work-orders/wo12-pixel-art-assets.md) |
+| WO13 | [地图界面优化](work-orders/wo13-map-ui-polish.md) |
+| WO14 | [本机双人](work-orders/wo14-local-game.md) |
+| WO15 | [本机调试](work-orders/wo15-local-debug.md)，Steam 实机复核跟随 [WO16](../work-orders/wo16-steam-multiplayer.md) |
+| WO18 | [地图事件](work-orders/wo18-map-event-ui.md) |
+| WO19 | [商栈与补给](work-orders/wo19-shop-ui.md) |
+| WO24 | [Web 归档与 Godot 仓库清理](work-orders/wo24-archive-web-and-pure-godot.md) |
+
+## 设计资料
+
+[设计草稿](drafts/)保留早期卡牌、数值与界面想法。以下三份设计记录对应原 Web 工程。核实现行规则时请查阅 [Godot 数据](../../godot/data/)及[规则实现](../../godot/scripts/shared/rules/)。
+
+- [怪物内容结构重构](specs/2026-08-06-enemy-content-restructure-design.md)
+- [商店格设计](specs/2026-08-08-shop-tile-design.md)
+- [不屈意志原地复活](specs/2026-08-11-unyielding-will-respawn-design.md)

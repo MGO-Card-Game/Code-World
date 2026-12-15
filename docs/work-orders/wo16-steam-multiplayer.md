@@ -1,8 +1,8 @@
 # WO16 · Steam 好友联机与房主结算
 
-**2026-12-12 · 独立房主与断线恢复已通过本地模拟，Steam 接入暂缓。** 目标是让 2–4 名玩家通过好友邀请进入同一局，由房主的 Godot 进程独立结算。本工单的多人房主现已复用于 [Godot 独立房间服](../godot-server.md)。玩家可用公网五位邀请码联机，无需 Steam。
+**2026-12-12 · 独立房主与断线恢复已通过本地模拟，Steam 接入暂缓。** 目标是让 2–4 名玩家通过好友邀请进入同一局，由房主的 Godot 进程独立结算。本工单的多人房主现已复用于 [Godot 独立房间服](../guides/server-and-deploy.md)。玩家可用公网五位邀请码联机，无需 Steam。
 
-[迁移路线](../godot-migration.md) · [规则验收](wo10-m3.md) · [多人房主](../../godot/scripts/server/room_host.gd) · [本机双人](../../godot/scripts/client/session/local_host.gd)
+[迁移路线](../godot-migration.md) · [规则验收](../archive/work-orders/wo10-m3.md) · [多人房主](../../godot/scripts/server/room_host.gd) · [本机双人](../../godot/scripts/client/session/local_host.gd)
 
 ## 阶段一 · 大厅、身份与开局
 
@@ -50,7 +50,7 @@
 .\scripts\verify\check-multiplayer.ps1
 ```
 
-[复测脚本](../../scripts/verify/check-multiplayer.ps1)在独立工程副本导入资源，运行主场景检查和房间模拟。它会输出包含 `simulation.json` 的目录。加 `-Capture` 可在桌面环境保存两张交易截图。整局轨迹默认留在 `builds/checks/`，可用于[独立房间服回放](../godot-server.md)。另见[本机回放](wo14-local-game.md#复测命令)和 [WebSocket 联机复测](../../godot/README.md#内容同步与测试)。
+[复测脚本](../../scripts/verify/check-multiplayer.ps1)在独立工程副本导入资源，运行主场景检查和房间模拟。它会输出包含 `simulation.json` 的目录。加 `-Capture` 可在桌面环境保存两张交易截图。整局轨迹默认留在 `builds/checks/`，可用于[独立房间服回放](../guides/server-and-deploy.md)。另见[本机回放](../archive/work-orders/wo14-local-game.md#复测命令)和 [WebSocket 联机复测](../../godot/README.md#内容同步与测试)。
 
 ## 验收
 
@@ -60,6 +60,6 @@
 
 - [ ] 用两台设备和两个独立 Steam 账号验证邀请、开局、移动、战斗、交易、胜利、房主重开及新局第一手。
 - [ ] 补测 3 人和 4 人房间，核对旁观席信息、房间容量、重复入座、版本不兼容和越权重开。
-- [ ] 复核 [WO15 本机调试隔离](wo15-local-debug.md#验收)。开发版从离线局切换到 Steam 房主或来客后，菜单和 F3 均无编辑入口，本机修改调用及伪造调试动作均不能改变对局。
+- [ ] 复核 [WO15 本机调试隔离](../archive/work-orders/wo15-local-debug.md#验收)。开发版从离线局切换到 Steam 房主或来客后，菜单和 F3 均无编辑入口，本机修改调用及伪造调试动作均不能改变对局。
 - [ ] 在秘密选牌和交易确认时分别断线，覆盖宽限期内回座和超时处理。重试同一请求，确认只结算一次。
-- [x] 本轮复测本机双人、既有 WebSocket 联机及 [WO10 整局对照](wo10-m3.md#复测命令)。Steam 接入后需再次复测，另存实机版本、设备、席位、断线时点、预期与实测结果。
+- [x] 本轮复测本机双人、既有 WebSocket 联机及 [WO10 整局对照](../archive/work-orders/wo10-m3.md#复测命令)。Steam 接入后需再次复测，另存实机版本、设备、席位、断线时点、预期与实测结果。

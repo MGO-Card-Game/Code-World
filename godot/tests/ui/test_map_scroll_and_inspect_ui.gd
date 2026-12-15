@@ -1,5 +1,8 @@
 extends "res://tests/support/map_phase_case.gd"
 
+const InspectCombat = preload("res://scripts/client/ui/inspect/inspect_combat.gd")
+
+
 func run() -> void:
 	await _test_resources()
 	await _test_combatant_profiles()
@@ -151,6 +154,9 @@ func _test_chosen_movement() -> void:
 
 
 func _test_resources() -> void:
+	var wearer := hero.merged({"equipment": [{"instanceId":"suit", "kind":"slimeSuit"}]}, true)
+	check.call(InspectCombat.traveler(wearer, "defense", wearer.baseDefense, []).die == "D4",
+		"粘液服的档案防御骰显示 D4")
 	state.phase = {"kind": "awaitingRoll"}
 	hero.position = 62
 	hero.color = "#55bde8"

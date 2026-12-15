@@ -900,7 +900,7 @@
         }
       ],
       "name": "铁匠围裙",
-      "rarity": "N"
+      "rarity": "R"
     },
     "blankTalisman": {
       "category": "accessory",
@@ -1062,6 +1062,10 @@
           "die": "defense",
           "type": "dieSides",
           "value": 2
+        },
+        {
+          "type": "maxHp",
+          "value": 4
         }
       ],
       "name": "巨龙之心",
@@ -1611,7 +1615,12 @@
       "keywords": [
         "damageCap"
       ],
-      "modifiers": [],
+      "modifiers": [
+        {
+          "type": "maxHp",
+          "value": 4
+        }
+      ],
       "name": "粘液服",
       "rarity": "SR"
     },
@@ -2588,8 +2597,8 @@
     },
     "equipment.blacksmithsApron.effects.beforeDamage": {
       "parameters": {
-        "body.body[0].test.right": 4,
-        "body.body[1].expression.arguments[0]": 2
+        "threshold": 4,
+        "reduction": 1
       },
       "source": "content/equipment/armor.ts#equipment.blacksmithsApron.effects.beforeDamage"
     },
@@ -2827,14 +2836,13 @@
     },
     "equipment.slimeSuit.effects.beforeDamage": {
       "parameters": {
-        "body.body[0].test.right": 5,
-        "body.body[1].expression.arguments[0]": 5
+        "damageCap": 3
       },
       "source": "content/equipment/armor.ts#equipment.slimeSuit.effects.beforeDamage"
     },
     "equipment.slimeSuit.effects.beforeRoll": {
       "parameters": {
-        "body.body[1].expression.right.arguments[1]": 1
+        "defenseSidesCap": 4
       },
       "source": "content/equipment/armor.ts#equipment.slimeSuit.effects.beforeRoll"
     },

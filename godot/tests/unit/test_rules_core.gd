@@ -3,6 +3,8 @@ extends RefCounted
 ## 有意构造难以靠整局覆盖的错误输入，检查拒绝后不扣费、不消耗随机数、不丢失待办。
 const Game = preload("res://scripts/shared/session/local_game.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
+const Pve = preload("res://scripts/shared/rules/pve.gd")
+const BattleRound = preload("res://scripts/shared/rules/battle_round.gd")
 const Shop = preload("res://scripts/shared/rules/shop.gd")
 const A = "player1"
 const B = "player2"
@@ -16,6 +18,7 @@ func _init(check_fn: Callable) -> void:
 
 func run() -> void:
 	_equipment()
+	_armor()
 	_commerce()
 	_trade()
 	_penalty()
@@ -47,6 +50,33 @@ func _equipment() -> void:
 	check.call(game.submit(A, swap) and game._state.phase.kind == "turnComplete"
 		and game._state.players[A].equipment.map(func(item): return item.kind) == ["shield", "militiaSabre"]
 		and game._state.players[A].gold > player.gold, "同槽替换并折价一次")
+
+
+func _armor() -> void:
+	check.call(data.equipment.blacksmithsApron.rarity == "R", "铁匠围裙进入 R 级奖励和商栈")
+	var sides := {"blacksmithsApron": 7, "dragonHeart": 8, "slimeSuit": 4}
+	var damage := {"blacksmithsApron": [3, 3, 6], "dragonHeart": [3, 4, 7], "slimeSuit": [3, 3, 3]}
+	for kind: String in sides:
+		var state := Game.new(108)._state
+		var player: Dictionary = state.players[A]
+		var initial: int = player.maxHp
+		var bonus := 0 if kind == "blacksmithsApron" else 4
+		Resources.grant_equipment(state, player, data, kind)
+		check.call(player.maxHp == initial + bonus and player.hp == player.maxHp, kind + " 装备时增加生命上限并等量回血")
+		Pve.start_battle(state, player, "pve", "wolf", data)
+		var battle: Dictionary = state.phase.battle
+		var combat := BattleRound.new(state, data)
+		for i in 3:
+			var hp: int = battle.hpA
+			combat.deal_battle_damage("b", "a", [3, 4, 7][i], func(n): return str(n))
+			check.call(hp - battle.hpA == damage[kind][i], kind + " 单次伤害结算 " + str(i))
+		battle.attacker = "b"
+		check.call(combat.resolve(), kind + " 防御结算成功")
+		var rolls: Array = state.lastEvents.filter(func(e): return e.type == "defenseRolled")
+		check.call(rolls.size() == 1 and rolls[0].sides == sides[kind], kind + " 防御骰面数")
+		player.hp = player.maxHp
+		Resources.remove_equipment_stats(state, player, player.equipment[0].instanceId, data)
+		check.call(player.maxHp == initial and player.hp == initial, kind + " 卸下后恢复生命上限")
 
 
 func _commerce() -> void:

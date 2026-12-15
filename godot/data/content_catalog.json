@@ -527,10 +527,10 @@
     "blacksmithsApron": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +1；单次受到的伤害达到 4 点及以上时，伤害减少 2",
+      "description": "防御骰上限 +1，单次受到 4 点及以上伤害时，伤害减少 1",
       "keywords": [],
       "name": "铁匠围裙",
-      "rarity": "N"
+      "rarity": "R"
     },
     "blankTalisman": {
       "category": "accessory",
@@ -619,7 +619,7 @@
     "dragonHeart": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限 +2",
+      "description": "防御骰上限 +2，生命上限 +4",
       "keywords": [],
       "name": "巨龙之心",
       "rarity": "SR"
@@ -897,7 +897,7 @@
     "slimeSuit": {
       "category": "armor",
       "categoryName": "防具",
-      "description": "防御骰上限固定为 1；单次受到的伤害不超过 5",
+      "description": "生命上限 +4，防御骰最多 4 面，单次受到的伤害不超过 3 点",
       "keywords": [
         "damageCap"
       ],

@@ -8,10 +8,11 @@ static func ashen_iron_before_damage(context: Dictionary, _parameters: Dictionar
 		context.addBattleLog.call("灰铁胸甲卸掉了第一次冲击，伤害减少 1。")
 
 
-static func blacksmiths_apron_before_damage(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
-	if context.incoming >= 4:
-		context.reduceDamage.call(2)
-		context.addBattleLog.call("铁匠围裙的厚革吃下这记重击，伤害减少 2。")
+static func blacksmiths_apron_before_damage(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if context.incoming >= int(parameters.threshold):
+		var reduction := int(parameters.reduction)
+		context.reduceDamage.call(reduction)
+		context.addBattleLog.call("铁匠围裙的厚革吃下这记重击，伤害减少 %d。" % reduction)
 
 
 static func bloodthirsty_after_opposed_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -62,15 +63,16 @@ static func parry_shield_before_damage(context: Dictionary, _parameters: Diction
 		context.addBattleLog.call("招架盾完全挡下攻击，为下一次反击蓄势。")
 
 
-static func slime_suit_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+static func slime_suit_before_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
 	if context.dieKind == "defense":
-		context.modifiers.dieSidesCap = mini(context.modifiers.dieSidesCap, 1)
+		context.modifiers.dieSidesCap = mini(context.modifiers.dieSidesCap, int(parameters.defenseSidesCap))
 
 
-static func slime_suit_before_damage(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
-	if context.incoming > 5:
-		context.capDamage.call(5)
-		context.addBattleLog.call("粘液服吸收了冲击，本次伤害被压到 5 点。")
+static func slime_suit_before_damage(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	var cap := int(parameters.damageCap)
+	if context.incoming > cap:
+		context.capDamage.call(cap)
+		context.addBattleLog.call("粘液服吸收了冲击，本次伤害被压到 %d 点。" % cap)
 
 
 static func steadfast_after_defensive_opposed_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

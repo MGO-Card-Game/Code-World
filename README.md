@@ -43,4 +43,4 @@ godot --headless --path godot --script res://tests/run_tests.gd
 .\scripts\verify\check-export-isolation.ps1
 ```
 
-[游戏规则](docs/guides/game-rules.md) · [Godot 操作与测试](godot/README.md) · [构建和部署](docs/guides/server-and-deploy.md) · [项目进度和工单](docs/godot-migration.md) · [历史资料](docs/archive/README.md)
+[游戏规则](docs/guides/game-rules.md) · [装备与卷轴图鉴](docs/guides/equipment-and-scrolls.md) · [Godot 操作与测试](godot/README.md) · [构建和部署](docs/guides/server-and-deploy.md) · [项目进度和工单](docs/godot-migration.md) · [历史资料](docs/archive/README.md)

@@ -38,7 +38,8 @@ static func traveler(player: Dictionary, role: String, value: int, pending: Arra
 				parts.append("%s  %s" % [rules[group][item.kind].name, " · ".join(changes)])
 	var spec := Round.dice_spec(visible, {}, rules, role, Round.new_roll_modifiers())
 	if role == "defense" and visible.equipment.any(func(item): return item.kind == "slimeSuit"):
-		spec.y = 1
+		var handler: String = rules.equipment.slimeSuit.effects.beforeRoll.handler
+		spec.y = mini(spec.y, int(rules.handlers[handler].parameters.defenseSidesCap))
 	if total != value:
 		parts.append("其他修正 %+d" % (value - total))
 	parts.append("常驻%s骰 %s，临时效果在投骰时结算" % [label, dice(spec)])

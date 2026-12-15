@@ -1132,7 +1132,18 @@
           "handler": "equipment.fateCoin.effects.beforeRoll"
         }
       },
-      "modifiers": [],
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 4
+        },
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 4
+        }
+      ],
       "name": "命运硬币",
       "rarity": "PR"
     },
@@ -1563,13 +1574,7 @@
       "keywords": [
         "ignoreDefense"
       ],
-      "modifiers": [
-        {
-          "die": "attack",
-          "type": "dieSides",
-          "value": -2
-        }
-      ],
+      "modifiers": [],
       "name": "无影剑",
       "rarity": "SR"
     },
@@ -2579,7 +2584,7 @@
     },
     "equipment.blackIronGreatsword.effects.afterRoll": {
       "parameters": {
-        "body.body[1].expression.right": 3
+        "bonusDamage": 2
       },
       "source": "content/equipment/weapons.ts#equipment.blackIronGreatsword.effects.afterRoll"
     },
@@ -2823,7 +2828,7 @@
     },
     "equipment.shadowlessSword.effects.afterOpposedRoll": {
       "parameters": {
-        "body.body[1].expression.right": 4
+        "bonusDamage": 5
       },
       "source": "content/equipment/weapons.ts#equipment.shadowlessSword.effects.afterOpposedRoll"
     },
@@ -2922,8 +2927,9 @@
     },
     "equipment.veteransMarchBoots.effects.beforeRoll": {
       "parameters": {
-        "body.body[0].test.right": 3,
-        "body.body[1].expression.right": 1
+        "firstRound": 3,
+        "lastRound": 4,
+        "bonus": 1
       },
       "source": "content/equipment/shoes.ts#equipment.veteransMarchBoots.effects.beforeRoll"
     },

@@ -507,7 +507,7 @@
     "blackIronGreatsword": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击时投 2 次并取较低值；额外造成 3 点伤害",
+      "description": "每颗攻击骰投 2 次取较低值，本次攻击额外造成 2 点伤害",
       "keywords": [
         "ignoreDefense"
       ],
@@ -651,7 +651,7 @@
     "fateCoin": {
       "category": "accessory",
       "categoryName": "饰品",
-      "description": "你的攻击骰和防御骰只会掷出最小值或最大值",
+      "description": "攻击骰和防御骰上限各 +4，每颗只会掷出 1 或最高面",
       "keywords": [],
       "name": "命运硬币",
       "rarity": "PR"
@@ -871,7 +871,7 @@
     "shadowlessSword": {
       "category": "weapon",
       "categoryName": "武器",
-      "description": "攻击骰上限 -2；若本次攻击骰点数高于对手防御骰点数，额外造成 4 点伤害",
+      "description": "攻击骰点数之和高于对手防御骰点数之和时，额外造成 5 点伤害",
       "keywords": [
         "ignoreDefense"
       ],
@@ -1011,7 +1011,7 @@
     "veteransMarchBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
-      "description": "移动骰上限 +1；本场战斗从第 3 回合起，攻击与防御各 +1",
+      "description": "移动骰上限 +1，仅在战斗第 3、4 轮攻击与防御各 +1",
       "keywords": [],
       "name": "士兵行军靴",
       "rarity": "N"

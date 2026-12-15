@@ -5,11 +5,12 @@ const SUNCHASER_ATTACK := 1
 const SUNCHASER_DEFENSE := 2
 
 
-static func veterans_march_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
-	if c.battle.round >= 3:
-		c.modifiers.flatBonus += 1
+static func veterans_march_before_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if c.battle.round >= int(parameters.firstRound) and c.battle.round <= int(parameters.lastRound):
+		var bonus := int(parameters.bonus)
+		c.modifiers.flatBonus += bonus
 		var die_name := "攻击" if c.dieKind == "attack" else "防御"
-		c.addBattleLog.call("士兵行军靴踩稳了阵脚，本次%s +1。" % die_name)
+		c.addBattleLog.call("士兵行军靴踩稳了阵脚，本次%s +%d。" % [die_name, bonus])
 
 
 static func gamekeepers_before_roll(c: Dictionary, _parameters: Dictionary, data: Dictionary) -> void:

@@ -17,10 +17,11 @@ static func black_iron_before_roll(c: Dictionary, _parameters: Dictionary, _data
 		c.addBattleLog.call("黑铁巨剑沉重难驭，本次攻击投 2 次并取较低值。")
 
 
-static func black_iron_after_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+static func black_iron_after_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
 	if c.dieKind == "attack":
-		c.modifiers.bonusDamage += 3
-		c.addBattleLog.call("黑铁巨剑以重量碾过防线，额外造成 3 点伤害。")
+		var bonus := int(parameters.bonusDamage)
+		c.modifiers.bonusDamage += bonus
+		c.addBattleLog.call("黑铁巨剑以重量碾过防线，额外造成 %d 点伤害。" % bonus)
 
 
 static func oni_modifiers(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> Array:
@@ -33,10 +34,11 @@ static func oni_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dicti
 		c.addBattleLog.call("鬼切已经解锁，本次攻击至少造成 3 点固定伤害。")
 
 
-static func shadowless_after_opposed_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+static func shadowless_after_opposed_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
 	if c.attackRoll.sum > c.defenseRoll.sum:
-		c.modifiers.bonusDamage += 4
-		c.addBattleLog.call("无影剑越过防守的空隙，本次攻击附加 4 点伤害。")
+		var bonus := int(parameters.bonusDamage)
+		c.modifiers.bonusDamage += bonus
+		c.addBattleLog.call("无影剑越过防守的空隙，本次攻击附加 %d 点伤害。" % bonus)
 
 
 static func old_knight_after_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

@@ -19,6 +19,7 @@ func _init(check_fn: Callable) -> void:
 func run() -> void:
 	_equipment()
 	_armor()
+	_combat_equipment()
 	_commerce()
 	_trade()
 	_penalty()
@@ -77,6 +78,40 @@ func _armor() -> void:
 		player.hp = player.maxHp
 		Resources.remove_equipment_stats(state, player, player.equipment[0].instanceId, data)
 		check.call(player.maxHp == initial and player.hp == initial, kind + " 卸下后恢复生命上限")
+
+
+func _combat_equipment() -> void:
+	var state := Game.new(108)._state
+	var player: Dictionary = state.players[A]
+	Resources.grant_equipment(state, player, data, "veteransMarchBoots")
+	Resources.grant_equipment(state, player, data, "fateCoin")
+	Pve.start_battle(state, player, "pve", "wolf", data)
+	var combat := BattleRound.new(state, data)
+	for role: String in ["attack", "defense"]:
+		for round_number in [2, 3, 4, 5]:
+			combat.battle.round = round_number
+			var mods := BattleRound.new_roll_modifiers()
+			combat._equipment_hooks("a", "beforeRoll", {"dieKind": role, "modifiers": mods})
+			var expected := 1 if round_number in [3, 4] else 0
+			check.call(mods.flatBonus == expected, "士兵行军靴第 %d 轮 %s 加值" % [round_number, role])
+			var roll := combat.roll_for_side("a", role, mods)
+			check.call(mods.extremeFaces and roll.sides == 10 and roll.dice[0] in [1, 10],
+				"命运硬币将 %s 改成只出 1 或 10 的 D10" % role)
+
+	for face in [5, 6]:
+		var duel := Game.new(108)._state
+		var attacker: Dictionary = duel.players[A]
+		Resources.grant_equipment(duel, attacker, data, "shadowlessSword")
+		Pve.start_battle(duel, attacker, "pve", "wolf", data)
+		var battle: Dictionary = duel.phase.battle
+		battle.attacker = "a"
+		var round_logic := BattleRound.new(duel, data)
+		var hp: int = battle.hpB
+		# 抵消双方属性差，只让骰点决定基础伤害。
+		var offset := round_logic._stat("b", "defense") - round_logic._stat("a", "attack")
+		round_logic.resolve({"fixedRollDice": 1, "fixedRollValue": face, "flatBonus": offset},
+			{"fixedRollDice": 1, "fixedRollValue": 5})
+		check.call(hp - battle.hpB == (6 if face == 6 else 0), "无影剑能掷出 6，严格胜出才追加 5 伤害")
 
 
 func _commerce() -> void:

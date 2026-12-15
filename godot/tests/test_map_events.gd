@@ -1,8 +1,6 @@
-extends RefCounted
+extends "res://tests/support/client_scene_case.gd"
 
 ## 本机主场景实机回放。所有事件都由投骰生成，只有边界测试预置物品或属性。
-const Client = preload("res://scripts/client/net/game_client.gd")
-const Pointer = preload("res://tests/test_battle_pve.gd")
 const Event = preload("res://scripts/client/ui/map_event/map_event_overlay.gd")
 const Simulation = preload("res://tests/room_simulation.gd")
 const SEEDS := {
@@ -17,39 +15,14 @@ const NEXT := {"casinoRoulette":"casino", "eliteHunter":"battle", "commerceOutpo
 	"harmony":"mapEventHarmonyChoice"}
 const REWARDS := ["lostPurse", "coinRain", "travelerGift", "campfire", "weaponInStone", "fallenAdventurer"]
 
-var check: Callable
-var capture: Callable
-var main: Node
-var client: Client
 var event: Event
-var window: Window
 
 
 func _init(check_fn: Callable, scene: Node, game_client: Client) -> void:
-	check = check_fn
-	main = scene
-	client = game_client
+	super(check_fn, scene, game_client)
 	event = main.map_event_overlay
-	window = main.get_window()
-
-
-func _settle() -> void:
-	for frame in 4:
-		await main.get_tree().process_frame
-
-
-func _shot(label: String) -> void:
-	if capture.is_valid():
-		Pointer._hover_at(window, Vector2(4, 4))
-		await capture.call("%s-%dx%d" % [label, window.size.x, window.size.y])
-
-
-func _key(code: Key) -> void:
-	for pressed in [true, false]:
-		var key := InputEventKey.new()
-		key.keycode = code
-		key.pressed = pressed
-		window.push_input(key, true)
+	settle_frames = 4
+	label_size = true
 
 
 func run() -> void:
@@ -192,9 +165,9 @@ func _harmony() -> void:
 		and not event.body_scroll.visible, "通知切换到调和时不挪动或重播插画")
 	var first := event.options.buttons.attack
 	var second := event.options.buttons.defense
-	Pointer._hover_at(window, second.get_global_rect().get_center())
+	Pointer.hover_at(window, second.get_global_rect().get_center())
 	var summary := event.details.text
-	Pointer._hover_at(window, Vector2(4, 4))
+	Pointer.hover_at(window, Vector2(4, 4))
 	check.call(summary.contains("5 → 6") and summary.contains("2 → 1") and event.details.text != summary, "悬停预览后还原")
 	first.grab_focus()
 	check.call(event.details.text.contains("5 → 4") and event.details.text.contains("2 → 3"), "键盘预览强化防御")

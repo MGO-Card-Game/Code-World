@@ -1,21 +1,9 @@
-extends RefCounted
+extends "res://tests/support/catalog_fixture.gd"
 
-## 直接维护两份 JSON。逐个核对跨表引用，避免加载时的占位图或默认值掩盖漏项。
-const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
-const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
-const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
-const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
 const TABLES := {"scrolls":"scrolls", "equipment":"equipment", "enemies":"enemies",
 	"blessings":"blessings", "eliteAffixes":"affixes", "mapEvents":"events"}
 const ENEMY_STATS := ["attack", "defense", "maxHp", "attackDice", "defenseDice", "attackSides", "defenseSides"]
-var c := Catalog.load_catalog()
-var r := Rules.load_rules()
-var check: Callable
-
-
-func _init(check_fn: Callable) -> void:
-	check = check_fn
 
 
 func run() -> void:
@@ -51,16 +39,7 @@ func run() -> void:
 	_handlers()
 	_prices_and_weights()
 	_map()
-	_art()
-
-
-func _same_ids(ids: Array, expected: Array, label: String) -> void:
-	var found := {}
-	for id in ids:
-		check.call(id not in found and id in expected, label + " 重复或无效 ID " + str(id))
-		found[id] = true
-	for id in expected:
-		check.call(found.has(id), label + " 缺少 " + str(id))
+	_test_catalog()
 
 
 func _integer(value: Variant) -> bool:
@@ -162,30 +141,23 @@ func _map() -> void:
 	_same_ids(enemies.keys(), r.enemies.keys(), "区域敌人")
 
 
-func _asset(path: String) -> void:
-	var file := "res://assets/" + path + ".png"
-	check.call(FileAccess.file_exists(file) and ResourceLoader.exists(file), "缺少素材 " + file)
-
-
-func _art() -> void:
-	var cards := []
-	for sheet in Sprites.SCROLL_SHEETS:
-		_asset("scrolls/" + sheet)
-		cards.append_array(Sprites.SCROLL_SHEETS[sheet])
-	_same_ids(cards, c.scrolls.keys(), "卷轴图集")
-	var equipment := []
-	for sheet in ShopArt.SHEETS:
-		if sheet != "provisions": equipment.append_array(ShopArt.SHEETS[sheet])
-	_same_ids(equipment, c.equipment.keys(), "装备图集")
-	for file in ["shop/items", "rewards/items", "sprites/scroll_back", "sprites/scroll_back_small"]: _asset(file)
-	for category in r.slots: _asset("icons/eq_" + category)
-	for id in r.affixes: _asset("icons/affix_" + id)
-	for id in Sprites.STATUS_FALLBACKS: _asset("icons/status_" + id)
-	for id in r.enemies: _asset("battle/enemies/" + id)
-	for id in r.events: _asset("events/" + id)
-	for i in r.initial.seats.size(): _asset("battle/travelers/seat_%d" % i)
-	for id in r.pools.regions:
-		_asset("map/backgrounds/" + id)
-		_asset("battle/backgrounds/" + id)
-		_asset("shop/" + id)
-		_asset("shop/" + ShopArt.SCENES[id])
+func _test_catalog() -> void:
+	var data := Catalog.load_catalog(true)
+	check.call(data.get("schemaVersion") == 1, "catalog loads schema 1")
+	var interference := 0
+	for id in data.get("scrolls", {}):
+		if Catalog.is_interference_scroll(id):
+			interference += 1
+	var bosses := 0
+	for id in data.get("enemies", {}):
+		if Catalog.enemy_info(id).get("tier") == "boss":
+			bosses += 1
+	check.call(interference == 8 and bosses == 3, "8 interference scrolls and 3 bosses")
+	check.call(Catalog.keyword_info("ignoreDefense").get("label") == "无视防御", "public keyword")
+	check.call(Catalog.rule_term_info("maxHp").get("group") == "stat", "rule term")
+	check.call(Catalog.equipment_info("bloodthirstyBattleplate").get("category") == "armor", "equipment")
+	check.call(Catalog.blessing_info("giantStrength").get("enabled") == true, "blessing")
+	check.call(Catalog.map_event_info("hotSpring").get("category") == "recovery", "map event")
+	check.call(Catalog.affix_info("venomous").get("keywords") == ["ignoreDefense"], "elite affix")
+	check.call(Catalog.scroll_name("absent") == "absent" and Catalog.enemy_name("absent") == "absent", "unknown names")
+	check.call(Catalog.scroll_info("absent").is_empty() and not Catalog.is_interference_scroll("absent"), "unknown scroll")

@@ -1,9 +1,7 @@
-extends RefCounted
+extends "res://tests/support/client_scene_case.gd"
 
 ## 实机输入和布局检查。用本机房主准备手牌与对手，再走正常的选择、结算和按席位回包。
-const Client = preload("res://scripts/client/net/game_client.gd")
 const PanelUI = preload("res://scripts/client/ui/battle/battle_panel.gd")
-const Pointer = preload("res://tests/test_battle_pve.gd")
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Round = preload("res://scripts/shared/rules/battle_round.gd")
 const A := "player1"
@@ -11,39 +9,13 @@ const B := "player2"
 const HAND := ["might", "fate", "heavyStrike", "battlefieldMedicine", "frenzy", "firstAidBandage", "lightStrike", "crackedDieFaceLock",
 	"might", "fate", "frenzy", "heavyStrike", "might", "guard", "steadfast", "thickArmor"]
 
-var check: Callable
-var capture: Callable
-var main: Node
-var client: Client
 var panel: PanelUI
-var window: Window
 
 
 func _init(check_fn: Callable, scene: Node, game_client: Client) -> void:
-	check = check_fn
-	main = scene
-	client = game_client
+	super(check_fn, scene, game_client)
 	panel = main.battle_panel
-	window = main.get_window()
-
-
-func _settle() -> void:
-	for frame in 3:
-		await main.get_tree().process_frame
-
-
-func _shot(label: String) -> void:
-	if capture.is_valid():
-		Pointer._hover_at(window, Vector2(4, 4))
-		await capture.call("%s-%dx%d" % [label, window.size.x, window.size.y])
-
-
-func _key(code: Key) -> void:
-	for pressed in [true, false]:
-		var key := InputEventKey.new()
-		key.keycode = code
-		key.pressed = pressed
-		window.push_input(key, true)
+	label_size = true
 
 
 func run() -> void:
@@ -118,7 +90,7 @@ func _test_choices(resolution: String) -> void:
 		"棋盘第 39 回合不影响战斗第 1 回合，右上按钮对齐且可读屏 " + resolution)
 	var badge: Label = main.speed_badge
 	var speed: Button = main.playback_speed
-	Pointer._click_at(window, badge.get_global_rect().get_center())
+	Pointer.click_at(window, badge.get_global_rect().get_center())
 	check.call(badge.is_visible_in_tree() and badge.text == "2×" and badge.global_position.y <= speed.global_position.y
 		and badge.global_position.x > speed.get_global_rect().get_center().x and not panel.log_button.button_pressed,
 		"角标透传点击到倍速按钮 " + resolution)
@@ -138,7 +110,7 @@ func _test_choices(resolution: String) -> void:
 	Pointer.click_button(first)
 	Pointer.click_button(third)
 	third.release_focus()
-	Pointer._hover_at(window, Vector2(4, 4))
+	Pointer.hover_at(window, Vector2(4, 4))
 	await _settle()
 	check.call(first.button_pressed and third.button_pressed and action.icon != icon and panel.count_badge.text == "2" and panel.count_badge.visible
 		and action.get_global_rect() == area and action.tooltip_text.contains("2 张"), "两张牌共用卷轴叠骰子图标，角标对齐 " + resolution)
@@ -206,7 +178,7 @@ func _test_scrolling(resolution: String) -> void:
 	check.call(scroll.scroll_vertical > 0, "键盘向后翻战斗记录 " + resolution)
 	_key(KEY_PAGEUP)
 	check.call(scroll.scroll_vertical == 0, "键盘回到最新结算 " + resolution)
-	Pointer._click_at(window, Vector2(16, 64))
+	Pointer.click_at(window, Vector2(16, 64))
 	check.call(not journal.visible and panel.log_preview.visible and panel.log_preview.text == prior,
 		"点外部收回战斗记录，恢复单条预览 " + resolution)
 

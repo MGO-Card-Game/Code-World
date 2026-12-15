@@ -1,32 +1,14 @@
-extends RefCounted
+extends "res://tests/support/client_scene_case.gd"
 
-const Client = preload("res://scripts/client/net/game_client.gd")
-const Pointer = preload("res://tests/test_battle_pve.gd")
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const A := "player1"
 const B := "player2"
 
-var main: Node
-var client: Client
-var check: Callable
-var capture: Callable
-
-
-func _init(check_fn: Callable, scene: Node, game_client: Client) -> void:
-	main = scene
-	client = game_client
-	check = check_fn
-
-
-func _settle() -> void:
-	for frame in 3:
-		await main.get_tree().process_frame
-
 
 func _shot(label: String) -> void:
 	if capture.is_valid():
-		Pointer._hover_at(main.get_window(), Vector2(5, 5))
+		Pointer.hover_at(main.get_window(), Vector2(5, 5))
 		await capture.call(label)
 
 
@@ -35,7 +17,6 @@ func _advance(ms: float) -> void:
 
 
 func run() -> void:
-	var window: Window = main.get_window()
 	var old_size := window.size
 	var old_mode := window.content_scale_mode
 	var running := main.is_processing()
@@ -66,7 +47,6 @@ func _map() -> void:
 	await _settle()
 	var cast = main.roster.cast
 	var button: Button = main.roster._buttons.anywhereDoor
-	var window := main.get_window()
 	for cancel in [InputEventKey.new(), InputEventMouseButton.new()]:
 		Pointer.click_button(button)
 		if cancel is InputEventKey:

@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://tests/support/action_case.gd"
 
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Trade = preload("res://scripts/client/ui/trade/trade_overlay.gd")
@@ -12,21 +12,15 @@ const OFFER_A := {"gold": 9, "scrolls": [{"instanceId": "s-1", "kind": "plunder"
 const OFFER_B := {"gold": 12, "scrolls": [{"instanceId": "s-3", "kind": "guard"}],
 	"equipment": [{"instanceId": "e-3", "kind": "coldIronSpear"}]}
 
-var check: Callable
-var main: Node
 var trade: Trade
 var outcome: Outcome
-var state: Dictionary
 var room: Dictionary
-var actions: Array[Dictionary] = []
 
 
 func _init(check_fn: Callable, scene: Node, fixture: Dictionary) -> void:
-	check = check_fn
-	main = scene
+	super(check_fn, scene, fixture)
 	trade = main.overlay_host.trade_overlay
 	outcome = main.outcome_overlay
-	state = fixture
 	state.erase("viewerPlayableScrollIds")
 	state.players[C] = state.players[B].merged({"id": C, "name": "白云"}, true)
 	state.turnOrder.append(C)
@@ -43,7 +37,7 @@ func _init(check_fn: Callable, scene: Node, fixture: Dictionary) -> void:
 
 
 func run() -> void:
-	main.router.dispatch_callable = func(action: Dictionary) -> void: actions.append(action)
+	main.router.dispatch_callable = _capture
 	_test_offer()
 	_test_offer_retry()
 	_test_confirmation()
@@ -53,26 +47,11 @@ func run() -> void:
 
 
 func _broadcast(viewer: String) -> void:
-	var view := state.duplicate(true)
-	for id: String in state.turnOrder:
-		if id != viewer:
-			view.players[id].scrolls = state.players[id].scrolls.map(func(item: Dictionary) -> Dictionary:
-				return {"instanceId": item.instanceId, "hidden": true})
+	var view := _seat_view(viewer)
 	view.phase = Multi.redact_phase(state.phase, viewer)
 	room.seat = viewer
 	room.state = view
-	main.get_node("/root/GameClient").room_changed.emit(JSON.parse_string(JSON.stringify(room)))
-
-
-func _press(button: Button, expected: Dictionary) -> void:
-	check.call(button.is_visible_in_tree() and not button.disabled, "available M3a action %s" % expected)
-	actions.clear()
-	button.pressed.emit()
-	check.call(actions == [expected], "exact M3a action %s, received %s" % [expected, actions])
-
-
-func _step() -> void:
-	main._process(main.playback.queue.remaining_ms() / 1000.0)
+	_send_room(room)
 
 
 func _narration() -> void:

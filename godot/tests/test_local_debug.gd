@@ -1,43 +1,9 @@
-extends RefCounted
+extends "res://tests/support/client_scene_case.gd"
 
 ## 同一组用例供主场景回归和带截图的 WO15 独立验收运行。
-const Client = preload("res://scripts/client/net/game_client.gd")
-const Pointer = preload("res://tests/test_battle_pve.gd")
 const Encounters = preload("res://scripts/shared/rules/encounters.gd")
 const A := "player1"
 const B := "player2"
-
-var check: Callable
-var main: Node
-var client: Client
-var window: Window
-var capture: Callable
-
-
-func _init(check_fn: Callable, scene: Node, game_client: Client) -> void:
-	check = check_fn
-	main = scene
-	client = game_client
-	window = main.get_window()
-
-
-func _settle() -> void:
-	for frame in 3:
-		await main.get_tree().process_frame
-
-
-func _shot(label: String) -> void:
-	if capture.is_valid():
-		Pointer._hover_at(window, Vector2(4, 4))
-		await capture.call(label)
-
-
-func _key(code: Key) -> void:
-	for down in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.pressed = down
-		window.push_input(event, true)
 
 
 func _start(seed_value: int) -> void:
@@ -211,7 +177,7 @@ func _test_full_hand() -> void:
 	Pointer.click_button(battle.hand.next)
 	var card: Button = battle.hand.get_child(8)
 	var point := card.global_position + Vector2(8, 46)
-	Pointer._click_at(window, point)
+	Pointer.click_at(window, point)
 	var draft: Array = battle._selected.duplicate()
 	check.call(battle.hand.page == 1 and draft.size() == 1 and card.button_pressed, "战斗翻页后点选第九张牌")
 	await _shot("battle")
@@ -232,7 +198,7 @@ func _test_full_hand() -> void:
 	check.call(battle.side_a.bar.value == 26 and client.room.state.phase.battle.hpA == 26
 		and client.room.state.players[B].hp == 26 and battle._selected == draft and battle.hand.page == 1
 		and card.button_pressed, "回血和发牌保留战斗页码及未提交选择")
-	Pointer._click_at(window, point)
+	Pointer.click_at(window, point)
 	_key(KEY_F3)
 	await _settle()
 	check.call(not panel.commands.clear.disabled, "取消选牌后允许清空")
@@ -312,7 +278,7 @@ func _test_movement() -> void:
 		Pointer.click_button(panel.tile_select)
 		_filter(panel, pair[0])
 		await _settle()
-		Pointer._click_at(window, results.global_position + results.get_item_rect(0).get_center())
+		Pointer.click_at(window, results.global_position + results.get_item_rect(0).get_center())
 		await _settle()
 		check.call(not panel.picker.visible and panel.tile_id == id and client._local_host._game.snapshot() == expected,
 			"点选地图只填参数 %s" % pair[0])

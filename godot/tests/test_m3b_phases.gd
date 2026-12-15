@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://tests/support/action_case.gd"
 
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Router = preload("res://scripts/client/ui/overlays/phase_overlay_router.gd")
@@ -7,28 +7,22 @@ const ShopCasino = preload("res://scripts/client/ui/shop/shop_casino_overlay.gd"
 const A := "player1"
 const B := "player2"
 
-var check: Callable
-var main: Node
 var dock: Router
 var outcome: Outcome
 var shop: ShopCasino
-var state: Dictionary
 var hero: Dictionary
-var actions: Array[Dictionary] = []
 
 
 func _init(check_fn: Callable, scene: Node, fixture: Dictionary) -> void:
-	check = check_fn
-	main = scene
+	super(check_fn, scene, fixture)
 	dock = main.router
 	outcome = main.outcome_overlay
 	shop = main.shop_casino_overlay
-	state = fixture
 	hero = state.players[A]
 
 
 func run() -> void:
-	dock.dispatch_callable = func(action: Dictionary) -> void: actions.append(action)
+	dock.dispatch_callable = _capture
 	_test_dock_and_gate()
 	_test_blessings()
 	_test_treasure()
@@ -40,15 +34,11 @@ func run() -> void:
 
 
 func _broadcast(viewer := A) -> void:
-	var view := state.duplicate(true)
+	var view := _seat_view(viewer)
 	if viewer != view.activePlayerId or view.phase.kind not in ["awaitingRoll", "turnComplete"]:
 		view.erase("viewerPlayableScrollIds")
 	if view.phase.kind == "battle":
 		view.viewerPlayableScrollIds = {"beforeAttackRoll": [], "beforeDefenseRoll": []}
-	for id: String in state.turnOrder:
-		if id != viewer:
-			view.players[id].scrolls = state.players[id].scrolls.map(func(card: Dictionary) -> Dictionary:
-				return {"hidden": true, "instanceId": card.instanceId})
 	if viewer != A:
 		view.erase("canOpenBossGate")
 		view.erase("canUseCampShop")
@@ -66,21 +56,7 @@ func _broadcast(viewer := A) -> void:
 					result.name = result.publicName
 	var room := {"code": "MTHRB", "status": "playing", "capacity": 2, "hostSeat": B, "seat": viewer, "state": view,
 		"members": [{"seat": A, "name": hero.name, "connected": true}, {"seat": B, "name": state.players[B].name, "connected": true}]}
-	main.get_node("/root/GameClient").room_changed.emit(JSON.parse_string(JSON.stringify(room)))
-
-
-func _press(button: Button, expected: Dictionary) -> void:
-	check.call(button.is_visible_in_tree() and not button.disabled, "available M3b action %s" % expected)
-	actions.clear()
-	button.pressed.emit()
-	check.call(actions == [expected], "exact action %s, received %s" % [expected, actions])
-
-
-func _locked(button: Button) -> void:
-	check.call(button.is_visible_in_tree() and button.disabled, "visible disabled action: " + button.text)
-	actions.clear()
-	button.pressed.emit()
-	check.call(actions.is_empty(), "disabled action cannot dispatch")
+	_send_room(room)
 
 
 func _events(events: Array) -> void:
@@ -92,10 +68,6 @@ func _events(events: Array) -> void:
 
 func _narration() -> Dictionary:
 	return {"type": "narration", "text": "旅者行动中"}
-
-
-func _step() -> void:
-	main._process(main.playback.queue.remaining_ms() / 1000.0)
 
 
 func _test_dock_and_gate() -> void:

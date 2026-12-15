@@ -1,28 +1,16 @@
-extends RefCounted
+extends "res://tests/support/client_scene_case.gd"
 
 const Sim = preload("res://tests/room_simulation.gd")
-const Client = preload("res://scripts/client/net/game_client.gd")
-const Pointer = preload("res://tests/test_battle_pve.gd")
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const Preview = preload("res://scripts/client/ui/overlays/equipment_preview.gd")
 const A := "player1"
 const B := "player2"
 
-var check: Callable
-var main: Node
-var client: Client
-
 
 func _init(check_fn: Callable, scene: Node, game_client: Client) -> void:
-	check = check_fn
-	main = scene
-	client = game_client
-
-
-func _settle() -> void:
-	for frame in 4:
-		await main.get_tree().process_frame
+	super(check_fn, scene, game_client)
+	settle_frames = 4
 
 
 func run() -> void:

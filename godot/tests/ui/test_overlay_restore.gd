@@ -1,0 +1,120 @@
+extends "res://tests/support/map_phase_case.gd"
+
+func run() -> void:
+	_test_phases()
+	await _test_tile_restore()
+	await _test_restore_input()
+	main.get_node("/root/GameClient").room_closed.emit("已关闭")
+
+
+func _test_phases() -> void:
+	var phases := _phase_fixtures()
+	check.call(phases.size() == 25 and phases.size() == main.router.PHASE_GUIDANCE.size(), "all 25 distinct GamePhase fixtures")
+	for kind: String in phases:
+		state.phase = phases[kind]
+		_broadcast()
+		check.call(not main.router.guidance.text.contains("仅展示") and main.router.PHASE_GUIDANCE.has(kind), "explicit guidance: " + kind)
+		if kind in ["awaitingRoll", "turnComplete", "encounterChoice", "encounterDecision", "scrollTargetChoice"]:
+			var action_visible: bool = (main.router.movement_die.is_visible_in_tree() or main.router.end_turn.is_visible_in_tree()
+				or main.router.choices.is_visible_in_tree())
+			check.call(action_visible and not main.overlay_host.visible and not main.router.restore.visible, "dock owns actions: " + kind)
+			continue
+		var modals: Array = main.overlay_host.get_children().filter(func(node: Control) -> bool: return (node is PanelContainer or node == main.battle_panel) and node.is_visible_in_tree())
+		if kind == "pveReward":
+			check.call(main.board.is_visible_in_tree() and not main.battle_panel.visible and main.outcome_overlay.is_visible_in_tree(), "PvE rewards open above the board")
+		check.call(modals.size() == 1, "one phase modal: " + kind)
+		if modals.size() == 1:
+			if kind == "battle":
+				check.call(modals[0] == main.battle_panel and not main.router.restore.visible, "battle owns the full screen")
+			else:
+				check.call(modals[0].minimize.visible == (kind not in ["tradeOffer", "gameOver"]), "minimize policy: " + kind)
+	state.phase = phases.battle
+	_broadcast()
+	state.lastEvents = [{"id": main.playback.queue.watermark() + 1, "type": "battleEnded", "battleKind": "pvp", "winnerSide": "a", "outcome": "pvpDecided"}]
+	state.phase = phases.mapEventNotice
+	_broadcast()
+	check.call(main.battle_panel.visible and not event.visible, "lingering battle keeps event hidden")
+	main._skip_playback()
+	check.call(event.is_visible_in_tree(), "event revealed after battle")
+	state.lastEvents = []
+
+
+func _test_tile_restore() -> void:
+	var phases := _phase_fixtures()
+	var panel: PanelContainer = main.shop_casino_overlay
+	var restore: Button = main.router.restore
+	for kind: String in ["shop", "casino"]:
+		hero.position = phases[kind][kind].tileIndex
+		state.phase = phases[kind]
+		_broadcast()
+		await _click(panel.minimize)
+		main.board.region_tabs.get_child(0).pressed.emit()
+		await main.get_tree().process_frame
+		check.call(restore.is_visible_in_tree() and restore.get_global_rect().get_center().x == main.board.size.x * 0.5
+			and restore.global_position.y > main.board.summary.get_global_rect().end.y,
+			"收起后可从格名下方恢复 " + kind)
+		await _click(main.board_controls.journal)
+		await main.get_tree().process_frame
+		restore.grab_focus()
+		_broadcast()
+		check.call(restore.has_focus() and main.roster.journal.visible and not restore.get_global_rect().intersects(
+			main.roster.journal.get_global_rect()), "阅读手记时重复广播保留恢复按钮焦点 " + kind)
+		await _click(main.board_controls.journal)
+		await _click(restore)
+		check.call(panel.is_visible_in_tree() and not restore.visible, "中央恢复按钮只返回当前功能格 " + kind)
+
+
+func _test_restore_input() -> void:
+	state.phase = _notice()
+	_broadcast()
+	await _click(event.minimize)
+	check.call(not main.overlay_host.visible and main.router.restore.is_visible_in_tree()
+		and main.router.restore.text == "查看事件结果", "minimize releases board and shows restore")
+	_broadcast()
+	check.call(not event.visible, "unchanged broadcast preserves minimized decision")
+	await _click(main.router.restore)
+	check.call(event.is_visible_in_tree() and not main.router.restore.visible, "dock pointer restores decision")
+	await _click(event.minimize)
+	await _click(main.roster._cards[A])
+	await _click(main.roster.info_card)
+	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.restore.is_visible_in_tree() and inspect_ui.close_button.is_visible_in_tree()
+		and inspect_ui.find_children("*", "Button", true, false).all(func(b: Button) -> bool: return b.text != "暂时隐藏"), "released player card opens inspect with restore and no second minimize")
+	await _click(inspect_ui.restore)
+	check.call(event.is_visible_in_tree() and not inspect_ui.visible and not main.router.restore.visible, "real click restores directly from detail")
+	await _click(event.minimize)
+	main.board.region_tabs.get_child(0).pressed.emit()
+	await _click(main.board._tile_buttons[0])
+	var rule: String = Catalog.keyword_info("ignoreDefense").rule
+	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "山匪头目" and inspect_ui.get_node("%Context").text.contains("山脚"), "board boss opens displayed region")
+	var intel := _labels(inspect_ui.get_node("%IntelFrame"))
+	check.call(inspect_ui._stats.info.attackSides == 6 and inspect_ui._stats.info.defenseSides == 6 and inspect_ui._stats.info.maxHp == 28
+		and intel.contains("重斧") and intel.contains(rule)
+		and intel.find("挑战条件") < intel.find("特殊能力") and intel.contains("山脚环数") and intel.contains("半血") and intel.contains("钥匙"), "boss stats, ability rules, requirements and defeat rules")
+	await _click(inspect_ui.close_button)
+	main.board.region_tabs.get_child(1).pressed.emit()
+	await _click(main.board._tile_buttons[0])
+	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "霜牙巨兽" and inspect_ui.get_node("%Context").text.contains("山腰"),
+		"clicking the gate in another region opens that region's boss intel")
+	await _click(inspect_ui.close_button)
+	main.board.region_tabs.get_child(2).pressed.emit()
+	await _click(main.board._tile_buttons[0])
+	check.call(inspect_ui.portrait.size == Vector2(240, 208), "summit gate opens the full dragon at 2x")
+	intel = _labels(inspect_ui.get_node("%IntelFrame"))
+	check.call(inspect_ui.title.text == "峰顶巨龙" and inspect_ui._stats.info.defenseSides == 8
+		and intel.contains("胜利即赢得本局"), "selected summit tab uses its boss dice and victory condition")
+	await _test_enemy_sizes("dragon")
+	state.phase.notice.kind = "coinRain"
+	_broadcast()
+	check.call(event.is_visible_in_tree() and not inspect_ui.visible and not main.router.restore.visible, "new instance of same phase preempts inspection")
+	event.minimize.pressed.emit()
+	code = "MTHRD"
+	_broadcast()
+	check.call(event.visible and not main.router.restore.visible, "same decision in new room opens")
+	event.minimize.pressed.emit()
+	main._on_leave_room()
+	_broadcast()
+	check.call(event.visible and not main.router.restore.visible, "leave and rejoin clears minimized key")
+	event.minimize.pressed.emit()
+	main.get_node("/root/GameClient").room_closed.emit("已关闭")
+	_broadcast()
+	check.call(event.visible and not main.router.restore.visible, "closed room clears minimized key")

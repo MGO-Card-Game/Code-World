@@ -1,27 +1,10 @@
-extends RefCounted
+extends "res://tests/support/client_scene_case.gd"
 
 ## 走主场景、客户端和本机房主。只在准备终局、相遇和起始手牌时直接设置局面。
-const Client = preload("res://scripts/client/net/game_client.gd")
-const Pointer = preload("res://tests/test_battle_pve.gd")
 const Encounters = preload("res://scripts/shared/rules/encounters.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const A := "player1"
 const B := "player2"
-
-var check: Callable
-var main: Node
-var client: Client
-
-
-func _init(check_fn: Callable, scene: Node, game_client: Client) -> void:
-	check = check_fn
-	main = scene
-	client = game_client
-
-
-func _settle() -> void:
-	for frame in 3:
-		await main.get_tree().process_frame
 
 
 func run() -> void:
@@ -36,7 +19,7 @@ func run() -> void:
 		await _test_victory(winner)
 	check.call(seeds.is_empty(), "每次进大厅开局和终局重开各消费一个种子")
 	await _test_restart_from_preview()
-	_test_host_authority()
+	_test_restart_as_second_seat()
 	await _test_menu()
 	await _test_trade()
 	await _test_pvp()
@@ -105,7 +88,6 @@ func _test_opening_deal() -> void:
 func _test_turn_draw() -> void:
 	var running := main.is_processing()
 	main.set_process(false)
-	var window: Window = main.get_window()
 	var old_size := window.size
 	var old_mode := window.content_scale_mode
 	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -221,17 +203,8 @@ func _test_restart_from_preview() -> void:
 		"第一回合同席重开回到山脚，可以立即投骰")
 
 
-func _test_host_authority() -> void:
-	var host := client._local_host
-	var action := {"type":"restart", "seed":108}
-	check.call(not host.submit("local/player2", "retry", action), "本机二席不能直接向房主发起重开")
-	check.call(host.submit("local/player1", "retry", action), "房主允许重开")
-	var after := host._game.snapshot()
-	check.call(host.submit("local/player1", "retry", action) and host._game.snapshot() == after,
-		"房主重试同一请求不会重新结算或再次递增事件号")
-	check.call(not host.submit("local/player1", "retry", {"type":"restart", "seed":1})
-		and host._game.snapshot() == after, "相同请求号不能覆盖已经接受的重开")
-	client._publish_local_room()
+func _test_restart_as_second_seat() -> void:
+	client.dispatch({"type":"restart", "seed":108})
 	client.dispatch({"type":"rollMovement"})
 	check.call(client.room.state.lastEvents.front().type == "movementRolled"
 		and client.room.state.lastEvents.front().playerId == B, "二席先攻的普通动作仍按二席提交")

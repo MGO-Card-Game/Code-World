@@ -1,39 +1,18 @@
-extends RefCounted
+extends "res://tests/support/client_scene_case.gd"
 
 ## 实际投递指针事件，避免只检查坐标计算、漏掉遮挡和按钮松开时的误触。
-const Client = preload("res://scripts/client/net/game_client.gd")
 const Board = preload("res://scripts/client/ui/board/mountain_board.gd")
 const Controls = preload("res://scripts/client/ui/board/board_controls.gd")
-const Pointer = preload("res://tests/test_battle_pve.gd")
 const Sim = preload("res://tests/room_simulation.gd")
 
-var check: Callable
-var main: Node
-var client: Client
 var board: Board
 var tools: Controls
-var window: Window
-var capture: Callable
 
 
 func _init(check_fn: Callable, scene: Node, game_client: Client) -> void:
-	check = check_fn
-	main = scene
-	client = game_client
+	super(check_fn, scene, game_client)
 	board = main.board
 	tools = main.board_controls
-	window = main.get_window()
-
-
-func _settle() -> void:
-	for frame in 3:
-		await main.get_tree().process_frame
-
-
-func _shot(label: String) -> void:
-	if capture.is_valid():
-		Pointer._hover_at(window, Vector2(4, 4))
-		await capture.call(label)
 
 
 func _mouse(point: Vector2, button: MouseButton, down: bool) -> void:
@@ -46,13 +25,13 @@ func _mouse(point: Vector2, button: MouseButton, down: bool) -> void:
 
 
 func _wheel(point: Vector2, button: MouseButton = MOUSE_BUTTON_WHEEL_UP) -> void:
-	Pointer._hover_at(window, point)
+	Pointer.hover_at(window, point)
 	_mouse(point, button, true)
 	_mouse(point, button, false)
 
 
 func _drag(point: Vector2, offset: Vector2) -> void:
-	Pointer._hover_at(window, point)
+	Pointer.hover_at(window, point)
 	_mouse(point, MOUSE_BUTTON_LEFT, true)
 	var event := InputEventMouseMotion.new()
 	event.position = point + offset
@@ -392,7 +371,7 @@ func _test_party(resolution: String) -> void:
 	check.call(spread and shown.back().get_global_rect().end.x < hand.next.global_position.x
 		and hand.next.get_global_rect().end.x + 12 <= end.global_position.x, "翻页键贴近牌列，两侧操作留有间隔 " + resolution)
 	await _shot("party-" + resolution)
-	Pointer._hover_at(window, shown[0].global_position + Vector2(12, 40))
+	Pointer.hover_at(window, shown[0].global_position + Vector2(12, 40))
 	await _settle()
 	check.call(main.router.card_detail.is_visible_in_tree() and not main.router.card_detail.get_global_rect().intersects(camp_rect)
 		and camp.get_global_rect() == camp_rect, "悬停手牌时旅商按钮位置稳定，说明不遮挡 " + resolution)
@@ -414,13 +393,13 @@ func _test_party(resolution: String) -> void:
 	check.call(info.title.text == state.players.player4.name and info.visible, "点另一席直接切换信息卡 " + resolution)
 	Pointer.click_button(last)
 	check.call(not info.visible, "再点原头像收起 " + resolution)
-	Pointer._click_at(window, local.hp_bar.get_global_rect().get_center())
+	Pointer.click_at(window, local.hp_bar.get_global_rect().get_center())
 	await _settle()
 	check.call(info.task.text.contains("1/2") and _fits_text(info.task)
 		and info.life.text == local.hp_text.text and info.gold.text == local.gold_value.text
 		and not info.get_global_rect().intersects(hand.get_global_rect()), "本席信息卡与手牌分开 " + resolution)
 	await _shot("party-local-" + resolution)
-	Pointer._click_at(window, board.size * Vector2(0.42, 0.5))
+	Pointer.click_at(window, board.size * Vector2(0.42, 0.5))
 	check.call(not info.visible, "点空地关闭信息卡 " + resolution)
 	Pointer.click_button(board._tile_buttons[0])
 	await _settle()

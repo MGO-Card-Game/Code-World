@@ -5,13 +5,11 @@ const GiantBattles = preload("res://tests/test_giant_battles.gd")
 const MapEvents = preload("res://tests/test_map_events.gd")
 const ShopUI = preload("res://tests/test_shop_ui.gd")
 const ScrollCastTests = preload("res://tests/test_scroll_cast.gd")
-var checks := 0
 
 ## Real RoomView + main scene, input, event clock and audio mixer. --muted silences the
 ## music and cues. --captures=<directory> writes rendered checkpoints.
 var muted := false
 var double_speed := false
-var captures := ""
 var peaks := {}
 var music_peak := 0.0
 var id_offset := 0
@@ -23,8 +21,6 @@ func _play() -> void:
 			muted = true
 		if arg == "--double-speed":
 			double_speed = true
-		if arg.begins_with("--captures="):
-			captures = arg.trim_prefix("--captures=")
 	if "--window-fit" in OS.get_cmdline_user_args():
 		await _window_fit()
 		return
@@ -70,14 +66,6 @@ func _play() -> void:
 		if failure.is_empty():
 			await _tunnel()
 	process_frame.disconnect(_measure)
-
-
-func _check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		print("FAIL: ", label)
-		if failure.is_empty():
-			failure = label
 
 
 func _measure() -> void:
@@ -147,15 +135,6 @@ func _window_fit() -> void:
 		print("F11 mode=%d window=%s canvas=%s" % [mode, root.size, root.content_scale_size])
 
 
-func _snapshot(label: String) -> void:
-	if captures.is_empty():
-		return
-	await RenderingServer.frame_post_draw
-	var frame := root.get_texture().get_image()
-	if frame == null or frame.save_png(captures.path_join(label + ".png")) != OK:
-		failure = "could not capture " + label
-
-
 ## 用真实时间对照音乐游标，往返切速后保持本次回放原有的倍率。
 func _check_music_speed(music: AudioStreamPlayer) -> void:
 	var track := music.get_stream_playback()
@@ -163,7 +142,7 @@ func _check_music_speed(music: AudioStreamPlayer) -> void:
 		var before := music.get_playback_position()
 		var start := Time.get_ticks_usec()
 		Pointer.click_button(main.playback_speed)
-		Pointer._hover_at(root, Vector2(4, 4))
+		Pointer.hover_at(root, Vector2(4, 4))
 		await create_timer(0.75, true, false, true).timeout
 		var elapsed := (Time.get_ticks_usec() - start) / 1000000.0
 		var advanced := music.get_playback_position() - before
@@ -186,7 +165,7 @@ func _seed_108() -> void:
 	peaks.clear()
 	if double_speed:
 		Pointer.click_button(main.playback_speed)
-		Pointer._hover_at(root, Vector2(4, 4))
+		Pointer.hover_at(root, Vector2(4, 4))
 		if not client.load_fast_playback():
 			failure = "map control did not save 2×"
 			return

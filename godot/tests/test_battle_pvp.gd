@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://tests/support/action_case.gd"
 
 const Battle = preload("res://scripts/client/ui/battle/battle_panel.gd")
 const ScrollCardNode = preload("res://scripts/client/ui/common/scroll_card.gd")
@@ -7,13 +7,9 @@ const A := "player1"
 const B := "player2"
 const C := "player3"
 
-var check: Callable
-var main: Node
 var panel: Battle
 var outcome: Outcome
 var room: Dictionary
-var state: Dictionary
-var actions: Array[Dictionary] = []
 var candidates := {
 	A: {"beforeAttackRoll": ["scroll-1"], "beforeDefenseRoll": []},
 	B: {"beforeAttackRoll": ["scroll-5"], "beforeDefenseRoll": ["scroll-3", "scroll-4"]},
@@ -28,11 +24,9 @@ var battle := {
 
 
 func _init(check_fn: Callable, scene: Node, fixture: Dictionary) -> void:
-	check = check_fn
-	main = scene
+	super(check_fn, scene, fixture)
 	panel = main.battle_panel
 	outcome = main.outcome_overlay
-	state = fixture
 	state.players[A].scrolls = [{"kind": "might", "instanceId": "scroll-1"}, {"kind": "plunder", "instanceId": "scroll-2"}]
 	state.players[A].equipment = [{"kind": "sword", "instanceId": "equipment-1"}]
 	state.playerDerived[A].attack = 5
@@ -53,11 +47,7 @@ func _init(check_fn: Callable, scene: Node, fixture: Dictionary) -> void:
 
 func _broadcast(viewer: String) -> void:
 	# Supply a fresh wire view even when only the receiving seat changes.
-	var view: Dictionary = state.duplicate(true)
-	for id: String in view.turnOrder:
-		if id != viewer:
-			view.players[id].scrolls = view.players[id].scrolls.map(func(card: Dictionary) -> Dictionary:
-				return {"instanceId": card.instanceId, "hidden": true})
+	var view := _seat_view(viewer)
 	if view.phase.kind == "battle":
 		if viewer in candidates:
 			view.viewerPlayableScrollIds = candidates[viewer]
@@ -67,11 +57,11 @@ func _broadcast(viewer: String) -> void:
 				view.phase.battle[choice] = {"status": "submitted"}
 	room.seat = viewer
 	room.state = view
-	main.get_node("/root/GameClient").room_changed.emit(JSON.parse_string(JSON.stringify(room)))
+	_send_room(room)
 
 
 func run() -> void:
-	main.router.dispatch_callable = func(action: Dictionary) -> void: actions.append(action)
+	main.router.dispatch_callable = _capture
 	_test_choices()
 	_test_handover()
 	var before_last_hit := state.duplicate(true)
@@ -129,13 +119,6 @@ func _test_public_casts() -> void:
 			var sound = main.audio.event_audio.VICTORY if viewer == B else main.audio.event_audio.DEFEAT
 			check.call(main.audio.event_audio.stream == sound, "PvP outcome matches the receiving seat")
 	main._skip_playback()
-
-
-func _press(button: Button, expected: Dictionary) -> void:
-	actions.clear()
-	check.call(button.is_visible_in_tree() and not button.disabled, "enabled PvP action %s" % expected)
-	button.pressed.emit()
-	check.call(actions == [expected], "exact PvP action %s" % expected)
 
 
 func _check_private_text() -> void:

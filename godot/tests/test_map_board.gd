@@ -7,7 +7,7 @@ const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Board = preload("res://scripts/client/ui/board/mountain_board.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
-const Pointer = preload("res://tests/test_battle_pve.gd")
+const Pointer = preload("res://tests/support/pointer.gd")
 const A := "player1"
 const B := "player2"
 
@@ -61,7 +61,7 @@ func _test_path() -> void:
 	check.call(closed, "道路逐段平滑连接，包括最后一格到守关门")
 	for i in 32:
 		var button := board._tile_buttons[i]
-		Pointer._hover_at(main.get_viewport(), button.global_position + button.size / 2)
+		Pointer.hover_at(main.get_viewport(), button.global_position + button.size / 2)
 		check.call(button.size == Vector2(42, 42) and button.get_rect().get_center() == trail.samples[i * trail.STEPS]
 			and main.get_viewport().gui_get_hovered_control() == button
 			and button.tooltip_text.begins_with("%d · %s\n" % [i, state.map.tiles[i].label])
@@ -187,10 +187,10 @@ func _test_stage_progress() -> void:
 			and icons.progress.laps == progress.laps and card.hp_bar.large and card.accessibility_name.begins_with("本席"),
 			"按本席所在地区显示任务图标 " + region.id)
 		if goal > 0:
-			Pointer._hover_at(viewport, icons.get_global_rect().get_center())
+			Pointer.hover_at(viewport, icons.get_global_rect().get_center())
 			check.call(viewport.gui_get_hovered_control() == card and card.tooltip_text.contains(
 				"%s · 已绕场 %d/%d 圈" % [region.name, goal - 1, goal]), "悬停进度图标可读本席实际进度 " + region.id)
-		Pointer._hover_at(viewport, Vector2(4, 4))
+		Pointer.hover_at(viewport, Vector2(4, 4))
 		card.grab_focus()
 		check.call(card.focus_hint.is_visible_in_tree() and card.focus_hint.text.contains(region.name), "键盘聚焦提示进度 " + region.id)
 		var gate := board._tile_buttons[0]

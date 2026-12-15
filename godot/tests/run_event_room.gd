@@ -5,7 +5,6 @@ extends "res://tests/scene_smoke.gd"
 const Server = preload("res://scripts/server/websocket_server.gd")
 const SEEDS := {2: 9, 3: 294, 4: 433}
 var peers: Array[Client] = []
-var captures := ""
 
 
 func _play() -> void:
@@ -13,9 +12,6 @@ func _play() -> void:
 
 
 func _play_rooms(seeds: Dictionary) -> void:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--captures="):
-			captures = arg.trim_prefix("--captures=")
 	for sample: Array in [[2, false], [3, false], [4, false], [2, true]]:
 		var size: int = sample[0]
 		var observing: bool = sample[1]

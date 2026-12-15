@@ -2,13 +2,15 @@ extends SceneTree
 
 const Client = preload("res://scripts/client/net/game_client.gd")
 const EngineErrors = preload("res://tests/engine_errors.gd")
-const Pointer = preload("res://tests/test_battle_pve.gd")
+const Pointer = preload("res://tests/support/pointer.gd")
 
 var client: Client
 var main: Node
 var identities: DirAccess
 var errors := EngineErrors.new()
 var failure := ""
+var captures := ""
+var checks := 0
 
 
 func _initialize() -> void:
@@ -17,6 +19,13 @@ func _initialize() -> void:
 
 func _run() -> void:
 	OS.add_logger(errors)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--captures="):
+			captures = arg.trim_prefix("--captures=")
+	if not captures.is_empty() and DirAccess.make_dir_recursive_absolute(captures) != OK:
+		printerr("无法创建截图目录 ", captures)
+		quit(1)
+		return
 	identities = DirAccess.create_temp("dicebound_scene_")
 	client = root.get_node("GameClient")
 	client.identity_path = identities.get_current_dir().path_join("solo.cfg")
@@ -59,3 +68,20 @@ func _update(send: Callable, expected_phase: String) -> bool:
 		elif client.room.state.phase.kind != expected_phase:
 			failure = "expected %s, received %s" % [expected_phase, client.room.state.phase.kind]
 	return failure.is_empty()
+
+
+func _check(ok: bool, label: String) -> void:
+	checks += 1
+	if not ok:
+		print("FAIL: ", label)
+		if failure.is_empty():
+			failure = label
+
+
+func _snapshot(label: String) -> void:
+	if captures.is_empty():
+		return
+	await RenderingServer.frame_post_draw
+	var frame := root.get_texture().get_image()
+	if frame == null or frame.save_png(captures.path_join(label + ".png")) != OK:
+		failure = "could not capture " + label

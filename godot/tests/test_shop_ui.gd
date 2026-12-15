@@ -1,32 +1,18 @@
-extends RefCounted
+extends "res://tests/support/client_scene_case.gd"
 
 ## 商店使用实际房主生成货架和处理购买。首掷种子 10 自然到达山脚商栈。
-const Client = preload("res://scripts/client/net/game_client.gd")
-const Pointer = preload("res://tests/test_battle_pve.gd")
 const Store = preload("res://scripts/client/ui/shop/shop_casino_overlay.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Sim = preload("res://tests/room_simulation.gd")
 
-var check: Callable
-var capture: Callable
-var main: Node
-var client: Client
-var window: Window
 var shop: Store
 
 
 func _init(check_fn: Callable, scene: Node, game_client: Client) -> void:
-	check = check_fn
-	main = scene
-	client = game_client
-	window = main.get_window()
+	super(check_fn, scene, game_client)
 	shop = main.shop_casino_overlay
-
-
-func _settle() -> void:
-	for frame in 5:
-		await main.get_tree().process_frame
+	settle_frames = 5
 
 
 func _shot(label: String) -> void:
@@ -41,11 +27,7 @@ func _click(button: Button) -> void:
 
 
 func _key(code: Key) -> void:
-	for pressed in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.pressed = pressed
-		window.push_input(event, true)
+	Pointer.key(window, code)
 	await _settle()
 
 
@@ -162,7 +144,7 @@ func _enter(seed_value: int, gold := 50, region := "foothill") -> void:
 	Pointer.click_button(main.router.movement_die)
 	check.call(not shop.visible, "投骰和移动阶段不提前显示货架")
 	main._skip_playback()
-	Pointer._hover_at(window, Vector2(4, 4))
+	Pointer.hover_at(window, Vector2(4, 4))
 	await _settle()
 	check.call(shop.is_visible_in_tree() and shop.counter.place == region and shop.options.buttons.size() == 6,
 		"进入六件商品的商栈 " + region)
@@ -184,7 +166,7 @@ func _shelf(extended: bool) -> void:
 	await _settle()
 	check.call(shop.is_visible_in_tree() and main.game_menu.has_focus() and before == client.room,
 		"继续游戏返回货架和同一菜单按钮，不触发购买")
-	Pointer._hover_at(window, _button(3).get_global_rect().get_center())
+	Pointer.hover_at(window, _button(3).get_global_rect().get_center())
 	await _settle()
 	check.call(shop.counter.preview_name.text.contains("逐日靴") and shop.counter.balance_hint.text.contains("还差 290") \
 		and _button(3).disabled and _button(3).get_node("Goods").art == Art.icon("sunchaserBoots"), "缺钱仍可查看商品说明")
@@ -194,10 +176,10 @@ func _shelf(extended: bool) -> void:
 	await _key(KEY_TAB)
 	check.call(_button(1).has_focus() and shop.counter.description.text.contains("无视防御") \
 		and shop.counter.balance_hint.text.contains("90 金币"), "键盘焦点更新预览")
-	Pointer._hover_at(window, _button(0).get_global_rect().get_center())
+	Pointer.hover_at(window, _button(0).get_global_rect().get_center())
 	await _settle()
 	check.call(_button(0).has_focus() and shop.counter.selected == "offer-0", "从键盘转鼠标时焦点与预览一致")
-	Pointer._hover_at(window, _button(2).get_global_rect().get_center())
+	Pointer.hover_at(window, _button(2).get_global_rect().get_center())
 	await _key(KEY_ENTER)
 	check.call(client.room == before and shop.counter.selected == "offer-2", "查看禁用商品时 Enter 不会购买之前聚焦的商品")
 	_button(1).grab_focus()
@@ -268,7 +250,7 @@ func _full_slots() -> void:
 	check.call(client.edit_local_game(client.room.seat, "fill").is_empty(), "预置满槽装备")
 	await _settle()
 	for index in [1, 4]:
-		Pointer._hover_at(window, _button(index).get_global_rect().get_center())
+		Pointer.hover_at(window, _button(index).get_global_rect().get_center())
 		await _settle()
 		var comparison := shop.counter._comparison
 		var owned := PackedStringArray()
@@ -277,7 +259,7 @@ func _full_slots() -> void:
 		check.call(comparison.is_visible_in_tree() and shop.counter.portrait.get_global_rect().encloses(comparison.get_global_rect()) \
 			and owned[0].contains("需取舍") and owned.size() == (5 if index == 4 else 3), "当前装备完整对比 " + str(owned))
 		await _shot("compare-%d" % index)
-	Pointer._hover_at(window, _button(0).get_global_rect().get_center())
+	Pointer.hover_at(window, _button(0).get_global_rect().get_center())
 	await _settle()
 	check.call(shop.counter.shop_name.is_visible_in_tree() and shop.counter.speech.get_global_rect().end.y \
 		> shop.counter.portrait.get_global_rect().end.y - 42, "从双饰品切回卷轴，店主对话收回左下角")
@@ -345,7 +327,7 @@ func _privacy() -> void:
 	main._skip_playback()
 	await _settle()
 	var covered := _button(0)
-	Pointer._hover_at(window, covered.get_global_rect().get_center())
+	Pointer.hover_at(window, covered.get_global_rect().get_center())
 	await _settle()
 	check.call(not is_instance_valid(face) and covered.get_node("Goods").art == null and not shop.leave_shop.visible \
 		and covered.get_node("Goods").rarity == "" and not covered.accessibility_name.contains(secret) \
@@ -366,7 +348,7 @@ func _privacy() -> void:
 	Pointer.click_button(main.game_menu)
 	check.call(not main.room_leave.visible and before == client.room, "再次点击菜单只收起离开入口")
 	Pointer.click_button(main.game_menu)
-	Pointer._click_at(window, Vector2(4, 4))
+	Pointer.click_at(window, Vector2(4, 4))
 	check.call(not main.room_leave.visible and shop.visible and before == client.room, "点击菜单外部不离开房间")
 	main._on_leave_room()
 
@@ -383,7 +365,7 @@ func _camp(extended: bool) -> void:
 	await _settle()
 	await _click(main.router.movement_die)
 	await _click(main.router.camp_shop)
-	Pointer._hover_at(window, Vector2(4, 4))
+	Pointer.hover_at(window, Vector2(4, 4))
 	await _settle()
 	check.call(shop.camp_shop_open and shop.counter.place == "camp" and not shop.minimize.visible, "守关门旅商")
 	_fits(shop.options.get_children() + [shop.counter.bag, shop.counter.health, shop.leave_camp, shop.counter.portrait])

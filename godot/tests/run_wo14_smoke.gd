@@ -3,20 +3,12 @@ extends "res://tests/scene_smoke.gd"
 ## 只使用本机房主。传入 --captures=<目录> 可保存三种画布尺寸的实机操作记录。
 const CameraTests = preload("res://tests/test_board_controls.gd")
 const Journey = preload("res://tests/journey_policy.gd")
-var captures := ""
-var checks := 0
 
 
 func _play() -> void:
 	var journeys := "--journeys" in OS.get_cmdline_user_args()
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--captures="):
-			captures = arg.trim_prefix("--captures=")
 	var suite := CameraTests.new(_check, main, client)
 	if not captures.is_empty():
-		if DirAccess.make_dir_recursive_absolute(captures) != OK:
-			failure = "无法创建截图目录"
-			return
 		suite.capture = _snapshot
 		await _snapshot("lobby")
 	# 走格时间由用例推进，截图耗时不改变当前事件。
@@ -105,16 +97,6 @@ func _journey(seed_value: int, wins: Dictionary) -> void:
 	main._on_leave_room()
 
 
-func _check(ok: bool, description: String) -> void:
-	checks += 1
-	if not ok:
-		failure = description
-		printerr("FAIL: ", description)
-
-
 func _snapshot(label: String) -> void:
 	await create_timer(0.25).timeout
-	await RenderingServer.frame_post_draw
-	var frame := root.get_texture().get_image()
-	if frame == null or frame.save_png(captures.path_join(label + ".png")) != OK:
-		failure = "无法保存截图 " + label
+	await super._snapshot(label)

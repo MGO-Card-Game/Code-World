@@ -1,0 +1,328 @@
+extends "res://tests/support/pve_case.gd"
+
+func run() -> void:
+	_test_music()
+	_broadcast()
+	check.call(not main.overlay_host.is_visible_in_tree(), "idle overlay leaves the board accessible")
+	_test_hand()
+	_test_dice_faces()
+	await _test_battle_art()
+	_test_status_icons()
+
+
+func _test_music() -> void:
+	var music = main.audio.battle_music
+	var initial: int = music._random.state
+	var fixture := room.duplicate(true)
+	fixture.code = "MUSIC"
+	fixture.state.phase = {"kind":"battle", "battle":_battle()}
+	fixture.state.lastEvents = [{"id":1, "type":"battleStarted"}]
+	main._on_room_changed(fixture)
+	var playing: AudioStreamPlayback = music.get_stream_playback()
+	var draw: int = music._random.state
+	check.call(draw != initial and playing != null and music.stream in music.TRACKS
+		and music.stream not in music.BOSS_TRACKS and music.stream.loop and music.bus == &"Music",
+		"普通战只从常规战斗曲库选曲")
+	main._on_room_changed(fixture.duplicate(true))
+	main._skip_playback()
+	var next := fixture.duplicate(true)
+	next.state.phase.battle.round = 2
+	next.state.lastEvents = []
+	main._on_room_changed(next)
+	main._on_room_changed(next.merged({"resumed": true}))
+	check.call(music.get_stream_playback() == playing and music._random.state == draw,
+		"重复广播、跳过开场、换回合与同场重连不重新抽曲")
+	next.state.lastEvents = [{"id":2, "type":"battleStarted"}]
+	main._on_room_changed(next.duplicate(true))
+	check.call(music._random.state != draw and music.get_stream_playback() != playing,
+		"同一对手再次开战也重新抽曲，从头起播")
+	draw = music._random.state
+	var settled := next.duplicate(true)
+	settled.state.phase = {"kind": "turnComplete"}
+	settled.state.lastEvents = []
+	main._on_room_changed(settled)
+	next.state.lastEvents = []
+	main._on_room_changed(next.merged({"resumed": true}))
+	check.call(music._random.state != draw, "上一战已结束，回座遇到相同对手也重新选曲")
+	main._on_room_changed(room.duplicate(true))
+	check.call(not music.playing and not music.stream_paused, "换房清空战斗曲")
+
+
+func _test_dice_faces() -> void:
+	var actor := panel.side_a
+	for faces: Array in [[3, 4], [6], [2, 5, 6]]:
+		var sum := 5
+		for face: int in faces:
+			sum += face
+		var event := {"type": "attackRolled", "side": "a", "dice": faces, "base": 5, "total": sum}
+		actor.show_stats({}, 1, "a", "a", event, event)
+		actor.animate("a", event, 0.32)
+		var visible_faces := actor.dice_grid.get_children().map(func(die: Node): return die._face)
+		check.call(visible_faces == faces and actor.total.text == str(sum), "all rolled faces land with the authoritative total")
+		check.call(not actor.dice_grid.get_child(0).uses_d20, "六面骰保留原点阵")
+	var roll := {"type":"attackRolled", "side":"a", "sides":24, "dice":[23, 3], "total":31}
+	actor.show_stats({}, 1, "a", "a", roll, roll)
+	actor.animate("a", roll, 0.1)
+	check.call(actor.dice_grid.get_children().all(func(die): return die.uses_d20) and not actor.total.visible,
+		"高面骰滚动时保持统一骰底，不提前显示总值")
+	actor.animate("a", roll, Battle.Visual.ROLL_LAND_AT)
+	check.call(actor.dice_grid.get_child(0)._face == 23 and actor.dice_grid.get_child(1)._face == 3
+		and actor.dice_grid.get_children().all(func(die): return die.uses_d20)
+		and actor.roll.text == "攻击 · D24" and actor.total.text == "31", "D24 高低点共用骰底，保留真实结果与合计")
+	var initiative := {"type":"initiativeRolled", "rollA":2, "rollB":1}
+	var traveler := {"equipment":[{"kind":"oldLeatherBoots"}], "blessings":[]}
+	actor.show_stats(traveler, 1, "a", "a", initiative, {})
+	actor.animate("a", initiative, Battle.Visual.ROLL_LAND_AT)
+	check.call(actor.dice_grid.get_child(0).uses_d20 and actor.roll.text == "先攻 · D7"
+		and actor.total.text == "2", "装备提升先攻上限后，低点数仍使用多面骰")
+
+
+func _test_hand() -> void:
+	var battle := _battle()
+	state.phase = {"kind": "battle", "battle": battle}
+	state.battleEnemy = {"name": "诡异肉块", "maxHp": 100, "attack": 3, "defense": 4}
+	state.players.player1.scrolls = [
+		{"kind": "might", "instanceId": "blade"}, {"kind": "battlefieldMedicine", "instanceId": "med"},
+		{"kind": "decapitationOrder", "instanceId": "elite"}, {"kind": "guard", "instanceId": "shield"},
+	]
+	state.viewerPlayableScrollIds = {"beforeAttackRoll": ["blade", "med"], "beforeDefenseRoll": ["med", "shield"]}
+	state.lastEvents = [{"id": 1, "type": "battleStarted"}]
+	_broadcast()
+	var panel_id := panel.get_instance_id()
+	check.call(panel.is_visible_in_tree() and not outcome.visible and main.playback_speed.is_visible_in_tree()
+		and not panel.has_node("Stage/Margin/Layout/Header/Tools"), "battle uses the shared speed control without a skip toolbar")
+	check.call(panel.side_b.health.text.contains("5 / 100"), "monster maximum from authoritative view")
+	check.call(panel.hand.get_child_count() == 2, "intersect authority with visible hand, excluding elite-only scroll")
+	var blade: ScrollCardNode = panel.hand.get_child(0)
+	var med: ScrollCardNode = panel.hand.get_child(1)
+	check.call(blade.art.texture == main.roster._buttons.blade.art.texture and med.art.texture == main.roster._buttons.med.art.texture
+		and blade.art.texture != med.art.texture, "战斗和地图按卷轴实例显示同一张独立插图")
+	check.call(blade.card_name == "力量卷轴" and blade.category_icon.texture == Battle.Sprites.scaled("sword", 12)
+		and blade.tooltip_text.contains("攻击牌") and blade.tooltip_text.contains("本次攻击 +3")
+		and med.category_icon.texture == Battle.Sprites.scaled("heart", 12), "battle cards use category art with full text in the tooltip")
+	check.call(not panel.journal_note.visible and panel.confirm.disabled and blade.disabled, "no generic choice hint and inputs locked during PvE opening")
+	main._skip_playback()
+	check.call(not panel.opening.visible and not panel.initiative.visible, "skipping the opening removes both names immediately")
+	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": []})
+	med.pressed.emit()
+	blade.pressed.emit()
+	check.call(panel.count_badge.visible and panel.count_badge.text == "2" and panel.confirm.accessibility_name == "出牌并提交", "multiselect count")
+	_broadcast()
+	check.call(panel.hand.get_child(0) == blade and panel.hand.get_child(1) == med and med.button_pressed and blade.button_pressed, "rebroadcast preserves button identities and draft")
+	state.lastEvents = [{"id": 2, "type": "narration", "text": "战斗中"}]
+	_broadcast()
+	actions.clear()
+	panel.confirm.pressed.emit()
+	check.call(actions.is_empty() and panel.confirm.disabled, "locked confirmation cannot dispatch")
+	_step()
+	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": ["med", "blade"]})
+	med.pressed.emit()
+	check.call(not med.button_pressed and panel.count_badge.visible and panel.count_badge.text == "1" and panel.confirm.accessibility_name == "出牌并提交", "second click deselects")
+	med.pressed.emit()
+	state.viewerPlayableScrollIds.beforeAttackRoll = ["med"]
+	_broadcast()
+	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0) == med, "withdraw only ineligible card")
+	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": ["med"]})
+
+	battle.round = 2
+	battle.attacker = "b"
+	_broadcast()
+	check.call(panel.hand.get_child_count() == 2 and not med.button_pressed and panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible, "defense timing and round change reset draft")
+	med.pressed.emit()
+	state.lastEvents = [{"id": 3, "type": "battleStarted"}]
+	_broadcast()
+	check.call(panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible and not med.button_pressed, "distinct battle with identical participants and round resets draft")
+	main._skip_playback()
+	battle.attacker = "a"
+	state.players.player1.equipment = [{"kind": "warcasterPauldron", "instanceId": "armor"}]
+	state.viewerPlayableScrollIds.beforeAttackRoll = []
+	_broadcast()
+	check.call(panel.hand.get_child_count() == 0 and panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible, "blocked attack timing permits empty submission only")
+	check.call(panel.beat_text.is_visible_in_tree() and panel.beat_text.text == "受魔战肩影响，攻击时无法使用卷轴", "攻击时说明魔战肩的卷轴限制")
+	_broadcast()
+	check.call(panel.hand.get_child_count() == 0, "empty authority list survives rebroadcast")
+	battle.attacker = "b"
+	state.viewerPlayableScrollIds.beforeDefenseRoll = []
+	_broadcast()
+	check.call(panel.beat_text.text == "本回合没有可用卷轴", "穿着魔战肩防守时保留普通空手提示")
+	battle.attacker = "a"
+	state.players.player1.equipment = []
+	_broadcast()
+	check.call(panel.beat_text.text == "本回合没有可用卷轴", "未穿魔战肩攻击时保留普通空手提示")
+	battle.enemyAffix = "vigorous"
+	state.battleEnemy = {"name": "生命旺盛的诡异肉块", "maxHp": 107, "attack": 3, "defense": 4}
+	state.viewerPlayableScrollIds.beforeAttackRoll = ["blade", "med", "elite"]
+	_broadcast()
+	check.call(panel.hand.get_child_count() == 3 and panel.hand.get_child(2).tooltip_text.contains("【精英与首领限定】"), "authorized elite scroll shows localized keywords")
+
+	battle.kind = "pvp"
+	state.erase("battleEnemy")
+	battle.erase("enemyId")
+	battle.erase("enemyAffix")
+	battle.bPlayerId = "player2"
+	battle.choiceB = {"status": "pending"}
+	state.viewerPlayableScrollIds = {"beforeAttackRoll": ["med"], "beforeDefenseRoll": []}
+	_broadcast()
+	panel.hand.get_child(0).pressed.emit()
+	battle.choiceA = {"status": "chosen", "instanceIds": ["med"]}
+	_broadcast()
+	check.call(panel.beat_text.text == "已提交 · 等待白石选牌" and not panel.confirm.visible and panel.hand.get_child_count() == 0, "choice handoff removes own hand and submit")
+	battle.choiceA = {"status": "pending"}
+	_broadcast()
+	check.call(panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible and not panel.hand.get_child(0).button_pressed, "same-round handoff clears previous draft")
+	room.seat = "player3"
+	state.erase("viewerPlayableScrollIds")
+	_broadcast()
+	check.call(panel.round_label.text == "第 2 回合" and panel.beat_text.text == "等待青岚选牌", "spectator waits for named participant")
+	check.call(panel.hand.get_child_count() == 0 and not panel.confirm.is_visible_in_tree(), "spectator has no cards or submit even with legacy fixture")
+	check.call(panel.get_instance_id() == panel_id, "one mounted panel through choices, events and battles")
+	room.seat = "player1"
+
+
+func _test_battle_art() -> void:
+	var battle := _battle()
+	battle.enemyId = "slime"
+	state.phase = {"kind": "battle", "battle": battle}
+	state.lastEvents = []
+	var original_map: Dictionary = state.map
+	state.map = original_map.duplicate(true)
+	var tiles: Array = state.map.tiles
+	# Keep the rest of the board fixture intact while moving the battle between real tiles.
+	var scenery = panel.get_node("Stage/Scenery")
+	for region: String in ["foothill", "mountainside", "summit"]:
+		tiles[1].region = region
+		battle.tileIndex = tiles[1].id
+		_broadcast()
+		var background := load("res://assets/battle/backgrounds/%s.png" % region) as Texture2D
+		check.call(scenery._backdrop.texture == background and background.get_size() == Vector2(480, 270), "battle tile selects the native panorama for " + region)
+	var slime := load("res://assets/battle/enemies/slime.png").get_image() as Image
+	slime.resize(128, 112, Image.INTERPOLATE_NEAREST)
+	check.call(not panel.side_b.portrait.flip_h and panel.side_b.portrait.texture.get_image().get_data() == slime.get_data(), "slime uses the left-facing battle portrait at exactly 2x")
+	for seat in 4:
+		var original := load("res://assets/battle/travelers/seat_%d.png" % seat).get_image() as Image
+		original.resize(160, 160, Image.INTERPOLATE_NEAREST)
+		var texture := Battle.Sprites.battle_traveler(Battle.Palette.SEAT_COLORS[seat])
+		check.call(texture.get_image().get_data() == original.get_data(), "seat %d uses its authored right-facing portrait at 2x" % seat)
+	check.call(Battle.Sprites.battle_traveler(Color.WHITE) == Battle.Sprites.battle_traveler(Battle.Palette.SEAT_COLORS[0]), "unknown seat color uses the first traveler")
+	check.call(Battle.Sprites.battle_enemy("unknown").get_image().get_data() == Battle.Sprites.scaled("skull", 24).get_image().get_data()
+		and Battle.Sprites.battle_enemy("unknown", true).get_image().get_data() == Battle.Sprites.scaled("crown", 24).get_image().get_data(), "missing battle art retains ordinary and boss fallbacks")
+	_check_enemy_catalog(battle)
+	for elite: String in ["razorbackAlpha", "mireHexer", "cliffOgre", "frostWraith", "watcherWyvern", "thunderRoc", "obsidianSentinel"]:
+		battle.enemyId = elite
+		_broadcast()
+		_check_enemy_portrait(elite)
+		if elite == "watcherWyvern":
+			var silhouette := panel.side_b.portrait.texture.get_image().get_used_rect()
+			check.call(silhouette.size.x >= 200 and silhouette.size.y >= 148 and silhouette.end.y == 154
+				and absf(silhouette.get_center().x - 112) <= 1, "gliding wyvern fills its battle width and retains the 11px native hover gap")
+	battle.kind = "boss"
+	battle.erase("tileIndex")
+	var boss_regions := {"banditChief": "foothill", "frostFang": "mountainside", "dragon": "summit"}
+	for boss: String in boss_regions:
+		battle.enemyId = boss
+		_broadcast()
+		check.call(scenery.region == boss_regions[boss], "boss without tile context retains the scenery for " + boss)
+		if boss == "banditChief":
+			_check_enemy_portrait(boss)
+			check.call(not panel.side_b.giant and not panel.duel.vertical and panel.side_a.anchor_right == 0.5,
+				"山匪头目仍与旅者左右对峙")
+		else:
+			check.call(panel.side_b.portrait.texture == Battle.Giants.PORTRAITS[boss] and panel.side_a.giant
+				and panel.duel.vertical and scenery._backdrop.texture == Battle.Giants.FLOORS[boss],
+				"仅高大首领切换近景、背身和专属地面 " + boss)
+		var native := load("res://assets/battle/enemies/%s.png" % boss) as Texture2D
+		var card := Battle.Sprites.boss(boss)
+		check.call(card.get_size() == native.get_size() and card.get_image().get_data() == native.get_image().get_data(), "boss card uses the complete native image at 1x for " + boss)
+	await main.get_tree().process_frame
+	await main.get_tree().process_frame
+	var front := panel.side_a._actor_slot.get_global_rect()
+	var head := panel.side_b._actor_slot.get_global_rect()
+	check.call(head.end.y < front.position.y and head.get_center().x == front.get_center().x and head.size.x > 6.0 * front.size.x,
+		"龙头和背身旅者沿中轴上下对峙，角跨度大于六倍旅者宽度")
+	check.call(scenery._backdrop.material.get_shader_parameter("overhead") and
+		scenery._backdrop.material.get_shader_parameter("shadow_depth") > front.end.y - head.end.y, "龙头投影覆盖旅者站位")
+	var window := panel.get_window()
+	var restore_size := window.size
+	var restore_mode := window.content_scale_mode
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	for canvas: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		window.size = canvas
+		await main.get_tree().process_frame
+		await main.get_tree().process_frame
+		var fighter := panel.side_b
+		var field := fighter.get_global_rect()
+		var art := fighter.portrait.get_global_rect()
+		var hud := fighter._hud.get_global_rect()
+		check.call(art.size == fighter.portrait.texture.get_size() * Battle.Giants.unit(field.size) and art.position.y < 0
+			and field.encloses(fighter.inspect_button.get_global_rect()) and field.encloses(hud) and not hud.intersects(art)
+			and not hud.intersects(panel.get_node("%Cards").get_global_rect()), "龙角出画，点击范围与血条保持在场内 %s" % canvas)
+	window.size = restore_size
+	window.content_scale_mode = restore_mode
+	state.map = original_map
+
+
+func _check_enemy_catalog(battle: Dictionary) -> void:
+	const FLYING := ["caveBats", "frostWraith", "thunderEagle", "thunderRoc", "watcherWyvern"]
+	var entries: Dictionary = Battle.Catalog.load_catalog().enemies
+	var images := {}
+	for id: String in entries:
+		var path := "res://assets/battle/enemies/%s.png" % id
+		if not ResourceLoader.exists(path):
+			check.call(false, "缺少正式战斗立绘 " + id)
+			continue
+		var original := (load(path) as Texture2D).get_image()
+		var signature := hash(original.get_data())
+		var margin := original.get_height() - original.get_used_rect().end.y
+		check.call(not images.has(signature) and margin == (11 if id in FLYING else 2)
+			and Battle.Sprites.enemy_portrait(id).get_image().get_data() == original.get_data(),
+			"敌情页使用独立原图，落地和悬空余量正确 " + id)
+		images[signature] = true
+		battle.enemyId = id
+		_broadcast()
+		var texture := Battle.Sprites.battle_enemy(id)
+		original.resize(original.get_width() * 2, original.get_height() * 2, Image.INTERPOLATE_NEAREST)
+		check.call(texture.get_image().get_data() == original.get_data() and panel.side_b.portrait.texture == texture
+			and not panel.side_b.portrait.flip_h and panel.side_b._actor_slot.size == texture.get_size(),
+			"战斗按两倍原生像素显示同一立绘 " + id)
+	check.call(images.size() == 21 and images.size() == entries.size(), "21 种敌人全部有独立贴图")
+
+
+func _check_enemy_portrait(enemy: String) -> void:
+	var image := (load("res://assets/battle/enemies/%s.png" % enemy) as Texture2D).get_image()
+	check.call(panel.side_b._actor_slot.size == Vector2(image.get_size() * 2) and panel.side_b.portrait.size == panel.side_b._actor_slot.size, "native portrait and its battle slot agree at 2x for " + enemy)
+	image.resize(image.get_width() * 2, image.get_height() * 2, Image.INTERPOLATE_NEAREST)
+	check.call(not panel.side_b.portrait.flip_h and panel.side_b.portrait.texture.get_image().get_data() == image.get_data(), "battle presents the authored left-facing portrait at 2x for " + enemy)
+
+
+func _test_status_icons() -> void:
+	var art := {}
+	var affixes: Dictionary = Battle.Catalog.load_catalog().eliteAffixes
+	var button: Button
+	for kind: String in affixes:
+		panel._show_status({"enemyId": "slime", "enemyAffix": kind})
+		var current := panel.side_b.status.get_node("affix") as Button
+		var path := "res://assets/icons/affix_%s.png" % kind
+		var signature := hash(current.icon.get_image().get_data())
+		check.call((button == null or current == button) and current.icon.resource_path == path
+			and current.icon.get_size() == Vector2(16, 16) and not art.has(signature)
+			and current.tooltip_text.contains(affixes[kind].name) and current.accessibility_name == current.tooltip_text,
+			"词条在同一个按钮上同步更新图标、提示及读屏 " + kind)
+		button = current
+		art[signature] = true
+	panel._show_status({"enemyId": "uncannyFlesh", "nextPlayerAttackPenalty": 3, "enemyAttacksPerformed": 2})
+	var frost := panel.side_a.status.get_node("frost") as Button
+	var countdown := panel.side_b.status.get_node("disintegrate") as Button
+	for status: Button in [frost, countdown]:
+		var signature := hash(status.icon.get_image().get_data())
+		check.call(status.icon.resource_path == "res://assets/icons/status_%s.png" % status.name
+			and status.icon.get_size() == Vector2(16, 16) and not art.has(signature)
+			and status.text == ("3" if status == frost else "2"), "状态图标与原计数同时显示 " + status.name)
+		art[signature] = true
+	check.call(art.size() == 9 and not button.visible and button.icon == null and button.tooltip_text.is_empty(),
+		"七个词条、两个状态互不重复，无词条时清除上场图标")
+	panel._show_status({})
+	check.call(not panel.side_a.status.visible and not panel.side_b.status.visible and frost.icon == null and countdown.icon == null,
+		"新战斗无状态时不保留霜冻与崩解")
+	check.call(Battle.Sprites.affix_icon("missing") == Battle.Sprites.scaled("star", 16)
+		and Battle.Sprites.equipment_icon("missing") == Battle.Sprites.scaled("bag", 24),
+		"未收录的词条和类别仍可显示通用图标")

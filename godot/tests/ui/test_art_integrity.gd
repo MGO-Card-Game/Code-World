@@ -1,0 +1,119 @@
+extends "res://tests/support/catalog_fixture.gd"
+
+const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
+const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
+const ScrollCardNode = preload("res://scripts/client/ui/common/scroll_card.gd")
+
+
+func _asset(path: String) -> void:
+	var file := "res://assets/" + path + ".png"
+	check.call(FileAccess.file_exists(file) and ResourceLoader.exists(file), "缺少素材 " + file)
+
+
+func run() -> void:
+	_test_scroll_art()
+	var cards := []
+	for sheet in Sprites.SCROLL_SHEETS:
+		_asset("scrolls/" + sheet)
+		cards.append_array(Sprites.SCROLL_SHEETS[sheet])
+	_same_ids(cards, c.scrolls.keys(), "卷轴图集")
+	var equipment := []
+	for sheet in ShopArt.SHEETS:
+		if sheet != "provisions": equipment.append_array(ShopArt.SHEETS[sheet])
+	_same_ids(equipment, c.equipment.keys(), "装备图集")
+	for file in ["shop/items", "rewards/items", "sprites/scroll_back", "sprites/scroll_back_small"]: _asset(file)
+	for category in r.slots: _asset("icons/eq_" + category)
+	for id in r.affixes: _asset("icons/affix_" + id)
+	for id in Sprites.STATUS_FALLBACKS: _asset("icons/status_" + id)
+	for id in r.enemies: _asset("battle/enemies/" + id)
+	for id in r.events: _asset("events/" + id)
+	for i in r.initial.seats.size(): _asset("battle/travelers/seat_%d" % i)
+	for id in r.pools.regions:
+		_asset("map/backgrounds/" + id)
+		_asset("battle/backgrounds/" + id)
+		_asset("shop/" + id)
+		_asset("shop/" + ShopArt.SCENES[id])
+
+
+func _test_scroll_art() -> void:
+	var kinds := {}
+	var pictures := {}
+	var icons := {}
+	var rarities := {}
+	var card := ScrollCardNode.new()
+	var reward := ScrollCardNode.new(2)
+	card.toggle_mode = true
+	for sheet: String in Sprites.SCROLL_SHEETS:
+		for kind: String in Sprites.SCROLL_SHEETS[sheet]:
+			var info := Catalog.scroll_info(kind)
+			if info.is_empty() or kinds.has(kind):
+				check.call(false, "重复或未收录的卷轴 " + kind)
+				continue
+			kinds[kind] = true
+			card.show_card(info, true, kind)
+			var art := card.art.texture
+			var image := art.get_image()
+			var signature := hash(image.get_data())
+			var icon := Sprites.scroll_icon(info)
+			icons[icon] = true
+			rarities[info.rarity] = true
+			var clear := true
+			# 角标距卡边 6px，卡图距卡边 4px，因此在卡图中的起点是 (2, 2)。
+			for y in range(2, 14):
+				for x in range(2, 14):
+					clear = clear and image.get_pixel(x, y).get_luminance() < 0.5
+			check.call(art is AtlasTexture and art.get_size() == Vector2(64, 64) and not pictures.has(signature) and clear
+				and card.category_icon.texture == Sprites.scaled(icon, 12) and card.card_name == info.name
+				and card.face.get_theme_stylebox("panel").border_color == card.Palette.RARITY_LINE[info.rarity]
+				and Sprites.scroll_thumbnail(kind).get_size() == Vector2(32, 32), "独立插图、角标留白和稀有度 " + kind)
+			var small := card.category_icon.texture
+			var doubled := small.get_image()
+			doubled.resize(24, 24, Image.INTERPOLATE_NEAREST)
+			card.mouse_entered.emit()
+			var large := card.category_icon.texture
+			check.call(card.category_icon.get_rect() == Rect2(6, 6, 24, 24)
+				and large.get_image().get_data() == doubled.get_data(), "悬停只放大原角标 " + kind)
+			card.mouse_exited.emit()
+			check.call(card.category_icon.texture == small and card.category_icon.size == Vector2(12, 12), "移开后恢复角标 " + kind)
+			reward.show_card(info, true, kind)
+			check.call(reward.art.texture == art and reward.category_icon.texture == Sprites.scroll_badge(info)
+				and reward.category_icon.texture == large
+				and reward.category_icon.texture.get_size() == Vector2(24, 24)
+				and reward.art.get_rect() == Rect2(8, 8, 128, 128) and reward.category_icon.get_rect() == Rect2(12, 12, 24, 24)
+				and reward.name_label.text == info.name and reward.face.get_theme_stylebox("panel").border_color == card.Palette.RARITY_LINE[info.rarity],
+				"双倍领奖卡面复用手牌插图、稀有度和悬停角标 " + kind)
+			pictures[signature] = true
+	check.call(kinds.size() == 52 and kinds.size() == Catalog.load_catalog().scrolls.size()
+		and icons.size() == 5 and rarities.size() == 4, "卷轴图集覆盖完整内容目录、五种角标和四档稀有度")
+	card.set_chosen(true)
+	card.tooltip_text = card.card_name
+	card.accessibility_description = card.card_name
+	card.show_card({}, false)
+	check.call(card.back_mark.visible and not card.button_pressed and not card._selection_outline.visible
+		and card.art.texture == null and card.category_icon.texture == null and card.tooltip_text.is_empty()
+		and card.accessibility_name == "未知卷轴" and card.accessibility_description.is_empty(), "复用为暗牌时删除全部可识别信息")
+	card.set_exposed_width(55)
+	reward.show_card({}, true, "", "一张卷轴")
+	check.call(Sprites.SCROLL_BACK.get_size() == ScrollCardNode.CARD_SIZE and Sprites.SCROLL_BACK_SMALL.get_size() == Vector2(44, 56),
+		"手牌与商栈使用各自原生尺寸的牌背")
+	for back: ScrollCardNode in [card, reward]:
+		check.call(back.back_mark.visible and back.back_mark.texture == Sprites.SCROLL_BACK
+			and back.back_mark.get_rect() == Rect2(Vector2.ZERO, back.size)
+			and not back.name_label.visible and not back._plate.visible, "叠放手牌和双倍领奖卡只显示整张牌背")
+	card.show_card(Catalog.scroll_info("might"), true, "might")
+	check.call(not card.back_mark.visible and card.name_label.visible and card._plate.visible
+		and card.art.texture == Sprites.scroll_art("might", "attack") and card.name_label.text == "力量卷轴",
+		"暗牌重新亮出时恢复插图和牌名")
+	check.call(Sprites.scroll_art("missing", "defense") == Sprites.scaled("scroll_frost", 64), "缺图时仍能显示山景")
+	card.free()
+	reward.free()
+	var icons_seen := {}
+	for id: String in Sprites.REWARD_GLYPHS:
+		var glyph := Sprites.reward_icon(id)
+		var signature := hash(glyph.get_image().get_data())
+		check.call(glyph is AtlasTexture and glyph.get_size() == Vector2(48, 48) and glyph == Sprites.reward_icon(id)
+			and not icons_seen.has(signature), "独立领奖图标与贴图缓存 " + id)
+		icons_seen[signature] = true
+	check.call(Catalog.load_catalog().blessings.keys().all(func(kind: String) -> bool: return kind in Sprites.REWARD_GLYPHS)
+		and Catalog.load_catalog().equipment.values().all(func(info: Dictionary) -> bool: return info.category in Sprites.REWARD_GLYPHS),
+		"全部赐福与所有装备类别均有领奖图标")

@@ -1,10 +1,13 @@
 # Shared by the production exporter and both disposable QA projects.
 # All scripts under a deployment root belong to that role, including future subdirectories.
 function Get-DiceboundFileRole([string]$Path) {
+    if ($Path -match '\.gdshader(\.uid)?$' -and $Path -cnotmatch '^shaders/') {
+        throw "Shader outside shaders directory: $Path"
+    }
     switch -Regex -CaseSensitive ($Path -creplace '\.uid$','') {
         '^(scripts/shared/|data/(content_catalog|rules_data)\.json$)' { return 'Shared' }
         '^(scripts/server/|scenes/room_server\.tscn$)' { return 'Server' }
-        '^(scripts/client/|assets/|scenes/|data/room_server\.pem$)' { return 'Client' }
+        '^(scripts/client/|assets/|shaders/|scenes/|data/room_server\.pem$)' { return 'Client' }
         '^scripts/debug/' { return 'Debug' }
         '^tests/wo15_export_probe\.gd$' { return 'Probe' }
         '^tests/' { return 'Test' }
@@ -34,8 +37,8 @@ function Assert-DiceboundFiles {
     if ('Client' -in $roles) {
         $required += @('scenes/main.tscn','scripts/client/main.gd','scripts/client/session/local_host.gd','scripts/client/net/game_client.gd',
             'data/room_server.pem','assets/audio/buses.tres','assets/fonts/invite-code.fnt',
-            'scripts/client/ui/battle_landscape.gdshader','scripts/client/ui/board_shade.gdshader','scripts/client/ui/impact_flash.gdshader',
-            'scripts/client/ui/map_landscape.gdshader','scripts/client/ui/trail_surface.gdshader')
+            'shaders/battle_landscape.gdshader','shaders/board_shade.gdshader','shaders/impact_flash.gdshader',
+            'shaders/map_landscape.gdshader','shaders/trail_surface.gdshader')
     }
     if ('Debug' -in $roles) {
         $required += @('scripts/debug/local_debug_game.gd','scripts/debug/local_debug_panel.gd','scripts/debug/debug_picker.gd')
@@ -75,7 +78,9 @@ function Copy-DiceboundProject {
     $targetRoot = (Resolve-Path -LiteralPath $Destination).Path
     if (Get-ChildItem -LiteralPath $targetRoot -Force) { throw "Project directory must be empty: $targetRoot" }
     $selected = @('project.godot')
-    foreach ($name in 'assets','data','scenes','scripts','tests') {
+    $folders = @('assets','data','scenes','scripts','tests')
+    if ('Client' -in $allowed) { $folders += 'shaders' }
+    foreach ($name in $folders) {
         foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $sourceRoot $name) -File -Recurse -Force)) {
             $relative = $file.FullName.Substring($sourceRoot.Length + 1).Replace('\','/')
             if ((Get-DiceboundFileRole $relative) -in $allowed) { $selected += $relative }

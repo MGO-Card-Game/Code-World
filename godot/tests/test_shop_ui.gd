@@ -3,8 +3,8 @@ extends RefCounted
 ## 商店使用实际房主生成货架和处理购买。首掷种子 10 自然到达山脚商栈。
 const Client = preload("res://scripts/client/net/game_client.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
-const Store = preload("res://scripts/client/ui/shop_casino_overlay.gd")
-const Art = preload("res://scripts/client/ui/shop_art.gd")
+const Store = preload("res://scripts/client/ui/shop/shop_casino_overlay.gd")
+const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Sim = preload("res://tests/room_simulation.gd")
 
@@ -72,6 +72,13 @@ func _check_assets() -> void:
 			hashes[hash(art.get_image().get_data())] = true
 	check.call(hashes.size() == ids.size() and Art._tiles.size() == ids.size(), "目录与图标一一对应，不重图")
 	check.call(Art.icon("unknown") == null and Art.portrait("unknown") == null, "未知素材使用后备路径")
+	var sword := Art.icon("sword")
+	check.call(sword != null and Art.equipment_icon("sword") == sword, "装备优先使用专属图标")
+	Art._tiles.erase("sword")
+	var fallback := Art.equipment_icon("sword")
+	Art._tiles["sword"] = sword
+	check.call(fallback == Art.Sprites.equipment_icon("weapon"), "装备缺图时使用所属类别图标")
+	check.call(Art.equipment_icon("unknown") == Art.Sprites.scaled("bag", 24), "未知装备回退到背包图标")
 
 
 func run() -> void:

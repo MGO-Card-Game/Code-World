@@ -2,12 +2,12 @@ extends PanelContainer
 
 signal closed
 
-const Palette = preload("res://scripts/client/ui/ui_theme.gd")
+const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
-const Sprites = preload("res://scripts/client/ui/pixel_sprites.gd")
+const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Client = preload("res://scripts/client/net/game_client.gd")
 const Picker = preload("res://scripts/debug/debug_picker.gd")
-const Visual = preload("res://scripts/client/anim/visual_state.gd")
+const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const CATEGORIES := {"weapon":"武器", "armor":"防具", "shoes":"鞋履", "accessory":"饰品"}
 const SHORTCUTS := {"might":"力量", "guard":"护盾", "fate":"D20", "dragonStrike":"巨龙"}
 

@@ -3,9 +3,9 @@ extends Node
 ## 只由 check-wo15-export.ps1 挂到临时工程，随实际游戏主场景启动。
 const DEBUG_DIR := "res://scripts/debug/"
 const Pve = preload("res://scripts/shared/rules/pve.gd")
-const Giants = preload("res://scripts/client/ui/giant_arena.gd")
-const EventArt = preload("res://scripts/client/ui/map_event_art.gd")
-const ShopArt = preload("res://scripts/client/ui/shop_art.gd")
+const Giants = preload("res://scripts/client/ui/battle/giant_arena.gd")
+const EventArt = preload("res://scripts/client/ui/map_event/map_event_art.gd")
+const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 
 
@@ -44,6 +44,12 @@ func _verify() -> void:
 	await get_tree().process_frame
 	var valid: bool = report.local and report.speed and debug == args.has("--expect-debug") and debug != report.release \
 		and report.scripts.size() == (0 if args.has("--expect-stripped") else 3)
+	report.shaders = []
+	for stem: String in ["battle_landscape", "board_shade", "impact_flash", "map_landscape", "trail_surface"]:
+		var shader := load("res://shaders/%s.gdshader" % stem) as Shader
+		if shader != null and not shader.code.is_empty():
+			report.shaders.append(stem)
+	valid = valid and report.shaders.size() == 5
 	if debug:
 		var panel = main.local_menu.debug_panel
 		report.open = client.can_debug_local() and panel != null and panel.is_visible_in_tree()

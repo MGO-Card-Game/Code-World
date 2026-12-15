@@ -1,5 +1,7 @@
 # Godot 项目进度与迁移记录
 
+**2026-12-15 已完成[目录重构阶段 3](project-structure-refactor.md#阶段-3-验收记录)。** 客户端界面按功能分组，演出时序和音频独立存放，五个 Shader 已移至 [shaders/](../godot/shaders/)。详见[目录与测试说明](../godot/README.md#内容同步与测试)。
+
 **2026-12-15 已完成[目录重构阶段 2](project-structure-refactor.md#阶段-2-验收记录)。** 共用逻辑、客户端与房间服已分别移入 `scripts/shared/`、`scripts/client/` 和 `scripts/server/`。构建按目录选择脚本，场景入口、协议和公网部署保持不变。参见[项目目录](GameRule.md#24-godot-项目目录)。
 
 **2026-12-14 已完成 [WO24](work-orders/wo24-archive-web-and-pure-godot.md)。** 客户端、独立房间服和规则回归统一使用 Godot。旧网页原型已停止维护，保存在 [Code-World-Web](https://github.com/Rys1amNXxx/Code-World-Web)。历史工单里的双引擎对照与旧工程路径按当时基线留存，当前操作以 [Godot 测试说明](../godot/README.md#内容同步与测试)为准。
@@ -24,7 +26,7 @@ Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/
 
 「本机双人」在 Godot 进程中生成地图、结算动作和分发座位视图，无需房间服或 Steam。大厅只创建两席，自动切换到当前需要操作的人。联机建房人数设置不影响本机。底层保留 2–4 席能力，供多人联机和规则回放使用。[本机入口](../godot/scripts/client/net/game_client.gd) · [本机房主](../godot/scripts/client/session/local_host.gd) · [本机规则](../godot/scripts/shared/rules/engine.gd)
 
-每次行动的 `lastEvents` 决定投骰、移动、伤害和旁白的播放顺序。随包的 `content_catalog.json` 提供公开资料，`rules_data.json` 提供本机和房间服的结算参数。两份数据直接在 [godot/data](../godot/data/) 维护。[数据检查](../godot/tests/test_data_integrity.gd)核对目录、卡池、处理器和资源。[内容扩展指南](content-extension.md) · [事件播放控制器](../godot/scripts/client/anim/playback_controller.gd)
+每次行动的 `lastEvents` 决定投骰、移动、伤害和旁白的播放顺序。随包的 `content_catalog.json` 提供公开资料，`rules_data.json` 提供本机和房间服的结算参数。两份数据直接在 [godot/data](../godot/data/) 维护。[数据检查](../godot/tests/test_data_integrity.gd)核对目录、卡池、处理器和资源。[内容扩展指南](content-extension.md) · [事件播放控制器](../godot/scripts/client/playback/playback_controller.gd)
 
 ## Steam 好友局的目标架构
 

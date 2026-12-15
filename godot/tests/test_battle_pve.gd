@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Battle = preload("res://scripts/client/ui/battle_panel.gd")
-const ScrollCardNode = preload("res://scripts/client/ui/scroll_card.gd")
-const Outcome = preload("res://scripts/client/ui/outcome_overlay.gd")
+const Battle = preload("res://scripts/client/ui/battle/battle_panel.gd")
+const ScrollCardNode = preload("res://scripts/client/ui/common/scroll_card.gd")
+const Outcome = preload("res://scripts/client/ui/overlays/outcome_overlay.gd")
 
 var _check: Callable
 var main: Node
@@ -139,14 +139,14 @@ func _test_dice_faces() -> void:
 	actor.animate("a", roll, 0.1)
 	_check.call(actor.dice_grid.get_children().all(func(die): return die.uses_d20) and not actor.total.visible,
 		"高面骰滚动时保持统一骰底，不提前显示总值")
-	actor.animate("a", roll, Battle.Face.LAND_AT)
+	actor.animate("a", roll, Battle.Visual.ROLL_LAND_AT)
 	_check.call(actor.dice_grid.get_child(0)._face == 23 and actor.dice_grid.get_child(1)._face == 3
 		and actor.dice_grid.get_children().all(func(die): return die.uses_d20)
 		and actor.roll.text == "攻击 · D24" and actor.total.text == "31", "D24 高低点共用骰底，保留真实结果与合计")
 	var initiative := {"type":"initiativeRolled", "rollA":2, "rollB":1}
 	var traveler := {"equipment":[{"kind":"oldLeatherBoots"}], "blessings":[]}
 	actor.show_stats(traveler, 1, "a", "a", initiative, {})
-	actor.animate("a", initiative, Battle.Face.LAND_AT)
+	actor.animate("a", initiative, Battle.Visual.ROLL_LAND_AT)
 	_check.call(actor.dice_grid.get_child(0).uses_d20 and actor.roll.text == "先攻 · D7"
 		and actor.total.text == "2", "装备提升先攻上限后，低点数仍使用多面骰")
 
@@ -458,10 +458,16 @@ func _test_attack_stance() -> void:
 	_check.call(not a.attack_ring_visible and not b.attack_ring_visible, "battle opening has no attacker ring")
 	_step()
 	var roll_ms: float = main.playback.queue.remaining_ms()
-	main._process((roll_ms * panel.Face.LAND_AT - 1.0) / 1000.0)
+	main._process((roll_ms * Battle.Visual.ROLL_LAND_AT - 1.0) / 1000.0)
+	_check.call(main.event_audio._played_id != 5, "先攻骰落定前不播放落骰音效")
 	_check.call(not a.attack_ring_visible and not b.attack_ring_visible and a._actor_slot.position == rest_a and b._actor_slot.position == rest_b, "both stand at rest one millisecond before initiative lands")
 	_check.call(a.inspect_button.tooltip_text == a.actor_name and b.inspect_button.accessibility_description == b.actor_name, "portraits identify both combatants without disclosing initiative early")
 	main._process(0.001)
+	var landing: AudioStreamPlayback = main.event_audio.get_stream_playback()
+	_check.call(landing != null and main.event_audio.stream == main.event_audio.LAND
+		and main.event_audio._played_id == 5, "先攻骰揭晓时播放落骰音效")
+	_broadcast()
+	_check.call(main.event_audio.get_stream_playback() == landing, "重复广播不重播落骰音效")
 	_check.call(b.is_attacking and b.attack_ring_visible and not a.is_attacking and not a.attack_ring_visible and panel.initiative.text == b.actor_name + "先攻", "initiative landing reveals the first attacker and its ring together")
 	_check.call(a._actor_slot.position == rest_a and b._actor_slot.position == rest_b + Vector2(-5, 0), "only the first attacker steps toward the center")
 	_step()
@@ -556,7 +562,12 @@ func _test_visuals() -> void:
 	_check.call(panel.side_a.roll.text == "掷骰中…", "attacker tosses before showing the result")
 	space.pressed = true
 	main.get_viewport().push_input(space, true)
-	main._process(0.125)
+	main._process(0.102)
+	_check.call(main.event_audio._played_id != 12 and not panel.side_a.total.visible, "两倍速下落骰前仍隐藏点数并保持安静")
+	main._process(0.001)
+	_check.call(main.event_audio._played_id == 12 and main.event_audio.stream == main.event_audio.LAND
+		and panel.side_a.total.visible and panel.side_a.total.text == "22", "两倍速下落骰音效与攻击点数同步")
+	main._process(0.022)
 	_check.call(main.map_music.values().all(func(track): return track.pitch_scale == 1.0) and AudioServer.playback_speed_scale == 1.0,
 		"按住空格只加速战斗演出，音乐音高与音频时钟保持原速")
 	space.pressed = false

@@ -4,8 +4,8 @@ extends RefCounted
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
-const Sprites = preload("res://scripts/client/ui/pixel_sprites.gd")
-const ShopArt = preload("res://scripts/client/ui/shop_art.gd")
+const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
+const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
 const TABLES := {"scrolls":"scrolls", "equipment":"equipment", "enemies":"enemies",
 	"blessings":"blessings", "eliteAffixes":"affixes", "mapEvents":"events"}
 const ENEMY_STATS := ["attack", "defense", "maxHp", "attackDice", "defenseDice", "attackSides", "defenseSides"]

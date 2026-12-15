@@ -1,24 +1,24 @@
 extends RefCounted
 
-## 只读 res://。先检查部署边界，再检查客户端内部仍待拆分的表现层。
+## 只读 res://。先检查部署边界，再检查演出、音频和各界面的依赖方向。
 const GAME_CLIENT := "scripts/client/net/game_client.gd"
 const SERVER_SCENE := "scenes/room_server.tscn"
 const MAIN_SCENE := "scenes/main.tscn"
 const DEBUG_LOADS := {
 	GAME_CLIENT: "scripts/debug/local_debug_game.gd",
-	"scripts/client/ui/local_game_menu.gd": "scripts/debug/local_debug_panel.gd",
+	"scripts/client/ui/lobby/local_game_menu.gd": "scripts/debug/local_debug_panel.gd",
 }
-# 阶段 3 移除。发牌和出牌归入 UI 特效，落骰时点和图标查询各自下沉。
-const TEMPORARY_EDGES := {
-	"scripts/client/anim/opening_deal.gd": ["scroll_card.gd", "pixel_sprites.gd", "ui_theme.gd"],
-	"scripts/client/anim/scroll_cast.gd": ["scroll_card.gd", "pixel_sprites.gd", "ui_theme.gd"],
-	"scripts/client/anim/event_audio.gd": ["roll_face.gd"],
-	"scripts/client/ui/item_choices.gd": ["trade_side.gd"],
+# 只有检视页和地图事件复用其他业务界面，反向引用会形成循环。
+const UI_DEPENDENCIES := {
+	"inspect": ["board", "battle"],
+	"map_event": ["overlays"],
+	"board": [], "battle": [], "lobby": [], "overlays": [], "shop": [], "trade": [],
 }
-const ART := ["ui_theme.gd", "pixel_sprites.gd", "shop_art.gd", "journey_art.gd"]
-const COMMON := ["scroll_card.gd", "hand_rail.gd", "roll_face.gd", "item_choices.gd",
-	"phase_modal.gd", "reward_modal.gd", "pve_loot_cards.gd"]
-const PLAYBACK := ["event_queue.gd", "playback_controller.gd", "visual_state.gd"]
+const UI_SCENES := {
+	"scenes/battle_panel.tscn": "battle",
+	"scenes/inspect_overlay.tscn": "inspect",
+	"scenes/lobby_drawer.tscn": "lobby",
+}
 # 逐个识别注释、完整字符串和标识符。字符串内部的伪调用和 # 不能变成代码。
 var _lex := RegEx.create_from_string(r"""(?s)#[^\n]*|"{3}(?:\\.|.)*?"{3}|'{3}(?:\\.|.)*?'{3}|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[a-zA-Z_]\w*|[^\s]""")
 var _external := RegEx.create_from_string(r'^\s*\[ext_resource\b[^\]]*\bpath\s*=\s*"([^"]+)"')
@@ -68,14 +68,12 @@ static func _role(path: String) -> String:
 	if path.begins_with("scripts/shared/rules/"): return "rules"
 	if path.begins_with("scripts/shared/data/") or path in ["data/rules_data.json", "data/content_catalog.json"]: return "data"
 	if path.begins_with("scripts/shared/"): return "shared"
-	if path.begins_with("scripts/client/anim/"):
-		if path.get_file() in PLAYBACK: return "playback"
-		if path.get_file() in ["opening_deal.gd", "scroll_cast.gd"]: return "effects"
-		return "audio"
+	if path.begins_with("scripts/client/playback/"): return "playback"
+	if path.begins_with("scripts/client/audio/"): return "audio"
+	if path in UI_SCENES: return UI_SCENES[path]
 	if path.begins_with("scripts/client/ui/"):
-		if path.get_file() in ART: return "art"
-		if path.get_file() in COMMON: return "common"
-		return "ui"
+		var area := path.trim_prefix("scripts/client/ui/").get_slice("/", 0)
+		return area if area in UI_DEPENDENCIES or area in ["art", "common", "effects"] else "unknown"
 	if path.begins_with("assets/") or path.begins_with("shaders/"): return "asset"
 	if path.begins_with("scripts/") and not path.begins_with("scripts/client/"): return "unknown"
 	return "client"
@@ -84,7 +82,7 @@ static func _role(path: String) -> String:
 static func _violation(source: String, target: String, kind: String) -> String:
 	var a := _role(source)
 	var b := _role(target)
-	if b == "unknown": return "脚本未归入客户端、共用层、房间服或调试目录"
+	if b == "unknown": return "脚本没有明确的目录归属"
 	if b == "test": return "正式工程不能引用测试"
 	if b == "debug" and a != "debug":
 		if kind == "load" and DEBUG_LOADS.get(source) == target: return ""
@@ -96,15 +94,16 @@ static func _violation(source: String, target: String, kind: String) -> String:
 	if (a == "rules" and b not in ["rules", "data"]) or (a == "data" and b != "data"):
 		return "规则和数据不能反向依赖上层"
 	if b == "server" and a != "server": return "客户端不能引用独立房间服"
-	if target.get_base_dir() == "scripts/client/ui" and target.get_file() in TEMPORARY_EDGES.get(source, []):
-		return ""
-	if a == "playback" and b not in ["playback", "data"]: return "播放时序不能依赖界面或音频"
+	if a == "playback" and b not in ["playback", "data"]: return "播放时序不能依赖界面、音频或网络"
 	if a == "audio" and b not in ["audio", "playback", "asset", "data"]: return "音频不能依赖界面"
-	if a == "ui" and b == "audio": return "界面不直接控制音频"
-	if a == "effects" and b not in ["effects", "playback", "asset", "rules", "data"]:
-		return "演出特效新增了反向界面依赖"
+	if a in UI_DEPENDENCIES:
+		if b == "audio": return "界面不直接控制音频"
+		if b in UI_DEPENDENCIES and b != a and b not in UI_DEPENDENCIES[a]:
+			return "业务界面不能反向或跨域引用"
+	if a == "effects" and b not in ["effects", "common", "art", "playback", "asset", "data"]:
+		return "演出特效不能依赖业务界面"
 	if a == "art" and b not in ["art", "asset", "data"]: return "美术层不能依赖控件或业务"
-	if a == "common" and b not in ["common", "art", "asset", "data"]: return "通用控件不能依赖业务"
+	if a == "common" and b not in ["common", "art", "playback", "asset", "data"]: return "通用控件不能依赖业务"
 	return ""
 
 
@@ -115,7 +114,7 @@ func _scan(files: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	for path: String in files:
 		if _role(path) == "unknown":
-			errors.append("%s:1 脚本所在目录没有明确的打包归属" % path)
+			errors.append("%s:1 脚本没有明确的目录归属" % path)
 		if path.ends_with(".gd"):
 			_parse_script(path, files[path], classes, edges)
 		else:
@@ -172,10 +171,20 @@ func _parse_script(path: String, code: String, classes: Dictionary, edges: Array
 
 func _examples() -> void:
 	var rule := "scripts/shared/rules/example.gd"
-	var ui := "scripts/client/ui/example.gd"
+	var ui := "scripts/client/ui/board/example.gd"
 	var debug := 'load("res://scripts/debug/local_debug_game.gd")'
 	var samples := {
-		"共用层越界和相对路径": {rule:'const X = preload("../../client/ui/example.gd")'},
+		"界面脚本必须归类": {"scripts/client/ui/misplaced.gd":"extends Control"},
+		"公共选择器不能加载交易面板": {"scripts/client/ui/common/item_choices.gd":'const X = preload("../trade/trade_side.gd")'},
+		"美术不能反向加载控件": {"scripts/client/ui/art/shop_art.gd":'const X = preload("../common/item_choices.gd")'},
+		"特效不能加载战斗场景": {"scripts/client/ui/effects/scroll_cast.gd":'const X = preload("res://scenes/battle_panel.tscn")'},
+		"落骰音效不能加载骰面": {"scripts/client/audio/event_audio.gd":'const X = preload("../ui/common/roll_face.gd")'},
+		"播放时序不能加载音频": {"scripts/client/playback/event_queue.gd":'const X = preload("../audio/event_audio.gd")'},
+		"界面不能控制音频": {ui:'const X = preload("../../audio/event_audio.gd")'},
+		"棋盘不能反向引用检视": {ui:'const X = preload("../inspect/inspect_overlay.gd")'},
+		"战斗不能反向引用检视": {"scripts/client/ui/battle/battle_panel.gd":'const X = preload("res://scenes/inspect_overlay.tscn")'},
+		"弹层不能反向引用地图事件": {"scripts/client/ui/overlays/phase_overlay_router.gd":'const X = preload("../map_event/map_event_overlay.gd")'},
+		"共用层越界和相对路径": {rule:'const X = preload("../../client/ui/board/example.gd")'},
 		"共用会话不能依赖房间服": {"scripts/shared/session/example.gd":'const X = preload("res://scripts/server/room_host.gd")'},
 		"共用协议不能依赖客户端": {"scripts/shared/net/example.gd":'const X = preload("res://scripts/client/net/game_client.gd")'},
 		"规则不能依赖会话": {rule:'const X = preload("../session/local_game.gd")'},
@@ -192,15 +201,18 @@ func _examples() -> void:
 		"跨层继承": {rule:"extends SampleView", ui:"class_name SampleView"},
 		"自动加载节点": {rule:'var c = get_node("/root/GameClient")'},
 		"公共数据跨层加载": {"scripts/shared/data/sample.gd":'var v = load("res://scenes/main.tscn")'},
-		"时序不能引用 UI": {"scripts/client/anim/visual_state.gd":'var a = load("res://scripts/client/ui/roll_face.gd")'},
-		"公共控件不能反向引用商店": {"scripts/client/ui/scroll_card.gd":'var a = preload("res://scripts/client/ui/shop_card.gd")'},
+		"时序不能引用 UI": {"scripts/client/playback/visual_state.gd":'var a = load("res://scripts/client/ui/common/roll_face.gd")'},
+		"公共控件不能反向引用商店": {"scripts/client/ui/common/scroll_card.gd":'var a = preload("res://scripts/client/ui/shop/shop_card.gd")'},
 	}
 	for label in samples:
 		_check.call(_scan(samples[label]).size() == 1, "架构反例 " + label)
 	var ok := {GAME_CLIENT:debug, ui:"class_name SampleView",
-		rule:"extends \"./state.gd\"\n# SampleView.new()\nvar text = 'preload(\"res://scripts/client/ui/example.gd\") # SampleView'"}
-	_check.call(_scan(ok).is_empty(), "允许规则内部依赖、开发入口动态加载，忽略注释与字符串")
-	var failure := _scan({rule:'# comment\nvar b = preload(\n  "../../client/ui/example.gd")'})
+		"scripts/client/ui/effects/sample.gd":'const Card = preload("../common/scroll_card.gd")',
+		"scripts/client/ui/inspect/sample.gd":'const Board = preload("../board/example.gd")',
+		"scripts/client/ui/map_event/sample.gd":'const Router = preload("../overlays/phase_overlay_router.gd")',
+		rule:"extends \"./state.gd\"\n# SampleView.new()\nvar text = 'preload(\"res://scripts/client/ui/board/example.gd\") # SampleView'"}
+	_check.call(_scan(ok).is_empty(), "允许规则内部依赖、界面单向复用和开发入口动态加载，忽略注释与字符串")
+	var failure := _scan({rule:'# comment\nvar b = preload(\n  "../../client/ui/board/example.gd")'})
 	_check.call(failure.size() == 1 and failure[0].begins_with(rule + ":3 -> " + ui), "错误包含来源、行号和归一化路径")
 	var config := '[application]\nrun/main_scene="res://%s"\n[autoload]\nGameClient="*res://%s"\n' % [MAIN_SCENE, GAME_CLIENT]
 	_check.call(_valid_project(config) and not _valid_project(config.replace(MAIN_SCENE, SERVER_SCENE))

@@ -1,9 +1,9 @@
 extends RefCounted
 
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
-const MapUse = preload("res://scripts/client/ui/map_scroll_use.gd")
-const EventOverlay = preload("res://scripts/client/ui/map_event_overlay.gd")
-const Inspect = preload("res://scripts/client/ui/inspect_overlay.gd")
+const MapUse = preload("res://scripts/client/ui/board/map_scroll_use.gd")
+const EventOverlay = preload("res://scripts/client/ui/map_event/map_event_overlay.gd")
+const Inspect = preload("res://scripts/client/ui/inspect/inspect_overlay.gd")
 const Pointer = preload("res://tests/test_battle_pve.gd")
 const A := "player1"
 const B := "player2"

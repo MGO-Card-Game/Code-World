@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Queue = preload("res://scripts/client/anim/event_queue.gd")
-const Visual = preload("res://scripts/client/anim/visual_state.gd")
-const Playback = preload("res://scripts/client/anim/playback_controller.gd")
+const Queue = preload("res://scripts/client/playback/event_queue.gd")
+const Visual = preload("res://scripts/client/playback/visual_state.gd")
+const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 
 var _check: Callable
 

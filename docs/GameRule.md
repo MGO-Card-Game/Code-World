@@ -1954,6 +1954,7 @@ godot/
 ├─ assets/           美术、字体和音频
 ├─ data/             内容目录、规则数据和公网证书
 ├─ scenes/           主场景与独立房间服入口
+├─ shaders/          棋盘、路线、战场和命中特效的 Shader
 ├─ scripts/
 │  ├─ shared/
 │  │  ├─ data/       数据读取
@@ -1964,8 +1965,20 @@ godot/
 │  │  ├─ main.gd     主场景入口
 │  │  ├─ net/        GameClient 单例
 │  │  ├─ session/    本机双人房主 LocalHost
-│  │  ├─ anim/       事件播放、演出和音频
-│  │  └─ ui/         棋盘、卡牌、战斗和弹层
+│  │  ├─ playback/   事件队列、演出时序与表现快照
+│  │  ├─ audio/      配乐、环境声与事件音效
+│  │  └─ ui/
+│  │     ├─ art/     主题、图集和图标查询
+│  │     ├─ common/  通用控件与弹层基类
+│  │     ├─ effects/ 发牌和亮牌特效
+│  │     ├─ lobby/   大厅、等待室与本机菜单
+│  │     ├─ board/   棋盘、手牌、日志与移动
+│  │     ├─ battle/  战斗场景和首领演出
+│  │     ├─ shop/    商栈和赌场
+│  │     ├─ trade/   交易
+│  │     ├─ map_event/ 地图事件
+│  │     ├─ inspect/ 检视、背包与敌情
+│  │     └─ overlays/ 弹层路由与结算
 │  ├─ server/        多人房主 RoomHost、房间目录与网络服务
 │  └─ debug/         本机开发工具
 └─ tests/            数据、规则、场景和联机回归

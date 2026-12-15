@@ -1,6 +1,6 @@
 # Godot 项目结构与可维护性重构方案
 
-> **阶段 2 已完成，下一步为阶段 3。** 共用层、客户端和独立房间服已按目录划分，`client/ui/` 和 `client/anim/` 暂时保留原内部布局。[当前目录](GameRule.md#24-godot-项目目录) · [阶段 1 验收记录](#阶段-1-验收记录) · [阶段 2 验收记录](#阶段-2-验收记录) · [复测命令](#验收步骤)
+> **阶段 3 已完成，下一步为阶段 4。** 客户端界面已按功能划分，演出时序、音频与 Shader 分别存放。主场景的职责拆分留待阶段 4。[当前目录](GameRule.md#24-godot-项目目录) · [阶段 1 验收记录](#阶段-1-验收记录) · [阶段 2 验收记录](#阶段-2-验收记录) · [阶段 3 验收记录](#阶段-3-验收记录) · [复测命令](#验收步骤)
 
 **先保证每一步都能交付可运行的客户端和房间服，再整理 UI、拆分主场景。** 建议在 WO20–WO22 大规模改动规则和内容之前完成前四阶段。工具改名与文档归类随后进行。媒体清理和数据分片单独评估。
 
@@ -91,13 +91,13 @@ $checks = '.\builds\checks\refactor-1-20261215'
 
 **已验证的失败路径。** 清单反例包括漏掉 Shader、混入测试或调试脚本、服务端带美术、编译后混入服务端文件、私钥后缀、错误启动场景、探针注入失败和缺少成功标记。另在临时副本改动一条已拒绝动作，比较脚本定位到 `game-2-26.jsonl` 第 3 行。
 
-**后续迁移注意事项。** `pixel_sprites.gd`、`shop_art.gd`、`map_event_art.gd` 使用运行时路径查找美术，`phase_overlay_router.gd` 与 `roster_panel.gd` 通过节点获取 `GameClient`，调试入口见 `DEBUG_LOADS`。移动这些文件时仍需实际加载。阶段 3 要移除 `TEMPORARY_EDGES` 中列出的旧依赖，并把合法的特效引用改用新目录规则。
+**后续迁移注意事项。** `pixel_sprites.gd`、`shop_art.gd`、`map_event_art.gd` 使用运行时路径查找美术，`phase_overlay_router.gd` 与 `roster_panel.gd` 通过节点获取 `GameClient`，调试入口见 `DEBUG_LOADS`。移动这些文件时仍需实际加载。阶段 3 已移除 `TEMPORARY_EDGES`，特效引用按目录检查。
 
 ## 阶段 2 · 先落地双端目录和构建
 
 ### 2.1 目标结构
 
-以下是阶段 4 完成后的目标结构。阶段 2 的[实际目录](GameRule.md#24-godot-项目目录)仍将演出和音频放在 `client/anim/`，Shader 放在 `client/ui/`。阶段 3 再分别整理，阶段 4 建立 `client/app/`。
+以下是阶段 4 完成后的目标结构。[当前目录](GameRule.md#24-godot-项目目录)已完成阶段 3 的迁移，`client/app/` 待阶段 4 建立。
 
 ```text
 godot/
@@ -168,6 +168,8 @@ flowchart LR
     Effects --> Common
     Effects --> Playback
     Common --> Art
+    Common --> Playback
+    Effects --> Art
     Art --> Data
     Audio --> Playback
 ```
@@ -188,7 +190,7 @@ flowchart LR
 
 - 更新 [project.godot](../godot/project.godot) 的 `GameClient="*res://scripts/client/net/game_client.gd"`、主场景根脚本及所有场景外链。同步更新导出隔离脚本中用于插入探针的匹配字符串，并断言恰好匹配一次。
 - 正式构建以顶层目录决定脚本归属。服务端入口仍单独选择。客户端复制场景时排除房间服入口。保留 JSON 和公钥的导出过滤规则。
-- 此阶段 Shader 随 `client/ui/` 一起打包。阶段 3 移出时同步把 `shaders/` 加入上表的三个客户端相关副本，并将目录缺失视为失败。新增 `client/app/` 后无需再改脚本白名单。
+- 阶段 2 的 Shader 随 `client/ui/` 一起打包。阶段 3 起上表的三个客户端相关副本均要求 `shaders/`，目录或必需文件缺失即失败。新增 `client/app/` 后无需再改脚本白名单。
 - 批量迁移先列出旧路径与新路径的逐文件映射，检查目标冲突。用 `git mv` 移动源码和 UID，更新 `.gd`、`.tscn`、`.tres`、`project.godot`、PowerShell、美术导入脚本、测试及现行文档。检查旧路径残留和孤立 UID，再从干净副本导入。
 
 ### 阶段 2 验收记录
@@ -212,7 +214,7 @@ flowchart LR
 
 各组并行计时。Linux 仅验证导出和包内容，未在 Linux 主机运行。所有联机验证使用本机回环，未部署或重启公网服务。原工作区首次导入时，旧缓存仍引用迁移前的 `GameClient`。再次执行 `--headless --import` 后导入和主测试均通过，未提交缓存或导入器产生的素材配置差异。
 
-本机日志、清单和包位于 `builds/checks/refactor-2-20261215/validation/`，原工作区复测日志在同级 `workspace/`。完整运行方式见[验收步骤](#验收步骤)。以下命令核对本次逐局结果、隔离报告、包内容和源目录覆盖，并验证跨端混入、未知脚本目录等失败路径。
+本机日志、清单和包位于 `builds/checks/refactor-2-20261215/validation/`，原工作区复测日志在同级 `workspace/`。完整运行方式见[验收步骤](#验收步骤)。以下命令需要阶段 2 的 `64adfd5` 检出目录，使用当时的路径与隔离报告格式。
 
 ```powershell
 .\scripts\check-refactor.ps1 -RunDirectory '.\builds\checks\refactor-2-20261215\validation' `
@@ -223,7 +225,7 @@ flowchart LR
 
 ### 3.1 先处理依赖，再移动文件
 
-当前 `ui/` 与 `anim/` 在目录层面双向引用。事件队列、播放控制器和视觉状态已经可以独立于 UI 工作。主要调整集中在特效、骰面时序、通用图标与弹层基类。
+阶段 2 的 `ui/` 与 `anim/` 在目录层面双向引用。阶段 3 将特效放入界面层，保留独立于 UI 的事件队列、播放控制器与视觉状态。以下记录迁移前的耦合及解决方式。
 
 | 现有耦合 | 处理方式 | 验证点 |
 |---|---|---|
@@ -231,9 +233,9 @@ flowchart LR
 | `item_choices.gd`、交易、商栈和战斗共用 `phase_modal.gd` | 将 `phase_modal.gd`、`reward_modal.gd` 和其依赖 `pve_loot_cards.gd` 一起放入 `common/` | 弹层继承、物品说明、领奖和最小化恢复 |
 | `loss_picker.gd` 依赖商栈美术和装备预览 | 与 `equipment_preview.gd` 一起归入结算弹层，图标通过公共美术层取得 | 战败代价、满槽换装预览，预览不改变对局 |
 | `casino_wheel.gd` 引用 `journey_art.gd`，后者又引用 `shop_art.gd` | 两个美术提供者一起归入 `art/`。主题与基础图集也在这一层，避免基础图集回引通用控件 | 商栈、轮盘、事件和成长卡片可独立渲染 |
-| `event_audio.gd` 直接读取 `RollFace.LAND_AT` | 将落骰时点放入 `playback/` 的共享时序定义，画面和音效读同一值 | 各倍速下落骰和音效同步，跳过后无重复音效 |
+| `event_audio.gd` 直接读取 `RollFace.LAND_AT` | [VisualState.ROLL_LAND_AT](../godot/scripts/client/playback/visual_state.gd) 统一定义落骰进度 `0.32`，骰面、战报、攻防面板和音效共用 | 各倍速下落骰和音效同步，跳过后无重复音效 |
 
-`inspect/` 目前复用棋盘的地图用牌、阶段进度和战斗场景展示。`map_event/` 复用弹层路由。先保留这些单向依赖，并检查对应业务目录不反向引用。只有出现新的复用需求时再提取公共组件。
+`inspect/` 复用棋盘的地图用牌、阶段进度和战斗场景展示。`map_event/` 复用弹层路由。这三条跨业务目录的单向依赖记录在[依赖检查](../godot/tests/test_architecture.gd)的 `UI_DEPENDENCIES` 中。反向引用及其他业务目录间的直接引用会触发检查，场景外链也按所属界面判断。
 
 ### 3.2 演出和 Shader 迁移
 
@@ -267,6 +269,35 @@ flowchart LR
 | `map_event/` | 3 | `map_event_overlay.gd`、`map_event_art.gd`、`map_event_results.gd` |
 | `inspect/` | 4 | `inspect_overlay.gd`、`inspect_combat.gd`、`inspect_enemy_stats.gd`、`inspect_inventory.gd` |
 | `overlays/` | 6 | `phase_overlay_router.gd`、`outcome_overlay.gd`、`loss_picker.gd`、`equipment_preview.gd`、`growth_card.gd`、`final_standings.gd` |
+
+### 阶段 3 验收记录
+
+2026-12-15 从 `64adfd5` 开始迁移，验收记录与迁移在同一提交。使用 Windows x64、PowerShell 7.7、Godot 4.7.2 Steam 和 `4.7.2.stable` 模板。`godot/scripts/` 的 Git 树为 `5382c9ae7f5edf7e8bb922c55faa472076fdcfb0`。55 个原 UI 脚本、8 个原 `anim/` 脚本和 5 个 Shader 均与各自 UID 一起迁移。全部 122 个 UID 与阶段 2 一致。共用层、房间服、规则数据、美术与音频资源未改动。
+
+迁移前先独立验证装备图标回退和落骰同步。新增测试起初将掷骰中的隐藏标签误判为横线，按控件实际可见性修正断言后 6,804 项通过。迁移后再从暂存区导出独立副本，按[验收步骤](#验收步骤)复测。各组并行计时。
+
+| 验收组 | 耗时 | 结果 |
+|---|---:|---|
+| 独立导入 | 8 秒 | 无旧缓存的副本首次导入通过，原工作区也完成重新导入和主测试 |
+| 主测试、场景与源码联机 | 172 秒 | 6,814 项通过，比阶段 2 增加 3 项图标检查、5 项落骰检查和 10 项依赖反例。扫描 124 个文件，0 违规、0 运行错误、0 孤立节点。有声、静音、调试、事件、商栈及回环联机通过 |
+| 本机双人 | 422 秒 | 12 局共 33,023 次操作，两席各胜 6 局，逐局结果与基线一致，重开与新局首手通过 |
+| 多人模拟 | 247 秒 | 164 项房主检查，6 局共接受 17,667 次操作，逐局 JSONL 与基线逐字节一致。25 阶段 1,607 个超时样本中 705 次推进、902 次保持，协议和内容指纹未变 |
+| 导出、包联机与隔离 | 136 秒 | 按迁移表比对三个 PCK，逻辑资源和打包数据与阶段 2 一致。5 种隔离组合均能加载全部 5 个 Shader，两个房间服均未携带 Shader。Windows 导出包通过双进程开局、真实 30 秒超时与回座 |
+
+**桌面画面对照。** 在阶段 2 和阶段 3 的独立副本上分别运行 `run_presentation_smoke.gd`，以 `--scroll-casts` 和 `--giant-battles --double-speed` 配合 `--captures=<目录>` 保存截图。76 对截图中 74 对逐字节一致。两张首领入口图只在骰子的循环光晕处有差异。加入引擎参数 `--fixed-fps 60` 重跑首领场景后，含这两张在内的 68 对全部一致。覆盖棋盘、路线、出牌、战斗背景、受击、首领检视和结算。迁移后另跑商栈 313 项、地图事件 330 项、战斗控件 116 项，全部通过。商栈美术导入脚本通过 `--check-only`，未重新生成素材。
+
+| 本次产物 | PCK 逻辑资源数 | 压缩包 SHA-256 |
+|---|---:|---|
+| Windows 客户端 | 288 | `0f95a84ce132a805f3ab87171e8a052e2953e5120c1035dec74db9ba554fb7d3` |
+| Windows 房间服 | 51 | `39f42def902325922234b652bc201d139ccf287b8a0024b38bff51257df84ad2` |
+| Linux 房间服 | 51 | `6780c502ae246fec2d4e772e3b2a908fb5be1d3befbdd20a91d31ceaaa466042` |
+
+Linux 仅验证导出与包内容。联机验证均为本机回环，未部署或重启公网服务。`builds/checks/refactor-3-20261215/` 下的 `validation/` 保存日志与包，`visual/`、`fixed/` 保存截图，`audit/` 保存截图和清单比对结果。可用以下命令复核本次回归。
+
+```powershell
+.\scripts\check-refactor.ps1 -RunDirectory '.\builds\checks\refactor-3-20261215\validation' `
+    -BaselineDirectory '.\builds\checks\refactor-1-20261215\baseline'
+```
 
 ## 阶段 4 · 拆分主场景职责
 

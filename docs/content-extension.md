@@ -17,12 +17,12 @@
 
 1. 用同一 ID 在两份数据的 `scrolls` 登记。可参考 `might` 的基础效果或 `headhuntOrder` 的条件效果。核对名称、稀有度、可用时机、说明、关键词和目标选择。
 2. 常规卷轴设置 `drawable: true`，加入 `pools.scrolls`。事件或装备专属卷轴设置为 `false`，只从对应效果发放。地图出牌由 [map_actions.gd](../godot/scripts/shared/rules/map_actions.gd) 结算，战斗时机见 [selectors.gd](../godot/scripts/shared/rules/selectors.gd) 和 [battle_round.gd](../godot/scripts/shared/rules/battle_round.gd)。
-3. 在 [scrolls](../godot/assets/scrolls/) 补齐图集，按实际格子顺序更新 [PixelSprites.SCROLL_SHEETS](../godot/scripts/client/ui/pixel_sprites.gd)。检查手牌、出牌演出、暗牌和背包详情。
+3. 在 [scrolls](../godot/assets/scrolls/) 补齐图集，按实际格子顺序更新 [PixelSprites.SCROLL_SHEETS](../godot/scripts/client/ui/art/pixel_sprites.gd)。检查手牌、出牌演出、暗牌和背包详情。
 
 ### 装备与赐福
 
 1. 在两份数据的 `equipment` 登记装备。同步 `category`、稀有度和说明，规则中配置 `modifiers` 或 `effects`。将 ID 加入 `pools.equipment` 和对应的 `pools.equipmentByCategory`。分类须与 `slots`、商栈货位及目录槽位一致。
-2. 补齐 [商栈图集](../godot/assets/shop/items.png)，同步 [ShopArt.SHEETS](../godot/scripts/client/ui/shop_art.gd)。实际购买、交易和满槽替换分别查看 [shop.gd](../godot/scripts/shared/rules/shop.gd)、[trading.gd](../godot/scripts/shared/rules/trading.gd) 和 [rewards.gd](../godot/scripts/shared/rules/rewards.gd)。
+2. 补齐 [商栈图集](../godot/assets/shop/items.png)，同步 [ShopArt.SHEETS](../godot/scripts/client/ui/art/shop_art.gd)。实际购买、交易和满槽替换分别查看 [shop.gd](../godot/scripts/shared/rules/shop.gd)、[trading.gd](../godot/scripts/shared/rules/trading.gd) 和 [rewards.gd](../godot/scripts/shared/rules/rewards.gd)。
 3. 赐福在两份数据的 `blessings` 登记，核对 `enabled`、`weight`、`pools.blessings` 和领奖图标。验证 [blessings.gd](../godot/scripts/shared/rules/blessings.gd) 中的获得、替换和移交行为。
 
 ### 敌人、词条与地图事件

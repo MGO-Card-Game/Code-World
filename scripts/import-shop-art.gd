@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## 输入原画按 ShopArt 中的地区和分组命名。每个图标先去透明边，再以相同的像素尺度放回图集。
-const Art = preload("res://scripts/client/ui/shop_art.gd")
+const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const SIDE := Art.ICON_SIZE
 const COLS := Art.ATLAS_COLUMNS
 

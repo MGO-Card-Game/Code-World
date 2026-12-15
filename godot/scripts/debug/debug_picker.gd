@@ -4,9 +4,9 @@ extends VBoxContainer
 signal chosen(value: Variant)
 signal cancelled
 
-const Palette = preload("res://scripts/client/ui/ui_theme.gd")
+const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
-const Sprites = preload("res://scripts/client/ui/pixel_sprites.gd")
+const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 
 var search := LineEdit.new()
 var results := ItemList.new()

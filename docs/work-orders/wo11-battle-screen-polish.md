@@ -17,19 +17,19 @@
 | 文件 | 内容 |
 |---|---|
 | [battle_panel.tscn](../../godot/scenes/battle_panel.tscn) | 节点树：`Header`（顶栏）→ `Arena/Field`（背景 `Scenery`、两侧 `SideA`/`SideB`）→ `Footer`（`Actions` 手牌区，内含 `Beat` 提示条和 `Confirm`；`Journal` 战斗记录）。 |
-| [battle_panel.gd](../../godot/scripts/client/ui/battle_panel.gd) | 第 50–55 行给各区域套框。负责标题、先攻、战斗记录、选牌和提交。 |
-| [battle_combatant.gd](../../godot/scripts/client/ui/battle_combatant.gd) | 单侧角色：立绘、`_hud`（名字、血条、状态）、`_dice_stack`（骰子 + 算式板）、飘字 `change`。 |
-| [battle_scenery.gd](../../godot/scripts/client/ui/battle_scenery.gd) | 远景和草地背景，取自 `assets/lobby/summit-camp.png`。 |
-| [roll_face.gd](../../godot/scripts/client/ui/roll_face.gd) | 单颗骰子的绘制和翻滚，`LAND_AT = 0.32` 为落定时刻。 |
-| [hand_rail.gd](../../godot/scripts/client/ui/hand_rail.gd)、[scroll_card.gd](../../godot/scripts/client/ui/scroll_card.gd) | 手牌排布和卡面。 |
-| [ui_theme.gd](../../godot/scripts/client/ui/ui_theme.gd) | 颜色、`pixel_box`、`flat_box`、`apply_text_shadow`（第 307 行，只有右下单向阴影）。 |
-| [event_audio.gd](../../godot/scripts/client/anim/event_audio.gd) | 落骰、命中、胜利三种音效的触发。 |
-| [event_queue.gd](../../godot/scripts/client/anim/event_queue.gd) | 各事件播放时长：`attackRolled`/`defenseRolled` 640ms、`battleDamage` 560ms、`scrollConsumed` 440ms 等。 |
-| [inspect_overlay.gd](../../godot/scripts/client/ui/inspect_overlay.gd) | 现有详情弹层，有 `open_resources(player_id)` 和 `open_boss(region_id)`，没有普通敌人的入口。 |
+| [battle_panel.gd](../../godot/scripts/client/ui/battle/battle_panel.gd) | 第 50–55 行给各区域套框。负责标题、先攻、战斗记录、选牌和提交。 |
+| [battle_combatant.gd](../../godot/scripts/client/ui/battle/battle_combatant.gd) | 单侧角色：立绘、`_hud`（名字、血条、状态）、`_dice_stack`（骰子 + 算式板）、飘字 `change`。 |
+| [battle_scenery.gd](../../godot/scripts/client/ui/battle/battle_scenery.gd) | 远景和草地背景，取自 `assets/lobby/summit-camp.png`。 |
+| [roll_face.gd](../../godot/scripts/client/ui/common/roll_face.gd) | 单颗骰子的绘制和翻滚，`LAND_AT = 0.32` 为落定时刻。 |
+| [hand_rail.gd](../../godot/scripts/client/ui/common/hand_rail.gd)、[scroll_card.gd](../../godot/scripts/client/ui/common/scroll_card.gd) | 手牌排布和卡面。 |
+| [ui_theme.gd](../../godot/scripts/client/ui/art/ui_theme.gd) | 颜色、`pixel_box`、`flat_box`、`apply_text_shadow`（第 307 行，只有右下单向阴影）。 |
+| [event_audio.gd](../../godot/scripts/client/audio/event_audio.gd) | 落骰、命中、胜利三种音效的触发。 |
+| [event_queue.gd](../../godot/scripts/client/playback/event_queue.gd) | 各事件播放时长：`attackRolled`/`defenseRolled` 640ms、`battleDamage` 560ms、`scrollConsumed` 440ms 等。 |
+| [inspect_overlay.gd](../../godot/scripts/client/ui/inspect/inspect_overlay.gd) | 现有详情弹层，有 `open_resources(player_id)` 和 `open_boss(region_id)`，没有普通敌人的入口。 |
 
 ## 阶段一 · 修复多颗骰子只画一颗
 
-**问题。** [battle_combatant.gd 第 170–173 行](../../godot/scripts/client/ui/battle_combatant.gd#L170-L173) 只取 `faces[0]` 来画骰子，合计 `total` 却包含所有骰子。装备的 `extraDice`、`diceCount` 修正会多掷骰子（见 `src/game/__tests__/equipment/additionalEquipmentCards.test.ts`），这时画面上的骰面和合计对不上。
+**问题。** [battle_combatant.gd 第 170–173 行](../../godot/scripts/client/ui/battle/battle_combatant.gd#L170-L173) 只取 `faces[0]` 来画骰子，合计 `total` 却包含所有骰子。装备的 `extraDice`、`diceCount` 修正会多掷骰子（见 `src/game/__tests__/equipment/additionalEquipmentCards.test.ts`），这时画面上的骰面和合计对不上。
 
 **改动。**
 - `_face: int` 改成 `_faces: Array[int]`，`_dice_stack` 中的单个 `die` 改成一排 `roll_face` 节点，数量等于 `dice.size()`。
@@ -88,8 +88,8 @@
 阶段二完成后的实机截图：[wo11-after-stage2.png](reference/wo11-after-stage2.png)（960×540 画布，种子 108 第 1 轮）。去框以后画面干净了，但视觉层次还有问题：背景比角色抢眼，信息离角色太远，文字主次颠倒。本阶段在阶段三之后做，不改时序、不改规则，只调整布局、颜色和字号。
 
 **1. 压暗背景，让角色突出。**
-- 截图中最亮、饱和度最高的是正中间的橙红色山峰和火把，视线会先落到背景上。在 [battle_scenery.gd](../../godot/scripts/client/ui/battle_scenery.gd) 中给远景整体降低亮度和饱和度约 20–30%：可以给 `PANORAMA` 加 `modulate` 色调，也可以在远景上叠一层半透明的冷色或 `INK`。草地前景只稍微压暗，保持角色脚下可读。
-- 史莱姆是绿色，站在绿草上几乎分不出来。角色脚下的阴影（[battle_combatant.gd](../../godot/scripts/client/ui/battle_combatant.gd) 的 `_draw()`，现在用 `LOBBY_PINE`）改成明显更深的颜色，宽度和形状保持像素块。
+- 截图中最亮、饱和度最高的是正中间的橙红色山峰和火把，视线会先落到背景上。在 [battle_scenery.gd](../../godot/scripts/client/ui/battle/battle_scenery.gd) 中给远景整体降低亮度和饱和度约 20–30%：可以给 `PANORAMA` 加 `modulate` 色调，也可以在远景上叠一层半透明的冷色或 `INK`。草地前景只稍微压暗，保持角色脚下可读。
+- 史莱姆是绿色，站在绿草上几乎分不出来。角色脚下的阴影（[battle_combatant.gd](../../godot/scripts/client/ui/battle/battle_combatant.gd) 的 `_draw()`，现在用 `LOBBY_PINE`）改成明显更深的颜色，宽度和形状保持像素块。
 - 可选：给立绘加 1px `INK` 外轮廓（shader 或预处理贴图都可以）。如果加了，旅者和敌人要统一处理。
 
 **2. 名字和血条贴近角色。**
@@ -166,7 +166,7 @@
 阶段一至五及 3.5 已于 `abf82ac` 完成。当前仍靠名字旁的剑/盾图标（`role_icon`）提示攻守，且中央对决固定把攻击方合计放在左侧，导致右方进攻时数字和两侧角色位置相反。本阶段让角色自身和中央对决直接表达「谁打谁」，不再用剑/盾图标。
 
 **1. 去掉剑/盾角色图标。**
-- 移除 [battle_combatant.gd](../../godot/scripts/client/ui/battle_combatant.gd) 中名字旁的 `role_icon` 图标，不再用剑/盾区分攻守。
+- 移除 [battle_combatant.gd](../../godot/scripts/client/ui/battle/battle_combatant.gd) 中名字旁的 `role_icon` 图标，不再用剑/盾区分攻守。
 - 保留攻守语义信息：在 `inspect_button`（或头顶区域）的悬停说明与 `accessibility_description` 中保留「攻击方 / 防守方」，并暴露明确的状态字段（如 `is_attacking: bool`）供界面绘制和测试核对。
 
 **2. 脚下光圈表示攻击方。**
@@ -180,7 +180,7 @@
 - 换轮节拍：收到 `battleRoundAdvanced`（300ms）时，光圈切换到新一轮攻击方，双方立绘同步做一次整像素小跳（向上约 `4–6px` 再落回）并完成站位交接。跳过演出后立即到达新站位且垂直位移归零。
 
 **4. 中央对决固定左右并标明攻击方向。**
-- 修正 [battle_panel.gd](../../godot/scripts/client/ui/battle_panel.gd) 第 238 行的 `duel.text`：左侧数字固定对应左方（`side_a`）合计，右侧数字固定对应右方（`side_b`）合计，中间用指向防守方的箭头表示攻击方向：
+- 修正 [battle_panel.gd](../../godot/scripts/client/ui/battle/battle_panel.gd) 第 238 行的 `duel.text`：左侧数字固定对应左方（`side_a`）合计，右侧数字固定对应右方（`side_b`）合计，中间用指向防守方的箭头表示攻击方向：
   - 左方攻击、右方防守：`%d » %d`（如种子 108 第 1 轮 `8 » 2`、第 3 轮 `7 » 2`）
   - 右方攻击、左方防守：`%d « %d`（如种子 108 第 2 轮左方防守 6、右方攻击 2，显示 `6 « 2`）
 - 渲染核对：先在实机截图检查当前缝合像素字体中 `«` / `»` 的清晰度；如果缺字或字形偏小，改用同尺寸自绘像素箭头（水平像素块拼出），保持无边框。

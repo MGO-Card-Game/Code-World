@@ -85,9 +85,12 @@ foreach ($name in 'multiplayer','isolation') {
     Assert-DiceboundFiles $name $copy.copied
 }
 $probe = Read-RefactorReport (Join-Path $run 'isolation/report.json')
+$shaders = @(Get-ChildItem -LiteralPath (Join-Path $project 'shaders') -File -Filter '*.gdshader' |
+    ForEach-Object { $_.BaseName })
 foreach ($key in 'debug','release','release-dev-tools','release-with-scripts','release-with-scripts-dev-tools') {
     if (-not $probe.$key.local -or ($key -eq 'debug' -and -not $probe.$key.open) -or
         ($key -ne 'debug' -and -not $probe.$key.locked)) { throw "Failed isolation probe: $key" }
+    Compare-DiceboundFiles $shaders $probe.$key.shaders "$key loaded shaders"
 }
 
 foreach ($target in 'LinuxServer','WindowsServer','WindowsClient') {
@@ -100,12 +103,13 @@ foreach ($target in 'LinuxServer','WindowsServer','WindowsClient') {
     Assert-DiceboundPack $profileName $copy.copied $pack $project
     # Derive coverage from the source tree independently of the exporter's file selection.
     $roots = @('scripts/shared', "scripts/$($profileName.ToLowerInvariant())")
+    if ($profileName -eq 'Client') { $roots += 'shaders' }
     $scripts = foreach ($folder in $roots) {
         Get-ChildItem -LiteralPath (Join-Path $project $folder) -Recurse -File |
             Where-Object { $_.Extension -in '.gd','.gdshader' } |
             ForEach-Object { $_.FullName.Substring($project.Length + 1).Replace('\','/') }
     }
-    Compare-DiceboundFiles $scripts @($pack.resources | Where-Object { $_ -clike 'scripts/*' }) "$target script coverage"
+    Compare-DiceboundFiles $scripts @($pack.resources | Where-Object { $_ -cmatch '^(scripts/|shaders/)' }) "$target scripts and shaders"
     if ($profileName -eq 'Client') {
         $clientCopy = $copy
         $clientPack = $pack
@@ -113,6 +117,7 @@ foreach ($target in 'LinuxServer','WindowsServer','WindowsClient') {
         Test-ExpectedFailure 'Forbidden file' { Assert-DiceboundFiles Client ($copy.copied + 'scripts/server/room_host.gd') }
     } else {
         Test-ExpectedFailure 'Forbidden file' { Assert-DiceboundFiles Server ($copy.copied + 'assets/preview.png') }
+        Test-ExpectedFailure 'Forbidden file' { Assert-DiceboundFiles Server ($copy.copied + 'shaders/board_shade.gdshader') }
         Test-ExpectedFailure 'Forbidden file' { Assert-DiceboundFiles Server ($copy.copied + 'scripts/client/session/local_host.gd') }
         Test-ExpectedFailure 'Forbidden physical' {
             $invalid = $pack.PSObject.Copy()
@@ -131,11 +136,12 @@ foreach ($target in 'LinuxServer','WindowsServer','WindowsClient') {
 $copy = $clientCopy
 $pack = $clientPack
 Test-ExpectedFailure 'Missing required file' {
-    Assert-DiceboundFiles Client @($copy.copied | Where-Object { $_ -ne 'scripts/client/ui/board_shade.gdshader' })
+    Assert-DiceboundFiles Client @($copy.copied | Where-Object { $_ -ne 'shaders/board_shade.gdshader' })
 }
 Test-ExpectedFailure 'Forbidden file' { Assert-DiceboundFiles Client ($copy.copied + 'tests/unexpected.gd') }
 Test-ExpectedFailure 'Forbidden file' { Assert-DiceboundFiles Client ($copy.copied + 'scripts/debug/tool.gd') }
 Test-ExpectedFailure 'Unclassified project file' { Assert-DiceboundFiles Client ($copy.copied + 'scripts/unassigned/example.gd') }
+Test-ExpectedFailure 'Shader outside' { Assert-DiceboundFiles Client ($copy.copied + 'scripts/client/misplaced.gdshader') }
 Test-ExpectedFailure 'Unexpected key' { Assert-DiceboundFiles Client ($copy.copied + 'assets/private.key') }
 Test-ExpectedFailure 'File mismatch' { Compare-DiceboundFiles $copy.selected ($copy.copied + 'extra.gd') 'copy' }
 Test-ExpectedFailure 'Forbidden physical' {

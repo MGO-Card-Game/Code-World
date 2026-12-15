@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Battle = preload("res://scripts/client/ui/battle_panel.gd")
-const ScrollCardNode = preload("res://scripts/client/ui/scroll_card.gd")
-const Outcome = preload("res://scripts/client/ui/outcome_overlay.gd")
+const Battle = preload("res://scripts/client/ui/battle/battle_panel.gd")
+const ScrollCardNode = preload("res://scripts/client/ui/common/scroll_card.gd")
+const Outcome = preload("res://scripts/client/ui/overlays/outcome_overlay.gd")
 const A := "player1"
 const B := "player2"
 const C := "player3"

@@ -13,7 +13,7 @@
 | 命中或防住 | 攻击方前探，目标受击时回弹。伤害数字、血条落点和命中音在同一拍出现。样板中的零伤害一击显示「防住」，目标稳住，血条持平。 | `battleDamage.targetSide` 决定目标，`amount` 决定伤害数字，`hpBefore`、`hpAfter` 决定血条起止 |
 | 末击与领奖 | 先让玩家看见史莱姆生命归零，胜利短音响一次。随后按已有时序揭示奖励，玩家点「收下奖励」后回到棋盘。 | `battleEnded.outcome == "playerWon"`、`pveReward` 和 `notice.revealAfterEventId` |
 
-Godot 从当前座位的 `RoomView` 读取结果，沿用现有战斗面板、选牌按钮和结算弹层。战利品名称取自该座位收到的奖励通知。[事件字段](../../src/game/types.ts) · [战斗面板](../../godot/scripts/client/ui/battle_panel.gd) · [奖励弹层](../../godot/scripts/client/ui/outcome_overlay.gd)
+Godot 从当前座位的 `RoomView` 读取结果，沿用现有战斗面板、选牌按钮和结算弹层。战利品名称取自该座位收到的奖励通知。[事件字段](../../src/game/types.ts) · [战斗面板](../../godot/scripts/client/ui/battle/battle_panel.gd) · [奖励弹层](../../godot/scripts/client/ui/overlays/outcome_overlay.gd)
 
 ## 固定对局
 
@@ -33,7 +33,7 @@ Godot 从当前座位的 `RoomView` 读取结果，沿用现有战斗面板、�
 
 ## 接入与验收
 
-沿用 `EventQueue` 的事件顺序和播放窗口。一次掷骰或受击只触发一次对应的动作和声音。界面刷新时从当前事件恢复读数，重复的房间广播也应如此。末击沿用 `lingering_battle` 保留战斗画面，奖励面板沿用已有的揭示边界。[事件队列](../../godot/scripts/client/anim/event_queue.gd) · [播放控制器](../../godot/scripts/client/anim/playback_controller.gd)
+沿用 `EventQueue` 的事件顺序和播放窗口。一次掷骰或受击只触发一次对应的动作和声音。界面刷新时从当前事件恢复读数，重复的房间广播也应如此。末击沿用 `lingering_battle` 保留战斗画面，奖励面板沿用已有的揭示边界。[事件队列](../../godot/scripts/client/playback/event_queue.gd) · [播放控制器](../../godot/scripts/client/playback/playback_controller.gd)
 
 | 验收方式 | 通过条件 |
 |---|---|

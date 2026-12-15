@@ -1,7 +1,8 @@
 extends RefCounted
 
-const Trade = preload("res://scripts/client/ui/trade_overlay.gd")
-const Outcome = preload("res://scripts/client/ui/outcome_overlay.gd")
+const Art = preload("res://scripts/client/ui/art/shop_art.gd")
+const Trade = preload("res://scripts/client/ui/trade/trade_overlay.gd")
+const Outcome = preload("res://scripts/client/ui/overlays/outcome_overlay.gd")
 const Multi = preload("res://scripts/shared/rules/multiplayer.gd")
 const A := "player1"
 const B := "player2"
@@ -125,7 +126,7 @@ func _test_offer() -> void:
 		"悬停显示卷轴关键字和完整效果")
 	gear[0].grab_focus()
 	check.call(gear[0].text.contains("铁剑") and trade._description.text.contains("攻击永久 +1")
-		and gear[0].icon == Trade.TradeSide.equipment_icon("sword"), "聚焦显示装备效果与专属图标")
+		and gear[0].icon == Art.icon("sword"), "聚焦显示装备效果与专属图标")
 	for list: Array in [cards, gear]:
 		list[0].pressed.emit()
 		check.call(not trade.primary.disabled, "one resource enables submission")

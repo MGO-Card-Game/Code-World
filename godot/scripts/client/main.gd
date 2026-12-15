@@ -2,7 +2,7 @@ extends Control
 
 ## Renders the active seat's RoomView and sends GameActions to its host.
 
-const THEME_FACTORY = preload("res://scripts/client/ui/ui_theme.gd")
+const THEME_FACTORY = preload("res://scripts/client/ui/art/ui_theme.gd")
 
 const STATUS_LABELS := {
 	"idle": "未连接",
@@ -12,27 +12,27 @@ const STATUS_LABELS := {
 	"offline": "连接已断开，正在等待重连",
 }
 
-const Board = preload("res://scripts/client/ui/mountain_board.gd")
-const BoardControls = preload("res://scripts/client/ui/board_controls.gd")
-const Roster = preload("res://scripts/client/ui/roster_panel.gd")
-const Router = preload("res://scripts/client/ui/phase_overlay_router.gd")
-const Playback = preload("res://scripts/client/anim/playback_controller.gd")
-const EventAudio = preload("res://scripts/client/anim/event_audio.gd")
-const LoopAudio = preload("res://scripts/client/anim/loop_audio.gd")
-const BattleMusic = preload("res://scripts/client/anim/battle_music.gd")
-const Battle = preload("res://scripts/client/ui/battle_panel.gd")
-const Outcome = preload("res://scripts/client/ui/outcome_overlay.gd")
-const Trade = preload("res://scripts/client/ui/trade_overlay.gd")
-const Modal = preload("res://scripts/client/ui/phase_modal.gd")
-const MapEvent = preload("res://scripts/client/ui/map_event_overlay.gd")
+const Board = preload("res://scripts/client/ui/board/mountain_board.gd")
+const BoardControls = preload("res://scripts/client/ui/board/board_controls.gd")
+const Roster = preload("res://scripts/client/ui/board/roster_panel.gd")
+const Router = preload("res://scripts/client/ui/overlays/phase_overlay_router.gd")
+const Playback = preload("res://scripts/client/playback/playback_controller.gd")
+const EventAudio = preload("res://scripts/client/audio/event_audio.gd")
+const LoopAudio = preload("res://scripts/client/audio/loop_audio.gd")
+const BattleMusic = preload("res://scripts/client/audio/battle_music.gd")
+const Battle = preload("res://scripts/client/ui/battle/battle_panel.gd")
+const Outcome = preload("res://scripts/client/ui/overlays/outcome_overlay.gd")
+const Trade = preload("res://scripts/client/ui/trade/trade_overlay.gd")
+const Modal = preload("res://scripts/client/ui/common/phase_modal.gd")
+const MapEvent = preload("res://scripts/client/ui/map_event/map_event_overlay.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
-const MapUse = preload("res://scripts/client/ui/map_scroll_use.gd")
-const Inspect = preload("res://scripts/client/ui/inspect_overlay.gd")
-const ShopCasino = preload("res://scripts/client/ui/shop_casino_overlay.gd")
-const Scenery = preload("res://scripts/client/ui/lobby_scenery.gd")
-const Lobby = preload("res://scripts/client/ui/lobby_screen.gd")
-const WaitingRoom = preload("res://scripts/client/ui/waiting_room_panel.gd")
-const LocalMenu = preload("res://scripts/client/ui/local_game_menu.gd")
+const MapUse = preload("res://scripts/client/ui/board/map_scroll_use.gd")
+const Inspect = preload("res://scripts/client/ui/inspect/inspect_overlay.gd")
+const ShopCasino = preload("res://scripts/client/ui/shop/shop_casino_overlay.gd")
+const Scenery = preload("res://scripts/client/ui/lobby/lobby_scenery.gd")
+const Lobby = preload("res://scripts/client/ui/lobby/lobby_screen.gd")
+const WaitingRoom = preload("res://scripts/client/ui/lobby/waiting_room_panel.gd")
+const LocalMenu = preload("res://scripts/client/ui/lobby/local_game_menu.gd")
 
 @onready var lobby_scenery: Scenery = $LobbyScenery
 @onready var top_glow: ColorRect = $TopGlow

@@ -1355,12 +1355,19 @@
       "categoryName": "防具",
       "descriptionBlocks": [
         {
+          "modifiers": true,
+          "labels": {
+            "attack": "基础攻击"
+          }
+        },
+        {
           "title": "攻守转换",
-          "text": "基础攻击减半，向下取整。防御增加等同于扣除的攻击点数。"
+          "hook": "modifiers",
+          "text": "按当前所在阶段提高防御。山脚 +{foothill}，山腰 +{mountainside}，峰顶 +{summit}。"
         }
       ],
       "keywords": [],
-      "name": "终极之壁",
+      "name": "终极壁垒",
       "rarity": "PR"
     },
     "undyingKingPlate": {

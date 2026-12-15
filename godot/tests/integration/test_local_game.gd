@@ -198,7 +198,7 @@ func _test_traveler_stats() -> void:
 		"切换到其他旅者时不沿用上一席的装备和提示")
 	main.roster.close_info()
 
-	# 基础攻击的变化会同步改变终极之壁提供的防御，赐福要等下一事件才显示。
+	# 攻击成长和赐福分别生效，终极壁垒的防御只随穿戴者所在阶段变化。
 	player.erase("timedStatPenalties")
 	player.equipment = [{"kind":"ultimateWall", "instanceId":"wall"}]
 	player.baseAttack = 7
@@ -208,20 +208,32 @@ func _test_traveler_stats() -> void:
 	client._publish_local_room()
 	await _settle()
 	Pointer.click_at(window, card.hp_bar.get_global_rect().get_center())
-	check.call(info.attack.text == "2" and info.defense.text == "5" and not info.tooltip_text.contains("巨人之力"),
-		"未播到成长和赐福时按原基础攻击计算转换值")
+	check.call(info.attack.text == "3" and info.defense.text == "3" and not info.tooltip_text.contains("巨人之力"),
+		"山脚先显示终极壁垒的攻击 −2 和防御 +1")
 	Pointer.click_button(info)
-	check.call(detail.visible and detail._attack.text == "攻击 2" and detail._defense.text == "防御 5"
+	check.call(detail.visible and detail._attack.text == "攻击 3" and detail._defense.text == "防御 3"
+		and detail._defense_die.text == "D8" and detail._defense_die.tooltip_text.contains("终极壁垒")
 		and detail._attack.tooltip_text.contains("基础攻击 5") and not detail._attack.tooltip_text.contains("其他修正"),
 		"详细档案不会提前泄露尚未获得的加成")
 	main._process((main.playback.queue.remaining_ms() + 1) / 1000.0 / main._presentation_rate)
-	check.call(card.attack_value.text == "3" and card.defense_value.text == "6" and detail._attack.text == "攻击 3"
-		and detail._defense.text == "防御 6" and not detail._attack.tooltip_text.contains("巨人之力"),
-		"成长播出后已打开的档案与头像同时更新攻防")
+	check.call(card.attack_value.text == "5" and card.defense_value.text == "3" and detail._attack.text == "攻击 5"
+		and detail._defense.text == "防御 3" and not detail._attack.tooltip_text.contains("巨人之力"),
+		"攻击成长完整保留，山脚的防御加成保持不变")
 	main._skip_playback()
-	check.call(card.attack_value.text == "5" and detail._attack.text == "攻击 5"
-		and detail._attack.tooltip_text.contains("巨人之力") and detail._attack.tooltip_text.contains("终极之壁"),
+	check.call(card.attack_value.text == "7" and detail._attack.text == "攻击 7"
+		and detail._attack.tooltip_text.contains("巨人之力") and detail._attack.tooltip_text.contains("终极壁垒"),
 		"跳过后头像、档案和明细同步到房主结果")
+	state.lastEvents = []
+	var from: int = player.position
+	player.position = state.map.regions[1].entryIndex
+	State.emit(state, {"type":"narration", "text":"进入山腰"})
+	State.emit(state, {"type":"playerMoved", "playerId":B, "from":from, "to":player.position})
+	client._publish_local_room()
+	check.call(client.room.state.playerDerived[B].defense == 4 and card.defense_value.text == "3"
+		and detail._defense.text == "防御 3", "移动播出前不提前显示山腰的防御加成")
+	main._skip_playback()
+	check.call(card.defense_value.text == "4" and detail._defense.text == "防御 4" and detail._defense_die.text == "D8",
+		"进入山腰后头像和档案同步更新，防御骰上限不变")
 	main._on_leave_room()
 	main.set_process(running)
 	await _settle()

@@ -11,11 +11,13 @@ var _rules := Rules.load_rules()
 
 
 func _init(player: Dictionary, pending: Array) -> void:
-	# 终极之壁会按基础攻击调整防御，两项基础值需要一起回放。
 	visible = player.duplicate()
 	visible.baseAttack = Visual.visual_base_stat(player, "attack", pending)
 	visible.baseDefense = Visual.visual_base_stat(player, "defense", pending)
+	# 跨阶段移动尚未播到时，终极壁垒仍显示出发地的防御加成。
+	visible.position = Visual.visual_position(player, pending)
 	_replaying = player.get("pendingStatPenalty", false) or visible.baseAttack != player.baseAttack or visible.baseDefense != player.baseDefense
+	_replaying = _replaying or visible.position != player.get("position", -1)
 	for group: String in ["equipment", "blessings"]:
 		visible[group] = []
 		for item: Dictionary in player.get(group, []):

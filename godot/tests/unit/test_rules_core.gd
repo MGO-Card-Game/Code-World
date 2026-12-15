@@ -19,6 +19,7 @@ func _init(check_fn: Callable) -> void:
 func run() -> void:
 	_equipment()
 	_armor()
+	_ultimate_wall()
 	_combat_equipment()
 	_commerce()
 	_trade()
@@ -78,6 +79,40 @@ func _armor() -> void:
 		player.hp = player.maxHp
 		Resources.remove_equipment_stats(state, player, player.equipment[0].instanceId, data)
 		check.call(player.maxHp == initial and player.hp == initial, kind + " 卸下后恢复生命上限")
+
+
+func _ultimate_wall() -> void:
+	var state := Game.new(108)._state
+	var hero: Dictionary = state.players[A]
+	Resources.grant_equipment(state, hero, data, "ultimateWall")
+	var id: String = hero.equipment[0].instanceId
+	for stage in state.map.regions.size():
+		var region: Dictionary = state.map.regions[stage]
+		for position: int in [region.startIndex, region.entryIndex, region.endIndex]:
+			hero.position = position
+			var stats := Pve.Selectors.derived(hero, data)
+			check.call(stats.attack == 3 and stats.defense == 3 + stage, "终极壁垒按穿戴者所在区域生效 " + str(position))
+	var other: Dictionary = state.players[B]
+	var wall := Resources.remove_equipment_stats(state, hero, id, data)
+	Resources.apply_equipment_stats(state, other, wall, data, false)
+	check.call(Pve.Selectors.combat_stat(other, "defense", data) == 3, "峰顶取得的终极壁垒转给山脚玩家后只加 1 防")
+	hero.position = state.map.regions[1].entryIndex
+	Resources.apply_equipment_stats(state, hero, Resources.remove_equipment_stats(state, other, id, data), data, false)
+	hero.baseAttack = 10
+	Resources.grant_equipment(state, hero, data, "sword")
+	Pve.start_battle(state, hero, "pvp", B, data)
+	var combat := BattleRound.new(state, data)
+	combat.battle.attacker = "a"
+	check.call(combat.resolve() and combat.resolve(), "终极壁垒结算完整攻防")
+	var attacks: Array = state.lastEvents.filter(func(e): return e.type == "attackRolled" and e.side == "a")
+	var defenses: Array = state.lastEvents.filter(func(e): return e.type == "defenseRolled" and e.side == "a")
+	check.call(attacks.size() == 1 and attacks[0].base == 9 and attacks[0].sides == 6, "只扣 2 点攻击，保留成长和铁剑加值")
+	check.call(defenses.size() == 1 and defenses[0].base == 4 and defenses[0].sides == 8 and defenses[0].dice.size() == 1,
+		"终极壁垒防御不随攻击成长变化，单颗防御骰升为 D8")
+	Resources.remove_equipment_stats(state, hero, id, data)
+	var restored := Pve.Selectors.derived(hero, data)
+	var dice := BattleRound.dice_spec(hero, {}, data, "defense", BattleRound.new_roll_modifiers())
+	check.call(restored.attack == 11 and restored.defense == 2 and dice == Vector2i(1, 6), "卸下终极壁垒恢复原属性和防御骰")
 
 
 func _combat_equipment() -> void:

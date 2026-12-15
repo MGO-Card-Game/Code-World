@@ -1857,8 +1857,19 @@
           "handler": "equipment.ultimateWall.effects.modifiers"
         }
       },
-      "modifiers": [],
-      "name": "终极之壁",
+      "modifiers": [
+        {
+          "stat": "attack",
+          "type": "statBonus",
+          "value": -2
+        },
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "终极壁垒",
       "rarity": "PR"
     },
     "undyingKingPlate": {
@@ -2945,7 +2956,9 @@
     },
     "equipment.ultimateWall.effects.modifiers": {
       "parameters": {
-        "body.body[0].declarations[0].init.right.arguments[0].right": 2
+        "foothill": 1,
+        "mountainside": 2,
+        "summit": 3
       },
       "source": "content/equipment/armor.ts#equipment.ultimateWall.effects.modifiers"
     },

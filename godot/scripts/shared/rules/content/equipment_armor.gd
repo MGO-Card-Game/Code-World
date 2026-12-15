@@ -87,13 +87,13 @@ static func stoneheart_after_roll(context: Dictionary, _parameters: Dictionary, 
 		context.addBattleLog.call("岩心甲将防御骰的 1 化作岩障，本次伤害减少 3。")
 
 
-static func ultimate_wall_modifiers(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> Array:
-	var base_attack: int = context.player.baseAttack
-	var reduction := base_attack - floori(base_attack / 2.0)
-	return [
-		{"type": "statBonus", "stat": "attack", "value": -reduction},
-		{"type": "statBonus", "stat": "defense", "value": reduction},
-	]
+static func ultimate_wall_modifiers(context: Dictionary, parameters: Dictionary, data: Dictionary) -> Array:
+	# 每次按穿戴者位置取值，换装或跨阶段时无需在装备实例上保存加成。
+	var position: int = context.player.position
+	for region: Dictionary in data.map.regions:
+		if position >= region.startIndex and position <= region.endIndex:
+			return [{"type": "statBonus", "stat": "defense", "value": int(parameters[region.id])}]
+	return []
 
 
 static func undying_king_before_damage(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

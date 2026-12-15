@@ -80,8 +80,11 @@ func _card_descriptions() -> void:
 	check.call(c.equipment.twinRapier.description.contains("首颗") and c.equipment.twinRapier.description.contains("首次攻击不触发")
 		and c.equipment.stormstepBoots.description.contains("第 1 轮由你先攻") and "damageFloor" in c.equipment.oniBlade.keywords,
 		"首颗骰、先攻和伤害下限")
-	check.call(c.equipment.ultimateWall.description.begins_with("【攻守转换】基础攻击减半")
-		and not c.keywords.has("ultimateWall"), "独有标题不引入通用关键词")
+	var wall: Dictionary = c.equipment.ultimateWall
+	check.call(wall.description == "基础攻击 −2、防御骰上限 +2。\n【攻守转换】按当前所在阶段提高防御。山脚 +1，山腰 +2，峰顶 +3。"
+		and not c.keywords.has("ultimateWall"), "终极壁垒的固定属性和各阶段防御分行显示")
+	_same_ids(r.handlers[r.equipment.ultimateWall.effects.modifiers.handler].parameters.keys(),
+		r.map.regions.map(func(region): return region.id), "终极壁垒防御加成覆盖全部地图阶段")
 	check.call(c.scrolls.lureHornTaunt.description.contains("攻击总值 −2")
 		and not c.equipment.warDrumEarring.description.contains("骰点总值"), "固定加值不改变比点")
 	var changed: Dictionary = r.scrolls.might.duplicate(true)

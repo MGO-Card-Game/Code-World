@@ -18,7 +18,7 @@ static func compose(info: Dictionary, rule: Dictionary, catalog: Dictionary, han
 	var lines := PackedStringArray()
 	for block: Dictionary in info.descriptionBlocks:
 		if block.has("modifiers"):
-			lines.append(_attributes(rule.modifiers, catalog.ruleTerms))
+			lines.append(_attributes(rule.modifiers, catalog.ruleTerms, block.get("labels", {})))
 			continue
 		if block.has("grant"):
 			var card: Dictionary = catalog.scrolls[block.grant]
@@ -63,7 +63,7 @@ static func mark_keywords(text: String, ids: Array, keywords: Dictionary, legacy
 	return "".join(tags) + text
 
 
-static func _attributes(modifiers: Array, terms: Dictionary) -> String:
+static func _attributes(modifiers: Array, terms: Dictionary, labels: Dictionary) -> String:
 	var parts := PackedStringArray()
 	var heal := 0
 	for mod: Dictionary in modifiers:
@@ -79,7 +79,7 @@ static func _attributes(modifiers: Array, terms: Dictionary) -> String:
 				push_error("未知的装备属性 " + str(mod.type))
 				continue
 		var amount := int(mod.value)
-		parts.append("%s %s%d" % [terms[key].label, "+" if amount >= 0 else "−", absi(amount)])
+		parts.append("%s %s%d" % [labels.get(key, terms[key].label), "+" if amount >= 0 else "−", absi(amount)])
 	var text := "、".join(parts) + "。"
 	if heal > 0:
 		text += "非交易获得并装备时恢复 %d 点生命。" % heal

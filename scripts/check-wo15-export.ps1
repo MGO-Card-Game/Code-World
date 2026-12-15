@@ -5,6 +5,7 @@ param(
 
 # Probe real Windows builds in a disposable copy. No project presets or binaries are installed.
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'project-files.ps1')
 if (-not $Godot) { $Godot = (Get-Command godot -ErrorAction Stop).Source }
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $OutputDirectory) {
@@ -12,13 +13,10 @@ if (-not $OutputDirectory) {
 }
 $work = (New-Item -Path $OutputDirectory -ItemType Directory -Force).FullName
 $project = (New-Item -Path (Join-Path $work 'project') -ItemType Directory).FullName
-foreach ($name in 'project.godot', 'assets', 'data', 'scripts', 'scenes', 'tests/wo15_export_probe.gd') {
-    Copy-Item -LiteralPath (Join-Path $root "godot/$name") -Recurse -Destination $project
-}
+$null = Copy-DiceboundProject (Join-Path $root 'godot') $project Isolation (Join-Path $work 'copy.json')
 $configPath = Join-Path $project 'project.godot'
 $config = [IO.File]::ReadAllText($configPath).Replace('Dicebound Summit', 'Dicebound WO15 QA')
-$autoload = 'GameClient="*res://scripts/net/game_client.gd"'
-$config = $config.Replace($autoload, $autoload + [Environment]::NewLine + 'Probe="*res://wo15_export_probe.gd"')
+$config = Add-DiceboundExportProbe $config
 [IO.File]::WriteAllText($configPath, $config)
 
 function Invoke-Wo15Check([string]$exe, [string]$name, [string[]]$arguments, [switch]$Probe) {
@@ -30,16 +28,14 @@ function Invoke-Wo15Check([string]$exe, [string]$name, [string[]]$arguments, [sw
         $process.Kill()
         throw "Timeout in $name. See $log"
     }
-    if ($process.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $log) -or
-        (Select-String -LiteralPath $log -Pattern 'ERROR:|SCRIPT ERROR:' -Quiet)) {
-        throw "Failure in $name. See $log"
-    }
+    $marker = if ($Probe) { '^WO15 export PASS ' } elseif ($name -eq 'import') { '\[ DONE \] loading_editor_layout' } else { '\[ DONE \] savepack' }
+    Assert-DiceboundLog $log $process.ExitCode $marker
     if ($Probe) {
         $line = Select-String -LiteralPath $log -Pattern '^WO15 export PASS (.+)$'
-        if (-not $line) { throw "No pass marker in $log" }
+        if (@($line).Count -ne 1) { throw "Expected one probe result in $log" }
         $line.Line
         $report = $line.Matches[0].Groups[1].Value | ConvertFrom-Json
-        if ($report.devTools -ne ($arguments -contains '--dev-tools')) { throw "Wrong flags for $name" }
+        if ($null -eq $report -or $report.devTools -ne ($arguments -contains '--dev-tools')) { throw "Wrong flags for $name" }
         $results[$name] = $report
     }
 }
@@ -76,5 +72,6 @@ application/modify_resources=false
         Invoke-Wo15Check $exe "$build-dev-tools" ($flags + '--dev-tools') -Probe
     }
 }
+if ($results.Count -ne 5) { throw 'Incomplete export isolation matrix' }
 $results | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $work 'report.json')
 Write-Host "WO15 export isolation passed. Test-only builds and logs: $work"

@@ -6,6 +6,7 @@ param(
 
 # One local simulation, no platform account, network service or editor state required.
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'project-files.ps1')
 if (-not $Godot) { $Godot = (Get-Command godot -ErrorAction Stop).Source }
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $OutputDirectory) {
@@ -13,9 +14,7 @@ if (-not $OutputDirectory) {
 }
 $output = (New-Item -ItemType Directory -Path $OutputDirectory -Force).FullName
 $project = (New-Item -ItemType Directory -Path (Join-Path $output 'project')).FullName
-foreach ($name in 'project.godot', 'assets', 'data', 'scripts', 'scenes', 'tests') {
-    Copy-Item -LiteralPath (Join-Path $root "godot/$name") -Recurse -Destination $project
-}
+$null = Copy-DiceboundProject (Join-Path $root 'godot') $project Multiplayer (Join-Path $output 'copy.json')
 
 function Invoke-Wo16Suite([string]$name, [string[]]$options, [string]$marker) {
     $log = Join-Path $output "$name.log"
@@ -34,20 +33,27 @@ function Invoke-Wo16Suite([string]$name, [string[]]$options, [string]$marker) {
     $lines = Get-Content -LiteralPath $log -Encoding UTF8
     $lines | Where-Object { $_ -match '^WO16 (host|game|timeouts|simulation)|^Godot M3c|FAIL|ERROR:' } |
         ForEach-Object { Write-Host $_ }
-    if ($process.ExitCode -ne 0 -or ($lines -match 'ERROR:|^FAIL') -or ($marker -and -not ($lines -match $marker))) {
-        throw "WO16 check failed. See $log"
-    }
+    Assert-DiceboundLog $log $process.ExitCode $marker
 }
 
 Push-Location -LiteralPath $root
 try {
-    Invoke-Wo16Suite 'import' @('--import') ''
+    Invoke-Wo16Suite 'import' @('--import') '\[ DONE \] loading_editor_layout'
     $scenes = @('--script', 'res://tests/run_tests.gd')
     if ($Capture) { $scenes += @('--', "--wo16-captures=$output") }
     Invoke-Wo16Suite 'scenes' $scenes '^Godot M3c: \d+ checks, 0 failed, 0 runtime errors during tests, 0 orphan nodes'
     Invoke-Wo16Suite 'simulation' @('--script', 'res://tests/run_wo16_smoke.gd', '--', "--output=$output") '^WO16 simulation PASS'
     $matched = Select-String -LiteralPath (Join-Path $output 'simulation.log') -Pattern '^WO16 report (.+)$'
+    if (@($matched).Count -ne 1) { throw 'Expected one WO16 simulation report' }
     $report = $matched.Matches[0].Groups[1].Value | ConvertFrom-Json
+    if ($report.games.Count -ne 6 -or $report.timeouts.phases -ne 25 -or
+        $report.runtimeErrors -ne 0 -or $report.orphanNodes -ne 0) { throw 'Incomplete WO16 report' }
+    foreach ($game in $report.games) {
+        $trace = Join-Path $output ("game-{0}-{1}.jsonl" -f $game.seats, $game.seed)
+        if (-not $game.replayMatches -or -not $game.restartAndMove -or (Get-Item -LiteralPath $trace).Length -eq 0) {
+            throw "Missing or incomplete replay: $trace"
+        }
+    }
     $reportPath = Join-Path $output 'simulation.json'
     [IO.File]::WriteAllText($reportPath, (($report | ConvertTo-Json -Depth 10) + [Environment]::NewLine))
     Write-Output "WO16 simulation passed. See $reportPath"

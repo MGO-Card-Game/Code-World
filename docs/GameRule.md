@@ -1963,6 +1963,7 @@ godot/
 │  │  └─ net/        联机协议与 TLS 工具
 │  ├─ client/
 │  │  ├─ main.gd     主场景入口
+│  │  ├─ app/        窗口适配、音乐切换、弹层协调和输入分发
 │  │  ├─ net/        GameClient 单例
 │  │  ├─ session/    本机双人房主 LocalHost
 │  │  ├─ playback/   事件队列、演出时序与表现快照

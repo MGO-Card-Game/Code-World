@@ -149,16 +149,16 @@ func _test_region_controls() -> void:
 			check.call(not main.overlay_host.visible and main.router.boss_gate.is_visible_in_tree() != preview
 				and main.router.movement_die.visible != preview and board.summary.visible == preview,
 				"关闭详情恢复本区入口或地区预览 " + region.id)
-		Pointer.click_button(main.region_next)
+		Pointer.click_button(main.board_controls.region_next)
 	Pointer.click_button(main.router.boss_gate)
 	check.call(actions == [{"type":"openBossGate"}], "回到本区后首领入口仍可操作")
 	state.erase("canOpenBossGate")
 	state.phase = {"kind":"turnComplete"}
 	state.canUseCampShop = true
 	client.room_changed.emit(room.duplicate(true))
-	Pointer.click_button(main.region_next)
+	Pointer.click_button(main.board_controls.region_next)
 	check.call(not main.router.camp_shop.is_visible_in_tree(), "预览其他地区隐藏本区旅商")
-	Pointer.click_button(main.region_prev)
+	Pointer.click_button(main.board_controls.region_prev)
 	check.call(main.router.camp_shop.is_visible_in_tree(), "返回本区恢复旅商")
 	state.erase("canUseCampShop")
 	state.phase = {"kind":"awaitingRoll"}

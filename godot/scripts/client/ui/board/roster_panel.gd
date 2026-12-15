@@ -403,8 +403,6 @@ func _ready() -> void:
 	add_child(info_card)
 	info_card.pressed.connect(_inspect_expanded)
 	players_list.visibility_changed.connect(close_info)
-	if not dispatch_callable.is_valid():
-		dispatch_callable = get_node("/root/GameClient").dispatch
 
 
 func set_game_state(state: Dictionary, viewer: String, playback: Playback = null) -> void:

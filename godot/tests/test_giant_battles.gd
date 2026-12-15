@@ -305,13 +305,13 @@ func _strike(event: Dictionary, rate: float) -> void:
 	main._process(0.09 / rate)
 	await _settle()
 	check.call(claw.is_visible_in_tree() and hero.bar.value == event.hpBefore and not hero.change.visible
-		and not panel.duel.visible and panel.log_preview.text == before and main.event_audio._played_id != event.id,
+		and not panel.duel.visible and panel.log_preview.text == before and main.audio.event_audio._played_id != event.id,
 		"探爪时保持命中前的生命、战报和音效")
 	await _shot("dragon-windup")
 	main._process(0.055 / rate)
 	await _settle()
 	check.call(hero.bar.value == event.hpAfter and hero.change.visible and panel.duel.visible
-		and panel.journal.hit.id == event.id and not panel.journal.hit.paired and main.event_audio._played_id == event.id,
+		and panel.journal.hit.id == event.id and not panel.journal.hit.paired and main.audio.event_audio._played_id == event.id,
 		"落爪时同步命中、飘字、音效和记录")
 	await _shot("dragon-contact")
 	main._process(0.072 / rate)
@@ -391,7 +391,7 @@ func _strike_edges() -> void:
 			await _settle()
 			if scenario == "blocked":
 				check.call(panel.duel.text == "未受伤害" and panel.side_a.bar.value == 20
-					and not panel.side_a.hp_trail.visible and main.event_audio.stream == main.event_audio.BLOCK,
+					and not panel.side_a.hp_trail.visible and main.audio.event_audio.stream == main.audio.event_audio.BLOCK,
 					"完全减免技能伤害时仍伸爪，生命不变并播放格挡音")
 			else:
 				check.call(panel.duel.text == "击倒" and panel.side_a.bar.value == 0 and panel.strike.visible

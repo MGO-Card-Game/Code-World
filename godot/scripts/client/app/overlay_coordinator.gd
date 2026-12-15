@@ -1,0 +1,262 @@
+extends ColorRect
+
+## 只有决策弹层能最小化。检视可能覆盖战斗或商栈，保留各自的恢复上下文。
+signal refresh_requested
+signal presentation_changed(is_open: bool, changed: bool)
+signal battle_hidden
+
+const Board = preload("res://scripts/client/ui/board/mountain_board.gd")
+const Roster = preload("res://scripts/client/ui/board/roster_panel.gd")
+const Router = preload("res://scripts/client/ui/overlays/phase_overlay_router.gd")
+const Playback = preload("res://scripts/client/playback/playback_controller.gd")
+const Battle = preload("res://scripts/client/ui/battle/battle_panel.gd")
+const Outcome = preload("res://scripts/client/ui/overlays/outcome_overlay.gd")
+const Trade = preload("res://scripts/client/ui/trade/trade_overlay.gd")
+const Modal = preload("res://scripts/client/ui/common/phase_modal.gd")
+const MapEvent = preload("res://scripts/client/ui/map_event/map_event_overlay.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
+const Inspect = preload("res://scripts/client/ui/inspect/inspect_overlay.gd")
+const ShopCasino = preload("res://scripts/client/ui/shop/shop_casino_overlay.gd")
+
+@onready var battle_panel: Battle = $BattlePanel
+@onready var outcome_overlay: Outcome = $OutcomeOverlay
+@onready var trade_overlay: Trade = $TradeOverlay
+@onready var shop_casino_overlay: ShopCasino = $ShopCasinoOverlay
+@onready var map_event_overlay: MapEvent = $MapEventOverlay
+@onready var inspect_overlay: Inspect = $InspectOverlay
+@onready var decision_modals: Array[Modal] = [outcome_overlay, trade_overlay, shop_casino_overlay, map_event_overlay]
+
+var _inspect_battle_instance := -1
+var _minimized_decision_key := ""
+var _inspecting_shop: Array = []
+var playback: Playback
+var router: Router
+var board: Board
+var game_panel: Control
+var _read_room: Callable
+
+
+func bind_game(controller: Playback, actions: Router, map_board: Board, roster: Roster,
+		game: Control, read_room: Callable) -> void:
+	playback = controller
+	router = actions
+	board = map_board
+	game_panel = game
+	_read_room = read_room
+	add_child(shop_casino_overlay.scenery)
+	move_child(shop_casino_overlay.scenery, 0)
+	battle_panel.inspected.connect(_inspect_combatant)
+	battle_panel.action_requested.connect(router.dispatch_action)
+	for modal: Modal in decision_modals:
+		modal.action_requested.connect(router.dispatch_action)
+		modal.minimize_requested.connect(_minimize_decision.bind(modal))
+	inspect_overlay.action_requested.connect(router.dispatch_action)
+	inspect_overlay.close_requested.connect(close_inspect)
+	inspect_overlay.restore_requested.connect(_restore_decision)
+	router.restore_requested.connect(_restore_decision)
+	roster.player_inspected.connect(open_resources)
+	board.boss_inspected.connect(_open_boss)
+	router.camp_shop_requested.connect(_set_camp_shop_open.bind(true))
+	shop_casino_overlay.camp_exit_requested.connect(_set_camp_shop_open.bind(false))
+	shop_casino_overlay.counter.bag.pressed.connect(_inspect_shop_inventory)
+
+
+func change_viewer() -> void:
+	inspect_overlay.dismiss()
+	_minimized_decision_key = ""
+
+
+func reset_inspection() -> void:
+	_inspect_battle_instance = -1
+
+
+func reset_decisions() -> void:
+	_minimized_decision_key = ""
+	_inspecting_shop = []
+
+
+func clear_panels(keep_event: bool) -> void:
+	inspect_overlay.dismiss()
+	router.restore.hide()
+	if keep_event:
+		# 回座快照不重发 lastEvents。同席同局沿用现有发放记录，新的阶段键仍会清空它。
+		map_event_overlay.finish_reveal()
+	else:
+		map_event_overlay.set_game_state({}, "", playback, router)
+	battle_panel.set_game_state({}, "", playback)
+	outcome_overlay.set_game_state({}, "", playback, router)
+	trade_overlay.set_game_state({}, "", playback)
+	shop_casino_overlay.set_game_state({}, "", playback)
+	_set_overlay_visible(false)
+
+
+func set_request_pending(room: Dictionary, pending: bool) -> void:
+	if not outcome_overlay.phase_key.is_empty() and outcome_overlay.phase_key[0] in ["scrollDiscardChoice", "pvpPenalty", "statGrowthChoice", "bossGateChoice", "equipmentChoice"]:
+		refresh_requested.emit()
+	elif not map_event_overlay.phase_key.is_empty():
+		map_event_overlay.set_game_state(room.state, room.seat, playback, router, pending)
+		_sync_overlay_visibility(room.state, room.seat)
+	elif not shop_casino_overlay.phase_key.is_empty():
+		shop_casino_overlay.set_game_state(room.state, room.seat, playback, pending)
+		_sync_overlay_visibility(room.state, room.seat)
+
+
+func present(room: Dictionary, map_view: Dictionary, local: bool, pending: bool) -> void:
+	var state: Dictionary = room.state
+	var viewer: String = room.get("seat", "")
+	var had_choices := router.choices.visible
+	# 等弹层、手记和地区预览状态都确定后再由 _sync_map_center 排版，避免重复广播时移走焦点。
+	router.set_game_state(state, viewer, playback, true)
+	if inspect_overlay.visible and router.choices.visible and not had_choices:
+		inspect_overlay.dismiss()
+	battle_panel.set_game_state(state, viewer, playback, local, pending)
+	outcome_overlay.set_game_state(state, viewer, playback, router, local or viewer == room.get("hostSeat", ""),
+		room.get("enemyKills", {}), pending)
+	trade_overlay.set_game_state(state, viewer, playback)
+	shop_casino_overlay.set_game_state(state, viewer, playback, pending)
+	if playback.queue.current_event().has("wheelPrize"):
+		outcome_overlay.hide()
+	map_event_overlay.set_game_state(state, viewer, playback, router, pending)
+	_sync_overlay_visibility(map_view, viewer)
+
+
+func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
+	# 背包在柜台之上。重复广播保留档案，换席或离开当前商店则清除。
+	if not _inspecting_shop.is_empty():
+		if inspect_overlay.visible and _inspecting_shop == shop_casino_overlay.phase_key:
+			shop_casino_overlay.hide()
+		else:
+			_inspecting_shop = []
+			inspect_overlay.dismiss()
+	var pending_key := ""
+	var restore_label := ""
+	var decision_open := battle_panel.visible
+	for modal: Modal in decision_modals:
+		var label: String = "" if modal.phase_key.is_empty() else Router.RESTORE_LABELS.get(modal.phase_key[0], "")
+		modal.set_minimizable(not label.is_empty())
+		if not label.is_empty():
+			pending_key = JSON.stringify(modal.phase_key)
+			if pending_key == _minimized_decision_key:
+				if modal.visible:
+					restore_label = label
+				modal.hide()
+		decision_open = decision_open or modal.visible
+	if pending_key != _minimized_decision_key:
+		_minimized_decision_key = ""
+	router.restore.text = restore_label
+	router.restore.visible = not restore_label.is_empty()
+	shop_casino_overlay.sync_scenery(state, viewer, playback, outcome_overlay.visible, not _inspecting_shop.is_empty())
+	decision_open = decision_open or shop_casino_overlay.scenery.playing()
+	var battle_detail := battle_panel.visible and _inspect_battle_instance == playback.battle_instance
+	if inspect_overlay.visible and ((_inspect_battle_instance >= 0 and not battle_detail) or (decision_open and not battle_detail) or state.phase.kind == "scrollTargetChoice"):
+		inspect_overlay.dismiss()
+	if not inspect_overlay.visible:
+		_inspect_battle_instance = -1
+	if not battle_panel.visible:
+		battle_hidden.emit()
+	inspect_overlay.sync(state, viewer, playback, router.restore.visible)
+	_set_overlay_visible(decision_open or inspect_overlay.visible)
+
+
+func _minimize_decision(modal: Modal) -> void:
+	if modal.minimize.is_visible_in_tree():
+		_minimized_decision_key = JSON.stringify(modal.phase_key)
+		refresh_requested.emit()
+
+
+func _restore_decision() -> void:
+	if _minimized_decision_key.is_empty():
+		return
+	_minimized_decision_key = ""
+	inspect_overlay.dismiss()
+	refresh_requested.emit()
+
+
+func _inspect_combatant(side: String) -> void:
+	var battle := playback.lingering_battle
+	if not battle_panel.is_visible_in_tree() or inspect_overlay.visible or battle.is_empty():
+		return
+	battle_panel.close_popups()
+	var player_id: String = battle.get(side + "PlayerId", "")
+	if not player_id.is_empty():
+		inspect_overlay.open_resources(player_id)
+	elif battle.kind == "boss":
+		var region_id: String = battle.get("stageId", "")
+		if region_id.is_empty():
+			for region: Dictionary in _read_room.call().state.map.regions:
+				if region.bossEnemyId == battle.enemyId:
+					region_id = region.id
+					break
+		inspect_overlay.open_boss(region_id)
+	else:
+		inspect_overlay.open_enemy(Catalog.enemy_info(battle.enemyId), battle.enemyId)
+	_inspect_battle_instance = playback.battle_instance
+	_set_overlay_visible(true)
+	inspect_overlay.close_button.grab_focus()
+
+
+func can_finish_playback() -> bool:
+	return shop_casino_overlay.scenery.playing() \
+		or (playback.is_playing() and shop_casino_overlay.wheel.is_visible_in_tree()) \
+		or (playback.is_playing() and outcome_overlay.can_finish_playback()) \
+		or map_event_overlay.can_finish_playback(playback.is_playing())
+
+
+func can_inspect() -> bool:
+	return game_panel.visible and not visible and not board.movement_picker.visible and not board.rolling_own_die() \
+		and _read_room.call().state.phase.kind != "scrollTargetChoice"
+
+
+func open_resources(player_id: String, selected_id := "") -> void:
+	if can_inspect():
+		inspect_overlay.open_resources(player_id, selected_id)
+		_set_overlay_visible(true)
+
+
+func _inspect_shop_inventory() -> void:
+	var button := shop_casino_overlay.counter.bag
+	if not button.is_visible_in_tree() or button.disabled:
+		return
+	_inspecting_shop = shop_casino_overlay.phase_key
+	shop_casino_overlay.hide()
+	inspect_overlay.open_resources(_read_room.call().seat)
+	_set_overlay_visible(true)
+	inspect_overlay.close_button.grab_focus()
+
+
+func _open_boss(region_id: String) -> void:
+	if can_inspect():
+		inspect_overlay.open_boss(region_id)
+		_set_overlay_visible(true)
+
+
+func close_inspect() -> void:
+	var return_to_shop := not _inspecting_shop.is_empty()
+	_inspecting_shop = []
+	inspect_overlay.dismiss()
+	refresh_requested.emit()
+	if return_to_shop and shop_casino_overlay.counter.bag.is_visible_in_tree():
+		shop_casino_overlay.counter.bag.grab_focus()
+
+
+func _set_camp_shop_open(open: bool) -> void:
+	if open:
+		shop_casino_overlay.open_camp_shop(_read_room.call().state)
+	else:
+		shop_casino_overlay.close_camp_shop()
+	refresh_requested.emit()
+
+
+func _set_overlay_visible(is_open: bool) -> void:
+	var changed := visible != is_open
+	visible = is_open
+	presentation_changed.emit(is_open, changed)
+	$InspectShade.visible = inspect_overlay.visible and battle_panel.visible
+	battle_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if inspect_overlay.visible else Control.MOUSE_BEHAVIOR_INHERITED
+	battle_panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if inspect_overlay.visible else Control.FOCUS_BEHAVIOR_INHERITED
+
+
+func sync_focus(margin: Control, menu_open: bool) -> void:
+	margin.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if visible else Control.FOCUS_BEHAVIOR_INHERITED
+	game_panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if visible or menu_open else Control.FOCUS_BEHAVIOR_INHERITED
+	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if menu_open else Control.FOCUS_BEHAVIOR_INHERITED

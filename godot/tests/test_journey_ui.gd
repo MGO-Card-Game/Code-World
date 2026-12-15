@@ -30,7 +30,7 @@ func run() -> void:
 	var processing := main.is_processing()
 	main.set_process(false)
 	main.get_window().size = Vector2i(960, 540)
-	main._fill_window()
+	main._process(0.0)
 	await _settle()
 	for example: Array in [[1, "bust"], [6000, "gold"], [10000, "scroll"], [14000, "equipment"], [15500, "statGrowth"]]:
 		await _spin(example[0], example[1], false)
@@ -38,7 +38,7 @@ func run() -> void:
 	await _growth()
 	_count_kills()
 	main.get_window().size = size
-	main._fill_window()
+	main._process(0.0)
 	main.set_process(processing)
 	await _settle()
 

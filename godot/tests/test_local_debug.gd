@@ -367,13 +367,13 @@ func _test_choices() -> void:
 	_edit(B, "grant", "guard")
 	_edit(B, "grant", "might")
 	var id: String = client.room.state.players[A].scrolls.front().instanceId
-	main._open_resources(A, id)
+	main.overlay_host.open_resources(A, id)
 	_key(KEY_F3)
 	await _settle()
 	var panel = main.local_menu.debug_panel
 	check.call(panel.commands.clear.disabled and panel.warning.text.contains("查看的卷轴"), "背包正在查看卷轴时禁止清空")
 	_key(KEY_F3)
-	main._close_inspect()
+	main.inspect_overlay.close_requested.emit()
 	await _act({"type":"useMapScroll", "instanceId":id})
 	_reject(B, "clear")
 	await _act({"type":"chooseScrollTarget", "targetId":B})

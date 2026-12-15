@@ -61,7 +61,7 @@ func _journey(seed_value: int, wins: Dictionary) -> void:
 	var state := Journey.Game.new(seed_value).snapshot()
 	client.local_seed_source = func() -> int: return seeds.pop_front()
 	await _settle()
-	Pointer.click_button(main.local_button)
+	Pointer.click_button(main.lobby_panel.local_button)
 	main._skip_playback()
 	var handoffs := 0
 	var steps := 0

@@ -178,13 +178,13 @@ func _test_waiting_start() -> void:
 	var client := main.get_node("/root/GameClient")
 	client.room_changed.emit(room)
 	await _settle()
-	check.call(main.start_button.is_visible_in_tree() and main.start_button.disabled, "房主独自在席时禁用开始登山")
-	_check_centered_button(main.start_button)
+	check.call(main.room_panel.start_button.is_visible_in_tree() and main.room_panel.start_button.disabled, "房主独自在席时禁用开始登山")
+	_check_centered_button(main.room_panel.start_button)
 	room.members.append({"seat": B, "name": "白石", "connected": true})
 	client.room_changed.emit(room)
 	await _settle()
-	check.call(not main.start_button.disabled, "两名旅者在线时启用开始登山")
-	_check_centered_button(main.start_button)
+	check.call(not main.room_panel.start_button.disabled, "两名旅者在线时启用开始登山")
+	_check_centered_button(main.room_panel.start_button)
 	client.room_closed.emit("已关闭")
 
 
@@ -342,7 +342,7 @@ func _test_card_clicks() -> void:
 				press.pressed = down
 				viewport.push_input(press, true)
 			if main.inspect_overlay.visible:
-				main._close_inspect()
+				main.inspect_overlay.close_requested.emit()
 				await _settle()
 		check.call(hits == range(cards.size()), "each exposed strip clicks its own card with %d cards: %s" % [count, hits])
 		for index in cards.size():
@@ -417,24 +417,24 @@ func _test_map_tools() -> void:
 	check.call(a.position.x == 10 and b.position.x == 12 and a.position.y > b.position.y, "两位旅者分居左下、左上")
 	var die: Button = main.router.movement_die
 	check.call(die.is_visible_in_tree() and not board.summary.visible and not main.router.info.visible, "轮到本席时只在中央显示移动骰")
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.journal)
 	await _settle()
 	check.call(journal.is_visible_in_tree() and not board.summary.visible and not die.visible and board._tile_buttons[0].visible, "手记占用中央时仍能看到门格")
-	Pointer.click_button(main.region_title)
+	Pointer.click_button(main.board_controls.region_title)
 	await _settle()
 	check.call(not journal.visible and board.region_tabs.is_visible_in_tree() and not board.summary.visible and not die.visible, "地区选择和手记共用中心区域")
 	Pointer.click_button(board.region_tabs.get_child(1))
 	await _settle()
 	check.call(not board.region_tabs.visible and board._tile_buttons[0].is_visible_in_tree() and board.summary.visible and not die.visible
-		and board._region_id == "mountainside" and main.region_title.text == "山腰", "点击地区切换环路和标题")
-	Pointer.click_button(main.region_next)
+		and board._region_id == "mountainside" and main.board_controls.region_title.text == "山腰", "点击地区切换环路和标题")
+	Pointer.click_button(main.board_controls.region_next)
 	await _settle()
 	check.call(board._region_id == "foothill" and die.visible, "回到自己所在地区后恢复骰子")
-	Pointer.click_button(main.region_prev)
+	Pointer.click_button(main.board_controls.region_prev)
 	await _settle()
 	check.call(board._region_id == "mountainside", "上一地区可绕到最后一个地区")
-	Pointer.click_button(main.region_next)
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.region_next)
+	Pointer.click_button(main.board_controls.journal)
 	var esc := InputEventKey.new()
 	esc.keycode = KEY_ESCAPE
 	esc.pressed = true
@@ -481,9 +481,9 @@ func _test_map_input(actions: Array[Dictionary]) -> void:
 		"Tab 和回车切换倍速，读屏可区分当前和下一档，不提交行动")
 	_key(KEY_ENTER)
 	check.call(main.playback_speed.text == "1×" and actions.is_empty(), "同一焦点可切回 1×")
-	_activate_by_tab(main.region_next)
+	_activate_by_tab(main.board_controls.region_next)
 	check.call(main.board.is_preview() and main.board.summary.visible, "键盘切换到地区预览")
-	_activate_by_tab(main.region_prev)
+	_activate_by_tab(main.board_controls.region_prev)
 	check.call(not main.board.is_preview(), "键盘切回自己的地区")
 	_activate_by_tab(main.board._tile_buttons[0])
 	check.call(main.inspect_overlay.visible and main.inspect_overlay.title.text == "山匪头目"
@@ -525,14 +525,14 @@ func _test_map_input(actions: Array[Dictionary]) -> void:
 func _test_reading_priority() -> void:
 	var journal: Control = main.roster.journal
 	var event: Control = main.map_event_overlay
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.journal)
 	state.phase = {"kind": "encounterChoice", "choice": {"challengerId": A, "tileIndex": 1, "opponentIds": [B]}}
 	_broadcast()
 	await _settle()
 	var card: Button = _cards().front()
 	card.mouse_entered.emit()
 	check.call(not journal.visible and main.router.choices.is_visible_in_tree() and main.router.guidance.is_visible_in_tree()
-		and not main.router.card_detail.visible and main.journal_toggle.disabled, "相遇选项取代手记，悬停卷轴不遮挡问题")
+		and not main.router.card_detail.visible and main.board_controls.journal.disabled, "相遇选项取代手记，悬停卷轴不遮挡问题")
 	card.mouse_exited.emit()
 	var choice: Dictionary = state.phase
 	state.phase = {"kind": "awaitingRoll"}
@@ -545,21 +545,21 @@ func _test_reading_priority() -> void:
 	check.call(not main.overlay_host.visible and main.router.choices.is_visible_in_tree(), "新选择不会被已打开的旅者档案遮住")
 	state.phase = {"kind": "awaitingRoll"}
 	_broadcast()
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.journal)
 	state.phase = {"kind": "mapEventNotice", "notice": {"playerId": A, "kind": "hotSpring", "lines": [{"text": "发现温泉"}]}}
 	_broadcast()
 	await _settle()
 	check.call(event.is_visible_in_tree() and not journal.visible, "新事件弹窗收起手记")
 	Pointer.click_button(event.minimize)
 	await _settle()
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.journal)
 	check.call(journal.visible and main.router.restore.is_visible_in_tree(), "阅读手记时仍可恢复隐藏事件")
 	Pointer.click_button(main.router.restore)
 	check.call(event.is_visible_in_tree() and not journal.visible, "恢复事件后不残留手记")
 	state.phase = {"kind": "awaitingRoll"}
 	state.history = [{"text": "甲席记录"}]
 	_broadcast()
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.journal)
 	check.call(journal.visible, "切席前正在阅读")
 	state.history = [{"text": "乙席记录"}]
 	_broadcast(B)
@@ -650,8 +650,8 @@ func _test_crowded_layout() -> void:
 	_deal(10)
 	main._on_status_changed("offline")
 	await _settle()
-	var controls := [main.game_room_code, main.game_connection, main.region_prev,
-		main.region_title, main.region_next, main.journal_toggle, main.game_menu, main.playback_speed,
+	var controls := [main.game_room_code, main.game_connection, main.board_controls.region_prev,
+		main.board_controls.region_title, main.board_controls.region_next, main.board_controls.journal, main.game_menu, main.playback_speed,
 		main.roster.hand_list, main.router.boss_gate, main.router.movement_die,
 		main.board_controls.locate, main.board_controls.view_toggle]
 	check.call(main.game_room_code.text.contains(code) and main.game_connection.is_visible_in_tree()
@@ -705,8 +705,8 @@ func _test_map_handoff() -> void:
 		window.size = canvas
 		await _settle()
 		var board: Control = main.board
-		var controls: Array[Control] = [main.roster.hand_list, main.router.movement_die, main.router.end_turn, main.region_title,
-			main.journal_toggle, main.game_menu, main.playback_speed, main.board_controls.view_toggle, main.board_controls.locate]
+		var controls: Array[Control] = [main.roster.hand_list, main.router.movement_die, main.router.end_turn, main.board_controls.region_title,
+			main.board_controls.journal, main.game_menu, main.playback_speed, main.board_controls.view_toggle, main.board_controls.locate]
 		var cards := _on_page()
 		var span: Rect2 = cards.front().get_global_rect().merge(cards.back().get_global_rect())
 		var rail: Rect2 = main.roster.hand_list.get_global_rect()

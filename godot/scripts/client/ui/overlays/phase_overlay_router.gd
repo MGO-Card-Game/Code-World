@@ -77,8 +77,6 @@ var _choice_actions: Array[Dictionary] = []
 
 
 func _ready() -> void:
-	if not dispatch_callable.is_valid():
-		dispatch_callable = get_node("/root/GameClient").dispatch
 	movement_die.pressed.connect(_on_primary_pressed.bind(movement_die, "rollMovement"))
 	end_turn.pressed.connect(_on_primary_pressed.bind(end_turn, "endTurn"))
 	boss_gate.pressed.connect(func() -> void:

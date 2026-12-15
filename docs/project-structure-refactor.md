@@ -1,6 +1,6 @@
 # Godot 项目结构与可维护性重构方案
 
-> **阶段 3 已完成，下一步为阶段 4。** 客户端界面已按功能划分，演出时序、音频与 Shader 分别存放。主场景的职责拆分留待阶段 4。[当前目录](GameRule.md#24-godot-项目目录) · [阶段 1 验收记录](#阶段-1-验收记录) · [阶段 2 验收记录](#阶段-2-验收记录) · [阶段 3 验收记录](#阶段-3-验收记录) · [复测命令](#验收步骤)
+> **阶段 4 已完成，下一步为阶段 5。** 主场景已拆出窗口、音频、弹层和输入协调。工具、测试和文档继续使用现有入口。[当前目录](GameRule.md#24-godot-项目目录) · [阶段 1](#阶段-1-验收记录) · [阶段 2](#阶段-2-验收记录) · [阶段 3](#阶段-3-验收记录) · [阶段 4 验收记录](#阶段-4-验收记录) · [复测命令](#验收步骤)
 
 **先保证每一步都能交付可运行的客户端和房间服，再整理 UI、拆分主场景。** 建议在 WO20–WO22 大规模改动规则和内容之前完成前四阶段。工具改名与文档归类随后进行。媒体清理和数据分片单独评估。
 
@@ -91,13 +91,13 @@ $checks = '.\builds\checks\refactor-1-20261215'
 
 **已验证的失败路径。** 清单反例包括漏掉 Shader、混入测试或调试脚本、服务端带美术、编译后混入服务端文件、私钥后缀、错误启动场景、探针注入失败和缺少成功标记。另在临时副本改动一条已拒绝动作，比较脚本定位到 `game-2-26.jsonl` 第 3 行。
 
-**后续迁移注意事项。** `pixel_sprites.gd`、`shop_art.gd`、`map_event_art.gd` 使用运行时路径查找美术，`phase_overlay_router.gd` 与 `roster_panel.gd` 通过节点获取 `GameClient`，调试入口见 `DEBUG_LOADS`。移动这些文件时仍需实际加载。阶段 3 已移除 `TEMPORARY_EDGES`，特效引用按目录检查。
+**后续迁移注意事项。** `pixel_sprites.gd`、`shop_art.gd`、`map_event_art.gd` 使用运行时路径查找美术，调试入口见 `DEBUG_LOADS`。移动这些文件时仍需实际加载。阶段 3 已移除 `TEMPORARY_EDGES`，特效引用按目录检查。阶段 4 已将手牌和阶段操作的派发入口改为主场景注入。
 
 ## 阶段 2 · 先落地双端目录和构建
 
 ### 2.1 目标结构
 
-以下是阶段 4 完成后的目标结构。[当前目录](GameRule.md#24-godot-项目目录)已完成阶段 3 的迁移，`client/app/` 待阶段 4 建立。
+以下是阶段 4 完成后的结构。界面子目录及其职责见[项目目录](GameRule.md#24-godot-项目目录)。
 
 ```text
 godot/
@@ -301,25 +301,25 @@ Linux 仅验证导出与包内容。联机验证均为本机回环，未部署�
 
 ## 阶段 4 · 拆分主场景职责
 
-[当前 main.gd](../godot/scripts/client/main.gd) 有 1,023 行、61 个方法。按原方案列出的 25 个方法估算，可迁出约 339 行。`_ready()`、样式、菜单、演出推进与重置仍占较大篇幅。**第一轮以 500–600 行作为观察目标**，按职责是否独立、状态是否只有一个所有者、测试是否能定位问题决定拆分深度。
+[main.gd](../godot/scripts/client/main.gd) 从阶段 3 的 1,023 行、61 个方法缩减到 579 行、39 个方法。主场景保留房间快照、屏幕切换、通知、菜单生命周期和演出推进。输入与弹层通过只读回调取得当前快照，避免另存一份可能过期的房间状态。
 
 ### 4.1 四次小步提取
 
-每次只迁移一组状态和操作，先补行为用例，再迁出实现。协作者放在 `scripts/client/app/`。优先传入所需控件、数据和回调，避免四个模块都持有整个 `main` 并互相修改内部字段。
+先在原场景上跑通新增行为用例，再按下表顺序迁出实现，每次用独立副本复测。四个模块位于 [scripts/client/app/](../godot/scripts/client/app/)，通过控件引用、信号和回调配合。
 
 | 顺序与模块 | 迁出的职责 | 保留的调用约定与验证 |
 |---|---|---|
-| 1. `window_fit.gd` | `SMALL_WINDOW`、`_fill_window()`、`_fit_window()`，初始居中与整数缩放 | 主场景仍从原帧回调驱动检查。覆盖 960×540、1280×720、1920×1080 和 F11，验证整数缩放余量变化 |
-| 2. `audio_director.gd` | 大厅、篝火、区域、战斗音乐和事件音效实例，静音应用、音乐切换、事件播放与重置 | 配置读写继续经 `GameClient`。验证同屏按领先玩家选曲、首领战、峰顶两曲衔接、静音、跳过和重连 |
-| 3. `overlay_coordinator.gd` | 四个 `decision_modals`、最小化键、商栈检视上下文、战斗实例、恢复、遮罩与焦点互斥 | 战斗面板与检视面板单独协调。验证领取前查看地图、商栈进背包、战斗检视、换席和回座后恢复正确待办 |
-| 4. `input_router.gd` | 全局按键分发、空格临时加速、地图选点的配置、校验、确认和取消 | `main.gd` 保留引擎输入回调并委托处理。保持输入消费顺序，验证失焦时释放空格和 F3 权限 |
+| 1. [window_fit.gd](../godot/scripts/client/app/window_fit.gd) | `fit` 处理初始尺寸和居中，`fill` 处理整数缩放，`toggle_fullscreen` 切换显示模式 | 主场景逐帧调用 `fill`。覆盖 960×540、1280×720、1920×1080、非整数倍窗口和 F11 |
+| 2. [audio_director.gd](../godot/scripts/client/app/audio_director.gd) | 管理大厅、篝火、区域、战斗和事件播放器，处理静音、切换、播放与重置。播放器仍挂在主场景下 | 配置读写继续经 `GameClient`。验证同屏按领先玩家选曲、首领战、峰顶两曲衔接、静音、跳过和重连 |
+| 3. [overlay_coordinator.gd](../godot/scripts/client/app/overlay_coordinator.gd) | 挂在原 `OverlayHost` 上，管理四个决策弹层、最小化键、商栈检视上下文、战斗实例、恢复、遮罩与焦点 | 战斗面板与检视面板单独协调。验证领取前查看地图、商栈进背包、战斗检视、换席和回座后恢复正确待办 |
+| 4. [input_router.gd](../godot/scripts/client/app/input_router.gd) | 全局按键分发、空格临时加速、地图选点的配置、校验、确认和取消 | `main.gd` 分别委托两个引擎回调，仅在返回 `true` 时消费事件。验证失焦释放空格、Esc 处理顺序和 F3 权限 |
 
 ### 4.2 主场景保留的工作
 
 - 主场景组装节点、连接信号、处理大厅与房间生命周期、路由当前屏幕和通知。`_input` 与 `_unhandled_key_input` 分别委托，不能合并为一个回调或让两个节点同时消费一次按键。
 - `_process` 统一驱动演出。偏好倍速、菜单暂停、空格临时加速分开保存。长帧跨出战斗后恢复所选倍速。跳过时完成棋子落点、手牌交接、领奖和音效清理。
 - `_clear_game_ui(keep_board, keep_event)` 继续作为重置入口，按原有顺序通知协作者。分别测试新局、离房、换席、同局回座，确保旧决策键和临时状态不会带到新局，回座时也不会重复发奖或重播事件。
-- 盘点主场景方法的外部调用。测试可暂时通过只读转发访问音频、弹层和演出状态，随后改为验证可见行为。避免同一状态在 `main.gd` 与协作者中分别保存一份。
+- 测试通过 `main.audio`、`main.overlay_host`、`main.inputs` 和 `main.board_controls` 查看各模块的状态。选点、最小化、关闭检视优先使用输入事件和控件信号，覆盖实际绑定关系。
 
 ### 4.3 容易回归的交互
 
@@ -331,7 +331,37 @@ Linux 仅验证导出与包内容。联机验证均为本机回环，未部署�
 | 同席同局断线回座 | 保留棋盘视角与事件水位，丢弃未提交的草稿，按最新快照恢复待办 |
 | 切换操作席或重开同一种子的对局 | 清除旧席的手牌详情、选牌和最小化状态。新局即使首席和回合相同也重新初始化 |
 
-第二轮再看剩余职责。地图工具栏、区域切换与居中逻辑优先归还 `board/`。样式初始化交给相应控件。本机菜单和调试生命周期仍复杂时再提取。`roster_panel.gd` 与 `phase_overlay_router.gd` 现有的 `/root/GameClient` 查找可改由主场景注入 `dispatch_callable`，用真实客户端和测试替身各验证一次。
+[棋盘工具栏](../godot/scripts/client/ui/board/board_controls.gd)负责地区切换、手记与地区页签互斥、工具锁定。主场景根据播放、弹层、发牌和选点状态协调棋盘中央的可用空间，并保留跨屏通用样式和本机菜单生命周期。[手牌](../godot/scripts/client/ui/board/roster_panel.gd)和[阶段操作](../godot/scripts/client/ui/overlays/phase_overlay_router.gd)默认由主场景注入 `GameClient.dispatch`，已设置的测试回调会保留。依赖检查会拒绝业务界面直接查找或调用 `GameClient`。
+
+### 阶段 4 验收记录
+
+2026-12-15 从 `815e9fc` 开始拆分，验收记录与实现同一提交。使用 Windows x64、PowerShell 7.7、Godot 4.7.2 Steam 与 `4.7.2.stable` 模板。最终 `godot/scripts/` 的 Git 树为 `4aff55adc490c18ac1dc208af70a95d54f320b7d`。四个新增脚本各有独立 UID，主场景 66 个节点的名称和路径均未改变。
+
+**分步检查。** 新的选点用例首次编译时缺少窗口变量。修正后，拆分前的主场景和四次提取后的独立副本均通过 6,830 项检查。棋盘工具归位并增加派发检查后为 6,833 项。最后仅扩展 `test_battle_pvp.gd`，复用战斗结束场景检查按住空格时的长帧。400 毫秒内前 350 毫秒以 2× 完成战斗，剩余 50 毫秒按 1× 推进旁白。完整测试副本和多人隔离副本最终均通过 **6,838 项**，比阶段 3 增加 24 项。架构扫描 128 个文件，0 违规、0 运行错误、0 孤立节点。
+
+| 验收组 | 耗时 | 结果 |
+|---|---:|---|
+| 独立导入复测 | 8 秒 | 首次完整验收的编辑器进程在加载布局后以 `0xc0000005` 退出。保留原日志，同一份代码重建三个干净副本，导入分别用时 8、13、13 秒，均正常退出。原工作区也通过导入，异常原因未确定 |
+| 完整回归的场景与源码联机 | 176 秒 | 6,833 项主测试，另有本机调试、地图事件、商栈、有声和静音演出。双进程开局、30 秒超时和回座通过 |
+| 补充长帧用例后复测 | 34 秒、33 秒 | 仅测试文件有变化，分别在独立副本和多人隔离副本验证最终 6,838 项。另用桌面 `--window-fit` 确认 F11 切到 2880×1800 时画布为 960×600，回到 960×540 后恢复原尺寸 |
+| 本机双人 | 443 秒 | 12 局共 33,023 次操作，两席各胜 6 局。逐局种子、胜席、回合、步数及换手与基线一致，重开和首手通过 |
+| 多人模拟 | 255 秒 | 房主检查 164 项。6 局共接受 17,667 次操作，JSONL 与基线逐字节一致。25 个阶段的 1,607 次超时中 705 次推进、902 次保持。协议与内容指纹未变 |
+| 导出、包联机及隔离 | 141 秒 | 客户端 PCK 只增加 `app/` 四个脚本，两个房间服的逻辑清单不变。Windows 导出客户端 PCK 与独立房间服完成双进程联机、断线接管和回座。五种调试隔离组合均通过 |
+
+**桌面画面对照。** 两个阶段分别用 `--fixed-fps 60` 和 `--captures=<目录>` 运行 `run_presentation_smoke.gd` 的五组场景。出牌 8 对、巨型首领 68 对、战斗控件 39 对、商栈 27 对、地图事件 47 对，共 189 对截图的 SHA-256 全部相同。首领组额外指定 `--double-speed`。
+
+| 本次产物 | PCK 逻辑资源数 | 压缩包 SHA-256 |
+|---|---:|---|
+| Windows 客户端 | 292 | `9e4cee23fd00ab8cd12313bb5351df32b6fd80cc4ab003bb6bd99ddc5bba7801` |
+| Windows 房间服 | 51 | `5b1c931eb7e6cefe22178c2eb89a606572c19f931a27c2ef8ea562ce4e3678ab` |
+| Linux 房间服 | 51 | `7ded20811d4e2e62d5f4eecf6dd86bbab6c6d91db57308b099fdf7269a299191` |
+
+各组并行计时。Linux 仅验证导出和包内容，所有联机验证均使用本机回环，未部署或重启公网服务。本机记录位于 `builds/checks/refactor-4-20261215/`。`validation/` 保存完整回归、清单与压缩包，`steps/boundary/` 和 `final-multiplayer/` 保存最终主测试，`visual/hashes.json` 保存截图摘要，`import-exit/` 保存首次异常日志。完整运行方式见[验收步骤](#验收步骤)。
+
+```powershell
+.\scripts\check-refactor.ps1 -RunDirectory '.\builds\checks\refactor-4-20261215\validation' `
+    -BaselineDirectory '.\builds\checks\refactor-1-20261215\baseline'
+```
 
 ## 阶段 5 · 工具、测试和文档
 
@@ -467,6 +497,7 @@ Invoke-RefactorGodotCheck 'debug' @('--headless', '--script', "$tests/$debug.gd"
 Invoke-RefactorGodotCheck 'events' @('--headless', '--script', "$tests/run_event_room.gd")
 Invoke-RefactorGodotCheck 'shop' @('--headless', '--script', "$tests/run_shop_room.gd")
 $desktop = @('--resolution', '960x540', '--audio-driver', 'Dummy', '--script', "$tests/run_presentation_smoke.gd")
+Invoke-RefactorGodotCheck 'window' ($desktop + @('--', '--window-fit'))
 Invoke-RefactorGodotCheck 'presentation' $desktop
 Invoke-RefactorGodotCheck 'muted' ($desktop + @('--', '--muted'))
 & $multi -Godot $engine -OutputDirectory (Join-Path $run 'multiplayer')

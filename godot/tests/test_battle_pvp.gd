@@ -76,6 +76,20 @@ func run() -> void:
 	_test_handover()
 	var before_last_hit := state.duplicate(true)
 	_test_ending(false)
+	# 同一帧跨过战斗尾声时，空格只加速战斗，剩余旁白按原来的 1× 推进。
+	room.code = "PVPTC"
+	state = before_last_hit.duplicate(true)
+	_broadcast(A)
+	_play_to_battle_end()
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	main.get_viewport().push_input(space, true)
+	main._process(0.4)
+	check.call(not panel.visible and outcome.visible and not main.playback_speed.button_pressed
+		and is_equal_approx(main.playback.queue.remaining_ms(), 370.0), "长帧跨出战斗后旁白只前进剩余的 50 ms")
+	space.pressed = false
+	main.get_viewport().push_input(space, true)
 	# Replay the final broadcast in a fresh room and skip battleEnded.
 	room.code = "PVPTB"
 	state = before_last_hit
@@ -110,10 +124,10 @@ func _test_public_casts() -> void:
 		main._process(main.playback.queue.remaining_ms() / 1000.0 / main._presentation_rate)
 		check.call(not panel.cast.visible and panel.cast.badges.is_empty(), "战斗结束清理出牌 " + viewer)
 		if viewer == C:
-			check.call(main.event_audio._played_id == 2, "spectator hears neither winner nor loser cue")
+			check.call(main.audio.event_audio._played_id == 2, "spectator hears neither winner nor loser cue")
 		else:
-			var sound = main.event_audio.VICTORY if viewer == B else main.event_audio.DEFEAT
-			check.call(main.event_audio.stream == sound, "PvP outcome matches the receiving seat")
+			var sound = main.audio.event_audio.VICTORY if viewer == B else main.audio.event_audio.DEFEAT
+			check.call(main.audio.event_audio.stream == sound, "PvP outcome matches the receiving seat")
 	main._skip_playback()
 
 
@@ -143,8 +157,8 @@ func _check_waiting_for(player_name: String) -> void:
 
 func _test_choices() -> void:
 	_broadcast(A)
-	var tune: AudioStreamPlayback = main.battle_music.get_stream_playback()
-	check.call(tune != null and main.battle_music.stream in main.battle_music.TRACKS, "PvP 从共用战斗曲库选曲")
+	var tune: AudioStreamPlayback = main.audio.battle_music.get_stream_playback()
+	check.call(tune != null and main.audio.battle_music.stream in main.audio.battle_music.TRACKS, "PvP 从共用战斗曲库选曲")
 	var color := Color.from_string(state.players[B].color, Color.WHITE)
 	var expected := Battle.Sprites.battle_traveler(color).get_image()
 	expected.flip_x()
@@ -153,10 +167,10 @@ func _test_choices() -> void:
 	for viewer: String in [B, C]:
 		_broadcast(viewer)
 		if viewer == B:
-			check.call(main.battle_music.get_stream_playback() == tune, "PvP 交接操作席不换战斗曲")
+			check.call(main.audio.battle_music.get_stream_playback() == tune, "PvP 交接操作席不换战斗曲")
 		else:
-			main.battle_music._process(0.5)
-			check.call(main.battle_music.stream_paused, "旁观者不播放参战者的音乐")
+			main.audio.battle_music._process(0.5)
+			check.call(main.audio.battle_music.stream_paused, "旁观者不播放参战者的音乐")
 		check.call(panel.side_a.actor_name == "青岚" and panel.side_b.actor_name == "白石" and not panel.opening.visible, "PvP seats and spectators retain the same matchup without replaying names")
 		_check_waiting_for("青岚")
 		_check_private_text()
@@ -220,7 +234,7 @@ func _test_handover() -> void:
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": []})
 
 
-func _test_ending(skip: bool) -> void:
+func _play_to_battle_end() -> void:
 	state.phase = {"kind": "pvpPenalty", "penalty": {"winnerId": B, "loserId": A, "tileIndex": 1, "resume": "turnComplete"}}
 	state.pvpPenaltyAmounts = {"gold": 14, "hp": 3}
 	state.players[B].scrolls = []
@@ -234,7 +248,11 @@ func _test_ending(skip: bool) -> void:
 	main._process(main.playback.queue.remaining_ms() / 1000.0)
 	check.call(main.playback.queue.current_event().type == "battleEnded" and panel.visible and not outcome.visible, "battleEnded owns full slot")
 	check.call(not panel.side_a.attack_ring_visible and not panel.side_b.attack_ring_visible and not panel.side_a.is_attacking and not panel.side_b.is_attacking, "battleEnded clears the attack stance for both PvP seats")
-	check.call(main.event_audio.stream == main.event_audio.DEFEAT, "losing PvP seat hears defeat")
+	check.call(main.audio.event_audio.stream == main.audio.event_audio.DEFEAT, "losing PvP seat hears defeat")
+
+
+func _test_ending(skip: bool) -> void:
+	_play_to_battle_end()
 	main.playback_speed.button_pressed = true
 	if skip:
 		main._skip_playback()

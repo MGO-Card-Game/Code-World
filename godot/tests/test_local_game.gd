@@ -26,6 +26,7 @@ func _settle() -> void:
 
 func run() -> void:
 	check.call(main.router.dispatch_callable == client.dispatch, "本机回归使用真实 GameClient 派发")
+	check.call(main.roster.dispatch_callable == client.dispatch, "手牌和弹层由主场景注入同一个动作派发入口")
 	await _test_opening_deal()
 	await _test_turn_draw()
 	var original := client.local_seed_source
@@ -167,7 +168,7 @@ func _test_turn_draw() -> void:
 func _test_victory(winner: String) -> void:
 	main.lobby_panel._select_capacity(3 if winner == A else 4)
 	await _settle()
-	Pointer.click_button(main.local_button)
+	Pointer.click_button(main.lobby_panel.local_button)
 	check.call(client.is_local_game() and client._socket == null and client.room.capacity == 2
 		and client.room.members.size() == 2 and client.room.state.map.seed == (108 if winner == A else 1),
 		"本机双人独立开局，忽略联机人数 %d" % main.lobby_panel.selected_capacity())
@@ -210,7 +211,7 @@ func _test_restart_from_preview() -> void:
 	client.start_local_game(1)
 	main._skip_playback()
 	await _settle()
-	Pointer.click_button(main.region_next)
+	Pointer.click_button(main.board_controls.region_next)
 	check.call(main.board.is_preview() and not main.router.movement_die.visible, "开局前预览云雾山腰")
 	client.dispatch({"type":"restart", "seed":3})
 	check.call(main.roster.journal.texts().is_empty(), "同一席重开时先清除手记再播新局")
@@ -241,7 +242,7 @@ func _test_menu() -> void:
 	var seeds := [52, 108, 3]
 	client.local_seed_source = func() -> int: return seeds.pop_front()
 	await _settle()
-	Pointer.click_button(main.local_button)
+	Pointer.click_button(main.lobby_panel.local_button)
 	main._skip_playback()
 	await _settle()
 	Pointer.click_button(main.router.movement_die)
@@ -321,7 +322,7 @@ func _test_trade() -> void:
 	client.dispatch({"type":"chooseEncounterIntent", "side":"b", "intent":"trade"})
 	main._skip_playback()
 	await _settle()
-	var trade = main.trade_overlay
+	var trade = main.overlay_host.trade_overlay
 	check.call(client.room.seat == A and trade.editor.is_visible_in_tree(), "双方选择交易，一席先报价")
 	_check_seating("一席报价")
 	Pointer.click_button(trade.scrolls._buttons["a-attack"])

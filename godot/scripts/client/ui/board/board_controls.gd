@@ -1,11 +1,17 @@
 extends Control
 
 ## 地区名固定居中，右侧三枚棋盘工具与全局菜单、倍速并排。
+signal center_changed
+
+const Roster = preload("res://scripts/client/ui/board/roster_panel.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Board = preload("res://scripts/client/ui/board/mountain_board.gd")
 const Icons = preload("res://scripts/client/ui/board/board_icons.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 
+@onready var region_title: Button = $Region/Title
+@onready var region_prev: Button = $Region/Previous
+@onready var region_next: Button = $Region/Next
 @onready var zoom_out: Button = $View/ZoomOut
 @onready var zoom_in: Button = $View/ZoomIn
 @onready var overview: Button = $View/Overview
@@ -16,6 +22,7 @@ const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 @onready var journal: Button = $Actions/JournalToggle
 
 var _board: Board
+var _roster: Roster
 var _idle_style := Palette.pixel_box(Palette.LOBBY_GHOST_BG, Palette.BORDER, 2)
 var _active_style := Palette.pixel_box(Palette.WOOD, Palette.GOLD_BRIGHT, 2)
 
@@ -86,7 +93,8 @@ func _input(event: InputEvent) -> void:
 		close_popups()
 
 
-func bind(board: Board) -> void:
+func bind(board: Board, roster: Roster) -> void:
+	_roster = roster
 	_board = board
 	zoom_out.pressed.connect(board.zoom_by.bind(-1))
 	zoom_in.pressed.connect(board.zoom_by.bind(1))
@@ -94,6 +102,56 @@ func bind(board: Board) -> void:
 	locate.pressed.connect(board.locate_actor)
 	board.camera.view_changed.connect(_sync)
 	_sync()
+	focus_toggle.toggled.connect(func(focused: bool) -> void: roster.players_list.visible = not focused)
+	focus_toggle.toggled.connect(board.set_focused)
+	board.region_changed.connect(func(region_name: String) -> void: region_title.text = region_name)
+	board.region_chosen.connect(close_map_tools)
+	board.gui_input.connect(_on_ground_input)
+	region_prev.pressed.connect(_cycle_region.bind(-1))
+	region_next.pressed.connect(_cycle_region.bind(1))
+	region_title.toggled.connect(_toggle_map_tool.bind(region_title))
+	journal.toggled.connect(_toggle_map_tool.bind(journal))
+
+
+func _cycle_region(step: int) -> void:
+	_board.cycle_region(step)
+	close_map_tools()
+
+
+func _toggle_map_tool(open: bool, source: Button) -> void:
+	if open:
+		close_popups()
+		_roster.close_info()
+		var other := journal if source == region_title else region_title
+		other.set_pressed_no_signal(false)
+	center_changed.emit()
+
+
+func close_map_tools() -> void:
+	close_popups()
+	_roster.close_info()
+	journal.set_pressed_no_signal(false)
+	region_title.set_pressed_no_signal(false)
+	center_changed.emit()
+
+
+func _on_ground_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		close_map_tools()
+
+
+## 收起互斥的手记和地区页签，再让主场景同步中央旁白、选点和手牌。
+func sync_tools(locked: bool, blocked: bool) -> bool:
+	for button: Button in [journal, region_title, region_prev, region_next]:
+		button.disabled = locked
+	if locked:
+		journal.set_pressed_no_signal(false)
+		region_title.set_pressed_no_signal(false)
+	_roster.journal.visible = journal.button_pressed
+	_board.region_tabs.visible = region_title.button_pressed
+	var reading := _roster.journal.visible or _board.region_tabs.visible
+	set_locked(locked or reading or blocked)
+	return reading
 
 
 func set_locked(locked: bool) -> void:

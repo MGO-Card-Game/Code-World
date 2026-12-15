@@ -372,11 +372,11 @@ func _test_movement_cards() -> void:
 	check.call(actions == [{"type":"useMapScroll", "instanceId":"anywhereDoor", "targetPosition":45}],
 		"从手牌直接点路点提交绝对格号")
 	actions.clear()
-	main._open_resources(A, "anywhereDoor")
+	main.overlay_host.open_resources(A, "anywhereDoor")
 	await _click(inspect_ui.use_card)
 	check.call(not inspect_ui.visible and picker.visible and actions.is_empty(), "档案内点地图选点直接回到棋盘")
 	await _click(picker.cancel)
-	check.call(not picker.visible and actions.is_empty() and not main.region_title.disabled, "取消选点不出牌并恢复地图工具")
+	check.call(not picker.visible and actions.is_empty() and not main.board_controls.region_title.disabled, "取消选点不出牌并恢复地图工具")
 	for key_cancel in [true, false]:
 		await _click(hand[short_id])
 		var cancel: InputEvent
@@ -407,7 +407,7 @@ func _test_movement_cards() -> void:
 	var one_step := {"type":"useMapScroll", "instanceId":"reach", "distance":1}
 	check.call(actions == [one_step] and not picker.visible and not inspect_ui.visible and hand.reach.tooltip_text == "立即使用",
 		"触手可得点牌直接前进一格")
-	main._open_resources(A, "reach")
+	main.overlay_host.open_resources(A, "reach")
 	check.call(inspect_ui.use_card.text == "立即使用", "档案内触手可得使用同一操作分类")
 	_press(inspect_ui.use_card, one_step)
 	check.call(not picker.visible and not inspect_ui.visible, "档案中使用固定移动牌后直接回到棋盘")
@@ -446,7 +446,7 @@ func _test_chosen_movement() -> void:
 	_broadcast()
 	var before: Dictionary = main._current_room.state.players[A].stageProgress.duplicate(true)
 	actions.clear()
-	main._open_resources(A, "s-2")
+	main.overlay_host.open_resources(A, "s-2")
 	await _click(inspect_ui.use_card)
 	check.call(picker.targets.keys() == [63,32,33,34,35,36,37,38,39] and not main.overlay_host.visible,
 		"未达标可继续前进，双骰仍按单颗 D9 的范围选点")
@@ -872,13 +872,13 @@ func _test_tile_restore() -> void:
 		check.call(restore.is_visible_in_tree() and restore.get_global_rect().get_center().x == main.board.size.x * 0.5
 			and restore.global_position.y > main.board.summary.get_global_rect().end.y,
 			"收起后可从格名下方恢复 " + kind)
-		await _click(main.journal_toggle)
+		await _click(main.board_controls.journal)
 		await main.get_tree().process_frame
 		restore.grab_focus()
 		_broadcast()
 		check.call(restore.has_focus() and main.roster.journal.visible and not restore.get_global_rect().intersects(
 			main.roster.journal.get_global_rect()), "阅读手记时重复广播保留恢复按钮焦点 " + kind)
-		await _click(main.journal_toggle)
+		await _click(main.board_controls.journal)
 		await _click(restore)
 		check.call(panel.is_visible_in_tree() and not restore.visible, "中央恢复按钮只返回当前功能格 " + kind)
 

@@ -1,5 +1,7 @@
 # Godot 项目进度与迁移记录
 
+**2026-12-15 已完成[主场景拆分阶段 4](project-structure-refactor.md#阶段-4-验收记录)。** [main.gd](../godot/scripts/client/main.gd) 保留装配、房间生命周期、屏幕切换与逐帧演出。窗口、音频、弹层和输入交给 [app/](../godot/scripts/client/app/) 协调，场景节点路径不变。
+
 **2026-12-15 已完成[目录重构阶段 3](project-structure-refactor.md#阶段-3-验收记录)。** 客户端界面按功能分组，演出时序和音频独立存放，五个 Shader 已移至 [shaders/](../godot/shaders/)。详见[目录与测试说明](../godot/README.md#内容同步与测试)。
 
 **2026-12-15 已完成[目录重构阶段 2](project-structure-refactor.md#阶段-2-验收记录)。** 共用逻辑、客户端与房间服已分别移入 `scripts/shared/`、`scripts/client/` 和 `scripts/server/`。构建按目录选择脚本，场景入口、协议和公网部署保持不变。参见[项目目录](GameRule.md#24-godot-项目目录)。

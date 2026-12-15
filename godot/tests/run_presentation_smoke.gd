@@ -25,6 +25,9 @@ func _play() -> void:
 			double_speed = true
 		if arg.begins_with("--captures="):
 			captures = arg.trim_prefix("--captures=")
+	if "--window-fit" in OS.get_cmdline_user_args():
+		await _window_fit()
+		return
 	if "--scroll-casts" in OS.get_cmdline_user_args():
 		var casts := ScrollCastTests.new(_check, main, client)
 		casts.capture = _snapshot
@@ -79,7 +82,7 @@ func _check(ok: bool, label: String) -> void:
 
 func _measure() -> void:
 	var peak := _bus_peak(&"Master" if muted else &"SFX")
-	if main.map_music.foothill.playing and main.lobby_music.stream_paused:
+	if main.audio.map_music.foothill.playing and main.audio.lobby_music.stream_paused:
 		music_peak = maxf(music_peak, _bus_peak(&"Music"))
 	var id := int(main.playback.queue.current_event().get("id", id_offset)) - id_offset
 	peaks[id] = maxf(peak, peaks.get(id, 0.0))
@@ -102,7 +105,7 @@ func _check_lobby_mix() -> void:
 	if muted:
 		_check(maxf(music, fire) < 0.0001, "静音启动时大厅两路都应安静")
 	else:
-		_check(music > 0.01 and fire > 0.001 and main.map_music.values().all(func(track): return not track.playing), "大厅音乐和篝火同时有声")
+		_check(music > 0.01 and fire > 0.001 and main.audio.map_music.values().all(func(track): return not track.playing), "大厅音乐和篝火同时有声")
 
 
 func _at(id: int, progress: float) -> bool:
@@ -123,6 +126,25 @@ func _idle() -> void:
 		await process_frame
 	if main.playback.is_playing():
 		failure = "queue failed to finish"
+
+
+func _window_fit() -> void:
+	if DisplayServer.get_name() == "headless" or root.mode != Window.MODE_WINDOWED:
+		failure = "窗口测试需要从桌面窗口模式启动"
+		return
+	for mode in [Window.MODE_FULLSCREEN, Window.MODE_WINDOWED]:
+		for pressed in [true, false]:
+			var key := InputEventKey.new()
+			key.keycode = KEY_F11
+			key.pressed = pressed
+			root.push_input(key, true)
+		await process_frame
+		await process_frame
+		var factor := maxi(1, mini(root.size.x / 960, root.size.y / 540))
+		if root.mode != mode or root.content_scale_size != (root.size / factor).max(Vector2i(960, 540)):
+			failure = "F11 切换后窗口或整数缩放不匹配"
+			return
+		print("F11 mode=%d window=%s canvas=%s" % [mode, root.size, root.content_scale_size])
 
 
 func _snapshot(label: String) -> void:
@@ -155,7 +177,7 @@ func _check_music_speed(music: AudioStreamPlayer) -> void:
 
 func _seed_108() -> void:
 	client.local_seed_source = func() -> int: return 108
-	if not await _update(Pointer.click_button.bind(main.local_button), "awaitingRoll"):
+	if not await _update(Pointer.click_button.bind(main.lobby_panel.local_button), "awaitingRoll"):
 		return
 	if client.status != "local" or client._socket != null or client.room.seat != "player2":
 		failure = "local lobby button did not start the native two-seat game"
@@ -169,10 +191,10 @@ func _seed_108() -> void:
 			failure = "map control did not save 2×"
 			return
 	await _idle()
-	if not muted and (not main.lobby_music.stream_paused or not main.campfire.stream_paused):
+	if not muted and (not main.audio.lobby_music.stream_paused or not main.audio.campfire.stream_paused):
 		failure = "大厅音乐或篝火仍在棋盘播放"
 		return
-	var foothill: AudioStreamPlayer = main.map_music.foothill
+	var foothill: AudioStreamPlayer = main.audio.map_music.foothill
 	if not muted and (music_peak < 0.01 or foothill.pitch_scale != 1.0):
 		failure = "no audible foothill music at normal pitch"
 		return
@@ -189,7 +211,7 @@ func _seed_108() -> void:
 		return
 	if (main.overlay_host.visible or not board.travel.dice.is_visible_in_tree() or board.travel.dice.get_child(0)._face != 2
 			or board.travel.lines.visible or board.summary.visible or main.router.info.visible or board._positions.player2 != 1
-			or not main.region_title.is_visible_in_tree() or not main.roster.players_list.is_visible_in_tree()
+			or not main.board_controls.region_title.is_visible_in_tree() or not main.roster.players_list.is_visible_in_tree()
 			or not main.roster.hand_list.is_visible_in_tree() or not board._tile_buttons[0].is_visible_in_tree()):
 		failure = "movement roll must keep the starting pawn and surrounding HUD visible with only dice in the center"
 		return
@@ -204,13 +226,13 @@ func _seed_108() -> void:
 	if board._positions.player2 != 3 or not board.travel.title.text.contains("战斗格") or panel.visible:
 		failure = "missing landing before battle"
 		return
-	if main.battle_music.playing:
+	if main.audio.battle_music.playing:
 		failure = "落格时不应抢先播放战斗音乐"
 		return
 	await _snapshot("02-land")
 	if not await _at(6, 0.40):
 		return
-	var music: AudioStreamPlayer = main.battle_music
+	var music: AudioStreamPlayer = main.audio.battle_music
 	var battle_track := music.get_stream_playback() if not muted else null
 	if (muted and music.playing) or (not muted and battle_track == null):
 		failure = "战斗开场的音乐开关异常"
@@ -474,7 +496,7 @@ func _local_handoff() -> void:
 	if not main.lobby_panel.visible or main.playback_speed.visible or not client.room.is_empty() or client.status != "idle":
 		failure = "local leave did not restore the lobby"
 		return
-	if not await _update(Pointer.click_button.bind(main.local_button), "awaitingRoll"):
+	if not await _update(Pointer.click_button.bind(main.lobby_panel.local_button), "awaitingRoll"):
 		return
 	if client.room.state.nextEventId != 3 or client.room.state.players.player2.scrolls.size() != 5:
 		failure = "new local session retained events or cards"
@@ -497,8 +519,8 @@ func _check_mountainside_music() -> void:
 	state.phase = {"kind":"turnComplete"}
 	client._publish_local_room()
 	await create_timer(0.6).timeout
-	var trail: AudioStreamPlayer = main.map_music.foothill
-	var mist: AudioStreamPlayer = main.map_music.mountainside
+	var trail: AudioStreamPlayer = main.audio.map_music.foothill
+	var mist: AudioStreamPlayer = main.audio.map_music.mountainside
 	if client.room.seat != "player2" or main.board.music_region(true) != "mountainside":
 		failure = "本机双人应按领先旅者的阶段选曲"
 		return
@@ -533,12 +555,12 @@ func _check_summit_music() -> void:
 	state.players.player1.position = state.map.regions[2].entryIndex
 	client._publish_local_room()
 	await create_timer(0.65).timeout
-	var peak: AudioStreamPlayer = main.map_music.summit
+	var peak: AudioStreamPlayer = main.audio.map_music.summit
 	if muted:
 		_check(not peak.playing and _bus_peak(&"Master") < 0.0001, "静音设置在峰顶仍生效")
 		return
 	var playlist := peak.stream as AudioStreamPlaylist
-	if playlist == null or not peak.playing or not main.map_music.mountainside.stream_paused:
+	if playlist == null or not peak.playing or not main.audio.map_music.mountainside.stream_paused:
 		failure = "本机双人领先者到达峰顶后应切换到峰顶列表"
 		return
 	var boundary := playlist.get_list_stream(0).get_length()

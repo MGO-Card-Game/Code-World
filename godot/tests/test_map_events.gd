@@ -60,7 +60,7 @@ func run() -> void:
 	for size: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		window.size = size
 		# 手动推进演出时已关闭 _process，同时手动执行其中的整数倍画布调整。
-		main._fill_window()
+		main._process(0.0)
 		await _settle()
 		var canvas := Vector2i(960, 540) if size.x == 1920 else size
 		check.call(Vector2i(main.size) == canvas, "实际画布与窗口整数倍相符 " + str(size))
@@ -76,7 +76,7 @@ func run() -> void:
 		await _lists()
 	main._on_leave_room()
 	window.size = old_size
-	main._fill_window()
+	main._process(0.0)
 	main.set_process(old_processing)
 	await _settle()
 

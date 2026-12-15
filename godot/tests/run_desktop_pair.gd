@@ -81,27 +81,27 @@ func _click(button: Button) -> bool:
 func _play() -> void:
 	var lobby: Control = main.lobby_panel
 	if not await _click(lobby.edit_button): return
-	main.player_name.text = "房主测试" if owner else "加入测试"
+	main.lobby_panel.player_name.text = "房主测试" if owner else "加入测试"
 	if owner and not await _click(lobby._capacity_buttons[0]): return
 	if not await _click(lobby.done_button): return
 	var invite := exchange.path_join("invite")
 	if owner:
-		if not await _click(main.create_button): return
+		if not await _click(main.lobby_panel.create_button): return
 		if not await _wait("create", func(): return main.room_panel.visible and client.room.get("capacity") == 2): return
-		_signal_file("invite", main.waiting_code.text)
+		_signal_file("invite", main.room_panel.code_label.text)
 	else:
 		if not await _wait("invite", func(): return FileAccess.file_exists(invite)): return
 		if not await _click(lobby.invite_toggle): return
-		main.room_code_input.text = FileAccess.get_file_as_string(invite).to_lower()
-		main.room_code_input.text_changed.emit(main.room_code_input.text)
-		if not await _click(main.join_button): return
+		main.lobby_panel.room_code_input.text = FileAccess.get_file_as_string(invite).to_lower()
+		main.lobby_panel.room_code_input.text_changed.emit(main.lobby_panel.room_code_input.text)
+		if not await _click(main.lobby_panel.join_button): return
 	if not await _wait("waiting room", func(): return main.room_panel.visible and client.room.get("members", []).size() == 2): return
-	if main.waiting_code.text != FileAccess.get_file_as_string(invite) or main.start_button.visible != owner:
+	if main.room_panel.code_label.text != FileAccess.get_file_as_string(invite) or main.room_panel.start_button.visible != owner:
 		failure = "invite or start permission mismatch"
 		return
 	if owner:
 		if not await _wait("guest in lobby", func(): return FileAccess.file_exists(exchange.path_join("joined"))): return
-		if not await _click(main.start_button): return
+		if not await _click(main.room_panel.start_button): return
 	else:
 		_signal_file("joined", "ready")
 	if not await _wait("game", func(): return main.game_panel.visible): return

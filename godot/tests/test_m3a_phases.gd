@@ -24,7 +24,7 @@ var actions: Array[Dictionary] = []
 func _init(check_fn: Callable, scene: Node, fixture: Dictionary) -> void:
 	check = check_fn
 	main = scene
-	trade = main.trade_overlay
+	trade = main.overlay_host.trade_overlay
 	outcome = main.outcome_overlay
 	state = fixture
 	state.erase("viewerPlayableScrollIds")

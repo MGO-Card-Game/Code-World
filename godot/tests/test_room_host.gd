@@ -383,7 +383,7 @@ func _capture(main: Node, label: String) -> void:
 
 
 func _check_trade_list(main: Node) -> void:
-	var panel = main.trade_overlay
+	var panel = main.overlay_host.trade_overlay
 	var submit: Rect2 = panel.primary.get_global_rect()
 	var gold: Rect2 = panel.gold.get_global_rect()
 	var last: Button = panel.equipment._buttons.values().back()
@@ -412,18 +412,18 @@ func run_scene(main: Node, client: Client) -> void:
 	check.call(not OS.is_debug_build() or main.local_menu.visible, "切换前本机开发面板可打开")
 	client.disconnect_from_server()
 	await _deliver(main, client, sim, "a")
-	check.call(main.room_panel.is_visible_in_tree() and main.start_button.disabled and not client.can_debug_local(),
+	check.call(main.room_panel.is_visible_in_tree() and main.room_panel.start_button.disabled and not client.can_debug_local(),
 		"房主等待页不继承本机调试状态")
 	sim.host.join("b", "旅伴", Protocol.versions())
 	await _deliver(main, client, sim, "a")
-	check.call(not main.start_button.disabled and main.start_button.is_visible_in_tree(), "入座后房主可开局")
+	check.call(not main.room_panel.start_button.disabled and main.room_panel.start_button.is_visible_in_tree(), "入座后房主可开局")
 	await _deliver(main, client, sim, "b")
-	check.call(not main.start_button.visible, "来客没有开局按钮")
+	check.call(not main.room_panel.start_button.visible, "来客没有开局按钮")
 	sim.host.join("c", "第三席", Protocol.versions())
 	sim.host.leave("b")
 	await _deliver(main, client, sim, "a")
-	check.call(main.waiting_members.get_child(1).badge_label.text == "空席"
-		and main.waiting_members.get_child(2).name_label.text == "第三席", "等待中间席离开后其他成员仍显示原席号")
+	check.call(main.room_panel.members_row.get_child(1).badge_label.text == "空席"
+		and main.room_panel.members_row.get_child(2).name_label.text == "第三席", "等待中间席离开后其他成员仍显示原席号")
 	sim.host.leave("c")
 	sim.host.join("b", "旅伴", Protocol.versions())
 	sim.host.start("a")
@@ -438,7 +438,7 @@ func run_scene(main: Node, client: Client) -> void:
 	Pointer.click_button(main.router.movement_die)
 	await _deliver(main, client, sim, "b")
 	check.call(main.outcome_overlay.is_visible_in_tree() and client.room.state.phase.kind == "treasureReward", "来客实际投骰并开箱")
-	main._minimize_decision(main.outcome_overlay)
+	main.outcome_overlay.minimize_requested.emit()
 	check.call(main.router.restore.visible, "回座前曾收起领奖弹窗")
 	var watermark: int = main.playback.queue.watermark()
 	sim.reconnect("b", "reward")
@@ -465,7 +465,7 @@ func run_scene(main: Node, client: Client) -> void:
 	trade.act("b", {"type":"chooseEncounterIntent", "side":"b", "intent":"trade"})
 	trade.act("a", {"type":"submitTradeOffer", "side":"a", "gold":7, "scrollInstanceIds":["scroll-1"], "equipmentInstanceIds":[]})
 	await _deliver(main, client, trade, "b")
-	var panel = main.trade_overlay
+	var panel = main.overlay_host.trade_overlay
 	await _check_trade_list(main)
 	Pointer.click_button(panel.scrolls._buttons["scroll-2"])
 	check.call(not panel.primary.disabled and not panel.scrolls._buttons.has("scroll-1"), "己方可挑选暗牌，无法查看另一侧报价")

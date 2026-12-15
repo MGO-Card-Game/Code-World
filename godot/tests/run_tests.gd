@@ -84,10 +84,11 @@ func _run() -> void:
 	if scene != null and scene.can_instantiate():
 		var main := scene.instantiate()
 		root.add_child(main)
+		_test_window_fit(main)
 		var shortcuts := main.find_children("*", "Button", true, false).filter(func(button: Button) -> bool:
 			return button.text.contains("跳过演出") or button.name in ["Skip", "SkipPlayback"])
 		_check(shortcuts.is_empty() and not main.router.has_signal("skip_requested") and not main.battle_panel.has_signal("skip_requested")
-			and main.decision_modals.all(func(modal: Control) -> bool: return not modal.has_signal("skip_requested")),
+			and main.overlay_host.decision_modals.all(func(modal: Control) -> bool: return not modal.has_signal("skip_requested")),
 			"棋盘、战斗和共用弹层无跳过按钮、隐形焦点或信号")
 		_check(not main.playback_speed.visible and main.playback_speed.text == "1×", "大厅不显示对局内倍速")
 		# 先走实际客户端，再让界面单测接管派发回调。
@@ -123,6 +124,22 @@ func _run() -> void:
 	OS.remove_logger(_errors)
 	print("Godot M3c: %d checks, %d failed, %d runtime errors during tests, %d orphan nodes" % [_checks, _failures, _errors.count, orphans])
 	quit(0 if _failures == 0 and _errors.count == 0 else 1)
+
+
+func _test_window_fit(main: Node) -> void:
+	var original := root.size
+	for sample: Array in [
+		[Vector2i(960, 540), Vector2i(960, 540)],
+		[Vector2i(1280, 720), Vector2i(1280, 720)],
+		[Vector2i(1920, 1080), Vector2i(960, 540)],
+		[Vector2i(1936, 1092), Vector2i(968, 546)],
+		[Vector2i(1938, 1094), Vector2i(969, 547)],
+	]:
+		root.size = sample[0]
+		main._process(0.0)
+		_check(root.content_scale_size == sample[1], "每帧按整数缩放更新画布 %s" % sample[0])
+	root.size = original
+	main._process(0.0)
 
 
 func _check(ok: bool, description: String) -> void:
@@ -325,59 +342,59 @@ func _test_scene(main: Node) -> void:
 	_check(main.lobby_panel.is_visible_in_tree(), "lobby initially visible")
 	var client: Client = root.get_node("GameClient")
 	_check(not main.status_chip.visible, "空闲大厅隐藏连接状态")
-	_check(main.lobby_panel.mute_button.text == "关" and is_zero_approx(main.event_audio.volume_linear), "启动时恢复静音并同步音量")
-	_check(not main.lobby_music.playing and not main.campfire.playing, "旧静音档案不提前播放大厅音乐和篝火")
+	_check(main.lobby_panel.mute_button.text == "关" and is_zero_approx(main.audio.event_audio.volume_linear), "启动时恢复静音并同步音量")
+	_check(not main.audio.lobby_music.playing and not main.audio.campfire.playing, "旧静音档案不提前播放大厅音乐和篝火")
 	main.lobby_panel.mute_button.pressed.emit()
-	_check(main.lobby_panel.mute_button.text == "开" and is_equal_approx(main.event_audio.volume_linear, 1.0)
+	_check(main.lobby_panel.mute_button.text == "开" and is_equal_approx(main.audio.event_audio.volume_linear, 1.0)
 		and not client.load_muted() and client.load_player_name() == "青岚", "开启音效后保存偏好并保留身份")
-	_check(main.lobby_panel.music_button.text == "关" and main.map_music.values().all(func(track): return track.muted) and client.load_music_muted(),
+	_check(main.lobby_panel.music_button.text == "关" and main.audio.map_music.values().all(func(track): return track.muted) and client.load_music_muted(),
 		"只开启音效时，音乐保持静音")
-	_check(main.campfire.playing and main.campfire.bus == &"SFX" and main.campfire.stream.loop
-		and not main.lobby_music.playing, "只开音效时循环播放篝火声")
+	_check(main.audio.campfire.playing and main.audio.campfire.bus == &"SFX" and main.audio.campfire.stream.loop
+		and not main.audio.lobby_music.playing, "只开音效时循环播放篝火声")
 	main.lobby_panel.music_button.pressed.emit()
-	_check(main.lobby_panel.music_button.text == "开" and not client.load_music_muted() and main.map_music.values().all(func(track): return not track.playing)
-		and main.lobby_music.playing and main.lobby_music.bus == &"Music" and main.lobby_music.stream.loop,
+	_check(main.lobby_panel.music_button.text == "开" and not client.load_music_muted() and main.audio.map_music.values().all(func(track): return not track.playing)
+		and main.audio.lobby_music.playing and main.audio.lobby_music.bus == &"Music" and main.audio.lobby_music.stream.loop,
 		"单独开启音乐并保存，大厅不提前播山脚曲")
-	var theme: AudioStreamPlayback = main.lobby_music.get_stream_playback()
-	var fire: AudioStreamPlayback = main.campfire.get_stream_playback()
+	var theme: AudioStreamPlayback = main.audio.lobby_music.get_stream_playback()
+	var fire: AudioStreamPlayback = main.audio.campfire.get_stream_playback()
 	main.lobby_panel.mute_button.pressed.emit()
-	_check(main.campfire.stream_paused and not main.lobby_music.stream_paused
-		and main.lobby_music.get_stream_playback() == theme, "关音效只暂停篝火，不打断大厅曲")
+	_check(main.audio.campfire.stream_paused and not main.audio.lobby_music.stream_paused
+		and main.audio.lobby_music.get_stream_playback() == theme, "关音效只暂停篝火，不打断大厅曲")
 	main.lobby_panel.mute_button.pressed.emit()
 	var room := {"code": "ABCDE", "status": "waiting", "seat": "player1", "hostSeat": "player1",
 		"capacity": 2, "members": [{"seat": "player1", "name": "青岚", "connected": true},
 		{"seat": "player2", "name": "白石", "connected": true}], "state": null}
 	client.room_changed.emit(room)
 	_check(main.room_panel.visible and not main.game_panel.visible and not main.lobby_panel.visible, "waiting view")
-	_check(main.waiting_code.text == "ABCDE" and main.waiting_members.get_child_count() == 2, "waiting room members")
-	_check(main.start_button.visible and not main.start_button.disabled, "host can start")
+	_check(main.room_panel.code_label.text == "ABCDE" and main.room_panel.members_row.get_child_count() == 2, "waiting room members")
+	_check(main.room_panel.start_button.visible and not main.room_panel.start_button.disabled, "host can start")
 	client.room_changed.emit(room.duplicate(true))
-	_check(main.lobby_music.get_stream_playback() == theme and main.campfire.get_stream_playback() == fire
-		and not main.campfire.stream_paused, "建房和等候室刷新沿用原来的大厅曲与篝火")
+	_check(main.audio.lobby_music.get_stream_playback() == theme and main.audio.campfire.get_stream_playback() == fire
+		and not main.audio.campfire.stream_paused, "建房和等候室刷新沿用原来的大厅曲与篝火")
 	room.status = "playing"
 	room.state = _game_state()
 	client.room_changed.emit(JSON.parse_string(JSON.stringify(room)))
 	_check(main.game_panel.visible and not main.room_panel.visible and not main.lobby_panel.visible, "game view")
-	main.lobby_music._process(1.0)
-	main.campfire._process(1.0)
-	_check(main.lobby_music.stream_paused and main.campfire.stream_paused, "开局后大厅两路声音都淡出暂停")
+	main.audio.lobby_music._process(1.0)
+	main.audio.campfire._process(1.0)
+	_check(main.audio.lobby_music.stream_paused and main.audio.campfire.stream_paused, "开局后大厅两路声音都淡出暂停")
 	_test_map_music(main, room)
-	_check(main.region_title.is_visible_in_tree() and main.game_room_code.text == "房间 ABCDE"
+	_check(main.board_controls.region_title.is_visible_in_tree() and main.game_room_code.text == "房间 ABCDE"
 		and main.router.message.text == "准备登山", "game header and message")
 	_test_board(main.board, room.state.duplicate(true))
 	_test_roster(main.roster, room.state.duplicate(true))
 	_test_phases(main.router, room.state.duplicate(true))
 	client.room_closed.emit("远征结束")
-	_check(main.map_music.values().all(func(track): return not track.playing and not track.stream_paused), "离房清空地图音乐")
-	_check(main.lobby_music.get_stream_playback() == theme and main.campfire.get_stream_playback() == fire
-		and not main.lobby_music.stream_paused and not main.campfire.stream_paused, "返回大厅时两路声音从原位继续")
+	_check(main.audio.map_music.values().all(func(track): return not track.playing and not track.stream_paused), "离房清空地图音乐")
+	_check(main.audio.lobby_music.get_stream_playback() == theme and main.audio.campfire.get_stream_playback() == fire
+		and not main.audio.lobby_music.stream_paused and not main.audio.campfire.stream_paused, "返回大厅时两路声音从原位继续")
 	_check(main.lobby_panel.visible and not main.game_panel.visible and main.notice.text == "远征结束", "return to lobby")
 
 
 func _test_map_music(main: Node, room: Dictionary) -> void:
-	var player: AudioStreamPlayer = main.map_music.foothill
-	var mist: AudioStreamPlayer = main.map_music.mountainside
-	_check(player.bus == &"Music" and main.event_audio.bus == &"SFX" and player.playing
+	var player: AudioStreamPlayer = main.audio.map_music.foothill
+	var mist: AudioStreamPlayer = main.audio.map_music.mountainside
+	_check(player.bus == &"Music" and main.audio.event_audio.bus == &"SFX" and player.playing
 		and player.stream.loop and player.stream.get_length() > 90.0, "山脚曲循环播放且与事件音效分流")
 	_check(mist.bus == &"Music" and mist.stream.loop and mist.stream.get_length() > 90.0 and not mist.playing,
 		"山腰曲独立循环，山脚开局时不提前响")
@@ -395,8 +412,8 @@ func _test_map_music(main: Node, room: Dictionary) -> void:
 	split.seat = "player2"
 	split.state.activePlayerId = "player1"
 	main._on_room_changed(split)
-	main.map_music.foothill._process(1.0)
-	main.map_music.mountainside._process(1.0)
+	main.audio.map_music.foothill._process(1.0)
+	main.audio.map_music.mountainside._process(1.0)
 	_check(main.board.music_region(false) == "mountainside" and player.stream_paused and is_zero_approx(player.volume_linear)
 		and mist.playing and mist.volume_linear > 0, "另一席在山脚行动，山腰旅者仍听山腰曲")
 	var echo := mist.get_stream_playback()
@@ -408,9 +425,9 @@ func _test_map_music(main: Node, room: Dictionary) -> void:
 	summit.state.map.tiles.append({"id":64, "region":"summit", "type":"gate", "label":"峰顶关门"})
 	summit.state.players.player2.position = 64
 	main._on_room_changed(summit)
-	main.map_music.mountainside._process(1.0)
-	var peak: AudioStreamPlayer = main.map_music.summit
-	main.map_music.summit._process(1.0)
+	main.audio.map_music.mountainside._process(1.0)
+	var peak: AudioStreamPlayer = main.audio.map_music.summit
+	main.audio.map_music.summit._process(1.0)
 	_check(mist.stream_paused and player.stream_paused and peak.playing and peak.volume_linear > 0,
 		"到达峰顶后只播放峰顶曲目")
 	var playlist := peak.stream as AudioStreamPlaylist
@@ -423,15 +440,20 @@ func _test_map_music(main: Node, room: Dictionary) -> void:
 			and a.resource_path.ends_with("summit_a.ogg") and b.resource_path.ends_with("summit_b.ogg"),
 			"峰顶从 A 开始，单曲不独立循环")
 	var playing := peak.get_stream_playback()
+	main.lobby_panel.mute_toggled.emit(false, true)
+	_check(peak.muted and main.audio.battle_music.muted and not main.audio.campfire.muted
+		and is_equal_approx(main.audio.event_audio.volume_linear, 1.0), "切换音乐静音独立于事件和篝火音效")
+	main.lobby_panel.mute_toggled.emit(false, false)
+	_check(not peak.muted and peak.get_stream_playback() == playing, "恢复音乐不重启峰顶曲单")
 	main._on_room_changed(summit.merged({"resumed": true}))
 	_check(peak.get_stream_playback() == playing, "重连不会重新开始峰顶播放列表")
 	main._on_room_changed(split)
-	main.map_music.summit._process(1.0)
+	main.audio.map_music.summit._process(1.0)
 	_check(peak.stream_paused and mist.get_stream_playback() == echo and not mist.stream_paused,
 		"返回山腰时暂停峰顶列表，山腰从原处续播")
 	main._on_room_changed(room.duplicate(true))
-	main.map_music.foothill._process(1.0)
-	main.map_music.mountainside._process(1.0)
+	main.audio.map_music.foothill._process(1.0)
+	main.audio.map_music.mountainside._process(1.0)
 	_check(mist.stream_paused and not player.stream_paused and player.volume_linear > 0 and player.get_stream_playback() == first,
 		"回到山脚恢复原曲，不从头播放")
 

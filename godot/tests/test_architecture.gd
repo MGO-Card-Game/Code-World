@@ -97,6 +97,7 @@ static func _violation(source: String, target: String, kind: String) -> String:
 	if a == "playback" and b not in ["playback", "data"]: return "播放时序不能依赖界面、音频或网络"
 	if a == "audio" and b not in ["audio", "playback", "asset", "data"]: return "音频不能依赖界面"
 	if a in UI_DEPENDENCIES:
+		if target == GAME_CLIENT: return "界面通过主场景注入的回调派发动作"
 		if b == "audio": return "界面不直接控制音频"
 		if b in UI_DEPENDENCIES and b != a and b not in UI_DEPENDENCIES[a]:
 			return "业务界面不能反向或跨域引用"
@@ -180,6 +181,8 @@ func _examples() -> void:
 		"特效不能加载战斗场景": {"scripts/client/ui/effects/scroll_cast.gd":'const X = preload("res://scenes/battle_panel.tscn")'},
 		"落骰音效不能加载骰面": {"scripts/client/audio/event_audio.gd":'const X = preload("../ui/common/roll_face.gd")'},
 		"播放时序不能加载音频": {"scripts/client/playback/event_queue.gd":'const X = preload("../audio/event_audio.gd")'},
+		"棋盘不能直接查找单例": {ui:'var client = get_node("/root/GameClient")'},
+		"弹层不能直接派发客户端动作": {"scripts/client/ui/overlays/example.gd":"func submit(): GameClient.dispatch({})"},
 		"界面不能控制音频": {ui:'const X = preload("../../audio/event_audio.gd")'},
 		"棋盘不能反向引用检视": {ui:'const X = preload("../inspect/inspect_overlay.gd")'},
 		"战斗不能反向引用检视": {"scripts/client/ui/battle/battle_panel.gd":'const X = preload("res://scenes/inspect_overlay.tscn")'},

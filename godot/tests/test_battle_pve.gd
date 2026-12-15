@@ -85,7 +85,7 @@ func _battle() -> Dictionary:
 
 
 func _test_music() -> void:
-	var music = main.battle_music
+	var music = main.audio.battle_music
 	var initial: int = music._random.state
 	var fixture := room.duplicate(true)
 	fixture.code = "MUSIC"
@@ -459,15 +459,15 @@ func _test_attack_stance() -> void:
 	_step()
 	var roll_ms: float = main.playback.queue.remaining_ms()
 	main._process((roll_ms * Battle.Visual.ROLL_LAND_AT - 1.0) / 1000.0)
-	_check.call(main.event_audio._played_id != 5, "先攻骰落定前不播放落骰音效")
+	_check.call(main.audio.event_audio._played_id != 5, "先攻骰落定前不播放落骰音效")
 	_check.call(not a.attack_ring_visible and not b.attack_ring_visible and a._actor_slot.position == rest_a and b._actor_slot.position == rest_b, "both stand at rest one millisecond before initiative lands")
 	_check.call(a.inspect_button.tooltip_text == a.actor_name and b.inspect_button.accessibility_description == b.actor_name, "portraits identify both combatants without disclosing initiative early")
 	main._process(0.001)
-	var landing: AudioStreamPlayback = main.event_audio.get_stream_playback()
-	_check.call(landing != null and main.event_audio.stream == main.event_audio.LAND
-		and main.event_audio._played_id == 5, "先攻骰揭晓时播放落骰音效")
+	var landing: AudioStreamPlayback = main.audio.event_audio.get_stream_playback()
+	_check.call(landing != null and main.audio.event_audio.stream == main.audio.event_audio.LAND
+		and main.audio.event_audio._played_id == 5, "先攻骰揭晓时播放落骰音效")
 	_broadcast()
-	_check.call(main.event_audio.get_stream_playback() == landing, "重复广播不重播落骰音效")
+	_check.call(main.audio.event_audio.get_stream_playback() == landing, "重复广播不重播落骰音效")
 	_check.call(b.is_attacking and b.attack_ring_visible and not a.is_attacking and not a.attack_ring_visible and panel.initiative.text == b.actor_name + "先攻", "initiative landing reveals the first attacker and its ring together")
 	_check.call(a._actor_slot.position == rest_a and b._actor_slot.position == rest_b + Vector2(-5, 0), "only the first attacker steps toward the center")
 	_step()
@@ -486,7 +486,7 @@ func _test_attack_stance() -> void:
 	_check.call(a._actor_slot.position == mid_a and b._actor_slot.position == mid_b and a.portrait.position.y == -5 and b.portrait.position.y == -5, "repeat broadcast preserves hop progress")
 	main._skip_playback()
 	_check.call(a.attack_ring_visible and not b.attack_ring_visible and a._actor_slot.position == rest_a + Vector2(5, 0) and b._actor_slot.position == rest_b, "skip settles both stances on the authoritative side")
-	_check.call(a.portrait.position == Vector2.ZERO and b.portrait.position == Vector2.ZERO and not main.event_audio.playing, "skipped hop lands immediately and silently")
+	_check.call(a.portrait.position == Vector2.ZERO and b.portrait.position == Vector2.ZERO and not main.audio.event_audio.playing, "skipped hop lands immediately and silently")
 
 
 func _test_visuals() -> void:
@@ -562,17 +562,23 @@ func _test_visuals() -> void:
 	_check.call(panel.side_a.roll.text == "掷骰中…", "attacker tosses before showing the result")
 	space.pressed = true
 	main.get_viewport().push_input(space, true)
-	main._process(0.102)
-	_check.call(main.event_audio._played_id != 12 and not panel.side_a.total.visible, "两倍速下落骰前仍隐藏点数并保持安静")
+	main._process(0.010)
+	main.get_window().focus_exited.emit()
+	main._process(0.010)
+	_check.call(is_equal_approx(main.playback.queue.progress(), 30.0 / 640.0)
+		and not main.playback_speed.button_pressed, "窗口失焦释放空格加速，保留原倍速偏好")
+	main.get_viewport().push_input(space, true)
+	main._process(0.087)
+	_check.call(main.audio.event_audio._played_id != 12 and not panel.side_a.total.visible, "两倍速下落骰前仍隐藏点数并保持安静")
 	main._process(0.001)
-	_check.call(main.event_audio._played_id == 12 and main.event_audio.stream == main.event_audio.LAND
+	_check.call(main.audio.event_audio._played_id == 12 and main.audio.event_audio.stream == main.audio.event_audio.LAND
 		and panel.side_a.total.visible and panel.side_a.total.text == "22", "两倍速下落骰音效与攻击点数同步")
 	main._process(0.022)
-	_check.call(main.map_music.values().all(func(track): return track.pitch_scale == 1.0) and AudioServer.playback_speed_scale == 1.0,
+	_check.call(main.audio.map_music.values().all(func(track): return track.pitch_scale == 1.0) and AudioServer.playback_speed_scale == 1.0,
 		"按住空格只加速战斗演出，音乐音高与音频时钟保持原速")
 	space.pressed = false
 	main.get_viewport().push_input(space, true)
-	_check.call(is_equal_approx(main.playback.queue.progress(), 250.0 / 640.0) and not main.playback_speed.button_pressed and not main._space_fast, "holding space temporarily doubles battle speed")
+	_check.call(is_equal_approx(main.playback.queue.progress(), 250.0 / 640.0) and not main.playback_speed.button_pressed and not main.inputs.space_fast, "holding space temporarily doubles battle speed")
 	_check.call(panel.side_a.roll.text == "攻击 · D20" and panel.side_a.total.text == "22" and panel.side_b.total.text == "—", "arena shows the attack role and total before the defense")
 	_check.call(panel.log_text.text.contains("攻击 D20 · 基础 5 + 骰 17 + 2 − 修正 2 = 22") and not panel.log_text.text.contains("防御 D6"), "revealed roll arithmetic stays in the log without revealing the defense")
 	_step()
@@ -806,23 +812,23 @@ func _test_skip_damage() -> void:
 	]
 	_broadcast()
 	main._skip_playback()
-	_check.call(not main.event_audio.playing and not panel.confirm.disabled, "skip before die lands stays quiet and unlocks the choice")
+	_check.call(not main.audio.event_audio.playing and not panel.confirm.disabled, "skip before die lands stays quiet and unlocks the choice")
 	_check.call(panel.log_text.text.count("基础 5 + 骰 3 = 8") == 1 and panel.log_text.text.contains("遭遇诡异肉块"), "skip reveals the pending roll and keeps the authoritative log")
 	_check.call(panel.log_text.text.count("先攻 3 : 2") == 1 and panel.log_text.text.count("攻 8 − 防 2 = 6") == 1 and panel.log_text.text.contains("青岚 · 实际伤害 1 · 生命 17 → 16"), "skipped initiative is recorded once and a second direct hit cannot reuse an attack calculation")
 	_broadcast()
 	_check.call(panel.log_text.text.count("基础 5 + 骰 3 = 8") == 1, "resending a skipped roll does not duplicate it")
 	state.lastEvents = [{"id": 52, "type": "scrollConsumed", "playerId": "player1", "kind": "might"}]
 	_broadcast()
-	var cast_audio: AudioStreamPlayback = main.event_audio.get_stream_playback()
+	var cast_audio: AudioStreamPlayback = main.audio.event_audio.get_stream_playback()
 	_check.call(panel.side_a.cast.visible and panel.side_a.cast_name.text == "力量卷轴"
 		and panel.side_a.cast_icon.texture == Battle.Sprites.scroll_badge(ContentCatalog.scroll_info("might"))
-		and not panel.side_b.cast.visible and main.event_audio.stream == main.event_audio.CAST, "the caster reveals the public card and plays the cast cue")
+		and not panel.side_b.cast.visible and main.audio.event_audio.stream == main.audio.event_audio.CAST, "the caster reveals the public card and plays the cast cue")
 	main._process(0.21)
 	var cast_position := panel.side_a.cast.position
 	_broadcast()
-	_check.call(panel.side_a.cast.position == cast_position and main.event_audio.get_stream_playback() == cast_audio, "repeat cast broadcast preserves the animation and sound")
+	_check.call(panel.side_a.cast.position == cast_position and main.audio.event_audio.get_stream_playback() == cast_audio, "repeat cast broadcast preserves the animation and sound")
 	main._skip_playback()
-	_check.call(not panel.side_a.cast.visible and panel.side_a.cast_icon.texture == null and not main.event_audio.playing, "skip clears casting immediately")
+	_check.call(not panel.side_a.cast.visible and panel.side_a.cast_icon.texture == null and not main.audio.event_audio.playing, "skip clears casting immediately")
 	var notice := {"playerId": "player1", "enemyName": "史莱姆", "elite": false, "rewards": [], "revealAfterEventId": 55}
 	state.phase = {"kind": "pveReward", "notice": notice}
 	state.lastEvents = [
@@ -831,15 +837,15 @@ func _test_skip_damage() -> void:
 		{"id": 55, "type": "narration", "text": "领取战利品"},
 	]
 	_broadcast()
-	_check.call(panel.visible and panel.side_b.change.text == "−5" and panel.side_b.bar.value == 0 and main.event_audio.stream == main.event_audio.IMPACT, "terminal hit shows full damage and zero HP with impact")
+	_check.call(panel.visible and panel.side_b.change.text == "−5" and panel.side_b.bar.value == 0 and main.audio.event_audio.stream == main.audio.event_audio.IMPACT, "terminal hit shows full damage and zero HP with impact")
 	_check.call(panel.side_b.portrait.material == panel.side_b.flash and panel.duel.text == "击倒" and not panel.journal.hit.paired, "直伤击倒不借用上一组攻防骰")
-	var hit_audio: AudioStreamPlayback = main.event_audio.get_stream_playback()
+	var hit_audio: AudioStreamPlayback = main.audio.event_audio.get_stream_playback()
 	main._process(0.08)
 	_broadcast()
-	_check.call(panel.side_b.portrait.material == null and main.event_audio.get_stream_playback() == hit_audio, "repeat damage after the flash does not replay the flash or sound")
+	_check.call(panel.side_b.portrait.material == null and main.audio.event_audio.get_stream_playback() == hit_audio, "repeat damage after the flash does not replay the flash or sound")
 	main._skip_playback()
 	_broadcast()
-	_check.call(not main.event_audio.playing and main.event_audio.stream == main.event_audio.IMPACT and not panel.visible, "skipping lethal impact stops the sound and suppresses queued victory even on duplicate")
+	_check.call(not main.audio.event_audio.playing and main.audio.event_audio.stream == main.audio.event_audio.IMPACT and not panel.visible, "skipping lethal impact stops the sound and suppresses queued victory even on duplicate")
 	_check.call(outcome.visible and not outcome.options.get_child(0).disabled and outcome.details.is_visible_in_tree()
 		and outcome.details.text == "本场没有战利品。" and outcome.loot.get_child_count() == 0, "empty reward has a visible message and can be acknowledged after skip")
 
@@ -1071,7 +1077,7 @@ func _test_opening_names() -> void:
 		]
 		main.playback_speed.button_pressed = pass_index == 0
 		var rate := 2.0 if pass_index == 0 else 1.0
-		var music = main.battle_music
+		var music = main.audio.battle_music
 		var before: int = music._random.state
 		_broadcast()
 		var tune: AudioStreamPlayback = music.get_stream_playback()

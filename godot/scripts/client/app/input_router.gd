@@ -1,0 +1,198 @@
+extends RefCounted
+
+## 主场景保留两个引擎回调，只有返回 true 的事件才会被消费。
+signal menu_requested(open: bool)
+signal debug_requested
+signal skip_requested
+signal selection_cleared
+
+const Client = preload("res://scripts/client/net/game_client.gd")
+const Overlays = preload("res://scripts/client/app/overlay_coordinator.gd")
+const WindowFit = preload("res://scripts/client/app/window_fit.gd")
+const Board = preload("res://scripts/client/ui/board/mountain_board.gd")
+const BoardControls = preload("res://scripts/client/ui/board/board_controls.gd")
+const Roster = preload("res://scripts/client/ui/board/roster_panel.gd")
+const Router = preload("res://scripts/client/ui/overlays/phase_overlay_router.gd")
+const Playback = preload("res://scripts/client/playback/playback_controller.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
+const MapUse = preload("res://scripts/client/ui/board/map_scroll_use.gd")
+const LocalMenu = preload("res://scripts/client/ui/lobby/local_game_menu.gd")
+
+var client: Client
+var playback: Playback
+var game_panel: Control
+var board: Board
+var roster: Roster
+var router: Router
+var overlay_host: Overlays
+var board_controls: BoardControls
+var game_menu: Button
+var room_leave: Button
+var local_menu: LocalMenu
+var space_fast := false
+var _read_room: Callable
+var room: Dictionary:
+	get: return _read_room.call()
+
+
+func bind_game(game_client: Client, read_room: Callable, controller: Playback, game: Control,
+		map_board: Board, players: Roster, actions: Router, overlays: Overlays) -> void:
+	client = game_client
+	_read_room = read_room
+	playback = controller
+	game_panel = game
+	board = map_board
+	roster = players
+	router = actions
+	overlay_host = overlays
+	game.get_window().focus_exited.connect(release_fast)
+	overlays.battle_hidden.connect(release_fast)
+	roster.scroll_configure_requested.connect(_configure_scroll)
+	overlays.inspect_overlay.destination_requested.connect(_configure_scroll)
+	board.movement_picker.cancelled.connect(cancel_movement_pick)
+	board.movement_picker.chosen.connect(_confirm_movement_pick)
+
+
+func bind_tools(controls: BoardControls, menu: Button, leave: Button, local: LocalMenu) -> void:
+	board_controls = controls
+	game_menu = menu
+	room_leave = leave
+	local_menu = local
+
+
+func release_fast() -> void:
+	space_fast = false
+
+
+func handle_input(event: InputEvent) -> bool:
+	if board.movement_picker.visible and (event.is_action_pressed("ui_cancel") or (event is InputEventMouseButton \
+			and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT)):
+		cancel_movement_pick()
+		return true
+	if room_leave.visible:
+		if event.is_action_pressed("ui_cancel"):
+			room_leave.hide()
+			game_menu.grab_focus()
+			return true
+		if event is InputEventMouseButton and event.pressed and not room_leave.get_global_rect().has_point(event.position) \
+				and not game_menu.get_global_rect().has_point(event.position):
+			room_leave.hide()
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3 and client.can_debug_local():
+		if local_menu.visible and local_menu.debug_panel != null and local_menu.debug_panel.visible:
+			menu_requested.emit(false)
+		else:
+			debug_requested.emit()
+		return true
+	if local_menu.visible:
+		if event.is_action_pressed("ui_cancel"):
+			if local_menu.debug_panel == null or not local_menu.debug_panel.cancel_picker():
+				menu_requested.emit(false)
+			return true
+		elif event is InputEventKey and event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN]:
+			return true
+		return false
+	if event is InputEventKey and event.keycode == KEY_SPACE:
+		if not event.pressed and space_fast:
+			space_fast = false
+			return true
+		if playback.is_playing() and is_instance_valid(overlay_host.battle_panel) and overlay_host.battle_panel.is_visible_in_tree() and not overlay_host.inspect_overlay.visible:
+			space_fast = event.pressed
+			return true
+	return false
+
+
+func handle_unhandled_key(event: InputEvent) -> bool:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
+		WindowFit.toggle_fullscreen(game_panel.get_window())
+		return true
+	if not event.is_action_pressed("ui_cancel"):
+		return false
+	if overlay_host.inspect_overlay.is_visible_in_tree():
+		overlay_host.close_inspect()
+		return true
+	if overlay_host.battle_panel.is_visible_in_tree() and overlay_host.battle_panel.close_popups():
+		return true
+	if overlay_host.can_finish_playback():
+		skip_requested.emit()
+		return true
+	if game_panel.visible and not overlay_host.visible:
+		if roster.info_card.visible or board_controls.view_tools.visible:
+			board_controls.close_popups()
+			roster.close_info()
+			return true
+		if playback.is_playing():
+			skip_requested.emit()
+			return true
+		if board_controls.journal.button_pressed or board_controls.region_title.button_pressed:
+			board_controls.close_map_tools()
+			return true
+		if board_controls.focus_toggle.button_pressed:
+			board_controls.focus_toggle.button_pressed = false
+			return true
+	if game_panel.visible and client.is_local_game():
+		menu_requested.emit(true)
+		return true
+	return false
+
+
+func revalidate_movement_pick() -> void:
+	if board.movement_picker.visible and not _movement_pick_valid():
+		cancel_movement_pick()
+
+
+func _movement_card(id: String) -> Dictionary:
+	if not game_panel.visible or local_menu.visible or client.has_pending_action() or playback.is_playing() \
+			or client.status in ["offline", "connecting"] or room.get("state") is not Dictionary:
+		return {}
+	var state: Dictionary = room.state
+	var viewer: String = room.seat
+	if state.phase.kind != "awaitingRoll" or state.activePlayerId != viewer:
+		return {}
+	for card: Dictionary in state.players[viewer].scrolls:
+		if card.instanceId != id or not card.has("kind"):
+			continue
+		var info := Catalog.scroll_info(card.kind)
+		if MapUse.new(id, info).mode == MapUse.Mode.PICK_TILE and MapUse.disabled_reason(state, viewer, id, info, false).is_empty():
+			return card
+	return {}
+
+
+func _configure_scroll(id: String) -> void:
+	var card := _movement_card(id)
+	if card.is_empty():
+		overlay_host.open_resources(room.seat, id)
+		return
+	if overlay_host.inspect_overlay.visible:
+		overlay_host.close_inspect()
+	if not overlay_host.can_inspect():
+		return
+	board.start_movement_pick(card, Catalog.scroll_info(card.kind))
+	roster.set_movement_card(id)
+	board_controls.close_map_tools()
+
+
+func _movement_pick_valid() -> bool:
+	var picker := board.movement_picker
+	if _movement_card(picker.instance_id).get("kind") != picker.kind or picker.player_id != room.seat:
+		return false
+	var state: Dictionary = room.state
+	return picker.turn == state.turn and picker.origin == state.players[picker.player_id].position
+
+
+func cancel_movement_pick() -> void:
+	if board.movement_picker.visible:
+		board.stop_movement_pick()
+		roster.set_movement_card("")
+		selection_cleared.emit()
+
+
+func _confirm_movement_pick(tile_id: int) -> void:
+	var picker := board.movement_picker
+	if not picker.visible or not picker.targets.has(tile_id):
+		return
+	if not _movement_pick_valid():
+		cancel_movement_pick()
+		return
+	var action := {"type": "useMapScroll", "instanceId": picker.instance_id}.merged(picker.targets[tile_id].args)
+	cancel_movement_pick()
+	router.dispatch_action(action)

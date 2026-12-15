@@ -66,13 +66,24 @@ func _map() -> void:
 	await _settle()
 	var cast = main.roster.cast
 	var button: Button = main.roster._buttons.anywhereDoor
-	Pointer.click_button(button)
-	main._cancel_movement_pick()
+	var window := main.get_window()
+	for cancel in [InputEventKey.new(), InputEventMouseButton.new()]:
+		Pointer.click_button(button)
+		if cancel is InputEventKey:
+			cancel.keycode = KEY_ESCAPE
+		else:
+			cancel.button_index = MOUSE_BUTTON_RIGHT
+		cancel.pressed = true
+		window.push_input(cancel, true)
+		cancel.pressed = false
+		window.push_input(cancel, true)
+		check.call(not main.board.movement_picker.visible and not main.local_menu.visible
+			and state.players[B].position == 2 and state.lastEvents.is_empty(), "取消选点不打开本机菜单也不提交动作")
 	check.call(not cast.visible and not main.playback.is_playing(), "取消任意门选点不亮牌")
 	Pointer.click_button(button)
-	main._confirm_movement_pick(14)
+	main.board.movement_picker.chosen.emit(14)
 	check.call(cast.is_visible_in_tree() and cast.cards[0].card_name == "任意门" and cast.caster.text == state.players[B].name
-		and cast.effects[0].text.contains(state.map.tiles[14].label) and main.event_audio.stream == main.event_audio.CAST
+		and cast.effects[0].text.contains(state.map.tiles[14].label) and main.audio.event_audio.stream == main.audio.event_audio.CAST
 		and not main.router.info.visible and not main.board.summary.visible, "地图亮牌显示出牌人和落点，隐藏中央旁白")
 	check.call(not client.room.state.lastEvents[0].has("castCards") and cast._origins.has("anywhereDoor"),
 		"保留手牌起点，房主事件没有演出字段")
@@ -106,7 +117,7 @@ func _inventory() -> void:
 	state.players[B].hp = 10
 	state.players[B].scrolls = [{"instanceId":"herb", "kind":"regenerativeTonic"}]
 	client._publish_local_room()
-	main._open_resources(B, "herb")
+	main.overlay_host.open_resources(B, "herb")
 	await _settle()
 	var bag = main.inspect_overlay
 	var origin: Vector2 = bag.inventory.scroll_buttons.herb.face.get_global_rect().get_center()

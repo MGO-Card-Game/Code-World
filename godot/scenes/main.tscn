@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/client/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/client/ui/board/mountain_board.gd" id="2_board"]
@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://scripts/client/ui/lobby/waiting_room_panel.gd" id="15_waiting"]
 [ext_resource type="Script" path="res://scripts/client/ui/lobby/local_game_menu.gd" id="16_local_menu"]
 [ext_resource type="Script" path="res://scripts/client/ui/board/board_controls.gd" id="17_board_controls"]
+[ext_resource type="Script" path="res://scripts/client/app/overlay_coordinator.gd" id="18_overlays"]
 
 [sub_resource type="Gradient" id="Gradient_background"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -472,6 +473,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="OverlayHost" type="ColorRect" parent="."]
+script = ExtResource("18_overlays")
 visible = false
 z_index = 20
 layout_mode = 1

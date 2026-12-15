@@ -88,7 +88,7 @@ func run() -> void:
 	_check_assets()
 	for size: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		window.size = size
-		main._fill_window()
+		main._process(0.0)
 		await _settle()
 		check.call(main.size == Vector2(size if size.x != 1920 else Vector2i(960, 540)), "实际画布 " + str(size))
 		await _shelf(size.x == 960)
@@ -101,7 +101,7 @@ func run() -> void:
 		await _camp(size.x == 960)
 	main._on_leave_room()
 	window.size = original
-	main._fill_window()
+	main._process(0.0)
 	main.set_process(processing)
 	await _settle()
 
@@ -136,6 +136,8 @@ func _bag() -> void:
 	client.room_changed.emit(client.room)
 	await _settle()
 	check.call(inspect.is_visible_in_tree() and not shop.visible, "重复广播时保留背包")
+	check.call(main.game_panel.focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED
+		and not main.overlay_host.get_node("InspectShade").visible, "商栈背包阻止棋盘抢焦点，不叠加战斗遮罩")
 	await _click(inspect.close_button)
 	check.call(not inspect.visible and shop.is_visible_in_tree() and shop.counter.bag.has_focus() \
 		and shop.counter.selected == selected and before == client.room, "关背包后回到同一件商品，房主状态不变")

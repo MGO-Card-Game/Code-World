@@ -82,7 +82,7 @@ func run() -> void:
 		await _shot("overview-" + resolution)
 		for region: Dictionary in state.map.regions:
 			await _test_region(region.id, resolution)
-			Pointer.click_button(main.region_next)
+			Pointer.click_button(main.board_controls.region_next)
 		await _test_actions(resolution)
 		main._on_leave_room()
 		await _test_party(resolution)
@@ -92,10 +92,10 @@ func run() -> void:
 
 
 func _test_header(resolution: String) -> void:
-	var buttons: Array[Button] = [main.region_prev, main.region_next, tools.locate, main.journal_toggle, tools.view_toggle, main.game_menu]
+	var buttons: Array[Button] = [main.board_controls.region_prev, main.board_controls.region_next, tools.locate, main.board_controls.journal, tools.view_toggle, main.game_menu]
 	var icons := {}
 	var single_row := true
-	var center: Vector2 = main.region_title.get_global_rect().get_center()
+	var center: Vector2 = main.board_controls.region_title.get_global_rect().get_center()
 	for button: Button in buttons:
 		var box := button.get_global_rect()
 		single_row = (single_row and button.is_visible_in_tree() and box.get_center().y == center.y
@@ -122,7 +122,7 @@ func _test_region(region: String, resolution: String) -> void:
 	var camera := board.camera
 	var die: Button = main.router.movement_die
 	var hand: Control = main.roster.hand_list
-	var fixed := [die.get_global_rect(), hand.get_global_rect(), main.region_title.get_global_rect()]
+	var fixed := [die.get_global_rect(), hand.get_global_rect(), main.board_controls.region_title.get_global_rect()]
 	check.call(board._region_id == region and camera.zoom == 1 and camera.position == Vector2.ZERO,
 		"切换地区从完整环路开始 " + label)
 	Pointer.click_button(tools.view_toggle)
@@ -134,7 +134,7 @@ func _test_region(region: String, resolution: String) -> void:
 	var gate := board._tile_buttons[0]
 	check.call(camera.zoom == 2 and gate.get_global_rect().size == Board.TILE_SIZE * 2
 		and camera.position == camera.position.round() and tools.zoom_in.tooltip_text.contains("2×"), "整数放大并在提示里显示倍率 " + label)
-	check.call(fixed == [die.get_global_rect(), hand.get_global_rect(), main.region_title.get_global_rect()]
+	check.call(fixed == [die.get_global_rect(), hand.get_global_rect(), main.board_controls.region_title.get_global_rect()]
 		and die.is_visible_in_tree() == (region == "foothill") and hand.is_visible_in_tree(),
 		"固定手牌、标题与行动区域，预览时隐藏投骰 " + label)
 	if region == "foothill":
@@ -199,7 +199,7 @@ func _test_region(region: String, resolution: String) -> void:
 
 
 func _test_actions(resolution: String) -> void:
-	Pointer.click_button(main.region_prev)
+	Pointer.click_button(main.board_controls.region_prev)
 	Pointer.click_button(tools.locate)
 	await _settle()
 	check.call(not board.is_preview() and board.camera.following and main.router.movement_die.is_visible_in_tree(),
@@ -220,10 +220,10 @@ func _test_actions(resolution: String) -> void:
 	check.call(main.roster.players_list.visible and not main.local_menu.visible and not tools.focus_toggle.button_pressed
 		and tools.focus_toggle.icon == focus_icon,
 		"Esc 优先退出专注 " + resolution)
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.journal)
 	_wheel(main.roster.journal.get_global_rect().get_center())
 	check.call(board.camera.zoom == 2 and main.roster.journal.visible, "手记滚动不缩放棋盘 " + resolution)
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.journal)
 	Pointer.click_button(main.game_menu)
 	await _settle()
 	_wheel(board.size * 0.5)
@@ -285,7 +285,7 @@ func _test_actions(resolution: String) -> void:
 		return
 	Pointer.click_button(main.outcome_overlay.minimize)
 	await _settle()
-	Pointer.click_button(main.region_next)
+	Pointer.click_button(main.board_controls.region_next)
 	Pointer.click_button(tools.locate)
 	await _settle()
 	var tile: int = client.room.state.players[actor].position
@@ -307,13 +307,13 @@ func _test_actions(resolution: String) -> void:
 	check.call(client.room.seat != actor and main.roster.players_list.visible and not board.is_preview()
 		and board.camera.zoom == 1 and main.router.movement_die.is_visible_in_tree(),
 		"交接恢复总览并允许下一席投骰 " + resolution)
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.journal)
 	await _settle()
 	var journal: JournalPanel = main.roster.journal
 	check.call(journal.is_visible_in_tree() and journal.lines.get_child(0).text.begins_with("第 2 回合 · 轮到")
 		and journal.texts().back().begins_with("第 1 回合 · 开局掷骰 · "), "交接后手记保留连续回合号 " + resolution)
 	await _shot("journal-" + resolution)
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.journal)
 
 
 func _fits_text(label: Label) -> bool:
@@ -407,7 +407,7 @@ func _test_party(resolution: String) -> void:
 	await _settle()
 	check.call(info.is_visible_in_tree() and info.title.text == state.players.player1.name and info.task.text.contains("钥匙")
 		and _fits_text(info.task)
-		and info.position.x == 224 and info.get_rect().end.x <= main.region_prev.global_position.x
+		and info.position.x == 224 and info.get_rect().end.x <= main.board_controls.region_prev.global_position.x
 		and info.get_rect().end.y < board._tile_buttons[2].position.y, "信息卡避开地区栏与路点 " + resolution)
 	await _shot("party-info-" + resolution)
 	Pointer.click_button(last)
@@ -430,11 +430,11 @@ func _test_party(resolution: String) -> void:
 		"同格且未达标时仍能查看下一步 " + resolution)
 	await _shot("party-gate-" + resolution)
 	Pointer.click_button(main.inspect_overlay.close_button)
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.journal)
 	await _settle()
 	check.call(not camp.is_visible_in_tree() and roster.journal.visible, "手记占用中央时隐藏旅商按钮 " + resolution)
 	await _shot("party-journal-" + resolution)
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.journal)
 	Pointer.click_button(main.playback_speed)
 	Pointer.click_button(first)
 	sim.reconnect("b", "back")
@@ -502,7 +502,7 @@ func _test_gate_action(sim: Sim, resolution: String) -> void:
 	await _settle()
 	check.call(restore.is_visible_in_tree() and restore.get_global_rect().get_center().x == board.size.x * 0.5
 		and not restore.get_global_rect().intersects(board.summary.get_global_rect()), "暂时隐藏后在格名下方继续首领入口 " + resolution)
-	Pointer.click_button(main.journal_toggle)
+	Pointer.click_button(main.board_controls.journal)
 	await _settle()
 	check.call(restore.is_visible_in_tree() and not restore.get_global_rect().intersects(main.roster.journal.get_global_rect())
 		and not restore.get_global_rect().intersects(main.roster.hand_list.get_global_rect()), "阅读手记时保留恢复入口 " + resolution)

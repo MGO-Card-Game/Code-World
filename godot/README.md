@@ -20,7 +20,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 ## 画面与素材
 
-画面按**完美像素**方式绘制：先画到 960×540 的画布上，再按整数倍放大。默认窗口 1920×1080 是 2 倍，**F11** 切换全屏；放不下默认窗口的屏幕以 960×540（1 倍）启动。窗口不是整数倍时画布会扩大以填满窗口（见 `main.gd` 的 `_fill_window`），例如 2560×1440 是 2 倍、画布 1280×720。引擎默认会留黑边，所以这一步由脚本完成。
+画面按**完美像素**方式绘制，先画到 960×540 的画布上，再按整数倍放大。默认窗口 1920×1080 是 2 倍，**F11** 切换全屏。放不下默认窗口的屏幕以 960×540（1 倍）启动。[WindowFit.fill](scripts/client/app/window_fit.gd) 每帧核对窗口尺寸，必要时扩大画布以填满窗口。例如 2560×1440 使用 2 倍缩放，画布为 1280×720。
 
 写界面时注意：
 
@@ -188,6 +188,10 @@ godot --path godot -- --profile=p2
 - [server/](scripts/server/) 存放独立房间服入口、`RoomHost`、房间目录与 WebSocket 服务。
 - [debug/](scripts/debug/) 仅用于本机调试，两个正式包均排除该目录。
 
+[主场景](scripts/client/main.gd)负责组装节点、处理房间生命周期、切换屏幕和驱动演出。窗口适配、[播放器管理](scripts/client/app/audio_director.gd)、[弹层协调](scripts/client/app/overlay_coordinator.gd)和[输入分发](scripts/client/app/input_router.gd)位于 [app/](scripts/client/app/)。新增快捷键时区分控件处理前的 `_input` 与处理后的 `_unhandled_key_input`。选择器、检视和菜单依次消耗取消操作，同一事件只处理一次。
+
+手牌和阶段操作通过 `dispatch_callable` 提交。主场景默认注入 `GameClient.dispatch`，测试可以替换回调。新增决策弹层时在 `OverlayHost` 的协调器里接入最小化、恢复和清理。换席、重开和同席回座都要复测。
+
 [界面目录](../docs/GameRule.md#24-godot-项目目录)按功能划分。主题和图集放在 [art/](scripts/client/ui/art/)，通用控件和弹层基类放在 [common/](scripts/client/ui/common/)，发牌和亮牌动画放在 [effects/](scripts/client/ui/effects/)。这三处都不引用具体业务界面。装备图标通过 [ShopArt.equipment_icon](scripts/client/ui/art/shop_art.gd) 处理缺图回退，落骰画面和音效共用 [VisualState.ROLL_LAND_AT](scripts/client/playback/visual_state.gd)。
 
 Shader 与对应的 `.uid` 放在 [shaders/](shaders/)。新增时同步更新[必需资源](../scripts/project-files.ps1)与[导出加载测试](tests/wo15_export_probe.gd)。正式房间服不包含该目录。
@@ -203,11 +207,12 @@ python scripts/pixelize_asset.py check godot/assets/map godot/assets/scrolls god
 godot --headless --path godot --import
 godot --headless --path godot --script res://tests/run_tests.gd
 godot --path godot --script res://tests/run_presentation_smoke.gd -- --muted
+godot --path godot --resolution 960x540 --script res://tests/run_presentation_smoke.gd -- --window-fit
 godot --path godot --resolution 960x540 --script res://tests/run_presentation_smoke.gd -- --battle-controls
 godot --path godot --resolution 960x540 --script res://tests/run_presentation_smoke.gd -- --giant-battles
 ```
 
-桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 108 覆盖开局与首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。
+桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 108 覆盖开局与首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。`--window-fit` 单独检查 F11 全屏和返回窗口后的实际画布尺寸，需要从图形桌面窗口启动。
 
 以下命令从仓库根目录运行。多人模拟和导出测试会创建隔离工程，默认输出到 `builds/checks/`。PowerShell 脚本支持通过 `-Godot` 或环境变量 `GODOT_BIN` 指定引擎。
 

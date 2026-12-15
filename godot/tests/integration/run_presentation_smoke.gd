@@ -1,10 +1,10 @@
-extends "res://tests/scene_smoke.gd"
+extends "res://tests/support/scene_smoke.gd"
 
-const BattleControls = preload("res://tests/test_battle_controls.gd")
-const GiantBattles = preload("res://tests/test_giant_battles.gd")
-const MapEvents = preload("res://tests/test_map_events.gd")
-const ShopUI = preload("res://tests/test_shop_ui.gd")
-const ScrollCastTests = preload("res://tests/test_scroll_cast.gd")
+const BattleControls = preload("res://tests/ui/test_battle_controls.gd")
+const GiantBattles = preload("res://tests/ui/test_giant_battles.gd")
+const MapEvents = preload("res://tests/ui/test_map_events.gd")
+const ShopUI = preload("res://tests/ui/test_shop_ui.gd")
+const ScrollCastTests = preload("res://tests/ui/test_scroll_cast.gd")
 
 ## Real RoomView + main scene, input, event clock and audio mixer. --muted silences the
 ## music and cues. --captures=<directory> writes rendered checkpoints.
@@ -28,7 +28,7 @@ func _play() -> void:
 		var casts := ScrollCastTests.new(_check, main, client)
 		casts.capture = _snapshot
 		await casts.run()
-		print("WO23 scrolls: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
+		print("Scroll casts: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
 		return
 	if "--shops" in OS.get_cmdline_user_args():
 		var shops := ShopUI.new(_check, main, client)
@@ -40,7 +40,7 @@ func _play() -> void:
 		var events := MapEvents.new(_check, main, client)
 		events.capture = _snapshot
 		await events.run()
-		print("WO18 events: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
+		print("Map events: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
 		return
 	var giants := "--giant-battles" in OS.get_cmdline_user_args()
 	if giants or "--battle-controls" in OS.get_cmdline_user_args():
@@ -49,7 +49,7 @@ func _play() -> void:
 			suite.double_speed = double_speed
 		suite.capture = _snapshot
 		await suite.run()
-		print("WO15.5 %s: %d checks, %s" % ["giants" if giants else "battle", checks, "PASS" if failure.is_empty() else failure])
+		print("Battle UI %s: %d checks, %s" % ["giants" if giants else "battle", checks, "PASS" if failure.is_empty() else failure])
 		return
 	if AudioServer.get_bus_index(&"Music") < 0 or AudioServer.get_bus_index(&"SFX") < 0:
 		failure = "missing audio buses"

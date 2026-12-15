@@ -27,7 +27,7 @@
 
 - [x] 关闭 Node 房间服，从大厅开局、交接、离开和再次进入均可用。用可控种子源验证普通开局确实取新值，显式种子 `108` 仍可复现首战。
 - [x] 操作席位切换时，旧牌名、卡图、悬停提示与手记不泄露。局中重开后没有上局的待办或奖励。
-- [x] [本机首战回放](../../godot/tests/run_presentation_smoke.gd)、[双客户端](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/godot/tests/run_ws_smoke.gd)和[单人双席联机](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/godot/tests/run_solo_debug_smoke.gd)均通过。
+- [x] [本机首战回放](../../godot/tests/integration/run_presentation_smoke.gd)、[双客户端](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/godot/tests/run_ws_smoke.gd)和[单人双席联机](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/godot/tests/run_solo_debug_smoke.gd)均通过。
 
 ## 阶段三 · 棋盘查看操作
 
@@ -35,7 +35,7 @@
 
 - [x] 三个地区均可平移、缩放并一键还原。拖动结束不误点格子，浮层滚动不缩放棋盘。移动后能定位行动者，专注模式可退出。
 - [x] 在 960×540、1280×720、1920×1080 下核对棋子与点击区域、守关门情报、中央投骰和底部手牌。查看其他地区、切席、跳过演出均不阻断必要操作。
-- [x] 复跑[棋盘测试](../../godot/tests/test_map_board.gd)和[主场景回归](../../godot/tests/run_tests.gd)，记录实际检查数、运行时错误、孤儿节点及操作截图。
+- [x] 复跑[棋盘测试](../../godot/tests/ui/test_map_board.gd)和[主场景回归](../../godot/tests/run_tests.gd)，记录实际检查数、运行时错误、孤儿节点及操作截图。
 
 ## 验收记录
 
@@ -43,8 +43,8 @@
 
 - [本机双人入口](reference/wo14/lobby.png)默认随机开局。另用未替换种子源的客户端四次从大厅开局、四次在局中重开，八次种子各不相同。用 `--local-seed=108` 重复相同操作，八次均为 108。可直接调用 `GameClient.start_local_game(108)` 或提交带 `seed` 的重开动作复现指定开局。
 - [本机菜单](reference/wo14/menu-960x540.png)在地图和弹层均可打开。打开时暂停事件计时。「继续游戏」保留当前选择，「重新开局」和「返回大厅」放弃本局进度。即使新局和旧局同为第 1 回合、先攻相同，收到新局事件也会清空手记并回到山脚。
-- [主场景用例](../../godot/tests/test_local_game.gd)检查重开请求去重、普通动作权限和真实的交接过程。二席不能替一席取消交易，交接后只显示当前席的报价、选牌和私密手记。另用真实 WebSocket 房间验证访客重开被拒绝。
-- [本机整局回放](../../godot/tests/run_wo14_smoke.gd)使用[独立的 TypeScript 参考轨迹](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/scripts/export-wo14-journeys.ts)。大厅固定一席为房主。每一步通过当前窗口的 `GameClient.dispatch` 提交，跳过演出后比对完整状态、操作者和两席视图。终局点击实际「再来一局」和新局移动骰。12 局中两席各胜 6 局，重开前共 22,743 次合法操作、3,437 次交接。以下两场使用脚本选定的操作序列，种子仅确定开局与随机序列。
+- [主场景用例](../../godot/tests/integration/test_local_game.gd)检查重开请求去重、普通动作权限和真实的交接过程。二席不能替一席取消交易，交接后只显示当前席的报价、选牌和私密手记。另用真实 WebSocket 房间验证访客重开被拒绝。
+- [本机整局回放](../../godot/tests/integration/run_local_journey_smoke.gd)使用[独立的 TypeScript 参考轨迹](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/scripts/export-wo14-journeys.ts)。大厅固定一席为房主。每一步通过当前窗口的 `GameClient.dispatch` 提交，跳过演出后比对完整状态、操作者和两席视图。终局点击实际「再来一局」和新局移动骰。12 局中两席各胜 6 局，重开前共 22,743 次合法操作、3,437 次交接。以下两场使用脚本选定的操作序列，种子仅确定开局与随机序列。
 
 | 种子 | 胜者 | 获胜回合 | 重开前操作 | 实机画面 |
 |---|---|---:|---:|---|
@@ -67,7 +67,7 @@
 | 1280×720 | [云雾山腰与门旁首领](reference/wo14/mountainside-zoom-1280x720.png) · [走格与跳过演出](reference/wo14/travel-1280x720.png) |
 | 1920×1080 | [雷鸣峰顶预览](reference/wo14/summit-zoom-1920x1080.png) |
 
-[棋盘输入用例](../../godot/tests/test_board_controls.gd)直接投递鼠标、滚轮和键盘事件。三种画布各测三地，逐一检查两档放大倍率下的 32 个站位，共 576 个定位结果。尺寸测试临时关闭窗口的整倍放大，截图按逻辑画布原尺寸保存。使用种子 52 并预置两张手牌以检查固定布局。胜利与重开截图来自上面的完整对局。
+[棋盘输入用例](../../godot/tests/ui/test_board_controls.gd)直接投递鼠标、滚轮和键盘事件。三种画布各测三地，逐一检查两档放大倍率下的 32 个站位，共 576 个定位结果。尺寸测试临时关闭窗口的整倍放大，截图按逻辑画布原尺寸保存。使用种子 52 并预置两张手牌以检查固定布局。胜利与重开截图来自上面的完整对局。
 
 ### 回归结果
 

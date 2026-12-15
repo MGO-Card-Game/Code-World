@@ -28,10 +28,10 @@ function Invoke-ExportCheck([string]$exe, [string]$name, [string[]]$arguments, [
         $process.Kill()
         throw "Timeout in $name. See $log"
     }
-    $marker = if ($Probe) { '^WO15 export PASS ' } elseif ($name -eq 'import') { '\[ DONE \] loading_editor_layout' } else { '\[ DONE \] savepack' }
+    $marker = if ($Probe) { '^Isolation PASS ' } elseif ($name -eq 'import') { '\[ DONE \] loading_editor_layout' } else { '\[ DONE \] savepack' }
     Assert-DiceboundLog $log $process.ExitCode $marker
     if ($Probe) {
-        $line = Select-String -LiteralPath $log -Pattern '^WO15 export PASS (.+)$'
+        $line = Select-String -LiteralPath $log -Pattern '^Isolation PASS (.+)$'
         if (@($line).Count -ne 1) { throw "Expected one probe result in $log" }
         $line.Line
         $report = $line.Matches[0].Groups[1].Value | ConvertFrom-Json
@@ -74,4 +74,4 @@ application/modify_resources=false
 }
 if ($results.Count -ne 5) { throw 'Incomplete export isolation matrix' }
 $results | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $work 'report.json')
-Write-Host "WO15 export isolation passed. Test-only builds and logs: $work"
+Write-Host "Export isolation passed. Test-only builds and logs: $work"

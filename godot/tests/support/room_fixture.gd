@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Sim = preload("res://tests/room_simulation.gd")
+const Sim = preload("res://tests/support/room_simulation.gd")
 const Protocol = preload("res://scripts/shared/net/room_protocol.gd")
 const Encounters = preload("res://scripts/shared/rules/encounters.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")

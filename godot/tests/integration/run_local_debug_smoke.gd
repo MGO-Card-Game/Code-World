@@ -1,7 +1,7 @@
-extends "res://tests/scene_smoke.gd"
+extends "res://tests/support/scene_smoke.gd"
 
 ## 只使用开发版离线双人，传入 --captures=<目录> 保存主场景实机截图。
-const DebugTests = preload("res://tests/test_local_debug.gd")
+const DebugTests = preload("res://tests/ui/test_local_debug.gd")
 
 
 func _play() -> void:
@@ -11,4 +11,4 @@ func _play() -> void:
 	main.set_process(false)
 	await suite.run()
 	main.set_process(true)
-	print("WO15 local debug: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
+	print("Local debug: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])

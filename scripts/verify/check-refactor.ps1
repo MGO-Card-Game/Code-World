@@ -37,13 +37,14 @@ function Compare-RefactorValues($Expected, $Actual, [string]$Label) {
 
 $reference = Read-RefactorReport (Join-Path $root 'docs/work-orders/reference/refactor/phase1.json')
 $main = Join-Path $run 'main.log'
+Assert-DiceboundLog (Join-Path $run 'unit.log') 0 '^Unit tests: [1-9]\d* checks, 0 failed, 0 runtime errors during tests, 0 orphan nodes'
 Assert-DiceboundLog $main 0 'checks, 0 failed, 0 runtime errors during tests, 0 orphan nodes'
 $counts = Select-String -LiteralPath $main -Pattern '(\d+) checks, 0 failed'
 $architecture = Select-String -LiteralPath $main -Pattern '^Architecture: \d+ files, 0 violations'
 if (@($counts).Count -ne 1 -or -not $architecture -or [int]$counts.Matches[0].Groups[1].Value -lt $reference.checks) {
     throw "Missing regression or architecture checks in $main"
 }
-foreach ($name in 'journeys','debug','events','shop','presentation','muted') {
+foreach ($name in 'journeys','debug','events','shop','presentation','muted','window') {
     Assert-DiceboundLog (Join-Path $run "$name.log") 0 '^Scene smoke PASS'
 }
 $journeys = Select-String -LiteralPath (Join-Path $run 'journeys.log') -Pattern 'journey PASS seed=(\d+) winner=(\w+) turn=(\d+) steps=(\d+) handoffs=(\d+)'

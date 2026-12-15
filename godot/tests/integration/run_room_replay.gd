@@ -4,8 +4,8 @@ extends SceneTree
 ## injected in this test only, never accepted by a deployed server.
 const Client = preload("res://scripts/client/net/game_client.gd")
 const Server = preload("res://scripts/server/websocket_server.gd")
-const Journey = preload("res://tests/journey_policy.gd")
-const Errors = preload("res://tests/engine_errors.gd")
+const Journey = preload("res://tests/support/journey_policy.gd")
+const Errors = preload("res://tests/support/engine_errors.gd")
 var _errors := Errors.new()
 var _profiles: DirAccess
 var _server: Server

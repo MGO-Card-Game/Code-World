@@ -1,11 +1,11 @@
 extends SceneTree
 
-const ArchitectureTests = preload("res://tests/test_architecture.gd")
-const DataTests = preload("res://tests/test_data_integrity.gd")
-const CoreTests = preload("res://tests/test_rules_core.gd")
-const EngineErrors = preload("res://tests/engine_errors.gd")
-const RoomTests = preload("res://tests/test_room_host.gd")
-const RegistryTests = preload("res://tests/test_room_registry.gd")
+const ArchitectureTests = preload("res://tests/unit/test_architecture.gd")
+const DataTests = preload("res://tests/unit/test_data_integrity.gd")
+const CoreTests = preload("res://tests/unit/test_rules_core.gd")
+const EngineErrors = preload("res://tests/support/engine_errors.gd")
+const RoomTests = preload("res://tests/unit/test_room_host.gd")
+const RegistryTests = preload("res://tests/unit/test_room_registry.gd")
 const LocalHostTests = preload("res://tests/unit/test_local_host.gd")
 const PlaybackTests = preload("res://tests/unit/test_playback_logic.gd")
 

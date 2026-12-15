@@ -9,7 +9,7 @@ function Get-DiceboundFileRole([string]$Path) {
         '^(scripts/server/|scenes/room_server\.tscn$)' { return 'Server' }
         '^(scripts/client/|assets/|shaders/|scenes/|data/room_server\.pem$)' { return 'Client' }
         '^scripts/debug/' { return 'Debug' }
-        '^tests/wo15_export_probe\.gd$' { return 'Probe' }
+        '^tests/integration/export_isolation_probe\.gd$' { return 'Probe' }
         '^tests/' { return 'Test' }
         '^data/\.gitattributes$' { return 'Metadata' }
         default { throw "Unclassified project file: $Path" }
@@ -43,8 +43,8 @@ function Assert-DiceboundFiles {
     if ('Debug' -in $roles) {
         $required += @('scripts/debug/local_debug_game.gd','scripts/debug/local_debug_panel.gd','scripts/debug/debug_picker.gd')
     }
-    if ($Profile -eq 'Isolation') { $required += 'tests/wo15_export_probe.gd' }
-    if ($Profile -eq 'Multiplayer') { $required += @('tests/run_tests.gd','tests/run_wo16_smoke.gd') }
+    if ($Profile -eq 'Isolation') { $required += 'tests/integration/export_isolation_probe.gd' }
+    if ($Profile -eq 'Multiplayer') { $required += @('tests/run_tests.gd','tests/integration/run_multiplayer_sim.gd') }
     foreach ($path in $required) {
         if ($path -cnotin $Files) { throw "[$Profile] Missing required file: $path" }
     }
@@ -112,7 +112,7 @@ function Add-DiceboundExportProbe([string]$Config) {
     if ([regex]::Matches($Config, '(?m)^\s*GameClient\s*=').Count -ne 1 -or
         $Config -cnotmatch ('(?m)^' + [regex]::Escape($autoload) + '\r?$') -or
         $Config -match '(?m)^\s*Probe\s*=') { throw 'Expected one GameClient and no existing Probe autoload' }
-    return $Config.Replace($autoload, $autoload + [Environment]::NewLine + 'Probe="*res://tests/wo15_export_probe.gd"')
+    return $Config.Replace($autoload, $autoload + [Environment]::NewLine + 'Probe="*res://tests/integration/export_isolation_probe.gd"')
 }
 
 function Assert-DiceboundLog([string]$Log, [int]$ExitCode, [string]$Marker) {

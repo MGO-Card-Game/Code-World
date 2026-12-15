@@ -1,6 +1,6 @@
 extends "res://tests/support/client_scene_case.gd"
 
-const Sim = preload("res://tests/room_simulation.gd")
+const Sim = preload("res://tests/support/room_simulation.gd")
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const Preview = preload("res://scripts/client/ui/overlays/equipment_preview.gd")

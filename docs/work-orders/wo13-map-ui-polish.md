@@ -135,7 +135,7 @@
 | 头像、回合与事件 | [玩家状态](../../godot/scripts/client/ui/board/roster_panel.gd)、[播放控制](../../godot/scripts/client/playback/playback_controller.gd)、[显示数值](../../godot/scripts/client/playback/visual_state.gd) |
 | 卡面与资源 | [卷轴卡](../../godot/scripts/client/ui/common/scroll_card.gd)、[手牌排布](../../godot/scripts/client/ui/common/hand_rail.gd)、[贴图选择](../../godot/scripts/client/ui/art/pixel_sprites.gd) |
 | 领奖与取舍 | [共用布局](../../godot/scripts/client/ui/common/reward_modal.gd)、[物品展示](../../godot/scripts/client/ui/common/pve_loot_cards.gd)、[战斗、宝箱及赐福](../../godot/scripts/client/ui/overlays/outcome_overlay.gd)、[地图事件](../../godot/scripts/client/ui/map_event/map_event_overlay.gd)、[商店与转盘](../../godot/scripts/client/ui/shop/shop_casino_overlay.gd) |
-| 验收 | [地图布局测试](../../godot/tests/test_main_screen.gd)、[环路与状态测试](../../godot/tests/test_map_board.gd)、[事件回放测试](../../godot/tests/test_anim_playback.gd)、[运行与联机测试说明](../../godot/README.md) |
+| 验收 | [地图布局测试](../../godot/tests/ui/test_main_screen.gd)、[环路与状态测试](../../godot/tests/ui/test_map_board.gd)、[事件回放测试](../../godot/tests/ui/test_anim_playback.gd)、[运行与联机测试说明](../../godot/README.md) |
 
 美术采用内置 ImageGen。地图与卷轴以本项目的营地和四席旅者为风格参考。[原稿提示词、切图命令和图集顺序](reference/wo13/art-prompts.json)记录了每批来源。[像素后处理脚本](../../scripts/art/pixelize_asset.py)负责二值透明、描边、调色板和采样。成品分为[地图素材](../../godot/assets/map/)、[卷轴图集](../../godot/assets/scrolls/)和[领奖图标](../../godot/assets/rewards/items.png)。
 

@@ -40,11 +40,11 @@
 | 超时 | 25 个阶段、1,607 个样本，705 次推进、902 次保持 | 保留拒绝、旁观席、秘密提交和真实 30 秒断线回座检查 |
 | 导出 | Windows 客户端、Windows 和 Linux 房间服，另有 5 种 Windows 调试隔离组合 | 分别检查产物内容和运行行为。Linux 包的导出记录与 Linux 实机验证分开写 |
 
-固定 [journey_policy.gd](../godot/tests/journey_policy.gd) 中的种子和决策策略。基线和迁移后都保留 `simulation.json`、每局 JSONL 与主场景日志。若相同输入出现差异，从第一处不同的动作或状态开始定位，避免用换种子或放宽断言消除失败。
+固定 [journey_policy.gd](../godot/tests/support/journey_policy.gd) 中的种子和决策策略。基线和迁移后都保留 `simulation.json`、每局 JSONL 与主场景日志。若相同输入出现差异，从第一处不同的动作或状态开始定位，避免用换种子或放宽断言消除失败。
 
 ### 1.2 依赖检查从第一阶段开始生效
 
-[依赖检查](../godot/tests/test_architecture.gd)已接入 `run_tests.gd`。检查范围限定在 `res://` 内，使多人验证副本也能运行。仓库根目录的脚本、文档和正式包清单由[外部验证脚本](../scripts/verify/check-refactor.ps1)检查。
+[依赖检查](../godot/tests/unit/test_architecture.gd)已接入 `run_tests.gd`。检查范围限定在 `res://` 内，使多人验证副本也能运行。仓库根目录的脚本、文档和正式包清单由[外部验证脚本](../scripts/verify/check-refactor.ps1)检查。
 
 阶段 1 先按原有文件映射逻辑角色。阶段 2 起按 `scripts/shared/`、`scripts/server/`、`scripts/client/` 与 `scripts/debug/` 判断归属，其他脚本目录即使没有对外引用也会报错。阶段 3 调整客户端内部映射，阶段 5 再把检查移入 `tests/unit/`。
 
@@ -235,7 +235,7 @@ flowchart LR
 | `casino_wheel.gd` 引用 `journey_art.gd`，后者又引用 `shop_art.gd` | 两个美术提供者一起归入 `art/`。主题与基础图集也在这一层，避免基础图集回引通用控件 | 商栈、轮盘、事件和成长卡片可独立渲染 |
 | `event_audio.gd` 直接读取 `RollFace.LAND_AT` | [VisualState.ROLL_LAND_AT](../godot/scripts/client/playback/visual_state.gd) 统一定义落骰进度 `0.32`，骰面、战报、攻防面板和音效共用 | 各倍速下落骰和音效同步，跳过后无重复音效 |
 
-`inspect/` 复用棋盘的地图用牌、阶段进度和战斗场景展示。`map_event/` 复用弹层路由。这三条跨业务目录的单向依赖记录在[依赖检查](../godot/tests/test_architecture.gd)的 `UI_DEPENDENCIES` 中。反向引用及其他业务目录间的直接引用会触发检查，场景外链也按所属界面判断。
+`inspect/` 复用棋盘的地图用牌、阶段进度和战斗场景展示。`map_event/` 复用弹层路由。这三条跨业务目录的单向依赖记录在[依赖检查](../godot/tests/unit/test_architecture.gd)的 `UI_DEPENDENCIES` 中。反向引用及其他业务目录间的直接引用会触发检查，场景外链也按所属界面判断。
 
 ### 3.2 演出和 Shader 迁移
 
@@ -405,7 +405,7 @@ Linux 仅验证导出与包内容。联机验证均为本机回环，未部署�
 
 一次更新所有调用者，特别核对以下三处。
 
-1. `check-room.ps1` 的 `res://tests/$name.gd` 动态路径及 `tests/run_desktop_pair.gd` 的磁盘路径分别更新。客户端通过 `--main-pack` 加载正式资源，测试脚本仍在包外。
+1. `check-room.ps1` 的 `res://tests/$name.gd` 动态路径及 `tests/integration/run_desktop_pair.gd` 的磁盘路径分别更新。客户端通过 `--main-pack` 加载正式资源，测试脚本仍在包外。
 2. 导出探针原先被复制到临时工程根目录。修改源位置、临时目标文件名和 `Probe` Autoload 时保持三者一致。导出脚本与探针同时修改成功标记。
 3. 多人脚本与 GDScript 同步替换 `WO16 report`、`WO16 simulation PASS`、`Godot M3c`、`--wo16-captures` 等字符串。保留 `-Capture`、`-OutputDirectory`、`-ReplayDirectory` 和 `simulation.json` 的既有用途。验证有截图、无截图与报告解析路径。
 
@@ -437,36 +437,24 @@ Linux 仅验证导出与包内容。联机验证均为本机回环，未部署�
 
 ### 选择当前阶段的入口
 
-阶段 1–4 使用现有入口。阶段 5 完成重命名后将 `$renamed` 置为 `$true`。只运行与当前阶段对应的一组路径。引擎可通过 `GODOT_BIN` 指定，或使用 PATH 中的 `godot`。
+主测试保留原入口，单元测试与集成测试有独立脚本。引擎可通过 `GODOT_BIN` 指定，或使用 PATH 中的 `godot`。
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$renamed = $false
 $engine = $env:GODOT_BIN
 if (-not $engine) { $engine = (Get-Command godot -ErrorAction Stop).Source }
 $engine = (Resolve-Path -LiteralPath $engine).Path
 $run = Join-Path (Get-Location) ('builds/checks/refactor-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
 
-if ($renamed) {
-    $tests = 'res://tests/integration'
-    $local = 'run_local_journey_smoke'
-    $debug = 'run_local_debug_smoke'
-    $multi = '.\scripts\verify\check-multiplayer.ps1'
-    $room = '.\scripts\verify\check-room.ps1'
-    $export = '.\scripts\verify\check-export-isolation.ps1'
-    $build = '.\scripts\build\build-room.ps1'
-    $compare = '.\scripts\verify\check-refactor.ps1'
-} else {
-    $tests = 'res://tests'
-    $local = 'run_wo14_smoke'
-    $debug = 'run_wo15_smoke'
-    $multi = '.\scripts\verify\check-multiplayer.ps1'
-    $room = '.\scripts\verify\check-room.ps1'
-    $export = '.\scripts\verify\check-export-isolation.ps1'
-    $build = '.\scripts\build\build-room.ps1'
-    $compare = '.\scripts\verify\check-refactor.ps1'
-}
+$tests = 'res://tests/integration'
+$local = 'run_local_journey_smoke'
+$debug = 'run_local_debug_smoke'
+$multi = '.\scripts\verify\check-multiplayer.ps1'
+$room = '.\scripts\verify\check-room.ps1'
+$export = '.\scripts\verify\check-export-isolation.ps1'
+$build = '.\scripts\build\build-room.ps1'
+$compare = '.\scripts\verify\check-refactor.ps1'
 ```
 
 ### 导入、主场景和联机
@@ -490,6 +478,7 @@ function Invoke-RefactorGodotCheck([string]$Name, [string[]]$Options, [string]$S
 }
 
 Invoke-RefactorGodotCheck 'import' @('--headless', '--import') ''
+Invoke-RefactorGodotCheck 'unit' @('--headless', '--script', 'res://tests/unit/run_unit_tests.gd') '^Unit tests: \d+ checks, 0 failed'
 $mainPass = '\d+ checks, 0 failed, 0 runtime errors during tests, 0 orphan nodes'
 Invoke-RefactorGodotCheck 'main' @('--headless', '--script', 'res://tests/run_tests.gd') $mainPass
 Invoke-RefactorGodotCheck 'journeys' @('--headless', '--script', "$tests/$local.gd", '--', '--journeys')

@@ -111,7 +111,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 | 地图选点 | 灵活行动 | 根据移动骰上限、赐福与守关门拦停规则计算可达节点。点击后自动换算成原始骰点，逐格前进 |
 | 地图选点 | 短程传送符、任意门 | 分别可选前方 1 至 3 格、本层任意一格。跳过沿途，只结算落点 |
 
-手牌栏和档案共用 [map_scroll_use.gd](scripts/client/ui/board/map_scroll_use.gd) 中的操作分类。新增沿用已有效果的牌时，无需按牌名增加分支。新增选点效果时，在该文件补充落点和动作参数的映射，并在[移动牌测试](tests/test_m3c_phases.gd)覆盖可达范围与提交动作。
+手牌栏和档案共用 [map_scroll_use.gd](scripts/client/ui/board/map_scroll_use.gd) 中的操作分类。新增沿用已有效果的牌时，无需按牌名增加分支。新增选点效果时，在该文件补充落点和动作参数的映射，并在[移动牌测试](tests/ui/test_map_scroll_and_inspect_ui.gd)覆盖可达范围与提交动作。
 
 ### 交付、成长和结算
 
@@ -179,9 +179,16 @@ godot --path godot -- --profile=p2
 
 直接维护 [content_catalog.json](data/content_catalog.json) 的展示资料和 [rules_data.json](data/rules_data.json) 的规则参数。两份文件由客户端与独立房间服共享。修改后请同步更新两端，否则内容指纹不同会导致连接被拒。详见[内容扩展指南](../docs/content-extension.md)。
 
-[数据完整性检查](tests/test_data_integrity.gd)随 [run_tests.gd](tests/run_tests.gd) 自动执行，核对 ID、卡池与槽位、处理器、价格与权重、地图和美术资源。[规则测试](tests/test_rules_core.gd)另查越权、满槽换装、交易、商栈、轮盘、地图事件和战败代价。
+日常改规则时，从仓库根目录运行 `godot --headless --path godot --script res://tests/unit/run_unit_tests.gd`。这个入口不实例化主场景，也不连接房间服。完整入口 [run_tests.gd](tests/run_tests.gd) 复用同一组单元测试，再检查客户端、界面和本机流程。
 
-[依赖检查](tests/test_architecture.gd)在同一入口检查脚本之间的引用。[构建脚本](../scripts/build/project-files.ps1)按目录决定文件归属，新增脚本及其 `.uid` 放在对应目录即可。
+| 目录 | 适用范围 |
+|---|---|
+| [unit/](tests/unit/) | [数据和处理器](tests/unit/test_data_integrity.gd)、[规则](tests/unit/test_rules_core.gd)、房主权限、模拟时钟及演出时序 |
+| [ui/](tests/ui/) | [图集与贴图](tests/ui/test_art_integrity.gd)、[房间视图](tests/ui/test_room_views.gd)、棋盘、战斗、交易、商栈和弹层交互 |
+| [integration/](tests/integration/) | 主场景实操、整局回归、真实 WebSocket、多人模拟和导出隔离 |
+| [support/](tests/support/) | 输入模拟、测试数据、截图、错误收集和固定种子的决策策略 |
+
+[依赖检查](tests/unit/test_architecture.gd)在同一入口检查脚本之间的引用。[构建脚本](../scripts/build/project-files.ps1)按目录决定文件归属，新增脚本及其 `.uid` 放在对应目录即可。
 
 - [shared/](scripts/shared/) 存放两端共用的规则、数据读取、`LocalGame`、协议与 TLS 工具。
 - [client/](scripts/client/) 存放主场景脚本、`GameClient`、本机双人房主 `LocalHost`、[界面](scripts/client/ui/)、[演出时序](scripts/client/playback/)和[音频](scripts/client/audio/)。
@@ -194,7 +201,7 @@ godot --path godot -- --profile=p2
 
 [界面目录](../docs/GameRule.md#24-godot-项目目录)按功能划分。主题和图集放在 [art/](scripts/client/ui/art/)，通用控件和弹层基类放在 [common/](scripts/client/ui/common/)，发牌和亮牌动画放在 [effects/](scripts/client/ui/effects/)。这三处都不引用具体业务界面。装备图标通过 [ShopArt.equipment_icon](scripts/client/ui/art/shop_art.gd) 处理缺图回退，落骰画面和音效共用 [VisualState.ROLL_LAND_AT](scripts/client/playback/visual_state.gd)。
 
-Shader 与对应的 `.uid` 放在 [shaders/](shaders/)。新增时同步更新[必需资源](../scripts/build/project-files.ps1)与[导出加载测试](tests/wo15_export_probe.gd)。正式房间服不包含该目录。
+Shader 与对应的 `.uid` 放在 [shaders/](shaders/)。新增时同步更新[必需资源](../scripts/build/project-files.ps1)与[导出加载测试](tests/integration/export_isolation_probe.gd)。正式房间服不包含该目录。
 
 正式构建会在包外读取 PCK，生成每个目标的 `.copy.json` 和 `.inventory.json`。整理目录时按[结构重构验收步骤](../docs/project-structure-refactor.md#验收步骤)复测并比较逐局基线。
 
@@ -206,10 +213,10 @@ Godot 的无界面测试覆盖主场景、32 格环路、卡图与暗牌、座�
 python scripts/art/pixelize_asset.py check godot/assets/map godot/assets/scrolls godot/assets/rewards
 godot --headless --path godot --import
 godot --headless --path godot --script res://tests/run_tests.gd
-godot --path godot --script res://tests/run_presentation_smoke.gd -- --muted
-godot --path godot --resolution 960x540 --script res://tests/run_presentation_smoke.gd -- --window-fit
-godot --path godot --resolution 960x540 --script res://tests/run_presentation_smoke.gd -- --battle-controls
-godot --path godot --resolution 960x540 --script res://tests/run_presentation_smoke.gd -- --giant-battles
+godot --path godot --script res://tests/integration/run_presentation_smoke.gd -- --muted
+godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --window-fit
+godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --battle-controls
+godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --giant-battles
 ```
 
 桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 108 覆盖开局与首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。`--window-fit` 单独检查 F11 全屏和返回窗口后的实际画布尺寸，需要从图形桌面窗口启动。
@@ -217,14 +224,14 @@ godot --path godot --resolution 960x540 --script res://tests/run_presentation_sm
 以下命令从仓库根目录运行。多人模拟和导出测试会创建隔离工程，默认输出到 `builds/checks/`。PowerShell 脚本支持通过 `-Godot` 或环境变量 `GODOT_BIN` 指定引擎。
 
 ```powershell
-godot --headless --path godot --script res://tests/run_wo14_smoke.gd -- --journeys
-godot --headless --path godot --script res://tests/run_wo15_smoke.gd
+godot --headless --path godot --script res://tests/integration/run_local_journey_smoke.gd -- --journeys
+godot --headless --path godot --script res://tests/integration/run_local_debug_smoke.gd
 .\scripts\verify\check-multiplayer.ps1
 .\scripts\verify\check-room.ps1
 .\scripts\verify\check-export-isolation.ps1
 ```
 
-- [本机整局](tests/run_wo14_smoke.gd)通过主场景和客户端逐手核对房主、操作者与两席视图。默认只检查棋盘，`--journeys` 追加 12 局、重开和新局移动骰。
-- [多人模拟](tests/run_wo16_smoke.gd)使用 [GDScript 决策器](tests/journey_policy.gd)驱动 2、3、4 席各两局，对比规则状态、广播与暗牌，验证 25 个阶段的超时决策，以及重开和首手。生成的 JSONL 可交给真实网络回放。
+- [本机整局](tests/integration/run_local_journey_smoke.gd)通过主场景和客户端逐手核对房主、操作者与两席视图。默认只检查棋盘，`--journeys` 追加 12 局、重开和新局移动骰。
+- [多人模拟](tests/integration/run_multiplayer_sim.gd)使用 [GDScript 决策器](tests/support/journey_policy.gd)驱动 2、3、4 席各两局，对比规则状态、广播与暗牌，验证 25 个阶段的超时决策，以及重开和首手。给 `check-multiplayer.ps1` 加 `-Capture` 可保存交易双方与旁观者的画面。将输出目录传给 `check-room.ps1 -ReplayDirectory <目录>` 会并行回放 2、3、4 席各一局，各自使用独立端口。
 - [房间服检查](../scripts/verify/check-room.ps1)自动选择本机端口，验证五客户端双房间、断线重连、双进程开局和真实 30 秒超时。可指定已解压的 `-ClientPack` 和 `-ServerExe`。详见[联机复测](../docs/godot-server.md)。
-- [本机调试](tests/run_wo15_smoke.gd)检查 F3 调试面板。[Windows 导出检查](../scripts/verify/check-export-isolation.ps1)使用匹配引擎的导出模板，验证 Debug 功能与 Release 隔离。
+- [本机调试](tests/integration/run_local_debug_smoke.gd)检查 F3 调试面板。[Windows 导出检查](../scripts/verify/check-export-isolation.ps1)使用匹配引擎的导出模板，验证 Debug 功能与 Release 隔离。

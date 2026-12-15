@@ -4,7 +4,7 @@ extends "res://tests/support/client_scene_case.gd"
 const Store = preload("res://scripts/client/ui/shop/shop_casino_overlay.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
-const Sim = preload("res://tests/room_simulation.gd")
+const Sim = preload("res://tests/support/room_simulation.gd")
 
 var shop: Store
 

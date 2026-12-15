@@ -47,7 +47,7 @@
 
 | 项目 | 2026-12-12 结果 |
 |---|---|
-| Godot 4.8 stable | 工作区和首次导入副本各 2,095 项通过。独立 [WO15 用例](../../godot/tests/test_local_debug.gd) 109 项已计入总数，覆盖 960×540、1280×720、1920×1080。运行时错误和孤儿节点均为 0。项目保留 4.7 配置。 |
+| Godot 4.8 stable | 工作区和首次导入副本各 2,095 项通过。独立 [WO15 用例](../../godot/tests/ui/test_local_debug.gd) 109 项已计入总数，覆盖 960×540、1280×720、1920×1080。运行时错误和孤儿节点均为 0。项目保留 4.7 配置。 |
 | 本机整局 | [WO14 回放](wo14-local-game.md#复测命令)通过 213 项棋盘检查及 12 局对照。两席各胜 6 局，重开前共 22,743 次输入，重开和下一手一致。 |
 | 联机 | 实际连接 TypeScript 房间服。[房主和访客](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/godot/tests/run_ws_smoke.gd)及[单人双席](https://github.com/MGO-Card-Game/Code-World/blob/2e7dbcbdf430964a137e667b24f2d768195184a3/godot/tests/run_solo_debug_smoke.gd)拒绝本机修改，视图不变、没有待发请求。重连、交接、7 组奖励及静音和有声演出通过。 |
 | Windows x86_64 | [5 次导出启动记录](reference/wo15/windows-export.json)。Debug 可打开、发 156 张并补 5 件。分别排除和保留 `scripts/debug/*` 的两种 Release 均以默认参数和 `--dev-tools` 启动，菜单和 F3 都无入口。每次拒绝两席共 14 次修改，状态不变，能继续进入首战。保留脚本时直接调用编辑方法也被拒绝。临时测试包仅用于隔离验证，正式发行验收见 [WO17](wo17-desktop-release.md)。 |
@@ -55,7 +55,7 @@
 
 ## 复测命令
 
-在仓库根目录运行。首次检出先用 Godot 导入项目。桌面截图使用真实窗口，输出目录可自选。Windows 导出测试需要安装匹配版本的 x86_64 Debug 与 Release 模板，[脚本](../../scripts/verify/check-export-isolation.ps1)会在独立目录创建临时工程并挂载[测试节点](../../godot/tests/wo15_export_probe.gd)，保留本次日志与 `report.json`。
+在仓库根目录运行。首次检出先用 Godot 导入项目。桌面截图使用真实窗口，输出目录可自选。Windows 导出测试需要安装匹配版本的 x86_64 Debug 与 Release 模板，[脚本](../../scripts/verify/check-export-isolation.ps1)会在独立目录创建临时工程并挂载[测试节点](../../godot/tests/integration/export_isolation_probe.gd)，保留本次日志与 `report.json`。
 
 ```powershell
 godot --headless --path godot --script res://tests/run_tests.gd

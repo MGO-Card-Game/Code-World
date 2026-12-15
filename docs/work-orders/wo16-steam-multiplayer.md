@@ -30,7 +30,7 @@
 
 ## 本地模拟验收
 
-2026-12-12 在一台 Windows x86_64 电脑上使用 Godot 4.8、Node 24.18.1，代码为 `1abc5c2` 上的工作区版本。Node 仅生成 TypeScript 参考结果。Godot 模拟期间不启动房间服。连接身份、掉线时刻由[模拟连接](../../godot/tests/room_simulation.gd)注入，房主实际编码各席消息，测试逐席解码并与参考结果比较。[模拟结果摘要](reference/wo16/simulation.json) · [房间与主场景检查](../../godot/tests/test_room_host.gd) · [整局与超时对照](../../godot/tests/run_wo16_smoke.gd)
+2026-12-12 在一台 Windows x86_64 电脑上使用 Godot 4.8、Node 24.18.1，代码为 `1abc5c2` 上的工作区版本。Node 仅生成 TypeScript 参考结果。Godot 模拟期间不启动房间服。连接身份、掉线时刻由[模拟连接](../../godot/tests/support/room_simulation.gd)注入，房主实际编码各席消息，测试逐席解码并与参考结果比较。[模拟结果摘要](reference/wo16/simulation.json) · [房主检查](../../godot/tests/unit/test_room_host.gd) · [主场景与回座](../../godot/tests/ui/test_room_views.gd) · [整局与超时对照](../../godot/tests/integration/run_multiplayer_sim.gd)
 
 同一笔交易的 960×540 模拟画面中，[交易方](reference/wo16/trade-participant.png)能核对力量卷轴和护盾卷轴，选择确认或取消。[第三席](reference/wo16/trade-observer.png)能看到双方分别交出 7 和 13 金币、各一张卷轴，没有交易操作按钮。
 
@@ -44,7 +44,7 @@
 
 ## 复测命令
 
-当前版本由 [Godot 自动决策器](../../godot/tests/journey_policy.gd)驱动整局回放。在仓库根目录执行。用 `GODOT_BIN` 指定 Godot 可执行文件，或把 `godot` 加入 PATH。
+当前版本由 [Godot 自动决策器](../../godot/tests/support/journey_policy.gd)驱动整局回放。在仓库根目录执行。用 `GODOT_BIN` 指定 Godot 可执行文件，或把 `godot` 加入 PATH。
 
 ```powershell
 .\scripts\verify\check-multiplayer.ps1

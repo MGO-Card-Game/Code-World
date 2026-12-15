@@ -1,6 +1,6 @@
 extends Node
 
-## 只由 check-wo15-export.ps1 挂到临时工程，随实际游戏主场景启动。
+## 只由 check-export-isolation.ps1 挂到临时工程，随实际游戏主场景启动。
 const DEBUG_DIR := "res://scripts/debug/"
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Giants = preload("res://scripts/client/ui/battle/giant_arena.gd")
@@ -175,5 +175,5 @@ func _verify() -> void:
 		report.shop = shop.is_visible_in_tree() and shop.options.buttons["offer-0"].disabled \
 			and client.room.state.players[client.room.seat].gold == 10
 	valid = valid and report.shop and report.shopMenu
-	print("WO15 export %s %s" % ["PASS" if valid else "FAIL", JSON.stringify(report)])
+	print("Isolation %s %s" % ["PASS" if valid else "FAIL", JSON.stringify(report)])
 	get_tree().quit(0 if valid else 1)

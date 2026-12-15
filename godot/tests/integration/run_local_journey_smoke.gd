@@ -1,8 +1,8 @@
-extends "res://tests/scene_smoke.gd"
+extends "res://tests/support/scene_smoke.gd"
 
 ## 只使用本机房主。传入 --captures=<目录> 可保存三种画布尺寸的实机操作记录。
-const CameraTests = preload("res://tests/test_board_controls.gd")
-const Journey = preload("res://tests/journey_policy.gd")
+const CameraTests = preload("res://tests/ui/test_board_controls.gd")
+const Journey = preload("res://tests/support/journey_policy.gd")
 
 
 func _play() -> void:
@@ -14,7 +14,7 @@ func _play() -> void:
 	# 走格时间由用例推进，截图耗时不改变当前事件。
 	main.set_process(false)
 	await suite.run()
-	print("WO14 local board: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
+	print("Local board: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
 	if failure.is_empty() and journeys:
 		await _run_journeys()
 	main.set_process(true)
@@ -27,7 +27,7 @@ func _run_journeys() -> void:
 		if not failure.is_empty(): return
 	if wins.player1 == 0 or wins.player2 == 0:
 		failure = "必须覆盖一席和二席获胜"
-	print("WO14 journeys: ", wins)
+	print("Local journeys: ", wins)
 
 
 func _settle() -> void:
@@ -92,7 +92,7 @@ func _journey(seed_value: int, wins: Dictionary) -> void:
 	if is_same(fresh, rolled) or not _matches(rolled, driver.rules):
 		failure = "重开后投骰结果不匹配 " + winner
 		return
-	print("WO14 journey PASS seed=%d winner=%s turn=%d steps=%d handoffs=%d" % [
+	print("Local journey PASS seed=%d winner=%s turn=%d steps=%d handoffs=%d" % [
 		seed_value, winner, state.turn, steps, handoffs])
 	main._on_leave_room()
 

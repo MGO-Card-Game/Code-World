@@ -46,7 +46,7 @@ Expand-Archive .\builds\Dicebound-WindowsClient-x64.zip .\builds\test-client -Fo
 .\scripts\verify\check-room.ps1 -ServerExe .\builds\test-server\DiceboundServer.exe -ClientPack .\builds\test-client\Dicebound.pck
 ```
 
-[联机检查](../scripts/verify/check-room.ps1)只在回环地址随机端口运行。默认测试五客户端双房间、双进程界面操作及真实 30 秒超时。传入 PCK 时由测试引擎加载发布资源，测试脚本保留在包外。加 `-SkipTimeout` 可快速检查。要再做完整对局对照，可先用 `.\scripts\verify\check-multiplayer.ps1 -OutputDirectory builds\reference` 生成参考轨迹，再用 `.\scripts\verify\check-room.ps1 -ReplayDirectory builds\reference`。[Godot 模拟](../godot/tests/run_wo16_smoke.gd)生成轨迹，重放会启动只监听回环地址的测试服务，固定的种子由测试注入。
+[联机检查](../scripts/verify/check-room.ps1)只在回环地址随机端口运行。默认测试五客户端双房间、双进程界面操作及真实 30 秒超时。传入 PCK 时由测试引擎加载发布资源，测试脚本保留在包外。加 `-SkipTimeout` 可快速检查。要再做完整对局对照，可先用 `.\scripts\verify\check-multiplayer.ps1 -OutputDirectory builds\reference` 生成参考轨迹，再用 `.\scripts\verify\check-room.ps1 -ReplayDirectory builds\reference`。[Godot 模拟](../godot/tests/integration/run_multiplayer_sim.gd)生成轨迹，重放会启动只监听回环地址的测试服务，固定的种子由测试注入。
 
 源码客户端默认连 `ws://127.0.0.1:8787`。手动开服和双客户端的命令见[联调说明](../godot/README.md#启动与双人联调)。使用源码连公网可运行 `godot --path godot -- --server=wss://212.129.221.32:8787`。发布包默认地址取自 [project.godot](../godot/project.godot) 中的 `network/dicebound/pinned_url`。可在构建时用 `-ServerUrl` 覆盖，运行时 `--server=` 优先于环境变量和包内设置。
 
@@ -62,7 +62,7 @@ ssh ubuntu@212.129.221.32 "sudo journalctl -u dicebound-room@current -n 50 --no-
 后续更新用 [deploy-room.ps1](../scripts/build/deploy-room.ps1)，需要已信任的 SSH 主机、已配置的登录方式和服务器上的 sudo 权限。保留要发布的一批压缩包和对应校验文件。构建时如果指定了输出目录，后续 Stage 和 Activate 也要用相同的 `-OutputDirectory`。
 
 1. 先完成本机复测。运行 `.\scripts\build\deploy-room.ps1 -Action Stage`，把服务端包、公钥证书和部署脚本上传到服务器。它会比对 SHA-256、证书和候选服务的协议版本。候选进程只监听服务器的 `127.0.0.1:18787`。
-2. 如需联调候选版本，在一个终端保持 `ssh -N -L 127.0.0.1:18787:127.0.0.1:18787 ubuntu@212.129.221.32`。另一终端运行 `godot --headless --path godot --script res://tests/run_dedicated_smoke.gd -- --server=wss://127.0.0.1:18787 --trusted-cert=res://data/room_server.pem`。完成后关闭隧道。
+2. 如需联调候选版本，在一个终端保持 `ssh -N -L 127.0.0.1:18787:127.0.0.1:18787 ubuntu@212.129.221.32`。另一终端运行 `godot --headless --path godot --script res://tests/integration/run_dedicated_smoke.gd -- --server=wss://127.0.0.1:18787 --trusted-cert=res://data/room_server.pem`。完成后关闭隧道。
 3. 确认准备上线时运行 `.\scripts\build\deploy-room.ps1 -Action Activate`。脚本核对候选包哈希，并间隔 3 秒检查两次当前服务。存在房间或在线席位就退出，断线保留的房间也会阻止切换。启动失败会尝试恢复前一版。对当前版本重复执行会检查健康状态并保留运行进程。
 4. 再运行 `.\scripts\build\deploy-room.ps1 -Action Status` 并用客户端开一局。要恢复上一版 Godot，可用保留的上一版包重新走 Stage 和 Activate。玩家也需使用与该版协议和内容匹配的客户端。
 
@@ -110,7 +110,7 @@ ssh ubuntu@212.129.221.32 "sudo /var/backups/dicebound-room/last-web/rollback-we
 
 - **上线前**　Windows 导出服和 Linux 候选服均通过五客户端双房间检查，覆盖重连、重复请求、重开和首掷。真实断线宽限期结束后均只推进一回合，原席能重新入座。
 - **切换**　间隔 3 秒连续两次确认原服务有 0 个房间、0 名玩家。04:42（UTC+8）切换到新版，健康检查通过，线上可执行文件和 PCK 的 SHA-256 与 Linux 包一致，候选进程已停止。上版文件保留在构建机的 `builds/releases/20261212-6d858681/`，可按上文的 Stage 和 Activate 流程恢复。
-- **公网复测**　在同一台 Windows 电脑上用两个独立 Godot 进程加载新版客户端 PCK，使用默认公网地址。分别验证房主和客人先掷，双方结果一致。房主通过「菜单 → 离开房间」退出后两端均回到大厅。首次联调发现脚本直接断开连接会遗漏主场景的动画清理，已将[包外联调脚本](../godot/tests/run_desktop_pair.gd)改为点击实际按钮并检查退出状态。
+- **公网复测**　在同一台 Windows 电脑上用两个独立 Godot 进程加载新版客户端 PCK，使用默认公网地址。分别验证房主和客人先掷，双方结果一致。房主通过「菜单 → 离开房间」退出后两端均回到大厅。首次联调发现脚本直接断开连接会遗漏主场景的动画清理，已将[包外联调脚本](../godot/tests/integration/run_desktop_pair.gd)改为点击实际按钮并检查退出状态。
 
 ## 2026-12-12 上线记录
 

@@ -1,4 +1,4 @@
-extends "res://tests/run_event_room.gd"
+extends "res://tests/integration/run_event_room.gd"
 
 ## 2～4 个独立的客户端。二席首掷进入商栈，初始 50 金币均足够购买第一张卷轴。
 const SHOP_SEEDS := {2: 10, 3: 236, 4: 126}

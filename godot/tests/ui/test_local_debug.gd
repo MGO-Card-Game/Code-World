@@ -1,6 +1,6 @@
 extends "res://tests/support/client_scene_case.gd"
 
-## 同一组用例供主场景回归和带截图的 WO15 独立验收运行。
+## 同一组用例供主场景回归和带截图的独立验收运行。
 const Encounters = preload("res://scripts/shared/rules/encounters.gd")
 const A := "player1"
 const B := "player2"

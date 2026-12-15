@@ -31,7 +31,7 @@ function Invoke-MultiplayerSuite([string]$name, [string[]]$options, [string]$mar
         throw "Timeout. See $log"
     }
     $lines = Get-Content -LiteralPath $log -Encoding UTF8
-    $lines | Where-Object { $_ -match '^WO16 (host|game|timeouts|simulation)|^Godot M3c|FAIL|ERROR:' } |
+    $lines | Where-Object { $_ -match '^Multiplayer (host|game|timeouts|simulation)|^Godot tests|FAIL|ERROR:' } |
         ForEach-Object { Write-Host $_ }
     Assert-DiceboundLog $log $process.ExitCode $marker
 }
@@ -40,14 +40,19 @@ Push-Location -LiteralPath $root
 try {
     Invoke-MultiplayerSuite 'import' @('--import') '\[ DONE \] loading_editor_layout'
     $scenes = @('--script', 'res://tests/run_tests.gd')
-    if ($Capture) { $scenes += @('--', "--wo16-captures=$output") }
-    Invoke-MultiplayerSuite 'scenes' $scenes '^Godot M3c: \d+ checks, 0 failed, 0 runtime errors during tests, 0 orphan nodes'
-    Invoke-MultiplayerSuite 'simulation' @('--script', 'res://tests/run_wo16_smoke.gd', '--', "--output=$output") '^WO16 simulation PASS'
-    $matched = Select-String -LiteralPath (Join-Path $output 'simulation.log') -Pattern '^WO16 report (.+)$'
-    if (@($matched).Count -ne 1) { throw 'Expected one WO16 simulation report' }
+    if ($Capture) { $scenes += @('--', "--room-captures=$output") }
+    Invoke-MultiplayerSuite 'scenes' $scenes '^Godot tests: \d+ checks, 0 failed, 0 runtime errors during tests, 0 orphan nodes'
+    if ($Capture) {
+        foreach ($name in 'trade-participant.png','trade-observer.png') {
+            if ((Get-Item -LiteralPath (Join-Path $output $name)).Length -eq 0) { throw "Empty capture: $name" }
+        }
+    }
+    Invoke-MultiplayerSuite 'simulation' @('--script', 'res://tests/integration/run_multiplayer_sim.gd', '--', "--output=$output") '^Multiplayer simulation PASS'
+    $matched = Select-String -LiteralPath (Join-Path $output 'simulation.log') -Pattern '^Multiplayer report (.+)$'
+    if (@($matched).Count -ne 1) { throw 'Expected one Multiplayer simulation report' }
     $report = $matched.Matches[0].Groups[1].Value | ConvertFrom-Json
     if ($report.games.Count -ne 6 -or $report.timeouts.phases -ne 25 -or
-        $report.runtimeErrors -ne 0 -or $report.orphanNodes -ne 0) { throw 'Incomplete WO16 report' }
+        $report.runtimeErrors -ne 0 -or $report.orphanNodes -ne 0) { throw 'Incomplete Multiplayer report' }
     foreach ($game in $report.games) {
         $trace = Join-Path $output ("game-{0}-{1}.jsonl" -f $game.seats, $game.seed)
         if (-not $game.replayMatches -or -not $game.restartAndMove -or (Get-Item -LiteralPath $trace).Length -eq 0) {
@@ -56,7 +61,7 @@ try {
     }
     $reportPath = Join-Path $output 'simulation.json'
     [IO.File]::WriteAllText($reportPath, (($report | ConvertTo-Json -Depth 10) + [Environment]::NewLine))
-    Write-Output "WO16 simulation passed. See $reportPath"
+    Write-Output "Multiplayer simulation passed. See $reportPath"
 } finally {
     Pop-Location
 }

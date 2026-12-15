@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Errors = preload("res://tests/engine_errors.gd")
-const Journey = preload("res://tests/journey_policy.gd")
-const RoomTests = preload("res://tests/test_room_host.gd")
-const Sim = preload("res://tests/room_simulation.gd")
+const Errors = preload("res://tests/support/engine_errors.gd")
+const Journey = preload("res://tests/support/journey_policy.gd")
+const RoomTests = preload("res://tests/unit/test_room_host.gd")
+const Sim = preload("res://tests/support/room_simulation.gd")
 const Timeout = Journey.Game.DisconnectPolicy
 var checks := 0
 var errors := Errors.new()
@@ -27,7 +27,7 @@ func _run() -> void:
 		if arg.begins_with("--output="): folder = arg.trim_prefix("--output=")
 	RoomTests.new(_check).run()
 	report.hostChecks = checks
-	print("WO16 host: %d checks" % checks)
+	print("Multiplayer host: %d checks" % checks)
 	for pair in Journey.GAMES:
 		if not failure.is_empty(): break
 		_game(pair[0], pair[1], folder)
@@ -36,7 +36,7 @@ func _run() -> void:
 		_check(samples.size() == 25 and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
 			"断线样本缺失 " + str(samples))
 		report.timeouts.phases = samples.size()
-		print("WO16 timeouts: %d phases, %d changed, %d unchanged" % [samples.size(), report.timeouts.changed, report.timeouts.unchanged])
+		print("Multiplayer timeouts: %d phases, %d changed, %d unchanged" % [samples.size(), report.timeouts.changed, report.timeouts.unchanged])
 	await process_frame
 	await process_frame
 	OS.remove_logger(errors)
@@ -45,8 +45,8 @@ func _run() -> void:
 	if passed:
 		report.runtimeErrors = errors.count
 		report.orphanNodes = orphans
-		print("WO16 report ", JSON.stringify(report))
-	print("WO16 simulation %s: %s, %d runtime errors, %d orphan nodes" % [
+		print("Multiplayer report ", JSON.stringify(report))
+	print("Multiplayer simulation %s: %s, %d runtime errors, %d orphan nodes" % [
 		"PASS" if passed else "FAIL", failure, errors.count, orphans])
 	quit(0 if passed else 1)
 
@@ -177,5 +177,5 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 		output.close()
 	report.games.append({"seats":count, "seed":seed_value, "requests":steps, "accepted":accepted,
 		"winner":winner, "restartAndMove":first_move, "maxPacketBytes":sim.max_size, "replayMatches":true})
-	print("WO16 game: %d seats, seed %d, %d requests (%d accepted), %s won, restart + first move, max packet %d bytes" % [
+	print("Multiplayer game: %d seats, seed %d, %d requests (%d accepted), %s won, restart + first move, max packet %d bytes" % [
 		count, seed_value, steps, accepted, winner, sim.max_size])

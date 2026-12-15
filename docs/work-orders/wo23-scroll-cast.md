@@ -24,12 +24,12 @@
 | 本机双人 | [攻方连打](reference/wo23/attack.png)、[防守亮牌](reference/wo23/defense.png)、[双方掷骰](reference/wo23/roll.png)依次播放。 |
 | 峰顶巨龙 | [三张同名牌](reference/wo23/triple.png)避开旅者和生命条。[宽屏下一批](reference/wo23/boss-wide.png)保留前三张。 |
 
-Godot 4.8 主场景回归通过 3,780 项检查，运行错误和孤立节点均为零。[出牌专项](../../godot/tests/test_scroll_cast.gd)在桌面渲染下单独通过 21 项检查。联机可见性使用[三席视图](../../godot/tests/test_battle_pvp.gd)验证，未连接公网服务器。以下命令在仓库根目录执行。
+Godot 4.8 主场景回归通过 3,780 项检查，运行错误和孤立节点均为零。[出牌专项](../../godot/tests/ui/test_scroll_cast.gd)在桌面渲染下单独通过 21 项检查。联机可见性使用[三席视图](../../godot/tests/ui/test_battle_pvp.gd)验证，未连接公网服务器。以下命令在仓库根目录执行。
 
 ```powershell
 godot --headless --path godot --resolution 960x540 --script res://tests/run_tests.gd
 $shots = (New-Item -ItemType Directory -Force -Path builds/checks/wo23).FullName
-godot --path godot --resolution 960x540 --script res://tests/run_presentation_smoke.gd -- --scroll-casts --muted "--captures=$shots"
+godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --scroll-casts --muted "--captures=$shots"
 ```
 
 ## 第二步 · 分类与稀有度

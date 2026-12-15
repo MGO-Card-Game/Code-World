@@ -1,4 +1,4 @@
-extends "res://tests/scene_smoke.gd"
+extends "res://tests/support/scene_smoke.gd"
 
 ## 独立的 GameClient 通过回环 WebSocket 进入真实房间。二席首掷获得随机卷轴。
 ## 主场景分别以领奖席和旁观席启动，测试断线回座时的空 lastEvents 快照。
@@ -135,4 +135,4 @@ func _round(observing: bool) -> void:
 	if int(actor.room.nextRequestId) != request + 1 or actor.room.state.players.player2.scrolls != hand or modal.visible:
 		failure = "重复提交或重复发奖"
 		return
-	print("WO18 WebSocket PASS ", peers.size(), " seats / ", "observer" if observing else "recipient")
+	print("Event WebSocket PASS ", peers.size(), " seats / ", "observer" if observing else "recipient")

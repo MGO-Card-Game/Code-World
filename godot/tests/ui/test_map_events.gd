@@ -2,7 +2,7 @@ extends "res://tests/support/client_scene_case.gd"
 
 ## 本机主场景实机回放。所有事件都由投骰生成，只有边界测试预置物品或属性。
 const Event = preload("res://scripts/client/ui/map_event/map_event_overlay.gd")
-const Simulation = preload("res://tests/room_simulation.gd")
+const Simulation = preload("res://tests/support/room_simulation.gd")
 const SEEDS := {
 	"hotSpring": 68, "roadsideRespite": 16, "fallingRocks": 14, "mire": 285,
 	"doomPossession": 51, "impulseBuy": 82, "lostPurse": 4, "coinRain": 24,

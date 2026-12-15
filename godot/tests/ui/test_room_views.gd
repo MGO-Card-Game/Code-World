@@ -14,8 +14,8 @@ func _deliver(main: Node, client: Client, sim: Sim, peer: String) -> void:
 
 func _capture(main: Node, label: String) -> void:
 	for arg in OS.get_cmdline_user_args():
-		if not arg.begins_with("--wo16-captures="): continue
-		var path := arg.trim_prefix("--wo16-captures=")
+		if not arg.begins_with("--room-captures="): continue
+		var path := arg.trim_prefix("--room-captures=")
 		if path.is_empty() or DisplayServer.get_name() == "headless":
 			check.call(false, "请指定桌面截图目录")
 			return

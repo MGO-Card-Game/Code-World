@@ -28,7 +28,7 @@ Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/
 
 「本机双人」在 Godot 进程中生成地图、结算动作和分发座位视图，无需房间服或 Steam。大厅只创建两席，自动切换到当前需要操作的人。联机建房人数设置不影响本机。底层保留 2–4 席能力，供多人联机和规则回放使用。[本机入口](../godot/scripts/client/net/game_client.gd) · [本机房主](../godot/scripts/client/session/local_host.gd) · [本机规则](../godot/scripts/shared/rules/engine.gd)
 
-每次行动的 `lastEvents` 决定投骰、移动、伤害和旁白的播放顺序。随包的 `content_catalog.json` 提供公开资料，`rules_data.json` 提供本机和房间服的结算参数。两份数据直接在 [godot/data](../godot/data/) 维护。[数据检查](../godot/tests/test_data_integrity.gd)核对目录、卡池、处理器和资源。[内容扩展指南](content-extension.md) · [事件播放控制器](../godot/scripts/client/playback/playback_controller.gd)
+每次行动的 `lastEvents` 决定投骰、移动、伤害和旁白的播放顺序。随包的 `content_catalog.json` 提供公开资料，`rules_data.json` 提供本机和房间服的结算参数。两份数据直接在 [godot/data](../godot/data/) 维护。[数据检查](../godot/tests/unit/test_data_integrity.gd)核对目录、卡池、处理器和资源。[内容扩展指南](content-extension.md) · [事件播放控制器](../godot/scripts/client/playback/playback_controller.gd)
 
 ## Steam 好友局的目标架构
 
@@ -71,4 +71,4 @@ Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/
 
 - **WO10 · 房主本机规则引擎。** 已完成席位授权、视图裁剪、地图事件、商店、赌场、卷轴、装备、相遇、交易、PvE、PvP 与首领终局。[WO10 工单](work-orders/wo10-godot-rules-engine.md) · [整局核验](work-orders/wo10-m3.md)
 - **WO8 · 史莱姆战斗样板（已实现）。** 种子 108 的桌面对局覆盖先攻、攻守骰、命中、防住、末击与领奖，有声和静音分别回放。[工单与验收记录](work-orders/wo8-slime-combat.md)
-- **WO9 · 棋盘移动（已实现）。** 移动骰落定后，棋子沿环路逐格行进，中央提示显示起点、终点和落点类型，随后进入遭遇或事件。种子 108 验证从 1 号格走到 3 号格遇敌，种子 175 验证先走到 6 号隧道再传送至 3 号出口。回归另查环路首尾、倒退、跨区域转移和跳过。[固定对局回放](../godot/tests/run_presentation_smoke.gd) · [棋盘回归](../godot/tests/test_anim_playback.gd)
+- **WO9 · 棋盘移动（已实现）。** 移动骰落定后，棋子沿环路逐格行进，中央提示显示起点、终点和落点类型，随后进入遭遇或事件。种子 108 验证从 1 号格走到 3 号格遇敌，种子 175 验证先走到 6 号隧道再传送至 3 号出口。回归另查环路首尾、倒退、跨区域转移和跳过。[固定对局回放](../godot/tests/integration/run_presentation_smoke.gd) · [棋盘回归](../godot/tests/ui/test_anim_playback.gd)

@@ -1,4 +1,4 @@
-extends "res://tests/test_battle_controls.gd"
+extends "res://tests/ui/test_battle_controls.gd"
 
 ## 近景的满手牌构图使用固定攻防值。实际挑战另行从地图按钮进入，每次出牌均由本机房主结算。
 const Giants = preload("res://scripts/client/ui/battle/giant_arena.gd")

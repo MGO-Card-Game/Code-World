@@ -7,7 +7,7 @@
 | [content_catalog.json](../godot/data/content_catalog.json) | 卡面、名称、描述、关键词、类型和玩家可见的属性 |
 | [rules_data.json](../godot/data/rules_data.json) | 客户端与房间服共用的效果、抽取池、价格、地图和数值 |
 | [handlers.gd](../godot/scripts/shared/rules/handlers.gd) | 处理器 ID 与 GDScript 函数的绑定 |
-| [test_data_integrity.gd](../godot/tests/test_data_integrity.gd) | 跨表引用、槽位、掉落、地图、处理器和资源检查 |
+| [test_data_integrity.gd](../godot/tests/unit/test_data_integrity.gd) | 跨表引用、槽位、掉落、地图和处理器检查 |
 
 两份 JSON 都参与[联机内容指纹](../godot/scripts/shared/net/room_protocol.gd)的计算。即使只改文案，联机时也要同步更新客户端和房间服。旧处理器中的 `source` 是历史来源说明，运行时只使用 ID 和参数。既有参数键与对应函数成对修改，新处理器使用含义明确的参数名。
 
@@ -43,14 +43,14 @@
 
 ## 复测
 
-仓库根目录首次检出或新加资源后先运行导入。主测试会自动运行数据完整性和[规则边界测试](../godot/tests/test_rules_core.gd)。
+仓库根目录首次检出或新加资源后先运行导入。[单元测试](../godot/tests/unit/run_unit_tests.gd)覆盖数据完整性和[规则边界](../godot/tests/unit/test_rules_core.gd)。完整入口还会验证[贴图和图集](../godot/tests/ui/test_art_integrity.gd)及主场景交互。
 
 ```powershell
 godot --headless --path godot --import
 godot --headless --path godot --script res://tests/run_tests.gd
-godot --headless --path godot --script res://tests/run_wo14_smoke.gd -- --journeys
+godot --headless --path godot --script res://tests/integration/run_local_journey_smoke.gd -- --journeys
 .\scripts\verify\check-multiplayer.ps1
 .\scripts\verify\check-room.ps1
 ```
 
-[本机回放](../godot/tests/run_wo14_smoke.gd)通过主场景检查两席视图。[多人模拟](../godot/tests/run_wo16_smoke.gd)覆盖 2、3、4 席、超时和重开。涉及新阶段时，同步更新[自动决策器](../godot/tests/journey_policy.gd)和超时样本断言。发行前按[构建与复测](godot-server.md#在-windows-上构建与复测)检查导出包。
+[本机回放](../godot/tests/integration/run_local_journey_smoke.gd)通过主场景检查两席视图。[多人模拟](../godot/tests/integration/run_multiplayer_sim.gd)覆盖 2、3、4 席、超时和重开。涉及新阶段时，同步更新[自动决策器](../godot/tests/support/journey_policy.gd)和超时样本断言。发行前按[构建与复测](godot-server.md#在-windows-上构建与复测)检查导出包。

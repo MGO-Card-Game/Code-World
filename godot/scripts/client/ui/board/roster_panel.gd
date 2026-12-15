@@ -14,6 +14,7 @@ const MapUse = preload("res://scripts/client/ui/board/map_scroll_use.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
+const TravelerStats = preload("res://scripts/client/ui/board/traveler_stats.gd")
 const ScrollCardNode = preload("res://scripts/client/ui/common/scroll_card.gd")
 const OpeningDeal = preload("res://scripts/client/ui/effects/opening_deal.gd")
 const ScrollCast = preload("res://scripts/client/ui/effects/scroll_cast.gd")
@@ -138,7 +139,16 @@ class ProgressIcons extends Control:
 					draw_rect(Rect2(row.position + Vector2(2, 0), row.size - Vector2(4, 0)), Palette.INK)
 
 
-class PlayerCard extends Button:
+## 数字和图标的提示由外层按钮提供，点击这些区域仍能展开或打开档案。
+class StatButton extends Button:
+	func _stat_hint(point: Vector2, attack: Label, defense: Label) -> String:
+		for number: Label in [attack, defense]:
+			if number.is_visible_in_tree() and number.get_global_rect().grow_side(SIDE_LEFT, 16).has_point(global_position + point):
+				return number.tooltip_text
+		return tooltip_text
+
+
+class PlayerCard extends StatButton:
 	const CARD_SIZE := Vector2(210, 88)
 	const SLOT := 68
 	var hp_bar := PortraitRing.new()
@@ -152,6 +162,9 @@ class PlayerCard extends Button:
 	var effect_line := Label.new()
 	var _info := VBoxContainer.new()
 	var _header := HBoxContainer.new()
+
+	func _get_tooltip(at_position: Vector2) -> String:
+		return _stat_hint(at_position, attack_value, defense_value)
 
 	func _init() -> void:
 		Palette.style_map_button(self)
@@ -212,7 +225,7 @@ class PlayerCard extends Button:
 		position = Vector2(10, get_parent_control().size.y - size.y - 8) if local else Vector2(12 + slot * SLOT, 4)
 		focus_hint.position = Vector2(0, -28 if local else SLOT)
 
-	func update_player(player: Dictionary, active: bool, offline: bool, pending: Array, progress: StageProgress, playing: bool) -> void:
+	func update_player(player: Dictionary, derived: Dictionary, active: bool, offline: bool, pending: Array, progress: StageProgress, playing: bool) -> void:
 		var color := Color.from_string(player.get("color", ""), Palette.ROSTER_PLAYER_FALLBACK)
 		var player_name: String = player.get("name", player.id)
 		name_label.text = player_name
@@ -227,12 +240,18 @@ class PlayerCard extends Button:
 		hp_bar.present(color, active, hp, maximum, offline)
 		hp_text.text = "%d/%d" % [hp, maximum]
 		hp_text.add_theme_color_override("font_color", Palette.DANGER if hp_bar.ratio <= 0.25 else Palette.TEXT)
-		attack_value.text = str(int(Visual.visual_base_stat(player, "attack", pending)))
-		defense_value.text = str(int(Visual.visual_base_stat(player, "defense", pending)))
+		var stats := TravelerStats.new(player, pending)
+		var attack := stats.describe("attack", derived.get("attack", -1))
+		var defense := stats.describe("defense", derived.get("defense", -1))
+		attack_value.text = str(attack.value)
+		defense_value.text = str(defense.value)
+		attack_value.tooltip_text = attack.hint
+		defense_value.tooltip_text = defense.hint
 		gold_value.text = str(int(Visual.visual_gold(player, pending)))
 		var status := "掉线" if offline else ("行动中" if active else "待机")
 		tooltip_text = "%s · %s\n%s\nHP %s · 攻 %s · 防 %s · 金币 %s" % [
 			player_name, status, progress.hint, hp_text.text, attack_value.text, defense_value.text, gold_value.text]
+		tooltip_text += "\n" + attack.summary + "\n" + defense.summary
 		for number: Label in [attack_value, defense_value, gold_value, hp_text, effect_line]:
 			number.modulate = Color.WHITE
 		# 这些状态没有单独的生效事件，等本次结算播完再展示，避免透露落点。
@@ -289,13 +308,16 @@ class PlayerCard extends Button:
 
 
 ## 整张信息卡都是进入档案的按钮。只复用头像上已公开、已播到的数据。
-class TravelerInfo extends Button:
+class TravelerInfo extends StatButton:
 	var title := Label.new()
 	var life := Label.new()
 	var gold := Label.new()
 	var attack := Label.new()
 	var defense := Label.new()
 	var task := Label.new()
+
+	func _get_tooltip(at_position: Vector2) -> String:
+		return _stat_hint(at_position, attack, defense)
 
 	func _init() -> void:
 		size = Vector2(156, 74)
@@ -336,6 +358,8 @@ class TravelerInfo extends Button:
 		life.add_theme_color_override("font_color", card.hp_text.get_theme_color("font_color"))
 		attack.text = card.attack_value.text
 		defense.text = card.defense_value.text
+		attack.tooltip_text = card.attack_value.tooltip_text
+		defense.tooltip_text = card.defense_value.tooltip_text
 		gold.text = card.gold_value.text
 		task.text = card.progress_icons.progress.short_hint
 		tooltip_text = "查看旅者档案 · " + card.tooltip_text
@@ -443,7 +467,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 			if tile >= int(area.startIndex) and tile <= int(area.endIndex):
 				region = area
 				break
-		card.update_player(player, id == active, id in unavailable, pending, StageProgress.new(region, player), playing)
+		var derived: Dictionary = state.get("playerDerived", {}).get(id, {})
+		card.update_player(player, derived, id == active, id in unavailable, pending, StageProgress.new(region, player), playing)
 		card.disabled = locked
 		if card.get_index() != index:
 			players_list.move_child(card, index)

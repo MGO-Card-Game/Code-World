@@ -1,0 +1,65 @@
+extends RefCounted
+
+## 头像、信息卡与详细档案共用的攻防明细。只在展示副本上还原尚未播到的变化。
+const Rules = preload("res://scripts/shared/data/rules_data.gd")
+const Selectors = preload("res://scripts/shared/rules/selectors.gd")
+const Visual = preload("res://scripts/client/playback/visual_state.gd")
+
+var visible: Dictionary
+var _replaying := false
+var _rules := Rules.load_rules()
+
+
+func _init(player: Dictionary, pending: Array) -> void:
+	# 终极之壁会按基础攻击调整防御，两项基础值需要一起回放。
+	visible = player.duplicate()
+	visible.baseAttack = Visual.visual_base_stat(player, "attack", pending)
+	visible.baseDefense = Visual.visual_base_stat(player, "defense", pending)
+	_replaying = player.get("pendingStatPenalty", false) or visible.baseAttack != player.baseAttack or visible.baseDefense != player.baseDefense
+	for group: String in ["equipment", "blessings"]:
+		visible[group] = []
+		for item: Dictionary in player.get(group, []):
+			if not Visual.is_revealed(item.instanceId, pending):
+				_replaying = true
+			elif _rules[group].has(item.kind):
+				visible[group].append(item)
+
+
+func describe(role: String, value: int, with_dice := false) -> Dictionary:
+	var base: int = visible.baseAttack if role == "attack" else visible.baseDefense
+	var label := "攻击" if role == "attack" else "防御"
+	var parts := PackedStringArray()
+	var total := base
+	var types := ["statBonus", "dieSides", "diceCount"] if with_dice else ["statBonus"]
+	for group: String in ["equipment", "blessings"]:
+		for item: Dictionary in visible[group]:
+			var source := visible.merged({"equipment": [], "blessings": [], "timedStatPenalties": []}, true)
+			source[group].append(item)
+			var changes := PackedStringArray()
+			for type: String in types:
+				var delta := Selectors.bonus(source, type, role, _rules)
+				if delta:
+					if type == "statBonus":
+						total += delta
+					var name: String = {"statBonus":label, "dieSides":"骰面", "diceCount":"骰数"}[type]
+					changes.append("%s %+d" % [name, delta])
+			if not changes.is_empty():
+				parts.append("%s  %s" % [_rules[group][item.kind].name, " · ".join(changes)])
+	for penalty: Dictionary in visible.get("timedStatPenalties", []):
+		var loss := maxi(0, int(penalty.get(role, 0)))
+		if loss > 0:
+			total -= loss
+			var name: String = _rules.events.get(penalty.get("kind", ""), {}).get("name", "临时减益")
+			parts.append("%s  %s -%d（剩余 %d 回合）" % [name, label, loss, penalty.remainingTurns])
+	# 平时采用房主给出的实际值，变更尚未播到时才按可见状态重算。
+	if _replaying or value < 0:
+		value = Selectors.combat_stat(visible, role, _rules)
+	if total < 0:
+		parts.append("%s最低为 0" % label)
+		total = 0
+	if total != value:
+		parts.append("其他修正 %+d" % (value - total))
+	var change := "%+d" % (value - base) if value != base else "0"
+	var summary := "基础%s %d · 净修正 %s → %d" % [label, base, change, value]
+	parts.insert(0, summary)
+	return {"value": value, "summary": summary, "hint": "\n".join(parts)}

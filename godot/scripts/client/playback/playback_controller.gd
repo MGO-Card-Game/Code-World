@@ -9,7 +9,7 @@ var _caption := ""
 var _live_battle := false
 var _remembered_battle: Dictionary = {}
 var _remembered_battle_enemy: Dictionary = {}
-var _settled_progress := {}
+var _settled_map := {}
 var battle_instance := 0
 
 var lingering_battle: Dictionary:
@@ -126,18 +126,24 @@ func waiting_for_landing() -> bool:
 	return false
 
 
-## 圈数和钥匙没有独立的变更事件。用上一份已落地的进度，避免骰面未定时先亮起过门标记。
+## 圈数、钥匙和限时减益没有独立的变更事件。走格时保留上次落地的进度和减益，
+## 避免头像和档案提前显示落点的结果。
 func map_view(state: Dictionary) -> Dictionary:
 	var players: Dictionary = state.players
 	if not waiting_for_landing():
-		_settled_progress.clear()
+		_settled_map.clear()
 		for id: String in players:
-			_settled_progress[id] = players[id].get("stageProgress", {}).duplicate(true)
+			_settled_map[id] = {
+				"stageProgress": players[id].get("stageProgress", {}).duplicate(true),
+				"timedStatPenalties": players[id].get("timedStatPenalties", []).duplicate(true),
+			}
 		return state
 	var shown := players.duplicate()
 	for id: String in players:
-		if _settled_progress.has(id):
-			shown[id] = players[id].merged({"stageProgress": _settled_progress[id]}, true)
+		if _settled_map.has(id):
+			shown[id] = players[id].merged(_settled_map[id], true)
+			if shown[id].timedStatPenalties != players[id].get("timedStatPenalties", []):
+				shown[id].pendingStatPenalty = true
 	return state.merged({"players": shown}, true)
 
 
@@ -174,13 +180,13 @@ func resume_from_snapshot() -> void:
 ## The next seat receives its own redacted events. Keep the battle for its ending animation.
 func change_viewer(events: Array = []) -> void:
 	_caption = ""
-	_settled_progress.clear()
+	_settled_map.clear()
 	queue.change_viewer(events)
 
 
 func _clear_presentation() -> void:
 	_caption = ""
-	_settled_progress.clear()
+	_settled_map.clear()
 	_live_battle = false
 	_remembered_battle = {}
 	_remembered_battle_enemy = {}

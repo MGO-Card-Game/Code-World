@@ -492,6 +492,7 @@ func _test_crowded_layout() -> void:
 		player.hp = 1
 		player.baseAttack = 123
 		player.baseDefense = 456
+		state.playerDerived[player.id].merge({"attack": 123, "defense": 456}, true)
 		player.gold = [999999, 999, 9999, 99999][i]
 	_deal(10)
 	main._on_status_changed("offline")

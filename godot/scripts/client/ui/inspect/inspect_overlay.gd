@@ -244,9 +244,9 @@ func _show_resources() -> void:
 
 func _show_stat(player: Dictionary, role: String, value: int, pending: Array, label: Label, die: Label) -> void:
 	var stat := Combat.traveler(player, role, value, pending)
-	label.text = ("攻击 " if role == "attack" else "防御 ") + str(value)
+	label.text = ("攻击 " if role == "attack" else "防御 ") + str(stat.value)
 	die.text = stat.die
-	for node: Label in [label, die]:
+	for node: Control in [label, die, label.get_parent()]:
 		node.mouse_filter = MOUSE_FILTER_PASS
 		node.tooltip_text = stat.hint
 		node.accessibility_description = stat.hint

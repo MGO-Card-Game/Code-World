@@ -3,6 +3,7 @@ extends "res://tests/support/client_scene_case.gd"
 ## 走主场景、客户端和本机房主。只在准备终局、相遇和起始手牌时直接设置局面。
 const Encounters = preload("res://scripts/shared/rules/encounters.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
+const State = preload("res://scripts/shared/rules/state.gd")
 const A := "player1"
 const B := "player2"
 
@@ -12,6 +13,7 @@ func run() -> void:
 	check.call(main.roster.dispatch_callable == client.dispatch, "手牌和弹层由主场景注入同一个动作派发入口")
 	await _test_opening_deal()
 	await _test_turn_draw()
+	await _test_traveler_stats()
 	var original := client.local_seed_source
 	var seeds := [108, 1, 1, 108]
 	client.local_seed_source = func() -> int: return seeds.pop_front()
@@ -143,6 +145,84 @@ func _test_turn_draw() -> void:
 	check.call(not deal.visible and deal._recipient == null, "离房清除飞牌和头像引用")
 	window.size = old_size
 	window.content_scale_mode = old_mode
+	main.set_process(running)
+	await _settle()
+
+
+func _test_traveler_stats() -> void:
+	var running := main.is_processing()
+	main.set_process(false)
+	client.start_local_game(52)
+	main._skip_playback()
+	var state := client._local_host._game._state
+	var player: Dictionary = state.players[B]
+	state.lastEvents = []
+	player.equipment = [{"kind":"sword", "instanceId":"blade"}, {"kind":"shield", "instanceId":"block"}]
+	player.blessings = [{"kind":"giantStrength", "instanceId":"giant"}]
+	client._publish_local_room()
+	await _settle()
+	var card = main.roster._cards[B]
+	var info = main.roster.info_card
+	var detail = main.inspect_overlay
+	var origin: int = player.position
+	player.position += 1
+	player.timedStatPenalties = [{"kind":"doomPossession", "attack":1, "defense":1, "remainingTurns":3, "appliedOnTurn":state.turn}]
+	State.emit(state, {"type":"playerMoved", "playerId":B, "from":origin, "to":player.position, "steps":1})
+	client._publish_local_room()
+	check.call(card.attack_value.text == "8" and card.defense_value.text == "3" and not card.tooltip_text.contains("厄运附体")
+		and client.room.state.playerDerived[B].attack == 7, "移动期间不提前显示落点减益，也不改写房间快照")
+	main._skip_playback()
+	state.lastEvents = []
+	await _settle()
+	var attack_point: Vector2 = card.attack_value.get_global_rect().get_center()
+	var hint: String = card.get_tooltip(attack_point - card.global_position)
+	check.call(card.attack_value.text == "7" and card.defense_value.text == "2" and card.tooltip_text.contains("净修正 +2")
+		and hint.contains("基础攻击 5") and hint.contains("修正 +2") and hint.contains("铁剑") and hint.contains("巨人之力")
+		and hint.contains("厄运附体") and hint.contains("剩余 3 回合") and not hint.contains("木盾"),
+		"头像按实际攻防显示，悬停攻击只列攻击来源和减益回合")
+	Pointer.click_at(window, attack_point)
+	await _settle()
+	var defense_point: Vector2 = info.defense.get_global_rect().get_center()
+	check.call(info.visible and info.attack.text == "7" and info.defense.text == "2"
+		and info.get_tooltip(defense_point - info.global_position).contains("木盾")
+		and info.defense.tooltip_text.contains("修正 0") and info.defense.tooltip_text.contains("厄运附体"),
+		"信息卡在加减抵消时仍保留两项来源")
+	Pointer.click_at(window, defense_point)
+	await _settle()
+	check.call(detail.visible and detail._attack.text == "攻击 7" and detail._defense.text == "防御 2"
+		and detail._attack.tooltip_text.begins_with(hint) and detail._defense.tooltip_text.begins_with(info.defense.tooltip_text),
+		"点击防御数字也能进入档案，明细与头像一致")
+	main.overlay_host.close_inspect()
+	Pointer.click_button(main.roster._cards[A])
+	check.call(info.visible and info.attack.text == "5" and not info.attack.tooltip_text.contains("铁剑"),
+		"切换到其他旅者时不沿用上一席的装备和提示")
+	main.roster.close_info()
+
+	# 基础攻击的变化会同步改变终极之壁提供的防御，赐福要等下一事件才显示。
+	player.erase("timedStatPenalties")
+	player.equipment = [{"kind":"ultimateWall", "instanceId":"wall"}]
+	player.baseAttack = 7
+	State.emit(state, {"type":"narration", "text":"获得成长"})
+	State.emit(state, {"type":"baseStatChanged", "playerId":B, "stat":"attack", "from":5, "to":7})
+	State.emit(state, {"type":"blessingGranted", "playerId":B, "kind":"giantStrength", "instanceId":"giant"})
+	client._publish_local_room()
+	await _settle()
+	Pointer.click_at(window, card.hp_bar.get_global_rect().get_center())
+	check.call(info.attack.text == "2" and info.defense.text == "5" and not info.tooltip_text.contains("巨人之力"),
+		"未播到成长和赐福时按原基础攻击计算转换值")
+	Pointer.click_button(info)
+	check.call(detail.visible and detail._attack.text == "攻击 2" and detail._defense.text == "防御 5"
+		and detail._attack.tooltip_text.contains("基础攻击 5") and not detail._attack.tooltip_text.contains("其他修正"),
+		"详细档案不会提前泄露尚未获得的加成")
+	main._process((main.playback.queue.remaining_ms() + 1) / 1000.0 / main._presentation_rate)
+	check.call(card.attack_value.text == "3" and card.defense_value.text == "6" and detail._attack.text == "攻击 3"
+		and detail._defense.text == "防御 6" and not detail._attack.tooltip_text.contains("巨人之力"),
+		"成长播出后已打开的档案与头像同时更新攻防")
+	main._skip_playback()
+	check.call(card.attack_value.text == "5" and detail._attack.text == "攻击 5"
+		and detail._attack.tooltip_text.contains("巨人之力") and detail._attack.tooltip_text.contains("终极之壁"),
+		"跳过后头像、档案和明细同步到房主结果")
+	main._on_leave_room()
 	main.set_process(running)
 	await _settle()
 

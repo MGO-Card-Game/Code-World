@@ -425,6 +425,12 @@ static func build() -> Theme:
 	return theme
 
 
+static func hand_color(count: int, limit: int) -> Color:
+	if count >= limit:
+		return DANGER
+	return GOLD if count >= limit - 2 else MUTED
+
+
 static func panel_style(accent := BORDER, raised := false) -> StyleBoxTexture:
 	var color := SURFACE_RAISED_BG if raised else SURFACE_BG
 	return pixel_box(color, accent, 0)

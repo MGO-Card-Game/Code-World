@@ -109,6 +109,10 @@ func choose_pvp_penalty(action: Dictionary) -> bool:
 		_:
 			return false
 	State.add_history(state, line, {}, data.limits.history)
+	# 先让胜者处理收到的卷轴，随后再结算行动席的落点，避免两席的发牌混在一起。
+	if state.get("pendingHands", {}).has(winner.id):
+		state.phase = {"kind":"turnComplete"} if penalty.get("resume") == "turnComplete" else {"kind":"resolveTile", "tileIndex":penalty.tileIndex}
+		return true
 	return _finish_penalty(penalty)
 
 
@@ -121,7 +125,7 @@ func _transfer_resource(winner: Dictionary, loser: Dictionary, action: Dictionar
 		if index < 0:
 			return false
 		var card: Dictionary = loser.scrolls.pop_at(index)
-		winner.scrolls.append(card)
+		Resources.Hand.receive(state, winner, card, data)
 		State.emit(state, {"type": "scrollTransferred", "fromId": loser.id, "toId": winner.id, "instanceId": id, "kind": card.kind})
 		return true
 	if action.get("resourceType") != "equipment":

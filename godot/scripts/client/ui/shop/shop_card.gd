@@ -18,6 +18,7 @@ var effect := ""
 var cost := 0
 var price_note := ""
 var sold := false
+var hand_full := false
 var art: Texture2D
 var tint := Palette.GOLD
 var previewed := false:
@@ -44,8 +45,9 @@ func _init(host: Button) -> void:
 	button.draw.connect(queue_redraw)
 
 
-func show_offer(offer: Dictionary, gold: int, mine: bool) -> void:
+func show_offer(offer: Dictionary, gold: int, mine: bool, full := false) -> void:
 	var stock: Dictionary = offer.stock
+	hand_full = mine and full and stock.type == "scroll"
 	cost = int(offer.price)
 	sold = offer.get("sold", false)
 	_concealed = stock.type == "scroll" and (not mine or not stock.has("kind") or stock.get("hidden", false))
@@ -80,13 +82,18 @@ func show_offer(offer: Dictionary, gold: int, mine: bool) -> void:
 	var label := caption + " · " + effect if _concealed else " · ".join(
 		[category, rarity, caption, effect].filter(func(s: String): return not s.is_empty()))
 	var price := "已售罄" if sold else "%d 金币" % cost
-	if not price_note.is_empty():
+	if hand_full and not sold:
+		price_note = "手牌已满"
+		price += " · " + price_note
+		button.tooltip_text += "\n手牌已满，请先出售卷轴。"
+	elif not price_note.is_empty():
 		price += " · 金币不足，" + price_note
-	_set_button(label + " · " + price, SHELF_HEIGHT, not mine or sold or _concealed or gold < cost)
+	_set_button(label + " · " + price, SHELF_HEIGHT, not mine or sold or _concealed or gold < cost or hand_full)
 
 
-func show_supply(scroll: bool, player: Dictionary, compact: bool) -> void:
+func show_supply(scroll: bool, player: Dictionary, compact: bool, full := false) -> void:
 	_camp = true
+	hand_full = scroll and full
 	button.tooltip_text = ""
 	_compact = compact
 	var prices := Catalog.camp_shop_info()
@@ -99,6 +106,9 @@ func show_supply(scroll: bool, player: Dictionary, compact: bool) -> void:
 	if art == null:
 		art = Sprites.scaled("scroll" if scroll else "heart", 24)
 	price_note = "还差 %d" % (cost - player.gold) if player.gold < cost else ""
+	if hand_full:
+		effect = "请先出售卷轴"
+		price_note = "手牌已满"
 	if not scroll and gain == 0:
 		effect = "最多恢复 %d 点生命" % prices.healingAmount
 		price_note = "生命已满"

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const State = preload("res://scripts/shared/rules/state.gd")
+const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
 const Rarity = preload("res://scripts/shared/rules/content/rarity.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
 
@@ -14,7 +15,7 @@ static func grant_scroll(state: Dictionary, player: Dictionary, data: Dictionary
 	if kind.is_empty():
 		kind = pick_scroll(state, data, tier)
 	var item := {"instanceId": State.make_instance_id(state, "scroll"), "kind": kind}
-	player.scrolls.append(item)
+	Hand.receive(state, player, item, data)
 	State.emit(state, item.merged({"type": "scrollGranted", "playerId": player.id}))
 	return {"resourceType": "scroll", "name": data.scrolls[kind].name, "publicName": "一张卷轴"}
 

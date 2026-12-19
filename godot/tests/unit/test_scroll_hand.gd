@@ -1,0 +1,291 @@
+extends "res://tests/support/catalog_fixture.gd"
+
+const Game = preload("res://scripts/shared/session/local_game.gd")
+const Sim = preload("res://tests/support/room_simulation.gd")
+const Pve = preload("res://scripts/shared/rules/pve.gd")
+const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
+const Tiles = preload("res://scripts/shared/rules/tiles.gd")
+const A := "player1"
+const B := "player2"
+const END := {"type":"endTurn"}
+const ACK := {"type":"acknowledgeMapEvent"}
+const SALE := {"type":"sellScrolls", "instanceIds":["old-0", "old-1", "old-2", "old-3"]}
+
+
+func run() -> void:
+	_draw()
+	_batch()
+	_movement()
+	_battle()
+	_casino()
+	_penalty()
+	_sales()
+	_trades()
+	_room()
+
+
+func _fill(player: Dictionary, n: int, prefix := "old") -> void:
+	player.scrolls.clear()
+	for i in n:
+		player.scrolls.append({"instanceId":"%s-%d" % [prefix, i], "kind":"guard"})
+
+
+func _reject(game: Game, actor: String, action: Dictionary) -> void:
+	var before := game.snapshot()
+	check.call(not game.submit(actor, action) and game.snapshot() == before, "拒绝且完整状态不变 " + actor + str(action))
+
+
+func _discard(ids: Variant) -> Dictionary:
+	return {"type":"chooseHandDiscard", "instanceIds":ids}
+
+
+func _draw() -> void:
+	for count in [19, 20]:
+		var game := Game.new(108)
+		var s := game._state
+		s.activePlayerId = B
+		s.phase = {"kind":"turnComplete"}
+		var hero: Dictionary = s.players[A]
+		hero.hasCompletedTurn = true
+		_fill(hero, count)
+		check.call(game.submit(B, END) and Hand.count(game._state.players[A]) == 20, "补牌最多直接入手 20 张")
+		if count == 19:
+			check.call(game._state.phase.kind == "awaitingRoll" and not game._state.has("pendingHands"), "刚好第 20 张直接入手")
+		else:
+			check.call(game._state.phase.kind == "handOverflow" and game.current_actor() == A, "满手补牌归下个行动席")
+			game.set_online(A, false)
+			check.call(game.handle_disconnect_timeout(A) and game._state.players[A].scrolls == hero.scrolls
+				and game._state.activePlayerId == B and game._state.turn == s.turn + 2, "满手掉线保留旧牌，轮到下一席")
+
+
+func _event_game(kind: String) -> Game:
+	var rules := r.duplicate(true)
+	rules.pools.regions.foothill.events = [[kind, 1]]
+	var game := Game.new(108, {}, [A, B, "player3", "player4"], rules)
+	var s := game._state
+	s.activePlayerId = A
+	s.players[A].forcedMovementRoll = 2
+	s.map.tiles[3].type = "event"
+	_fill(s.players[A], 19)
+	for id in [B, "player3", "player4"]:
+		s.players[id].scrolls = [{"kind":"anywhereDoor", "instanceId":id + "-gift"}]
+	return game
+
+
+func _batch() -> void:
+	var game := _event_game("requisition")
+	check.call(game.submit(A, {"type":"rollMovement"}) and game._state.phase.kind == "mapEventNotice"
+		and game.view_for(A).phase.get("handPending", false) and not game.view_for(B).has("pendingHands")
+		and not game.view_for(B).phase.has("handPending"), "19 + 3 先展示征用结果，待选牌仅主机保存")
+	_reject(game, A, _discard(["old-0", "old-1"]))
+	check.call(game.submit(A, ACK) and game._state.phase.kind == "handOverflow", "确认后一次取舍整批新牌")
+	if game._state.phase.kind != "handOverflow": return
+	var s := game._state
+	var cards: Array = s.phase.choice.cards
+	check.call(cards.size() == 3 and s.players[A].scrolls.size() == 19 and not s.has("pendingHands")
+		and game.view_for(B).phase.choice == {"playerId":A} and not game.view_for(A).phase.choice.has("resume"),
+		"19 张原牌、3 张新牌分开，观察席只知道谁在整理")
+	if cards.size() != 3: return
+	var ids := [cards[0].instanceId, "old-2"]
+	_reject(game, B, _discard(ids))
+	_reject(game, A, END)
+	for bad in [null, "", [], ["old-0"], ["old-0", "old-0"], [42, "old-0"], ["old-0", "foreign"]]:
+		_reject(game, A, _discard(bad))
+	check.call(game.submit(A, _discard(ids)) and game._state.phase.kind == "turnComplete"
+		and game._state.players[A].scrolls.size() == 20 and game._state.players[A].scrolls.slice(18) == cards.slice(1)
+		and game._state.players[A].gold == s.players[A].gold and game._state.rngSeed == s.rngSeed
+		and not game._state.lastEvents.any(func(e): return e.type == "scrollConsumed"), "混弃新旧牌，按顺序保留，既不施放也不折金")
+	_reject(game, A, _discard(ids))
+	for after_ack in [false, true]:
+		game = _event_game("requisition")
+		game.submit(A, {"type":"rollMovement"})
+		if after_ack: game.submit(A, ACK)
+		game.set_online(A, false)
+		check.call(game.handle_disconnect_timeout(A) and game._state.players[A].scrolls == s.players[A].scrolls + [cards[0]]
+			and not game._state.has("pendingHands") and game._state.activePlayerId != A, "事件确认前后掉线均按顺序收下可装入的首张")
+
+
+func _movement() -> void:
+	var game := _event_game("campfire")
+	game._state.players[A].scrolls.append({"instanceId":"walk", "kind":"somersault"})
+	check.call(game.submit(A, {"type":"useMapScroll", "instanceId":"walk"}) and game.submit(A, ACK)
+		and game._state.phase.kind == "handOverflow" and game._state.phase.choice.cards.size() == 2,
+		"先消耗移动卷轴，再处理两张篝火奖励")
+	check.call(game.submit(A, _discard(["old-1", "old-3"])) and game._state.players[A].scrolls.size() == 19
+		and game._state.phase.kind == "awaitingRoll" and game._state.players[A].forcedMovementRoll == 2
+		and not game._state.has("resumeRollAfterScroll"), "可额外丢弃多张，恢复未掷的移动骰")
+
+
+func _battle() -> void:
+	var game := Game.new(108)
+	var s := game._state
+	s.activePlayerId = A
+	var hero: Dictionary = s.players[A]
+	_fill(hero, 19)
+	hero.blessings = [{"kind":"warTycoon"}]
+	hero.baseAttack = 100
+	for kind: String in ["throneBreaker", "shield", "stormstepBoots", "blackSunShard", "fateCrown"]:
+		Pve.Resources.grant_equipment(s, hero, r, kind)
+	hero.equipment[0].inscription = "might"
+	check.call(Pve.start_battle(s, hero, "pve", "razorbackAlpha", r, {"stageId":"foothill"})
+		and hero.scrolls.size() > 20 and Hand.count(hero) == 19 and not Hand.full(hero, r), "装备牌与铭刻牌不占常驻牌容量")
+	s.phase.battle.attacker = "a"
+	s.phase.battle.hpB = 1
+	check.call(game.submit(A, {"type":"submitScrollChoice", "side":"a", "instanceIds":[]})
+		and game._state.phase.kind == "equipmentChoice" and game._state.players[A].scrolls.size() == 19,
+		"精英战后先结算装备并移除全部临时牌")
+	check.call(game.submit(A, {"type":"chooseEquipment"}) and game._state.phase.kind == "pveReward"
+		and game.submit(A, {"type":"acknowledgePveReward"}) and game._state.phase.kind == "handOverflow"
+		and game._state.phase.choice.cards.size() == 2, "战利品和战争财阀同批取舍")
+	check.call(game.submit(A, _discard(["old-0"])) and game._state.phase.kind == "turnComplete"
+		and game._state.players[A].scrolls.size() == 20, "战利品取舍后继续回合")
+
+
+func _casino() -> void:
+	var rules := r.duplicate(true)
+	rules.casino.outcomes = [["scroll", 1]]
+	var game := Game.new(108, {}, [A, B], rules)
+	var s := game._state
+	s.activePlayerId = A
+	s.phase = {"kind":"casino", "casino":{"playerId":A, "tileIndex":1, "spins":0}}
+	s.players[A].gold = 500
+	_fill(s.players[A], 20)
+	check.call(game.submit(A, {"type":"spinCasino"}) and game._state.phase.kind == "casino"
+		and game.view_for(A).phase.get("handPending", false), "转盘先展示已支付的结果")
+	var paid: int = game._state.players[A].gold
+	check.call(game.submit(A, {"type":"acknowledgeCasinoResult"}) and game.submit(A, _discard(["old-0"]))
+		and game._state.phase.kind == "casino" and game._state.phase.casino.spins == 1
+		and game._state.players[A].gold == paid and not game._state.phase.casino.has("result"), "取舍后返回原转盘，保留次数，不重复扣费")
+
+
+func _penalty() -> void:
+	for offline in [false, true]:
+		var game := Game.new(108)
+		var s := game._state
+		s.activePlayerId = A
+		s.map.tiles[2].type = "spring"
+		s.players[A].position = 2
+		s.phase = {"kind":"pvpPenalty", "penalty":{"winnerId":B, "loserId":A, "tileIndex":2}}
+		_fill(s.players[B], 20)
+		var gift: Dictionary = s.players[A].scrolls.front()
+		check.call(game.submit(A, {"type":"choosePvpPenalty", "choice":"resource", "resourceType":"scroll", "instanceId":gift.instanceId})
+			and game.current_actor() == B and game._state.phase.kind == "handOverflow"
+			and gift not in game._state.players[A].scrolls, "败方交牌，非行动席的胜者先整理手牌")
+		_reject(game, A, _discard(["old-2"]))
+		if offline:
+			game.set_online(B, false)
+			check.call(game.handle_disconnect_timeout(B) and game._state.players[B].scrolls == s.players[B].scrolls, "胜者掉线，保留原手牌")
+		else:
+			check.call(game.submit(B, _discard(["old-2"])) and gift in game._state.players[B].scrolls, "胜者保留原实例")
+		check.call(game.current_actor() == A and game._state.phase.kind == "springRoll"
+			and game.submit(A, {"type":"rollSpring"}) and game._state.phase.kind == "turnComplete", "切回行动席，泉水仅结算一次")
+
+
+func _stock(game: Game, place: String) -> void:
+	var s := game._state
+	s.activePlayerId = A
+	var hero: Dictionary = s.players[A]
+	hero.gold = 450
+	hero.blessings = [{"kind":"midasTouch"}]
+	_fill(hero, 20)
+	for i in 4:
+		hero.scrolls[i].kind = ["might", "breachDrum", "headhuntOrder", "anywhereDoor"][i]
+	var tile: Dictionary = s.map.tiles.filter(func(t): return t.type == place).front()
+	hero.position = tile.id
+	Tiles.resolve_tile(s, tile, false, game._data)
+
+
+func _sales() -> void:
+	for place in ["shop", "start", "gate"]:
+		var game := Game.new(108)
+		_stock(game, place)
+		var s := game._state
+		var hero: Dictionary = s.players[A]
+		var buy := {"type":"buyShopOffer", "offerId":0} if place == "shop" else {"type":"buyShopItem", "item":"scroll"}
+		_reject(game, A, buy)
+		_reject(game, B, SALE.merged({"accept":true}))
+		_reject(game, A, SALE)
+		_reject(game, A, SALE.merged({"accept":false}))
+		_reject(game, A, SALE.merged({"accept":1}))
+		hero.scrolls.append({"kind":"might", "instanceId":"temp", "temporary":true})
+		for bad in [null, [], "old-0", ["old-1", "old-1"], ["old-2"], ["old-3"], ["temp"], ["old-0", "forged"]]:
+			_reject(game, A, {"type":"sellScrolls", "instanceIds":bad})
+		hero.scrolls.pop_back()
+		check.call(game.submit(A, SALE.merged({"accept":true})) and game._state.players[A].gold == 468
+			and game._state.players[A].scrolls == hero.scrolls.slice(4) and game._state.rngSeed == s.rngSeed
+			and game._state.phase == s.phase and game._state.lastEvents.filter(func(e): return e.type == "goldChanged").size() == 1,
+			place + " 原地一次性回收四档卷轴，固定 +18，无赐福、浮动或重抽")
+		_reject(game, A, SALE.merged({"accept":true}))
+		check.call(game.submit(A, {"type":"sellScrolls", "instanceIds":["old-5", "old-8"]})
+			and game._state.players[A].gold == 470 and game._state.players[A].scrolls[1].instanceId == "old-6",
+			"同名牌按实例出售，普通牌无需二次确认")
+		check.call(game.submit(A, buy) and Hand.count(game._state.players[A]) == 15, "卖牌腾位后正常购买")
+	var outside := Game.new(108)
+	_stock(outside, "start")
+	outside._state.phase = {"kind":"awaitingRoll"}
+	_reject(outside, A, SALE.merged({"accept":true}))
+	outside._state.phase = {"kind":"turnComplete"}
+	outside._state.players[A].position = 2
+	outside._state.map.tiles[2].type = "spring"
+	_reject(outside, A, SALE.merged({"accept":true}))
+
+
+func _offer(side: String, ids: Array) -> Dictionary:
+	return {"type":"submitTradeOffer", "side":side, "gold":1 if ids.is_empty() else 0,
+		"scrollInstanceIds":ids, "equipmentInstanceIds":[]}
+
+
+func _trades() -> void:
+	var game := _event_game("campfire")
+	var s := game._state
+	s.players[A].position = 3
+	_fill(s.players[A], 20)
+	_fill(s.players[B], 20, "other")
+	s.phase = {"kind":"tradeOffer", "trade":{"aPlayerId":A, "bPlayerId":B, "tileIndex":3,
+		"offerA":{"status":"pending"}, "offerB":{"status":"pending"}}}
+	var a := _offer("a", ["old-0"])
+	var b := _offer("b", ["other-1"])
+	for bids in [[_offer("a", []), b], [a, _offer("b", [])]]:
+		check.call(game.submit(A, bids[0]) and game.submit(B, bids[1]) and game._state.phase.kind == "tradeOffer"
+			and game._state.phase.trade.error.contains("20") and game._state.players == s.players, "任意一席交易后超限均须重新报价")
+	check.call(game.submit(A, a) and game.submit(B, b) and game._state.phase.kind == "tradeConfirmation",
+		"双方满手可以等量交换")
+	check.call(game.submit(A, {"type":"confirmTrade", "side":"a", "accept":true})
+		and game.submit(B, {"type":"confirmTrade", "side":"b", "accept":true}) and game._state.phase.kind == "mapEventNotice"
+		and game.submit(A, ACK) and game._state.phase.kind == "handOverflow", "交易后继续处理篝火的发牌")
+	if game._state.phase.kind != "handOverflow": return
+	var gifts: Array = game._state.phase.choice.cards.map(func(card): return card.instanceId)
+	check.call(gifts.size() == 2 and game.submit(A, _discard(gifts)) and game._state.players[A].scrolls.size() == 20
+		and game._state.players[A].scrolls.back().instanceId == "other-1" and game._state.players[B].scrolls.back().instanceId == "old-0",
+		"紧接交易的落点只把篝火奖励计为新牌，放弃新牌不会丢掉已成交的卷轴")
+
+
+func _room() -> void:
+	var sim := Sim.new()
+	check.call(sim.open(3).is_empty(), "建三人房测试收牌与出售")
+	var game := sim.host._game
+	var s := game._state
+	s.activePlayerId = A
+	s.turnOrder = [A, B, "player3"]
+	s.players[B].hasCompletedTurn = true
+	_fill(s.players[B], 20)
+	s.phase = {"kind":"turnComplete"}
+	sim.host._broadcast()
+	check.call(sim.act("a", END).is_empty() and sim.rooms.b.state.phase.kind == "handOverflow"
+		and sim.rooms.c.state.phase.choice == {"playerId":B}, "房间广播不发送新牌或后继阶段给旁观者")
+	if game._state.phase.kind != "handOverflow": return
+	var arrivals: Array = sim.rooms.b.state.phase.choice.cards
+	var decline := _discard([arrivals[0].instanceId])
+	check.call(not sim.act("c", decline).is_empty() and sim.reconnect("b", "back").is_empty()
+		and sim.rooms.back.state.phase.choice.cards == arrivals and sim.act("back", decline).is_empty()
+		and sim.rooms.back.state.players[B].scrolls == s.players[B].scrolls, "断线回座看到同一批新牌，可以完整放弃")
+	_stock(game, "shop")
+	sim.host._broadcast()
+	var request := sim.request("a", SALE.merged({"accept":true}))
+	check.call(sim.host.receive("a", request).is_empty() and sim.rooms.a.state.players[A].gold == 468, "联机批量出售")
+	var snapshot := game.snapshot()
+	sim.host.receive("a", request)
+	check.call(game.snapshot() == snapshot and sim.rooms.c.state.players[A].scrolls.size() == 16
+		and not JSON.stringify(sim.rooms.c.state).contains("anywhereDoor")
+		and not JSON.stringify(sim.rooms.c.state.lastEvents).contains("old-") and sim.rooms.c.state.players[A].gold == 468,
+		"重发只入账一次，旁观席仅见张数与金币")

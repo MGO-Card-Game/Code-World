@@ -9,7 +9,7 @@ func run() -> void:
 
 func _test_phases() -> void:
 	var phases := _phase_fixtures()
-	check.call(phases.size() == 27 and phases.size() == main.router.PHASE_GUIDANCE.size(), "all 27 distinct GamePhase fixtures")
+	check.call(phases.size() == 28 and phases.size() == main.router.PHASE_GUIDANCE.size(), "all 28 distinct GamePhase fixtures")
 	for kind: String in phases:
 		state.phase = phases[kind]
 		_broadcast()

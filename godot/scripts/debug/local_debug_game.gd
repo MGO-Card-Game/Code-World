@@ -22,8 +22,12 @@ func edit_reason(seat: String, command: String, value: Variant = null) -> String
 		return "请先完成或取消交易，再修改手牌、装备或位置"
 	match command:
 		"grant", "stock", "clear":
+			if kind == "handOverflow" or _state.has("pendingHands"):
+				return "请先完成手牌取舍"
 			if command == "grant" and (value is not String or not _data.scrolls.has(value)):
 				return "请选择有效的卷轴"
+			if command == "grant" and Resources.Hand.full(player, _data):
+				return "常驻手牌已满，请先腾出位置"
 			if kind in ["scrollTargetChoice", "scrollDiscardChoice", "mapEventScrollChoice"]:
 				return "请先完成当前卷轴选择"
 			if command == "clear":

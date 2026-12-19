@@ -20,10 +20,12 @@ const OpeningDeal = preload("res://scripts/client/ui/effects/opening_deal.gd")
 const ScrollCast = preload("res://scripts/client/ui/effects/scroll_cast.gd")
 const TargetCast = preload("res://scripts/client/ui/effects/target_cast.gd")
 const StageProgress = preload("res://scripts/client/ui/board/stage_progress.gd")
+const Rules = preload("res://scripts/shared/data/rules_data.gd")
 
 @onready var players_list: Control = $Players
 @onready var journal: JournalPanel = $Journal
 @onready var hand_list: HandRail = $"../ActionDock/Hand"
+@onready var hand_count: Label = $"../ActionDock/HandCount"
 
 var dispatch_callable: Callable
 var _cards: Dictionary[String, PlayerCard] = {}
@@ -423,6 +425,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _ready() -> void:
+	hand_count.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.FIELD_BG, Palette.BORDER_WARM, 5))
+	hand_count.tooltip_text = "常驻卷轴 / 手牌上限，战斗临时牌不占位置"
 	add_child(deal)
 	add_child(cast)
 	add_child(target_cast)
@@ -532,6 +536,7 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 	var handing_off: bool = playing and state.get("lastEvents", []).any(func(ev: Dictionary) -> bool: return ev.type == "turnStarted")
 	var dealt_cards: Array[ScrollCardNode] = []
 	var visible_count := 0
+	var permanent := 0
 	for scroll: Dictionary in scrolls:
 		var id: String = scroll.instanceId
 		present[id] = true
@@ -577,6 +582,10 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 		if button.get_index() != visible_count:
 			hand_list.move_child(button, visible_count)
 		visible_count += 1
+		permanent += int(not scroll.get("temporary", false))
+	var limit := int(Rules.load_rules().limits.scrollHand)
+	hand_count.text = "手牌  %d / %d" % [permanent, limit]
+	hand_count.add_theme_color_override("font_color", Palette.hand_color(permanent, limit))
 	for id: String in _buttons.keys():
 		if not present.has(id):
 			_retire(_buttons[id])

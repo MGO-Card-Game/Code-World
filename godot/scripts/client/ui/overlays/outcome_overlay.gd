@@ -193,7 +193,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			if mine:
 				loss.present(player, state.pvpPenaltyAmounts, decision, options.locked)
 		"pveReward":
-			_show_reward(decision, player.name, mine, playback)
+			_show_reward(decision, player.name, mine, playback, state.phase.get("handPending", false))
 		"equipmentChoice":
 			_show_equipment(decision, player, mine)
 		"scrollDiscardChoice":
@@ -215,7 +215,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			if mine:
 				_claim("acknowledgeBlessingReward")
 		"treasureReward":
-			_show_treasure(decision, player.name, mine, playback)
+			_show_treasure(decision, player.name, mine, playback, state.phase.get("handPending", false))
 		"statGrowthChoice":
 			_growth_before = {"seat": owner, "viewer": viewer, "attack": player.baseAttack, "defense": player.baseDefense, "maxHp": player.maxHp}
 			_show_growth(decision, state.map.regions, player, mine)
@@ -329,7 +329,7 @@ func _show_blessing_choice(choice: Dictionary, state: Dictionary, winner: Dictio
 	_compare(entries, keys, mine)
 
 
-func _show_treasure(notice: Dictionary, player_name: String, mine: bool, playback: Playback) -> void:
+func _show_treasure(notice: Dictionary, player_name: String, mine: bool, playback: Playback, hand_pending: bool) -> void:
 	kicker.text = "空宝箱" if notice.empty else "宝箱已开启"
 	title.text = "%s打开了%s" % [player_name, notice.tileLabel]
 	if notice.empty:
@@ -338,7 +338,8 @@ func _show_treasure(notice: Dictionary, player_name: String, mine: bool, playbac
 		loot.show_loot(notice, mine, playback.queue.seen_events(), int(playback.queue.current_event().get("id", 0)), true)
 	waiting.text = "等待%s确认开箱结果……" % player_name
 	if mine:
-		_claim("acknowledgeTreasureReward", "继续前行" if notice.empty else "收下奖励")
+		var label := "继续前行" if notice.empty else "收下奖励"
+		_claim("acknowledgeTreasureReward", "整理手牌" if hand_pending else label)
 
 
 ## 按房主返回的实际增量展示成长，沿用该次操作的演出窗口，跳过旁白会同时收起。
@@ -404,7 +405,7 @@ func sync_growth_rate(speed: float) -> void:
 			button.get_node("Growth").set_rate(speed)
 
 
-func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback: Playback) -> void:
+func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback: Playback, hand_pending: bool) -> void:
 	title.text = "%s击败了%s" % [player_name, notice.enemyName]
 	kicker.text = "精英战胜利" if notice.get("elite", false) else "战斗胜利"
 	for reward: Dictionary in notice.get("rewards", []):
@@ -417,7 +418,7 @@ func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback:
 	waiting.text = "等待%s确认奖励" % player_name
 	if mine:
 		var label := "收下奖励并选择成长" if notice.get("statGrowth", false) else "收下奖励"
-		_claim("acknowledgePveReward", label)
+		_claim("acknowledgePveReward", "整理手牌" if hand_pending else label)
 
 
 func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void:

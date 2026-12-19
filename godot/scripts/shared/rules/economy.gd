@@ -83,6 +83,8 @@ static func buy_shop_item(state: Dictionary, item: Variant, data: Dictionary) ->
 		return false
 	var shop: Dictionary = data.economy.shop
 	if item == "scroll":
+		if Resources.Hand.full(player, data):
+			return false
 		if not spend_gold(state, player, shop.scroll.price, "shop"):
 			return false
 		var reward := Resources.grant_scroll(state, player, data)

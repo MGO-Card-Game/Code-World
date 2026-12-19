@@ -137,7 +137,8 @@ func _prices_and_weights() -> void:
 	for weights in r.rarity.tiers.values() + r.initial.turnDraw.values() + [r.initial.openingHand.weights]:
 		_same_ids(weights.keys(), c.rarities, "品质分布")
 		_weights(weights.values(), str(weights))
-	for prices in [r.shop.prices.scroll, r.shop.prices.equipment, r.economy.equipmentSalvage]:
+	check.call(_integer(r.limits.scrollHand) and r.limits.scrollHand >= r.initial.openingHand.count, "常驻手牌上限足够容纳起手牌")
+	for prices in [r.shop.prices.scroll, r.shop.prices.equipment, r.economy.equipmentSalvage, r.economy.scrollResale]:
 		_same_ids(prices.keys(), c.rarities, "价格表")
 		for price in prices.values(): check.call(_integer(price), "非负整数价格 " + str(price))
 	var camp: Dictionary = r.economy.shop

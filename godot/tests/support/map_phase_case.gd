@@ -101,6 +101,7 @@ func _phase_fixtures() -> Dictionary:
 	var offer := {"gold": 2, "scrolls": [], "equipment": []}
 	var phases := {
 		"awaitingRoll": {}, "springRoll": {}, "turnComplete": {},
+		"handOverflow": {"choice":{"playerId":A, "cards":[{"instanceId":"new-scroll", "kind":"might"}]}},
 		"encounterChoice": {"choice": {"challengerId": A, "opponentIds": [B], "tileIndex": 1}},
 		"scrollTargetChoice": {"choice": {"playerId": A, "candidateIds": [B], "scrollKind": "plunder",
 			"effectIndex": 0, "resume": "awaitingRoll"}},

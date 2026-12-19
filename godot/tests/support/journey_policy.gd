@@ -142,6 +142,14 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 			for item in state.players[p.choice.winnerId].blessings:
 				_offer({"type":"chooseBlessing", "replace":true, "replaceInstanceId":item.instanceId})
 		"shop":
+			if player.scrolls.size() >= int(rules.limits.scrollHand) - 2:
+				var cheap := []
+				for card: Dictionary in player.scrolls:
+					if rules.scrolls[card.kind].rarity == "N":
+						cheap.append(card.instanceId)
+					if cheap.size() == 5: break
+				if not cheap.is_empty():
+					_offer({"type":"sellScrolls", "instanceIds":cheap}, 100)
 			for entry in p.shop.offers:
 				var weight := 75 if entry.stock.type == "statGrowth" else 12
 				_offer({"type":"buyShopOffer", "offerId":entry.id}, 0.01 if entry.get("sold", false) else (weight if player.gold - entry.price >= cost else 0.1))
@@ -154,6 +162,12 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 			for id in p.choice.candidateIds: _offer({"type":"chooseScrollTarget", "targetId":id})
 		"scrollDiscardChoice":
 			for id in p.choice.candidateIds: _offer({"type":"chooseScrollDiscard", "instanceId":id})
+		"handOverflow":
+			var owner: Dictionary = state.players[p.choice.playerId]
+			var candidates: Array = owner.scrolls + p.choice.cards
+			var excess := candidates.size() - int(rules.limits.scrollHand)
+			for cards: Array in [candidates.slice(0, excess), candidates.slice(-excess)]:
+				_offer({"type":"chooseHandDiscard", "instanceIds":cards.map(func(card): return card.instanceId)})
 		"mapEventScrollChoice":
 			for id in p.choice.candidateIds: _offer({"type":"chooseMapEventScroll", "instanceId":id})
 		"mapEventEquipmentChoice":

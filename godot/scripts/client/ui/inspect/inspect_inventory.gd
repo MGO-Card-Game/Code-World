@@ -9,6 +9,7 @@ const Scroll = preload("res://scripts/client/ui/common/scroll_card.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const MapUse = preload("res://scripts/client/ui/board/map_scroll_use.gd")
+const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const PAGE_SIZE := 6
 const SLOTS := ["weapon", "armor", "shoes", "accessory", "accessory"]
 const CATEGORIES := {"weapon":"武器", "armor":"防具", "shoes":"鞋履", "accessory":"饰品"}
@@ -123,6 +124,7 @@ func show_items(state: Dictionary, player_id: String, viewer: String, pending: A
 	var mine := player_id == viewer
 	var selection := _show_gear(player, pending, selected_id)
 	var count := 0
+	var temporary := 0
 	_order.clear()
 	for card: Dictionary in player.scrolls:
 		var id: String = card.instanceId
@@ -131,6 +133,7 @@ func show_items(state: Dictionary, player_id: String, viewer: String, pending: A
 		count += 1
 		if not mine or card.get("hidden", false):
 			continue
+		temporary += int(card.get("temporary", false))
 		var info := Catalog.scroll_info(card.kind)
 		if not scroll_buttons.has(id):
 			var face := Scroll.new()
@@ -164,7 +167,14 @@ func show_items(state: Dictionary, player_id: String, viewer: String, pending: A
 			page = _order.size() / PAGE_SIZE
 		_order.append(id)
 	_sync_order()
-	%ScrollHeading.text = ("卷轴手牌    共 %d 张" if mine else "卷轴手牌    %d 张暗牌") % count
+	var limit := int(Rules.load_rules().limits.scrollHand)
+	%ScrollHeading.text = "卷轴手牌    %d / %d" % [count - temporary, limit] if mine else "卷轴手牌    %d 张暗牌" % count
+	if temporary > 0:
+		%ScrollHeading.text += "  ·  临时 %d" % temporary
+	if mine and count - temporary >= limit - 2:
+		%ScrollHeading.add_theme_color_override("font_color", Palette.hand_color(count - temporary, limit))
+	else:
+		%ScrollHeading.remove_theme_color_override("font_color")
 	back_face.visible = count > _order.size()
 	hand_hint.visible = back_face.visible or count == 0
 	hand_hint.text = "牌背朝上 · 仅持有者可见" if back_face.visible else "暂无卷轴"

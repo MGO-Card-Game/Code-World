@@ -12,7 +12,7 @@ static func current_actor(state: Dictionary) -> String:
 		"encounterChoice": return phase.choice.challengerId
 		"scrollDiscardChoice": return phase.choice.targetPlayerId
 		"scrollTargetChoice", "mapEventScrollChoice", "mapEventEquipmentChoice", "mapEventTravelChoice", \
-		"mapEventHarmonyChoice", "bossGateChoice", "equipmentChoice", "statGrowthChoice":
+		"mapEventHarmonyChoice", "bossGateChoice", "equipmentChoice", "statGrowthChoice", "handOverflow":
 			return phase.choice.playerId
 		"encounterDecision":
 			return phase.encounter.aPlayerId if phase.encounter.choiceA.status == "pending" else phase.encounter.bPlayerId
@@ -49,6 +49,7 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 		"chooseEncounterOpponent": return phase.kind == "encounterChoice" and phase.choice.challengerId == actor
 		"chooseScrollTarget": return phase.kind == "scrollTargetChoice" and phase.choice.playerId == actor
 		"chooseScrollDiscard": return phase.kind == "scrollDiscardChoice" and phase.choice.targetPlayerId == actor
+		"chooseHandDiscard": return phase.kind == "handOverflow" and phase.choice.playerId == actor
 		"chooseMapEventScroll": return phase.kind == "mapEventScrollChoice" and phase.choice.playerId == actor
 		"chooseMapEventEquipment": return phase.kind == "mapEventEquipmentChoice" and phase.choice.playerId == actor
 		"chooseMapEventTravel": return phase.kind == "mapEventTravelChoice" and phase.choice.playerId == actor
@@ -66,6 +67,7 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 			return phase.kind == "mapEventNotice" and phase.notice.playerId == actor \
 				and phase.notice.get("rollPending", false) == (action.type == "rollCoinRain")
 		"buyShopOffer", "leaveShop": return phase.kind == "shop" and phase.shop.playerId == actor
+		"sellScrolls": return (phase.kind == "shop" and phase.shop.playerId == actor) or (active and Economy.can_use_shop(state, state.players[actor]))
 		"forgeEquipment", "leaveForge":
 			return phase.kind == "forge" and active and phase.forge.playerId == actor \
 				and (action.type == "leaveForge" or not phase.forge.has("receipt"))
@@ -134,6 +136,10 @@ static func _redact_phase(phase: Dictionary, viewer: String) -> void:
 				_redact_phase(phase.notice.resume, viewer)
 		"equipmentChoice":
 			_redact_phase(phase.choice.resume, viewer)
+		"handOverflow":
+			phase.choice.erase("resume")
+			if phase.choice.playerId != viewer:
+				phase.choice.erase("cards")
 		"shop":
 			if phase.shop.playerId != viewer:
 				for offer: Dictionary in phase.shop.offers:
@@ -148,6 +154,9 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 	if not state.players.has(viewer):
 		return {}
 	var view := state.duplicate(true)
+	if view.get("pendingHands", {}).has(viewer):
+		view.phase.handPending = true
+	view.erase("pendingHands")
 	view.playerDerived = {}
 	for player: Dictionary in view.players.values():
 		view.playerDerived[player.id] = Selectors.derived(player, data)

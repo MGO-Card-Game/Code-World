@@ -62,6 +62,8 @@ func present(id: String, dim: bool, change: Dictionary, now: Dictionary, progres
 	var symbol := Art.icon("healing" if heal else "purse")
 	_symbol.texture = symbol if symbol != null else Sprites.reward_icon("gold")
 	amount.text = "恢复 %d 点生命" % (change.to - change.from) if heal else "支付 %d 金币" % (change.from - change.to)
+	if change.get("reason") == "scrollSale":
+		amount.text = "卖出卷轴  +%d 金币" % (change.to - change.from)
 	amount.add_theme_color_override("font_color", Palette.HEALING if heal else Palette.GOLD_BRIGHT)
 	# 没有单独入包画面的成长等商品，保留房主发来的结算旁白。
 	var narration: bool = now.type == "narration" and not heal and place != "camp"

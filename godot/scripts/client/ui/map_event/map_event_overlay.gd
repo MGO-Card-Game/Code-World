@@ -216,7 +216,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	refuse.locked = options.locked
 	waiting.text = "等待%s确认……" % player.name
 	if _reward_layout:
-		_show_receipt(decision, event, mine, player.name)
+		_show_receipt(decision, event, mine, player.name, state.phase.get("handPending", false))
 		return
 	kicker.text = CATEGORIES[event.category]
 	title.text = event.name
@@ -235,6 +235,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			details.text = results.describe(decision, event, player, mine, _changes, playing_id, _received_events)
 			if mine:
 				var label: String = CONTINUE_LABELS.get(decision.get("resume", {}).get("kind", ""), "继续前行")
+				if state.phase.get("handPending", false):
+					label = "整理手牌"
 				if options.locked:
 					label = "正在确认……" if pending else "事件结算中……"
 				_claim("acknowledgeMapEvent", label, "ack")
@@ -284,7 +286,7 @@ func _event_scroll(ev: Dictionary, mine: bool, source: String) -> Dictionary:
 	return LootCards.item("scroll", ev.get("kind", "") if mine else "", source, "一张卷轴")
 
 
-func _show_receipt(notice: Dictionary, event: Dictionary, mine: bool, recipient: String) -> void:
+func _show_receipt(notice: Dictionary, event: Dictionary, mine: bool, recipient: String, hand_pending: bool) -> void:
 	kicker.text = event.name
 	var lines := Results.narration(notice, mine)
 	if notice.kind == "requisition":
@@ -295,7 +297,7 @@ func _show_receipt(notice: Dictionary, event: Dictionary, mine: bool, recipient:
 	loot.present(_event_items)
 	if mine:
 		var label: String = CONTINUE_LABELS.get(notice.get("resume", {}).get("kind", ""), "收下奖励")
-		_claim("acknowledgeMapEvent", label, "ack")
+		_claim("acknowledgeMapEvent", "整理手牌" if hand_pending else label, "ack")
 
 
 func _show_cards(scrolls: bool, player: Dictionary, choice: Dictionary, mine: bool) -> void:

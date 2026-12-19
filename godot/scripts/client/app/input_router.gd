@@ -110,6 +110,8 @@ func handle_unhandled_key(event: InputEvent) -> bool:
 	if overlay_host.inspect_overlay.is_visible_in_tree():
 		overlay_host.close_inspect()
 		return true
+	if overlay_host.hand_overlay.cancel_sale():
+		return true
 	if overlay_host.battle_panel.is_visible_in_tree() and overlay_host.battle_panel.close_popups():
 		return true
 	if overlay_host.can_finish_playback():

@@ -6,6 +6,7 @@ const Handlers = preload("res://scripts/shared/rules/handlers.gd")
 const Random = preload("res://scripts/shared/rules/random.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const State = preload("res://scripts/shared/rules/state.gd")
+const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
 
 
 static func variable_shop_price(base_price: int, random_value: float, data: Dictionary) -> int:
@@ -54,7 +55,7 @@ static func buy_shop_offer(state: Dictionary, offer_id: Variant, data: Dictionar
 	if offer.is_empty() or offer.get("sold", false):
 		return false
 	var stock: Dictionary = offer.stock
-	if stock.type == "scroll" and not data.scrolls.has(stock.get("kind")):
+	if stock.type == "scroll" and (not data.scrolls.has(stock.get("kind")) or Hand.full(player, data)):
 		return false
 	if not Economy.spend_gold(state, player, offer.price, "shop"):
 		return false
@@ -76,6 +77,32 @@ static func buy_shop_offer(state: Dictionary, offer_id: Variant, data: Dictionar
 			State.add_history(state, "%s，获得%s。" % [paid, data.growth.stats[stock.option].name], {}, data.limits.history)
 		_:
 			return Handlers.reject(state, Handlers.Registry.rejection("Unsupported shop stock: " + str(stock.type)))
+	return true
+
+
+static func sell_scrolls(state: Dictionary, action: Dictionary, data: Dictionary) -> bool:
+	var player: Dictionary = state.players[state.activePlayerId]
+	if state.phase.kind == "shop":
+		var shop: Dictionary = state.phase.shop
+		if shop.playerId != player.id or shop.tileIndex != player.position:
+			return false
+	elif not Economy.can_use_shop(state, player):
+		return false
+	var picked := Hand.selection(player.scrolls, action.get("instanceIds"))
+	if picked.is_empty():
+		return false
+	var total := 0
+	for card: Dictionary in picked.values():
+		var price := Hand.sale_price(card, data)
+		if price <= 0 or (Hand.needs_confirmation(card, data) and not is_same(action.get("accept"), true)):
+			return false
+		total += price
+	# 固定回收价，不套用商栈浮动、十位取整或金币赐福。公开记录中只写数量与总额。
+	player.scrolls = player.scrolls.filter(func(card): return not picked.has(card.instanceId))
+	var before: int = player.gold
+	player.gold += total
+	State.emit(state, {"type":"goldChanged", "playerId":player.id, "from":before, "to":player.gold, "reason":"scrollSale"})
+	State.add_history(state, "%s出售了 %d 张卷轴，获得 %d 金币。" % [player.name, picked.size(), total], {}, data.limits.history)
 	return true
 
 

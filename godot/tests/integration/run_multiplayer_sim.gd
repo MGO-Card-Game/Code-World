@@ -33,7 +33,7 @@ func _run() -> void:
 		_game(pair[0], pair[1], folder)
 	if failure.is_empty():
 		_check(winners.size() == 4 and trades.size() == 3, "缺少胜席或交易确认 " + str([winners, trades]))
-		_check(samples.size() == 27 and samples.has("springRoll") and samples.has("forge") and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
+		_check(samples.size() == 28 and samples.has("springRoll") and samples.has("forge") and samples.has("handOverflow") and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
 			"断线样本缺失 " + str(samples))
 		report.timeouts.phases = samples.size()
 		print("Multiplayer timeouts: %d phases, %d changed, %d unchanged" % [samples.size(), report.timeouts.changed, report.timeouts.unchanged])
@@ -115,6 +115,11 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 		var views := {}
 		for room: Dictionary in sim.rooms.values():
 			views[room.seat] = room.state
+			if state.phase.kind == "handOverflow":
+				_check(room.state.phase.choice.has("cards") == (room.seat == state.phase.choice.playerId)
+					and not room.state.phase.choice.has("resume"), "溢出卷轴只能由收牌席查看 " + label)
+			_check(Journey.Game.EngineRules.Hand.count(state.players[room.seat]) <= driver.rules.limits.scrollHand,
+				"常驻手牌未超限 " + label)
 			_check(room.state.turn == state.turn and room.state.phase.kind == state.phase.kind
 				and room.state.players[room.seat].scrolls == state.players[room.seat].scrolls, "本人视图不同 " + label)
 			for id in state.turnOrder:

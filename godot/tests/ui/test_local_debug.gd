@@ -322,10 +322,15 @@ func _test_choices() -> void:
 	check.call(not main.local_menu.visible and main.outcome_overlay.is_visible_in_tree(),
 		"在选择器中按 F3 收起后，隐藏的列表不拦截普通菜单的 Esc")
 	await _act({"type":"acknowledgeTreasureReward"})
+	check.call(client.room.state.phase.kind == "handOverflow" and main.overlay_host.hand_overlay.buttons.size() == 157,
+		"调试 156 张加正式宝箱 1 张，全部可参与取舍")
+	_reject(B, "clear")
+	var drop: Array = client.room.state.players[B].scrolls.slice(0, 137).map(func(card): return card.instanceId)
+	await _act({"type":"chooseHandDiscard", "instanceIds":drop})
 	await _act({"type":"endTurn"})
-	check.call(client.room.seat == A and client.room.state.players[B].scrolls.size() == 157
+	check.call(client.room.seat == A and client.room.state.players[B].scrolls.size() == 20
 		and client.room.state.players[B].scrolls.all(_hidden) and main.roster._buttons.size() == 5,
-		"调试 156 张加正式宝箱 1 张，换席后全部为暗牌")
+		"超量调试手牌整理至 20 张，换席后全部为暗牌")
 	await _start(1)
 	_edit(A, "clear")
 	_edit(B, "clear")

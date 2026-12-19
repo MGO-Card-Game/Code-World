@@ -8,10 +8,11 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 - 本机和联机开局时，每人有 50 金币和 5 张卷轴。每张独立抽取，N 级占 62.5%，R 级占 37.5%，可以重复。先攻顺序揭晓后，本席的五张牌从棋盘中央依次飞入手牌栏并翻面。发牌演出约 1.8 秒，可切换倍速或按 Esc 跳过。重新开局会再次播放，断线回座时直接恢复手牌。
 - 从每人第二次行动开始，每次轮到自己都会按[所在阶段的概率](../docs/guides/game-rules.md#33-单个玩家的地图回合)随机抽一张卷轴。单张发牌约 0.82 秒，手牌较多时自动翻到新牌所在页。其他人只看到卡背飞向收牌人的头像。
+- 常驻卷轴上限为 20 张。手牌数从 18 张起显示金色，满手时显示红色。战斗临时牌不占位置。超限时打开[手牌取舍](../docs/work-orders/reference/scroll-hand/four-960x540.png)，新牌排在前面。点选要弃掉的新牌或旧牌，也可以直接放弃全部新牌。暂时隐藏后可从棋盘恢复，弃牌不折金币。
 - 从大厅进入「本机双人」会随机生成棋盘并掷先攻骰。探索三个地区，击败峰顶巨龙后，两席都能点「再来一局」。[整局核验](../docs/archive/work-orders/wo14-local-game.md)
 - [棋盘](../docs/work-orders/reference/wo19/overview-960x540.png)、[战斗](../docs/work-orders/reference/wo19/cards-960x540.png)、[商栈](../docs/work-orders/reference/wo19/foothill-960x540.png)和[领奖](../docs/work-orders/reference/wo19/reward-speed-960x540.png)共用右上角的菜单按钮，位置固定在倍速左侧。本机双人可暂停演出，选择「继续游戏」「重新开局」或「返回大厅」。后两项会放弃本局进度。联机时菜单展开「离开房间」，按 Esc 可以收起。
 - 房主可以创建 2–4 人房间，玩家凭房间码加入。等待页显示在线状态，断线后客户端会用原玩家身份尝试回到座位。
-- Godot 已覆盖对局的 27 种阶段。玩家可在三阶段棋盘移动，点地图节点指定步行或传送的落点，处理相遇、交易、地图事件、宝箱、赐福、商店、铁匠铺和赌场。
+- Godot 已覆盖对局的 28 种阶段。玩家可在三阶段棋盘移动，点地图节点指定步行或传送的落点，处理相遇、交易、地图事件、宝箱、赐福、商店、铁匠铺和赌场。
 - 停在泉水格后，点击棋盘中央的骰子，按点数加 4 恢复 5～10 点生命，最多回满。泉水骰不消耗移动骰。
 - 战斗支持 PvE/PvP 选牌或直接掷骰，显示先攻、攻守骰、伤害和生命值，并能处理战利品、战败代价、首领挑战和终局重开。点头像展开旅者信息卡，点守关门查看首领情报。
 - 底栏按本机房主或房间服发来的事件顺序播放旁白。棋子、生命、金币和新获得的手牌在相应事件播到时更新。重复广播会按事件 ID 去重。
@@ -128,6 +129,8 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 [山脚](../docs/work-orders/reference/wo19/foothill-960x540.png)、[山腰](../docs/work-orders/reference/wo22/cloud-shop-960x540.png)和[峰顶](../docs/work-orders/reference/wo19/summit-960x540.png)各有自己的店主。悬停或按 Tab 查看商品、购买后余额和[同类装备对比](../docs/work-orders/reference/wo19/compare-4-960x540.png)。单击或按 Enter 直接购买。点「我的背包」查看当前物品，关闭后回到货架。点「暂时隐藏」可查看棋盘。联机时只有选购者能看到卷轴牌面。
 
+商栈和旅商都可[批量出售卷轴](../docs/work-orders/reference/scroll-hand/sale-960x540.png)。N、R、SR、PR 每张分别回收 1、2、5、10 金币。勾选后可预览总价、余额和剩余张数。包含 SR 或 PR 的交易会列出各自张数并要求[再次确认](../docs/work-orders/reference/scroll-hand/confirm-960x540.png)。按 Esc 返回上一步。[满手时](../docs/work-orders/reference/scroll-hand/shelf-960x540.png)须先腾出位置才能购买卷轴，出售后仍是原货架。
+
 每层有一座[雪岭铁匠铺](../docs/work-orders/reference/wo22/inscribe-960x540.png)。每次停留可强化或铭刻一次。加工后的装备带有[金锤标记](../docs/work-orders/reference/wo22/equipment-960x540.png)。[山腰新店主](assets/shop/snow_trader.png)和[云海商栈背景](assets/shop/snow_market.png)由 ImageGen 生成，分别以 160×212 和 480×270 导入。铁匠铺沿用原山腰店主和炉火场景。[落锤动画](scripts/client/ui/shop/forge_stage.gd)和敲击音效跟随同一付款事件的进度。
 
 在安全营地或守关门完成行动后，可以打开[旅商补给](../docs/work-orders/reference/wo19/camp-960x540.png)。购买前能看到实际恢复量或金币缺口，结算后可继续购买。在仓库根目录用 `godot --path godot -- --local-seed=10` 启动，选「本机双人」后首掷进入商栈。[素材总览、测试条件与复测命令](../docs/archive/work-orders/wo19-shop-ui.md)
@@ -165,6 +168,8 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 要复现史莱姆首战，可在仓库根目录运行 `godot --path godot -- --local-seed=108`，再选择「本机双人」。二席先动，掷骰后进入史莱姆战。这个参数只固定本次进程中的本机开局与重开种子。去掉参数即可恢复随机开局。
 
 **本机调试**只在编辑器或 Debug 包的「本机双人」里可用。按 `F3` 或从「菜单 → 本机调试」展开[面板](../docs/work-orders/reference/wo15/panel.png)，选择一席或二席即可发牌、清空手牌、补装备、设为 1 点生命、回满或直接定位到全图 96 格中的一格。切换目标保留当前操作席。定位不会结算落点。按 `F3` 收起，`Esc` 会先退出搜索。[WO15 验收记录](../docs/archive/work-orders/wo15-local-debug.md)
+
+调试时单张发牌也检查上限。用于测试长列表的「每种各发 3 张」允许临时超过 20 张。下一次正常获得卷轴时需整理到上限以内，正在处理取舍时不能通过调试面板改动手牌。
 
 **公网联机**由 Godot 独立房间服结算，支持 2–4 人。Windows 测试包直接启动即可。源码从仓库根目录运行时可指定公网地址。
 
@@ -223,6 +228,7 @@ godot --headless --path godot --script res://tests/run_tests.gd
 godot --path godot --script res://tests/integration/run_presentation_smoke.gd -- --muted
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --window-fit
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --battle-controls
+godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --hands --muted
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --giant-battles
 ```
 
@@ -239,6 +245,6 @@ godot --headless --path godot --script res://tests/integration/run_local_debug_s
 ```
 
 - [本机整局](tests/integration/run_local_journey_smoke.gd)通过主场景和客户端逐手核对房主、操作者与两席视图。默认只检查棋盘，`--journeys` 追加 12 局、重开和新局移动骰。
-- [多人模拟](tests/integration/run_multiplayer_sim.gd)使用 [GDScript 决策器](tests/support/journey_policy.gd)驱动 2、3、4 席各两局，对比规则状态、广播与暗牌，验证 27 个阶段的超时决策，以及重开和首手。给 `check-multiplayer.ps1` 加 `-Capture` 可保存交易双方与旁观者的画面。将输出目录传给 `check-room.ps1 -ReplayDirectory <目录>` 会并行回放 2、3、4 席各一局，各自使用独立端口。
+- [多人模拟](tests/integration/run_multiplayer_sim.gd)使用 [GDScript 决策器](tests/support/journey_policy.gd)驱动 2、3、4 席各两局，对比规则状态、广播与暗牌，验证 28 个阶段的超时决策，以及重开和首手。给 `check-multiplayer.ps1` 加 `-Capture` 可保存交易双方与旁观者的画面。将输出目录传给 `check-room.ps1 -ReplayDirectory <目录>` 会并行回放 2、3、4 席各一局，各自使用独立端口。
 - [房间服检查](../scripts/verify/check-room.ps1)自动选择本机端口，验证五客户端双房间、断线重连、双进程开局和真实 30 秒超时。可指定已解压的 `-ClientPack` 和 `-ServerExe`。详见[联机复测](../docs/guides/server-and-deploy.md)。
 - [本机调试](tests/integration/run_local_debug_smoke.gd)检查 F3 调试面板。[Windows 导出检查](../scripts/verify/check-export-isolation.ps1)使用匹配引擎的导出模板，验证 Debug 功能与 Release 隔离。

@@ -7,6 +7,7 @@ const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Modal = preload("res://scripts/client/ui/common/phase_modal.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
+const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const STORES := {
 	"foothill": ["林间杂货铺", "这批货今早刚到，挑件顺手的吧！"],
@@ -18,6 +19,7 @@ const PANEL_MARKET := Vector2(900, 456)
 const PANEL_CAMP := Vector2(792, 352)
 
 var bag := Button.new()
+var sell := Button.new()
 var portrait := TextureRect.new()
 var shop_name := Label.new()
 var speech := Label.new()
@@ -67,6 +69,13 @@ func _init() -> void:
 	status.add_theme_color_override("font_color", Palette.MUTED)
 	status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_footer.add_child(status)
+	sell.text = "出售卷轴"
+	sell.icon = Sprites.scaled("coin", 12)
+	sell.custom_minimum_size = Vector2(108, 32)
+	sell.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	Palette.style_ghost_button(sell)
+	sell.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+	_footer.add_child(sell)
 	_right.add_child(_footer)
 
 
@@ -246,8 +255,13 @@ func present(id: String, player: Dictionary, mine: bool, pending: bool, region_n
 		portrait.queue_redraw()
 	_region.text = "" if region_name.is_empty() else "◆ " + region_name
 	status.visible = mine
-	var hint := "点击商品直接购买" if place == "camp" else "悬停或按 Tab 查看，单击购买"
-	status.text = "正在确认……" if pending else "%s · %s" % [player.name, hint]
+	sell.visible = mine
+	var held := Hand.count(player)
+	var limit := int(Rules.load_rules().limits.scrollHand)
+	sell.disabled = pending or held == 0
+	sell.tooltip_text = "多选卷轴，按固定价格出售" if held > 0 else "暂无可出售的卷轴"
+	status.text = "正在确认……" if pending else "手牌 %d/%d  ·  %s" % [held, limit, player.name]
+	status.add_theme_color_override("font_color", Palette.hand_color(held, limit))
 	bag.disabled = pending
 	if place == "camp":
 		health.text = "生命  %d / %d" % [player.hp, player.maxHp]
@@ -294,6 +308,9 @@ func _preview(key: String) -> void:
 	balance_hint.add_theme_color_override("font_color", Palette.MUTED)
 	if card.sold:
 		balance_hint.text = "已售罄"
+	elif card.hand_full:
+		balance_hint.text = "手牌已满，请先出售卷轴"
+		balance_hint.add_theme_color_override("font_color", Palette.DANGER)
 	elif not _mine:
 		balance_hint.text = ""
 	elif _gold < card.cost:

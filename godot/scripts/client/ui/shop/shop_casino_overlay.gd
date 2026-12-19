@@ -2,6 +2,7 @@ class_name ShopCasinoOverlay
 extends "res://scripts/client/ui/common/reward_modal.gd"
 
 signal camp_exit_requested
+signal sale_requested
 
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 const Counter = preload("res://scripts/client/ui/shop/shop_counter.gd")
@@ -9,10 +10,13 @@ const Card = preload("res://scripts/client/ui/shop/shop_card.gd")
 const Scenery = preload("res://scripts/client/ui/shop/shop_scenery.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Wheel = preload("res://scripts/client/ui/shop/casino_wheel.gd")
+const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
+const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const RESULT_TITLES := {"bust": "一无所获", "gold": "金币入袋", "scroll": "获得卷轴", "equipment": "获得装备", "statGrowth": "永久成长"}
 
 var leave_camp := Button.new()
 var leave_shop := Button.new()
+var receipt_sell := Button.new()
 var counter := Counter.new()
 var scenery := Scenery.new()
 var wheel := Wheel.new()
@@ -31,6 +35,18 @@ func _ready() -> void:
 	body.add_child(wheel)
 	body.move_child(wheel, 2)
 	add_child(counter)
+	receipt_sell.text = "出售卷轴"
+	receipt_sell.icon = Sprites.scaled("coin", 12)
+	receipt_sell.custom_minimum_size = Vector2(122, 32)
+	receipt_sell.size_flags_horizontal = SIZE_SHRINK_CENTER
+	receipt_sell.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	Palette.style_ghost_button(receipt_sell)
+	_reward_footer.add_child(receipt_sell)
+	receipt_sell.hide()
+	for button: Button in [counter.sell, receipt_sell]:
+		button.pressed.connect(func() -> void:
+			if button.is_visible_in_tree() and not button.disabled:
+				sale_requested.emit())
 	leave_camp.text = "离开旅商"
 	leave_shop.text = "离开商栈"
 	for button: Button in [leave_camp, leave_shop]:
@@ -112,6 +128,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 	if not visible:
 		return
 	options.locked = pending
+	receipt_sell.visible = receipt
+	receipt_sell.disabled = pending
 	leave_camp.disabled = pending
 	leave_shop.disabled = pending
 	leave_camp.visible = camp_shop_open
@@ -142,7 +160,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 			_show_shop(shop, state.players[shop.playerId], shop.playerId == viewer, region, region_name)
 		"casino":
 			var casino: Dictionary = state.phase.casino
-			_show_casino(casino, state.players[casino.playerId], casino.playerId == viewer, state.casinoSpinPrice, state.get("lastEvents", []))
+			_show_casino(casino, state.players[casino.playerId], casino.playerId == viewer, state.casinoSpinPrice,
+				state.get("lastEvents", []), state.phase.get("handPending", false))
 		"turnComplete":
 			_show_camp(state.players[viewer])
 
@@ -163,9 +182,9 @@ func sync_scenery(state: Dictionary, viewer: String, playback: Playback, outcome
 	var now := playback.queue.current_event()
 	if not place.is_empty() and place != "casino" and playback.is_playing() and not outcome and not bag:
 		for event: Dictionary in state.get("lastEvents", []):
-			if event.get("reason") != "shop" or event.get("playerId") != viewer or int(event.id) > int(now.get("id", -1)):
+			if event.get("reason") not in ["shop", "scrollSale"] or event.get("playerId") != viewer or int(event.id) > int(now.get("id", -1)):
 				continue
-			if (event.type == "goldChanged" and event.to < event.from) or (event.type == "playerHpChanged" and not change.is_empty()):
+			if event.type == "goldChanged" or (event.type == "playerHpChanged" and not change.is_empty()):
 				change = event
 	if not visible and not outcome and not bag and change.is_empty():
 		place = ""
@@ -180,9 +199,10 @@ func _sync_camp_purchase(player: Dictionary, playing: bool, events: Array) -> vo
 			_receipt_id = card.instanceId
 			_receipt_after_playback = playing
 	if playing:
-		# 治疗结算后仍能继续买。只认本席旅商的回血事件，不接管其它旁白。
+		# 治疗和出售后仍可继续买。只认本席旅商的结算，不接管其它旁白。
 		for event: Dictionary in events:
-			if event.type == "playerHpChanged" and event.get("reason") == "shop" and event.playerId == player.id:
+			if event.get("playerId") == player.id and ((event.type == "playerHpChanged" and event.get("reason") == "shop") \
+					or event.get("reason") == "scrollSale"):
 				_receipt_kind = ""
 				_receipt_id = ""
 				_receipt_after_playback = true
@@ -208,7 +228,7 @@ func _show_camp(player: Dictionary) -> void:
 		counter.present("camp", player, true, options.locked)
 	for id: String in ["scroll", "healing"]:
 		options.set_action(id, "", {"type": "buyShopItem", "item": id})
-		_goods(id).show_supply(id == "scroll", player, _reward_layout)
+		_goods(id).show_supply(id == "scroll", player, _reward_layout, Hand.full(player, Rules.load_rules()))
 	options.keep_order(["scroll", "healing"])
 
 
@@ -217,11 +237,12 @@ func _show_shop(shop: Dictionary, player: Dictionary, mine: bool, region: String
 	details.text = ("%d 金币" if mine else "选购者持有 %d 金币") % player.gold
 	details.add_theme_font_size_override("font_size", 24 if mine else 12)
 	var keys := []
+	var full := mine and Hand.full(player, Rules.load_rules())
 	for offer: Dictionary in shop.offers:
 		var key := "offer-%d" % offer.id
 		keys.append(key)
 		options.set_action(key, "", {"type": "buyShopOffer", "offerId": int(offer.id)})
-		_goods(key).show_offer(offer, player.gold, mine)
+		_goods(key).show_offer(offer, player.gold, mine, full)
 	options.keep_order(keys)
 	if not mine:
 		waiting.text = "等待%s选购……" % player.name
@@ -266,7 +287,7 @@ func animate_spin(event: Dictionary, progress: float) -> void:
 	queue_redraw()
 
 
-func _show_casino(casino: Dictionary, player: Dictionary, mine: bool, price: int, events: Array) -> void:
+func _show_casino(casino: Dictionary, player: Dictionary, mine: bool, price: int, events: Array, hand_pending: bool) -> void:
 	emblem.texture = Sprites.scaled("d6", 24)
 	var result_ready := casino.has("result")
 	if result_ready:
@@ -297,7 +318,8 @@ func _show_casino(casino: Dictionary, player: Dictionary, mine: bool, price: int
 		waiting.show()
 		options.keep_order([])
 	elif result_ready:
-		_claim("acknowledgeCasinoResult", "确认结果" if casino.result.kind == "bust" else "收下奖励", "result")
+		var label := "确认结果" if casino.result.kind == "bust" else "收下奖励"
+		_claim("acknowledgeCasinoResult", "整理手牌" if hand_pending else label, "result")
 		options.keep_order(["result"])
 	else:
 		options.set_action("spin", "转动轮盘", {"type": "spinCasino"}, player.gold < price)

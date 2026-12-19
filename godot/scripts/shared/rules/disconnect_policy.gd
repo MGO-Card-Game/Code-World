@@ -16,13 +16,13 @@ const Shop = preload("res://scripts/shared/rules/shop.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 const Casino = preload("res://scripts/shared/rules/casino.gd")
 const Result = preload("res://scripts/shared/rules/action_result.gd")
+const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
 
 
 static func handle_disconnect_timeout(state: Dictionary, seat: String, data: Dictionary) -> Dictionary:
 	if seat not in state.unavailablePlayerIds or not state.players.has(seat):
 		return state
-	var draft := State.clone_game_state(state)
-	draft.lastEvents = []
+	var draft := Result.begin_action(state)
 	var resolved := _resolve(draft, seat, data)
 	return Result.settle_action_result(draft, state, resolved, data)
 
@@ -80,7 +80,16 @@ static func _resolve(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 
 	if Multi.current_actor(draft) != seat:
 		return false
+	if draft.get("pendingHands", {}).has(seat):
+		Hand.timeout(draft, seat, data)
 	match phase.kind:
+		"handOverflow":
+			Hand.timeout(draft, seat, data)
+			if draft.phase.kind == "resolveTile":
+				return Tiles.resolve_tile(draft, draft.map.tiles[draft.phase.tileIndex], false, data)
+			if Multi.current_actor(draft) != seat:
+				return true
+			return _resolve(draft, seat, data)
 		"awaitingRoll": return _skip(draft, seat, "本回合跳过。", data)
 		"turnComplete": return _skip(draft, seat, "自动结束回合。", data)
 		"springRoll":

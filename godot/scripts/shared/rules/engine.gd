@@ -16,6 +16,7 @@ const Shop = preload("res://scripts/shared/rules/shop.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 const Casino = preload("res://scripts/shared/rules/casino.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
+const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
 
 
 ## Same rejection contract as gameReducer. The host supplies the clock only for an unseeded restart.
@@ -27,8 +28,7 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			names[player.id] = player.name
 		var next := State.create_initial_game(int(action.get("seed", clock_seed)), names, state.players.keys(), data)
 		return Turns.rebase_event_ids(next, state.nextEventId)
-	var draft := State.clone_game_state(state)
-	draft.lastEvents = []
+	var draft := Result.begin_action(state)
 	var result: Variant = false
 	match action.get("type"):
 		"buyBossKey":
@@ -47,6 +47,8 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = MapActions.new(draft, data).choose_scroll_target(action.get("targetId"))
 		"chooseScrollDiscard":
 			result = MapActions.new(draft, data).choose_scroll_discard(action.get("instanceId"))
+		"chooseHandDiscard":
+			result = Hand.discard(draft, action.get("instanceIds"), data)
 		"chooseEncounterOpponent":
 			result = Encounters.choose_encounter_opponent(draft, action.get("opponentId"), data)
 		"chooseEncounterIntent":
@@ -73,6 +75,8 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = Economy.buy_shop_item(draft, action.get("item"), data)
 		"buyShopOffer":
 			result = Shop.buy_shop_offer(draft, action.get("offerId"), data)
+		"sellScrolls":
+			result = Shop.sell_scrolls(draft, action, data)
 		"leaveShop":
 			result = Shop.leave_shop(draft, data)
 		"forgeEquipment":

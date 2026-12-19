@@ -4,6 +4,7 @@ const BattleControls = preload("res://tests/ui/test_battle_controls.gd")
 const GiantBattles = preload("res://tests/ui/test_giant_battles.gd")
 const MapEvents = preload("res://tests/ui/test_map_events.gd")
 const ShopUI = preload("res://tests/ui/test_shop_ui.gd")
+const HandUI = preload("res://tests/ui/test_hand_overlay.gd")
 const ScrollCastTests = preload("res://tests/ui/test_scroll_cast.gd")
 
 ## Real RoomView + main scene, input, event clock and audio mixer. --muted silences the
@@ -29,6 +30,12 @@ func _play() -> void:
 		casts.capture = _snapshot
 		await casts.run()
 		print("Scroll casts: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
+		return
+	if "--hands" in OS.get_cmdline_user_args():
+		var hands := HandUI.new(_check, main, client)
+		hands.capture = _snapshot
+		await hands.run()
+		print("Hand UI: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
 		return
 	if "--shops" in OS.get_cmdline_user_args():
 		var shops := ShopUI.new(_check, main, client)

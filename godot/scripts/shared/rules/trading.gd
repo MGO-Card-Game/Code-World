@@ -41,7 +41,7 @@ static func create_trade_offer(player: Dictionary, action: Dictionary) -> Dictio
 			if id is not String or seen.has(id):
 				return {}
 			var item := _owned_item(player[field], id)
-			if item.is_empty():
+			if item.is_empty() or item.get("temporary", false):
 				return {}
 			seen[id] = true
 			offer[field].append(item.duplicate(true))
@@ -69,7 +69,10 @@ func _capacity_error(player: Dictionary, outgoing: Array, incoming: Array) -> St
 	return ""
 
 
-func trade_equipment_capacity_error(a: Dictionary, b: Dictionary, offer_a: Dictionary, offer_b: Dictionary) -> String:
+func _trade_capacity_error(a: Dictionary, b: Dictionary, offer_a: Dictionary, offer_b: Dictionary) -> String:
+	var delta: int = offer_b.scrolls.size() - offer_a.scrolls.size()
+	if Resources.Hand.count(a) + delta > data.limits.scrollHand or Resources.Hand.count(b) - delta > data.limits.scrollHand:
+		return "交易后卷轴手牌将超过 %d 张" % data.limits.scrollHand
 	var reason := _capacity_error(a, offer_a.equipment, offer_b.equipment)
 	return reason if not reason.is_empty() else _capacity_error(b, offer_b.equipment, offer_a.equipment)
 
@@ -92,11 +95,11 @@ func submit_trade_offer(action: Dictionary) -> bool:
 		return true
 	var a: Dictionary = trade.offerA.offer
 	var b: Dictionary = trade.offerB.offer
-	var reason := trade_equipment_capacity_error(state.players[trade.aPlayerId], state.players[trade.bPlayerId], a, b)
+	var reason := _trade_capacity_error(state.players[trade.aPlayerId], state.players[trade.bPlayerId], a, b)
 	if not reason.is_empty():
 		trade.offerA = {"status": "pending"}
 		trade.offerB = {"status": "pending"}
-		trade.error = reason + "，请双方调整装备报价。"
+		trade.error = reason + "，请双方调整报价。"
 		State.add_history(state, "交易报价无法装入行囊：%s，双方需要重新报价。" % reason, {}, data.limits.history)
 		return true
 	state.phase = {"kind": "tradeConfirmation", "trade": {"aPlayerId": trade.aPlayerId, "bPlayerId": trade.bPlayerId,
@@ -147,7 +150,7 @@ static func _live_offer(player: Dictionary, offer: Dictionary) -> Dictionary:
 	for field: String in ["scrolls", "equipment"]:
 		for offered: Dictionary in offer[field]:
 			var item := _owned_item(player[field], offered.instanceId)
-			if item.is_empty() or item.kind != offered.kind:
+			if item.is_empty() or item.kind != offered.kind or item.get("temporary", false):
 				return {}
 			live[field].append(item)
 	return live
@@ -202,7 +205,7 @@ func execute_trade(trade: Dictionary) -> bool:
 	var b: Dictionary = state.players.get(trade.bPlayerId, {})
 	var from_a := _live_offer(a, trade.offerA)
 	var from_b := _live_offer(b, trade.offerB)
-	if from_a.is_empty() or from_b.is_empty() or not trade_equipment_capacity_error(a, b, trade.offerA, trade.offerB).is_empty():
+	if from_a.is_empty() or from_b.is_empty() or not _trade_capacity_error(a, b, trade.offerA, trade.offerB).is_empty():
 		return false
 	var delta: int = trade.offerB.gold - trade.offerA.gold
 	_change_gold(a, delta)

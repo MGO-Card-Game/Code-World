@@ -202,7 +202,8 @@ func _sync_map_center() -> void:
 	var modal_open := overlay_host.visible and not inspect_overlay.visible
 	var receiving := outcome_overlay.showing_rewards() or map_event_overlay.showing_rewards() or shop_casino_overlay.showing_rewards()
 	# 领奖卡面和操作按钮下方不再重复显示刚发放的手牌。收起结果即恢复原页。
-	roster.hand_list.visible = not receiving
+	roster.hand_list.visible = not receiving and not overlay_host.hand_overlay.visible
+	roster.hand_count.visible = not overlay_host.visible and not receiving
 	var picking := board.movement_picker.visible
 	var locked := playing or router.choices.visible or modal_open or picking
 	var reading := board_controls.sync_tools(locked, overlay_host.visible or local_menu.visible)

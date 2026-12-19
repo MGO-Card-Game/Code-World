@@ -16,6 +16,7 @@ const PHASE_GUIDANCE := {
 	"encounterChoice": "旅者相遇 · 选择相遇对象",
 	"scrollTargetChoice": "干扰卷轴 · 选择一名玩家",
 	"scrollDiscardChoice": "缴械 · 目标需要弃置卷轴",
+	"handOverflow": "手牌已满 · 选择弃牌",
 	"encounterDecision": "相遇抉择",
 	"tradeOffer": "秘密报价",
 	"tradeConfirmation": "交易确认",
@@ -47,6 +48,7 @@ const RESTORE_LABELS := {
 	"mapEventTravelChoice": "继续商会驿站行程", "mapEventHarmonyChoice": "继续调和攻防",
 	"statGrowthChoice": "继续永久成长", "bossGateChoice": "返回首领入口", "pvpPenalty": "继续交付代价",
 	"scrollDiscardChoice": "继续选择弃牌", "tradeConfirmation": "继续核对交易",
+	"handOverflow": "继续整理手牌",
 	"shop": "回到商栈", "casino": "回到赌场", "forge": "回到铁匠铺",
 }
 
@@ -255,7 +257,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 					labels.append(INTENTS[intent])
 			else:
 				guidance.text += " · 等待相遇双方决定"
-		"battle", "pveReward", "equipmentChoice", "pvpPenalty", "tradeOffer", "tradeConfirmation", "scrollDiscardChoice", "statGrowthChoice", "gameOver", \
+		"battle", "pveReward", "equipmentChoice", "pvpPenalty", "tradeOffer", "tradeConfirmation", "scrollDiscardChoice", "handOverflow", "statGrowthChoice", "gameOver", \
 		"bossGateChoice", "blessingChoice", "blessingReward", "treasureReward", "shop", "casino", "forge", \
 		"mapEventNotice", "mapEventScrollChoice", "mapEventEquipmentChoice", "mapEventTravelChoice", "mapEventHarmonyChoice":
 			pass # The mounted modal owns these actions.

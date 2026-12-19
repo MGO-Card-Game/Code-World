@@ -152,7 +152,7 @@ func _take_scrolls(player: Dictionary, effect: Dictionary) -> void:
 		if donor_id == player.id or donor.scrolls.is_empty():
 			continue
 		var item: Dictionary = donor.scrolls.pop_at(State.roll_die(state, donor.scrolls.size()) - 1)
-		player.scrolls.append(item)
+		Resources.Hand.receive(state, player, item, data)
 		State.emit(state, {"type": "scrollTransferred", "fromId": donor_id, "toId": player.id, "instanceId": item.instanceId, "kind": item.kind})
 		if not _narrate(player, effect.narration, {"donorName": donor.name}):
 			return

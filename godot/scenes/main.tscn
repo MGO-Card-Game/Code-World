@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/client/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/client/ui/board/mountain_board.gd" id="2_board"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/client/ui/trade/trade_overlay.gd" id="7_trade"]
 [ext_resource type="Script" path="res://scripts/client/ui/shop/shop_casino_overlay.gd" id="8_shop"]
 [ext_resource type="Script" path="res://scripts/client/ui/shop/forge_overlay.gd" id="8_forge"]
+[ext_resource type="Script" path="res://scripts/client/ui/overlays/hand_overlay.gd" id="8_hand"]
 
 [ext_resource type="Script" path="res://scripts/client/ui/map_event/map_event_overlay.gd" id="9_event"]
 [ext_resource type="PackedScene" path="res://scenes/inspect_overlay.tscn" id="10_inspect"]
@@ -392,6 +393,20 @@ offset_bottom = -11.0
 mouse_filter = 2
 script = ExtResource("12_hand")
 
+[node name="HandCount" type="Label" parent="Game/ActionDock"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -116.0
+offset_top = -32.0
+offset_right = -12.0
+offset_bottom = -8.0
+mouse_filter = 1
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="EndTurn" type="Button" parent="Game/ActionDock"]
 visible = false
 layout_mode = 1
@@ -549,6 +564,22 @@ anchor_top = 0.14
 anchor_right = 0.77
 anchor_bottom = 0.86
 script = ExtResource("9_event")
+
+[node name="HandOverlay" type="PanelContainer" parent="OverlayHost"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -450.0
+offset_top = -222.0
+offset_right = 450.0
+offset_bottom = 234.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8_hand")
 
 [node name="InspectShade" type="ColorRect" parent="OverlayHost"]
 visible = false

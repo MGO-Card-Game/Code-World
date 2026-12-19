@@ -376,7 +376,7 @@ func _apply_target_effect(player: Dictionary, target: Dictionary, apply: Diction
 				_log("%s已经没有卷轴，%s的%s落了空。" % [target.name, player.name, title])
 			elif apply.type == "stealRandomScroll":
 				var card: Dictionary = target.scrolls.pop_at(Random.index(draft, target.scrolls.size()))
-				player.scrolls.append(card)
+				Resources.Hand.receive(draft, player, card, rules)
 				State.emit(draft, {"type": "scrollTransferred", "fromId": target.id, "toId": player.id, "instanceId": card.instanceId, "kind": card.kind})
 				_log("%s用%s从%s手中随机抽走一张卷轴。" % [player.name, title, target.name])
 			else:

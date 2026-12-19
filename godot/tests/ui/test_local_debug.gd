@@ -222,10 +222,10 @@ func _test_full_hand() -> void:
 
 
 func _test_equipment() -> void:
-	await _start(38)
+	await _start(881)
 	await _act({"type":"rollMovement"})
 	var original: Dictionary = client.room.state.players[B].equipment.front().duplicate(true)
-	check.call(original.kind == "oldKnightSword", "从真实地图事件取得旧骑士长剑")
+	check.call(original.kind == "scoutShortbow", "从真实地图事件取得斥候短弓")
 	_edit(B, "fill")
 	var gear: Array = client.room.state.players[B].equipment
 	check.call(gear.size() == 5 and gear.front() == original and gear.back().instanceId != original.instanceId,

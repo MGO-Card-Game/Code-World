@@ -5,12 +5,14 @@ const Sim = preload("res://tests/support/room_simulation.gd")
 const A := "player1"
 const B := "player2"
 const ROLL := {"type":"rollMovement"}
+const SPRING := {"type":"rollSpring"}
 
 
 func run() -> void:
 	_chain()
 	_gate()
 	_delayed_landing()
+	_spring_reconnect()
 	_after_roll()
 	_timeout()
 
@@ -40,7 +42,6 @@ func _chain() -> void:
 	player.hp = 1
 	player.forcedMovementRoll = 5
 	player.nextMovementRollPenalty = 2
-	var seed_before: int = game._state.rngSeed
 	for phase in ["awaitingRoll", "turnComplete"]:
 		var start: int = game._state.players[A].position
 		for row: Array in [
@@ -51,12 +52,17 @@ func _chain() -> void:
 		]:
 			var kind: String = row[0]
 			var action := _give(game, kind, row[1])
+			var seed_before: int = game._state.rngSeed
 			check.call(game.submit(A, action), phase + " 使用 " + kind)
 			var s := game._state
-			player = s.players[A]
-			check.call(player.position == row[2] and player.scrolls.is_empty() and s.phase.kind == phase
+			check.call(s.players[A].position == row[2] and s.players[A].scrolls.is_empty()
 				and not s.lastEvents.any(func(e): return e.type == "movementRolled") and s.rngSeed == seed_before,
-				kind + " 只移动并消耗一张，保留原有骰权和随机序列")
+				kind + " 只移动并消耗一张，保留随机序列")
+			if kind != "townPortal":
+				check.call(s.phase.kind == "springRoll" and game.submit(A, SPRING), kind + " 停留在泉水后独立掷骰")
+			s = game._state
+			player = s.players[A]
+			check.call(s.phase.kind == phase, kind + " 落点结算后保留原有骰权")
 			if phase == "awaitingRoll":
 				check.call(not s.has("lastMovementRoll") and player.forcedMovementRoll == 5
 					and player.nextMovementRollPenalty == 2, kind + " 不消耗固定点数和减步")
@@ -64,10 +70,10 @@ func _chain() -> void:
 				check.call(s.lastMovementRoll == 3 and s.movementOrigin == 1 and not game.submit(A, ROLL),
 					kind + " 不覆盖掷骰记录或再发一次骰子")
 			if kind == "somersault" and phase == "awaitingRoll":
-				check.call(player.hp == 6, "步行只结算落点泉水一次")
+				check.call(player.hp == 1 + 4 + s.lastEvents.front().value, "步行只结算落点泉水一次")
 		if phase == "awaitingRoll":
 			check.call(game.submit(A, ROLL) and game._state.players[A].position == 4
-				and game._state.phase.kind == "turnComplete", "连出八张后正常掷骰，应用固定点数和减步")
+				and game.submit(A, SPRING) and game._state.phase.kind == "turnComplete", "连出八张后正常掷骰，应用固定点数和减步")
 	check.call(game._state.players[A].stageProgress.foothill.laps == 2 and game.submit(A, {"type":"endTurn"})
 		and game._state.activePlayerId == B, "两次回城各加一圈，按原顺序换手")
 
@@ -80,7 +86,8 @@ func _gate() -> void:
 	var jump := _give(game, "shortRangeTeleportCharm", {"distance":3})
 	game._state.map.tiles[2].type = "spring"
 	check.call(game.submit(A, jump) and game._state.players[A].stageProgress.foothill.laps == 0
-		and game._state.players[A].hp == 8, "传送跳过守关门和营地，仍结算泉水")
+		and game._state.players[A].hp == 3 and game.submit(A, SPRING)
+		and game._state.players[A].hp == 7 + game._state.lastEvents.front().value, "传送跳过守关门和营地，仍结算泉水")
 	game._state.players[A].position = 31
 	var walk := _give(game, "leapForward")
 	check.call(game.submit(A, walk) and game._state.phase.kind == "bossGateChoice"
@@ -117,6 +124,26 @@ func _delayed_landing() -> void:
 		"战斗领奖后本席可掷骰，旁观席同步")
 
 
+func _spring_reconnect() -> void:
+	var sim := Sim.new([108])
+	sim.open(3)
+	var game := sim.host._game
+	game._state.activePlayerId = B
+	game._state.players[B].hp = 2
+	game._state.map.tiles[3].type = "spring"
+	var walk := _give(game, "somersault")
+	sim.host._broadcast()
+	check.call(sim.act("b", walk).is_empty() and sim.rooms.c.state.phase.kind == "springRoll"
+		and not sim.act("a", SPRING).is_empty(), "旁观者可见泉水阶段但不能代掷")
+	check.call(sim.reconnect("b", "back").is_empty() and sim.rooms.back.state.players[B].hp == 2
+		and sim.act("back", SPRING).is_empty(), "重连后由行动者掷泉水骰")
+	var result: Dictionary = sim.rooms.back.state
+	check.call(result.phase.kind == "awaitingRoll" and result.lastEvents == sim.rooms.c.state.lastEvents
+		and result.players[B].hp == 6 + result.lastEvents.front().value, "各席看到相同点数和回血，原移动骰仍可用")
+	check.call(sim.reconnect("back", "again").is_empty() and not sim.act("again", SPRING).is_empty()
+		and sim.rooms.again.state.players[B].hp == result.players[B].hp, "结算后回座不能再掷或重复回血")
+
+
 func _after_roll() -> void:
 	var rules := r.duplicate(true)
 	rules.pools.regions.foothill.events = [["commerceOutpost", 1]]
@@ -131,7 +158,7 @@ func _after_roll() -> void:
 	state.map.tiles[4].type = "shop"
 	var jump := _give(game, "withinReach", {"distance":1})
 	var push := _give(game, "moonwalk")
-	check.call(game.submit(A, ROLL) and game.submit(A, jump) and game._state.phase.kind == "mapEventNotice"
+	check.call(game.submit(A, ROLL) and game.submit(A, SPRING) and game.submit(A, jump) and game._state.phase.kind == "mapEventNotice"
 		and game.submit(A, {"type":"acknowledgeMapEvent"}) and game.submit(A, {"type":"chooseMapEventTravel", "accept":true})
 		and game._state.phase.kind == "shop" and game.submit(A, {"type":"leaveShop"})
 		and game._state.phase.kind == "turnComplete" and not game.submit(A, ROLL), "掷骰后传送触发驿站和商栈，离开不补骰")
@@ -148,7 +175,8 @@ func _timeout() -> void:
 	check.call(game.submit(A, walk) and game.submit(A, {"type":"chooseEncounterIntent", "side":"a", "intent":"greet"}),
 		"卷轴落点先处理玩家相遇")
 	game.set_online(B, false)
-	check.call(game.handle_disconnect_timeout(B) and game._state.phase.kind == "awaitingRoll", "对手超时不吃掉行动者的骰子")
+	check.call(game.handle_disconnect_timeout(B) and game._state.phase.kind == "springRoll" and game.submit(A, SPRING)
+		and game._state.phase.kind == "awaitingRoll", "对手超时后结算泉水，保留行动者的移动骰")
 	game.set_online(B, true)
 	game._state.players[B].skipNextMovement = {"reason":"沼泽"}
 	game._state.map.tiles[5].type = "shop"

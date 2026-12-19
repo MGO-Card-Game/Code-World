@@ -67,6 +67,27 @@ static func equipment_info(kind: String) -> Dictionary:
 	return _info("equipment", kind)
 
 
+static func enhancement_text(category: String) -> String:
+	var modifier: Dictionary = Rules.load_rules().forge.enhancements.get(category, {})
+	if modifier.is_empty():
+		return ""
+	var stat: String = {"weapon": "攻击", "armor": "防御", "shoes": "移动骰上限"}[category]
+	return "%s +%d" % [stat, modifier.value]
+
+
+## 同种装备可有不同的锻造记录。详情只扩展当前实例，保留目录原文。
+static func equipped_info(item: Dictionary) -> Dictionary:
+	var base := equipment_info(item.kind)
+	var extra := PackedStringArray()
+	if item.get("enhanced", false):
+		extra.append("强化 · " + enhancement_text(base.category))
+	if item.has("inscription"):
+		extra.append("铭刻 · 开战时获得一张本场限定的「%s」。" % scroll_name(item.inscription))
+	if extra.is_empty():
+		return base
+	return base.merged({"forged": true, "description": base.description + "\n" + "\n".join(extra)}, true)
+
+
 static func blessing_info(kind: String) -> Dictionary:
 	return _info("blessings", kind)
 

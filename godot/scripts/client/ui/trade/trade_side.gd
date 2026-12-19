@@ -158,7 +158,7 @@ func show_offer(player: Dictionary, offer: Dictionary, incoming: Dictionary, obs
 				var info := Catalog.scroll_info(card.kind)
 				_add_card(info, "卷轴", Sprites.scroll_art(card.kind, info.category))
 		for item: Dictionary in offer.equipment:
-			var info := Catalog.equipment_info(item.kind)
+			var info := Catalog.equipped_info(item)
 			_add_card(info, info.categoryName, Art.equipment_icon(item.kind))
 		if items.get_child_count() == 0:
 			_add_row("只交出金币", "没有卷轴或装备", Art.icon("purse"), Palette.GOLD)

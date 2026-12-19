@@ -39,9 +39,14 @@ const SHEETS := {
 		"attack", "defense", "maxHp",
 		"mystery", "healing", "purse",
 	],
+	"trailGear": [
+		"scoutShortbow", "shieldbreakerMace", "wickerVest", "spikedPauldron",
+		"riposteKiteShield", "vanguardBoots", "iceClawBoots", "rangerBoots",
+		"wolfFangPendant", "herbPouch", "resonanceBell", "twinJadePendant",
+	],
 }
 const PORTRAITS := ["foothill", "mountainside", "summit", "camp"]
-const SCENES := {"foothill":"forest", "mountainside":"forge", "summit":"observatory", "camp":"campsite"}
+const SCENES := {"foothill":"forest", "mountainside":"snow_market", "summit":"observatory", "camp":"campsite"}
 const FOLDER := "res://assets/shop/"
 const ICON_SIZE := 32
 const ATLAS_COLUMNS := 10
@@ -49,7 +54,7 @@ static var _tiles := {}
 
 
 static func portrait(id: String) -> Texture2D:
-	var path := FOLDER + id + ".png"
+	var path := FOLDER + ("snow_trader" if id == "mountainside" else id) + ".png"
 	return load(path) if id in PORTRAITS and ResourceLoader.exists(path) else null
 
 

@@ -14,6 +14,7 @@ func run() -> void:
 	await _test_opening_deal()
 	await _test_turn_draw()
 	await _test_traveler_stats()
+	await _test_spring()
 	var original := client.local_seed_source
 	var seeds := [108, 1, 1, 108]
 	client.local_seed_source = func() -> int: return seeds.pop_front()
@@ -234,6 +235,69 @@ func _test_traveler_stats() -> void:
 	main._skip_playback()
 	check.call(card.defense_value.text == "4" and detail._defense.text == "防御 4" and detail._defense_die.text == "D8",
 		"进入山腰后头像和档案同步更新，防御骰上限不变")
+	main._on_leave_room()
+	main.set_process(running)
+	await _settle()
+
+
+func _test_spring() -> void:
+	var running := main.is_processing()
+	main.set_process(false)
+	# 种子 39 的二席从营地掷出 3，抵达 4 号林间清泉，下一颗 D6 为 4。
+	client.start_local_game(39)
+	client._local_host._game._state.players[B].hp = 7
+	client._publish_local_room()
+	main._skip_playback()
+	await _settle()
+	var die: Button = main.router.movement_die
+	var travel = main.board.travel
+	var card = main.roster._cards[B]
+	check.call(main.board._tile_buttons[4].tooltip_text.contains("5～10"), "掷骰前能查看泉水恢复范围")
+	Pointer.click_button(die)
+	check.call(client.room.state.phase.kind == "springRoll" and not die.visible, "移动演出期间不能提前掷泉水骰")
+	main._skip_playback()
+	await _settle()
+	check.call(die.is_visible_in_tree() and main.router.spring_hint.is_visible_in_tree()
+		and main.router.spring_hint.text.contains("5～10") and not main.router.end_turn.visible
+		and card.hp_text.text == "7/20", "停在泉水，显示范围和可点击的泉水骰，生命未变")
+	Pointer.click_button(die)
+	main._process(0.10 / main._presentation_rate)
+	check.call(main.playback.rolling_map_die() and travel.dice.is_visible_in_tree() and not die.visible
+		and travel.dice.get_child(0)._lift > 0 and card.hp_text.text == "7/20"
+		and not main.router.info.visible, "泉水复用中央骰子翻滚，掷骰时保留原生命")
+	main._process(0.17 / main._presentation_rate)
+	check.call(travel.dice.get_child(0)._face == 4 and not travel.dice.get_child(0).uses_d20
+		and main.audio.event_audio.stream == main.audio.event_audio.LAND
+		and main.audio.event_audio.playing and card.hp_text.text == "7/20", "泉水 D6 落定与音效同步")
+	main._process(0.44 / main._presentation_rate)
+	check.call(not travel.visible and card.hp_text.text == "15/20" and main.router.guidance.text.contains("+8")
+		and not main.router.end_turn.visible, "掷骰动画结束后再更新血条并显示实际恢复量")
+	main._process(0.50 / main._presentation_rate)
+	check.call(main.router.guidance.text.contains("+8") and main.router.message.text.contains("掷出 4"),
+		"泉水旁白显示掷出的点数和实际恢复量")
+	main._skip_playback()
+	check.call(main.router.end_turn.is_visible_in_tree() and client.room.state.lastMovementRoll == 3
+		and client.room.state.players[B].position == 4, "泉水骰不移动，完成后可结束回合")
+	client.dispatch({"type": "restart", "seed": 39})
+	main._skip_playback()
+	await _settle()
+	Pointer.click_button(die)
+	main._skip_playback()
+	await _settle()
+	check.call(main.router.spring_hint.is_visible_in_tree() and main.router.spring_hint.text.contains("生命已满"),
+		"满血停留泉水仍提示掷骰")
+	var fast: bool = main.playback_speed.button_pressed
+	main.playback_speed.set_pressed_no_signal(true)
+	main._set_playback_speed(true)
+	Pointer.click_button(die)
+	main._process(0.15)
+	check.call(travel.dice.is_visible_in_tree() and travel.dice.get_child(0)._face == 4,
+		"双倍速下仍能看到落定的泉水骰")
+	main._process(0.21)
+	check.call(not travel.visible and main.router.guidance.text.contains("生命已满") and main.roster._cards[B].hp_text.text == "20/20",
+		"双倍速下满血掷骰后直接提示生命已满")
+	main.playback_speed.set_pressed_no_signal(fast)
+	main._set_playback_speed(fast)
 	main._on_leave_room()
 	main.set_process(running)
 	await _settle()

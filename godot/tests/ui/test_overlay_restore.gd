@@ -9,12 +9,12 @@ func run() -> void:
 
 func _test_phases() -> void:
 	var phases := _phase_fixtures()
-	check.call(phases.size() == 25 and phases.size() == main.router.PHASE_GUIDANCE.size(), "all 25 distinct GamePhase fixtures")
+	check.call(phases.size() == 27 and phases.size() == main.router.PHASE_GUIDANCE.size(), "all 27 distinct GamePhase fixtures")
 	for kind: String in phases:
 		state.phase = phases[kind]
 		_broadcast()
 		check.call(not main.router.guidance.text.contains("仅展示") and main.router.PHASE_GUIDANCE.has(kind), "explicit guidance: " + kind)
-		if kind in ["awaitingRoll", "turnComplete", "encounterChoice", "encounterDecision", "scrollTargetChoice"]:
+		if kind in ["awaitingRoll", "springRoll", "turnComplete", "encounterChoice", "encounterDecision", "scrollTargetChoice"]:
 			var action_visible: bool = (main.router.movement_die.is_visible_in_tree() or main.router.end_turn.is_visible_in_tree()
 				or main.router.choices.is_visible_in_tree())
 			check.call(action_visible and not main.overlay_host.visible and not main.router.restore.visible, "dock owns actions: " + kind)

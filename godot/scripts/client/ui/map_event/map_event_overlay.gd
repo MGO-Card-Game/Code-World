@@ -300,7 +300,7 @@ func _show_cards(scrolls: bool, player: Dictionary, choice: Dictionary, mine: bo
 	for card: Dictionary in (player.scrolls if scrolls else player.equipment):
 		if card.instanceId not in choice.candidateIds or card.get("hidden", false):
 			continue
-		var info := Catalog.scroll_info(card.kind) if scrolls else Catalog.equipment_info(card.kind)
+		var info := Catalog.scroll_info(card.kind) if scrolls else Catalog.equipped_info(card)
 		keys.append(card.instanceId)
 		var verb := "复制" if scrolls else "交出 · %s" % info.categoryName
 		var description := card_description(info) if scrolls else "原效果　" + card_description(info)

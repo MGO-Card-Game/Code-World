@@ -72,7 +72,7 @@ static func decode_request(bytes: PackedByteArray) -> Dictionary:
 		var value: Variant = action[key]
 		match key:
 			"type", "instanceId", "opponentId", "targetId", "side", "intent", "replaceInstanceId", \
-			"option", "choice", "resourceType", "item":
+			"option", "choice", "resourceType", "item", "operation", "equipmentId", "scrollId":
 				if value is not String or value.length() > 128: return {}
 			"distance", "targetPosition", "gold", "offerId":
 				if not _integer(value): return {}

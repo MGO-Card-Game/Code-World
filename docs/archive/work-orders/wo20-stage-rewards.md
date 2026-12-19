@@ -1,8 +1,8 @@
 # WO20 · 分层战利品与沿途商栈
 
-**2026-12-19 · 已实施，保留现有卡池**　本机和联机共用[分层奖励配置](../../godot/data/rules_data.json)。山脚保留原奖励，山腰和峰顶提高战斗收益与商栈品质。山脚首圈、山腰第二圈过门时可购买钥匙，峰顶无圈数要求。三层钥匙价格仍为 100 / 200 / 300 金币。
+**2026-12-19 · 已完成，保留现有卡池**　本机和联机共用[分层奖励配置](../../../godot/data/rules_data.json)。山脚保留原奖励，山腰和峰顶提高战斗收益与商栈品质。山脚首圈、山腰第二圈过门时可购买钥匙，峰顶无圈数要求。三层钥匙价格仍为 100 / 200 / 300 金币。
 
-[工单索引](../godot-migration.md) · [WO19 商栈](../archive/work-orders/wo19-shop-ui.md) · [WO21 卷轴与装备扩池](wo21-pool-depth.md)
+[工单索引](../../godot-migration.md#已完成工单) · [WO19 商栈](wo19-shop-ui.md) · [WO21 卷轴与装备扩池](../../work-orders/wo21-pool-depth.md)
 
 ## 1. 战斗金币
 
@@ -46,15 +46,17 @@
 
 ## 4. 实施与验收
 
-- [x] [经济结算](../../godot/scripts/shared/rules/economy.gd)从 `economy.stageRewards` 选取各地区的金币与品质档位。战斗缺少地区时使用山脚档。各档概率在 `rarity.tiers` 中维护。
-- [x] [PvE 结算](../../godot/scripts/shared/rules/pve.gd)、[资源抽取](../../godot/scripts/shared/rules/resources.gd)和[商栈](../../godot/scripts/shared/rules/shop.gd)沿用原抽取次序与次数。[游戏规则](../guides/game-rules.md)已同步。
-- [x] [分层奖励测试](../../godot/tests/unit/test_stage_rewards.gd)和[数据检查](../../godot/tests/unit/test_data_integrity.gd)覆盖权重、边界、空档、逐笔入账、战利品、手记、两种赐福、满槽替换、过门、首领跨层与终局。
-- [x] [主场景回归](../../godot/tests/run_tests.gd)通过 8,345 项检查，包含商栈成长价、售罄状态和旁观者暗牌。[房间服快速检查](../../scripts/verify/check-room.ps1)使用 `-SkipTimeout`，五客户端双房间和双进程开局通过。
-- [x] 固定 69 件装备和 46 张可抽卷轴，完成下方同种子对照。扩池后的复测留给 [WO21](wo21-pool-depth.md)。
+- [x] [经济结算](../../../godot/scripts/shared/rules/economy.gd)从 `economy.stageRewards` 选取各地区的金币与品质档位。战斗缺少地区时使用山脚档。各档概率在 `rarity.tiers` 中维护。
+- [x] [PvE 结算](../../../godot/scripts/shared/rules/pve.gd)、[资源抽取](../../../godot/scripts/shared/rules/resources.gd)和[商栈](../../../godot/scripts/shared/rules/shop.gd)沿用原抽取次序与次数。[游戏规则](../../guides/game-rules.md)已同步。
+- [x] [分层奖励测试](../../../godot/tests/unit/test_stage_rewards.gd)和[数据检查](../../../godot/tests/unit/test_data_integrity.gd)覆盖权重、边界、空档、逐笔入账、战利品、手记、两种赐福、满槽替换、过门、首领跨层与终局。
+- [x] [主场景回归](../../../godot/tests/run_tests.gd)通过 8,345 项检查，包含商栈成长价、售罄状态和旁观者暗牌。[房间服快速检查](../../../scripts/verify/check-room.ps1)使用 `-SkipTimeout`，五客户端双房间和双进程开局通过。
+- [x] 固定 69 件装备和 46 张可抽卷轴，完成下方同种子对照。扩池后的复测留给 [WO21](../../work-orders/wo21-pool-depth.md)。
 
 ## 5. 固定卡池对照
 
-以 `c464fe1` 的奖励和绕场条件为基线，使用[相同行动策略与种子](../../godot/tests/support/journey_policy.gd)。每版模拟 6 场，2、3、4 人局各两场。下表按旧版 → 新版排列。新版同时调整奖励和绕场条件，路线会随之变化，结果只作小样本参考。
+以 `c464fe1` 为基线，对照实施版本 `ce9c6b4`。两版使用相同的[行动策略](../../../godot/tests/support/journey_policy.gd)，每版模拟 6 场。复现时使用验收当时的种子，双人局为 `34`、`46`，三人局为 `108`、`9`，四人局为 `1829526068`、`4`。
+
+下表按旧版 → 新版排列。新版同时调整奖励和绕场条件，路线会随之变化，结果只作小样本参考。
 
 | 指标 | 山脚 | 山腰 | 峰顶 |
 |---|---:|---:|---:|

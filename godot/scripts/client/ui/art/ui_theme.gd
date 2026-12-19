@@ -139,6 +139,7 @@ const TILE_COLORS := {
 	"spring": Color("2f7488"),
 	"event": Color("3f7a5c"),
 	"shop": Color("8a6a34"),
+	"forge": Color("c75430"),
 	"tunnel": Color("4a4f70"),
 	"gate": Color("6a4a86"),
 	"boss": Color("a83f46"),

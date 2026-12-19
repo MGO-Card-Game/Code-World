@@ -36,14 +36,14 @@ class Slot extends Button:
 		for style in ["disabled", "hover", "pressed", "hover_pressed", "normal"]:
 			add_theme_stylebox_override(style, StyleBoxEmpty.new())
 
-	func bind_item(id: String, kind: String, chosen: bool) -> void:
-		instance_id = id
-		disabled = id.is_empty()
+	func bind_item(item: Dictionary, chosen: bool) -> void:
+		instance_id = item.get("instanceId", "")
+		disabled = instance_id.is_empty()
 		focus_mode = FOCUS_NONE if disabled else FOCUS_ALL
 		mouse_default_cursor_shape = CURSOR_ARROW if disabled else CURSOR_POINTING_HAND
 		set_pressed_no_signal(chosen and not disabled)
-		info = {} if disabled else Catalog.equipment_info(kind)
-		art = null if disabled else ShopArt.icon(kind)
+		info = {} if disabled else Catalog.equipped_info(item)
+		art = null if disabled else ShopArt.icon(item.kind)
 		if art == null:
 			art = Sprites.equipment_icon(category)
 		accessibility_name = CATEGORIES[category] + " · " + ("空槽" if disabled else info.name + " · " + info.rarity)
@@ -63,6 +63,8 @@ class Slot extends Button:
 		else:
 			draw_string(Palette.FONT, Vector2(0, 15), info.rarity, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 12, edge)
 			draw_rect(Rect2(0, size.y - 2, size.x, 2), edge)
+			if info.get("forged", false):
+				draw_texture(Sprites.FORGED, Vector2(size.x - 18, 33))
 		draw_string(Palette.FONT, Vector2(0, size.y - 7), info.get("name", "未装备"), HORIZONTAL_ALIGNMENT_CENTER,
 			size.x, 12, Palette.MUTED if disabled else Palette.TEXT)
 		if button_pressed or has_focus():
@@ -106,7 +108,7 @@ func _show_gear(player: Dictionary, pending: Array, selected_id: String) -> Dict
 		var slot: Slot = %Equipment.get_child(i)
 		var item: Dictionary = equipped.get(i, {})
 		var id: String = item.get("instanceId", "")
-		slot.bind_item(id, item.get("kind", ""), id == selected_id)
+		slot.bind_item(item, id == selected_id)
 		if not id.is_empty():
 			gear_buttons[id] = slot
 			if id == selected_id:
@@ -233,7 +235,7 @@ func clear_items() -> void:
 	_sync_order()
 	gear_buttons.clear()
 	for slot: Slot in %Equipment.get_children():
-		slot.bind_item("", "", false)
+		slot.bind_item({}, false)
 
 
 static func category_label(info: Dictionary) -> String:

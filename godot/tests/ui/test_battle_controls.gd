@@ -86,8 +86,9 @@ func _test_choices(resolution: String) -> void:
 		for neighbor in action_row:
 			if neighbor != tool:
 				tools_ok = tools_ok and not tool.get_global_rect().intersects(neighbor.get_global_rect())
-	check.call(tools_ok and panel.round_label.text == "第 1 轮" and main.game_panel.visible and not main.overlay_host.has_node("DebugSeat"),
-		"棋盘第 39 回合不影响战斗第 1 轮，右上按钮对齐且可读屏 " + resolution)
+	check.call(tools_ok and not panel.has_node("Stage/Round") and panel.log_text.text.begins_with("第 1 回合\n")
+		and main.game_panel.visible and not main.overlay_host.has_node("DebugSeat"),
+		"棋盘第 39 回合不影响战斗日志从第 1 回合开始，场上无回合牌，右上按钮对齐且可读屏 " + resolution)
 	var badge: Label = main.speed_badge
 	var speed: Button = main.playback_speed
 	Pointer.click_at(window, badge.get_global_rect().get_center())
@@ -151,7 +152,7 @@ func _test_choices(resolution: String) -> void:
 	Pointer.click_button(action)
 	main._process(12.0)
 	await _settle()
-	check.call(panel.round_label.text == "第 2 轮" and panel.log_preview.visible and panel.log_preview.text.contains("生命")
+	check.call(panel.log_text.text.begins_with("第 2 回合\n第 1 回合\n") and panel.log_preview.visible and panel.log_preview.text.contains("生命")
 		and not panel.log_preview.text.contains("\n") and panel.log_text.text.contains("基础"), "正常提交后仅预览最近结算 " + resolution)
 	await _test_scrolling(resolution)
 	main._on_leave_room()
@@ -239,21 +240,26 @@ func _test_boss(enemy: String, resolution: String) -> void:
 	var top := panel.opening.name_b.get_global_rect()
 	var bottom := panel.opening.name_a.get_global_rect()
 	var vs := panel.opening.versus.get_global_rect()
-	check.call(panel.opening.visible and top.end.y < vs.position.y and vs.end.y < bottom.position.y and not top.intersects(panel.side_b.inspect_button.get_global_rect()),
-		"高大首领的入场名字上下排列 " + enemy + resolution)
+	var vertical := enemy == "frostFang"
+	var names_fit := top.end.y < vs.position.y and vs.end.y < bottom.position.y if vertical else bottom.end.x < vs.position.x and vs.end.x < top.position.x
+	check.call(panel.opening.visible and names_fit and (not top.intersects(panel.side_b.inspect_button.get_global_rect()) if vertical
+		else not bottom.intersects(panel.side_a.portrait.get_global_rect())), "入场名与首领站位一致 " + enemy + resolution)
 	await _shot(enemy + "-opening")
 	main._process(0.76)
 	await _settle()
 	var upper := panel.side_b._dice_stack.get_global_rect()
 	var lower := panel.side_a._dice_stack.get_global_rect()
 	var hint := panel.initiative.get_global_rect()
-	check.call(panel.initiative.visible and upper.end.y < hint.position.y and hint.end.y < lower.position.y and upper.get_center().x == lower.get_center().x
-		and panel.opening.get_global_rect().encloses(lower), "首领先攻骰与提示各自可读 " + enemy + resolution)
+	var aligned := upper.end.y < hint.position.y and hint.end.y < lower.position.y and upper.get_center().x == lower.get_center().x
+	if not vertical:
+		aligned = lower.end.x < upper.position.x and lower.get_center().y == upper.get_center().y and hint.end.y < upper.position.y
+	check.call(panel.initiative.visible and aligned and panel.opening.get_global_rect().encloses(lower),
+		"首领先攻骰与提示各自可读 " + enemy + resolution)
 	await _shot(enemy + "-initiative")
 	main._process(2.0)
 	await _settle()
-	check.call(panel.round_label.visible and panel.hand.is_visible_in_tree() and not panel.round_label.get_global_rect().intersects(panel.side_b.inspect_button.get_global_rect())
-		and not panel.hand.get_global_rect().intersects(panel.side_a._hud.get_global_rect()), "首领战回合、手牌和血量互不遮挡 " + enemy + resolution)
+	check.call(panel.log_text.text.begins_with("第 1 回合\n") and panel.hand.is_visible_in_tree()
+		and not panel.hand.get_global_rect().intersects(panel.side_a._hud.get_global_rect()), "首领战日志标明回合，手牌和血量互不遮挡 " + enemy + resolution)
 	await _shot(enemy + "-hand")
 	main._on_leave_room()
 	await _settle()

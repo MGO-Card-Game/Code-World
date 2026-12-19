@@ -50,7 +50,6 @@ static func enemy(info: Dictionary, battle: Dictionary, player: Dictionary, pend
 	var preview := Round.new(draft, rules)
 	preview.enemy_stats.maxHp = info.maxHp
 	result.hp = duel.hpB
-	result.round = duel.round
 	result.attacks = duel.enemyAttacksPerformed
 	# 先算防御，避免巨龙的掷骰前伤害影响另一侧的预览。
 	for role: String in ["defense", "attack"]:

@@ -577,7 +577,8 @@
       "categoryName": "饰品",
       "descriptionBlocks": [
         {
-          "text": "自身生命低于 50% 时，攻击骰和防御骰上限各 +1。"
+          "hook": "beforeRoll",
+          "text": "自身生命低于 50% 时，攻击骰和防御骰上限各 +{bonus}。"
         }
       ],
       "keywords": [],
@@ -857,6 +858,19 @@
       "name": "沉重壁垒",
       "rarity": "R"
     },
+    "herbPouch": {
+      "category": "accessory",
+      "categoryName": "饰品",
+      "descriptionBlocks": [
+        {
+          "hook": "onBattleStart",
+          "text": "开战时恢复 {heal} 点生命。"
+        }
+      ],
+      "keywords": [],
+      "name": "草药囊",
+      "rarity": "N"
+    },
     "houndstepBoots": {
       "category": "shoes",
       "categoryName": "鞋具",
@@ -880,6 +894,24 @@
       "keywords": [],
       "name": "猎人的指针",
       "rarity": "N"
+    },
+    "iceClawBoots": {
+      "category": "shoes",
+      "categoryName": "鞋具",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "beforeRoll",
+          "text": "每颗防御骰保底 {minimumRoll}。"
+        }
+      ],
+      "keywords": [
+        "rollFloor"
+      ],
+      "name": "冰爪靴",
+      "rarity": "R"
     },
     "inkBambooBracelet": {
       "category": "accessory",
@@ -1077,6 +1109,22 @@
       "name": "驿路长靴",
       "rarity": "R"
     },
+    "rangerBoots": {
+      "category": "shoes",
+      "categoryName": "鞋具",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "beforeRoll",
+          "text": "本场你尚未使用卷轴时，攻击骰上限 +{bonus}。打出首张卷轴当次即失效。"
+        }
+      ],
+      "keywords": [],
+      "name": "游林靴",
+      "rarity": "R"
+    },
     "rendingAxe": {
       "category": "weapon",
       "categoryName": "武器",
@@ -1087,6 +1135,19 @@
       ],
       "keywords": [],
       "name": "裂甲战斧",
+      "rarity": "R"
+    },
+    "resonanceBell": {
+      "category": "accessory",
+      "categoryName": "饰品",
+      "descriptionBlocks": [
+        {
+          "hook": "beforeRoll",
+          "text": "若你在本次攻防使用卷轴，对应的攻击或防御 +{bonus}。多张只触发 1 次。"
+        }
+      ],
+      "keywords": [],
+      "name": "共鸣铃",
       "rarity": "R"
     },
     "reverseHourglass": {
@@ -1100,6 +1161,24 @@
       "keywords": [],
       "name": "逆刻沙漏",
       "rarity": "PR"
+    },
+    "riposteKiteShield": {
+      "category": "armor",
+      "categoryName": "防具",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "afterDefensiveOpposedRoll",
+          "text": "防守时，若比点胜出，下次攻击 +{bonus}。不可叠加。"
+        }
+      ],
+      "keywords": [
+        "compareRolls"
+      ],
+      "name": "回锋鸢盾",
+      "rarity": "R"
     },
     "runnersBoots": {
       "category": "shoes",
@@ -1126,6 +1205,22 @@
       ],
       "keywords": [],
       "name": "拾荒者背袋",
+      "rarity": "N"
+    },
+    "scoutShortbow": {
+      "category": "weapon",
+      "categoryName": "武器",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "beforeRoll",
+          "text": "本场首次攻击时，本次攻击 +{bonus}。"
+        }
+      ],
+      "keywords": [],
+      "name": "斥候短弓",
       "rarity": "N"
     },
     "shadowlessSword": {
@@ -1155,6 +1250,25 @@
       "keywords": [],
       "name": "木盾",
       "rarity": "N"
+    },
+    "shieldbreakerMace": {
+      "category": "weapon",
+      "categoryName": "武器",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "afterOpposedRoll",
+          "text": "攻击时，若比点落败，额外伤害 +{bonusDamage}。"
+        }
+      ],
+      "keywords": [
+        "compareRolls",
+        "ignoreDefense"
+      ],
+      "name": "破盾钉锤",
+      "rarity": "R"
     },
     "sigilCarversKnife": {
       "category": "weapon",
@@ -1192,6 +1306,18 @@
       ],
       "name": "粘液服",
       "rarity": "SR"
+    },
+    "spikedPauldron": {
+      "category": "armor",
+      "categoryName": "防具",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
+      "keywords": [],
+      "name": "铁刺护肩",
+      "rarity": "N"
     },
     "starbreakerSword": {
       "category": "weapon",
@@ -1317,9 +1443,15 @@
       "descriptionBlocks": [
         {
           "modifiers": true
+        },
+        {
+          "hook": "beforeMovementRoll",
+          "text": "正常掷移动骰时，每颗骰保底 {minimumRoll}。固定步数不受影响。"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "rollFloor"
+      ],
       "name": "旅行者短靴",
       "rarity": "N"
     },
@@ -1333,6 +1465,22 @@
       ],
       "keywords": [],
       "name": "龟壳",
+      "rarity": "R"
+    },
+    "twinJadePendant": {
+      "category": "accessory",
+      "categoryName": "饰品",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "afterRoll",
+          "text": "本次掷出至少 {minimumDice} 颗攻击骰或防御骰时，对应的攻击或防御 +{bonus}。"
+        }
+      ],
+      "keywords": [],
+      "name": "双环玉佩",
       "rarity": "R"
     },
     "twinRapier": {
@@ -1384,6 +1532,22 @@
       "keywords": [],
       "name": "不灭王铠",
       "rarity": "PR"
+    },
+    "vanguardBoots": {
+      "category": "shoes",
+      "categoryName": "鞋具",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "beforeRoll",
+          "text": "仅战斗第 1 轮由你先攻时，本次攻击 +{bonus}。"
+        }
+      ],
+      "keywords": [],
+      "name": "先锋马靴",
+      "rarity": "R"
     },
     "veteransMarchBoots": {
       "category": "shoes",
@@ -1466,6 +1630,22 @@
       "name": "磨石短匕",
       "rarity": "N"
     },
+    "wickerVest": {
+      "category": "armor",
+      "categoryName": "防具",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "afterRoll",
+          "text": "首颗防御骰为偶数时，本次防御 +{bonus}。"
+        }
+      ],
+      "keywords": [],
+      "name": "藤编背心",
+      "rarity": "N"
+    },
     "windboundWraps": {
       "category": "shoes",
       "categoryName": "鞋具",
@@ -1478,6 +1658,19 @@
       "name": "疾风绑腿",
       "rarity": "N"
     },
+    "wolfFangPendant": {
+      "category": "accessory",
+      "categoryName": "饰品",
+      "descriptionBlocks": [
+        {
+          "hook": "afterRoll",
+          "text": "首颗攻击骰为奇数时，本次攻击 +{bonus}。"
+        }
+      ],
+      "keywords": [],
+      "name": "狼牙坠",
+      "rarity": "N"
+    },
     "wornIronArmor": {
       "category": "armor",
       "categoryName": "防具",
@@ -1486,7 +1679,8 @@
           "modifiers": true
         },
         {
-          "text": "每次受到的伤害 −1。"
+          "hook": "beforeDamage",
+          "text": "单次受到 1～{maxDamage} 点伤害时，伤害 −{reduction}。"
         }
       ],
       "keywords": [],

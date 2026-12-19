@@ -47,6 +47,21 @@ static func old_knight_after_roll(c: Dictionary, _parameters: Dictionary, _data:
 		c.addBattleLog.call("旧骑士长剑掷出 %d，额外伤害 +1。" % c.roll.sides)
 
 
+static func scout_shortbow_before_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if c.dieKind == "attack" and not c.item.has("battleMemo"):
+		c.item.battleMemo = 1
+		var bonus := int(parameters.bonus)
+		c.modifiers.flatBonus += bonus
+		c.addBattleLog.call("斥候短弓射出第一箭，本次攻击 +%d。" % bonus)
+
+
+static func shieldbreaker_after_opposed_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if c.attackRoll.sum < c.defenseRoll.sum:
+		var bonus := int(parameters.bonusDamage)
+		c.modifiers.bonusDamage += bonus
+		c.addBattleLog.call("破盾钉锤比点落败，额外伤害 +%d。" % bonus)
+
+
 static func whetstone_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if c.dieKind == "attack":
 		c.modifiers.minimumRoll = maxi(c.modifiers.minimumRoll, 2)

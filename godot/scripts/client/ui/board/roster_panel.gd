@@ -454,7 +454,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	else:
 		target_cast.hide()
 	var locked: bool = dealing or _event.has("castCards") or target_cast.visible or state.phase.kind == "scrollTargetChoice" \
-		or (_event.get("type") == "movementRolled" and _event.get("playerId") == viewer)
+		or (_event.get("type") in Visual.MAP_ROLL_TYPES and _event.get("playerId") == viewer)
 	if not _expanded.is_empty() and (viewer != _hand_owner or _expanded not in order or locked):
 		close_info()
 	for id: String in _cards.keys():

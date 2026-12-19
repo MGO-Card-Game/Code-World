@@ -173,7 +173,7 @@ func _test_hand() -> void:
 	room.seat = "player3"
 	state.erase("viewerPlayableScrollIds")
 	_broadcast()
-	check.call(panel.round_label.text == "第 2 轮" and panel.beat_text.text == "等待青岚选牌", "spectator waits for named participant")
+	check.call(panel.log_text.text.get_slice("\n", 0) == "第 2 回合" and panel.beat_text.text == "等待青岚选牌", "spectator waits for named participant")
 	check.call(panel.hand.get_child_count() == 0 and not panel.confirm.is_visible_in_tree(), "spectator has no cards or submit even with legacy fixture")
 	check.call(panel.get_instance_id() == panel_id, "one mounted panel through choices, events and battles")
 	room.seat = "player1"
@@ -228,7 +228,8 @@ func _test_battle_art() -> void:
 				"山匪头目仍与旅者左右对峙")
 		else:
 			check.call(panel.side_b.portrait.texture == Battle.Giants.PORTRAITS[boss] and panel.side_a.giant
-				and panel.duel.vertical and scenery._backdrop.texture == Battle.Giants.FLOORS[boss],
+				and panel.duel.vertical == (boss == "frostFang") and panel.duel.inline_dice == (boss == "dragon")
+				and scenery._backdrop.texture == Battle.Giants.FLOORS[boss],
 				"仅高大首领切换近景、背身和专属地面 " + boss)
 		var native := load("res://assets/battle/enemies/%s.png" % boss) as Texture2D
 		var card := Battle.Sprites.boss(boss)
@@ -237,10 +238,10 @@ func _test_battle_art() -> void:
 	await main.get_tree().process_frame
 	var front := panel.side_a._actor_slot.get_global_rect()
 	var head := panel.side_b._actor_slot.get_global_rect()
-	check.call(head.end.y < front.position.y and head.get_center().x == front.get_center().x and head.size.x > 6.0 * front.size.x,
-		"龙头和背身旅者沿中轴上下对峙，角跨度大于六倍旅者宽度")
-	check.call(scenery._backdrop.material.get_shader_parameter("overhead") and
-		scenery._backdrop.material.get_shader_parameter("shadow_depth") > front.end.y - head.end.y, "龙头投影覆盖旅者站位")
+	check.call(head.position.x > front.end.x and head.get_center().y < front.get_center().y and head.size.x > 3.0 * front.size.x,
+		"龙头从右上方俯探，旅者在左下方迎战")
+	check.call(scenery._backdrop.material.get_shader_parameter("ledge_y") > 0.0
+		and panel.strike.visible and not panel.strike.active, "巨龙前爪常态压在祭坛石沿上")
 	var window := panel.get_window()
 	var restore_size := window.size
 	var restore_mode := window.content_scale_mode
@@ -253,7 +254,7 @@ func _test_battle_art() -> void:
 		var field := fighter.get_global_rect()
 		var art := fighter.portrait.get_global_rect()
 		var hud := fighter._hud.get_global_rect()
-		check.call(art.size == fighter.portrait.texture.get_size() * Battle.Giants.unit(field.size) and art.position.y < 0
+		check.call(art.size == fighter.portrait.texture.get_size() * fighter.summit.step and art.position.y < 0
 			and field.encloses(fighter.inspect_button.get_global_rect()) and field.encloses(hud) and not hud.intersects(art)
 			and not hud.intersects(panel.get_node("%Cards").get_global_rect()), "龙角出画，点击范围与血条保持在场内 %s" % canvas)
 	window.size = restore_size

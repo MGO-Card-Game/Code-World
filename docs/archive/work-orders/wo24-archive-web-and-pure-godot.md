@@ -8,7 +8,7 @@ Godot 版已具备完整的离线双人、2–4 人公网独立房间服、全�
 
 本工单分两步彻底完成交接：**先将当前可运行的 Web/TypeScript 工程完整剥离并推送到新建的 GitHub 归档仓库留存，再把主仓库清理为纯 Godot 工程**，为后续 WO20–WO22 的单栈开发扫清障碍。
 
-[工单索引](../../godot-migration.md) · [WO10 整局核验](wo10-m3.md) · [WO20 分层战利品](../../work-orders/wo20-stage-rewards.md)
+[工单索引](../../godot-migration.md) · [WO10 整局核验](wo10-m3.md) · [WO20 分层战利品](wo20-stage-rewards.md)
 
 ## 归档前的三项确认（已完成）
 

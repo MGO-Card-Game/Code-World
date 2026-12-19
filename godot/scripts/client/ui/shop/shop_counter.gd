@@ -10,7 +10,7 @@ const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const STORES := {
 	"foothill": ["林间杂货铺", "这批货今早刚到，挑件顺手的吧！"],
-	"mountainside": ["雪岭铁匠铺", "炉火正旺，来挑件趁手的吧！"],
+	"mountainside": ["云海商栈", "上面风大，看看还缺什么？"],
 	"summit": ["星月遗迹", "雷声响起之前，选好你的宝物。"],
 	"camp": ["篝火旅商", "烤烤火吧，山风可凉了。"],
 }
@@ -319,7 +319,7 @@ func _compare(card: Card) -> void:
 		return
 	var equipped: Array[Dictionary] = []
 	for item: Dictionary in _equipment:
-		var info := Catalog.equipment_info(item.kind)
+		var info := Catalog.equipped_info(item)
 		if info.get("category") == card.slot:
 			equipped.append(info)
 	var capacity: int = Rules.load_rules().slots[card.slot]
@@ -363,7 +363,7 @@ func _process(delta: float) -> void:
 
 ## 灯火、锻炉、水晶和篝火各有一个发光点。只移动像素光点，立绘和按钮保持原位。
 func _draw_motes() -> void:
-	var center: Vector2 = {"foothill":Vector2(44, 66), "mountainside":Vector2(22, 132),
+	var center: Vector2 = {"foothill":Vector2(44, 66), "mountainside":Vector2(78, 230),
 		"summit":Vector2(272, 212), "camp":Vector2(284, 240)}[place]
 	var crystal := place == "summit"
 	var color: Color = Palette.RARITY_LINE.R if crystal else Palette.GOLD_BRIGHT

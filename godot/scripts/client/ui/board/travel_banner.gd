@@ -5,7 +5,7 @@ const Face = preload("res://scripts/client/ui/common/roll_face.gd")
 
 const TERRAIN := {"start": "营地", "gate": "守关门", "battle": "战斗格", "elite": "精英格",
 	"treasure": "宝箱格", "event": "事件格", "shop": "商店", "spring": "泉水", "blessing": "赐福格",
-	"tunnel": "地道", "boss": "首领格"}
+	"tunnel": "地道", "boss": "首领格", "forge": "铁匠铺"}
 
 var dice := HBoxContainer.new()
 var lines := VBoxContainer.new()

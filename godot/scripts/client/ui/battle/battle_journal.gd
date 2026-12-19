@@ -7,6 +7,7 @@ var _log_key: Array = []
 var _last_queued_id := -1
 var _queued_public_beats: Array[Dictionary] = []
 var _event_lines := PackedStringArray()
+var _round := 0
 var _settled_log := PackedStringArray()
 var _represented_notes: Dictionary[String, int] = {}
 var _log_names := {}
@@ -21,6 +22,7 @@ func reset() -> void:
 	_last_queued_id = -1
 	_queued_public_beats.clear()
 	_event_lines.clear()
+	_round = 0
 	_settled_log.clear()
 	_represented_notes.clear()
 	attack = {}
@@ -29,7 +31,8 @@ func reset() -> void:
 	latest = ""
 
 
-func sync(instance: int, viewer: String, names: Dictionary, events: Array, current: Dictionary, pending: Array, authority: Array, progress: float) -> bool:
+func sync(instance: int, viewer: String, names: Dictionary, events: Array, current: Dictionary,
+		pending: Array, authority: Array, progress: float, shown_round: int) -> bool:
 	var key := [instance, viewer]
 	var changed_view := _log_key != key
 	if _log_key.is_empty() or _log_key[0] != instance:
@@ -37,17 +40,20 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 		if not current.is_empty() and (events.is_empty() or int(events.front().id) > int(current.id)):
 			events = [current] + pending
 		events = Visual.battle_timeline(events)
+		# 中途回座可能只收到本次交锋。先按交接前的回合归档，再随演出推进。
+		var advance := Visual.first_of_type(events, "battleRoundAdvanced")
+		_start_round(maxi(1, int(advance.get("fromRound", shown_round))))
 	elif changed_view:
 		_settled_log.clear()
 	_log_key = key
 	_log_names = names
-	const FIELDS := ["id", "type", "side", "targetSide", "firstAttacker", "rollA", "rollB", "sides", "dice", "base", "flatBonus", "total", "amount", "hpBefore", "hpAfter", "outcome"]
+	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "rollA", "rollB", "sides", "dice", "base", "flatBonus", "total", "amount", "hpBefore", "hpAfter", "outcome"]
 	for event: Dictionary in events:
 		var id := int(event.id)
 		if id <= _last_queued_id:
 			continue
 		_last_queued_id = id
-		if event.type in ["battleStarted", "initiativeRolled", "attackRolled", "defenseRolled", "battleDamage", "battleHealed", "battleRoundAdvanced", "battleEnded"]:
+		if event.type in ["initiativeRolled", "attackRolled", "defenseRolled", "battleDamage", "battleHealed", "battleRoundAdvanced", "battleEnded"]:
 			var beat := {}
 			for field: String in FIELDS:
 				if event.has(field):
@@ -55,6 +61,7 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 			_queued_public_beats.append(beat)
 	if current.is_empty():
 		_reveal_beats(_last_queued_id)
+		_start_round(shown_round)
 		_settled_log = PackedStringArray(authority)
 	else:
 		_reveal_beats(int(current.id) - 1)
@@ -84,8 +91,20 @@ func full_text() -> String:
 		if represented.get(note, 0) > 0:
 			represented[note] -= 1
 		else:
+			# 房主补充的文字没有回合号，单独列出，避免误归到最早一回合。
+			if lines.size() == _event_lines.size():
+				lines.append("补充记录")
 			lines.append(note)
 	return "\n".join(lines)
+
+
+func _start_round(number: int) -> void:
+	if number <= _round:
+		return
+	_round = number
+	_event_lines.insert(0, "第 %d 回合" % number)
+	attack = {}
+	defense = {}
 
 
 func _record_beat(event: Dictionary) -> bool:
@@ -116,15 +135,16 @@ func _record_beat(event: Dictionary) -> bool:
 		"battleHealed":
 			line = "%s · 治疗 %d · 生命 %d → %d" % [_log_names.get(event.targetSide, "旅者"), int(event.amount), int(event.hpBefore), int(event.hpAfter)]
 			latest = line
-		"battleStarted", "battleRoundAdvanced":
-			attack = {}
-			defense = {}
+		"battleRoundAdvanced":
+			_start_round(int(event.get("round", _round + 1)))
+			return true
 		"battleEnded":
 			line = "战斗胜利" if event.get("outcome") == "playerWon" else "战斗结束"
 	if not represented_note.is_empty():
 		_represented_notes[represented_note] = _represented_notes.get(represented_note, 0) + 1
 	if not line.is_empty():
-		_event_lines.insert(0, line)
+		# 首行始终是当前回合，回合内的记录按时间倒序排列。
+		_event_lines.insert(1, line)
 	return not line.is_empty()
 
 

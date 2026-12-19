@@ -9,6 +9,7 @@ const DEFAULT_DURATIONS := {
 	"gameStarted": 900,
 	"turnStarted": 320,
 	"movementRolled": 700,
+	"springRolled": 700,
 	"playerMoved": 520,
 	"playerRetreated": 620,
 	"playerHpChanged": 480,
@@ -80,6 +81,8 @@ func enqueue(events: Array, speed: float = 1.0) -> bool:
 			base = CAST_STAGGER_MS if event.castCards.size() < event.castCount else CAST_MS
 		elif event.has("wheelPrize"):
 			base = 2200
+		elif event.get("type") == "goldChanged" and event.get("reason") == "forge":
+			base = 1700
 		elif event.get("type") == "playerMoved":
 			steps = int(event.get("steps", 0))
 			if not event.has("steps") and previous.get("type") == "movementRolled" and previous.get("playerId") == event.get("playerId") and int(previous.id) + 1 == int(event.id):
@@ -157,6 +160,15 @@ func is_playing() -> bool:
 
 func current_event() -> Dictionary:
 	return _current.get("event", {})
+
+
+## 只衔接紧邻的演出。回座、换席或漏过事件时不沿用早先的结果。
+func previous_event() -> Dictionary:
+	var preceding := int(current_event().get("id", 0)) - 1
+	for event in _seen:
+		if int(event.id) == preceding:
+			return event
+	return {}
 
 
 func is_dealing() -> bool:

@@ -987,6 +987,10 @@
           "die": "defense",
           "type": "dieSides",
           "value": 1
+        },
+        {
+          "type": "maxHp",
+          "value": 2
         }
       ],
       "name": "边境皮甲",
@@ -1001,7 +1005,7 @@
           "value": 1
         },
         {
-          "die": "attack",
+          "die": "defense",
           "type": "dieSides",
           "value": 1
         }
@@ -1296,6 +1300,17 @@
       "name": "沉重壁垒",
       "rarity": "R"
     },
+    "herbPouch": {
+      "category": "accessory",
+      "effects": {
+        "onBattleStart": {
+          "handler": "equipment.herbPouch.effects.onBattleStart"
+        }
+      },
+      "modifiers": [],
+      "name": "草药囊",
+      "rarity": "N"
+    },
     "houndstepBoots": {
       "category": "shoes",
       "modifiers": [
@@ -1330,6 +1345,26 @@
       "name": "猎人的指针",
       "rarity": "N"
     },
+    "iceClawBoots": {
+      "category": "shoes",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.iceClawBoots.effects.beforeRoll"
+        }
+      },
+      "keywords": [
+        "rollFloor"
+      ],
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "冰爪靴",
+      "rarity": "R"
+    },
     "inkBambooBracelet": {
       "category": "accessory",
       "modifiers": [
@@ -1346,9 +1381,14 @@
       "category": "armor",
       "modifiers": [
         {
-          "stat": "defense",
-          "type": "statBonus",
+          "die": "defense",
+          "type": "dieSides",
           "value": 1
+        },
+        {
+          "die": "initiative",
+          "type": "dieSides",
+          "value": 2
         }
       ],
       "name": "包铁圆盾",
@@ -1560,6 +1600,23 @@
       "name": "驿路长靴",
       "rarity": "R"
     },
+    "rangerBoots": {
+      "category": "shoes",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.rangerBoots.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "游林靴",
+      "rarity": "R"
+    },
     "rendingAxe": {
       "category": "weapon",
       "modifiers": [
@@ -1577,6 +1634,17 @@
       "name": "裂甲战斧",
       "rarity": "R"
     },
+    "resonanceBell": {
+      "category": "accessory",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.resonanceBell.effects.beforeRoll"
+        }
+      },
+      "modifiers": [],
+      "name": "共鸣铃",
+      "rarity": "R"
+    },
     "reverseHourglass": {
       "category": "accessory",
       "effects": {
@@ -1587,6 +1655,29 @@
       "modifiers": [],
       "name": "逆刻沙漏",
       "rarity": "PR"
+    },
+    "riposteKiteShield": {
+      "category": "armor",
+      "effects": {
+        "afterDefensiveOpposedRoll": {
+          "handler": "equipment.riposteKiteShield.effects.afterDefensiveOpposedRoll"
+        },
+        "beforeRoll": {
+          "handler": "equipment.riposteKiteShield.effects.beforeRoll"
+        }
+      },
+      "keywords": [
+        "compareRolls"
+      ],
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "回锋鸢盾",
+      "rarity": "R"
     },
     "runnersBoots": {
       "category": "shoes",
@@ -1616,6 +1707,23 @@
       "name": "拾荒者背袋",
       "rarity": "N"
     },
+    "scoutShortbow": {
+      "category": "weapon",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.scoutShortbow.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "斥候短弓",
+      "rarity": "N"
+    },
     "shadowlessSword": {
       "category": "weapon",
       "effects": {
@@ -1642,6 +1750,27 @@
       ],
       "name": "木盾",
       "rarity": "N"
+    },
+    "shieldbreakerMace": {
+      "category": "weapon",
+      "effects": {
+        "afterOpposedRoll": {
+          "handler": "equipment.shieldbreakerMace.effects.afterOpposedRoll"
+        }
+      },
+      "keywords": [
+        "compareRolls",
+        "ignoreDefense"
+      ],
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "破盾钉锤",
+      "rarity": "R"
     },
     "sigilCarversKnife": {
       "category": "weapon",
@@ -1681,6 +1810,22 @@
       ],
       "name": "粘液服",
       "rarity": "SR"
+    },
+    "spikedPauldron": {
+      "category": "armor",
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "type": "maxHp",
+          "value": 1
+        }
+      ],
+      "name": "铁刺护肩",
+      "rarity": "N"
     },
     "starbreakerSword": {
       "category": "weapon",
@@ -1837,6 +1982,14 @@
     },
     "travelerBoots": {
       "category": "shoes",
+      "effects": {
+        "beforeMovementRoll": {
+          "handler": "equipment.travelerBoots.effects.beforeMovementRoll"
+        }
+      },
+      "keywords": [
+        "rollFloor"
+      ],
       "modifiers": [
         {
           "die": "movement",
@@ -1862,6 +2015,22 @@
         }
       ],
       "name": "龟壳",
+      "rarity": "R"
+    },
+    "twinJadePendant": {
+      "category": "accessory",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.twinJadePendant.effects.afterRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "type": "maxHp",
+          "value": 2
+        }
+      ],
+      "name": "双环玉佩",
       "rarity": "R"
     },
     "twinRapier": {
@@ -1924,6 +2093,28 @@
       ],
       "name": "不灭王铠",
       "rarity": "PR"
+    },
+    "vanguardBoots": {
+      "category": "shoes",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.vanguardBoots.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 1
+        },
+        {
+          "die": "initiative",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "先锋马靴",
+      "rarity": "R"
     },
     "veteransMarchBoots": {
       "category": "shoes",
@@ -2026,6 +2217,23 @@
       "name": "磨石短匕",
       "rarity": "N"
     },
+    "wickerVest": {
+      "category": "armor",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.wickerVest.effects.afterRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 1
+        }
+      ],
+      "name": "藤编背心",
+      "rarity": "N"
+    },
     "windboundWraps": {
       "category": "shoes",
       "modifiers": [
@@ -2040,6 +2248,17 @@
         }
       ],
       "name": "疾风绑腿",
+      "rarity": "N"
+    },
+    "wolfFangPendant": {
+      "category": "accessory",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.wolfFangPendant.effects.afterRoll"
+        }
+      },
+      "modifiers": [],
+      "name": "狼牙坠",
       "rarity": "N"
     },
     "wornIronArmor": {
@@ -2699,9 +2918,7 @@
     },
     "equipment.bloodOathRing.effects.beforeRoll": {
       "parameters": {
-        "body.body[0].test.left.right": 2,
-        "body.body[1].expression.right.left.expression.right": 6,
-        "body.body[1].expression.right.right": 1
+        "bonus": 2
       },
       "source": "content/equipment/accessories.ts#equipment.bloodOathRing.effects.beforeRoll"
     },
@@ -2793,6 +3010,18 @@
       },
       "source": "content/equipment/shoes.ts#equipment.headwindBoots.effects.beforeRoll"
     },
+    "equipment.herbPouch.effects.onBattleStart": {
+      "parameters": {
+        "heal": 2
+      },
+      "source": "res://scripts/shared/rules/content/equipment_accessories.gd"
+    },
+    "equipment.iceClawBoots.effects.beforeRoll": {
+      "parameters": {
+        "minimumRoll": 3
+      },
+      "source": "res://scripts/shared/rules/content/equipment_shoes.gd"
+    },
     "equipment.lureHorn.effects.onBattleStart": {
       "parameters": {},
       "source": "content/equipment/accessories.ts#equipment.lureHorn.effects.onBattleStart"
@@ -2877,6 +3106,18 @@
       },
       "source": "content/equipment/armor.ts#equipment.parryShield.effects.beforeRoll"
     },
+    "equipment.rangerBoots.effects.beforeRoll": {
+      "parameters": {
+        "bonus": 1
+      },
+      "source": "res://scripts/shared/rules/content/equipment_shoes.gd"
+    },
+    "equipment.resonanceBell.effects.beforeRoll": {
+      "parameters": {
+        "bonus": 2
+      },
+      "source": "res://scripts/shared/rules/content/equipment_accessories.gd"
+    },
     "equipment.reverseHourglass.effects.beforeRoll": {
       "parameters": {
         "HOURGLASS_ATTACK_SPENT": 1,
@@ -2886,6 +3127,16 @@
         "body.body[4].expression.right": 1
       },
       "source": "content/equipment/accessories.ts#equipment.reverseHourglass.effects.beforeRoll"
+    },
+    "equipment.riposteKiteShield.effects.afterDefensiveOpposedRoll": {
+      "parameters": {
+        "bonus": 2
+      },
+      "source": "res://scripts/shared/rules/content/equipment_armor.gd"
+    },
+    "equipment.riposteKiteShield.effects.beforeRoll": {
+      "parameters": {},
+      "source": "res://scripts/shared/rules/content/equipment_armor.gd"
     },
     "equipment.runnersBoots.effects.beforeRoll": {
       "parameters": {
@@ -2899,11 +3150,23 @@
       "parameters": {},
       "source": "content/equipment/accessories.ts#equipment.scavengersSatchel.effects.onBattleStart"
     },
+    "equipment.scoutShortbow.effects.beforeRoll": {
+      "parameters": {
+        "bonus": 2
+      },
+      "source": "res://scripts/shared/rules/content/equipment_weapons.gd"
+    },
     "equipment.shadowlessSword.effects.afterOpposedRoll": {
       "parameters": {
         "bonusDamage": 5
       },
       "source": "content/equipment/weapons.ts#equipment.shadowlessSword.effects.afterOpposedRoll"
+    },
+    "equipment.shieldbreakerMace.effects.afterOpposedRoll": {
+      "parameters": {
+        "bonusDamage": 2
+      },
+      "source": "res://scripts/shared/rules/content/equipment_weapons.gd"
     },
     "equipment.sigilCarversKnife.effects.beforeRoll": {
       "parameters": {
@@ -2976,6 +3239,19 @@
       "parameters": {},
       "source": "content/equipment/weapons.ts#equipment.throneBreaker.effects.onBattleStart"
     },
+    "equipment.travelerBoots.effects.beforeMovementRoll": {
+      "parameters": {
+        "minimumRoll": 2
+      },
+      "source": "res://scripts/shared/rules/content/equipment_shoes.gd"
+    },
+    "equipment.twinJadePendant.effects.afterRoll": {
+      "parameters": {
+        "minimumDice": 2,
+        "bonus": 2
+      },
+      "source": "res://scripts/shared/rules/content/equipment_accessories.gd"
+    },
     "equipment.twinRapier.effects.afterRoll": {
       "parameters": {
         "body.body[2].expression.right.property": 0,
@@ -2999,6 +3275,12 @@
         "body.body[3].declarations[0].init.arguments[0].right": 2
       },
       "source": "content/equipment/armor.ts#equipment.undyingKingPlate.effects.beforeDamage"
+    },
+    "equipment.vanguardBoots.effects.beforeRoll": {
+      "parameters": {
+        "bonus": 2
+      },
+      "source": "res://scripts/shared/rules/content/equipment_shoes.gd"
     },
     "equipment.veteransMarchBoots.effects.beforeRoll": {
       "parameters": {
@@ -3038,10 +3320,22 @@
       },
       "source": "content/equipment/weapons.ts#equipment.whetstoneDagger.effects.beforeRoll"
     },
+    "equipment.wickerVest.effects.afterRoll": {
+      "parameters": {
+        "bonus": 1
+      },
+      "source": "res://scripts/shared/rules/content/equipment_armor.gd"
+    },
+    "equipment.wolfFangPendant.effects.afterRoll": {
+      "parameters": {
+        "bonus": 1
+      },
+      "source": "res://scripts/shared/rules/content/equipment_accessories.gd"
+    },
     "equipment.wornIronArmor.effects.beforeDamage": {
       "parameters": {
-        "body.body[0].test.right": 0,
-        "body.body[1].expression.arguments[0]": 1
+        "maxDamage": 3,
+        "reduction": 1
       },
       "source": "content/equipment/armor.ts#equipment.wornIronArmor.effects.beforeDamage"
     },
@@ -3312,7 +3606,10 @@
     "movementDie": 6,
     "resourceDie": 2,
     "scrollFace": 1,
-    "springHealing": 5
+    "springHealing": {
+      "bonus": 4,
+      "sides": 6
+    }
   },
   "map": {
     "columns": 12,
@@ -3321,6 +3618,7 @@
       "elite"
     ],
     "expansionBattles": 4,
+    "forgeSalt": 1541782061,
     "fixedLabels": {
       "foothill": {
         "gate": "守关之门",
@@ -3361,6 +3659,7 @@
           "旅人营火",
           "迷雾路标"
         ],
+        "forge": ["雪岭铁匠铺"],
         "shop": [
           "荒径商栈",
           "旧道货亭",
@@ -3408,6 +3707,7 @@
           "失落祭坛",
           "云海幻景"
         ],
+        "forge": ["雪岭铁匠铺"],
         "shop": [
           "云腰商栈",
           "悬崖货亭",
@@ -3455,6 +3755,7 @@
           "先民石碑",
           "风暴之眼"
         ],
+        "forge": ["雪岭铁匠铺"],
         "shop": [
           "峰顶商栈",
           "天梯货亭",
@@ -3658,7 +3959,19 @@
       "warDrumEarring",
       "reverseHourglass",
       "blackSunShard",
-      "blankTalisman"
+      "blankTalisman",
+      "scoutShortbow",
+      "shieldbreakerMace",
+      "wickerVest",
+      "spikedPauldron",
+      "riposteKiteShield",
+      "vanguardBoots",
+      "iceClawBoots",
+      "rangerBoots",
+      "wolfFangPendant",
+      "herbPouch",
+      "resonanceBell",
+      "twinJadePendant"
     ],
     "equipmentByCategory": {
       "accessory": [
@@ -3677,7 +3990,11 @@
         "warDrumEarring",
         "reverseHourglass",
         "blackSunShard",
-        "blankTalisman"
+        "blankTalisman",
+        "wolfFangPendant",
+        "herbPouch",
+        "resonanceBell",
+        "twinJadePendant"
       ],
       "armor": [
         "bloodthirstyBattleplate",
@@ -3702,7 +4019,10 @@
         "stoneheartArmor",
         "oathkeeperCloak",
         "duskBellPlate",
-        "waningMoonCuirass"
+        "waningMoonCuirass",
+        "wickerVest",
+        "spikedPauldron",
+        "riposteKiteShield"
       ],
       "shoes": [
         "travelerBoots",
@@ -3716,7 +4036,10 @@
         "headwindBoots",
         "houndstepBoots",
         "stormstepBoots",
-        "sunchaserBoots"
+        "sunchaserBoots",
+        "vanguardBoots",
+        "iceClawBoots",
+        "rangerBoots"
       ],
       "weapon": [
         "blackIronGreatsword",
@@ -3736,7 +4059,9 @@
         "dawnHalberd",
         "starbreakerSword",
         "echoBlade",
-        "throneBreaker"
+        "throneBreaker",
+        "scoutShortbow",
+        "shieldbreakerMace"
       ]
     },
     "regions": {
@@ -5173,6 +5498,19 @@
         "base": 250,
         "multiplier": 1.6
       }
+    }
+  },
+  "forge": {
+    "enhancePrice": 100,
+    "enhancements": {
+      "weapon": {"type": "statBonus", "stat": "attack", "value": 1},
+      "armor": {"type": "statBonus", "stat": "defense", "value": 1},
+      "shoes": {"type": "dieSides", "die": "movement", "value": 1}
+    },
+    "inscriptionPrices": {"N": 60, "R": 120},
+    "inscriptions": {
+      "weapon": ["lightStrike", "might", "precision", "breachDrum", "decapitationOrder", "frenzy", "frostNail", "heavyStrike"],
+      "armor": ["guard", "ironWallOrder", "steadfast", "composure", "defenseDrum", "dodge"]
     }
   },
   "slots": {

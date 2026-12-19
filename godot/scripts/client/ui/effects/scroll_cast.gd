@@ -21,7 +21,7 @@ var _origins := {}
 var _event: Dictionary = {}
 var _viewer := ""
 var _battle := false
-var _giant := false
+var _arena := ""
 var _accent := Palette.GOLD
 var _elapsed := 0.0
 var _fade := 0.0
@@ -75,7 +75,7 @@ func clear() -> void:
 
 ## 在真实手牌按钮被移除前，记录本席可见牌的起点。跨页或已交接的牌从公共位置入场。
 func sync(state: Dictionary, viewer: String, playback: Playback, hand: Control, buttons: Dictionary,
-		actors: Dictionary, battle := false, giant := false) -> void:
+		actors: Dictionary, battle := false, arena := "") -> void:
 	var current := playback.queue.current_event()
 	if current.is_empty() or current.type in ["battleStarted", "battleEnded", "battleRoundAdvanced", "initiativeRolled"]:
 		clear()
@@ -85,7 +85,7 @@ func sync(state: Dictionary, viewer: String, playback: Playback, hand: Control, 
 	_viewer = viewer
 	_actors = actors
 	_battle = battle
-	_giant = giant
+	_arena = arena
 	var batch: Array = current.get("castCards", [])
 	remember_origins(state, hand, buttons)
 	_event = current if not batch.is_empty() else {}
@@ -195,7 +195,10 @@ func _actor_center(id: String) -> Vector2:
 
 
 func _dock(id: String) -> Vector2:
-	if _giant:
+	if _arena == "dragon":
+		# 旅者突刺会横跨战场，缩略图固定在首领血条下面。
+		return Vector2(136, 116)
+	if _arena == "frostFang":
 		return Vector2(size.x * 0.17, size.y - 72).round()
 	return Vector2(clampf(_actor_center(id).x, 130, size.x - 130), minf(92, size.y * 0.155)).round()
 
@@ -213,7 +216,14 @@ func _layout() -> void:
 	var center := (size * Vector2(0.5, 0.43 if _battle else 0.46)).round()
 	# 首领和旅者上下对峙，中轴留给立绘与生命条。最小画布的三张牌用 1.5 倍。
 	var compact := count == 3 and size.x < 1200
-	if _giant:
+	if _arena == "dragon":
+		# 从旅者剑尖右侧向外排牌。多牌时降低牌组，不盖住右上方的龙眼。
+		var hero := _actors.get(_event.playerId) as Control
+		var right := hero.get_global_rect().end.x - global_position.x if hero else size.x * 0.25
+		var space := 136.0 if compact else SPACING
+		center.x = roundf(maxf(size.x * 0.32, right + 7 + space * count * 0.5))
+		center.y = roundf(size.y * (0.43 if count == 1 else 0.51))
+	elif _arena == "frostFang":
 		center.x = roundf(size.x * (0.28 if count == 1 else 0.22))
 		if compact:
 			center.y -= 16

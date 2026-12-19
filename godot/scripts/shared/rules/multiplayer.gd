@@ -24,6 +24,7 @@ static func current_actor(state: Dictionary) -> String:
 		"pvpPenalty": return phase.penalty.loserId
 		"pveReward", "treasureReward", "blessingReward", "mapEventNotice": return phase.notice.playerId
 		"shop": return phase.shop.playerId
+		"forge": return phase.forge.playerId
 		"casino": return phase.casino.playerId
 		"battle":
 			var b: Dictionary = phase.battle
@@ -42,6 +43,7 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 	match action.get("type"):
 		"restart": return true
 		"rollMovement", "openBossGate": return active and phase.kind == "awaitingRoll"
+		"rollSpring": return active and phase.kind == "springRoll"
 		"useMapScroll": return active and phase.kind in ["awaitingRoll", "turnComplete"]
 		"endTurn", "buyShopItem": return active and phase.kind == "turnComplete"
 		"chooseEncounterOpponent": return phase.kind == "encounterChoice" and phase.choice.challengerId == actor
@@ -62,6 +64,9 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 		"acknowledgeBlessingReward": return phase.kind == "blessingReward" and phase.notice.playerId == actor
 		"acknowledgeMapEvent": return phase.kind == "mapEventNotice" and phase.notice.playerId == actor
 		"buyShopOffer", "leaveShop": return phase.kind == "shop" and phase.shop.playerId == actor
+		"forgeEquipment", "leaveForge":
+			return phase.kind == "forge" and active and phase.forge.playerId == actor \
+				and (action.type == "leaveForge" or not phase.forge.has("receipt"))
 		"spinCasino", "leaveCasino": return phase.kind == "casino" and phase.casino.playerId == actor and phase.casino.get("result") == null
 		"acknowledgeCasinoResult": return phase.kind == "casino" and phase.casino.playerId == actor and phase.casino.get("result") != null
 		"choosePvpPenalty": return phase.kind == "pvpPenalty" and not phase.penalty.get("waived", false) and phase.penalty.loserId == actor

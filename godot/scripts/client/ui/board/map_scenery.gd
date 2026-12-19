@@ -56,7 +56,7 @@ func fade_in() -> void:
 func set_details(tiles: Array[Dictionary], points: PackedVector2Array, playing: bool) -> void:
 	_sites.clear()
 	for i in tiles.size():
-		if tiles[i].type in ["shop", "spring"]:
+		if tiles[i].type in ["shop", "spring", "forge"]:
 			_sites.append({"kind": tiles[i].type, "center": points[i]})
 	set_process(not playing)
 	_details.visible = not playing
@@ -85,7 +85,12 @@ func _draw_details() -> void:
 	var site := _sites[(tick / 16) % _sites.size()]
 	var fraction := (tick % 16) / 16.0
 	var strength := sin(fraction * PI)
-	if site.kind == "shop":
+	if site.kind == "forge":
+		for i in 4:
+			var t := fmod(fraction + i * 0.25, 1.0)
+			var pos: Vector2 = site.center + Vector2(6 + sin(t * 5 + i) * 6, -8 - t * 22)
+			_details.draw_rect(Rect2(pos.round(), Vector2(2, 3)), Color(Palette.GOLD_BRIGHT, sin(t * PI)))
+	elif site.kind == "shop":
 		var lantern: Vector2 = site.center + Vector2(13, -2)
 		_details.draw_circle(lantern, 7, Color(Palette.GOLD, strength * 0.24))
 		_details.draw_rect(Rect2(lantern, Vector2(2, 4)), Color(Palette.GOLD_BRIGHT, strength))

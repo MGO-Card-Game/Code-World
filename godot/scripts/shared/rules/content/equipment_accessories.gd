@@ -25,10 +25,11 @@ static func blank_talisman_before_roll(context: Dictionary, _parameters: Diction
 		context.modifiers.sidesOverride = int(context.modifiers.get("sidesOverride", 6)) + 2
 
 
-static func blood_oath_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+static func blood_oath_before_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
 	if context.ownHp * 2 < context.ownMaxHp:
-		context.modifiers.sidesOverride = int(context.modifiers.get("sidesOverride", 6)) + 1
-		context.addBattleLog.call("血誓指环回应伤势，本次骰子上限 +1。")
+		var bonus := int(parameters.bonus)
+		context.modifiers.dieSidesBonus += bonus
+		context.addBattleLog.call("血誓指环回应伤势，本次骰子上限 +%d。" % bonus)
 
 
 static func cracked_die_face_battle_start(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -47,8 +48,21 @@ static func frayed_bracers_on_scroll_used(context: Dictionary, _parameters: Dict
 	context.loseHp.call(1, "破损护腕的裂口渗出血来，%s损失 1 点生命。" % context.player.name)
 
 
+static func herb_pouch_battle_start(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if context.ownHp < context.ownMaxHp:
+		context.heal.call(int(parameters.heal), "草药囊")
+
+
 static func lure_horn_battle_start(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	context.grantBattleScroll.call("lureHornTaunt")
+
+
+static func resonance_bell_before_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if context.battle["choice" + context.side.to_upper()].status == "chosen":
+		var bonus := int(parameters.bonus)
+		context.modifiers.flatBonus += bonus
+		var die_name := "攻击" if context.dieKind == "attack" else "防御"
+		context.addBattleLog.call("共鸣铃随卷轴响起，本次%s +%d。" % [die_name, bonus])
 
 
 static func reverse_hourglass_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -64,6 +78,21 @@ static func reverse_hourglass_before_roll(context: Dictionary, _parameters: Dict
 
 static func scavengers_satchel_battle_start(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	context.grantBattleScroll.call("scavengersSatchelGuard")
+
+
+static func twin_jade_after_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if context.roll.dice.size() >= int(parameters.minimumDice):
+		var bonus := int(parameters.bonus)
+		context.modifiers.flatBonus += bonus
+		var die_name := "攻击" if context.dieKind == "attack" else "防御"
+		context.addBattleLog.call("双环玉佩相击，本次%s +%d。" % [die_name, bonus])
+
+
+static func wolf_fang_after_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if context.dieKind == "attack" and context.roll.dice[0] % 2 == 1:
+		var bonus := int(parameters.bonus)
+		context.modifiers.flatBonus += bonus
+		context.addBattleLog.call("首颗攻击骰为奇数，狼牙坠使本次攻击 +%d。" % bonus)
 
 
 static func war_drum_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

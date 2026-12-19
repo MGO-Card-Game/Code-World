@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/client/ui/overlays/outcome_overlay.gd" id="6_outcome"]
 [ext_resource type="Script" path="res://scripts/client/ui/trade/trade_overlay.gd" id="7_trade"]
 [ext_resource type="Script" path="res://scripts/client/ui/shop/shop_casino_overlay.gd" id="8_shop"]
+[ext_resource type="Script" path="res://scripts/client/ui/shop/forge_overlay.gd" id="8_forge"]
 
 [ext_resource type="Script" path="res://scripts/client/ui/map_event/map_event_overlay.gd" id="9_event"]
 [ext_resource type="PackedScene" path="res://scenes/inspect_overlay.tscn" id="10_inspect"]
@@ -341,6 +342,19 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
+[node name="SpringHint" type="Label" parent="Game/ActionDock/MovementDie"]
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = 10.0
+offset_bottom = 10.0
+grow_horizontal = 2
+mouse_filter = 2
+horizontal_alignment = 1
+
 [node name="TileActions" type="VBoxContainer" parent="Game/ActionDock"]
 layout_mode = 1
 anchor_left = 0.5
@@ -514,6 +528,18 @@ anchor_top = 0.14
 anchor_right = 0.77
 anchor_bottom = 0.86
 script = ExtResource("8_shop")
+
+[node name="ForgeOverlay" type="PanelContainer" parent="OverlayHost"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8_forge")
 
 [node name="MapEventOverlay" type="PanelContainer" parent="OverlayHost"]
 visible = false

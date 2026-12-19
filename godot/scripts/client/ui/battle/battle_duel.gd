@@ -1,6 +1,7 @@
 extends Label
 
 var vertical := false
+var inline_dice := false
 var arrow_pixel := 2
 var _points_right := false
 var _left_score := ""
@@ -42,8 +43,8 @@ func _draw() -> void:
 	var gold := get_theme_color("font_color")
 	var outline := get_theme_constant("outline_size")
 	var center := (size * 0.5).floor()
-	if vertical:
-		# 上下两组骰子的合计紧邻箭头，不重复绘制点数。
+	if vertical or inline_dice:
+		# 巨型首领的合计紧邻箭头，不重复绘制点数。
 		for border: int in [outline, 0]:
 			for column in range(-3, 4):
 				for start: int in [-4, 0]:
@@ -51,7 +52,11 @@ func _draw() -> void:
 					if not _points_right:
 						y = -y - 2
 					var pos := Vector2(column * arrow_pixel - floorf(arrow_pixel * 0.5), y * arrow_pixel)
-					var block := Rect2(center + pos, Vector2(arrow_pixel, 2 * arrow_pixel))
+					var extent := Vector2(arrow_pixel, 2 * arrow_pixel)
+					if inline_dice:
+						pos = Vector2(-pos.y - extent.y, pos.x)
+						extent = Vector2(extent.y, extent.x)
+					var block := Rect2(center + pos, extent)
 					draw_rect(block.grow(border), ink if border else gold)
 		return
 	var baseline := floorf(center.y - font.get_height(font_size) * 0.5 + font.get_ascent(font_size))

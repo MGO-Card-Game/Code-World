@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b13g4cengn6bv"
-path="res://.godot/imported/dragon_body.png-1eee06eacdecbf686e6fefb6eac370da.ctex"
+uid="uid://knwcx2udnjxs"
+path="res://.godot/imported/forge.png-4045b4c0a7c2ff65a074ef5e0900480d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/battle/giants/dragon_body.png"
-dest_files=["res://.godot/imported/dragon_body.png-1eee06eacdecbf686e6fefb6eac370da.ctex"]
+source_file="res://assets/map/landmarks/forge.png"
+dest_files=["res://.godot/imported/forge.png-4045b4c0a7c2ff65a074ef5e0900480d.ctex"]
 
 [params]
 

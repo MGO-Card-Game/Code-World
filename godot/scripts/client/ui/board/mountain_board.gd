@@ -152,7 +152,7 @@ func music_region(local_duo: bool) -> String:
 
 
 func rolling_own_die() -> bool:
-	return _motion.get("type") == "movementRolled" and _motion.get("playerId") == _viewer and _viewer in _positions
+	return _motion.get("type") in Visual.MAP_ROLL_TYPES and _motion.get("playerId") == _viewer and _viewer in _positions
 
 
 func cycle_region(step: int) -> void:
@@ -268,12 +268,10 @@ func set_game_state(state: Dictionary, region_id: String = "", playback: Playbac
 	_jump = ""
 	trail.clear_motion()
 	if _motion.get("type") == "narration":
-		var preceding := int(_motion.id) - 1
-		for event: Dictionary in playback.queue.seen_events():
-			if int(event.id) == preceding and event.type in ["playerMoved", "playerRetreated"]:
-				_motion = event
-				_showing_arrival = true
-				break
+		var preceding := playback.queue.previous_event()
+		if preceding.get("type") in ["playerMoved", "playerRetreated"]:
+			_motion = preceding
+			_showing_arrival = true
 	travel.hide()
 	_ring.clear()
 	_origin = {}
@@ -329,7 +327,7 @@ func animate(progress: float) -> void:
 	var mover: String = _motion.get("playerId", "")
 	if mover not in _positions:
 		return
-	if _motion.get("type") == "movementRolled":
+	if _motion.get("type") in Visual.MAP_ROLL_TYPES:
 		if rolling_own_die():
 			travel.show_roll(_motion, progress)
 			summary.hide()
@@ -600,8 +598,14 @@ func _update_tile(button: Button, tile: Dictionary) -> void:
 
 func _tile_effect(tile: Dictionary) -> String:
 	var kind: String = tile.get("type", "")
+	if kind == "forge":
+		var forge: Dictionary = RulesData.load_rules().forge
+		return "安全区 · 每次停留可锻造一次。\n强化 %d 金币。铭刻消耗一张卷轴，N 级 %d、R 级 %d 金币。" % [
+			forge.enhancePrice, forge.inscriptionPrices.N, forge.inscriptionPrices.R]
 	if kind == "spring":
-		return "泉水 · 恢复至多 %d 点生命。" % int(RulesData.load_rules().limits.springHealing)
+		var spring: Dictionary = RulesData.load_rules().limits.springHealing
+		return "泉水 · 掷一颗 D%d，恢复 %d～%d 点生命（点数 + %d），最多回满。" % [
+			spring.sides, 1 + spring.bonus, spring.sides + spring.bonus, spring.bonus]
 	var effect: String = TILE_EFFECTS.get(kind, "")
 	# 广播中的奖励记录可能已经包含尚未演出的结算。只在空闲时查看本席的记录。
 	if kind == "treasure" and _motion.is_empty() and _viewer in _state.players:

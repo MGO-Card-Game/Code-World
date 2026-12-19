@@ -2,6 +2,7 @@ extends AudioStreamPlayer
 
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const LAND = preload("res://assets/audio/dice_land.wav")
+const FORGE = preload("res://assets/audio/forge_strike.wav")
 const IMPACT = preload("res://assets/audio/impact.wav")
 const VICTORY = preload("res://assets/audio/victory.wav")
 
@@ -25,7 +26,11 @@ func present(event: Dictionary, progress: float, viewer_side: String) -> void:
 	if event.is_empty() or int(event.id) == _played_id:
 		return
 	match event.get("type"):
-		"movementRolled", "initiativeRolled", "attackRolled", "defenseRolled":
+		"goldChanged":
+			if event.get("reason") != "forge" or progress < Visual.FORGE_STRIKE_AT:
+				return
+			stream = FORGE
+		"movementRolled", "springRolled", "initiativeRolled", "attackRolled", "defenseRolled":
 			if progress < Visual.ROLL_LAND_AT:
 				return
 			stream = LAND

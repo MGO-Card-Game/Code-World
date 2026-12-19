@@ -24,7 +24,6 @@ const HANDOFF_SECONDS := 2.8
 
 @onready var opening: Opening = %Opening
 @onready var initiative: Label = %Initiative
-@onready var round_label: Label = %Round
 @onready var side_a: Combatant = %SideA
 @onready var side_b: Combatant = %SideB
 @onready var journal_note: Label = %JournalNote
@@ -50,6 +49,8 @@ var viewer_side := ""
 var _choosing_side := ""
 var _round_attacker := ""
 var _both_standing := false
+var _verdict := false
+var _preparing_thrust := false
 var _opening := false
 var _last_viewer := ""
 var _handoff := ""
@@ -66,19 +67,20 @@ func _ready() -> void:
 	%Journal.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL, Palette.BORDER_WARM, 14))
 	log_text.minimum_size_changed.connect(_fit_journal)
 	resized.connect(_fit_journal)
+	side_a.resized.connect(_fit_journal)
 	side_a.resized.connect(_place_prompts)
 	for label: Label in [beat_text, journal_note, log_preview, log_text, count_badge, %ToolHint]:
 		Palette.apply_text_outline(label, 1)
-	for label: Label in [round_label, initiative, duel]:
+	for label: Label in [initiative, duel]:
 		Palette.apply_text_outline(label, 2)
 	duel.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	side_a.inspect_button.pressed.connect(inspected.emit.bind("a"))
 	side_b.inspect_button.pressed.connect(inspected.emit.bind("b"))
 	side_a.setup_side("a")
 	side_b.setup_side("b")
-	# 龙爪盖住地面的光圈，龙头、飘字和结算判定仍在前面。
+	# 前臂压在肩颈和石沿前，飘字、骰子和结算判定留在动作上方。
 	side_b.add_child(strike)
-	side_b.move_child(strike, 0)
+	side_b.move_child(strike, 1)
 	$Stage.add_child(cast)
 	%Cards.add_child(hand)
 	hand.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -128,8 +130,12 @@ func _fit_journal() -> void:
 		return
 	var half_width := minf(260, floorf(size.x * 0.1875))
 	if side_a.giant:
+		var width := clampf(floorf(size.x * 0.315), 300, 450)
+		if side_a.summit:
+			# 超宽画布的龙头仍靠右，记录面板只覆盖眼睛右侧的翼根。
+			width = minf(width, 180 * side_a.summit.step)
 		%Journal.offset_right = floorf(size.x / 2) - 12
-		%Journal.offset_left = %Journal.offset_right - clampf(floorf(size.x * 0.315), 300, 450)
+		%Journal.offset_left = %Journal.offset_right - width
 	else:
 		%Journal.offset_left = -half_width
 		%Journal.offset_right = half_width
@@ -140,14 +146,24 @@ func _fit_journal() -> void:
 
 func _place_prompts() -> void:
 	$Stage/Scenery.fit_field(side_a.size)
-	if side_a.giant:
-		duel.arrow_pixel = Giants.unit(side_a.size)
-	var mid := floorf(side_a.size.y / 2)
-	var baseline := Giants.midpoint(side_a.size) if side_a.giant else minf(mid, side_a.size.y - 218)
-	# 只更新纵向偏移。兄弟节点正在随窗口排版时，写 position 会覆盖横向居中锚点。
-	duel.offset_top = baseline - 21
-	duel.offset_bottom = baseline + 21
+	var field := side_a.size
+	var baseline := Giants.midpoint(field) if side_a.giant else minf(floorf(field.y / 2), field.y - 218)
+	var center := 0.0
+	if side_a.summit:
+		baseline = side_a.summit.exchange.y
+		center = side_a.summit.exchange.x - field.x / 2
+	duel.arrow_pixel = Giants.unit(field)
+	var verdict := side_a.summit.verdict - Vector2(field.x / 2, 0) if side_a.summit and _verdict else Vector2(center, baseline)
+	duel.offset_left = verdict.x - 100
+	duel.offset_right = verdict.x + 100
+	var half_line := 24 if side_a.summit else 21
+	duel.offset_top = verdict.y - half_line
+	duel.offset_bottom = verdict.y + half_line
 	var half_height := 8 if side_a.giant else 28
+	if side_a.summit:
+		baseline -= 10 * Giants.unit(field) + 12
+	initiative.offset_left = center - 174
+	initiative.offset_right = center + 174
 	initiative.offset_top = baseline - half_height
 	initiative.offset_bottom = baseline + half_height
 
@@ -208,7 +224,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 		opening.hide()
 		initiative.hide()
 		$Stage.position = Vector2.ZERO
-		strike.present(-1.0)
+		strike.present(null, -1.0)
 		for fighter: Combatant in [side_a, side_b]:
 			fighter.cast.hide()
 			fighter.cast_icon.texture = null
@@ -246,7 +262,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 		pending.push_front(current)
 	var kind: String = current.get("type", "")
 	var attacker := Visual.visual_attacker(battle, pending)
-	# 交接开始时同步换金圈与轮次。落地后才给新一方出牌。
+	# 交接开始时同步切换金圈和日志回合，落地后才给新一方出牌。
 	if kind == "battleRoundAdvanced":
 		attacker = current.get("attacker", attacker)
 	_round_attacker = attacker
@@ -258,19 +274,17 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 	var giant := not giant_id.is_empty()
 	if giant != side_a.giant:
 		$Stage/Margin.add_theme_constant_override("margin_top", 0 if giant else 54)
-		duel.vertical = giant
-		round_label.offset_left = -78 if giant else -100
-		round_label.offset_right = 78 if giant else 100
-		round_label.offset_top = 2 if giant else 8
-		round_label.offset_bottom = 36 if giant else 48
-		if giant:
-			round_label.add_theme_stylebox_override("normal", Palette.pixel_box(Color(Palette.INK, 0.91), Palette.BORDER_WARM, 1))
-		else:
-			round_label.remove_theme_stylebox_override("normal")
+	duel.vertical = giant_id == "frostFang"
+	duel.inline_dice = giant_id == "dragon"
+	# 只有紧接本次防御骰的正常攻防才起跳，卷轴直伤、断线回座都不补演。
+	var following: Dictionary = {} if pending.is_empty() else pending.front()
+	_preparing_thrust = duel.inline_dice and kind == "defenseRolled" and current.get("side") == "b" \
+		and following.get("type") == "battleDamage" and following.get("targetSide") == "b"
+	side_b.get_parent_control().clip_contents = not duel.inline_dice
 	var color := Color.from_string(a.get("color", ""), Palette.PIECE_FALLBACK)
-	side_a.set_portrait(Giants.traveler(color) if giant else Sprites.battle_traveler(color), giant)
+	side_a.set_portrait(Giants.traveler(color, Giants.SUMMIT_HERO if duel.inline_dice else Giants.BACK) if giant else Sprites.battle_traveler(color), giant_id)
 	if giant:
-		side_b.set_portrait(Giants.PORTRAITS[giant_id], true)
+		side_b.set_portrait(Giants.PORTRAITS[giant_id], giant_id)
 	elif not battle.has("enemyId"):
 		side_b.set_portrait(Sprites.battle_traveler(Color.from_string(b.get("color", ""), Palette.PIECE_FALLBACK), true))
 	else:
@@ -287,8 +301,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 	$Stage/Scenery.set_region(region, giant_id)
 	var initiative_pending := not Visual.first_of_type(pending, "initiativeRolled").is_empty()
 	_opening = initiative_pending or kind in ["battleStarted", "initiativeRolled"]
-	round_label.text = "第 %d 轮" % maxi(1, shown_round)
-	round_label.visible = not _opening
 	opening.visible = kind == "battleStarted"
 	initiative.visible = kind == "initiativeRolled"
 	side_b.boss_name.visible = giant and not opening.visible
@@ -305,7 +317,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 		else:
 			actor.cast_icon.texture = null
 			actor.cast_name.text = ""
-	cast.sync(state, viewer, playback, hand, _buttons, actors, true, giant)
+	cast.sync(state, viewer, playback, hand, _buttons, actors, true, giant_id)
 	var attack := Visual.visual_roll("attack", timeline, pending)
 	var defense := Visual.visual_roll("defense", timeline, pending)
 	var hp_a := Visual.visual_battle_hp(battle, "a", pending)
@@ -316,14 +328,15 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 	elif kind == "initiativeRolled":
 		_round_attacker = current.get("firstAttacker", "")
 	var names := {"a": a.get("name", "旅者"), "b": b.get("name", "对手")}
-	if journal.sync(playback.battle_instance, viewer, names, state.get("lastEvents", []), current, pending, battle.get("log", []), progress):
+	if journal.sync(playback.battle_instance, viewer, names, state.get("lastEvents", []),
+			current, pending, battle.get("log", []), progress, shown_round):
 		close_popups()
 		_clear_handoff()
 	_render_log()
 	side_a.show_stats(a, hp_a, "a", attacker, {} if approaching else current, attack if attacker == "a" else defense, false, journal.hit)
 	side_b.show_stats(b, hp_b, "b", attacker, current, attack if attacker == "b" else defense, battle.has("enemyId"), journal.hit)
 	if opening.visible:
-		opening.present(side_a.actor_name, side_b.actor_name, side_a.accent, side_b.accent, giant)
+		opening.present(side_a.actor_name, side_b.actor_name, side_a.accent, side_b.accent, giant_id)
 	_show_status(battle)
 	animate(current, progress)
 
@@ -362,8 +375,9 @@ func animate(event: Dictionary, progress: float) -> void:
 	cast.animate(progress)
 	if journal.reveal(event, progress):
 		_render_log()
-	var striking := side_b.portrait.texture == Giants.PORTRAITS.dragon and Visual.is_dragon_strike(event)
-	strike.present(progress if striking else -1.0, striking and event.amount == 0)
+	var striking := side_b.summit != null and Visual.is_dragon_strike(event)
+	var arm_progress := progress if striking else -1.0
+	var stopped: bool = striking and event.amount == 0
 	if striking:
 		if progress < Visual.CLAW_LAND_AT:
 			event = {}
@@ -378,6 +392,11 @@ func animate(event: Dictionary, progress: float) -> void:
 		shake = steps[floori(progress * 560 / 30)]
 	$Stage.position = shake
 	var hit: bool = kind == "battleDamage" and journal.hit.get("id") == event.id
+	var show_verdict: bool = hit or kind == "battleEnded"
+	if _verdict != show_verdict:
+		_verdict = show_verdict
+		if side_a.summit:
+			_place_prompts()
 	var paired_hit: bool = hit and journal.hit.paired
 	var attacker := _round_attacker
 	if kind == "initiativeRolled" and progress < Visual.ROLL_LAND_AT:
@@ -385,16 +404,26 @@ func animate(event: Dictionary, progress: float) -> void:
 	var from_attacker: String = event.get("fromAttacker", "") if kind == "battleRoundAdvanced" else ""
 	side_a.set_stance(attacker, _both_standing, from_attacker, progress)
 	side_b.set_stance(attacker, _both_standing, from_attacker, progress)
-	side_a.animate("a", event, progress, paired_hit)
-	side_b.animate("b", event, progress, paired_hit or striking)
-	if side_b.giant:
+	# 防御骰落定后才向前跃起。伤害事件开始的一帧，剑尖已经到达下颌。
+	var thrust := smoothstep(0.79, 1.0, progress) if _preparing_thrust else 0.0
+	if side_a.summit and paired_hit and attacker == "a":
+		thrust = 1.0 - smoothstep(0.25, 0.61, progress)
+	if thrust <= 0.05:
+		thrust = 0.0
+	side_a.animate("a", event, progress, paired_hit, thrust)
+	side_b.animate("b", event, progress, paired_hit or striking, thrust)
+	strike.present(side_b.summit, arm_progress, stopped)
+	if side_b.summit:
+		strike.modulate = side_b.portrait.modulate
+	elif side_b.giant:
 		$Stage/Scenery.shift_shadow(side_b.advance_y())
 	if kind == "initiativeRolled":
 		var first := side_a if event.get("firstAttacker") == "a" else side_b
 		initiative.text = "掷先攻骰" if progress < Visual.ROLL_LAND_AT else "%s先攻" % first.actor_name
 		initiative.add_theme_font_size_override("font_size", 12 if side_a.giant or initiative.text.length() > 14 else 24)
 		initiative.modulate.a = 1.0 - smoothstep(0.76, 1.0, progress)
-	if kind == "defenseRolled" and progress >= Visual.ROLL_LAND_AT and journal.defense.get("id") == event.id and not journal.attack.is_empty() and journal.attack.side != event.side:
+	if kind == "defenseRolled" and thrust == 0 and progress >= Visual.ROLL_LAND_AT \
+			and journal.defense.get("id") == event.id and not journal.attack.is_empty() and journal.attack.side != event.side:
 		if journal.attack.side == "a":
 			duel.show_exchange(journal.attack.total, event.total, true)
 		else:

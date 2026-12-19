@@ -25,6 +25,7 @@ func run() -> void:
 	_trade()
 	_penalty()
 	_event()
+	_spring()
 
 
 func _reject(game: Game, seat: String, action: Dictionary, label: String) -> void:
@@ -229,3 +230,49 @@ func _event() -> void:
 	_reject(game, A, ack, "只有当事席能确认事件")
 	check.call(game.submit(B, ack) and game._state.phase.kind == "turnComplete", "事件确认恢复到回合结束")
 	_reject(game, B, ack, "重复确认不再次发牌")
+
+
+func _spring() -> void:
+	var roll := {"type": "rollSpring"}
+	var game := Game.new(108)
+	var state := game._state
+	state.activePlayerId = A
+	state.players[A].hp = 1
+	state.players[A].forcedMovementRoll = 1
+	state.map.tiles[2].type = "spring"
+	_reject(game, A, roll, "未到泉水不能掷恢复骰")
+	check.call(game.submit(A, {"type": "rollMovement"}) and game._state.phase.kind == "springRoll"
+		and game._state.players[A].hp == 1 and game._state.rngSeed == state.rngSeed, "抵达泉水后等玩家掷骰，不预先回血或抽点数")
+	_reject(game, B, roll, "禁止替其他席掷泉水骰")
+	_reject(game, A, {"type": "endTurn"}, "掷泉水骰前不能结束回合")
+	_reject(game, A, {"type": "rollMovement"}, "泉水骰不能当作移动骰")
+	var pending := game.snapshot()
+	# 这六个随机游标依次掷出 1～6，检验原始骰面和实际恢复量。
+	var cursors := [1, 3000, 6000, 9000, 12000, 15000]
+	for index in cursors.size():
+		game._state = pending.duplicate(true)
+		game._state.rngSeed = cursors[index]
+		var face := index + 1
+		check.call(game.submit(A, roll), "行动者掷泉水骰")
+		var after := game._state
+		var events: Array = after.lastEvents
+		check.call(events.map(func(e): return e.type) == ["springRolled", "playerHpChanged", "narration"]
+			and events[0].value == face and events[0].sides == 6 and events[1].reason == "spring"
+			and events[1].from == 1 and events[1].to == 1 + face + 4 and after.players[A].hp == events[1].to,
+			"泉水先显示骰面，再恢复对应生命 %d" % face)
+		check.call(after.phase.kind == "turnComplete" and after.players[A].position == 2
+			and after.lastMovementRoll == 1 and after.movementOrigin == 1, "泉水骰不改变位置和移动记录")
+		_reject(game, A, roll, "同一次停留只掷一次")
+	for missing in [2, 0]:
+		game._state = pending.duplicate(true)
+		var player: Dictionary = game._state.players[A]
+		player.hp = player.maxHp - missing
+		check.call(game.submit(A, roll) and game._state.players[A].hp == player.maxHp
+			and game._state.lastEvents.front().type == "springRolled"
+			and game._state.lastEvents.size() == (3 if missing else 2)
+			and game._state.message.text.contains("恢复了 2 点生命" if missing else "生命已满"), "只报告实际恢复量，满血仍掷骰")
+	game._state = pending
+	game.set_online(A, false)
+	check.call(game.handle_disconnect_timeout(A) and game._state.activePlayerId == B
+		and game._state.players[A].hp == 1 + 4 + game._state.lastEvents.front().value
+		and not game.handle_disconnect_timeout(A), "泉水等待超时后代掷一次并换席")

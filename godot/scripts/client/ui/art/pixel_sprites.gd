@@ -8,9 +8,10 @@ const PATH := "res://assets/sprites/%s.png"
 
 const TILE_ICONS := {
 	"start": "tent", "gate": "gate", "event": "quest", "battle": "sword", "elite": "skull",
-	"treasure": "chest", "blessing": "star", "spring": "drop", "shop": "bag", "tunnel": "cave", "boss": "crown",
+	"treasure": "chest", "blessing": "star", "spring": "drop", "shop": "bag", "forge": "hammer", "tunnel": "cave", "boss": "crown",
 }
-const LANDMARKS := ["gate", "start", "treasure", "treasure_open", "blessing", "spring", "shop", "tunnel"]
+const LANDMARKS := ["gate", "start", "treasure", "treasure_open", "blessing", "spring", "shop", "forge", "tunnel"]
+const FORGED = preload("res://assets/icons/forged.png")
 const BOSS_SPRITES := {"banditChief": "bandit"}
 const REWARD_GLYPHS := [
 	"weapon", "armor", "shoes", "accessory",
@@ -279,6 +280,8 @@ static func icon(texture: Texture2D = null) -> TextureRect:
 
 
 static func _source(sprite: String) -> Image:
+	if sprite == "hammer":
+		return FORGED.get_image()
 	var image: Image = (load(PATH % sprite) as Texture2D).get_image()
 	image.convert(Image.FORMAT_RGBA8)
 	return image

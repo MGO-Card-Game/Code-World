@@ -44,8 +44,16 @@ static func roll_movement(state: Dictionary, data: Dictionary) -> bool:
 		dice.append(raw)
 		player.erase("forcedMovementRoll")
 	else:
+		var context := {"minimumRoll": 1}
+		for item: Dictionary in player.equipment:
+			var hooks: Dictionary = data.equipment[item.kind].get("effects", {})
+			if hooks.has("beforeMovementRoll"):
+				var result := Handlers.dispatch_effect(hooks.beforeMovementRoll, context, data)
+				if not result.ok:
+					return Handlers.reject(state, result)
+		var minimum := mini(stats.movementSides, context.minimumRoll)
 		for i in int(stats.movementDiceCount):
-			var face := State.roll_die(state, stats.movementSides)
+			var face := maxi(minimum, State.roll_die(state, stats.movementSides))
 			dice.append(face)
 			raw += face
 		raw += Blessings.movement_roll_bonus(player, data)

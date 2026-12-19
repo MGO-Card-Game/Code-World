@@ -294,8 +294,9 @@ func _boss() -> void:
 	await _shot("boss")
 	main.get_window().size = Vector2i(1280, 720)
 	await _settle()
-	check.call(cast.visible and cast.cards[0].get_global_rect().get_center().x == 358,
-		"放大窗口仍能在首领战左侧看到卡牌")
+	check.call(cast.visible and cast.cards[0].get_global_rect().position.x > panel.side_a.portrait.get_global_rect().end.x
+		and cast.cards[0].get_global_rect().end.x < panel.side_b.portrait.global_position.x,
+		"放大窗口后单张卡仍在旅者和巨龙之间")
 	await _shot("boss-wide")
 	var resumed := client.room.duplicate(true)
 	resumed.resumed = true

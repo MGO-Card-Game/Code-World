@@ -246,7 +246,7 @@ func _test_landmarks() -> void:
 					if child is Board.Pawn:
 						pawns += 1
 			check.call(clear and pawns == 4, "地标与门外装饰、相邻格和所有站位互不遮挡 %d %s" % [seed_value, region.id])
-	check.call(kinds.size() == 10 and kinds.has("tunnel"), "地图样本覆盖全部十种路点")
+	check.call(kinds.size() == 11 and kinds.has("tunnel") and kinds.has("forge"), "地图样本覆盖全部十一种路点")
 
 
 func _test_player_effects() -> void:

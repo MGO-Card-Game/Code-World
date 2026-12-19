@@ -106,7 +106,7 @@ func _on_event_started(event: Dictionary) -> void:
 func dock_message(state: Dictionary) -> String:
 	if is_playing() and not _caption.is_empty():
 		return _caption
-	if queue.current_event().get("type") in ["movementRolled", "playerMoved", "playerRetreated",
+	if rolling_map_die() or queue.current_event().get("type") in ["playerMoved", "playerRetreated",
 			"playerHpChanged", "maxHpChanged", "baseStatChanged", "goldChanged"]:
 		return ""
 	return state.get("message", {}).get("text", "")
@@ -114,6 +114,10 @@ func dock_message(state: Dictionary) -> String:
 
 func is_playing() -> bool:
 	return queue.is_playing()
+
+
+func rolling_map_die() -> bool:
+	return queue.current_event().get("type") in Visual.MAP_ROLL_TYPES
 
 
 func waiting_for_landing() -> bool:

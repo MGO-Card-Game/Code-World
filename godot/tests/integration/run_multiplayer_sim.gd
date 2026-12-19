@@ -33,7 +33,7 @@ func _run() -> void:
 		_game(pair[0], pair[1], folder)
 	if failure.is_empty():
 		_check(winners.size() == 4 and trades.size() == 3, "缺少胜席或交易确认 " + str([winners, trades]))
-		_check(samples.size() == 25 and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
+		_check(samples.size() == 27 and samples.has("springRoll") and samples.has("forge") and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
 			"断线样本缺失 " + str(samples))
 		report.timeouts.phases = samples.size()
 		print("Multiplayer timeouts: %d phases, %d changed, %d unchanged" % [samples.size(), report.timeouts.changed, report.timeouts.unchanged])
@@ -82,7 +82,7 @@ func _timeouts(state: Dictionary, data: Dictionary) -> void:
 			report.timeouts.changed += 1
 			_check(after != before and after.unavailablePlayerIds == [seat] and after.nextEventId >= before.nextEventId,
 				"超时结算未推进或遗失离线标记 " + label)
-			if p.kind in ["awaitingRoll", "turnComplete", "shop", "casino", "statGrowthChoice", "bossGateChoice"]:
+			if p.kind in ["awaitingRoll", "springRoll", "turnComplete", "shop", "forge", "casino", "statGrowthChoice", "bossGateChoice"]:
 				_check(after.turn > before.turn and after.activePlayerId != seat, "超时未交接回合 " + label)
 		else:
 			report.timeouts.unchanged += 1

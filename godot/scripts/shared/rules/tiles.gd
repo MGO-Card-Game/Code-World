@@ -43,16 +43,13 @@ static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: b
 		"shop":
 			state.phase = {"kind": "shop", "shop": Shop.roll_shop_stock(state, player, data)}
 			State.add_history(state, "%s走进「%s」，货架已经摆好。" % [player.name, tile.label], {}, data.limits.history)
+		"forge":
+			state.phase = {"kind": "forge", "forge": {"playerId": player.id, "tileIndex": tile.id}}
+			State.add_history(state, "%s走进「%s」。" % [player.name, tile.label], {}, data.limits.history)
 		"start", "gate":
 			State.add_history(state, "%s来到「%s」。" % [player.name, tile.label], {}, data.limits.history)
 		"spring":
-			var before: int = player.hp
-			var healed := mini(data.limits.springHealing, int(player.maxHp) - before)
-			player.hp += healed
-			if healed:
-				State.emit(state, {"type":"playerHpChanged", "playerId":player.id, "from":before,
-					"to":player.hp, "maxHp":player.maxHp, "reason":"spring"})
-			State.add_history(state, "%s在泉水恢复了 %d 点生命。" % [player.name, healed], {}, data.limits.history)
+			state.phase = {"kind": "springRoll"}
 		"tunnel":
 			for other: Dictionary in state.map.tiles:
 				if other.type == "tunnel" and other.id != tile.id:
@@ -63,6 +60,25 @@ static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: b
 			State.add_history(state, "%s进入「%s」，却没有找到另一端出口。" % [player.name, tile.label], {}, data.limits.history)
 		_:
 			return Handlers.reject(state, Handlers.Registry.rejection("Unsupported tile: " + str(tile.type)))
+	return true
+
+
+static func roll_spring(state: Dictionary, data: Dictionary) -> bool:
+	if state.phase.kind != "springRoll":
+		return false
+	var player: Dictionary = state.players[state.activePlayerId]
+	var spring: Dictionary = data.limits.springHealing
+	var face := State.roll_die(state, spring.sides)
+	var before: int = player.hp
+	var healed := mini(face + int(spring.bonus), int(player.maxHp) - before)
+	State.emit(state, {"type": "springRolled", "playerId": player.id, "value": face, "sides": spring.sides})
+	if healed > 0:
+		player.hp += healed
+		State.emit(state, {"type": "playerHpChanged", "playerId": player.id, "from": before,
+			"to": player.hp, "maxHp": player.maxHp, "reason": "spring"})
+	var result := "恢复了 %d 点生命" % healed if healed > 0 else "生命已满"
+	State.add_history(state, "%s在泉水掷出 %d，%s。" % [player.name, face, result], {}, data.limits.history)
+	state.phase = {"kind": "turnComplete"}
 	return true
 
 

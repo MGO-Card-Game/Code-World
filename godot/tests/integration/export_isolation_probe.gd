@@ -92,7 +92,7 @@ func _verify() -> void:
 	await get_tree().process_frame
 	var battle = main.battle_panel
 	report.battleUI = battle.is_visible_in_tree() and battle.confirm.is_visible_in_tree() and battle.confirm.text.is_empty() \
-		and battle.confirm.icon != null and battle.round_label.text == "第 1 轮" and battle.log_button.is_visible_in_tree() \
+		and battle.confirm.icon != null and battle.log_text.text.begins_with("第 1 回合\n") and battle.log_button.is_visible_in_tree() \
 		and not main.overlay_host.has_node("DebugSeat") and main.game_menu.is_visible_in_tree() and main.speed_badge.is_visible_in_tree()
 	valid = valid and report.battleUI
 	report.giants = []
@@ -111,8 +111,8 @@ func _verify() -> void:
 		client._publish_local_room()
 		main._skip_playback()
 		await get_tree().process_frame
-		if battle.is_visible_in_tree() and battle.duel.vertical and battle.side_b.boss_name.is_visible_in_tree() \
-				and battle.side_a.portrait.texture == Giants.traveler(Color(player.color)) \
+		if battle.is_visible_in_tree() and battle.duel.vertical == (enemy == "frostFang") and battle.side_b.boss_name.is_visible_in_tree() \
+				and battle.side_a.portrait.texture == Giants.traveler(Color(player.color), Giants.SUMMIT_HERO if enemy == "dragon" else Giants.BACK) \
 				and battle.side_b.portrait.texture == Giants.PORTRAITS[enemy] \
 				and battle.get_node("Stage/Scenery")._backdrop.texture == Giants.FLOORS[enemy]:
 			report.giants.append(enemy)
@@ -120,11 +120,11 @@ func _verify() -> void:
 			var material = battle.get_node("Stage/Scenery")._backdrop.material
 			client.dispatch({"type":"submitScrollChoice", "side":"a", "instanceIds":[]})
 			main._process(0.20 / battle.presentation_rate)
-			report.dragonStrike = material.get_shader_parameter("dragon_body") == Giants.DRAGON_BODY \
-				and Giants.DRAGON_CLAW.get_size() == Vector2(104, 82) and battle.strike.is_visible_in_tree() \
+			report.dragonStrike = material.get_shader_parameter("ledge_y") > 0.0 and battle.duel.inline_dice \
+				and battle.strike.is_visible_in_tree() and battle.strike.active \
 				and main.playback.queue.current_event().get("abilitySource") == "dragon" and battle.side_a.change.visible
 			main._skip_playback()
-			report.dragonStrike = report.dragonStrike and not battle.strike.visible
+			report.dragonStrike = report.dragonStrike and not battle.strike.active
 	valid = valid and report.giants.size() == 2 and report.get("dragonStrike", false)
 	# 插画按事件 ID 动态加载，验证导出资源覆盖整个目录和两种显示方式。
 	var events: Dictionary = Catalog.load_catalog().mapEvents

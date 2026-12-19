@@ -17,14 +17,16 @@ const MapEvent = preload("res://scripts/client/ui/map_event/map_event_overlay.gd
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Inspect = preload("res://scripts/client/ui/inspect/inspect_overlay.gd")
 const ShopCasino = preload("res://scripts/client/ui/shop/shop_casino_overlay.gd")
+const Forge = preload("res://scripts/client/ui/shop/forge_overlay.gd")
 
 @onready var battle_panel: Battle = $BattlePanel
 @onready var outcome_overlay: Outcome = $OutcomeOverlay
 @onready var trade_overlay: Trade = $TradeOverlay
 @onready var shop_casino_overlay: ShopCasino = $ShopCasinoOverlay
+@onready var forge_overlay: Forge = $ForgeOverlay
 @onready var map_event_overlay: MapEvent = $MapEventOverlay
 @onready var inspect_overlay: Inspect = $InspectOverlay
-@onready var decision_modals: Array[Modal] = [outcome_overlay, trade_overlay, shop_casino_overlay, map_event_overlay]
+@onready var decision_modals: Array[Modal] = [outcome_overlay, trade_overlay, shop_casino_overlay, forge_overlay, map_event_overlay]
 
 var _inspect_battle_instance := -1
 var _minimized_decision_key := ""
@@ -87,6 +89,7 @@ func clear_panels(keep_event: bool) -> void:
 	outcome_overlay.set_game_state({}, "", playback, router)
 	trade_overlay.set_game_state({}, "", playback)
 	shop_casino_overlay.set_game_state({}, "", playback)
+	forge_overlay.set_game_state({}, "", playback)
 	_set_overlay_visible(false)
 
 
@@ -98,6 +101,9 @@ func set_request_pending(room: Dictionary, pending: bool) -> void:
 		_sync_overlay_visibility(room.state, room.seat)
 	elif not shop_casino_overlay.phase_key.is_empty():
 		shop_casino_overlay.set_game_state(room.state, room.seat, playback, pending)
+		_sync_overlay_visibility(room.state, room.seat)
+	elif not forge_overlay.phase_key.is_empty():
+		forge_overlay.set_game_state(room.state, room.seat, playback, pending)
 		_sync_overlay_visibility(room.state, room.seat)
 
 
@@ -114,6 +120,7 @@ func present(room: Dictionary, map_view: Dictionary, local: bool, pending: bool)
 		room.get("enemyKills", {}), pending)
 	trade_overlay.set_game_state(state, viewer, playback)
 	shop_casino_overlay.set_game_state(state, viewer, playback, pending)
+	forge_overlay.set_game_state(state, viewer, playback, pending)
 	if playback.queue.current_event().has("wheelPrize"):
 		outcome_overlay.hide()
 	map_event_overlay.set_game_state(state, viewer, playback, router, pending)
@@ -197,6 +204,7 @@ func _inspect_combatant(side: String) -> void:
 
 func can_finish_playback() -> bool:
 	return shop_casino_overlay.scenery.playing() \
+		or (playback.is_playing() and forge_overlay.is_visible_in_tree()) \
 		or (playback.is_playing() and shop_casino_overlay.wheel.is_visible_in_tree()) \
 		or (playback.is_playing() and outcome_overlay.can_finish_playback()) \
 		or map_event_overlay.can_finish_playback(playback.is_playing())

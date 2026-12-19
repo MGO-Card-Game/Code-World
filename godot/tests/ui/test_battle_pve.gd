@@ -96,6 +96,13 @@ func _test_attack_stance() -> void:
 	main._skip_playback()
 	check.call(a.attack_ring_visible and not b.attack_ring_visible and a._actor_slot.position == rest_a + Vector2(5, 0) and b._actor_slot.position == rest_b, "skip settles both stances on the authoritative side")
 	check.call(a.portrait.position == Vector2.ZERO and b.portrait.position == Vector2.ZERO and not main.audio.event_audio.playing, "skipped hop lands immediately and silently")
+	battle.round = 4
+	state.lastEvents = [{"id": 9, "type": "battleRoundAdvanced", "fromRound": 2, "round": 4, "fromAttacker": "a", "attacker": "a"}]
+	_broadcast()
+	main._skip_playback()
+	_broadcast()
+	check.call(panel.log_text.text.begins_with("第 4 回合\n第 2 回合\n第 1 回合\n")
+		and not panel.log_text.text.contains("第 3 回合"), "跳过一次主动攻击，日志跟随实际回合号，重复广播不重复记载")
 
 
 func _test_visuals() -> void:
@@ -120,13 +127,13 @@ func _test_visuals() -> void:
 	check.call(panel.opening.name_a.get_theme_color("font_color") == Color(state.players.player1.color).lightened(0.38)
 		and panel.opening.name_b.get_theme_color("font_color") == panel.Palette.ENEMY_NAME.lightened(0.38), "敌我按阵营着色")
 	check.call(panel.confirm.size == Vector2(76, 76) and panel.confirm.text.is_empty() and panel.beat_text.get_theme_font_size("font_size") == 12, "方形图标操作键")
-	check.call(not panel.initiative.visible and not panel.round_label.visible and panel.round_label.text == "第 1 轮" and not panel.confirm.visible,
+	check.call(not panel.initiative.visible and not panel.has_node("Stage/Round") and not panel.confirm.visible,
 		"入场不显示常驻标题、未来回合或预选操作")
 	check.call(panel.side_a.bar.value == 14 and panel.side_b.bar.value == 9 and panel.side_b.bar.max_value == 102, "pending HP on both sides, affixed maximum")
 	check.call(panel.side_a.status.get_node("frost").tooltip_text == "霜冻侵蚀 · 下一次攻击 -2" and panel.side_b.status.get_node("disintegrate").tooltip_text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
 	var affix_button: Button = panel.side_b.status.get_node("affix")
 	check.call(affix_button.tooltip_text.contains("R · 怪物词条 · 淬毒的") and affix_button.tooltip_text.contains("【额外伤害】 +1") and affix_button.tooltip_text.count("额外伤害") == 1, "affix rarity, name, keyword, description")
-	check.call(panel.log_text.text.is_empty() and panel.log_text.get_parent() is ScrollContainer, "new battle with queued rolls does not disclose the settled log")
+	check.call(panel.log_text.text == "第 1 回合" and panel.log_text.get_parent() is ScrollContainer, "入场日志只写当前回合，不提前显示结算或下一回合")
 	affix_button.grab_focus()
 	check.call(panel.side_b.status_hint.visible and panel.side_b.status_hint.text == affix_button.tooltip_text, "keyboard focus reveals the full affix description")
 	var processing: bool = main.is_processing()
@@ -201,7 +208,7 @@ func _test_visuals() -> void:
 	check.call(panel.duel.text == "命中" and panel.side_b.hp_trail.visible and panel.beat_text.text.is_empty(), "paired damage highlights the hit on the field")
 	var preview := panel.log_preview
 	var journal_toggle := panel.log_button
-	check.call(preview.is_visible_in_tree() and preview.text == panel.log_text.text.get_slice("\n", 0)
+	check.call(preview.is_visible_in_tree() and preview.text == panel.log_text.text.get_slice("\n", 1)
 		and not preview.text.contains("\n") and not panel.log_text.is_visible_in_tree(), "默认只显示最近一次结算")
 	journal_toggle.button_pressed = true
 	check.call(panel.log_text.is_visible_in_tree() and not preview.visible, "journal expands to full scrollback")
@@ -217,7 +224,8 @@ func _test_visuals() -> void:
 	check.call(log_at_impact.contains("9 → 5") and log_at_impact == panel.log_text.text, "the log records each visible hit once")
 	_step()
 	check.call(not panel.initiative.visible, "initiative leaves the header after round one")
-	check.call(panel.round_label.text == "第 2 轮" and panel.side_b.is_attacking and panel.side_b.inspect_button.tooltip_text == "淬毒的诡异肉块 · 攻击方" and panel.side_a.total.text == "—", "round advance swaps roles and clears dice")
+	check.call(panel.log_text.text == "第 2 回合\n" + log_at_impact and panel.side_b.is_attacking
+		and panel.side_b.inspect_button.tooltip_text == "淬毒的诡异肉块 · 攻击方" and panel.side_a.total.text == "—", "交接时新增回合标题、交换攻守并清空骰子")
 	check.call(panel.confirm.visible and panel.confirm.disabled, "decision visible but locked until presentation finishes")
 	_step()
 	check.call(panel.side_a.portrait.position == Vector2.ZERO and panel.side_b.portrait.position == Vector2.ZERO
@@ -232,7 +240,7 @@ func _test_visuals() -> void:
 	battle.log = ["二席当前收到的日志"]
 	_broadcast()
 	check.call(panel.log_text.text.contains("攻击 D20 · 基础 5 + 骰 17 + 2 − 修正 2 = 22")
-		and panel.log_text.text.contains("基础 4 + 骰 4 + 修正 1 = 9") and panel.log_text.text.contains("二席当前收到的日志")
+		and panel.log_text.text.contains("基础 4 + 骰 4 + 修正 1 = 9") and panel.log_text.text.ends_with("补充记录\n二席当前收到的日志")
 		and not panel.log_text.text.contains("一席先前收到的日志"), "empty-event seat handoff drains only public beats and replaces the previous seat's notes")
 	room.seat = "player1"
 	_broadcast()

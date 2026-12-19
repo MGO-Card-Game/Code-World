@@ -11,12 +11,13 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 - 从大厅进入「本机双人」会随机生成棋盘并掷先攻骰。探索三个地区，击败峰顶巨龙后，两席都能点「再来一局」。[整局核验](../docs/archive/work-orders/wo14-local-game.md)
 - [棋盘](../docs/work-orders/reference/wo19/overview-960x540.png)、[战斗](../docs/work-orders/reference/wo19/cards-960x540.png)、[商栈](../docs/work-orders/reference/wo19/foothill-960x540.png)和[领奖](../docs/work-orders/reference/wo19/reward-speed-960x540.png)共用右上角的菜单按钮，位置固定在倍速左侧。本机双人可暂停演出，选择「继续游戏」「重新开局」或「返回大厅」。后两项会放弃本局进度。联机时菜单展开「离开房间」，按 Esc 可以收起。
 - 房主可以创建 2–4 人房间，玩家凭房间码加入。等待页显示在线状态，断线后客户端会用原玩家身份尝试回到座位。
-- Godot 已覆盖对局的 25 种阶段。玩家可在三阶段棋盘移动，点地图节点指定步行或传送的落点，处理相遇、交易、地图事件、宝箱、赐福、商店和赌场。
+- Godot 已覆盖对局的 27 种阶段。玩家可在三阶段棋盘移动，点地图节点指定步行或传送的落点，处理相遇、交易、地图事件、宝箱、赐福、商店、铁匠铺和赌场。
+- 停在泉水格后，点击棋盘中央的骰子，按点数加 4 恢复 5～10 点生命，最多回满。泉水骰不消耗移动骰。
 - 战斗支持 PvE/PvP 选牌或直接掷骰，显示先攻、攻守骰、伤害和生命值，并能处理战利品、战败代价、首领挑战和终局重开。点头像展开旅者信息卡，点守关门查看首领情报。
 - 底栏按本机房主或房间服发来的事件顺序播放旁白。棋子、生命、金币和新获得的手牌在相应事件播到时更新。重复广播会按事件 ID 去重。
 - 点右上角的双箭头可在 1× 和 2× 之间切换。[掷骰和走格](../docs/work-orders/reference/wo15.5/travel-960x540.png)、[战斗](../docs/work-orders/reference/wo15.5/battle/guard-960x540.png)、旁白、换手和[领奖](../docs/work-orders/reference/wo15.5/reward-speed-960x540.png)共用本机倍率，演出中途切换会从当前进度继续。首次沿用原来的战斗倍速，此后自动记住选择。联机时各自调速，选牌、决定和领奖仍需本人操作。
 
-移动骰落定后，棋子逐格行进。传送和撤回只展示起点与终点。落点提示结束后进入遭遇或事件。战斗双方各自展示全部骰面和合计，基础值与修正可在战斗记录中回看。命中时同步显示角色动作、伤害和血量。中央判定区分防御成功、伤害抵消、命中和击倒。[WO8 验收记录](../docs/archive/work-orders/wo8-slime-combat.md) · [WO9 路线与验收](../docs/godot-migration.md)
+移动骰落定后，棋子逐格行进。传送和撤回只展示起点与终点。落点提示结束后进入遭遇或事件。战斗双方各自展示全部骰面和合计，基础值与修正可在战斗记录中回看。命中时同步显示角色动作、伤害和血量。中央判定区分防御成功、伤害抵消、命中和击倒。[WO8 验收记录](../docs/archive/work-orders/wo8-slime-combat.md) · [WO9 路线与验收](../docs/archive/work-orders/wo9-board-movement.md)
 
 ## 画面与素材
 
@@ -43,11 +44,11 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 [开场](../docs/work-orders/reference/wo15.5/battle/opening-960x540.png)先显示一组对阵名，随后双方同时掷[先攻骰](../docs/work-orders/reference/wo15.5/battle/initiative-960x540.png)。1× 时这两段分别用时 0.70 秒、0.76 秒，2× 时减半。先攻点数落定后，先行动的一方亮起金圈。先攻点数会淡出，悬停或聚焦立绘可查看姓名与攻守身份。
 
-[霜牙巨兽](../docs/work-orders/reference/wo15.5/giants/frostFang-exchange-960x540.png)和[峰顶巨龙](../docs/work-orders/reference/wo15.5/giants/dragon-exchange-960x540.png)从上方探入，旅者背向镜头站在下方。左上角显示首领名称和生命。金圈标明攻击方，中央箭头指向防守方，双方的骰子与合计放在各自一侧。右上角可展开[战斗记录](../docs/work-orders/reference/wo15.5/giants/dragon-log-960x540.png)。点首领仍可查看原有完整立绘。[山匪头目](../docs/work-orders/reference/wo15.5/giants/banditChief-960x540.png)、普通战、精英战和 PvP 保留左右对峙。
+[霜牙巨兽](../docs/work-orders/reference/wo15.5/giants/frostFang-exchange-960x540.png)从上方探出冰崖，旅者背向镜头站在下方。[峰顶巨龙](../docs/work-orders/reference/wo15.5/giants/summit/dragon-exchange-960x540.png)从右上方俯身，前爪扣住祭坛边缘。旅者站在左下方，侧背向镜头。金圈标明攻击方，箭头指向防守方。峰顶的骰子与合计横排在剑尖和龙爪之间。右上角可展开[战斗记录](../docs/work-orders/reference/wo15.5/giants/summit/dragon-log-960x540.png)查看回合与每一颗骰子的点数。点首领可查看完整立绘。[山匪头目](../docs/work-orders/reference/wo15.5/giants/banditChief-960x540.png)、普通战、精英战和 PvP 保留左右对峙。
 
-峰顶巨龙在祭坛后露出肩颈、喉鳞和翼根。生命低于 40 时，巨龙会在攻击掷骰前发动[真·巨龙打击](../docs/work-orders/reference/wo15.5/giants/dragon-strike.mp4)。前爪从画面左侧探出，击中时同步扣血和播放音效。房间服通过伤害事件的可选字段 `abilitySource` 标识技能来源。连接旧房间服时保留普通受击反馈。
+[峰顶战实机录像](../docs/work-orders/reference/wo15.5/giants/summit/summit.mp4)展示了从先攻到胜利的完整交锋。防御骰落定后，进攻的旅者跃起[突刺](../docs/work-orders/reference/wo15.5/giants/summit/dragon-hit-b-960x540.png)，剑尖抵达龙的下颌时同步闪光和扣血。防守和受击都沿用待机时的举剑图。巨龙生命低于 40 时，在掷攻击骰前发动[真·巨龙打击](../docs/work-orders/reference/wo15.5/giants/summit/dragon-strike-960x540.png)。前爪从右上向左下挥击，[完全减免](../docs/work-orders/reference/wo15.5/giants/summit/dragon-blocked-960x540.png)时爪痕停在剑刃上。房间服通过伤害事件的可选字段 `abilitySource` 标识技能来源。连接旧房间服时保留普通受击反馈。
 
-[首领近景、龙身与前爪、两张场地和背身旅者](assets/battle/giants/)由内置 ImageGen 生成。[布局脚本](scripts/client/ui/battle/giant_arena.gd)按战场尺寸选取 2、3、4 倍像素大小，以冰崖或祭坛边缘对齐角色与投影。背身旅者共用一张 42×48 底图，四席各自缓存一份换色副本。在仓库根目录运行 `godot --headless --script scripts/art/import-giant-art.gd -- <id> <原稿路径> <输出目录>` 可处理单张原稿。素材 ID、提示词和参考图见[生成清单](../docs/work-orders/reference/wo15.5/giants/generation.json)。
+[首领近景、前爪、场地与旅者贴图](assets/battle/giants/)由内置 ImageGen 生成。峰顶举剑图为 68×52，突刺图为 90×56，巨龙头颈为 299×187，前爪为 185×113。960×540 画布下，每个美术像素占 2×2 格，与霜牙战一致。其他尺寸按整数倍缩放。[巨型首领共用脚本](scripts/client/ui/battle/giant_arena.gd)为四席分别缓存背身、举剑与突刺图，只替换兜帽和披风的颜色。[峰顶布局脚本](scripts/client/ui/battle/summit_layout.gd)根据战场尺寸定位石沿、龙爪和旅者。在仓库根目录运行 `godot --headless --script scripts/art/import-giant-art.gd -- <id> <原稿路径> <输出目录>` 可处理单张原稿。素材 ID、提示词和参考图见[生成清单](../docs/work-orders/reference/wo15.5/giants/generation.json)。
 
 WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为风格参考生成原创图。原图保存在项目外。仓库根目录下的后处理脚本使用 Python 3.10+ 和 Pillow，将角色按脚底居中、最近邻采样并清理透明边。背景按 16:9 居中裁切，`--horizon` 指定原图中平台起始高度的比例。以下命令分别处理单张素材、检查游戏资产和生成验收合图。[生成提示词](../docs/work-orders/reference/wo12/stage1-prompts.json) · [后处理脚本](../scripts/art/pixelize_asset.py)
 
@@ -123,9 +124,11 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 - 首领入口会列出技能、挑战进度和购买钥匙后的余额。击败前两位首领后，选择一张永久成长卡即可生效。
 - 终局列出冠军、总回合、全员击败怪物数（含首领）、金币和最终装备。房主在结算时发送本局统计，重连仍可查看。连接未提供总击杀数的旧版房间服时，显示已有的精英和首领战绩。
 
-### 沿途商栈和旅商补给
+### 沿途商栈、铁匠铺和旅商补给
 
-[山脚](../docs/work-orders/reference/wo19/foothill-960x540.png)、[山腰](../docs/work-orders/reference/wo19/mountainside-960x540.png)和[峰顶](../docs/work-orders/reference/wo19/summit-960x540.png)各有自己的店主。悬停或按 Tab 查看商品、购买后余额和[同类装备对比](../docs/work-orders/reference/wo19/compare-4-960x540.png)。单击或按 Enter 直接购买。点「我的背包」查看当前物品，关闭后回到货架。点「暂时隐藏」可查看棋盘。联机时只有选购者能看到卷轴牌面。
+[山脚](../docs/work-orders/reference/wo19/foothill-960x540.png)、[山腰](../docs/work-orders/reference/wo22/cloud-shop-960x540.png)和[峰顶](../docs/work-orders/reference/wo19/summit-960x540.png)各有自己的店主。悬停或按 Tab 查看商品、购买后余额和[同类装备对比](../docs/work-orders/reference/wo19/compare-4-960x540.png)。单击或按 Enter 直接购买。点「我的背包」查看当前物品，关闭后回到货架。点「暂时隐藏」可查看棋盘。联机时只有选购者能看到卷轴牌面。
+
+每层有一座[雪岭铁匠铺](../docs/work-orders/reference/wo22/inscribe-960x540.png)。每次停留可强化或铭刻一次。加工后的装备带有[金锤标记](../docs/work-orders/reference/wo22/equipment-960x540.png)。[山腰新店主](assets/shop/snow_trader.png)和[云海商栈背景](assets/shop/snow_market.png)由 ImageGen 生成，分别以 160×212 和 480×270 导入。铁匠铺沿用原山腰店主和炉火场景。[落锤动画](scripts/client/ui/shop/forge_stage.gd)和敲击音效跟随同一付款事件的进度。
 
 在安全营地或守关门完成行动后，可以打开[旅商补给](../docs/work-orders/reference/wo19/camp-960x540.png)。购买前能看到实际恢复量或金币缺口，结算后可继续购买。在仓库根目录用 `godot --path godot -- --local-seed=10` 启动，选「本机双人」后首掷进入商栈。[素材总览、测试条件与复测命令](../docs/archive/work-orders/wo19-shop-ui.md)
 
@@ -145,12 +148,12 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 ### 战斗
 
-战斗顶部中央只显示本场的「第 1 回合」等回合数。金圈标出攻击方，攻守交接时与回合数一起更新。点战斗立绘可查看玩家资源、敌人技能或首领详情。悬停或聚焦状态图标可读词条说明。战斗演出期间按住空格可临时加速至 2×，松开恢复右上角所选的倍率。
+金圈标出当前攻击方，攻守交接时同步更新。点战斗立绘可查看玩家资源、敌人技能或首领详情。悬停或聚焦状态图标可读词条说明。战斗演出期间按住空格可临时加速至 2×，松开恢复右上角所选的倍率。
 
 - 右下角的骰子按钮用于[直接掷骰](../docs/work-orders/reference/wo15.5/battle/choice-960x540.png)。选择一张或多张卷轴后，同一位置显示[卷轴叠骰子和已选张数](../docs/work-orders/reference/wo15.5/battle/cards-960x540.png)，点击即可出牌并提交。再点选中的牌可取消选择。超过 10 张牌后每页显示 8 张，跨页保留选择。
 - 本机双人对战在底部[提示接手人及其攻守身份](../docs/work-orders/reference/wo15.5/battle/handoff-960x540.png)。联机对战提交后锁定本次操作。公开出牌前，对方只能看到是否已提交。
 - [防御骰落定](../docs/work-orders/reference/wo15.5/battle/duel-1920x1080.png)后，中央数字按双方位置排列，箭头指向防守方。防御足够时显示「防御成功」和「格挡」。攻击超过防御却没造成伤害时，显示「伤害抵消」和「0」。击倒时若伤害超过剩余生命，飘字下方会标明实际扣除的生命。
-- 手牌上方默认只显示最近一次结算。点右上角的卷轴图标，展开[战斗记录](../docs/work-orders/reference/wo15.5/battle/journal-960x540.png)查看先攻、攻防算式和装备效果。用滚轮或 Page Up / Page Down 翻看，按 Esc、点图标或点外部收起。悬停或聚焦手牌时，这一行临时显示卡牌说明。
+- 手牌上方默认只显示最近一次结算。点右上角的卷轴图标，展开[战斗记录](../docs/work-orders/reference/wo15.5/battle/journal-960x540.png)查看先攻、攻防算式和装备效果。战斗回合数只在记录中显示，每场从「第 1 回合」开始，最新回合排在最上方。用滚轮或 Page Up / Page Down 翻看，按 Esc、点图标或点外部收起。悬停或聚焦手牌时，这一行临时显示卡牌说明。
 - PvE 胜利后回到地图，[战利品](../docs/work-orders/reference/wo15.5/battle/victory-960x540.png)在棋盘上弹出。点「暂时隐藏」可以查看地图和玩家资源，从「查看战斗奖励」返回原来的结果，点「收下奖励」继续对局。
 
 ## 启动与双人联调
@@ -234,6 +237,6 @@ godot --headless --path godot --script res://tests/integration/run_local_debug_s
 ```
 
 - [本机整局](tests/integration/run_local_journey_smoke.gd)通过主场景和客户端逐手核对房主、操作者与两席视图。默认只检查棋盘，`--journeys` 追加 12 局、重开和新局移动骰。
-- [多人模拟](tests/integration/run_multiplayer_sim.gd)使用 [GDScript 决策器](tests/support/journey_policy.gd)驱动 2、3、4 席各两局，对比规则状态、广播与暗牌，验证 25 个阶段的超时决策，以及重开和首手。给 `check-multiplayer.ps1` 加 `-Capture` 可保存交易双方与旁观者的画面。将输出目录传给 `check-room.ps1 -ReplayDirectory <目录>` 会并行回放 2、3、4 席各一局，各自使用独立端口。
+- [多人模拟](tests/integration/run_multiplayer_sim.gd)使用 [GDScript 决策器](tests/support/journey_policy.gd)驱动 2、3、4 席各两局，对比规则状态、广播与暗牌，验证 27 个阶段的超时决策，以及重开和首手。给 `check-multiplayer.ps1` 加 `-Capture` 可保存交易双方与旁观者的画面。将输出目录传给 `check-room.ps1 -ReplayDirectory <目录>` 会并行回放 2、3、4 席各一局，各自使用独立端口。
 - [房间服检查](../scripts/verify/check-room.ps1)自动选择本机端口，验证五客户端双房间、断线重连、双进程开局和真实 30 秒超时。可指定已解压的 `-ClientPack` 和 `-ServerExe`。详见[联机复测](../docs/guides/server-and-deploy.md)。
 - [本机调试](tests/integration/run_local_debug_smoke.gd)检查 F3 调试面板。[Windows 导出检查](../scripts/verify/check-export-isolation.ps1)使用匹配引擎的导出模板，验证 Debug 功能与 Release 隔离。

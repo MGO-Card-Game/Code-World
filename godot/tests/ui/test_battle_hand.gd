@@ -116,7 +116,7 @@ func _check_hand_layout() -> void:
 		window.size = canvas
 		await main.get_tree().process_frame
 		await main.get_tree().process_frame
-		var controls: Array[Control] = [panel.round_label, panel.side_a.bar, panel.side_b.bar, panel.duel, panel.hand, panel.confirm,
+		var controls: Array[Control] = [panel.side_a.bar, panel.side_b.bar, panel.duel, panel.hand, panel.confirm,
 			panel.log_button, main.game_menu, main.playback_speed]
 		var clear := Vector2i(panel.size) == canvas and panel.hand.get_parent_control().get_global_rect().encloses(panel.hand.get_global_rect())
 		for i in controls.size():
@@ -171,14 +171,14 @@ func _test_opening_names() -> void:
 		await main.get_tree().process_frame
 		var intro := panel.opening
 		check.call(intro.is_visible_in_tree() and intro.name_a.text == a.actor_name and intro.name_b.text == b.actor_name
-			and intro.versus.text == "VS" and not panel.initiative.visible and not panel.round_label.visible
+			and intro.versus.text == "VS" and not panel.initiative.visible and not panel.has_node("Stage/Round")
 			and not a.attack_ring_visible and not b.attack_ring_visible and not panel.confirm.visible,
 			"开场只用一组对阵名，隐藏回合、先攻和操作")
 		for name_label: Label in [intro.name_a, intro.name_b]:
 			var rect := name_label.get_global_rect()
 			check.call(intro.get_global_rect().encloses(rect) and not rect.intersects(intro.versus.get_global_rect())
 				and name_label.get_visible_line_count() == name_label.get_line_count(), "长名不裁切、不与 VS 相交")
-		check.call((intro.name_b.position.y < intro.name_a.position.y) == (pass_index > 0), "山匪头目左右排列，两场高大首领上敌下我")
+		check.call((intro.name_b.position.y < intro.name_a.position.y) == (pass_index == 1), "山匪与巨龙横排对阵名，霜牙上敌下我")
 		main._process(0.6 / rate)
 		var alpha := intro.modulate.a
 		_broadcast()
@@ -187,12 +187,12 @@ func _test_opening_names() -> void:
 		check.call(alpha > 0 and alpha < 1 and intro.modulate.a == alpha, "重复广播不重播淡出")
 		main._process(0.1 / rate)
 		check.call(not intro.visible and panel.initiative.visible and not a.total.visible and not b.total.visible
-			and not a.attack_ring_visible and not b.attack_ring_visible and panel.log_text.text.is_empty(),
+			and not a.attack_ring_visible and not b.attack_ring_visible and panel.log_text.text == "第 1 回合",
 			"700ms 后先攻骰同时滚动，落定前不透露胜方和修正结果")
 		main._process(0.35 / rate)
 		check.call(a.total.text == "8" and b.total.text == "3" and a.attack_ring_visible and not b.attack_ring_visible
-			and panel.log_text.text.count("先攻 8 : 3") == 1 and not panel.round_label.visible, "先攻含修正并在落定后显示金圈")
-		check.call((b._dice_stack.global_position.y < a._dice_stack.global_position.y) == (pass_index > 0), "先攻骰位置与对阵名一致")
+			and panel.log_text.text.count("先攻 8 : 3") == 1, "先攻含修正并在落定后显示金圈")
+		check.call((b._dice_stack.global_position.y < a._dice_stack.global_position.y) == (pass_index == 1), "先攻骰位置与对阵名一致")
 		main._process(0.33 / rate)
 		check.call(panel.initiative.modulate.a > 0.0 and panel.initiative.modulate.a < 1.0
 			and panel.initiative.modulate.a == a._dice_stack.modulate.a and b._dice_stack.modulate.a == a._dice_stack.modulate.a,
@@ -206,8 +206,8 @@ func _test_opening_names() -> void:
 		main.playback_speed.button_pressed = false
 		_broadcast()
 		check.call(not intro.visible and not panel.initiative.visible and not a._dice_stack.visible and not b._dice_stack.visible
-			and not main.playback.is_playing() and panel.round_label.visible and panel.round_label.text == "第 1 轮"
-			and a.attack_ring_visible, "自然结束、内部收尾或切席后均只留回合与金圈")
+			and not main.playback.is_playing() and panel.log_text.text.count("第 1 回合") == 1
+			and a.attack_ring_visible, "自然结束、内部收尾或切席后保留金圈，日志只记一次回合")
 		b.inspect_button.grab_focus()
 		check.call(b.status_hint.is_visible_in_tree() and b.status_hint.text == b.actor_name + " · 防守方"
 			and b.inspect_button.accessibility_description == b.status_hint.text, "键盘聚焦和读屏提示完整姓名和攻守方")

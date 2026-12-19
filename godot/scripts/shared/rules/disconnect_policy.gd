@@ -13,6 +13,7 @@ const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Penalty = preload("res://scripts/shared/rules/pvp_penalty.gd")
 const Rewards = preload("res://scripts/shared/rules/rewards.gd")
 const Shop = preload("res://scripts/shared/rules/shop.gd")
+const Forge = preload("res://scripts/shared/rules/forge.gd")
 const Casino = preload("res://scripts/shared/rules/casino.gd")
 const Result = preload("res://scripts/shared/rules/action_result.gd")
 
@@ -82,6 +83,8 @@ static func _resolve(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 	match phase.kind:
 		"awaitingRoll": return _skip(draft, seat, "本回合跳过。", data)
 		"turnComplete": return _skip(draft, seat, "自动结束回合。", data)
+		"springRoll":
+			if not Tiles.roll_spring(draft, data): return false
 		"scrollTargetChoice": return _skip(draft, seat, "放弃本次针对。", data)
 		"mapEventScrollChoice": return _skip(draft, seat, "放弃复制卷轴。", data)
 		"scrollDiscardChoice":
@@ -131,6 +134,8 @@ static func _resolve(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 			if not Rewards.choose_stat_growth(draft, "maxHp", data): return false
 		"shop":
 			if not Shop.leave_shop(draft, data): return false
+		"forge":
+			if not Forge.leave(draft): return false
 		"casino":
 			if phase.casino.has("result") and not Casino.acknowledge_casino_result(draft): return false
 			if not Casino.leave_casino(draft, data): return false

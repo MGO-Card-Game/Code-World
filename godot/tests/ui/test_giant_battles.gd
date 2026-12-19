@@ -4,10 +4,10 @@ extends "res://tests/ui/test_battle_controls.gd"
 const Giants = preload("res://scripts/client/ui/battle/giant_arena.gd")
 const State = preload("res://scripts/shared/rules/state.gd")
 const CANVASES := [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080),
-	Vector2i(960, 720), Vector2i(1280, 540)]
+	Vector2i(960, 720), Vector2i(1280, 540), Vector2i(960, 900), Vector2i(1920, 540)]
 const EYES := {
 	"frostFang": Rect2(121, 54, 36, 10),
-	"dragon": Rect2(88, 69, 108, 15),
+	"dragon": Rect2(53, 95, 20, 15),
 }
 var double_speed := false
 
@@ -38,17 +38,28 @@ func run() -> void:
 
 
 func _test_art() -> void:
-	var seen := {}
-	var original := Giants.BACK.get_image().get_data()
-	for color: Color in Giants.Palette.SEAT_COLORS:
-		var back := Giants.traveler(color)
-		var image := back.get_image()
-		var signature := hash(image.get_data())
-		check.call(image.get_used_rect() == Giants.BACK.get_image().get_used_rect() and not seen.has(signature)
-			and back == Giants.traveler(color) and back != PanelUI.Sprites.traveler_portrait(color),
-			"背身立绘共用轮廓，按席位配色与缓存 " + color.to_html())
-		seen[signature] = true
-	check.call(Giants.BACK.get_image().get_data() == original, "席位换色不修改蓝色母图")
+	for sprite: Texture2D in [Giants.SUMMIT_HERO, Giants.THRUST, Giants.PORTRAITS.dragon, Giants.DRAGON_CLAW]:
+		var palette := {}
+		var image := sprite.get_image()
+		for y in image.get_height():
+			for x in image.get_width():
+				var c := image.get_pixel(x, y)
+				if c.a > 0.0:
+					palette[c.to_rgba32()] = true
+		check.call(palette.size() <= 32 and palette.has(Color("0d0914").to_rgba32()),
+			"峰顶使用有限色板和统一墨线 " + sprite.resource_path)
+	for pose: Texture2D in [Giants.BACK, Giants.SUMMIT_HERO, Giants.THRUST]:
+		var seen := {}
+		var original := pose.get_image().get_data()
+		for color: Color in Giants.Palette.SEAT_COLORS:
+			var hero := Giants.traveler(color, pose)
+			var image := hero.get_image()
+			var signature := hash(image.get_data())
+			check.call(image.get_used_rect() == pose.get_image().get_used_rect() and not seen.has(signature)
+				and hero == Giants.traveler(color, pose) and hero != PanelUI.Sprites.traveler_portrait(color),
+				"同一姿势共用轮廓，按席位配色与缓存 " + pose.resource_path + color.to_html())
+			seen[signature] = true
+		check.call(pose.get_image().get_data() == original, "席位换色不修改蓝色母图 " + pose.resource_path)
 	for enemy: String in Giants.PORTRAITS:
 		var portrait: Texture2D = Giants.PORTRAITS[enemy]
 		var backdrop: Texture2D = Giants.FLOORS[enemy]
@@ -79,24 +90,34 @@ func _composition(enemy: String) -> void:
 	var art := boss.portrait.get_global_rect()
 	var unit := Giants.unit(arena.size)
 	var eyes: Rect2 = EYES[enemy]
-	eyes = Rect2(art.position + eyes.position * unit, eyes.size * unit)
-	check.call(art.position.y < 0 and arena.encloses(eyes) and not eyes.intersects(panel.round_label.get_global_rect())
+	var scale := art.size / boss.portrait.texture.get_size()
+	eyes = Rect2(art.position + eyes.position * scale, eyes.size * scale)
+	check.call(art.position.y < 0 and arena.encloses(eyes) and not panel.has_node("Stage/Round")
+		and boss.inspect_button.get_global_rect().position.y == arena.position.y
 		and not eyes.intersects(boss._hud.get_global_rect()) and not boss._hud.get_global_rect().intersects(art),
-		"标题避开双眼，首领血条避开立绘 " + enemy + str(window.size))
+		"首领立绘从画布顶端即可点击，双眼无遮挡，血条避开立绘 " + enemy + str(window.size))
 	check.call(boss.boss_name.visible and boss.boss_name.text == PanelUI.Catalog.enemy_name(enemy)
 		and boss.boss_name.get_global_rect().end.y <= boss._hud.global_position.y and boss._hud.position.y < 60
 		and hero._hud.get_global_rect().end.y < panel.hand.global_position.y and arena.encloses(hero.portrait.get_global_rect()),
 		"上方首领名称血条、下方旅者和手牌各自留位 " + enemy)
-	check.call(art.size == boss.portrait.texture.get_size() * unit and hero.portrait.size == Giants.BACK.get_size() * unit
-		and absf(art.get_center().x - hero.portrait.get_global_rect().get_center().x) < 1.0, "双方同轴并保持整数像素 " + enemy)
 	var background: ShaderMaterial = panel.get_node("Stage/Scenery")._backdrop.material
-	var torso: Texture2D = background.get_shader_parameter("dragon_body")
+	var rim: float = background.get_shader_parameter("ledge_y")
 	if enemy == "frostFang":
+		check.call(art.size == boss.portrait.texture.get_size() * unit and hero.portrait.size == Giants.BACK.get_size() * unit
+			and absf(art.get_center().x - hero.portrait.get_global_rect().get_center().x) < 1.0, "霜牙与背身旅者同轴并保持整数像素")
 		var lip := Giants.edge(arena.size)
-		check.call(torso == null and absf(art.end.y - lip - 6 * unit) < 1 and hero.portrait.global_position.y > lip, "霜牙巨兽爪尖压过崖沿")
+		check.call(rim < 0 and absf(art.end.y - lip - 6 * unit) < 1 and hero.portrait.global_position.y > lip, "霜牙巨兽爪尖压过崖沿")
 	else:
-		check.call(torso == Giants.DRAGON_BODY and not panel.strike.visible
-			and absf(art.end.y - Giants.edge(arena.size) - 3 * unit) < 1, "巨龙常态露出肩颈，收起前爪 " + str(window.size))
+		var traveler := hero.portrait.get_global_rect()
+		check.call(traveler.end.x < art.position.x and traveler.position.y > eyes.end.y
+			and hero.portrait.texture == Giants.traveler(Color(player.color), Giants.SUMMIT_HERO)
+			and traveler.size == Giants.SUMMIT_HERO.get_size() * unit
+			and art.size == Giants.PORTRAITS.dragon.get_size() * boss.summit.step
+			and arena.encloses(boss.inspect_button.get_global_rect()), "旅者立于左下，龙头在右上，点击范围留在场内")
+		check.call(rim > 0 and panel.strike.visible and not panel.strike.active
+			and panel.strike.global_position.x > eyes.end.x and panel.strike.global_position.y < rim
+			and panel.strike.to_global(Vector2(35, 108)).y > rim
+			and absf(rim - boss.summit.rim - 2) < 1, "常态前爪扣住祭坛边缘 " + str(window.size))
 	for actor in [boss, hero]:
 		Pointer.click_button(actor.inspect_button)
 		await _settle()
@@ -107,16 +128,17 @@ func _composition(enemy: String) -> void:
 			await _shot(enemy + "-intel")
 		_key(KEY_ESCAPE)
 		await _settle()
-		check.call(not panel.opening.visible and panel.round_label.visible and not main.playback.is_playing(), "返回近景不重播入场")
-	if window.size == Vector2i(960, 540) and enemy == "frostFang":
+		check.call(not panel.opening.visible and panel.log_text.text.count("第 1 回合") == 1
+			and not main.playback.is_playing(), "返回近景不重播入场或重复记录回合")
+	if window.size == Vector2i(960, 540):
 		var original: String = player.color
 		for index in Giants.Palette.SEAT_COLORS.size():
 			var color: Color = Giants.Palette.SEAT_COLORS[index]
 			player.color = "#" + color.to_html(false)
 			client._publish_local_room()
 			await _settle()
-			check.call(hero.portrait.texture == Giants.traveler(color), "近景读取本场旅者颜色 " + str(index + 1))
-			await _shot("seat-" + str(index + 1))
+			check.call(hero.portrait.texture == Giants.traveler(color, Giants.SUMMIT_HERO if enemy == "dragon" else Giants.BACK), "近景读取本场旅者颜色 " + str(index + 1))
+			await _shot(("dragon-seat-" if enemy == "dragon" else "seat-") + str(index + 1))
 		player.color = original
 		client._publish_local_room()
 		await _settle()
@@ -126,23 +148,35 @@ func _composition(enemy: String) -> void:
 	client._publish_local_room()
 	main._process(1.0)
 	await _settle()
-	var upper := boss.dice_grid.get_global_rect()
-	var lower := hero.dice_grid.get_global_rect()
-	check.call(panel.duel.visible and panel.duel.vertical and panel.duel.text == "14 ↑ 8" and panel.duel.accessibility_name == "下方攻击 14，上方防守 8"
+	var defending := boss.dice_grid.get_global_rect()
+	var attacking := hero.dice_grid.get_global_rect()
+	var vertical := enemy == "frostFang"
+	check.call(panel.duel.visible and panel.duel.vertical == vertical and panel.duel.inline_dice != vertical
+		and panel.duel.text == ("14 ↑ 8" if vertical else "14 » 8")
+		and panel.duel.accessibility_name == ("下方攻击 14，上方防守 8" if vertical else "左方攻击 14，右方防守 8")
 		and panel.confirm.disabled and panel.hand.next.is_visible_in_tree() and hero.dice_grid.get_child_count() == 2
-		and hero.total.text == "14" and boss.total.text == "8", "满手牌双骰上攻、防御总数与方向 " + enemy)
-	check.call(upper.position.y >= art.end.y and upper.end.y < lower.position.y and lower.end.y <= hero._actor_slot.global_position.y + 2 * unit
-		and upper.get_center().x == lower.get_center().x, "攻防骰不挡首领鼻吻与旅者兜帽 " + enemy + str(window.size))
-	var mid := arena.position.y + Giants.midpoint(arena.size)
-	check.call(upper.get_center().y == mid - Giants.dice_offset(arena.size)
-		and lower.get_center().y == mid + Giants.dice_offset(arena.size), "窗口或对手变更后攻防骰仍关于中线对称 " + enemy + str(window.size))
+		and hero.total.text == "14" and boss.total.text == "8", "满手牌双骰、攻防总数与方向 " + enemy)
+	if vertical:
+		check.call(defending.position.y >= art.end.y and defending.end.y < attacking.position.y
+			and attacking.end.y <= hero._actor_slot.global_position.y + 2 * unit
+			and defending.get_center().x == attacking.get_center().x, "攻防骰不挡霜牙鼻吻与旅者兜帽 " + str(window.size))
+		var mid := arena.position.y + Giants.midpoint(arena.size)
+		check.call(defending.get_center().y == mid - Giants.dice_offset(arena.size)
+			and attacking.get_center().y == mid + Giants.dice_offset(arena.size), "霜牙战攻防骰关于中线对称 " + str(window.size))
+	else:
+		var arrow := panel.duel.get_global_rect().get_center()
+		check.call(hero.portrait.get_global_rect().end.x <= hero.roll.global_position.x
+			and hero.total.get_global_rect().end.x < arrow.x and arrow.x < boss.roll.global_position.x
+			and boss.total.get_global_rect().end.x <= panel.strike.global_position.x, "攻防点数留在剑尖和前爪之间 " + str(window.size))
+		check.call(absf(defending.get_center().y - arrow.y) <= 1 and absf(attacking.get_center().y - arrow.y) <= 1
+			and defending.position.y > eyes.end.y, "两组骰子与横箭头同高，避开龙眼 " + str(window.size))
 	await _shot(enemy + "-exchange")
 	main._process(1.0)
 	Pointer.click_button(panel.log_button)
 	await _settle()
 	var log_rect := panel.log_text.get_parent_control().get_global_rect()
 	check.call(panel.log_text.is_visible_in_tree() and not log_rect.intersects(eyes)
-		and not log_rect.intersects(hero.portrait.get_global_rect()), "近景展开记录时避开眼睛和旅者")
+		and not log_rect.intersects(hero.portrait.get_global_rect()), "近景展开记录时避开眼睛和旅者 " + str(window.size))
 	await _shot(enemy + "-log")
 	_key(KEY_ESCAPE)
 	if enemy == "dragon" and window.size == Vector2i(960, 540):
@@ -166,8 +200,10 @@ func _many_dice(state: Dictionary) -> void:
 		var dice := hero.dice_grid
 		var hidden := count - dice.get_child_count()
 		check.call(hero.get_global_rect().encloses(hero.total.get_global_rect()) and hero.total.text == str(count * 6 + 5)
-			and dice.columns == dice.get_child_count() and dice.get_global_rect().end.y <= hero.portrait.global_position.y + 4
-			and hero._extra_dice.visible == (count == 30) and (hidden == 0 or hero._extra_dice.text == "另 %d 颗" % hidden)
+			and dice.columns == dice.get_child_count() and dice.get_child_count() >= 1
+			and hero.roll.global_position.x >= hero.portrait.get_global_rect().end.x
+			and hero.total.get_global_rect().end.x < panel.duel.get_global_rect().get_center().x
+			and hero._extra_dice.visible == (hidden > 0) and (hidden == 0 or hero._extra_dice.text == "+%d" % hidden)
 			and panel.log_text.text.contains("6 + ".repeat(count - 1) + "6"), "多骰不换行且记录逐颗保留 " + str(count))
 		await _shot("dice-" + str(count))
 		main._process(1.0)
@@ -249,11 +285,20 @@ func _challenge(enemy: String, lose: bool) -> void:
 				await _settle()
 				var up: bool = event.side == "b"
 				var source := "a" if up else "b"
-				check.call(panel.duel.text.contains("↑" if up else "↓") and panel.side_a.attack_ring_visible == up
+				check.call(panel.duel.text.contains(("»" if up else "«") if enemy == "dragon" else ("↑" if up else "↓")) and panel.side_a.attack_ring_visible == up
 					and panel.side_b.attack_ring_visible != up and not panel.confirm.is_visible_in_tree(),
 					"实际攻守方向与高亮一致 " + enemy + source)
 				if not attacked.has(source):
 					await _shot(sample + ("-up" if up else "-down"))
+					if enemy == "dragon" and up:
+						var hp := panel.side_b.bar.value
+						main._process(0.24 / rate)
+						await _settle()
+						check.call(panel.side_a.portrait.texture == Giants.traveler(Color(player.color), Giants.THRUST)
+							and not panel.side_a.dice_grid.is_visible_in_tree() and not panel.side_b.dice_grid.is_visible_in_tree()
+							and not panel.duel.visible and panel.side_b.bar.value == hp and not panel.side_b.change.visible,
+							"突刺途中收起攻防点数，剑尖到达前保留首领生命")
+						await _shot("dragon-takeoff")
 				attacked[source] = true
 			if event.get("abilitySource") == "dragon":
 				check.call(enemy == "dragon" and panel.side_b.bar.value < 40 and event.targetSide == "a",
@@ -265,15 +310,23 @@ func _challenge(enemy: String, lose: bool) -> void:
 				var up: bool = event.targetSide == "b"
 				var actor := panel.side_a if up else panel.side_b
 				var target := panel.side_b if up else panel.side_a
+				if enemy == "dragon" and up and not impacts.has("b"):
+					await _sword_contact(event)
 				main._process(0.14 / rate)
 				await _settle()
-				check.call(not panel.strike.visible
-					and actor.portrait.position == Vector2(0, -14 if up else 14) and target.portrait.position.x == 0
-					and (event.amount == 0 or target.portrait.position.y == (-8 if up else 8))
-					and target.change.visible and panel.duel.visible and panel.duel.text == panel.journal.hit.verdict,
-					"攻击和受击沿上下轴，飘字与结算吻合 " + enemy)
-				var background = panel.get_node("Stage/Scenery")._backdrop.material
-				check.call(background.get_shader_parameter("shadow_shift") == panel.side_b.advance_y(), "地面投影跟随首领 " + enemy)
+				check.call(not panel.strike.active and target.change.visible and panel.duel.visible
+					and panel.duel.text == panel.journal.hit.verdict, "普通攻防只显示对应飘字和结算 " + enemy)
+				if enemy == "dragon":
+					var pose := Giants.THRUST if up else Giants.SUMMIT_HERO
+					check.call(panel.side_a.portrait.texture == Giants.traveler(Color(player.color), pose)
+						and (actor.portrait.position.x > 0 if up else actor.portrait.position.x < 0)
+						and (event.amount == 0 or (target.portrait.position.x > 0 if up else target.portrait.position.x < 0)),
+						"旅者攻击时突刺，防守与受击保持举剑站姿")
+				else:
+					check.call(actor.portrait.position == Vector2(0, -14 if up else 14) and target.portrait.position.x == 0
+						and (event.amount == 0 or target.portrait.position.y == (-8 if up else 8)), "霜牙战攻击和受击沿上下轴")
+					var background = panel.get_node("Stage/Scenery")._backdrop.material
+					check.call(background.get_shader_parameter("shadow_shift") == panel.side_b.advance_y(), "地面投影跟随霜牙")
 				if not impacts.has(event.targetSide) or event.hpAfter == 0:
 					await _shot(sample + ("-defeat" if event.hpAfter == 0 else "-hit-" + event.targetSide))
 				impacts[event.targetSide] = true
@@ -298,13 +351,31 @@ func _challenge(enemy: String, lose: bool) -> void:
 	await _settle()
 
 
+func _sword_contact(event: Dictionary) -> void:
+	var hero := panel.side_a
+	var dragon := panel.side_b
+	var stamp: float = main.playback.queue.progress()
+	for canvas: Vector2i in CANVASES:
+		window.size = canvas
+		await _settle()
+		var tip := hero.portrait.global_position + Vector2(87, 3) * hero.summit.hero_scale
+		var jaw := dragon.portrait.global_position + Vector2(39, 133) * dragon.summit.step
+		check.call(tip.distance_to(jaw) <= 1 and dragon.portrait.material == dragon.flash
+			and dragon.bar.value == event.hpAfter and main.playback.queue.progress() == stamp
+			and dragon.change.visible and panel.journal.hit.id == event.id,
+			"突刺触及下颌时同步闪光、扣血和战报，调整窗口保留命中帧 " + str(window.size))
+		await _shot("dragon-sword")
+	window.size = Vector2i(960, 540)
+	await _settle()
+
+
 func _strike(event: Dictionary, rate: float) -> void:
 	var claw := panel.strike
 	var hero := panel.side_a
 	var before := panel.log_preview.text
 	main._process(0.09 / rate)
 	await _settle()
-	check.call(claw.is_visible_in_tree() and hero.bar.value == event.hpBefore and not hero.change.visible
+	check.call(claw.is_visible_in_tree() and claw.active and hero.bar.value == event.hpBefore and not hero.change.visible
 		and not panel.duel.visible and panel.log_preview.text == before and main.audio.event_audio._played_id != event.id,
 		"探爪时保持命中前的生命、战报和音效")
 	await _shot("dragon-windup")
@@ -316,16 +387,18 @@ func _strike(event: Dictionary, rate: float) -> void:
 	await _shot("dragon-contact")
 	main._process(0.072 / rate)
 	await _settle()
-	check.call(claw.visible and hero.portrait.position.y > 0 and panel.side_b.portrait.position.y > 0,
-		"巨龙探身时旅者受击后退")
+	check.call(claw.active and hero.portrait.position.x < 0 and panel.side_b.portrait.position.x < 0
+		and hero.portrait.texture == Giants.traveler(hero.accent, Giants.SUMMIT_HERO),
+		"巨龙探身时旅者保持握剑姿势后退")
 	var stamp := claw.progress
 	for canvas: Vector2i in CANVASES:
 		window.size = canvas
 		await _settle()
-		var unit := Giants.unit(hero.size)
-		check.call(claw.visible and claw.progress == stamp and claw.scale == Vector2.ONE * unit
-			and absf(claw.global_position.x - hero.portrait.get_global_rect().get_center().x) < 1.0
-			and hero._hud.global_position.y > claw.global_position.y + (claw._target_y + 20) * unit,
+		var unit := hero.summit.step
+		var landing := claw.to_global(claw._target)
+		check.call(claw.active and claw.progress == stamp and claw.scale == Vector2.ONE * unit
+			and hero._actor_slot.get_global_rect().has_point(landing)
+			and hero._hud.global_position.y > landing.y + 20 * unit,
 			"重击中缩放不重播，爪痕随旅者位置变化并避开血条 " + str(window.size))
 		await _shot("dragon-strike")
 	window.size = Vector2i(960, 540)
@@ -335,7 +408,7 @@ func _strike(event: Dictionary, rate: float) -> void:
 	await _shot("dragon-retract")
 	main._process(0.22 / rate)
 	await _settle()
-	check.call(not claw.visible and main.playback.queue.current_event().id == event.id, "伤害时段结束前已收爪")
+	check.call(not claw.active and claw.visible and main.playback.queue.current_event().id == event.id, "伤害时段结束前已收爪")
 
 
 func _strike_edges() -> void:
@@ -363,13 +436,13 @@ func _strike_edges() -> void:
 		var queue: PanelUI.Playback.Queue = main.playback.queue
 		var rate := panel.presentation_rate
 		if scenario == "threshold":
-			check.call(queue.current_event().type == "attackRolled" and not panel.strike.visible,
+			check.call(queue.current_event().type == "attackRolled" and not panel.strike.active,
 				"巨龙生命恰好 40 时直接投攻击骰")
 		elif scenario == "cost":
-			check.call(queue.current_event().type == "scrollConsumed" and panel.cast.visible and not panel.strike.visible,
+			check.call(queue.current_event().type == "scrollConsumed" and panel.cast.visible and not panel.strike.active,
 				"护盾卷轴先亮牌，再结算黑日碎片和龙爪")
 			main._process((queue.remaining_ms() + 10.0) / 1000.0 / rate)
-			check.call(queue.current_event().type == "battleDamage" and not panel.strike.visible and panel.side_a.bar.value == 19,
+			check.call(queue.current_event().type == "battleDamage" and not panel.strike.active and panel.side_a.bar.value == 19,
 				"使用卷轴时黑日碎片的自损不触发龙爪")
 			main._process(0.56 / rate)
 			check.call(panel.strike.visible and panel.side_a.bar.value == 19, "自损之后才是龙爪的起手")
@@ -390,20 +463,23 @@ func _strike_edges() -> void:
 			main._process(0.15 / panel.presentation_rate)
 			await _settle()
 			if scenario == "blocked":
+				var blade := panel.side_a.portrait.global_position + Vector2(60, 11) * panel.side_a.summit.hero_scale
 				check.call(panel.duel.text == "未受伤害" and panel.side_a.bar.value == 20
+					and panel.side_a.portrait.texture == Giants.traveler(panel.side_a.accent, Giants.SUMMIT_HERO)
+					and panel.strike.to_global(panel.strike._blade).distance_to(blade) < 2
 					and not panel.side_a.hp_trail.visible and main.audio.event_audio.stream == main.audio.event_audio.BLOCK,
 					"完全减免技能伤害时仍伸爪，生命不变并播放格挡音")
 			else:
-				check.call(panel.duel.text == "击倒" and panel.side_a.bar.value == 0 and panel.strike.visible
+				check.call(panel.duel.text == "击倒" and panel.side_a.bar.value == 0 and panel.strike.active
 					and queue.pending_events().all(func(e: Dictionary) -> bool: return e.type != "attackRolled"),
 					"致命技能先落爪，再退出战斗，不补掷攻击骰")
 			await _shot("dragon-" + scenario)
 			Pointer.click_button(main.playback_speed)
 		if scenario == "cost":
 			main._on_room_changed(client.room.merged({"resumed":true}, true))
-			check.call(not panel.strike.visible and not main.playback.is_playing(), "断线回座时丢弃播到一半的重击")
+			check.call(not panel.strike.active and not main.playback.is_playing(), "断线回座时丢弃播到一半的重击")
 		main._skip_playback()
-		check.call(not panel.strike.visible, "跳过演出清除前爪 " + scenario)
+		check.call(not panel.strike.active, "跳过演出清除重击 " + scenario)
 		main._on_leave_room()
 		await _settle()
 
@@ -413,7 +489,7 @@ func _reference() -> void:
 	main._process(2.0)
 	await _settle()
 	var backdrop = panel.get_node("Stage/Scenery")._backdrop
-	check.call(not panel.side_a.giant and not panel.side_b.giant and not panel.duel.vertical and not panel.side_b.boss_name.visible
+	check.call(not panel.side_a.giant and not panel.side_b.giant and not panel.duel.vertical and not panel.duel.inline_dice and not panel.strike.visible and not panel.side_b.boss_name.visible
 		and panel.side_a.global_position.x < panel.side_b.global_position.x and panel.side_b.inspect_button.offset_top == 0.0
 		and panel.side_b._dice_stack.vertical and panel.side_b._dice_stack.alignment == BoxContainer.ALIGNMENT_BEGIN
 		and panel.side_b.portrait.texture == PanelUI.Sprites.battle_enemy("banditChief", true)

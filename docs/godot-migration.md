@@ -1,6 +1,8 @@
 # Godot 项目进度与迁移记录
 
-[游戏规则](guides/game-rules.md) · [内容扩展](guides/content-extension.md) · [构建与部署](guides/server-and-deploy.md) · [运行与测试](../godot/README.md#内容同步与测试) · [资料归档](archive/README.md)
+[在办工单](#后续工单) · [已完成工单](#已完成工单) · [归档目录](archive/README.md#已完成的工单)
+
+[游戏规则](guides/game-rules.md) · [内容扩展](guides/content-extension.md) · [构建与部署](guides/server-and-deploy.md) · [运行与测试](../godot/README.md#内容同步与测试) · [设计资料](archive/README.md#设计资料)
 
 **2026-12-15 已完成[工程整理阶段 5](project-structure-refactor.md#阶段-5-验收记录)。** 工具按用途分组，单元测试可以独立运行。[在办工单](#后续工单)继续留在 `work-orders/`，已完成的工单和早期设计资料移至 `archive/`。
 
@@ -16,15 +18,14 @@
 
 ## 后续工单
 
-| 工单 | 待交付内容 | 关键验收 |
-|---|---|---|
-| [WO15.5 · 游戏改进](work-orders/wo15.5-improvements.md) | 已完成[棋盘与玩家布局](work-orders/wo15.5-improvements.md#第一步验收)、[全局演出倍速](work-orders/wo15.5-improvements.md#第二步验收)、[战斗界面与文案](work-orders/wo15.5-improvements.md#第三步验收)和[霜牙巨兽、峰顶巨龙的专属战场](work-orders/wo15.5-improvements.md#第四步验收)。 | 第 10 项已接入[大厅音乐、独立篝火声、三张地图和战斗配乐](work-orders/wo15.5-audio-plan.md)。峰顶两版顺序循环。首领战用《撼山》，其余战斗用《狭路相逢》，每场随机选一版。 |
-| [WO16 · Steam 好友联机](work-orders/wo16-steam-multiplayer.md) | 好友邀请、身份验证、网络传输与实机回座。独立房主已通过本地模拟。 | 完成 Steam 双机整局，补测 3、4 人房间及秘密信息保护。 |
-| [WO17 · 桌面导出与发行](work-orders/wo17-desktop-release.md) | 已有 Windows 联机测试包，待补齐干净环境、设置与日志、正式发行验收 | 干净环境离线启动，按实际发行包复验完整对局与好友联机。 |
-| [WO20 · 分层战利品与商栈](work-orders/wo20-stage-rewards.md) | 已实施。山腰和峰顶提高金币与物品品质，山脚、山腰分别绕场 1、2 圈。 | 现有卡池已完成同种子对照。扩池后在 WO21 单独复测。 |
-| [WO21 · 卷轴与装备扩池](work-orders/wo21-pool-depth.md) | 待设计。优先补足只有一种候选的高稀有度货位，增加防守和反击选择。 | 核对常规池、同档重复率和不同装备搭配的实际取舍。 |
-| [WO22 · 丰富地图格子功能](work-orders/wo22-map-tiles.md) | 待讨论。保留改造现有格子和新增格子类型两种方向，用途、数量与分层安排待定。 | 方案确定后核对地图生成、落点结算、对局节奏与联机表现。 |
-| [WO23 · 地图与战斗出牌演出](work-orders/wo23-scroll-cast.md) | 通用亮牌和指定玩家的卷轴演出已完成，后续做其他分类特效和单卡专属演出。 | [实机验收](work-orders/wo23-scroll-cast.md#实机验收)覆盖地图、背包、攻防连打、提前击败和首领战，另有[四人房绊马索示例](work-orders/reference/wo23/target.png)。 |
+| 工单 | 状态 | 当前进展 | 下一步 |
+|---|---|---|---|
+| [WO15.5 · 游戏改进](work-orders/wo15.5-improvements.md) | 部分完成 | [棋盘布局](work-orders/wo15.5-improvements.md#第一步验收)、[演出倍速](work-orders/wo15.5-improvements.md#第二步验收)、[战斗界面](work-orders/wo15.5-improvements.md#第三步验收)和[首领战场](work-orders/wo15.5-improvements.md#第四步验收)已验收。[配乐和篝火声](work-orders/wo15.5-audio-plan.md)已接入。 | 对比格挡、卷轴和战败的候选音效，完成[试听验收](work-orders/wo15.5-audio-plan.md#试听验收)。 |
+| [WO16 · Steam 好友联机](work-orders/wo16-steam-multiplayer.md) | 暂缓 | 独立房主与断线回座已通过[本地模拟](work-orders/wo16-steam-multiplayer.md#本地模拟验收)。 | 恢复后接入好友邀请、身份验证和传输，验证双机整局、3–4 人房间及暗牌保护。 |
+| [WO17 · 桌面导出与发行](work-orders/wo17-desktop-release.md) | 待验收 | Windows x64 联机测试包已通过[公网开局验证](guides/server-and-deploy.md)。 | 在干净系统用发行包复验离线启动、设置、日志和完整对局。Steam 好友局随 WO16 复验。 |
+| [WO21 · 卷轴与装备扩池](work-orders/wo21-pool-depth.md) | 部分完成 | [新增 5 件 N 和 7 件 R 装备](work-orders/wo21-pool-depth.md#低级装备扩池)，区分 6 件旧装备，已复测商栈同款率和单件战斗表现。 | 评审只有一种候选的高稀有度货位及防守、反击卷轴。 |
+| [WO22 · 丰富地图格子功能](work-orders/wo22-map-tiles.md) | 部分完成 | 泉水掷骰恢复 5～10 点生命。每层一座铁匠铺，可强化、铭刻装备。山腰商栈已有独立店主和场景。 | 试玩时记录加工花费与首次购买钥匙的回合。 |
+| [WO23 · 地图与战斗出牌演出](work-orders/wo23-scroll-cast.md) | 进行中 | [通用亮牌](work-orders/wo23-scroll-cast.md#实机验收)和指定玩家的卷轴演出已完成，见[四人房绊马索示例](work-orders/reference/wo23/target.png)。 | 补齐[分类与稀有度效果](work-orders/wo23-scroll-cast.md#后续效果)，再评估单卡专属演出。 |
 
 ## 当前架构
 
@@ -59,6 +60,8 @@ Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/
 
 - **[WO24 · Web 独立归档与仓库纯化](archive/work-orders/wo24-archive-web-and-pure-godot.md)**。原型已独立归档。主仓已清理前端、旧房间服和对照工具，后续规则扩展只需维护 Godot 工程。
 
+- **[WO20 · 分层战利品与沿途商栈](archive/work-orders/wo20-stage-rewards.md)**。山腰和峰顶提高金币与物品品质，山脚、山腰分别绕场 1、2 圈。已在原卡池完成[同种子对照](archive/work-orders/wo20-stage-rewards.md#5-固定卡池对照)。扩池和复测由 [WO21](work-orders/wo21-pool-depth.md) 跟进。
+
 - **WO19 · 沿途商栈与旅商补给。** 三个地区分别有独立店主和店铺，篝火旅商可连续补给。货架可预览付款后余额、查看同槽装备和打开背包。[实机验收](archive/work-orders/wo19-shop-ui.md) · [商栈](work-orders/reference/wo19/foothill-960x540.png) · [旅商](work-orders/reference/wo19/camp-960x540.png)
 
 - **WO18 · 地图事件界面重构。** 21 种地图事件均有独立像素插画。普通事件分行显示得失，选择时可以预览属性变化，领奖仍使用大卡面。已验证本机双人、2–4 人本机房间服和 Windows 临时导出包。[工单与实机验收](archive/work-orders/wo18-map-event-ui.md) · [插画总览](work-orders/reference/wo18/event-gallery.png) · [调和](work-orders/reference/wo18/harmony-choice-960x540.png)
@@ -74,5 +77,7 @@ Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/
 - **WO11 · 战斗画面精修（已实现）。** 攻击方前移并亮起脚下金圈，双方在换轮时小跳交接。对决数字对应左右角色，箭头指向防守方。战场按事件展示多骰、生命变化和出牌，支持敌情查看与战斗倍速。[工单与验收记录](archive/work-orders/wo11-battle-screen-polish.md)
 
 - **WO10 · 房主本机规则引擎。** 已完成席位授权、视图裁剪、地图事件、商店、赌场、卷轴、装备、相遇、交易、PvE、PvP 与首领终局。[WO10 工单](archive/work-orders/wo10-godot-rules-engine.md) · [整局核验](archive/work-orders/wo10-m3.md)
+
+- **WO9 · 棋盘移动。** 棋子逐格行进，落点提示结束后进入遭遇或事件。种子 108 和 175 分别验证了遇敌和隧道传送。[工单与验收记录](archive/work-orders/wo9-board-movement.md)
+
 - **WO8 · 史莱姆战斗样板（已实现）。** 种子 108 的桌面对局覆盖先攻、攻守骰、命中、防住、末击与领奖，有声和静音分别回放。[工单与验收记录](archive/work-orders/wo8-slime-combat.md)
-- **WO9 · 棋盘移动（已实现）。** 移动骰落定后，棋子沿环路逐格行进，中央提示显示起点、终点和落点类型，随后进入遭遇或事件。种子 108 验证从 1 号格走到 3 号格遇敌，种子 175 验证先走到 6 号隧道再传送至 3 号出口。回归另查环路首尾、倒退、跨区域转移和跳过。[固定对局回放](../godot/tests/integration/run_presentation_smoke.gd) · [棋盘回归](../godot/tests/ui/test_anim_playback.gd)

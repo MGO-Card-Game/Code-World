@@ -42,7 +42,7 @@ func set_cards(cards: Array) -> void:
 			continue
 		var id: String = item.instanceId
 		if id not in _buttons:
-			var button := _make_button(item.kind)
+			var button := _make_button(item)
 			button.pressed.connect(_toggle.bind(id))
 			_grid.add_child(button)
 			_buttons[id] = button
@@ -68,8 +68,9 @@ func selected_names() -> PackedStringArray:
 	return names
 
 
-func _make_button(kind: String) -> Button:
-	var info := Catalog.scroll_info(kind) if _scrolls else Catalog.equipment_info(kind)
+func _make_button(item: Dictionary) -> Button:
+	var kind: String = item.kind
+	var info := Catalog.scroll_info(kind) if _scrolls else Catalog.equipped_info(item)
 	var tint: Color = Palette.RARITY_LINE[info.rarity]
 	var button := Button.new()
 	button.toggle_mode = true
@@ -79,6 +80,8 @@ func _make_button(kind: String) -> Button:
 	button.custom_minimum_size.y = 48
 	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	button.text = "%s\n%s  ·  %s" % [info.name, info.rarity, info.categoryName]
+	if info.get("forged", false):
+		button.text += " · 已锻造"
 	button.accessibility_name = info.name
 	button.accessibility_description = Modal.card_description(info)
 	button.tooltip_text = Catalog.detail_text(info)

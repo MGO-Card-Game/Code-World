@@ -422,6 +422,7 @@ func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback:
 
 func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void:
 	var offered := LootCards.item("equipment", choice.offered.kind, "新装备")
+	offered.info = Catalog.equipped_info(choice.offered)
 	kicker.text = "装备槽已满"
 	title.text = "%s获得了%s  ·  换下或放弃的装备将折算为金币" % [player.name, offered.name]
 	waiting.text = "等待%s选择装备……" % player.name
@@ -429,6 +430,7 @@ func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void
 	var entries := []
 	for item: Dictionary in player.get("equipment", []):
 		var owned := LootCards.item("equipment", item.kind, "已装备")
+		owned.info = Catalog.equipped_info(item)
 		if owned.info.get("category") != offered.info.category:
 			continue
 		entries.append(owned)

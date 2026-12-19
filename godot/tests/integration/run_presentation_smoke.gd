@@ -217,7 +217,7 @@ func _seed_108() -> void:
 		failure = "战斗开场的音乐开关异常"
 		return
 	if (not panel.opening.is_visible_in_tree() or panel.opening.name_a.text != "苍潮旅者" or panel.opening.name_b.text != "史莱姆"
-			or panel.round_label.visible or panel.side_a.attack_ring_visible or panel.side_b.attack_ring_visible or main.overlay_host.has_node("DebugSeat")):
+			or panel.has_node("Stage/Round") or panel.side_a.attack_ring_visible or panel.side_b.attack_ring_visible or main.overlay_host.has_node("DebugSeat")):
 		failure = "the opening must show both names without the seat, round or initiative"
 		return
 	if not captures.is_empty():
@@ -230,7 +230,7 @@ func _seed_108() -> void:
 	if not panel.visible or panel.side_a.roll.text != "先攻骰" or panel.side_a.total.text != "3" or panel.side_b.total.text != "2" or panel.initiative.text != "苍潮旅者先攻":
 		failure = "initiative not readable"
 		return
-	if panel.opening.visible or panel.round_label.visible or not panel.side_a.attack_ring_visible or panel.side_b.attack_ring_visible:
+	if panel.opening.visible or not panel.side_a.attack_ring_visible or panel.side_b.attack_ring_visible:
 		failure = "initiative should replace the opening and mark only its winner"
 		return
 	await _snapshot("03-initiative")
@@ -245,7 +245,7 @@ func _seed_108() -> void:
 				or music.pitch_scale != 1.0 or _bus_peak(&"Music") < 0.001):
 			failure = "战斗曲应在选牌和换回合时按原速持续播放"
 			return
-		if not panel.round_label.visible or panel.round_label.text != "第 %d 轮" % (round_index + 1) or panel.initiative.visible or panel.opening.visible:
+		if panel.log_text.text.get_slice("\n", 0) != "第 %d 回合" % (round_index + 1) or panel.initiative.visible or panel.opening.visible:
 			failure = "wrong battle round or persistent intro"
 			return
 		if round_index == 0 and not captures.is_empty():
@@ -363,7 +363,7 @@ func _capture_battle_sizes(beat: String) -> void:
 			failure = "battle panel did not fill %s" % canvas
 			break
 		var controls: Array[Control] = []
-		for control: Control in [battle.round_label, battle.log_button, main.game_menu, main.playback_speed,
+		for control: Control in [battle.log_button, main.game_menu, main.playback_speed,
 				battle.side_a.inspect_button, battle.side_b.inspect_button, battle.side_a.bar, battle.side_b.bar,
 				battle.get_node("%Cards"), battle.confirm, battle.get_node("%Journal"), battle.log_preview,
 				battle.opening.name_a, battle.opening.versus, battle.opening.name_b, battle.initiative, battle.duel]:
@@ -373,7 +373,7 @@ func _capture_battle_sizes(beat: String) -> void:
 				failure = "%s %s outside battle canvas %s" % [control.name, control.get_global_rect(), canvas]
 				break
 			controls.append(control)
-		for centered: Control in [battle.duel, battle.initiative, battle.round_label]:
+		for centered: Control in [battle.duel, battle.initiative]:
 			if centered.visible and absf(centered.get_global_rect().get_center().x - canvas.x * 0.5) > 1:
 				failure = "%s not centered at %s" % [centered.name, canvas]
 				break

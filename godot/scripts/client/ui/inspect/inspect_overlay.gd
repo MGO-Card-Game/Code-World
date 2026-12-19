@@ -408,7 +408,7 @@ func _show_enemy() -> void:
 	if boss:
 		kicker.text = "首领情报"
 	kicker.add_theme_color_override("font_color", Palette.ENEMY_NAME if boss else Palette.MUTED)
-	%Context.text = "战斗中    ·    第 %d 轮" % enemy.round if boss and fighting else region.get("name", "山路遭遇")
+	%Context.text = "战斗中" if boss and fighting else region.get("name", "山路遭遇")
 	%Context.tooltip_text = ""
 	%Emblem.texture = Sprites.scaled("crown" if boss else "sword", 24)
 	var edge: Color = Palette.REGION_PALETTES.get(_region_id, Palette.REGION_PALETTES.foothill)[2]

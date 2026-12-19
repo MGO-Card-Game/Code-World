@@ -13,6 +13,7 @@ const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Rewards = preload("res://scripts/shared/rules/rewards.gd")
 const Economy = preload("res://scripts/shared/rules/economy.gd")
 const Shop = preload("res://scripts/shared/rules/shop.gd")
+const Forge = preload("res://scripts/shared/rules/forge.gd")
 const Casino = preload("res://scripts/shared/rules/casino.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
 
@@ -38,6 +39,8 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = MapActions.choose_boss_challenge(draft, action.get("challenge"), data)
 		"rollMovement":
 			result = MapActions.roll_movement(draft, data)
+		"rollSpring":
+			result = Tiles.roll_spring(draft, data)
 		"useMapScroll":
 			result = MapActions.new(draft, data).use_map_scroll(action)
 		"chooseScrollTarget":
@@ -70,6 +73,10 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = Shop.buy_shop_offer(draft, action.get("offerId"), data)
 		"leaveShop":
 			result = Shop.leave_shop(draft, data)
+		"forgeEquipment":
+			result = Forge.craft(draft, action, data)
+		"leaveForge":
+			result = Forge.leave(draft)
 		"spinCasino":
 			result = Casino.spin_casino(draft, data)
 		"acknowledgeCasinoResult":

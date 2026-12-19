@@ -207,7 +207,7 @@ func _sync_map_center() -> void:
 	var locked := playing or router.choices.visible or modal_open or picking
 	var reading := board_controls.sync_tools(locked, overlay_host.visible or local_menu.visible)
 	router.extras.visible = not modal_open and not board.region_tabs.visible and not board.rolling_own_die()
-	var roll_event: bool = playback.queue.current_event().get("type") == "movementRolled"
+	var roll_event := playback.rolling_map_die()
 	# 领奖背景透明，收起下层重复的阶段标题、旁白和位置，最小化后恢复。
 	var casting := roster.cast.visible or roster.target_cast.visible
 	router.sync_info(picking or modal_open or reading or board.travel.visible or roll_event or casting, board.is_preview(), picking)
@@ -452,6 +452,7 @@ func _process(delta: float) -> void:
 			roster.animate(progress)
 			shop_casino_overlay.scenery.animate(progress)
 			shop_casino_overlay.animate_spin(playback.queue.current_event(), progress)
+			overlay_host.forge_overlay.animate(playback.queue.current_event(), progress)
 			battle_panel.animate(playback.queue.current_event(), progress)
 			audio.present_event()
 

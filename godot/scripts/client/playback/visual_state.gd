@@ -3,6 +3,8 @@ extends RefCounted
 
 ## 地图和战斗共用的落骰进度，骰面、战报和音效在同一时点揭晓。
 const ROLL_LAND_AT := 0.32
+const MAP_ROLL_TYPES := ["movementRolled", "springRolled"]
+const FORGE_STRIKE_AT := 0.36
 ## 真·巨龙打击借用原伤害事件的前 140 ms 探爪，落爪前保持旧血量和战报。
 const CLAW_LAND_AT := 0.25
 const REVEAL_EVENTS := [

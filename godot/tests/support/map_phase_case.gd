@@ -100,7 +100,7 @@ func _phase_fixtures() -> Dictionary:
 	var pending := {"status": "pending"}
 	var offer := {"gold": 2, "scrolls": [], "equipment": []}
 	var phases := {
-		"awaitingRoll": {}, "turnComplete": {},
+		"awaitingRoll": {}, "springRoll": {}, "turnComplete": {},
 		"encounterChoice": {"choice": {"challengerId": A, "opponentIds": [B], "tileIndex": 1}},
 		"scrollTargetChoice": {"choice": {"playerId": A, "candidateIds": [B], "scrollKind": "plunder",
 			"effectIndex": 0, "resume": "awaitingRoll"}},
@@ -122,6 +122,7 @@ func _phase_fixtures() -> Dictionary:
 		"mapEventNotice": _notice(),
 		"statGrowthChoice": {"choice": {"playerId": A, "stageId": "foothill"}},
 		"shop": {"shop": {"playerId": A, "tileIndex": 3, "offers": []}},
+		"forge": {"forge": {"playerId": A, "tileIndex": 3}},
 		"casino": {"casino": {"playerId": A, "tileIndex": 4, "spins": 0}},
 		"gameOver": {"winnerId": A},
 	}

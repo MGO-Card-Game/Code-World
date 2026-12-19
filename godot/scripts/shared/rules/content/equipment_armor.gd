@@ -63,6 +63,20 @@ static func parry_shield_before_damage(context: Dictionary, _parameters: Diction
 		context.addBattleLog.call("招架盾完全挡下攻击，为下一次反击蓄势。")
 
 
+static func riposte_after_defensive_opposed_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if context.defenseRoll.sum > context.attackRoll.sum and not context.item.has("battleMemo"):
+		context.item.battleMemo = int(parameters.bonus)
+		context.addBattleLog.call("回锋鸢盾比点胜出，下次攻击 +%d。" % context.item.battleMemo)
+
+
+static func riposte_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	if context.dieKind == "attack" and context.item.has("battleMemo"):
+		var bonus: int = context.item.battleMemo
+		context.item.erase("battleMemo")
+		context.modifiers.flatBonus += bonus
+		context.addBattleLog.call("回锋鸢盾趁势反击，本次攻击 +%d。" % bonus)
+
+
 static func slime_suit_before_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
 	if context.dieKind == "defense":
 		context.modifiers.dieSidesCap = mini(context.modifiers.dieSidesCap, int(parameters.defenseSidesCap))
@@ -112,7 +126,15 @@ static func waning_moon_before_damage(context: Dictionary, _parameters: Dictiona
 		context.addBattleLog.call("残月胸甲吸收了这一击的余势，伤害减半至 %d。" % halved)
 
 
-static func worn_iron_before_damage(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
-	if context.incoming > 0:
-		context.reduceDamage.call(1)
-		context.addBattleLog.call("磨损铁甲卸掉了一部分冲击，伤害减少 1。")
+static func wicker_vest_after_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if context.dieKind == "defense" and context.roll.dice[0] % 2 == 0:
+		var bonus := int(parameters.bonus)
+		context.modifiers.flatBonus += bonus
+		context.addBattleLog.call("首颗防御骰为偶数，藤编背心使本次防御 +%d。" % bonus)
+
+
+static func worn_iron_before_damage(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if context.incoming > 0 and context.incoming <= int(parameters.maxDamage):
+		var reduction := int(parameters.reduction)
+		context.reduceDamage.call(reduction)
+		context.addBattleLog.call("磨损铁甲卸去部分冲击，伤害减少 %d。" % reduction)

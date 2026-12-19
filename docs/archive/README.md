@@ -1,6 +1,6 @@
 # 历史工单与设计资料
 
-当前开发入口见[项目进度](../godot-migration.md)、[游戏规则](../guides/game-rules.md)、[内容扩展](../guides/content-extension.md)和[构建部署](../guides/server-and-deploy.md)。
+当前开发入口见[在办工单](../godot-migration.md#后续工单)、[项目进度](../godot-migration.md)、[游戏规则](../guides/game-rules.md)、[内容扩展](../guides/content-extension.md)和[构建部署](../guides/server-and-deploy.md)。
 
 ## 已完成的工单
 
@@ -9,6 +9,7 @@
 | 工单 | 记录 |
 |---|---|
 | WO8 | [史莱姆战斗样板](work-orders/wo8-slime-combat.md) |
+| WO9 | [棋盘移动与隧道传送](work-orders/wo9-board-movement.md) |
 | WO10 | [规则迁移](work-orders/wo10-godot-rules-engine.md) · [M1](work-orders/wo10-m1.md) · [M2](work-orders/wo10-m2.md) · [M3 方案](work-orders/wo10-m3-plan.md) · [整局验收](work-orders/wo10-m3.md) |
 | WO11 | [战斗画面精修](work-orders/wo11-battle-screen-polish.md) |
 | WO12 | [像素美术资产](work-orders/wo12-pixel-art-assets.md) |
@@ -17,6 +18,7 @@
 | WO15 | [本机调试](work-orders/wo15-local-debug.md)，Steam 实机复核跟随 [WO16](../work-orders/wo16-steam-multiplayer.md) |
 | WO18 | [地图事件](work-orders/wo18-map-event-ui.md) |
 | WO19 | [商栈与补给](work-orders/wo19-shop-ui.md) |
+| WO20 | [分层战利品与沿途商栈](work-orders/wo20-stage-rewards.md) · [固定卡池对照](work-orders/wo20-stage-rewards.md#5-固定卡池对照)，扩池后由 [WO21](../work-orders/wo21-pool-depth.md) 复测 |
 | WO24 | [Web 归档与 Godot 仓库清理](work-orders/wo24-archive-web-and-pure-godot.md) |
 
 ## 设计资料

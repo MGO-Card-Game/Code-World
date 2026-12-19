@@ -1,0 +1,127 @@
+extends "res://tests/support/client_scene_case.gd"
+
+const Tiles = preload("res://scripts/shared/rules/tiles.gd")
+const Resources = preload("res://scripts/shared/rules/resources.gd")
+const Art = preload("res://scripts/client/ui/art/shop_art.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
+const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
+
+
+func run() -> void:
+	var running := main.is_processing()
+	var fast: bool = main.playback_speed.button_pressed
+	main.set_process(false)
+	main.playback_speed.set_pressed_no_signal(false)
+	main._set_playback_speed(false)
+	var forge = main.overlay_host.forge_overlay
+	# 种子 59 穿迅雷战靴仍从营地前进两格进店。准备同一局的多种材料，走窗口点击和本机房主。
+	client.start_local_game(59)
+	var game := client._local_host._game
+	var hero: Dictionary = game._state.players[client.room.seat]
+	hero.gold = 180
+	hero.scrolls.clear()
+	for kind in ["echoBlade", "ironRimShield", "stormstepBoots"]:
+		Resources.grant_equipment(game._state, hero, game._data, kind)
+	for kind in ["might", "precision", "frostNail", "heavyStrike", "guard"]:
+		Resources.grant_scroll(game._state, hero, game._data, kind)
+	client._publish_local_room()
+	main._skip_playback()
+	await _settle()
+	var tile: Button = main.board._tile_buttons[3]
+	check.call(tile.get_node("Art").texture == Sprites.landmark("forge") and tile.tooltip_text.contains("铭刻")
+		and tile.tooltip_text.contains("100") and tile.tooltip_text.contains("60") and tile.tooltip_text.contains("120"),
+		"铁匠铺有独立地标和落点说明")
+	Pointer.click_button(main.router.movement_die)
+	check.call(game._state.phase.kind == "forge" and not forge.visible, "实际掷骰进入铁匠铺，落点前不遮挡棋盘")
+	main._skip_playback()
+	await _settle()
+	check.call(forge.is_visible_in_tree() and forge.portrait.texture.resource_path.ends_with("mountainside.png")
+		and forge.BACKDROP.resource_path.ends_with("forge.png") and Art.portrait("mountainside").resource_path.ends_with("snow_trader.png")
+		and Art.backdrop("mountainside").resource_path.ends_with("snow_market.png"), "原白胡子店主和炉火留给铁匠，山腰商栈使用独立素材")
+	check.call(forge.submit.text.contains("100") and forge.balance.text.contains("80") and forge.preview.text == "攻击 +1",
+		"强化前预览价格、效果和余额")
+	var observer := game.view_for("player1")
+	forge.set_game_state(observer, "player1", main.playback)
+	check.call(not forge.submit.visible and not forge.inscribe.is_visible_in_tree() and not forge.leave.visible
+		and forge._cards.is_empty(), "旁观者不能操作铁匠铺，也看不到选材")
+	var limited := game.view_for(hero.id)
+	limited.players[hero.id].gold = 59
+	forge.set_game_state(limited, hero.id, main.playback)
+	check.call(forge.submit.disabled and forge.balance.text.contains("41"), "余额不足时禁用确认并显示差额")
+	limited.players[hero.id].equipment.clear()
+	forge.set_game_state(limited, hero.id, main.playback)
+	check.call(not forge.submit.visible and not forge.leave.disabled and forge.preview.text.contains("还没有"), "空装备可直接离店")
+	client._publish_local_room()
+	await _settle()
+	Pointer.click_button(forge.slots.get_child(2))
+	check.call(forge.inscribe.disabled and forge.preview.text == "移动骰上限 +1", "鞋具仅可强化")
+	Pointer.click_button(forge.slots.get_child(1))
+	Pointer.click_button(forge.inscribe)
+	await _settle()
+	check.call(forge._cards.size() == 1 and forge._cards[0].kind == "guard", "防具只显示合适的防守牌")
+	Pointer.click_button(forge.slots.get_child(0))
+	await _settle()
+	Pointer.click_button(forge.following)
+	check.call(forge.preview.text.contains("痛击") and forge.submit.text.contains("120"), "材料换页显示 R 级价格")
+	Pointer.click_button(forge.previous)
+	await _settle()
+	Pointer.click_button(forge._pickers[1])
+	Pointer.click_button(forge.minimize)
+	await _settle()
+	check.call(not forge.visible and main.router.restore.is_visible_in_tree() and main.router.restore.text == "回到铁匠铺", "铁匠铺可暂时收起")
+	Pointer.click_button(main.router.restore)
+	client._publish_local_room()
+	await _settle()
+	check.call(forge.preview.text.contains("精准卷轴") and forge.submit.text.contains("60") and forge.balance.text.contains("120"),
+		"最小化和重复广播不改变材料")
+	main._on_decision_request_pending(true)
+	check.call(forge.submit.disabled and forge.leave.disabled, "等待房主时锁定提交和离店")
+	main._on_decision_request_pending(false)
+	Pointer.click_button(forge.submit)
+	main._process(0.3)
+	await _settle()
+	var anvil: Rect2 = forge.stage.get_global_rect()
+	check.call(forge.stage.is_visible_in_tree() and forge.wallet.text.contains("180") and forge.leave.disabled
+		and not forge.submit.visible and not main.roster.cast.visible, "落锤前不提前显示扣费，材料不会播放出牌演出")
+	main._process(0.36)
+	check.call(main.audio.event_audio.stream == main.audio.event_audio.FORGE and forge.wallet.text.contains("120"),
+		"落锤时同步声音与扣费")
+	client._publish_local_room()
+	main._process(1.60)
+	await _settle()
+	check.call(forge.stage.get_global_rect() == anvil and not forge.leave.disabled and forge.detail.text.contains("精准卷轴")
+		and game._state.players[hero.id].gold == 120 and game._state.players[hero.id].scrolls.size() == 4,
+		"收据出现时铁砧不跳动，同一材料只消耗一次")
+	Pointer.click_button(forge.leave)
+	await _settle()
+	check.call(not forge.visible and main.router.end_turn.is_visible_in_tree(), "回到原本的回合结束阶段")
+	# 再次到访，先看覆盖提示，再走双倍速强化。
+	var state := game._state
+	var item: Dictionary = state.players[hero.id].equipment.front()
+	Tiles.resolve_tile(state, state.map.tiles[3], true, game._data)
+	client._publish_local_room()
+	main._skip_playback()
+	await _settle()
+	Pointer.click_button(forge.inscribe)
+	check.call(forge.submit.text.contains("覆盖") and forge.preview.text.contains("精准卷轴 → 力量卷轴"), "提示覆盖原铭刻")
+	Pointer.click_button(forge.enhance)
+	main.playback_speed.set_pressed_no_signal(true)
+	main._set_playback_speed(true)
+	Pointer.click_button(forge.submit)
+	main._process(0.4)
+	check.call(forge.stage.progress > 0.45 and forge.stage.progress < 0.50 and forge.wallet.text.contains("20"), "锻造进度跟随双倍速")
+	main._skip_playback()
+	Pointer.click_button(forge.leave)
+	await _settle()
+	Pointer.click_button(main.roster._cards[hero.id])
+	Pointer.click_button(main.roster.info_card)
+	await _settle()
+	var inventory = main.inspect_overlay.inventory
+	var slot = inventory.gear_buttons[item.instanceId]
+	check.call(slot.info.get("forged", false) and slot.tooltip_text.contains("精准卷轴") and slot.tooltip_text.contains("强化 · 攻击 +1")
+		and not Catalog.equipment_info("echoBlade").has("forged"), "装备档案同时保留强化、铭刻和基础效果")
+	main._on_leave_room()
+	main.playback_speed.set_pressed_no_signal(fast)
+	main._set_playback_speed(fast)
+	main.set_process(running)
+	await _settle()

@@ -60,7 +60,7 @@ func present(state: Dictionary, kills: Dictionary) -> void:
 		record.add_theme_color_override("font_color", Palette.TEXT)
 		info.add_child(record)
 		for item: Dictionary in player.equipment:
-			var definition := Catalog.equipment_info(item.kind)
+			var definition := Catalog.equipped_info(item)
 			var icon := Sprites.icon(ShopArt.icon(item.kind))
 			icon.mouse_filter = MOUSE_FILTER_PASS
 			icon.tooltip_text = "%s  ·  %s\n%s" % [definition.name, definition.rarity, definition.description]

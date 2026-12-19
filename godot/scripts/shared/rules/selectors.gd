@@ -9,6 +9,8 @@ static func bonus(player: Dictionary, type: String, target: String, data: Dictio
 	for item: Dictionary in player.equipment:
 		var definition: Dictionary = data.equipment[item.kind]
 		total += _sum(definition.get("modifiers", []), type, target)
+		if item.get("enhanced", false):
+			total += _sum([data.forge.enhancements[definition.category]], type, target)
 		var effects: Dictionary = definition.get("effects", {})
 		if effects.has("modifiers"):
 			var result := Handlers.dispatch_effect(effects.modifiers, {"player": player, "item": item}, data)

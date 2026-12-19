@@ -4,6 +4,7 @@ const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const Giants = preload("res://scripts/client/ui/battle/giant_arena.gd")
+const Summit = preload("res://scripts/client/ui/battle/summit_layout.gd")
 const Face = preload("res://scripts/client/ui/common/roll_face.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
@@ -21,6 +22,9 @@ var portrait := Sprites.icon()
 var dice_grid := GridContainer.new()
 var actor_name := ""
 var giant := false
+var summit: Summit
+var _thrust := 0.0
+var _hit_offset := Vector2.ZERO
 var boss_name := Label.new()
 var health := Label.new()
 var bar := ProgressBar.new()
@@ -37,6 +41,7 @@ var is_attacking := false
 var attack_ring_visible := false
 var _stance := 0
 var _shadow_radius := 32
+var _ground_x := 0
 var _portrait_top := 0
 var _actor_slot := Control.new()
 var _dice_stack := BoxContainer.new()
@@ -150,22 +155,31 @@ func setup_side(side: String) -> void:
 	_layout()
 
 
-func set_portrait(texture: Texture2D, closeup := false) -> void:
-	if giant != closeup:
-		giant = closeup
+func set_portrait(texture: Texture2D, arena := "") -> void:
+	var on_summit := arena == "dragon"
+	if giant != (not arena.is_empty()) or on_summit != (summit != null):
+		giant = not arena.is_empty()
+		summit = Summit.new(size) if on_summit else null
+		_thrust = 0.0
+		_hit_offset = Vector2.ZERO
+		var impact := Summit.JAW / Giants.PORTRAITS.dragon.get_size() if on_summit and _side == "b" else Vector2(-1, -1)
+		flash.set_shader_parameter("impact_uv", impact)
 		_stance = 0
 		anchor_left = 0.0 if giant or _side == "a" else 0.5
 		anchor_right = 1.0 if giant or _side == "b" else 0.5
 		portrait.stretch_mode = TextureRect.STRETCH_SCALE if giant else TextureRect.STRETCH_KEEP_CENTERED
-		inspect_button.offset_top = 0
+		inspect_button.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		bar.custom_minimum_size.x = 112
 		_dice_stack.vertical = not giant
 		_dice_stack.alignment = BoxContainer.ALIGNMENT_CENTER if giant else BoxContainer.ALIGNMENT_BEGIN
+		if on_summit:
+			_dice_stack.alignment = BoxContainer.ALIGNMENT_END if _side == "a" else BoxContainer.ALIGNMENT_BEGIN
+		Palette.apply_text_outline(roll, 2 if on_summit else 1)
 		roll.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if giant else VERTICAL_ALIGNMENT_TOP
 		total.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if giant else VERTICAL_ALIGNMENT_TOP
 		roll.autowrap_mode = TextServer.AUTOWRAP_OFF if giant else TextServer.AUTOWRAP_WORD_SMART
 		_dice_stack.move_child(roll, 0 if giant else 1)
-		_dice_stack.add_theme_constant_override("separation", DICE_GAP if giant else 4)
+		_dice_stack.add_theme_constant_override("separation", DICE_GAP if giant and not on_summit else 4)
 		if not giant:
 			roll.custom_minimum_size.x = 0
 			total.custom_minimum_size.x = 0
@@ -199,10 +213,15 @@ func _place_hud() -> void:
 		if _side == "b":
 			_hud.position = Vector2(12, 47)
 			boss_name.position = Vector2(12, 12)
-			_change_origin = Vector2(center + floorf(_actor_slot.size.x * 0.5) + 4, Giants.edge(size) - 72)
+			if summit:
+				_change_origin = Vector2(summit.head.x - 100, summit.rim - 84 * summit.step)
+			else:
+				_change_origin = Vector2(center + floorf(_actor_slot.size.x * 0.5) + 4, Giants.edge(size) - 72)
 		else:
 			_hud.position = Vector2(center - floorf(_hud.size.x / 2), size.y - maxf(24, _hud.size.y + 1))
 			_change_origin = Vector2(_actor_slot.position.x + _actor_slot.size.x - 16, _actor_slot.position.y + 8)
+			if summit:
+				_change_origin = Vector2(center - 70, _actor_slot.position.y - 62)
 		change.position = _change_origin
 		change.size = Vector2(140, 0)
 		_place_hint()
@@ -221,6 +240,8 @@ func _place_hint() -> void:
 		status_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		status_hint.size = Vector2(minf(216, size.x * 0.24), 0)
 		status_hint.position = Vector2(12, 73 if _side == "b" else size.y - 76)
+		if summit and _side == "a":
+			status_hint.position = Vector2(_actor_slot.position.x, _actor_slot.position.y - 46)
 		return
 	if inspect_button.has_focus():
 		status_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -238,9 +259,12 @@ func _place_giant_dice() -> void:
 	if not giant:
 		return
 	# 切换战场或改变字号后，容器的最小高度在下一次排版更新。每次都按新高度对齐中轴。
-	var row_center := Giants.midpoint(size) + (1 if _side == "a" else -1) * Giants.dice_offset(size)
-	_dice_stack.size = Vector2(size.x, Giants.DIE_SIZE * Giants.unit(size) + 8)
-	_dice_stack.position = Vector2(0, row_center - floorf(_dice_stack.size.y * 0.5))
+	var unit := Giants.unit(size)
+	var origin := Vector2(0, Giants.midpoint(size) + (1 if _side == "a" else -1) * Giants.dice_offset(size))
+	if summit:
+		origin = summit.exchange + Vector2(-summit.dice_width - 9 * unit if _side == "a" else 9 * unit, 0)
+	_dice_stack.size = Vector2(summit.dice_width if summit else size.x, Giants.DIE_SIZE * unit + 8)
+	_dice_stack.position = origin - Vector2(0, floorf(_dice_stack.size.y * 0.5))
 
 
 func _layout() -> void:
@@ -249,25 +273,37 @@ func _layout() -> void:
 	var left := _side == "a"
 	if giant:
 		var unit := Giants.unit(size)
+		if summit:
+			summit = Summit.new(size)
 		if portrait.texture != null:
-			portrait.size = portrait.texture.get_size() * unit
-			_actor_slot.size = portrait.size
-		# 爪尖压住冰沿。龙颌抬高三个美术像素，留出颈甲与祭坛相接的部分。
-		var overhang := 3 if portrait.texture == Giants.PORTRAITS.dragon else 6
-		var bottom := Giants.feet(size) if left else Giants.edge(size) + overhang * unit
-		_actor_slot.position = Vector2(floorf((size.x - _actor_slot.size.x) / 2), bottom - _actor_slot.size.y + _stance)
+			if summit:
+				portrait.size = portrait.texture.get_size() * (summit.hero_scale if left else summit.step)
+				_actor_slot.size = Giants.SUMMIT_HERO.get_size() * summit.hero_scale if left else portrait.size
+			else:
+				portrait.size = portrait.texture.get_size() * unit
+				_actor_slot.size = portrait.size
+		if summit:
+			_actor_slot.position = (summit.hero - Vector2(_actor_slot.size.x / 2, _actor_slot.size.y) if left else summit.head) + Vector2(_stance, 0)
+			if left and accent != Color.TRANSPARENT:
+				_pose_traveler()
+		else:
+			var bottom := Giants.feet(size) if left else Giants.edge(size) + 6 * unit
+			_actor_slot.position = Vector2(floorf((size.x - _actor_slot.size.x) / 2), bottom - _actor_slot.size.y + _stance)
 		if not left:
-			# 只将标题下方的可见部分纳入点击和键盘焦点，角尖允许伸出画布。
-			inspect_button.offset_top = maxf(0, 40 - _actor_slot.position.y)
+			# 角尖和翼根可伸出屏幕。只让可见范围接收点击与键盘焦点。
+			inspect_button.offset_top = maxf(0, -_actor_slot.position.y)
+			inspect_button.offset_right = minf(0, size.x - _actor_slot.position.x - _actor_slot.size.x)
+			inspect_button.offset_bottom = minf(0, size.y - _actor_slot.position.y - _actor_slot.size.y)
 			bar.custom_minimum_size.x = clampf(_actor_slot.position.x - 84, 78, 200)
-		var label_width := 144 if unit == 4 else 78
-		roll.custom_minimum_size.x = label_width
-		total.custom_minimum_size.x = label_width
-		_score_space.custom_minimum_size.x = label_width
-		roll.add_theme_font_size_override("font_size", 24 if unit == 4 else 12)
-		total.add_theme_font_size_override("font_size", 36 if unit == 4 else 24)
+		var large := unit == 4 and (not summit or summit.dice_width >= 290)
+		var label_width := 144 if large else 78
+		roll.custom_minimum_size.x = 0 if summit else label_width
+		total.custom_minimum_size.x = 0 if summit else label_width
+		_score_space.custom_minimum_size.x = 30 if summit else label_width
+		roll.add_theme_font_size_override("font_size", 24 if large else 12)
+		total.add_theme_font_size_override("font_size", 36 if large else 24)
 		_place_giant_dice()
-		_shadow_radius = 12 * unit
+		_shadow_radius = (17 if summit else 12) * unit
 		_place_hud()
 		queue_redraw()
 		return
@@ -293,14 +329,17 @@ func _draw() -> void:
 			# 光圈贴着崖沿或祭坛，交换攻守时跟随站位。
 			var unit := Giants.unit(size)
 			var center := Vector2i(floori(size.x / 2), int(Giants.edge(size)) + 6 * unit + _stance - 7)
-			if portrait.texture == Giants.PORTRAITS.frostFang:
+			if summit:
+				_draw_ring(Vector2i(summit.claw) + Vector2i(49, 97) * summit.step, 58 * summit.step)
+			else:
 				for sign_x: int in [-1, 1]:
 					_draw_ring(center + Vector2i(sign_x * 99 * unit, 0), 36 * unit)
-			else:
-				_draw_ring(center, 94 * unit)
 		return
 	# All grounded sprites have two clear texel rows below their feet.
-	var feet := Vector2i(_actor_slot.position + Vector2(_actor_slot.size.x / 2, _actor_slot.size.y - 3 * Palette.UNIT - 1))
+	var pixel := Giants.unit(size) if summit else Palette.UNIT
+	var feet := Vector2i(_actor_slot.position + Vector2(_actor_slot.size.x / 2, _actor_slot.size.y - 3 * pixel - 1))
+	if summit:
+		feet.x += _ground_x
 	var radius := _shadow_radius
 	var shadow := Palette.INK.darkened(0.48)
 	draw_rect(Rect2i(feet.x - radius, feet.y, radius * 2, 4), shadow)
@@ -342,8 +381,9 @@ func set_stance(attacker: String, both_standing: bool, from_attacker := "", prog
 		step = roundi(lerpf(STANCE_STEP if from_attacker == _side else 0, step, progress))
 	var offset := step if _side == "a" else -step
 	if giant:
-		if -offset != _stance:
-			_stance = -offset
+		var shift := offset if summit else -offset
+		if shift != _stance:
+			_stance = shift
 			_layout()
 		return
 	if offset != _stance:
@@ -398,13 +438,13 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	_roll_text = "%s · D%d" % ["攻击" if attacking else "防御", _sides]
 
 
-func animate(side: String, event: Dictionary, progress: float, paired_hit := false) -> void:
+func animate(side: String, event: Dictionary, progress: float, paired_hit := false, thrust := 0.0) -> void:
 	var kind: String = event.get("type", "")
 	var initiative := kind == "initiativeRolled"
 	var rolling: bool = initiative or (kind in ["attackRolled", "defenseRolled"] and event.get("side") == side)
 	var faces: Array = [int(event.get("rollA" if side == "a" else "rollB", 0))] if initiative else _faces
 	_present_dice(faces, _sides, progress if rolling else 1.0)
-	_dice_stack.visible = not faces.is_empty() and (not giant or kind in ["initiativeRolled", "attackRolled", "defenseRolled"])
+	_dice_stack.visible = thrust == 0 and not faces.is_empty() and (not giant or kind in ["initiativeRolled", "attackRolled", "defenseRolled"])
 	_dice_stack.modulate.a = 1.0 - smoothstep(0.76, 1.0, progress) if initiative else 1.0
 	var landed := not rolling or progress >= Visual.ROLL_LAND_AT
 	if not landed and not faces.is_empty():
@@ -420,6 +460,8 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 	if cast.visible:
 		cast.size = Vector2(220, 26)
 		var origin := Vector2(_actor_slot.position.x - 226, _actor_slot.position.y + 16) if giant and _side == "a" else _change_origin - Vector2(40, 0)
+		if summit:
+			origin = Vector2(_actor_slot.position.x, _actor_slot.position.y - 40)
 		cast.position = origin - Vector2(0, roundi(14 * progress))
 		# 抬手时在角色身边短暂标明出牌，放大卡面落位后让出空间。
 		cast.modulate.a = 1.0 - smoothstep(0.06, 0.22, progress)
@@ -432,13 +474,20 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 		var direction := 1 if side == "a" else -1
 		var pulse := sin(PI * minf(progress * 2, 1.0))
 		if paired_hit and event.get("targetSide") != side:
-			if giant:
+			if summit:
+				if side == "b":
+					offset_x = -roundi(17 * pulse * Giants.unit(size))
+					offset_y = roundi(5 * pulse * Giants.unit(size))
+			elif giant:
 				offset_y = -direction * roundi(14 * pulse)
 			else:
 				offset_x = direction * roundi(20 * pulse)
 				offset_y = -roundi(4 * pulse)
 		elif event.get("targetSide") == side and int(event.get("amount", 0)) > 0:
-			if giant:
+			if summit:
+				offset_x = -direction * roundi(8 * pulse * Giants.unit(size))
+				offset_y = -roundi(3 * pulse * Giants.unit(size))
+			elif giant:
 				offset_y = direction * roundi(8 * pulse)
 			else:
 				offset_x = -direction * roundi(12 * pulse)
@@ -449,8 +498,34 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 		offset_y = roundi(8 * progress)
 		if progress < 0.75 and floori(progress * 8) % 2 == 1:
 			tint.a = 0.25
-	portrait.position = Vector2(offset_x, offset_y)
+	if summit and _side == "a":
+		_thrust = thrust
+		_hit_offset = Vector2(offset_x, offset_y)
+		_pose_traveler()
+	else:
+		portrait.position = Vector2(offset_x, offset_y)
+	if summit and _side == "b":
+		tint *= Color(0.88, 0.84, 0.95)
 	portrait.modulate = tint.darkened(0.4) if bar.value == 0 and kind != "battleDamage" else tint
+
+
+func _pose_traveler() -> void:
+	var pose := Giants.THRUST if _thrust > 0 else Giants.SUMMIT_HERO
+	var k := summit.hero_scale
+	portrait.texture = Giants.traveler(accent, pose)
+	portrait.size = pose.get_size() * k
+	var offset := (_actor_slot.size - portrait.size) * Vector2(0.5, 1)
+	if pose == Giants.THRUST:
+		# 剑尖落在下颌前，脚底投影只沿地面移动。
+		var target := summit.jaw - Summit.SWORD_TIP * k - _actor_slot.position
+		offset = offset.lerp(target, _thrust) - Vector2(0, 9 * k * sin(PI * _thrust))
+	else:
+		offset += _hit_offset
+	portrait.position = offset.round()
+	var ground_x := roundi(offset.x + (portrait.size.x - _actor_slot.size.x) * 0.5) if pose == Giants.THRUST else roundi(_hit_offset.x)
+	if _ground_x != ground_x:
+		_ground_x = ground_x
+		queue_redraw()
 
 
 func advance_y() -> float:
@@ -465,10 +540,13 @@ func _present_dice(faces: Array, sides: int, progress: float) -> void:
 	if giant:
 		# 上下对峙时只排一行，叠加大量卷轴时仍显示总值。完整骰面可查战斗记录。
 		width = size.x - 2 * (roll.custom_minimum_size.x + DICE_GAP)
-		if count * (art + 4 + gap) - gap > width:
-			width -= _extra_dice.custom_minimum_size.x + DICE_GAP
-			count = maxi(0, floori((width + gap) / (art + 4 + gap)))
-			_extra_dice.text = "另 %d 颗" % (faces.size() - count)
+		if summit:
+			width = summit.dice_width - (96 if roll.get_theme_font_size("font_size") == 12 else 188)
+		if count > 1 and count * (art + 4 + gap) - gap > width:
+			width -= 38 if summit else _extra_dice.custom_minimum_size.x + DICE_GAP
+			count = maxi(1, floori((width + gap) / (art + 4 + gap)))
+			_extra_dice.custom_minimum_size.x = 0 if summit else 52
+			_extra_dice.text = ("+%d" if summit else "另 %d 颗") % (faces.size() - count)
 	_extra_dice.visible = count < faces.size()
 	dice_grid.columns = maxi(1, mini(count, floori((width + gap) / (art + 4 + gap))))
 	while dice_grid.get_child_count() > count:

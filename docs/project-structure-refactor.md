@@ -419,7 +419,7 @@ Linux 仅验证导出与包内容。联机验证均为本机回环，未部署�
 | 目标位置 | 内容与迁移规则 |
 |---|---|
 | `docs/guides/` | `GameRule.md` 改名为 `game-rules.md`，`godot-server.md` 改为 `server-and-deploy.md`，`content-extension.md` 保持原名。现行指南随代码同步维护 |
-| `docs/work-orders/` | 保留进行中、待设计和待验收工单。当前包括 WO15.5 及音频方案、WO16、WO17、WO20–WO22 和 WO23 |
+| `docs/work-orders/` | 保留未结工单及配套方案。当前状态和下一步见[在办工单](godot-migration.md#后续工单) |
 | `docs/godot-migration.md` | 保留现有入口作为项目索引，链接现行指南、在办工单与已完成记录。重构期间本方案保持当前路径 |
 | `docs/design/` | 保留像素设计源稿和资源说明 |
 | `docs/archive/drafts/`、`docs/archive/specs/` | 归类 `寰宇之剑.md`、`新卷轴grok.md`、`buff.md`、`newCard.md`、`手牌UI重构.md`、`UI视觉重做.md` 和已结束的 `docs/superpowers/specs/` |

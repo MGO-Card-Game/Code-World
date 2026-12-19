@@ -134,6 +134,9 @@ func apply_equipment_battle_start() -> bool:
 	for side: String in players:
 		if not _equipment_hooks(side, "onBattleStart", {"grantBattleScroll": _grant_battle_scroll.bind(players[side])}):
 			return false
+		for item: Dictionary in players[side].equipment:
+			if item.has("inscription"):
+				_grant_battle_scroll(item.inscription, players[side])
 	return true
 
 

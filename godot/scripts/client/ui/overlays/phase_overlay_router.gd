@@ -7,9 +7,11 @@ signal camp_shop_requested
 const THEME_FACTORY = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
+const RulesData = preload("res://scripts/shared/data/rules_data.gd")
 
 const PHASE_GUIDANCE := {
 	"awaitingRoll": "移动阶段 · 掷移动骰",
+	"springRoll": "泉水 · 掷骰恢复生命",
 	"turnComplete": "地图阶段 · 继续用牌或结束回合",
 	"encounterChoice": "旅者相遇 · 选择相遇对象",
 	"scrollTargetChoice": "干扰卷轴 · 选择一名玩家",
@@ -32,6 +34,7 @@ const PHASE_GUIDANCE := {
 	"mapEventHarmonyChoice": "调和属性",
 	"statGrowthChoice": "永久成长",
 	"shop": "沿途商栈",
+	"forge": "雪岭铁匠铺",
 	"casino": "赌场转盘",
 	"gameOver": "登峰决胜",
 }
@@ -43,7 +46,7 @@ const RESTORE_LABELS := {
 	"mapEventTravelChoice": "继续商会驿站行程", "mapEventHarmonyChoice": "继续调和攻防",
 	"statGrowthChoice": "继续永久成长", "bossGateChoice": "返回首领入口", "pvpPenalty": "继续交付代价",
 	"scrollDiscardChoice": "继续选择弃牌", "tradeConfirmation": "继续核对交易",
-	"shop": "回到商栈", "casino": "回到赌场",
+	"shop": "回到商栈", "casino": "回到赌场", "forge": "回到铁匠铺",
 }
 
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
@@ -59,6 +62,7 @@ const INTENTS := {"trade": "提出交易", "greet": "友好招呼", "battle": "�
 @onready var guidance: Label = $Info/Guidance
 @onready var movement_die: Button = $MovementDie
 @onready var roll_glow: Panel = $MovementDie/RollGlow
+@onready var spring_hint: Label = $MovementDie/SpringHint
 @onready var end_turn: Button = $EndTurn
 @onready var boss_gate: Button = $TileActions/BossGate
 @onready var camp_shop: Button = $TileActions/CampShop
@@ -67,6 +71,7 @@ var dispatch_callable: Callable
 var _playback: Playback
 var _pulse: Tween
 var _has_turn_action := false
+var _roll_action := "rollMovement"
 var _can_open_gate := false
 var _can_visit_camp := false
 var _tile_decision := false
@@ -77,7 +82,7 @@ var _choice_actions: Array[Dictionary] = []
 
 
 func _ready() -> void:
-	movement_die.pressed.connect(_on_primary_pressed.bind(movement_die, "rollMovement"))
+	movement_die.pressed.connect(func() -> void: _on_primary_pressed(movement_die, _roll_action))
 	end_turn.pressed.connect(_on_primary_pressed.bind(end_turn, "endTurn"))
 	boss_gate.pressed.connect(func() -> void:
 		if boss_gate.is_visible_in_tree():
@@ -95,6 +100,8 @@ func _ready() -> void:
 	pressed_face.content_margin_top = 4
 	movement_die.add_theme_stylebox_override("pressed", pressed_face)
 	movement_die.icon = Sprites.scaled("d6", 60)
+	spring_hint.add_theme_stylebox_override("normal", THEME_FACTORY.pixel_box(THEME_FACTORY.TOOLTIP_BG, THEME_FACTORY.HEALING, 6))
+	spring_hint.add_theme_color_override("font_color", THEME_FACTORY.HEALING)
 	var rim := THEME_FACTORY.flat_box(Color.TRANSPARENT, THEME_FACTORY.GOLD_BRIGHT, 2, 0)
 	rim.set_corner_radius_all(8)
 	rim.shadow_color = Color(THEME_FACTORY.GOLD, 0.5)
@@ -159,31 +166,53 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	guidance.text = PHASE_GUIDANCE.get(kind, kind)
 	if playing:
 		var event := playback.queue.current_event()
+		# 泉水旁白期间保留实际恢复量。满血时掷骰后直接播旁白。
+		if event.get("type") == "narration":
+			var preceding := playback.queue.previous_event()
+			if preceding.get("reason") == "spring":
+				event = preceding
+			elif preceding.get("type") == "springRolled":
+				guidance.text = "泉水 · 生命已满"
 		match event.get("type"):
 			"gameStarted":
 				guidance.text = "先攻顺序"
 			"movementRolled":
 				guidance.text = "掷移动骰"
+			"springRolled":
+				guidance.text = "掷泉水骰"
 			"playerMoved", "playerRetreated":
 				guidance.text = "棋盘移动"
 			"turnStarted":
 				guidance.text = "交接回合"
 			"playerHpChanged":
 				guidance.text = "恢复生命" if event.get("to", 0) > event.get("from", 0) else "损失生命"
+				if event.get("reason") == "spring":
+					guidance.text = "泉水 · 生命 +%d" % (event.to - event.from)
 			"goldChanged":
 				guidance.text = "获得金币" if event.get("to", 0) > event.get("from", 0) else "扣除金币"
 			"maxHpChanged", "baseStatChanged":
 				guidance.text = "属性变化"
 	guidance.tooltip_text = ""
-	_has_turn_action = kind in ["awaitingRoll", "turnComplete"]
+	_has_turn_action = kind in ["awaitingRoll", "turnComplete"] or (kind == "springRoll" and viewer == active)
 	var can_act := not playing and viewer == active
-	movement_die.disabled = not can_act or kind != "awaitingRoll"
+	_roll_action = "rollSpring" if kind == "springRoll" else "rollMovement"
+	spring_hint.visible = kind == "springRoll"
+	movement_die.disabled = not can_act or kind not in ["awaitingRoll", "springRoll"]
 	end_turn.disabled = not can_act or kind != "turnComplete"
-	_can_open_gate = not movement_die.disabled and state.get("canOpenBossGate", false)
+	_can_open_gate = can_act and kind == "awaitingRoll" and state.get("canOpenBossGate", false)
 	_can_visit_camp = not end_turn.disabled and state.get("canUseCampShop", false)
-	_tile_decision = kind in ["bossGateChoice", "shop", "casino"]
+	_tile_decision = kind in ["bossGateChoice", "shop", "casino", "forge"]
 
 	match kind:
+		"springRoll":
+			var spring: Dictionary = RulesData.load_rules().limits.springHealing
+			var player: Dictionary = players[active]
+			spring_hint.text = "泉水 · 掷骰恢复 %d～%d 点生命" % [1 + spring.bonus, spring.sides + spring.bonus]
+			if player.hp >= player.maxHp:
+				spring_hint.text = "泉水 · 生命已满，掷骰继续"
+			movement_die.accessibility_name = "掷泉水骰 · D%d + %d" % [spring.sides, spring.bonus]
+			if viewer != active and not playing:
+				message.text = "等待%s掷泉水骰。" % player.name
 		"awaitingRoll", "turnComplete":
 			key.append_array([turn, active])
 			if kind == "awaitingRoll":
@@ -224,7 +253,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 			else:
 				guidance.text += " · 等待相遇双方决定"
 		"battle", "pveReward", "equipmentChoice", "pvpPenalty", "tradeOffer", "tradeConfirmation", "scrollDiscardChoice", "statGrowthChoice", "gameOver", \
-		"bossGateChoice", "blessingChoice", "blessingReward", "treasureReward", "shop", "casino", \
+		"bossGateChoice", "blessingChoice", "blessingReward", "treasureReward", "shop", "casino", "forge", \
 		"mapEventNotice", "mapEventScrollChoice", "mapEventEquipmentChoice", "mapEventTravelChoice", "mapEventHarmonyChoice":
 			pass # The mounted modal owns these actions.
 		_:

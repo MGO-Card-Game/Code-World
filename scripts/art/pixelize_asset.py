@@ -13,8 +13,9 @@ NEAREST = Image.Resampling.NEAREST
 SPECS = json.loads(Path(__file__).with_name("enemy_art_specs.json").read_text(encoding="utf-8"))
 # Close-ups have their own silhouettes. Keep the side-view enemy specs unchanged.
 GIANT_SPRITES = {
-    "frostFang": (278, 108), "dragon": (284, 120), "traveler_back": (42, 48),
-    "dragon_body": (574, 191), "dragon_claw": (104, 82),
+    "frostFang": (278, 108), "traveler_back": (42, 48),
+    "dragon": (299, 187), "dragon_claw": (185, 113),
+    "traveler_summit": (68, 52), "traveler_thrust": (90, 56),
 }
 # Each 4×2 map atlas cell has transparent gutters. Keep a consistent footprint
 # for the two chest frames, with a little more height for the gate and altar.

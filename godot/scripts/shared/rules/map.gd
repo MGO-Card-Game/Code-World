@@ -35,6 +35,13 @@ static func generate_map(seed_value: int, rules: Dictionary) -> Dictionary:
 		for end in 2:
 			var tile: Dictionary = candidates.pop_at(Random.index(tunnels, candidates.size()))
 			tile.merge({"type": "tunnel", "label": rules.labels[region.id].tunnel[0], "safeZone": true}, true)
+	# 独立抽取，保留同种子的原有道路、隧道配对与其他落点。
+	# 先乘奇数打散相邻种子，避免小种子的首层总落在中段。
+	var forges := {"rngSeed": Random.normalize(seed32 * int(rules.forgeSalt))}
+	for region: Dictionary in regions:
+		var battles := tiles.filter(func(tile: Dictionary) -> bool: return tile.region == region.id and tile.type == "battle")
+		var forge: Dictionary = battles[Random.index(forges, battles.size())]
+		forge.merge({"type": "forge", "label": rules.labels[region.id].forge[0], "safeZone": true}, true)
 	return {"seed": seed32, "columns": rules.columns, "regions": regions, "tiles": tiles}
 
 

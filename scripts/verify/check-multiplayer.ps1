@@ -51,7 +51,7 @@ try {
     $matched = Select-String -LiteralPath (Join-Path $output 'simulation.log') -Pattern '^Multiplayer report (.+)$'
     if (@($matched).Count -ne 1) { throw 'Expected one Multiplayer simulation report' }
     $report = $matched.Matches[0].Groups[1].Value | ConvertFrom-Json
-    if ($report.games.Count -ne 6 -or $report.timeouts.phases -ne 25 -or
+    if ($report.games.Count -ne 6 -or $report.timeouts.phases -ne 27 -or
         $report.runtimeErrors -ne 0 -or $report.orphanNodes -ne 0) { throw 'Incomplete Multiplayer report' }
     foreach ($game in $report.games) {
         $trace = Join-Path $output ("game-{0}-{1}.jsonl" -f $game.seats, $game.seed)

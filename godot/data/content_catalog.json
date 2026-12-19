@@ -1816,7 +1816,7 @@
     },
     "coinRain": {
       "category": "reward",
-      "description": "掷 1d6，获得点数 × 50 金币。",
+      "description": "掷一颗六面骰，获得点数 × 50 金币。",
       "name": "金钱雨"
     },
     "commerceOutpost": {

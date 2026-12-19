@@ -25,9 +25,10 @@ class ActionList extends GridContainer:
 	var buttons: Dictionary[String, Button] = {}
 	var locked := false
 
-	func set_action(key: String, label: String, action: Dictionary, unavailable := false, art: Texture2D = null) -> void:
+	func set_action(key: String, label: String, action: Dictionary, unavailable := false, art: Texture2D = null,
+			center_icon := false) -> void:
 		if key not in buttons:
-			var button := Button.new()
+			var button := Palette.CenteredIconButton.new() if center_icon else Button.new()
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.add_theme_constant_override("h_separation", 8)
@@ -38,7 +39,7 @@ class ActionList extends GridContainer:
 		buttons[key].disabled = locked or unavailable
 		# 换席或相同货位的卷轴变成暗牌时也要清掉旧图。
 		buttons[key].icon = art
-		buttons[key].alignment = HORIZONTAL_ALIGNMENT_LEFT if art != null else HORIZONTAL_ALIGNMENT_CENTER
+		buttons[key].alignment = HORIZONTAL_ALIGNMENT_LEFT if art != null and not center_icon else HORIZONTAL_ALIGNMENT_CENTER
 
 	func keep_order(keys: Array) -> void:
 		for key: String in buttons.keys():

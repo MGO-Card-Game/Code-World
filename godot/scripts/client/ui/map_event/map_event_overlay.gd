@@ -182,7 +182,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	match kind:
 		"mapEventNotice":
 			decision = phase.notice
-			key = [kind, state.turn, viewer, decision.playerId, decision.kind, decision.get("revealAfterEventId")]
+			var screen := "coinRainRoll" if decision.get("rollPending", false) else kind
+			key = [screen, state.turn, viewer, decision.playerId, decision.kind, decision.get("revealAfterEventId")]
 			ready_to_show = router.presentation_ready(decision.get("revealAfterEventId"))
 		"mapEventScrollChoice", "mapEventEquipmentChoice", "mapEventTravelChoice", "mapEventHarmonyChoice":
 			decision = phase.choice
@@ -195,7 +196,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		return
 	var mine: bool = decision.playerId == viewer
 	var event := Catalog.map_event_info(key[4])
-	if kind == "mapEventNotice":
+	if key[0] == "mapEventNotice":
 		if _event_items.is_empty() and event.category == "reward":
 			_event_items = _collect_rewards(decision, state, mine)
 		if not _received_events:
@@ -219,7 +220,16 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		return
 	kicker.text = CATEGORIES[event.category]
 	title.text = event.name
-	match kind:
+	match key[0]:
+		"coinRainRoll":
+			details.text = event.description
+			waiting.text = "等待%s掷骰……" % player.name
+			if mine:
+				var first := not options.buttons.has("roll")
+				options.set_action("roll", "掷骰接金币", {"type": "rollCoinRain"}, false, Sprites.scaled("d6", 36), true)
+				if first:
+					Palette.style_primary_button(options.buttons.roll)
+					options.buttons.roll.custom_minimum_size.y = 54
 		"mapEventNotice":
 			var playing_id := int(playback.queue.current_event().get("id", 0))
 			details.text = results.describe(decision, event, player, mine, _changes, playing_id, _received_events)
@@ -242,6 +252,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 ## 只读取本次行动中、事件边界之后发给该玩家的物品。通知没有发放列表，
 ## 因此同一通知的后续空广播沿用已收到的条目，切席时全部丢弃。
 func _collect_rewards(notice: Dictionary, state: Dictionary, mine: bool) -> Array:
+	if notice.has("goldChange"):
+		return [LootCards.coins(notice.goldChange, "事件奖励")]
 	var entries := []
 	var owner: String = notice.playerId
 	var boundary := int(notice.get("revealAfterEventId", 0))

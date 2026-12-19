@@ -42,6 +42,7 @@ const PHASE_GUIDANCE := {
 const RESTORE_LABELS := {
 	"equipmentChoice": "继续装备取舍", "blessingChoice": "继续赐福抉择", "pveReward": "查看战斗奖励",
 	"treasureReward": "查看宝箱收获", "blessingReward": "查看新赐福", "mapEventNotice": "查看事件结果",
+	"coinRainRoll": "回到金钱雨",
 	"mapEventScrollChoice": "继续选择卷轴", "mapEventEquipmentChoice": "继续收藏家交易",
 	"mapEventTravelChoice": "继续商会驿站行程", "mapEventHarmonyChoice": "继续调和攻防",
 	"statGrowthChoice": "继续永久成长", "bossGateChoice": "返回首领入口", "pvpPenalty": "继续交付代价",
@@ -180,6 +181,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 				guidance.text = "掷移动骰"
 			"springRolled":
 				guidance.text = "掷泉水骰"
+			"coinRainRolled":
+				guidance.text = "金钱雨 · 掷骰"
 			"playerMoved", "playerRetreated":
 				guidance.text = "棋盘移动"
 			"turnStarted":

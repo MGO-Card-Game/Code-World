@@ -134,6 +134,8 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 ### 地图事件
 
+[金钱雨](../docs/work-orders/reference/wo22/coin-rain-960x540.png)由行动玩家点击「掷骰接金币」，每点可得 50 基础金币。用 `godot --path godot -- --local-seed=24` 启动本机双人，首掷移动 3 格触发金钱雨，点击后掷出 5 点，余额从 50 增至 300。
+
 踩到问号格后，左侧显示[事件插画](../docs/work-orders/reference/wo18/event-gallery.png)，右侧列出遭遇、实际得失和下一步。[山路落石](../docs/work-orders/reference/wo18/fallingRocks-960x540.png)会显示扣血前后的生命值。[冲动消费](../docs/work-orders/reference/wo18/impulseBuy-960x540.png)按顺序显示付款、永久攻击增益和受伤。
 
 在[调和](../docs/work-orders/reference/wo18/harmony-choice-960x540.png)或[武器收藏家](../docs/work-orders/reference/wo18/collector-preview-960x540.png)界面，鼠标悬停或按 Tab 聚焦即可预览属性变化。交易时会扣除交出装备的加成。点选项或按 Enter 提交。暂时隐藏后可以从棋盘或旅者档案恢复。

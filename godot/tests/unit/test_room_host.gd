@@ -17,8 +17,39 @@ func run() -> void:
 	_trade()
 	_battle()
 	_shop()
+	_coin_rain()
 	_targeted_scrolls()
 	_discard_after_timeout()
+
+
+func _coin_rain() -> void:
+	var roll := {"type":"rollCoinRain"}
+	var sim := Sim.new([24])
+	check.call(sim.open(2).is_empty() and sim.act("b", ROLL).is_empty()
+		and sim.rooms.a.state.phase.notice.rollPending and not sim.act("a", roll).is_empty(),
+		"金钱雨只允许触发者掷骰")
+	check.call(sim.reconnect("b", "back").is_empty() and sim.rooms.back.state.phase.notice.rollPending
+		and sim.rooms.back.state.players[B].gold == 50, "掷骰前回座仍可操作")
+	var packet := sim.request("back", roll)
+	check.call(sim.host.receive("back", packet).is_empty() and sim.rooms.a.state.lastEvents[0].type == "coinRainRolled"
+		and sim.rooms.a.state.players[B].gold == 300, "各席同步金钱雨的点数和余额")
+	var paid := sim.host.snapshot()
+	sim.host.receive("back", packet)
+	check.call(sim.host.snapshot() == paid and sim.reconnect("back", "again").is_empty()
+		and sim.rooms.again.state.phase.notice.goldChange.from == 50 and sim.rooms.again.state.phase.notice.goldChange.to == 300
+		and not sim.act("again", roll).is_empty(), "重复请求与再次回座均保留原奖励，不重复收钱")
+	for already_paid in [false, true]:
+		sim = Sim.new([24])
+		sim.open(2)
+		sim.act("b", ROLL)
+		if already_paid:
+			sim.act("b", roll)
+		sim.host.disconnect_peer("b")
+		sim.advance(Sim.Host.GRACE_MS)
+		var state := sim.host.snapshot()
+		check.call(state.activePlayerId == A and state.players[B].gold == 300
+			and state.history.filter(func(line): return line.text.contains("天降金钱雨")).size() == 1,
+			"断线超时只结算一次并交接，断线前已掷骰 %s" % already_paid)
 
 
 func _opening_hands() -> void:

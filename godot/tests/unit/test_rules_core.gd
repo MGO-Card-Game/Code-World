@@ -25,6 +25,7 @@ func run() -> void:
 	_trade()
 	_penalty()
 	_event()
+	_coin_rain()
 	_spring()
 
 
@@ -230,6 +231,53 @@ func _event() -> void:
 	_reject(game, A, ack, "只有当事席能确认事件")
 	check.call(game.submit(B, ack) and game._state.phase.kind == "turnComplete", "事件确认恢复到回合结束")
 	_reject(game, B, ack, "重复确认不再次发牌")
+
+
+func _coin_rain() -> void:
+	var game := Game.new(24)
+	var roll := {"type":"rollCoinRain"}
+	var ack := {"type":"acknowledgeMapEvent"}
+	_reject(game, B, roll, "未触发金钱雨不能掷骰")
+	check.call(game.submit(B, {"type":"rollMovement"}) and game._state.phase.notice.kind == "coinRain"
+		and game._state.phase.notice.rollPending and game._state.players[B].gold == 50
+		and game._state.phase.notice.lines.is_empty()
+		and not game._state.lastEvents.any(func(e): return e.type in ["goldChanged", "coinRainRolled"]),
+		"进入金钱雨时不抽奖励点数、不发金币")
+	_reject(game, A, roll, "其他玩家不能代掷")
+	_reject(game, B, ack, "掷骰前不能直接收下奖励")
+	_reject(game, B, {"type":"endTurn"}, "掷骰前不能跳过事件")
+	var pending := game.snapshot()
+	var cursors := [1, 3000, 6000, 9000, 12000, 15000]
+	for i in cursors.size():
+		game._state = pending.duplicate(true)
+		game._state.rngSeed = cursors[i]
+		var face := i + 1
+		var after := 50 + 50 * face
+		var expected := {"rngSeed": cursors[i]}
+		Game.State.roll_die(expected, 6)
+		check.call(game.submit(B, roll), "允许本席主动掷骰")
+		var s := game._state
+		check.call(s.lastEvents.map(func(e): return e.type) == ["coinRainRolled", "goldChanged", "narration"]
+			and s.lastEvents[0].sides == 6 and s.lastEvents[0].value == face and s.rngSeed == expected.rngSeed
+			and s.phase.notice.revealAfterEventId == s.lastEvents[0].id and s.players[B].gold == after
+			and s.lastMovementRoll == 3 and s.players[B].position == 4, "金钱雨独立掷一次 D6 再入账，点数 %d" % face)
+		_reject(game, B, roll, "不能重掷金钱雨")
+		check.call(game.submit(B, ack) and game._state.phase.kind == "turnComplete"
+			and game._state.players[B].gold == after, "确认只关闭领奖界面")
+	game._state = pending
+	game._state.players[B].blessings = [{"kind":"midasTouch", "instanceId":"midas"}]
+	check.call(game.submit(B, roll) and game._state.players[B].gold == 350
+		and game._state.phase.notice.lines[0].text.contains("掷出 5 点，捡到 300 金币"), "沿用点石成金加成和实际到账旁白")
+
+	var rules := data.duplicate(true)
+	rules.pools.regions.foothill.events = [["coinRain", 1]]
+	game = Game.new(24, {}, [A, B], rules)
+	var player: Dictionary = game._state.players[B]
+	player.scrolls.append({"kind":"anywhereDoor", "instanceId":"door"})
+	player.forcedMovementRoll = 2
+	check.call(game.submit(B, {"type":"useMapScroll", "instanceId":"door", "targetPosition":4})
+		and game.submit(B, roll) and game.submit(B, ack) and game._state.phase.kind == "awaitingRoll"
+		and game._state.players[B].forcedMovementRoll == 2, "卷轴触发金钱雨后恢复原移动骰和固定点数")
 
 
 func _spring() -> void:

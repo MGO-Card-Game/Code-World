@@ -42,8 +42,9 @@ func run() -> void:
 				await _notice(id)
 			await _edges()
 			await _transfers()
+			await _coin_rain_rejoin()
 		else:
-			for id: String in ["fallingRocks", "impulseBuy", "campfire", "commerceOutpost"]:
+			for id: String in ["fallingRocks", "impulseBuy", "campfire", "commerceOutpost", "coinRain"]:
 				await _notice(id)
 		await _harmony()
 		await _lists()
@@ -87,8 +88,47 @@ func _roll() -> void:
 	check.call(not event.is_visible_in_tree(), "移动期间不提前显示事件")
 	main._skip_playback()
 	await _settle()
+	if event.art.id == "coinRain":
+		await _coin_rain()
 	check.call(event.is_visible_in_tree() and event.options.buttons.has("ack") and not event.options.buttons.ack.disabled,
 		"落地和结算完毕才允许确认 " + event.art.id)
+
+
+func _coin_rain() -> void:
+	var seat: String = client.room.seat
+	var card = main.roster._cards[seat]
+	var die: Button = event.options.buttons.roll
+	check.call(event.is_visible_in_tree() and event.title.text == "金钱雨" and die.is_visible_in_tree()
+		and not event.showing_rewards() and not event.options.buttons.has("ack") and event.details.text.contains("× 50")
+		and client.room.state.players[seat].gold == 50, "金钱雨初次只显示插画、规则和掷骰入口")
+	_fit("coinRain-before")
+	await _shot("coinRain-before")
+	Pointer.click_button(event.minimize)
+	await _settle()
+	check.call(main.router.restore.text == "回到金钱雨", "待掷骰的金钱雨不提示查看结果")
+	Pointer.click_button(main.router.restore)
+	await _settle()
+	main._on_decision_request_pending(true)
+	check.call(die.disabled and client.room.state.phase.notice.rollPending, "隐藏、恢复和等待回执不代掷")
+	main._on_decision_request_pending(false)
+	Pointer.click_button(die)
+	main._process(0.1 / main._presentation_rate)
+	var dice = main.board.travel.dice
+	check.call(main.playback.queue.current_event().type == "coinRainRolled" and dice.is_visible_in_tree()
+		and dice.get_child(0)._lift > 0 and not event.visible and card.gold_value.text == "50",
+		"金钱雨沿用地图骰动画，翻滚时隐藏金币和领奖结果")
+	main._process(0.17 / main._presentation_rate)
+	check.call(dice.get_child(0)._face == 5 and not dice.get_child(0).uses_d20 and not event.visible
+		and card.gold_value.text == "50" and main.audio.event_audio.stream == main.audio.event_audio.LAND,
+		"金钱雨 D6 落定与落地音效同步")
+	client._publish_local_room()
+	main._process(0.45 / main._presentation_rate)
+	check.call(event.visible and event.showing_rewards() and event.options.buttons.ack.disabled
+		and card.gold_value.text == "300" and event.title.text.contains("掷出 5 点")
+		and event.loot.get_child(0).get_node("Stage/Art/CardName").text == "+250 金币"
+		and event.loot.get_child(0).get_node("Note").text == "50 → 300", "掷骰后按点数只入账一次，确认等待演出")
+	main._skip_playback()
+	await _settle()
 
 
 func _confirm() -> void:
@@ -185,6 +225,26 @@ func _harmony() -> void:
 	_key(KEY_ENTER)
 	var player: Dictionary = client.room.state.players[client.room.seat]
 	check.call(client.room.state.phase.kind == "turnComplete" and player.baseAttack == 6 and player.baseDefense == 1, "键盘确认只转换一次")
+	main._on_leave_room()
+
+
+func _coin_rain_rejoin() -> void:
+	var sim := Simulation.new([24])
+	check.call(sim.open(2).is_empty() and sim.act("b", {"type":"rollMovement"}).is_empty(), "金钱雨联机开局")
+	client._handle_message({"type":"roomState", "room":sim.rooms.a})
+	main._skip_playback()
+	await _settle()
+	check.call(event.is_visible_in_tree() and event.waiting.text.contains("掷骰") and event.options.buttons.is_empty()
+		and not event.showing_rewards(), "旁观席等待掷骰，不能代掷或提前看结果")
+	check.call(sim.act("b", {"type":"rollCoinRain"}).is_empty() and sim.reconnect("b", "back").is_empty(),
+		"金钱雨掷出后回座")
+	var snapshot: Dictionary = sim.rooms.back
+	snapshot.state.lastEvents = []
+	client._handle_message({"type":"roomState", "room":snapshot})
+	await _settle()
+	check.call(event.showing_rewards() and event.options.buttons.has("ack") and not event.options.buttons.has("roll")
+		and event.loot.get_child(0).get_node("Note").text == "50 → 300" and not main.playback.is_playing(),
+		"回座快照没有播放记录时仍能看原领奖页，无需重掷")
 	main._on_leave_room()
 
 

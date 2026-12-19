@@ -22,6 +22,13 @@ func resolve_random_map_event(player: Dictionary, region: String) -> bool:
 	if pool.is_empty():
 		return Handlers.reject(state, Handlers.Registry.rejection("Empty map event pool: " + region))
 	var kind := Weighted.pick_weighted(state, pool)
+	if kind == "coinRain":
+		# 先揭晓事件。点数和金币只在行动玩家提交掷骰时结算。
+		var pending := {"playerId": player.id, "kind": kind, "lines": [], "rollPending": true}
+		if not state.lastEvents.is_empty():
+			pending.revealAfterEventId = state.lastEvents.back().id
+		state.phase = {"kind": "mapEventNotice", "notice": pending}
+		return true
 	var effects: Array = data.events[kind].effects
 	var start: int = state.lastEvents.size()
 	var resume := {}
@@ -84,6 +91,32 @@ func _resolve_amount(amount: Variant) -> Dictionary:
 	for i in int(amount.dice):
 		roll += State.roll_die(state, amount.sides)
 	return {"amount": roll * amount.get("multiplier", 1), "roll": roll}
+
+
+func _grant_gold(player: Dictionary, effect: Dictionary, context: Dictionary) -> bool:
+	context.amount = Economy.grant_gold(state, player, context.amount, "event", data)
+	return _narrate(player, effect.narration, context)
+
+
+func roll_coin_rain() -> bool:
+	if state.phase.kind != "mapEventNotice":
+		return false
+	var notice: Dictionary = state.phase.notice
+	if notice.kind != "coinRain" or not notice.get("rollPending", false) or notice.playerId != state.activePlayerId:
+		return false
+	var player: Dictionary = state.players[notice.playerId]
+	var effect: Dictionary = data.events.coinRain.effects[0]
+	var context := _resolve_amount(effect.amount)
+	var before: int = player.gold
+	State.emit(state, {"type": "coinRainRolled", "playerId": player.id, "value": context.roll, "sides": effect.amount.sides})
+	notice.revealAfterEventId = state.lastEvents.back().id
+	if not _grant_gold(player, effect, context):
+		return false
+	notice.erase("rollPending")
+	notice.lines = [state.message]
+	# 回座快照没有 lastEvents，保留实际入账前后的余额用于还原领奖画面。
+	notice.goldChange = {"from": before, "to": player.gold}
+	return true
 
 
 func _change_hp(player: Dictionary, effect: Dictionary) -> void:
@@ -167,9 +200,7 @@ func apply_map_event_effect(player: Dictionary, effect: Dictionary, source: Dict
 			var amount := _adjust_base_stat(player, effect.stat, effect.amount)
 			_narrate(player, effect.narration, {"stat": effect.stat, "amount": amount})
 		"grantGold":
-			var context := _resolve_amount(effect.amount)
-			context.amount = Economy.grant_gold(state, player, context.amount, "event", data)
-			_narrate(player, effect.narration, context)
+			_grant_gold(player, effect, _resolve_amount(effect.amount))
 		"loseGold":
 			var charged := floori(player.gold * maxf(0, effect.percent) / 100.0)
 			var paid := charged if Economy.spend_gold(state, player, charged, "event") else 0
@@ -224,7 +255,7 @@ func apply_map_event_effect(player: Dictionary, effect: Dictionary, source: Dict
 
 
 func acknowledge_map_event() -> Variant:
-	if state.phase.kind != "mapEventNotice":
+	if state.phase.kind != "mapEventNotice" or state.phase.notice.get("rollPending", false):
 		return false
 	var resume: Dictionary = state.phase.notice.get("resume", {"kind": "turnComplete"})
 	match resume.kind:

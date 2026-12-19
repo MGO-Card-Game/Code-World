@@ -113,7 +113,9 @@ static func _resolve(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 			if not Penalty.new(draft, data, Tiles.resolve_tile).choose_blessing(false, null): return false
 			if phase.choice.source != "tile": return true
 		"mapEventNotice":
-			if not _settle(draft, MapEvents.new(draft, data).acknowledge_map_event(), data): return false
+			var events := MapEvents.new(draft, data)
+			if phase.notice.get("rollPending", false) and not events.roll_coin_rain(): return false
+			if not _settle(draft, events.acknowledge_map_event(), data): return false
 			if draft.phase.kind != "turnComplete":
 				return _continue(draft, seat, data)
 		"equipmentChoice":

@@ -62,7 +62,9 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 		"acknowledgePveReward": return phase.kind == "pveReward" and phase.notice.playerId == actor
 		"acknowledgeTreasureReward": return phase.kind == "treasureReward" and phase.notice.playerId == actor
 		"acknowledgeBlessingReward": return phase.kind == "blessingReward" and phase.notice.playerId == actor
-		"acknowledgeMapEvent": return phase.kind == "mapEventNotice" and phase.notice.playerId == actor
+		"rollCoinRain", "acknowledgeMapEvent":
+			return phase.kind == "mapEventNotice" and phase.notice.playerId == actor \
+				and phase.notice.get("rollPending", false) == (action.type == "rollCoinRain")
 		"buyShopOffer", "leaveShop": return phase.kind == "shop" and phase.shop.playerId == actor
 		"forgeEquipment", "leaveForge":
 			return phase.kind == "forge" and active and phase.forge.playerId == actor \

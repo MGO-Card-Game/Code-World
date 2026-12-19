@@ -168,7 +168,7 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 		"pveReward": _offer({"type":"acknowledgePveReward"})
 		"treasureReward": _offer({"type":"acknowledgeTreasureReward"})
 		"blessingReward": _offer({"type":"acknowledgeBlessingReward"})
-		"mapEventNotice": _offer({"type":"acknowledgeMapEvent"})
+		"mapEventNotice": _offer({"type":"rollCoinRain" if p.notice.get("rollPending", false) else "acknowledgeMapEvent"})
 
 
 ## 选取可提交的下一手。本机窗口只能代当前席操作，联机可以先收到另一席的决定。
@@ -190,7 +190,8 @@ func choose(state: Dictionary, step: int, hotseat := false) -> Dictionary:
 				options.append(item.merged({"seat":seat}))
 				total += item.weight
 	while not options.is_empty():
-		var ticket := _random() * total
+		# 金钱雨多了一次固定点击，保持其余自动决策的随机序列。
+		var ticket := 0.0 if options[0].action.type == "rollCoinRain" else _random() * total
 		var i := 0
 		while i < options.size() - 1 and ticket >= options[i].weight:
 			ticket -= options[i].weight

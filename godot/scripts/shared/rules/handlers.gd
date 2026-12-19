@@ -76,7 +76,7 @@ class Registry:
 		"equipment.shieldbreakerMace.effects.afterOpposedRoll": Weapons.shieldbreaker_after_opposed_roll,
 		"equipment.oldKnightSword.effects.afterRoll": Weapons.old_knight_after_roll,
 		"equipment.whetstoneDagger.effects.beforeRoll": Weapons.whetstone_before_roll,
-		"equipment.sigilCarversKnife.effects.beforeRoll": Weapons.sigil_carver_before_roll,
+		"equipment.formationBreakerAxe.effects.beforeRoll": Weapons.formation_breaker_before_roll,
 		"equipment.monsterHunterBlade.effects.beforeRoll": Weapons.monster_hunter_before_roll,
 		"equipment.twinRapier.effects.afterRoll": Weapons.twin_rapier_after_roll,
 		"equipment.coldIronSpear.effects.afterRoll": Weapons.cold_iron_after_roll,

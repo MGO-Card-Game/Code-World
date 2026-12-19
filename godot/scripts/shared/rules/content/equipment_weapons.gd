@@ -67,11 +67,11 @@ static func whetstone_before_roll(c: Dictionary, _parameters: Dictionary, _data:
 		c.modifiers.minimumRoll = maxi(c.modifiers.minimumRoll, 2)
 
 
-static func sigil_carver_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
-	var bonus := mini(2, c.ownScrollsUsed)
+static func formation_breaker_before_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	var bonus := mini(int(parameters.maxBonus), c.ownScrollsUsed * int(parameters.bonusPerScroll))
 	if c.dieKind == "attack" and bonus > 0:
 		c.modifiers.flatBonus += bonus
-		c.addBattleLog.call("符匠刻刀吸下本场卷轴的余墨，本次攻击 +%d。" % bonus)
+		c.addBattleLog.call("破阵长柄斧借卷轴之力，本次攻击 +%d。" % bonus)
 
 
 static func monster_hunter_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

@@ -11,6 +11,7 @@ const B := "player2"
 func run() -> void:
 	_pool()
 	_passives()
+	_scroll_weapon()
 	_movement()
 	_opening()
 	_opposed()
@@ -81,6 +82,29 @@ func _passives() -> void:
 		var sides := 6 if hp == 10 else 8
 		check.call(_roll(duel, "a", 2, 6).attackRolled.sides == sides
 			and _roll(duel, "b", 2, 6).defenseRolled.sides == sides, "血誓指环严格低于半血才提高攻防骰")
+
+
+func _scroll_weapon() -> void:
+	var duel := _duel(["formationBreakerAxe"], ["sigilCarversKnife"])
+	var axe: Dictionary = duel.players.a
+	var knife: Dictionary = duel.players.b
+	check.call(Pve.Selectors.bonus(axe, "dieSides", "initiative", r) == 0
+		and Pve.Selectors.bonus(knife, "dieSides", "initiative", r) == -1, "只有符匠刻刀降低先攻骰上限")
+	var first := _roll(duel, "a", 1, 6)
+	check.call(first.attackRolled.sides == 7 and first.attackRolled.flatBonus == 0, "破阵长柄斧未用卷轴时只加一面攻击骰")
+	Resources.grant_scroll(duel.state, knife, r, "might")
+	duel.battle.choiceB = {"status":"chosen", "instanceIds":[knife.scrolls[0].instanceId]}
+	var reply := _roll(duel, "b", 1, 6)
+	check.call(reply.attackRolled.sides == 8 and reply.attackRolled.flatBonus == 3, "符匠刻刀使用力量卷轴只获得卷轴自身加值")
+	Resources.grant_scroll(duel.state, axe, r, "might")
+	duel.battle.choiceA = {"status":"chosen", "instanceIds":[axe.scrolls[0].instanceId]}
+	check.call(_roll(duel, "a", 1, 6).attackRolled.flatBonus == 4
+		and duel.battle.log.any(func(line): return line.contains("破阵长柄斧")), "长柄斧计入本次用牌，不计对方卷轴")
+	for i in 2:
+		Resources.grant_scroll(duel.state, axe, r, "guard")
+	duel.battle.choiceA = {"status":"chosen", "instanceIds":axe.scrolls.map(func(card): return card.instanceId)}
+	check.call(_roll(duel, "b", 1, 6).defenseRolled.flatBonus == 6
+		and _roll(duel, "a", 1, 6).attackRolled.flatBonus == 2, "长柄斧计入防守卷轴，只加攻击，最多 +2")
 
 
 func _movement() -> void:

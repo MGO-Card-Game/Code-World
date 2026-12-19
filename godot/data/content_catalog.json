@@ -793,6 +793,10 @@
       "descriptionBlocks": [
         {
           "modifiers": true
+        },
+        {
+          "hook": "beforeRoll",
+          "text": "本场每使用 1 张卷轴，攻击 +{bonusPerScroll}，最多 +{maxBonus}。计入本次已用的卷轴。"
         }
       ],
       "keywords": [],
@@ -1276,9 +1280,6 @@
       "descriptionBlocks": [
         {
           "modifiers": true
-        },
-        {
-          "text": "本场每使用 1 张卷轴，攻击 +1，最多 +2。计入本次已用的卷轴。"
         }
       ],
       "keywords": [],

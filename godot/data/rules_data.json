@@ -1209,16 +1209,16 @@
     },
     "formationBreakerAxe": {
       "category": "weapon",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.formationBreakerAxe.effects.beforeRoll"
+        }
+      },
       "modifiers": [
         {
           "die": "attack",
           "type": "dieSides",
-          "value": 2
-        },
-        {
-          "die": "initiative",
-          "type": "dieSides",
-          "value": -1
+          "value": 1
         }
       ],
       "name": "破阵长柄斧",
@@ -1774,16 +1774,16 @@
     },
     "sigilCarversKnife": {
       "category": "weapon",
-      "effects": {
-        "beforeRoll": {
-          "handler": "equipment.sigilCarversKnife.effects.beforeRoll"
-        }
-      },
       "modifiers": [
         {
           "die": "attack",
           "type": "dieSides",
-          "value": 1
+          "value": 2
+        },
+        {
+          "die": "initiative",
+          "type": "dieSides",
+          "value": -1
         }
       ],
       "name": "符匠刻刀",
@@ -2988,6 +2988,13 @@
       "parameters": {},
       "source": "content/equipment/accessories.ts#equipment.fateCrown.effects.onBattleStart"
     },
+    "equipment.formationBreakerAxe.effects.beforeRoll": {
+      "parameters": {
+        "bonusPerScroll": 1,
+        "maxBonus": 2
+      },
+      "source": "res://scripts/shared/rules/content/equipment_weapons.gd"
+    },
     "equipment.frayedBracers.effects.onScrollUsed": {
       "parameters": {
         "body.body[0].expression.arguments[0]": 1
@@ -3168,13 +3175,6 @@
         "bonusDamage": 2
       },
       "source": "res://scripts/shared/rules/content/equipment_weapons.gd"
-    },
-    "equipment.sigilCarversKnife.effects.beforeRoll": {
-      "parameters": {
-        "body.body[1].declarations[0].init.arguments[0]": 2,
-        "body.body[2].test.right": 0
-      },
-      "source": "content/equipment/weapons.ts#equipment.sigilCarversKnife.effects.beforeRoll"
     },
     "equipment.slimeSuit.effects.beforeDamage": {
       "parameters": {

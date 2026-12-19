@@ -62,12 +62,12 @@
 | 猎魔短刃 | N | 攻击骰上限 +1 | 目标生命低于 50% 时，本次攻击 +1 | `monsterHunterBlade` |
 | 旧骑士长剑 | N | 攻击骰上限 +1 | 任一攻击骰掷出最高面时，额外伤害 +1 | `oldKnightSword` |
 | 斥候短弓 | N | 攻击骰上限 +1 | 本场首次攻击时，本次攻击 +2 | `scoutShortbow` |
-| 符匠刻刀 | N | 攻击骰上限 +1 | 本场每使用 1 张卷轴，攻击 +1，最多 +2。计入本次已用的卷轴 | `sigilCarversKnife` |
+| 符匠刻刀 | N | 攻击骰上限 +2、先攻骰上限 −1 | — | `sigilCarversKnife` |
 | 铁剑 | N | 攻击 +1 | — | `sword` |
 | 磨石短匕 | N | 攻击骰上限 +1 | 每颗攻击骰保底 2 | `whetstoneDagger` |
 | 黑铁巨剑 | R | — | 每颗攻击骰取低。每次攻击额外伤害 +2 | `blackIronGreatsword` |
 | 寒铁长枪 | R | 攻击骰上限 +1 | 对精英或首领，额外伤害 +3 | `coldIronSpear` |
-| 破阵长柄斧 | R | 攻击骰上限 +2、先攻骰上限 −1 | — | `formationBreakerAxe` |
+| 破阵长柄斧 | R | 攻击骰上限 +1 | 本场每使用 1 张卷轴，攻击 +1，最多 +2。计入本次已用的卷轴 | `formationBreakerAxe` |
 | 蓄势战锤 | R | 攻击骰上限 +1 | 首颗攻击骰为 1 或 2 时，下次攻击 +2 | `momentumHammer` |
 | 裂甲战斧 | R | 攻击骰上限 +2、防御骰上限 −1 | — | `rendingAxe` |
 | 破盾钉锤 | R | 攻击骰上限 +1 | 攻击时，若比点落败，额外伤害 +2 | `shieldbreakerMace` |

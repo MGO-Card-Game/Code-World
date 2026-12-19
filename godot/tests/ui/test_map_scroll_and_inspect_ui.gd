@@ -412,8 +412,23 @@ func _test_enemy_readouts() -> void:
 	player.blessings = []
 	player.timedStatPenalties = []
 	var original := player.duplicate(true)
+	battle.merge({"kind":"boss", "enemyId":"frostFang", "stageId":"mountainside", "hpA":16}, true)
+	state.battleEnemy = Catalog.enemy_info("frostFang")
+	battle.hpB = 31
+	_broadcast()
+	await _click(main.battle_panel.side_b.inspect_button)
+	await _settle_layout()
+	check.call(inspect_ui._stats.info.attack == 10 and inspect_ui._stats.thresholds == [30]
+		and _labels(inspect_ui.get_node("%EnemyEntries")).contains("高于 30") and not inspect_ui.get_node("%Estimate").visible,
+		"霜牙巨兽在 31 血时享受攻击加成，显示半血标记和单行命中预警")
+	battle.hpB = 30
+	_broadcast()
+	check.call(inspect_ui._stats.info.attack == 8 and _labels(inspect_ui.get_node("%EnemyEntries")).contains("已失效"),
+		"霜牙巨兽降到 30 血时霜锋之牙失效")
+	await _click(inspect_ui.close_button)
+
 	var info := Catalog.enemy_info("dragon")
-	battle.merge({"kind":"boss", "enemyId":"dragon", "stageId":"summit", "hpA":16}, true)
+	battle.merge({"enemyId":"dragon", "stageId":"summit"}, true)
 	for expected: Array in [[70, 8, 6, 6, 8], [69, 10, 4, 8, 6], [40, 10, 4, 8, 6], [39, 12, 4, 8, 6]]:
 		battle.hpB = expected[0]
 		var stats := Inspect.Combat.enemy(info, battle, player, [])

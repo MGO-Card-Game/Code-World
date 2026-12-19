@@ -418,7 +418,7 @@ func _show_enemy() -> void:
 	if _enemy_id == "dragon":
 		marks.assign([40, 70])
 	elif _enemy_id == "frostFang":
-		marks.append(20)
+		marks.append(floori(enemy.maxHp * 0.5))
 	_stats.present(enemy, boss, marks)
 	var gate := boss and not fighting
 	var conditions := StageProgress.new(region, _state.players[_viewer]).conditions if gate else ""
@@ -456,7 +456,7 @@ func _warning(timing: String, skill: String, explanation: String, symbol: Textur
 	%Symbol.texture = symbol
 	%Skill.text = skill
 	%Warning.text = explanation.get_slice("\n", 0)
-	%Estimate.text = explanation.get_slice("\n", 1)
+	%Estimate.text = explanation.get_slice("\n", 1) if explanation.contains("\n") else ""
 	%Estimate.visible = not %Estimate.text.is_empty()
 
 
@@ -483,7 +483,8 @@ func _boss_skills(enemy: Dictionary, actor: String) -> void:
 			var frost: int = _playback.lingering_battle.get("nextPlayerAttackPenalty", 0)
 			var message := "参战旅者下次攻击 -%d。" % frost if frost > 0 else "巨兽造成伤害时，参战旅者下次攻击 -2。"
 			_warning("霜冻生效中" if frost > 0 else "巨兽命中预警", skills[1].name, message, Sprites.scroll_art("frostNail", "attack"))
-			_phase("高于 20", skills[0].name, skills[0].description, hp > 20, "已失效")
+			var half_hp := floori(enemy.maxHp * 0.5)
+			_phase("高于 %d" % half_hp, skills[0].name, skills[0].description, hp > half_hp, "已失效")
 			_phase("命中后", skills[1].name, skills[1].description, true)
 		"banditChief":
 			var first: bool = enemy.attacks == 0

@@ -119,7 +119,7 @@
       "defense": 3,
       "defenseDice": 1,
       "defenseSides": 6,
-      "maxHp": 28,
+      "maxHp": 32,
       "name": "山匪头目",
       "tier": "boss",
       "tierName": "首领"
@@ -203,7 +203,7 @@
       "defense": 6,
       "defenseDice": 1,
       "defenseSides": 8,
-      "maxHp": 75,
+      "maxHp": 90,
       "name": "峰顶巨龙",
       "tier": "boss",
       "tierName": "首领"
@@ -211,7 +211,7 @@
     "frostFang": {
       "abilities": [
         {
-          "description": "生命高于 20 点时，攻击 +2",
+          "description": "自身生命高于一半时，攻击 +2",
           "keywords": [],
           "name": "霜锋之牙"
         },
@@ -227,7 +227,7 @@
       "defense": 5,
       "defenseDice": 1,
       "defenseSides": 6,
-      "maxHp": 40,
+      "maxHp": 60,
       "name": "霜牙巨兽",
       "tier": "boss",
       "tierName": "首领"

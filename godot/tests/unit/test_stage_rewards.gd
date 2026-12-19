@@ -153,7 +153,9 @@ func _gate_and_boss(region: Dictionary, i: int) -> void:
 		var stop := lap + 1 == crossings
 		check.call(travel.interceptedAtGate == stop and hero.position == (region.gateIndex if stop else region.entryIndex),
 			region.id + " 第 %d 圈守关门拦停" % (lap + 1))
-	_win(state, {"kind":"boss", "stageId":region.id, "enemyId":region.bossEnemyId}, 89, [[75], [100], []][i])
+	check.call(Pve.start_battle(state, hero, "boss", region.bossEnemyId, r, {"stageId":region.id})
+		and state.phase.battle.hpB == [32, 60, 90][i], region.id + " 首领以本关满生命值开战")
+	_win(state, state.phase.battle, 89, [[75], [100], []][i])
 	if i == 2:
 		check.call(state.phase.kind == "gameOver" and state.rngSeed == 89, "巨龙胜利直接结局，不抽战利品")
 	else:

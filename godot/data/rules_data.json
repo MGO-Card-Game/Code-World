@@ -309,7 +309,7 @@
         "min": 2,
         "type": "range"
       },
-      "maxHp": 28,
+      "maxHp": 32,
       "name": "山匪头目",
       "tier": "boss"
     },
@@ -429,7 +429,7 @@
           "handler": "enemies.dragon.effects.beforeRoll"
         }
       },
-      "maxHp": 75,
+      "maxHp": 90,
       "modifiers": [
         {
           "die": "defense",
@@ -468,7 +468,7 @@
         "min": 1,
         "type": "range"
       },
-      "maxHp": 40,
+      "maxHp": 60,
       "name": "霜牙巨兽",
       "tier": "boss"
     },

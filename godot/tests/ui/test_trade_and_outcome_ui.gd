@@ -315,12 +315,12 @@ func _test_game_over() -> void:
 		"hpA": 16, "hpB": 1, "attacker": "a", "round": 3, "initiativeA": 5, "initiativeB": 1, "log": [],
 		"scrollsUsedA": 0, "scrollsUsedB": 0, "enemyAttacksPerformed": 2, "nextPlayerAttackPenalty": 0,
 		"choiceA": {"status": "pending"}, "choiceB": {"status": "declined"}}}
-	state.battleEnemy = {"name": "峰顶巨龙", "attack": 8, "defense": 6, "maxHp": 75}
+	state.battleEnemy = {"name": "峰顶巨龙", "attack": 8, "defense": 6, "maxHp": 90}
 	state.lastEvents = []
 	_broadcast(B)
 	var id: int = state.nextEventId
 	state.lastEvents = [
-		{"id": id, "type": "battleDamage", "targetSide": "b", "amount": 1, "hpBefore": 1, "hpAfter": 0, "hpMax": 75},
+		{"id": id, "type": "battleDamage", "targetSide": "b", "amount": 1, "hpBefore": 1, "hpAfter": 0, "hpMax": state.battleEnemy.maxHp},
 		{"id": id + 1, "type": "battleEnded", "battleKind": "boss", "winnerSide": "a", "outcome": "playerWon"},
 		{"id": id + 2, "type": "gameOver", "winnerId": A},
 	]

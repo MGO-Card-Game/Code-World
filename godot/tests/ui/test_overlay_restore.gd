@@ -87,7 +87,7 @@ func _test_restore_input() -> void:
 	var rule: String = Catalog.keyword_info("ignoreDefense").rule
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "山匪头目" and inspect_ui.get_node("%Context").text.contains("山脚"), "board boss opens displayed region")
 	var intel := _labels(inspect_ui.get_node("%IntelFrame"))
-	check.call(inspect_ui._stats.info.attackSides == 6 and inspect_ui._stats.info.defenseSides == 6 and inspect_ui._stats.info.maxHp == 28
+	check.call(inspect_ui._stats.info.attackSides == 6 and inspect_ui._stats.info.defenseSides == 6 and inspect_ui._stats.info.maxHp == 32
 		and intel.contains("重斧") and intel.contains(rule)
 		and intel.find("挑战条件") < intel.find("特殊能力") and intel.contains("山脚环数") and intel.contains("半血") and intel.contains("钥匙"), "boss stats, ability rules, requirements and defeat rules")
 	await _click(inspect_ui.close_button)
@@ -95,12 +95,13 @@ func _test_restore_input() -> void:
 	await _click(main.board._tile_buttons[0])
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "霜牙巨兽" and inspect_ui.get_node("%Context").text.contains("山腰"),
 		"clicking the gate in another region opens that region's boss intel")
+	check.call(inspect_ui._stats.info.maxHp == 60 and inspect_ui._stats.thresholds == [30], "霜牙巨兽显示 60 点生命并标出半血位置")
 	await _click(inspect_ui.close_button)
 	main.board.region_tabs.get_child(2).pressed.emit()
 	await _click(main.board._tile_buttons[0])
 	check.call(inspect_ui.portrait.size == Vector2(240, 208), "summit gate opens the full dragon at 2x")
 	intel = _labels(inspect_ui.get_node("%IntelFrame"))
-	check.call(inspect_ui.title.text == "峰顶巨龙" and inspect_ui._stats.info.defenseSides == 8
+	check.call(inspect_ui.title.text == "峰顶巨龙" and inspect_ui._stats.info.maxHp == 90 and inspect_ui._stats.info.defenseSides == 8
 		and intel.contains("胜利即赢得本局"), "selected summit tab uses its boss dice and victory condition")
 	await _test_enemy_sizes("dragon")
 	state.phase.notice.kind = "coinRain"

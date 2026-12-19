@@ -46,9 +46,10 @@ func test_queue() -> void:
 		620: ["playerRetreated", "scrollTransferred", "equipmentGranted", "equipmentTransferred", "blessingGranted", "blessingTransferred"],
 		480: ["playerHpChanged"], 380: ["maxHpChanged", "baseStatChanged", "goldChanged"],
 		560: ["scrollGranted", "battleDamage", "battleHealed"], 440: ["scrollConsumed"], 760: ["initiativeRolled"],
+		1400: ["scrollTargeted"],
 		640: ["attackRolled", "defenseRolled"], 300: ["battleRoundAdvanced"], 600: ["gameOver"],
 	}
-	_check.call(Queue.DEFAULT_DURATIONS.size() == 26, "all 26 default durations")
+	_check.call(Queue.DEFAULT_DURATIONS.size() == 27, "all 27 default durations")
 	for duration: int in durations:
 		for type: String in durations[duration]:
 			q.enqueue([{"id": q.watermark() + 1, "type": type}])

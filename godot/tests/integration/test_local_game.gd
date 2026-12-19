@@ -451,9 +451,13 @@ func _test_discard() -> void:
 		and not main.router.choices.visible, "先亮出缴械，随后再选目标")
 	main._skip_playback()
 	client.dispatch({"type":"chooseScrollTarget", "targetId":B})
+	var targeting = main.roster.target_cast
+	check.call(targeting.is_visible_in_tree() and targeting.card_name.text == "缴械" and client.room.seat == B
+		and targeting.source_name.text == client.room.state.players[A].name and targeting.target_name.text == client.room.state.players[B].name
+		and not main.outcome_overlay.visible, "同屏切到目标席后先显示缴械双方，再选择弃牌")
 	main._skip_playback()
 	await _settle()
-	check.call(client.room.seat == B and client.room.state.activePlayerId == A and client.room.state.phase.kind == "scrollDiscardChoice"
+	check.call(not targeting.visible and client.room.seat == B and client.room.state.activePlayerId == A and client.room.state.phase.kind == "scrollDiscardChoice"
 		and main.outcome_overlay.loss.scrolls._buttons.has("b-attack"), "缴械由目标席操作，保留原回合行动者")
 	_check_seating("缴械弃牌")
 	check.call(client.room.state.players[A].scrolls == [{"instanceId":"a-attack","hidden":true},{"instanceId":"a-block","hidden":true}]

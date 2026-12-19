@@ -17,6 +17,7 @@ func run() -> void:
 	_trade()
 	_battle()
 	_shop()
+	_targeted_scrolls()
 	_discard_after_timeout()
 
 
@@ -302,6 +303,31 @@ func _shop() -> void:
 		check.call(not frame.contains('"seed"') and not frame.contains('"rngSeed"') and not frame.contains('"nextInstanceId"')
 			and not frame.contains('"nextEventId"') and not frame.contains('"secret"') and not frame.contains("account-"),
 			"出站帧不带种子、随机游标、身份或秘密日志 " + peer)
+
+
+func _targeted_scrolls() -> void:
+	for kind in ["caltrop", "tripwire", "moonwalk", "extortion", "bodySwap", "duelContract", "plunder", "disarm"]:
+		var sim := Sim.new([4])
+		sim.open(4)
+		var state := sim.host._game._state
+		state.activePlayerId = B
+		state.players[B].scrolls = [{"instanceId":"cast", "kind":kind}]
+		state.players[A].scrolls = [{"instanceId":"secret", "kind":"dragonStrike"}]
+		sim.act("b", {"type":"useMapScroll", "instanceId":"cast"})
+		var before := sim.host.snapshot()
+		check.call(before.phase.kind == "scrollTargetChoice"
+			and not before.lastEvents.any(func(e): return e.type == "scrollTargeted")
+			and not sim.act("b", {"type":"chooseScrollTarget", "targetId":B}).is_empty()
+			and sim.host.snapshot() == before, "未选定或目标无效时不播放指向 " + kind)
+		check.call(sim.act("b", {"type":"chooseScrollTarget", "targetId":A}).is_empty(), "接受指定目标 " + kind)
+		for peer in sim.rooms:
+			var events: Array = sim.rooms[peer].state.lastEvents
+			var hits := events.filter(func(e): return e.type == "scrollTargeted")
+			check.call(hits.size() == 1 and hits[0] == events[0] and hits[0].playerId == B and hits[0].targetId == A
+				and hits[0].kind == kind and not hits[0].has("instanceId"), "各席先看到同一组出牌人、目标和卷轴 " + kind)
+		if kind in ["plunder", "disarm"]:
+			var frame: String = sim.packets.c.get_string_from_utf8()
+			check.call(not frame.contains("dragonStrike") and not frame.contains("secret"), "旁观者看不到目标的暗牌 " + kind)
 
 
 func _discard_after_timeout() -> void:

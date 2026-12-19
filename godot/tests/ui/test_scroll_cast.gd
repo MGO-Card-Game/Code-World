@@ -3,6 +3,7 @@ extends "res://tests/support/client_scene_case.gd"
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
+const Sim = preload("res://tests/support/room_simulation.gd")
 const A := "player1"
 const B := "player2"
 
@@ -26,6 +27,7 @@ func run() -> void:
 	window.size = Vector2i(960, 540)
 	await _map()
 	await _inventory()
+	await _targeted()
 	await _duel()
 	await _lethal()
 	await _boss()
@@ -134,6 +136,55 @@ func _inventory() -> void:
 	main._skip_playback()
 	check.call(not cast.visible and bag.visible and bag.get_node("%HP").text == "17/20",
 		"用药后保留档案并显示实际血量")
+	main._on_leave_room()
+
+
+func _targeted() -> void:
+	var sim := Sim.new([4])
+	sim.open(4, {A:"赤焰旅者", B:"苍潮旅者", "player3":"青竹旅者", "player4":"紫霄旅者"})
+	var state := sim.host._game._state
+	state.activePlayerId = B
+	state.players[B].scrolls = [{"kind":"caltrop", "instanceId":"rope"}]
+	state.players[A].position = state.map.regions[1].entryIndex
+	var cast = main.roster.target_cast
+	sim.act("b", {"type":"useMapScroll", "instanceId":"rope"})
+	client._handle_message({"type":"roomState", "room":sim.rooms.c})
+	main._skip_playback()
+	check.call(not cast.visible, "出牌等待选人时不提前展示目标")
+	sim.act("b", {"type":"chooseScrollTarget", "targetId":A})
+	var message := {"type":"roomState", "room":sim.rooms.c}
+	client._handle_message(message)
+	_advance(735)
+	await _settle()
+	check.call(cast.is_visible_in_tree() and not main.roster.cast.visible and not main.router.info.visible
+		and cast.source_name.text == "苍潮旅者" and cast.card_name.text == "绊马索" and cast.target_name.text == "赤焰旅者"
+		and cast.source_name.position.x < cast.card_name.position.x and cast.card_name.position.x < cast.target_name.position.x,
+		"跨地区使用绊马索，旁观席看清施放者、牌名和目标")
+	await _shot("target")
+	var remaining = main.playback.queue.remaining_ms()
+	client._handle_message(message)
+	check.call(cast.visible and main.playback.queue.remaining_ms() == remaining, "重复广播不重播指向")
+	_advance(remaining + 1)
+	check.call(not cast.visible and main.playback.queue.current_event().type == "narration", "指向收束后显示实际结果")
+	main._skip_playback()
+	# 决斗会在选人回执中直接进入战斗。即使玩家同名，仍能用席号区分双方。
+	var next := sim.host._game._state
+	next.players[B].scrolls = [{"kind":"duelContract", "instanceId":"duel"}]
+	next.players[A].name = "山".repeat(16)
+	next.players[B].name = next.players[A].name
+	sim.act("b", {"type":"useMapScroll", "instanceId":"duel"})
+	client._handle_message({"type":"roomState", "room":sim.rooms.c})
+	main._skip_playback()
+	sim.act("b", {"type":"chooseScrollTarget", "targetId":A})
+	client._handle_message({"type":"roomState", "room":sim.rooms.c})
+	_advance(630)
+	await _settle()
+	check.call(cast.visible and not main.battle_panel.visible and cast.card_name.text == "决斗契约"
+		and cast._source_role.text.contains("2 席") and cast._target_role.text.contains("1 席")
+		and cast.source_name.text == next.players[B].name and not cast.source_name.get_rect().intersects(cast.card_name.get_rect()),
+		"同名长昵称按席位区分，决斗开场不遮住指向")
+	main._skip_playback()
+	check.call(not cast.visible and main.battle_panel.visible, "跳过指向后正常进入战斗")
 	main._on_leave_room()
 
 

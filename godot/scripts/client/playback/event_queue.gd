@@ -17,6 +17,7 @@ const DEFAULT_DURATIONS := {
 	"goldChanged": 380,
 	"scrollGranted": 560,
 	"scrollConsumed": 440,
+	"scrollTargeted": 1400,
 	"scrollTransferred": 620,
 	"equipmentGranted": 620,
 	"equipmentTransferred": 620,

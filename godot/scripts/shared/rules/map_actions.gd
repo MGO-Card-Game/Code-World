@@ -330,6 +330,8 @@ func choose_scroll_target(target_id: Variant) -> bool:
 	var effect: Dictionary = definition.effects[choice.effectIndex]
 	if effect.type != "targetPlayer":
 		return false
+	# 亮牌时还没有目标。选人通过校验后，先公布双方和已打出的卷轴，再结算移动、决斗或弃牌。
+	State.emit(draft, {"type": "scrollTargeted", "playerId": player.id, "targetId": target.id, "kind": choice.scrollKind})
 	draft.phase = {"kind": choice.resume}
 	return _apply_target_effect(player, target, effect.apply, definition.name, choice.resume)
 

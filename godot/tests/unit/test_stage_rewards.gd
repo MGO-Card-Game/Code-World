@@ -3,6 +3,7 @@ extends "res://tests/support/catalog_fixture.gd"
 const Game = preload("res://scripts/shared/session/local_game.gd")
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Shop = preload("res://scripts/shared/rules/shop.gd")
+const MapEvents = preload("res://scripts/shared/rules/map_events.gd")
 const Rewards = preload("res://scripts/shared/rules/rewards.gd")
 const Movement = preload("res://scripts/shared/rules/movement.gd")
 const Rarity = preload("res://scripts/shared/rules/content/rarity.gd")
@@ -11,6 +12,7 @@ const Random = preload("res://scripts/shared/rules/random.gd")
 
 func run() -> void:
 	_rarity_boundaries()
+	_impulse_buy()
 	for i in r.map.regions.size():
 		var region: Dictionary = r.map.regions[i]
 		_gate_and_boss(region, i)
@@ -48,6 +50,38 @@ func _rarity_boundaries() -> void:
 				start = end
 	var single := Rarity.pick_by_rarity({"rngSeed":seeds[99]}, ["N"], table, r.rarity.order, r.rarity.tiers.standard)
 	check.call(single == "N", "空档的权重由有候选的档位承接")
+
+
+func _impulse_buy() -> void:
+	var rules := r.duplicate(true)
+	var base := Game.new(82)._state
+	var limits := {"foothill":[85, 95], "mountainside":[60, 90], "summit":[40, 80]}
+	# 首抽选事件，第二抽定品质。每个百分位只取一个种子验证真实结算。
+	var seeds := {}
+	for seed_value in range(1, 2001):
+		var cursor := {"rngSeed":seed_value}
+		Random.unit(cursor)
+		seeds[Random.index(cursor, 100)] = seed_value
+		if seeds.size() == 100: break
+	check.call(seeds.size() == 100, "冲动消费覆盖全部品质百分位")
+	for region: String in limits:
+		rules.pools.regions[region].events = [["impulseBuy", 1]]
+		var categories := {}
+		for ticket: int in seeds:
+			var state := base.duplicate(true)
+			state.rngSeed = seeds[ticket]
+			var hero: Dictionary = state.players.player1
+			hero.gold = 199
+			var attack: int = hero.baseAttack
+			var expected := "N" if ticket < limits[region][0] else ("R" if ticket < limits[region][1] else "SR")
+			check.call(MapEvents.new(state, rules).resolve_random_map_event(hero, region)
+				and hero.gold == 140 and hero.baseAttack == attack and hero.equipment.size() == 1,
+				region + " 冲动消费按余额向下取整，获得一件装备")
+			if hero.equipment.is_empty(): continue
+			var gear: Dictionary = r.equipment[hero.equipment[0].kind]
+			categories[gear.category] = true
+			check.call(gear.rarity == expected, "%s 冲动消费第 %d 百分位" % [region, ticket])
+		_same_ids(categories.keys(), r.slots.keys(), region + " 冲动消费全装备池")
 
 
 func _win(state: Dictionary, battle: Dictionary, cursor: int, expected: Array) -> void:

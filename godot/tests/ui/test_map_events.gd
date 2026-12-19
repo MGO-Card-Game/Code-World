@@ -41,6 +41,7 @@ func run() -> void:
 			for id: String in SEEDS:
 				await _notice(id)
 			await _edges()
+			await _impulse_full_slot()
 			await _transfers()
 			await _coin_rain_rejoin()
 		else:
@@ -75,7 +76,7 @@ func _check_art() -> void:
 
 func _start(id: String, full_kit := false) -> void:
 	# 疾风绑腿和墨竹手环将移动改为 2d7，满槽用例另选能到达同一事件的种子。
-	var equipped := {"weaponInStone":110, "weaponCollector":27}
+	var equipped := {"weaponInStone":110, "weaponCollector":27, "impulseBuy":26}
 	client.start_local_game(equipped[id] if full_kit else SEEDS[id])
 	main._skip_playback()
 	if full_kit:
@@ -174,7 +175,10 @@ func _notice(id: String) -> void:
 		"fallingRocks":
 			check.call(_text().contains("生命 -2 20 → 18") and not event.details.text.contains("损失"), "生命只结算一次")
 		"impulseBuy":
-			check.call(_text().contains("金币 -15 50 → 35 基础攻击 +1 5 → 6    永久 生命 -3 20 → 17"), "三项得失按结算顺序出现")
+			var buyer: Dictionary = client.room.state.players[client.room.seat]
+			check.call(_text().contains("金币 -15 50 → 35 生命 -2 20 → 18 寒铁长枪 R 已装备")
+				and buyer.baseAttack == 5 and buyer.equipment.size() == 1 and buyer.equipment[0].kind == "coldIronSpear",
+				"冲动消费按顺序展示扣费、受伤和实际装备，不增加基础攻击")
 		"hotSpring":
 			check.call(_text().contains("生命已满") and event.details.text.contains("掷出 3 点"), "满血仍保留温泉骰点")
 		"campfire":
@@ -310,8 +314,8 @@ func _edges() -> void:
 	Pointer.click_button(main.router.movement_die)
 	while main.playback.is_playing() and not event.visible:
 		main._process(main.playback.queue.remaining_ms() / 1000.0)
-	check.call(_text().contains("金币 -15") and not _text().contains("基础攻击") and event.options.buttons.ack.disabled,
-		"先播扣费，未播出的属性变化仍隐藏")
+	check.call(_text().contains("金币 -15") and not _text().contains("生命") and not _text().contains("寒铁长枪")
+		and event.options.buttons.ack.disabled, "先播扣费，未播出的受伤和装备仍隐藏")
 	var arrival := event._arrival
 	arrival.custom_step(0.03)
 	var alpha := event.modulate.a
@@ -324,7 +328,8 @@ func _edges() -> void:
 	check.call(is_equal_approx(arrival.get_total_elapsed_time(), 0.11), "事件淡入中途切换 2×")
 	main.playback_speed.button_pressed = false
 	_key(KEY_ESCAPE)
-	check.call(event.modulate.a == 1.0 and not event.options.buttons.ack.disabled and _text().contains("生命 -3"),
+	check.call(event.modulate.a == 1.0 and not event.options.buttons.ack.disabled and _text().contains("生命 -2")
+		and _text().contains("寒铁长枪 R 已装备"),
 		"Esc 结束入场、呈现完整结算并保留确认")
 	_key(KEY_ESCAPE)
 	check.call(main.local_menu.visible and client.room.state.phase.kind == "mapEventNotice",
@@ -346,9 +351,41 @@ func _edges() -> void:
 	player.hp = 1
 	client._publish_local_room()
 	await _roll()
-	check.call(_text().contains("基础攻击 +1") and not _text().contains("生命 -3")
-		and _text().contains("及时收手"), "没有掉血时保留原旁白，不虚报伤害")
+	check.call(_text().contains("0 金币") and _text().contains("及时收手") and _text().contains("寒铁长枪 R 已装备")
+		and not _text().contains("生命 -") and client.room.state.players[client.room.seat].hp == 1,
+		"零金币且只剩一点生命时不虚报扣费或伤害，仍能拿到装备")
 	main._on_leave_room()
+
+
+func _impulse_full_slot() -> void:
+	for replace in [false, true]:
+		await _start("impulseBuy", true)
+		var seat: String = client.room.seat
+		var buyer: Dictionary = client._local_host._game._state.players[seat]
+		buyer.gold = 400
+		buyer.hp = 2
+		var shield_id: String = buyer.equipment[1].instanceId
+		client._publish_local_room()
+		await _roll()
+		check.call(_text().contains("金币 -60 400 → 340 生命 -1 2 → 1 铁刺护肩 N 待取舍")
+			and event.options.buttons.ack.text == "处理装备", "满槽时先完成扣款和伤害，显示待取舍的装备")
+		await _confirm()
+		var overlay = main.outcome_overlay
+		var buttons: Dictionary = overlay.options.buttons
+		check.call(overlay.visible and overlay.title.text.contains("放弃新品不返金")
+			and buttons.decline.accessibility_description.contains("不返还金币")
+			and buttons["replace-" + shield_id].accessibility_description.contains("回收 +20 金币"), "只回收换下的旧装备")
+		if not replace:
+			overlay.loot.finish_reveal()
+			await _shot("impulseBuy-choice")
+		Pointer.click_button(buttons["replace-" + shield_id] if replace else buttons.decline)
+		main._skip_playback()
+		await _settle()
+		buyer = client.room.state.players[seat]
+		check.call(client.room.state.phase.kind == "turnComplete" and buyer.gold == (360 if replace else 340)
+			and buyer.equipment.size() == 5 and buyer.equipment.any(func(item): return item.kind == "spikedPauldron") == replace,
+			"冲动消费满槽后替换照常回收，放弃新品不退款 " + str(replace))
+		main._on_leave_room()
 
 
 func _lists() -> void:

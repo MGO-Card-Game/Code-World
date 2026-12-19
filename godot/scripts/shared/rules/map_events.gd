@@ -35,7 +35,7 @@ func resolve_random_map_event(player: Dictionary, region: String) -> bool:
 	state.phase = {"kind": "turnComplete"}
 	for i in effects.size():
 		var source := {"eventKind": kind, "effectIndex": i}
-		var result: Variant = apply_map_event_effect(player, effects[i], source)
+		var result: Variant = apply_map_event_effect(player, effects[i], source, region)
 		if state.has("_ruleRejection"):
 			return false
 		if result is Dictionary:
@@ -181,7 +181,7 @@ func _land_at(player: Dictionary, target: Dictionary) -> void:
 
 ## False continues the effect list, true hands off to the installed phase,
 ## and a tile debt waits for acknowledgment. Handlers.reject marks failures on the draft.
-func apply_map_event_effect(player: Dictionary, effect: Dictionary, source: Dictionary) -> Variant:
+func apply_map_event_effect(player: Dictionary, effect: Dictionary, source: Dictionary, region: String) -> Variant:
 	match effect.type:
 		"heal", "damage":
 			_change_hp(player, effect)
@@ -203,6 +203,7 @@ func apply_map_event_effect(player: Dictionary, effect: Dictionary, source: Dict
 			_grant_gold(player, effect, _resolve_amount(effect.amount))
 		"loseGold":
 			var charged := floori(player.gold * maxf(0, effect.percent) / 100.0)
+			charged = mini(charged, effect.get("maxAmount", charged))
 			var paid := charged if Economy.spend_gold(state, player, charged, "event") else 0
 			_narrate(player, effect.narration, {"amount": paid})
 		"takeScrollFromEachOpponent":
@@ -243,9 +244,14 @@ func apply_map_event_effect(player: Dictionary, effect: Dictionary, source: Dict
 			return _narrate(player, effect.narration)
 		"grantEquipment":
 			var tier: String = effect.get("quality", data.rarity.sources.eventDefault)
+			if effect.has("stageTier"):
+				tier = Economy.stage_rewards(region, data)[effect.stageTier]
 			var kind := Resources.pick_equipment(state, data, tier, "", effect.get("category", ""))
 			var reward := Resources.grant_equipment(state, player, data, kind)
-			return _narrate_reward(player, effect.narration, reward) and reward.get("pendingEquipmentChoice", false)
+			var pending: bool = reward.get("pendingEquipmentChoice", false)
+			if pending and not effect.get("salvageOnDecline", true):
+				state.phase.choice.salvageOnDecline = false
+			return _narrate_reward(player, effect.narration, reward) and pending
 		"enterCasino":
 			state.phase = {"kind": "casino", "casino": {"playerId": player.id, "tileIndex": player.position, "spins": 0}}
 			return _narrate(player, effect.narration)

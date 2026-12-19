@@ -72,17 +72,17 @@ static func hot_spring(context: Dictionary) -> String:
 
 
 static func impulse_buy_cost(context: Dictionary) -> String:
-	return "%s被摊主说动，花掉 %d 金币买下一件锋利却危险的武器。" % [context.playerName, context.amount]
-
-
-static func impulse_buy_attack(context: Dictionary) -> String:
-	return "买回来的家伙事儿称手，%s基础攻击永久增加 %d 点。" % [context.playerName, context.amount]
+	return "%s被摊主说动，花了 %d 金币买下一个包裹。" % [context.playerName, context.amount]
 
 
 static func impulse_buy_damage(context: Dictionary) -> String:
 	if context.amount == 0:
-		return "%s试用新武器时险些伤到自己，好在及时收手。" % context.playerName
-	return "%s试用新武器时一个不慎被利刃划伤，损失 %d 点生命。" % [context.playerName, context.amount]
+		return "%s拆包裹时险些划伤手，好在及时收手。" % context.playerName
+	return "%s拆包裹时划伤了手，损失 %d 点生命。" % [context.playerName, context.amount]
+
+
+static func impulse_buy_equipment(context: Dictionary) -> String:
+	return "%s拆开包裹，里面是%s。" % [context.playerName, context.rewardName]
 
 
 static func lost_purse(context: Dictionary) -> String:

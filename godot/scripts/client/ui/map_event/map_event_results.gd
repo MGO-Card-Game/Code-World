@@ -3,13 +3,14 @@ extends VBoxContainer
 ## 只呈现这一席收到的结算。短句描述场景，变化量取自事件，不用规则描述推算。
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const SCENES := {
 	"fallingRocks": "头顶传来一声脆响，碎石顺着山坡滚了下来。",
 	"hotSpring": "石缝间升起热雾，一池暖泉藏在松林深处。",
 	"roadsideRespite": "树下有块平整的青石，正好卸下行囊歇一歇。",
 	"mire": "脚下一软，泥水没过了靴筒。",
 	"doomPossession": "一缕黑雾缠上斗篷，怎么也甩不掉。",
-	"impulseBuy": "摊主夸这把刀削铁如泥。试过才知道，他没夸口。",
+	"impulseBuy": "摊主拍着包裹说，里面的宝贝绝对值这个价。",
 	"guardianInscription": "拂去石碑上的苔藓，一道盾纹亮了起来。",
 	"veteranGuidance": "老武者停下脚步，指点了几处发力的诀窍。",
 	"harmony": "天平轻轻摇晃。剑与盾之间，力量可以相互转移。",
@@ -47,7 +48,8 @@ static func changes(notice: Dictionary, events: Array) -> Array:
 	for ev: Dictionary in events:
 		if ev.id <= notice.get("revealAfterEventId", 0) or ev.get("playerId") != notice.playerId:
 			continue
-		if ev.type == "baseStatChanged" or (ev.type in ["playerHpChanged", "goldChanged"] and ev.get("reason") == "event"):
+		if ev.type == "baseStatChanged" or (ev.type in ["playerHpChanged", "goldChanged"] and ev.get("reason") == "event") \
+				or (notice.kind == "impulseBuy" and ev.type == "equipmentGranted"):
 			result.append(ev)
 	return result
 
@@ -56,10 +58,18 @@ static func row(glyph: String, label: String, tint: Color, note := "", value := 
 	return {"glyph": glyph, "label": label, "tint": tint, "note": note, "value": value}
 
 
+static func _equipment_row(kind: String, pending: bool) -> Dictionary:
+	var info := Catalog.equipment_info(kind)
+	return row(info.category, info.name, Palette.RARITY_LINE[info.rarity], "待取舍" if pending else "已装备", info.rarity)
+
+
 func _change_rows(records: Array, kind: String, playing_id: int) -> Array:
 	var rows := []
 	for ev: Dictionary in records:
 		if playing_id and ev.id > playing_id:
+			continue
+		if ev.type == "equipmentGranted":
+			rows.append(_equipment_row(ev.kind, false))
 			continue
 		var delta := int(ev.to) - int(ev.from)
 		var hint := "%d → %d" % [ev.from, ev.to]
@@ -83,13 +93,18 @@ func describe(notice: Dictionary, event: Dictionary, player: Dictionary, mine: b
 	var rows := _change_rows(records, notice.kind, playing_id)
 	var lines := narration(notice, mine)
 	var scene: String = SCENES.get(notice.kind, "")
-	# 温泉骰点只在原旁白里。冲动消费有三段旁白，零扣费或未掉血时没有对应的数值事件。
-	if not records.is_empty() and notice.kind != "hotSpring":
-		if notice.kind == "impulseBuy" and not playing_id and lines.size() == 3:
+	# 冲动消费满槽时只有待取舍的装备。零扣费或未掉血时也没有对应的数值事件。
+	if notice.kind == "impulseBuy" and received_events and lines.size() == 3:
+		if not playing_id:
 			if not records.any(func(e: Dictionary) -> bool: return e.type == "goldChanged"):
 				rows.push_front(row("coin", lines[0], Palette.MUTED))
 			if not records.any(func(e: Dictionary) -> bool: return e.type == "playerHpChanged"):
-				rows.append(row("heart", lines[2], Palette.MUTED))
+				rows.insert(1, row("heart", lines[1], Palette.MUTED))
+			var resume: Dictionary = notice.get("resume", {})
+			if resume.get("kind") == "equipmentChoice":
+				rows.append(_equipment_row(resume.choice.offered.kind, true))
+		lines.clear()
+	elif not records.is_empty() and notice.kind != "hotSpring":
 		lines.clear()
 	elif notice.kind in ["hotSpring", "roadsideRespite"] and records.is_empty() and player.hp == player.maxHp:
 		rows.append(row("heart", "生命已满", Palette.HEALING, "%d / %d" % [player.hp, player.maxHp]))
@@ -139,7 +154,7 @@ func present(rows: Array) -> void:
 		var bar := HBoxContainer.new()
 		bar.add_theme_constant_override("separation", 10)
 		inset.add_child(bar)
-		var symbol := Sprites.equipment_icon("shoes") if row.glyph == "shoes" else Sprites.scaled(row.glyph, 24)
+		var symbol := Sprites.equipment_icon(row.glyph) if row.glyph in Sprites.EQUIPMENT_FALLBACKS else Sprites.scaled(row.glyph, 24)
 		bar.add_child(Sprites.icon(symbol))
 		var label := _label(row.label, Palette.TEXT if row.value != "" else row.tint)
 		bar.add_child(label)

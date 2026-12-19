@@ -2513,6 +2513,7 @@
       "category": "hazard",
       "effects": [
         {
+          "maxAmount": 60,
           "narration": {
             "handler": "events.impulseBuy.effects.0.narration"
           },
@@ -2520,20 +2521,20 @@
           "type": "loseGold"
         },
         {
-          "amount": 1,
+          "amount": 2,
+          "minimumHp": 1,
           "narration": {
             "handler": "events.impulseBuy.effects.1.narration"
           },
-          "stat": "attack",
-          "type": "adjustBaseStat"
+          "type": "damage"
         },
         {
-          "amount": 3,
-          "minimumHp": 1,
           "narration": {
             "handler": "events.impulseBuy.effects.2.narration"
           },
-          "type": "damage"
+          "salvageOnDecline": false,
+          "stageTier": "ordinaryEquipment",
+          "type": "grantEquipment"
         }
       ],
       "name": "冲动消费",
@@ -3412,13 +3413,13 @@
       "source": "content/events/hazards.ts#events.impulseBuy.effects.0.narration"
     },
     "events.impulseBuy.effects.1.narration": {
-      "parameters": {},
-      "source": "content/events/hazards.ts#events.impulseBuy.effects.1.narration"
-    },
-    "events.impulseBuy.effects.2.narration": {
       "parameters": {
         "body.test.right": 0
       },
+      "source": "content/events/hazards.ts#events.impulseBuy.effects.1.narration"
+    },
+    "events.impulseBuy.effects.2.narration": {
+      "parameters": {},
       "source": "content/events/hazards.ts#events.impulseBuy.effects.2.narration"
     },
     "events.lostPurse.effects.0.narration": {

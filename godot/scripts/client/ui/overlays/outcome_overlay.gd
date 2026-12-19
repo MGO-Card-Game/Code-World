@@ -424,7 +424,9 @@ func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void
 	var offered := LootCards.item("equipment", choice.offered.kind, "新装备")
 	offered.info = Catalog.equipped_info(choice.offered)
 	kicker.text = "装备槽已满"
-	title.text = "%s获得了%s  ·  换下或放弃的装备将折算为金币" % [player.name, offered.name]
+	var salvage: bool = choice.get("salvageOnDecline", true)
+	var policy := "换下或放弃的装备将折算为金币" if salvage else "放弃新品不返金，换下的旧装备照常回收"
+	title.text = "%s获得了%s  ·  %s" % [player.name, offered.name, policy]
 	waiting.text = "等待%s选择装备……" % player.name
 	var keys := []
 	var entries := []
@@ -444,7 +446,7 @@ func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void
 	keys.append("decline")
 	if mine:
 		options.set_action("decline", "放弃新装备", {"type": "chooseEquipment"})
-		_equipment_preview("decline", Preview.describe(player, {}, choice.offered))
+		_equipment_preview("decline", Preview.describe(player, {}, choice.offered) if salvage else "不返还金币    保留原装备")
 		equipment_hint.show()
 		_refresh_equipment_hint()
 	_compare(entries, keys, mine)

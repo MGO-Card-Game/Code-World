@@ -373,6 +373,7 @@ func _camp(extended: bool) -> void:
 	client._publish_local_room()
 	await _settle()
 	await _click(main.router.movement_die)
+	await _click(main.outcome_overlay.options.buttons.decline)
 	await _click(main.router.camp_shop)
 	Pointer.hover_at(window, Vector2(4, 4))
 	await _settle()

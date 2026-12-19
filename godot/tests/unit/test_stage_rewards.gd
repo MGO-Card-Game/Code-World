@@ -1,0 +1,142 @@
+extends "res://tests/support/catalog_fixture.gd"
+
+const Game = preload("res://scripts/shared/session/local_game.gd")
+const Pve = preload("res://scripts/shared/rules/pve.gd")
+const Shop = preload("res://scripts/shared/rules/shop.gd")
+const Rewards = preload("res://scripts/shared/rules/rewards.gd")
+const Movement = preload("res://scripts/shared/rules/movement.gd")
+const Rarity = preload("res://scripts/shared/rules/content/rarity.gd")
+const Random = preload("res://scripts/shared/rules/random.gd")
+
+
+func run() -> void:
+	_rarity_boundaries()
+	for i in r.map.regions.size():
+		var region: Dictionary = r.map.regions[i]
+		_gate_and_boss(region, i)
+		_battles(region, i)
+		_shop(region, i)
+	# 无地区的旧战斗即使玩家已经到达峰顶，也使用原有金币和掉落档位。
+	var state := Game.new(108)._state
+	state.players.player1.position = r.map.regions[2].entryIndex
+	_win(state, {"kind":"pve", "enemyId":"wolf", "enemyAffix":"honed"}, 8253, [25, 10])
+	check.call(r.equipment[state.players.player1.equipment[0].kind].rarity == "SR", "缺地区时沿用山脚档")
+
+
+func _rarity_boundaries() -> void:
+	# 每个百分位只取一个固定游标，在各档的起点、终点复用，避免随机抽样误差。
+	var cursor := {"rngSeed":108}
+	var seeds := {}
+	for i in 2000:
+		var before: int = cursor.rngSeed
+		seeds[Random.index(cursor, 100)] = before
+		if seeds.size() == 100: break
+	var table := {}
+	for grade in r.rarity.order:
+		table[grade] = {"rarity":grade}
+	for id in r.economy.stageRewards:
+		var stage: Dictionary = r.economy.stageRewards[id]
+		for key in ["ordinaryEquipment", "affixEquipment", "eliteEquipment", "battleScroll", "shop"]:
+			var weights: Dictionary = r.rarity.tiers[stage[key]]
+			var start := 0
+			for grade in r.rarity.order:
+				var end := start + int(weights[grade])
+				if end == start: continue
+				for ticket in [start, end - 1]:
+					var drawn := Rarity.pick_by_rarity({"rngSeed":seeds[ticket]}, r.rarity.order, table, r.rarity.order, weights)
+					check.call(drawn == grade, "%s %s 第 %d 百分位" % [id, key, ticket])
+				start = end
+	var single := Rarity.pick_by_rarity({"rngSeed":seeds[99]}, ["N"], table, r.rarity.order, r.rarity.tiers.standard)
+	check.call(single == "N", "空档的权重由有候选的档位承接")
+
+
+func _win(state: Dictionary, battle: Dictionary, cursor: int, expected: Array) -> void:
+	var hero: Dictionary = state.players.player1
+	var balance: int = hero.gold
+	state.rngSeed = cursor
+	check.call(Pve.finish_battle(state, hero, battle, "a", r.enemies[battle.enemyId].name, r), "战斗结算")
+	var deposits: Array = state.lastEvents.filter(func(e): return e.type == "goldChanged")
+	check.call(deposits.size() == expected.size(), "金币入账笔数 " + str(battle))
+	for i in mini(deposits.size(), expected.size()):
+		check.call(deposits[i].from == balance and deposits[i].to == balance + expected[i],
+			"按来源分笔入账 %s 第 %d 笔" % [battle, i + 1])
+		balance += expected[i]
+	check.call(hero.gold == balance, "战后余额 " + str(battle))
+	if expected.is_empty(): return
+	var notice: Dictionary = state.phase.choice.resume.notice if state.phase.kind == "equipmentChoice" else state.phase.notice
+	var labels := []
+	for reward: Dictionary in notice.rewards:
+		if reward.resourceType == "gold":
+			labels.append(reward.name)
+	check.call(labels == expected.map(func(n): return "%d 金币" % n)
+		and labels.all(func(label): return state.history[0].text.contains(label)), "战利品、手记与入账一致")
+
+
+func _battles(region: Dictionary, i: int) -> void:
+	var pool: Dictionary = r.pools.regions[region.id]
+	var normal := {"kind":"pve", "stageId":region.id, "enemyId":pool.roaming[0][0]}
+	var affix := normal.merged({"enemyAffix":"honed"})
+	var elite := {"kind":"pve", "stageId":region.id, "enemyId":pool.elite[0][0]}
+	var base: int = [25, 35, 45][i]
+	var bonus: int = [10, 15, 20][i]
+	# 同一随机序列覆盖普通与词条的装备分支、峰顶 PR 及卷轴分支。
+	for sample: Array in [[normal, 8224, ["N","N","R"]], [affix, 8224, ["N","R","R"]],
+			[normal, 8253, ["SR","SR","SR"]], [affix, 8253, ["SR","SR","PR"]]]:
+		var state := Game.new(108)._state
+		_win(state, sample[0], sample[1], [base, bonus] if sample[0].has("enemyAffix") else [base])
+		var gear: Array = state.players.player1.equipment
+		check.call(gear.size() == 1 and r.equipment[gear[0].kind].rarity == sample[2][i], region.id + " 战斗装备")
+	var cards := Game.new(108)._state
+	var hero: Dictionary = cards.players.player1
+	hero.blessings = [{"kind":"warTycoon"}]
+	hero.scrolls.clear()
+	_win(cards, normal, 89, [base])
+	check.call(hero.scrolls.map(func(item): return r.scrolls[item.kind].rarity) == [["N","R"],["R","R"],["R","SR"]][i],
+		region.id + " 普通怪和战争财阀都用本层卷轴档")
+	var full := Game.new(108)._state
+	hero = full.players.player1
+	hero.blessings = [{"kind":"midasTouch"}]
+	for kind: String in ["sword","shield","stormstepBoots","blackSunShard","fateCrown"]:
+		Pve.Resources.grant_equipment(full, hero, r, kind)
+	var coins: int = [30, 42, 54][i]
+	_win(full, elite, 10809, [coins, coins])
+	var choice: Dictionary = full.phase.choice
+	check.call(r.scrolls[hero.scrolls.back().kind].rarity == ["R","R","SR"][i]
+		and r.equipment[choice.offered.kind].rarity == ["SR","SR","PR"][i], region.id + " 精英先抽卷轴再抽装备")
+	var category: String = r.equipment[choice.offered.kind].category
+	var old: Dictionary = hero.equipment.filter(func(item): return r.equipment[item.kind].category == category).front()
+	check.call(Rewards.choose_equipment(full, old.instanceId, r) and full.phase.notice == choice.resume.notice,
+		region.id + " 满槽替换后恢复原战利品")
+
+
+func _gate_and_boss(region: Dictionary, i: int) -> void:
+	var state := Game.new(108)._state
+	var hero: Dictionary = state.players.player1
+	var crossings: int = [1, 2, 1][i]
+	for lap in crossings:
+		hero.position = region.endIndex
+		var travel := Movement.advance_along_loop(state, hero, 2)
+		var stop := lap + 1 == crossings
+		check.call(travel.interceptedAtGate == stop and hero.position == (region.gateIndex if stop else region.entryIndex),
+			region.id + " 第 %d 圈守关门拦停" % (lap + 1))
+	_win(state, {"kind":"boss", "stageId":region.id, "enemyId":region.bossEnemyId}, 89, [[75], [100], []][i])
+	if i == 2:
+		check.call(state.phase.kind == "gameOver" and state.rngSeed == 89, "巨龙胜利直接结局，不抽战利品")
+	else:
+		check.call(hero.position == r.map.regions[i + 1].entryIndex and state.phase.notice.statGrowth
+			and r.equipment[hero.equipment[0].kind].rarity in ["SR","PR"], region.id + " 跨层保留首领保底和成长")
+
+
+func _shop(region: Dictionary, i: int) -> void:
+	var state := Game.new(108)._state
+	var hero: Dictionary = state.players.player1
+	hero.position = state.map.tiles.filter(func(t): return t.type == "shop" and t.region == region.id).front().id
+	state.rngSeed = 20510
+	var offers: Array = Shop.roll_shop_stock(state, hero, r).offers
+	var grades := [r.scrolls[offers[0].stock.kind].rarity]
+	for slot in r.shop.categories.size():
+		var gear: Dictionary = r.equipment[offers[slot + 1].stock.kind]
+		check.call(gear.category == r.shop.categories[slot], "商栈货位 " + gear.category)
+		grades.append(gear.rarity)
+	check.call(grades == [["N","N","R","R","SR"], ["N","R","R","SR","SR"], ["R","R","SR","SR","PR"]][i]
+		and offers[5].stock.type == "statGrowth" and offers[5].price == 250, region.id + " 五个分层货位和固定成长价")

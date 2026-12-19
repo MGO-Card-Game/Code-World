@@ -21,7 +21,7 @@
 | [WO15.5 · 游戏改进](work-orders/wo15.5-improvements.md) | 已完成[棋盘与玩家布局](work-orders/wo15.5-improvements.md#第一步验收)、[全局演出倍速](work-orders/wo15.5-improvements.md#第二步验收)、[战斗界面与文案](work-orders/wo15.5-improvements.md#第三步验收)和[霜牙巨兽、峰顶巨龙的专属战场](work-orders/wo15.5-improvements.md#第四步验收)。 | 第 10 项已接入[大厅音乐、独立篝火声、三张地图和战斗配乐](work-orders/wo15.5-audio-plan.md)。峰顶两版顺序循环。首领战用《撼山》，其余战斗用《狭路相逢》，每场随机选一版。 |
 | [WO16 · Steam 好友联机](work-orders/wo16-steam-multiplayer.md) | 好友邀请、身份验证、网络传输与实机回座。独立房主已通过本地模拟。 | 完成 Steam 双机整局，补测 3、4 人房间及秘密信息保护。 |
 | [WO17 · 桌面导出与发行](work-orders/wo17-desktop-release.md) | 已有 Windows 联机测试包，待补齐干净环境、设置与日志、正式发行验收 | 干净环境离线启动，按实际发行包复验完整对局与好友联机。 |
-| [WO20 · 分层战利品与商栈](work-orders/wo20-stage-rewards.md) | 待实施。提高山腰和峰顶的战斗金币、掉落品质与沿途商栈品质。 | 分层核对金币、稀有度和购买力，与 WO21 分开对照。 |
+| [WO20 · 分层战利品与商栈](work-orders/wo20-stage-rewards.md) | 已实施。山腰和峰顶提高金币与物品品质，山脚、山腰分别绕场 1、2 圈。 | 现有卡池已完成同种子对照。扩池后在 WO21 单独复测。 |
 | [WO21 · 卷轴与装备扩池](work-orders/wo21-pool-depth.md) | 待设计。优先补足只有一种候选的高稀有度货位，增加防守和反击选择。 | 核对常规池、同档重复率和不同装备搭配的实际取舍。 |
 | [WO22 · 丰富地图格子功能](work-orders/wo22-map-tiles.md) | 待讨论。保留改造现有格子和新增格子类型两种方向，用途、数量与分层安排待定。 | 方案确定后核对地图生成、落点结算、对局节奏与联机表现。 |
 | [WO23 · 地图与战斗出牌演出](work-orders/wo23-scroll-cast.md) | 通用亮牌已完成，后续做分类特效和单卡专属演出。 | [实机验收](work-orders/wo23-scroll-cast.md#实机验收)覆盖地图、背包、攻防连打、提前击败和首领战。 |

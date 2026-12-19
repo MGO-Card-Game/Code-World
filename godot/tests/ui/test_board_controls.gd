@@ -309,7 +309,7 @@ func _test_party(resolution: String) -> void:
 	hero.position = 31
 	hero.forcedMovementRoll = 1
 	state.players.player1.position = 0
-	state.players.player1.stageProgress.foothill.laps = 2
+	state.players.player1.stageProgress.foothill.laps = 1
 	state.players.player1.stageProgress.foothill.bossKeyPurchased = true
 	state.players.player3.position = 12
 	state.players.player3.scrolls = [{"kind":"guard", "instanceId":"c-guard"}, {"kind":"might", "instanceId":"c-might"},
@@ -351,9 +351,15 @@ func _test_party(resolution: String) -> void:
 	client._handle_message(message)
 	await _settle()
 	var notes := roster.journal.texts().filter(func(line: String) -> bool: return line.contains("绕场进度"))
-	check.call(notes.size() == 1 and notes[0].contains(hero.name) and notes[0].contains("山脚荒径绕场进度 1/2")
-		and local.progress_icons.progress.laps == 1 and board.summary.text == state.map.tiles[0].label,
-		"重复广播后手记只记一次过门，中央只留当前格名 " + resolution)
+	check.call(notes.size() == 1 and notes[0].contains(hero.name) and notes[0].contains("山脚荒径绕场进度 1/1")
+		and local.progress_icons.progress.laps == 1 and sim.rooms.b.state.phase.kind == "bossGateChoice",
+		"山脚第一圈过门后弹出首领入口，重复广播不重复记圈 " + resolution)
+	sim.act("b", {"type":"chooseBossChallenge", "challenge":false})
+	client._handle_message({"type":"roomState", "room":sim.rooms.b})
+	main._skip_playback()
+	await _settle()
+	check.call(board.summary.text == state.map.tiles[0].label,
+		"暂不购买后中央只留当前格名 " + resolution)
 	check.call(end.is_visible_in_tree() and end.get_theme_stylebox("normal") is StyleBoxTexture
 		and end.get_theme_stylebox("normal") != end.get_theme_stylebox("pressed")
 		and not end.get_global_rect().intersects(hand.next.get_global_rect()), "结束回合有独立像素底板和按压样式 " + resolution)
@@ -395,7 +401,7 @@ func _test_party(resolution: String) -> void:
 	check.call(not info.visible, "再点原头像收起 " + resolution)
 	Pointer.click_at(window, local.hp_bar.get_global_rect().get_center())
 	await _settle()
-	check.call(info.task.text.contains("1/2") and _fits_text(info.task)
+	check.call(info.task.text.contains("1/1") and _fits_text(info.task)
 		and info.life.text == local.hp_text.text and info.gold.text == local.gold_value.text
 		and not info.get_global_rect().intersects(hand.get_global_rect()), "本席信息卡与手牌分开 " + resolution)
 	await _shot("party-local-" + resolution)
@@ -405,8 +411,8 @@ func _test_party(resolution: String) -> void:
 	await _settle()
 	var intel: Control = main.inspect_overlay.get_node("%EnemyEntries")
 	check.call(main.inspect_overlay.visible and intel.get_child(0).find_children("*", "Label", true, false).any(
-			func(label: Label) -> bool: return label.text.contains("再绕 1 圈")),
-		"同格且未达标时仍能查看下一步 " + resolution)
+			func(label: Label) -> bool: return label.text.contains("购买钥匙")),
+		"达标后同格查看情报提示购买钥匙 " + resolution)
 	await _shot("party-gate-" + resolution)
 	Pointer.click_button(main.inspect_overlay.close_button)
 	Pointer.click_button(main.board_controls.journal)
@@ -459,7 +465,7 @@ func _test_gate_action(sim: Sim, resolution: String) -> void:
 	var actor: Dictionary = state.players[state.activePlayerId]
 	var peer := sim.peer_for(actor.id)
 	actor.position = 0
-	actor.stageProgress.foothill.laps = 2
+	actor.stageProgress.foothill.laps = 1
 	sim.host._broadcast()
 	client._handle_message({"type":"roomState", "room":sim.rooms[peer]})
 	await _settle()

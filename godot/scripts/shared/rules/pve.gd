@@ -17,7 +17,7 @@ const PvpPenalty = preload("res://scripts/shared/rules/pvp_penalty.gd")
 
 static func encounter(state: Dictionary, player: Dictionary, tile: Dictionary, data: Dictionary) -> bool:
 	if tile.type == "boss":
-		return start_battle(state, player, "boss", tile.enemyId, data)
+		return start_battle(state, player, "boss", tile.enemyId, data, {"stageId": tile.get("region", "")})
 	var is_elite: bool = tile.type == "elite"
 	var pools: Dictionary = data.pools.regions[tile.region]
 	var kind := Weighted.pick_weighted(state, pools.elite if is_elite else pools.roaming)
@@ -186,7 +186,7 @@ static func _boss_victory(state: Dictionary, player: Dictionary, battle: Diction
 	State.add_history(state, "%s击败%s，进入%s！" % [player.name, enemy_name, following.name], {}, data.limits.history)
 	Stages.rest_at_stage_camp(state, player, following, data)
 	var reveal_id: int = state.lastEvents.back().id
-	var gold := Economy.grant_gold(state, player, data.economy.bossGold, "pveReward", data)
+	var gold := Economy.grant_gold(state, player, Economy.stage_rewards(stage_id, data).bossGold, "pveReward", data)
 	var scroll := Resources.grant_scroll(state, player, data)
 	var kind := Resources.pick_equipment(state, data, data.rarity.sources.bossEquipment, region.get("bossEquipmentFloor", ""))
 	var gear := Resources.grant_equipment(state, player, data, kind)
@@ -231,29 +231,30 @@ static func _reward(state: Dictionary, player: Dictionary, battle: Dictionary, e
 					State.add_history(state, "%s已满足%s的首领挑战条件！" % [player.name, region.name], {}, data.limits.history)
 				break
 	var reveal_id: int = state.lastEvents.back().id
-	var tiers: Dictionary = data.rarity.sources
+	var stage := Economy.stage_rewards(battle.get("stageId", ""), data)
 	var bonus_scroll := {}
 	var main: Dictionary
 	if elite:
-		bonus_scroll = Resources.grant_scroll(state, player, data, "", tiers.battleScroll)
-		main = Resources.grant_equipment(state, player, data, Resources.pick_equipment(state, data, tiers.eliteEquipment))
+		bonus_scroll = Resources.grant_scroll(state, player, data, "", stage.battleScroll)
+		main = Resources.grant_equipment(state, player, data, Resources.pick_equipment(state, data, stage.eliteEquipment))
 	else:
-		main = Resources.grant_random_resource_reward(state, player, data, tiers.ordinaryEquipment)
+		var tier: String = stage.affixEquipment if battle.has("enemyAffix") else stage.ordinaryEquipment
+		main = Resources.grant_random_resource_reward(state, player, data, tier, {"kind": "turnComplete"}, stage.battleScroll)
 	if main.is_empty():
 		return false
-	var base_gold := Economy.grant_gold(state, player, data.economy.pveGold, "pveReward", data)
+	var base_gold := Economy.grant_gold(state, player, stage.pveGold, "pveReward", data)
 	var rewards := [Resources.notice_item(main, "battle"), _gold_reward(base_gold, "battle")]
 	if elite:
 		rewards.append(Resources.notice_item(bonus_scroll, "elite"))
-		var elite_gold := Economy.grant_gold(state, player, data.economy.eliteBonusGold, "pveReward", data)
+		var elite_gold := Economy.grant_gold(state, player, stage.eliteBonusGold, "pveReward", data)
 		if elite_gold > 0:
 			rewards.append(_gold_reward(elite_gold, "elite"))
 	if battle.has("enemyAffix"):
-		var affix_gold := Economy.grant_gold(state, player, data.economy.affixBonusGold, "pveReward", data)
+		var affix_gold := Economy.grant_gold(state, player, stage.affixBonusGold, "pveReward", data)
 		if affix_gold > 0:
 			rewards.append(_gold_reward(affix_gold, "affix"))
 	for i in Blessings.bonus_pve_victory_scrolls(player, data):
-		rewards.append(Resources.notice_item(Resources.grant_scroll(state, player, data, "", tiers.battleScroll), "blessing"))
+		rewards.append(Resources.notice_item(Resources.grant_scroll(state, player, data, "", stage.battleScroll), "blessing"))
 	present_reward_notice(state, {"playerId": player.id, "enemyName": enemy_name, "elite": elite,
 		"revealAfterEventId": reveal_id, "rewards": rewards}, main)
 	_announce_rewards(state, player, rewards, "%s击败%s，获得" % [player.name, enemy_name], data)

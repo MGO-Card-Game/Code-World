@@ -5,6 +5,12 @@ const State = preload("res://scripts/shared/rules/state.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 
 
+static func stage_rewards(stage_id: String, data: Dictionary) -> Dictionary:
+	# 缺少地区的旧战斗沿用山脚档，不从玩家结算时的位置推断。
+	var stages: Dictionary = data.economy.stageRewards
+	return stages.get(stage_id, stages.foothill)
+
+
 static func round_gold(price: float, data: Dictionary) -> int:
 	var scale: int = data.economy.goldScale
 	return floori(price / scale + 0.5) * scale

@@ -208,11 +208,8 @@
     }
   },
   "economy": {
-    "affixBonusGold": 10,
-    "bossGold": 75,
     "bossKeyPerStage": 100,
     "commerceOutpostTravel": 100,
-    "eliteBonusGold": 25,
     "equipmentSalvage": {
       "N": 20,
       "PR": 150,
@@ -221,7 +218,6 @@
     },
     "eventGold": 50,
     "goldScale": 10,
-    "pveGold": 25,
     "pvpTransferPercent": 20,
     "shop": {
       "healing": {
@@ -230,6 +226,41 @@
       },
       "scroll": {
         "price": 100
+      }
+    },
+    "stageRewards": {
+      "foothill": {
+        "pveGold": 25,
+        "affixBonusGold": 10,
+        "eliteBonusGold": 25,
+        "bossGold": 75,
+        "ordinaryEquipment": "meager",
+        "affixEquipment": "meager",
+        "eliteEquipment": "standard",
+        "battleScroll": "standard",
+        "shop": "standard"
+      },
+      "mountainside": {
+        "pveGold": 35,
+        "affixBonusGold": 15,
+        "eliteBonusGold": 35,
+        "bossGold": 100,
+        "ordinaryEquipment": "mountainsideOrdinary",
+        "affixEquipment": "mountainsideAffix",
+        "eliteEquipment": "mountainsideElite",
+        "battleScroll": "mountainsideScroll",
+        "shop": "mountainsideShop"
+      },
+      "summit": {
+        "pveGold": 45,
+        "affixBonusGold": 20,
+        "eliteBonusGold": 45,
+        "bossGold": 0,
+        "ordinaryEquipment": "summitOrdinary",
+        "affixEquipment": "summitAffix",
+        "eliteEquipment": "summitElite",
+        "battleScroll": "summitScroll",
+        "shop": "summitShop"
       }
     },
     "treasureGold": 50
@@ -3497,8 +3528,8 @@
         "name": "山脚荒径",
         "requirements": [
           {
-            "label": "绕场 2 圈",
-            "target": 2,
+            "label": "绕场 1 圈",
+            "target": 1,
             "type": "laps"
           }
         ],
@@ -3514,8 +3545,8 @@
         "name": "云雾山腰",
         "requirements": [
           {
-            "label": "绕场 3 圈",
-            "target": 3,
+            "label": "绕场 2 圈",
+            "target": 2,
             "type": "laps"
           }
         ],
@@ -4160,15 +4191,11 @@
       "PR"
     ],
     "sources": {
-      "battleScroll": "standard",
       "bossEquipment": "premium",
       "casino": "standard",
-      "eliteEquipment": "standard",
       "eventDefault": "standard",
       "firstTreasure": "highQuality",
-      "ordinaryEquipment": "meager",
-      "repeatTreasure": "standard",
-      "shop": "standard"
+      "repeatTreasure": "standard"
     },
     "tiers": {
       "basic": {
@@ -4189,6 +4216,11 @@
         "R": 10,
         "SR": 5
       },
+      "mountainsideAffix": { "N": 45, "R": 35, "SR": 18, "PR": 2 },
+      "mountainsideElite": { "N": 30, "R": 38, "SR": 25, "PR": 7 },
+      "mountainsideOrdinary": { "N": 60, "R": 30, "SR": 10, "PR": 0 },
+      "mountainsideScroll": { "N": 40, "R": 30, "SR": 24, "PR": 6 },
+      "mountainsideShop": { "N": 30, "R": 40, "SR": 23, "PR": 7 },
       "premium": {
         "N": 40,
         "PR": 10,
@@ -4200,7 +4232,12 @@
         "PR": 5,
         "R": 30,
         "SR": 15
-      }
+      },
+      "summitAffix": { "N": 25, "R": 42, "SR": 28, "PR": 5 },
+      "summitElite": { "N": 15, "R": 40, "SR": 35, "PR": 10 },
+      "summitOrdinary": { "N": 40, "R": 40, "SR": 20, "PR": 0 },
+      "summitScroll": { "N": 25, "R": 40, "SR": 27, "PR": 8 },
+      "summitShop": { "N": 15, "R": 40, "SR": 35, "PR": 10 }
     }
   },
   "schemaVersion": 1,

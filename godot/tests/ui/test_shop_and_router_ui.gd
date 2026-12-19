@@ -109,7 +109,7 @@ func _test_dock_and_gate() -> void:
 	check.call(not outcome.visible, "gate modal waits for playback")
 	_step()
 	check.call(outcome.is_visible_in_tree() and outcome.kicker.text.contains("山脚") and outcome.title.text.contains("山匪头目"), "gate names stage and boss")
-	check.call(outcome.details.text.contains("先购买首领钥匙") and outcome.details.text.contains("山脚环数 · 2/2")
+	check.call(outcome.details.text.contains("先购买首领钥匙") and outcome.details.text.contains("山脚环数 · 1/1")
 		and outcome.details.text.contains("精英胜场 · 1/1"), "both requirement types and key status")
 	var buy: Button = outcome.options.get_child(0)
 	var decline: Button = outcome.options.get_child(1)

@@ -154,8 +154,15 @@ func _prices_and_weights() -> void:
 
 func _map() -> void:
 	var ids: Array = r.map.regions.map(func(region): return region.id)
-	for table in [r.initial.player.stageProgress, r.initial.turnDraw, r.pools.regions, r.map.labels]:
+	for table in [r.initial.player.stageProgress, r.initial.turnDraw, r.pools.regions, r.map.labels, r.economy.stageRewards]:
 		_same_ids(ids, table.keys(), "地图区域")
+	for id: String in ids:
+		var stage: Dictionary = r.economy.stageRewards[id]
+		for key in ["pveGold", "affixBonusGold", "eliteBonusGold", "bossGold"]:
+			check.call(_integer(stage.get(key)), id + " 奖励金币 " + key)
+		for key in ["ordinaryEquipment", "affixEquipment", "eliteEquipment", "battleScroll", "shop"]:
+			var weights: Dictionary = r.rarity.tiers.get(stage.get(key), {})
+			check.call(weights.values().reduce(func(a, b): return a + b, 0) == 100, id + " 品质权重合计 100 " + key)
 	var minimum: int = r.map.expansionBattles
 	var maximum := minimum
 	var types := []

@@ -20,7 +20,7 @@ static func stat_growth_shop_price(stat_purchases: int, data: Dictionary) -> int
 
 static func roll_shop_stock(state: Dictionary, player: Dictionary, data: Dictionary) -> Dictionary:
 	var prices: Dictionary = data.shop.prices
-	var tier: String = data.rarity.sources.shop
+	var tier: String = Economy.stage_rewards(state.map.tiles[player.position].region, data).shop
 	var scroll := Resources.pick_scroll(state, data, tier)
 	var scroll_base: int = prices.scroll[data.scrolls[scroll].rarity]
 	var offers := [{"id": 0, "stock": {"type": "scroll", "kind": scroll},

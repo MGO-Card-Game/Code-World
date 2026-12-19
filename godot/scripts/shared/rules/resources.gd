@@ -61,9 +61,9 @@ static func grant_equipment(state: Dictionary, player: Dictionary, data: Diction
 
 
 static func grant_random_resource_reward(state: Dictionary, player: Dictionary, data: Dictionary, equipment_tier: String,
-		resume: Dictionary = {"kind": "turnComplete"}) -> Dictionary:
+		resume: Dictionary = {"kind": "turnComplete"}, scroll_tier: String = "") -> Dictionary:
 	if State.roll_die(state, data.limits.resourceDie) == data.limits.scrollFace:
-		return grant_scroll(state, player, data)
+		return grant_scroll(state, player, data, "", scroll_tier)
 	return grant_equipment(state, player, data, pick_equipment(state, data, equipment_tier), resume)
 
 

@@ -124,7 +124,7 @@ func _test_region_controls() -> void:
 	var actions: Array[Dictionary] = []
 	main.router.dispatch_callable = func(action: Dictionary) -> void: actions.append(action)
 	state.canOpenBossGate = true
-	state.players[A].stageProgress.foothill.laps = 2
+	state.players[A].stageProgress.foothill.laps = 1
 	client.room_changed.emit(room.duplicate(true))
 	for region: Dictionary in state.map.regions:
 		var preview: bool = region.id != "foothill"
@@ -178,7 +178,7 @@ func _test_stage_progress() -> void:
 		fixture.turn += 1
 		hero.position = region.gateIndex
 		var progress: Dictionary = hero.stageProgress[region.id]
-		var goal: int = {"foothill":2, "mountainside":3, "summit":0}[region.id]
+		var goal: int = {"foothill":1, "mountainside":2, "summit":0}[region.id]
 		progress.laps = maxi(goal - 1, 0)
 		client.room_changed.emit(room.duplicate(true))
 		await main.get_tree().process_frame
@@ -316,27 +316,27 @@ func _test_crossing_gate() -> void:
 	state.map = BoardMap.generate_map(108, RulesData.load_rules().map)
 	state.lastEvents = []
 	hero.position = 31
-	hero.stageProgress.foothill.laps = 1
+	hero.stageProgress.foothill.laps = 0
 	var room := {"code":"CROSS", "seat":B, "hostSeat":A, "status":"playing", "state":state}
 	client.room_changed.emit(room.duplicate(true))
 	hero.position = 0
-	hero.stageProgress.foothill.laps = 2
+	hero.stageProgress.foothill.laps = 1
 	state.lastEvents = [{"id":1, "type":"movementRolled", "playerId":A, "value":1, "sides":6},
 		{"id":2, "type":"playerMoved", "playerId":A, "from":31, "to":0, "steps":1}]
 	client.room_changed.emit(room.duplicate(true))
 	var card: Button = main.roster._cards[A]
 	card.pressed.emit()
-	check.call(main.roster.info_card.task.text.contains("已绕场 1/2 圈"), "信息卡沿用落地前的圈数")
+	check.call(main.roster.info_card.task.text.contains("已绕场 0/1 圈"), "信息卡沿用落地前的圈数")
 	main.roster.info_card.pressed.emit()
 	check.call(main.inspect_overlay.get_node("%Location").text.contains("31 ")
-		and card.progress_icons.progress.laps == 1 and not card.progress_icons.is_visible_in_tree(),
+		and card.progress_icons.progress.laps == 0 and not card.progress_icons.is_visible_in_tree(),
 		"等待席查看档案、圈数或首领提示不会提前获知落点")
 	main.inspect_overlay.close_button.pressed.emit()
 	main._process(0.92)
-	check.call(board.trail.trace[0] == board._points[31] and card.progress_icons.progress.laps == 1,
+	check.call(board.trail.trace[0] == board._points[31] and card.progress_icons.progress.laps == 0,
 		"首尾连接按第 31 格出发，过门前不加圈")
 	main._skip_playback()
-	check.call(card.progress_icons.progress.laps == 2 and board._positions[A] == 0 and board.trail.trace.is_empty(),
+	check.call(card.progress_icons.progress.laps == 1 and board._positions[A] == 0 and board.trail.trace.is_empty(),
 		"落地后同步过门进度和实际位置")
 
 

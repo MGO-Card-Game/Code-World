@@ -140,7 +140,7 @@ func _notice(id: String) -> void:
 		"campfire":
 			check.call(event.loot.get_child_count() == 2 and event.title.text.count("野味") == 1, "篝火两张牌，说明只读一次")
 		"mire":
-			check.call(_text().contains("下一回合无法移动"), "沼泽效果")
+			check.call(_text().contains("下一回合跳过移动骰"), "沼泽效果")
 		"doomPossession":
 			check.call(_text().contains("持续 5 回合"), "厄运回合数")
 	await _shot(id)

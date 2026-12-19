@@ -272,7 +272,7 @@ class PlayerCard extends StatButton:
 	func _conditions(player: Dictionary) -> PackedStringArray:
 		var hints := PackedStringArray()
 		if player.has("skipNextMovement"):
-			hints.append("跳过下次移动")
+			hints.append("跳过下次移动骰")
 		if player.has("forcedMovementRoll"):
 			hints.append("下次移动骰固定")
 		if player.get("nextMovementRollPenalty", 0) > 0:

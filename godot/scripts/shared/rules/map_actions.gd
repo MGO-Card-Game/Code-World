@@ -171,41 +171,36 @@ static func _relative_position(region: Dictionary, origin: int, distance: int) -
 	return start + posmod(origin - start + distance, size)
 
 
+func _settle_scroll_destination(player: Dictionary, travel: Dictionary) -> bool:
+	# 落点可能先进入相遇、商栈或战斗，等全部结算完再恢复原来的掷骰机会。
+	if draft.phase.kind == "awaitingRoll":
+		draft.resumeRollAfterScroll = true
+	return _settle_movement_destination(draft, player, travel, rules)
+
+
 func _walk(player: Dictionary, card: Dictionary, effect: Dictionary, distance: Variant) -> bool:
-	if draft.phase.kind != "awaitingRoll":
-		return false
 	var chosen: bool = effect.type == "chooseMovement"
-	var sides: int
-	var roll: int
+	var steps: int
 	if chosen:
-		sides = maxi(2, int(rules.limits.movementDie) + Selectors.bonus(player, "dieSides", "movement", rules))
+		var sides := maxi(2, int(rules.limits.movementDie) + Selectors.bonus(player, "dieSides", "movement", rules))
 		if not _integer_between(distance, 1, sides):
 			return false
-		roll = int(distance) + Blessings.movement_roll_bonus(player, rules)
+		steps = int(distance) + Blessings.movement_roll_bonus(player, rules)
 	else:
-		roll = maxi(1, floori(effect.distance))
+		steps = maxi(1, floori(effect.distance))
 	Resources.consume_scroll(draft, player, card.instanceId)
 	var origin: int = player.position
-	draft.movementOrigin = origin
-	draft.lastMovementRoll = roll
-	var travel := Movement.advance_along_loop(draft, player, roll)
-	var moved := {"type": "playerMoved", "playerId": player.id, "from": origin, "to": player.position}
-	if chosen:
-		State.emit(draft, {"type": "movementRolled", "playerId": player.id, "value": roll, "sides": sides, "dice": [distance]})
-	if not chosen or roll != travel.steps:
-		moved.steps = travel.steps
-	State.emit(draft, moved)
-	var detail := "指定移动 %d 格，抵达" % distance if chosen else "前进 %d 格抵达" % roll
+	var travel := Movement.advance_along_loop(draft, player, steps)
+	State.emit(draft, {"type": "playerMoved", "playerId": player.id, "from": origin, "to": player.position, "steps": travel.steps})
+	var detail := "指定 %d 步，前进 %d 格抵达" % [distance, travel.steps] if chosen else "前进 %d 格抵达" % travel.steps
 	_log("%s使用%s，%s「%s」%s" % [player.name, rules.scrolls[card.kind].name, detail, travel.targetTile.label,
 		_movement_ending(player, travel.region, travel.lapsBefore)])
 	if travel.passedCamp:
 		Stages.rest_at_stage_camp(draft, player, travel.region, rules)
-	return _settle_movement_destination(draft, player, travel, rules)
+	return _settle_scroll_destination(player, travel)
 
 
 func _teleport(player: Dictionary, card: Dictionary, effect: Dictionary, action: Dictionary) -> bool:
-	if draft.phase.kind != "awaitingRoll":
-		return false
 	var origin: int = player.position
 	var region := BoardMap.region_for_position(draft.map, origin)
 	var target: int
@@ -232,7 +227,6 @@ func _teleport(player: Dictionary, card: Dictionary, effect: Dictionary, action:
 		_:
 			return false
 	Resources.consume_scroll(draft, player, card.instanceId)
-	draft.movementOrigin = origin
 	var laps_before: int = player.stageProgress[region.id].laps
 	if effect.type == "returnToCamp":
 		player.stageProgress[region.id].laps += 1
@@ -241,7 +235,7 @@ func _teleport(player: Dictionary, card: Dictionary, effect: Dictionary, action:
 	State.emit(draft, {"type": "playerMoved", "playerId": player.id, "from": origin, "to": target})
 	var line := "%s使用%s" % [player.name, rules.scrolls[card.kind].name] + message % travel.targetTile.label
 	_log(line + _movement_ending(player, region, laps_before))
-	return _settle_movement_destination(draft, player, travel, rules)
+	return _settle_scroll_destination(player, travel)
 
 
 func _equipment_scroll_use(player: Dictionary, kind: String) -> bool:
@@ -286,7 +280,7 @@ func _play_healing_card(player: Dictionary, card: Dictionary, definition: Dictio
 					"to": player.hp, "maxHp": player.maxHp, "reason": "scroll"})
 	if forfeit:
 		draft.phase = {"kind": "turnComplete"}
-	_log("%s使用%s，恢复 %d 点生命%s。" % [player.name, definition.name, int(player.hp) - initial_hp, "，本回合不再移动" if forfeit else ""])
+	_log("%s使用%s，恢复 %d 点生命%s。" % [player.name, definition.name, int(player.hp) - initial_hp, "，放弃本回合的移动骰" if forfeit else ""])
 	return true
 
 

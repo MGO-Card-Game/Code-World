@@ -14,6 +14,7 @@ const Penalty = preload("res://scripts/shared/rules/pvp_penalty.gd")
 const Rewards = preload("res://scripts/shared/rules/rewards.gd")
 const Shop = preload("res://scripts/shared/rules/shop.gd")
 const Casino = preload("res://scripts/shared/rules/casino.gd")
+const Result = preload("res://scripts/shared/rules/action_result.gd")
 
 
 static func handle_disconnect_timeout(state: Dictionary, seat: String, data: Dictionary) -> Dictionary:
@@ -21,9 +22,8 @@ static func handle_disconnect_timeout(state: Dictionary, seat: String, data: Dic
 		return state
 	var draft := State.clone_game_state(state)
 	draft.lastEvents = []
-	if not _resolve(draft, seat, data) or draft.has("_ruleRejection"):
-		return state
-	return draft
+	var resolved := _resolve(draft, seat, data)
+	return Result.settle_action_result(draft, state, resolved, data)
 
 
 static func _skip(draft: Dictionary, seat: String, line: String, data: Dictionary) -> bool:

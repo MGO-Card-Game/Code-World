@@ -6,8 +6,8 @@ const Multi = Game.Multiplayer
 const Selectors = Multi.Selectors
 const Map = preload("res://scripts/shared/rules/map.gd")
 const LOCAL_SEEDS = [52, 108, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 双人种子 34 覆盖交易确认，四人种子 1829526068 覆盖第 4 席获胜。
-const GAMES = [[2, 34], [2, 46], [3, 108], [3, 9], [4, 1829526068], [4, 4]]
+# 移动卷轴可连用后，种子 46、8、4 分别覆盖二、三、四人局的交易确认。
+const GAMES = [[2, 34], [2, 46], [3, 108], [3, 8], [4, 1829526068], [4, 4]]
 const LIMIT := 11000
 var rules := Game.RulesData.load_rules()
 var _cursor: int

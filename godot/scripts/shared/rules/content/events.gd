@@ -90,7 +90,7 @@ static func lost_purse(context: Dictionary) -> String:
 
 
 static func mire(context: Dictionary) -> String:
-	return "%s一脚踏进泥泞沼泽，下一回合无法移动。" % context.playerName
+	return "%s一脚踏进泥泞沼泽，下一回合跳过移动骰。" % context.playerName
 
 
 static func requisition(context: Dictionary) -> String:

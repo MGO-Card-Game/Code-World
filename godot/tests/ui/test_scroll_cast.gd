@@ -51,7 +51,7 @@ func _check_cast_text() -> void:
 		label.text = cast._effect_text(id, info, {}, main.playback)
 		check.call(label.get_line_count() == label.get_visible_line_count(), "战斗亮牌效果不截断 " + id)
 		if id == "battlefieldMedicine":
-			check.call(label.text.contains("跳过下次地图移动"), "战斗亮牌保留跨阶段代价")
+			check.call(label.text.contains("跳过下次移动骰"), "战斗亮牌保留跨阶段代价")
 		elif id == "limitBreak":
 			check.call(label.text.contains("轮末若战斗继续") and label.text.contains("自损 2 点生命"), "亮牌保留极限突破的条件和代价")
 	label.text = ""

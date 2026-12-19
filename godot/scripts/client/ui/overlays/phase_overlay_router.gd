@@ -10,7 +10,7 @@ const Visual = preload("res://scripts/client/playback/visual_state.gd")
 
 const PHASE_GUIDANCE := {
 	"awaitingRoll": "移动阶段 · 掷移动骰",
-	"turnComplete": "行动完成 · 结束当前回合",
+	"turnComplete": "地图阶段 · 继续用牌或结束回合",
 	"encounterChoice": "旅者相遇 · 选择相遇对象",
 	"scrollTargetChoice": "干扰卷轴 · 选择一名玩家",
 	"scrollDiscardChoice": "缴械 · 目标需要弃置卷轴",
@@ -179,7 +179,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	var can_act := not playing and viewer == active
 	movement_die.disabled = not can_act or kind != "awaitingRoll"
 	end_turn.disabled = not can_act or kind != "turnComplete"
-	end_turn.visible = not end_turn.disabled
 	_can_open_gate = not movement_die.disabled and state.get("canOpenBossGate", false)
 	_can_visit_camp = not end_turn.disabled and state.get("canUseCampShop", false)
 	_tile_decision = kind in ["bossGateChoice", "shop", "casino"]
@@ -237,10 +236,11 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 		sync_info()
 
 
-func sync_info(covered := false, preview := false) -> void:
+func sync_info(covered := false, preview := false, picking := false) -> void:
 	var pending := not _has_turn_action and not restore.visible
 	var playing := _playback != null and _playback.is_playing()
 	var show_tile := not covered and not preview
+	end_turn.visible = not end_turn.disabled and not picking
 	boss_gate.visible = _can_open_gate and show_tile
 	camp_shop.visible = _can_visit_camp and show_tile
 	# 格名下留出一行操作。骰子更高，入口下移以避开金边。

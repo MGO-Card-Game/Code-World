@@ -221,15 +221,27 @@ func _test_resources() -> void:
 	hero.previousStopPosition = hero.position
 	_broadcast()
 	_check_reason("retrace", "还没有可折返的上一次停留位置")
+	hero.previousStopPosition = 5
+	_broadcast()
+	_check_reason("retrace", "还没有可折返的上一次停留位置")
 	hero.previousStopPosition = 50
 	_broadcast()
 	_press(main.roster._buttons.retrace, {"type": "useMapScroll", "instanceId": "retrace"})
 	hero.hp -= 1
 	state.phase = {"kind": "turnComplete"}
 	_broadcast()
-	_check_reason("s-2", "本回合已经移动")
-	_check_reason("shortRangeTeleportCharm", "本回合已经移动")
-	_check_reason("battlefieldMedicine", "不能再放弃移动")
+	actions.clear()
+	await _click(main.roster._buttons["s-2"])
+	check.call(main.board.movement_picker.visible and not main.router.end_turn.visible, "掷骰后手牌可选点，期间不能误点结束回合")
+	await _click(main.board.movement_picker.cancel)
+	check.call(actions.is_empty() and main.router.end_turn.visible, "取消选点恢复结束回合，不消耗卷轴")
+	main.overlay_host.open_resources(A, "shortRangeTeleportCharm")
+	await _click(inspect_ui.use_card)
+	await _click(main.board._tile_buttons[31])
+	check.call(actions == [{"type":"useMapScroll", "instanceId":"shortRangeTeleportCharm", "distance":1}]
+		and not main.board.movement_picker.visible and main.router.end_turn.visible, "掷骰后从背包选点只提交一次")
+	_press(main.roster._buttons.retrace, {"type":"useMapScroll", "instanceId":"retrace"})
+	_check_reason("battlefieldMedicine", "已无移动骰可放弃")
 	state.viewerPlayableScrollIds.map.erase("s-1")
 	_broadcast()
 	_check_reason("s-1", "当前无法使用")

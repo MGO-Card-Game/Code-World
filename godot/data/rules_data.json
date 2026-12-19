@@ -4249,7 +4249,7 @@
         }
       ],
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "skipsPath"
       ],
       "name": "任意门",
@@ -4690,7 +4690,7 @@
         }
       ],
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "normalMovement"
       ],
       "name": "跃进",
@@ -4929,7 +4929,7 @@
         }
       ],
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "normalMovement"
       ],
       "name": "灵活行动",
@@ -4945,7 +4945,7 @@
         }
       ],
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "skipsPath"
       ],
       "name": "折返",
@@ -5020,7 +5020,7 @@
         }
       ],
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "skipsPath"
       ],
       "name": "短程传送符",
@@ -5037,7 +5037,7 @@
         }
       ],
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "normalMovement"
       ],
       "name": "翻跟头",
@@ -5100,7 +5100,7 @@
         }
       ],
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "skipsPath"
       ],
       "name": "回城卷轴",
@@ -5137,7 +5137,7 @@
         }
       ],
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "skipsPath"
       ],
       "name": "触手可得",

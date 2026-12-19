@@ -101,7 +101,7 @@ func describe(notice: Dictionary, event: Dictionary, player: Dictionary, mine: b
 		if received_events:
 			lines.clear()
 	elif notice.kind == "mire" and player.get("skipNextMovement") != null:
-		rows.append(row("shoes", "下一回合无法移动", Palette.DANGER))
+		rows.append(row("shoes", "下一回合跳过移动骰", Palette.DANGER))
 		lines.clear()
 	elif notice.kind == "doomPossession":
 		for penalty: Dictionary in player.get("timedStatPenalties", []):

@@ -146,7 +146,7 @@ func _movement_card(id: String) -> Dictionary:
 		return {}
 	var state: Dictionary = room.state
 	var viewer: String = room.seat
-	if state.phase.kind != "awaitingRoll" or state.activePlayerId != viewer:
+	if state.activePlayerId != viewer:
 		return {}
 	for card: Dictionary in state.players[viewer].scrolls:
 		if card.instanceId != id or not card.has("kind"):

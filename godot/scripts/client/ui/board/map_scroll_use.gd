@@ -73,11 +73,14 @@ static func disabled_reason(state: Dictionary, viewer: String, id: String, info:
 	if info.healsHp and player.hp >= player.maxHp:
 		return "生命已满"
 	if info.forfeitsMovement and phase == "turnComplete":
-		return "已经移动，不能再放弃移动"
+		return "本回合已无移动骰可放弃"
 	if info.replacesMovement and phase == "turnComplete":
-		return "本回合已经移动，不能再使用这张牌"
-	if info.retracesPosition and player.get("previousStopPosition", player.position) == player.position:
-		return "还没有可折返的上一次停留位置"
+		return "这张牌需要代替本回合的移动骰"
+	if info.retracesPosition:
+		var previous: int = player.get("previousStopPosition", player.position)
+		if previous == player.position or previous < 0 or previous >= state.map.tiles.size() \
+				or state.map.tiles[previous].region != state.map.tiles[player.position].region:
+			return "还没有可折返的上一次停留位置"
 	if id not in state.viewerPlayableScrollIds.map:
 		return "当前无法使用这张地图卷轴"
 	return ""

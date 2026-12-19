@@ -210,7 +210,7 @@ func _sync_map_center() -> void:
 	var roll_event: bool = playback.queue.current_event().get("type") == "movementRolled"
 	# 领奖背景透明，收起下层重复的阶段标题、旁白和位置，最小化后恢复。
 	var casting := roster.cast.visible or roster.target_cast.visible
-	router.sync_info(picking or modal_open or reading or board.travel.visible or roll_event or casting, board.is_preview())
+	router.sync_info(picking or modal_open or reading or board.travel.visible or roll_event or casting, board.is_preview(), picking)
 	board.set_center_occupied(picking or modal_open or reading or casting or roster.deal.visible or router.info.visible or router.movement_die.visible, router.info.visible or picking)
 
 

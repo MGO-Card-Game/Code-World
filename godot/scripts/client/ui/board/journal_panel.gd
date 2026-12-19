@@ -74,7 +74,7 @@ func set_game_state(state: Dictionary, room: String, viewer: String, playback: P
 static func _starts_turn(text: String) -> bool:
 	return ((text.begins_with("开局掷骰 · ") and text.ends_with("先行动。"))
 		or (text.begins_with("轮到") and text.ends_with("行动。"))
-		or text.ends_with("影响，本回合无法移动。"))
+		or text.ends_with("影响，本回合跳过移动骰。"))
 
 
 func texts() -> Array[String]:

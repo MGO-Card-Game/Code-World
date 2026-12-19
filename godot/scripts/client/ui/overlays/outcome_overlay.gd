@@ -122,7 +122,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	var key := []
 	var playing := playback.is_playing()
 	var ready_to_show := true
-	if kind == "turnComplete" and playing and _growth_receipt(state, viewer, playback.queue.current_event()):
+	if kind in ["awaitingRoll", "turnComplete"] and playing and _growth_receipt(state, viewer, playback):
 		return
 	if playing and not playback.queue.is_dealing() and kind in ["shop", "turnComplete", "awaitingRoll"] and playback.lingering_battle.is_empty() \
 			and _show_pickup(state, viewer, playback.queue.current_event()):
@@ -342,9 +342,9 @@ func _show_treasure(notice: Dictionary, player_name: String, mine: bool, playbac
 
 
 ## 按房主返回的实际增量展示成长，沿用该次操作的演出窗口，跳过旁白会同时收起。
-func _growth_receipt(state: Dictionary, viewer: String, event: Dictionary) -> bool:
+func _growth_receipt(state: Dictionary, viewer: String, playback: Playback) -> bool:
 	if not phase_key.is_empty() and phase_key[0] == "growthReceipt":
-		return phase_key[1] == viewer and int(event.id) <= phase_key[2]
+		return phase_key[1] == viewer and int(playback.queue.current_event().id) <= phase_key[2]
 	if _growth_before.get("viewer") != viewer or _growth_before.get("seat") != state.activePlayerId:
 		return false
 	var player: Dictionary = state.players[state.activePlayerId]
@@ -353,7 +353,7 @@ func _growth_receipt(state: Dictionary, viewer: String, event: Dictionary) -> bo
 		if current[option] <= _growth_before[option]:
 			continue
 		var change := "%d → %d" % [_growth_before[option], current[option]]
-		_set_phase_key(["growthReceipt", viewer, int(state.nextEventId) - 1])
+		_set_phase_key(["growthReceipt", viewer, playback.queue.watermark()])
 		_set_reward_layout(true)
 		kicker.text = "永久成长"
 		title.text = player.name

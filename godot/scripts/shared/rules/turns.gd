@@ -31,7 +31,7 @@ static func advance_completed_turn(state: Dictionary, data: Dictionary) -> void:
 	var incoming: Dictionary = state.players[state.activePlayerId]
 	var line := "轮到%s行动。" % incoming.name
 	if incoming.has("skipNextMovement"):
-		line = "%s受%s影响，本回合无法移动。" % [incoming.name, incoming.skipNextMovement.reason]
+		line = "%s受%s影响，本回合跳过移动骰。" % [incoming.name, incoming.skipNextMovement.reason]
 		incoming.erase("skipNextMovement")
 		state.phase = {"kind": "turnComplete"}
 	else:

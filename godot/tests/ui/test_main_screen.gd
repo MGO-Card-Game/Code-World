@@ -244,10 +244,10 @@ func _test_journal() -> void:
 	check.call(journal.texts().is_empty(), "new room starts an empty journal")
 	var original_turn: int = state.turn
 	state.turn = 123
-	state.history = [{"text":"旅者受沼泽影响，本回合无法移动。"}, {"text":"经过营地。"}, {"text":"轮到青岚行动。"}]
+	state.history = [{"text":"旅者受沼泽影响，本回合跳过移动骰。"}, {"text":"经过营地。"}, {"text":"轮到青岚行动。"}]
 	_broadcast()
 	_broadcast()
-	check.call(journal.texts() == ["第 123 回合 · 旅者受沼泽影响，本回合无法移动。","经过营地。","第 122 回合 · 轮到青岚行动。"],
+	check.call(journal.texts() == ["第 123 回合 · 旅者受沼泽影响，本回合跳过移动骰。","经过营地。","第 122 回合 · 轮到青岚行动。"],
 		"跳过移动仍交接回合，重复广播不重复编号")
 	state.history = []
 	for i in 12:

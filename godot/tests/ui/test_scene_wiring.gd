@@ -208,7 +208,7 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 	state.phase = {"kind": "turnComplete"}
 	roster.set_game_state(state, "player1")
 	_press(playable, {"type": "useMapScroll", "instanceId": "s-1"})
-	check.call(not movement.disabled and movement.tooltip_text.contains("已经移动"), "spent movement card remains readable")
+	check.call(not movement.disabled and movement.tooltip_text == "点击后在地图选择落点", "掷骰后移动卷轴仍可用")
 	state.activePlayerId = "player2"
 	state.erase("viewerPlayableScrollIds")
 	roster.set_game_state(state, "player1")

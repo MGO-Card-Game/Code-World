@@ -10,4 +10,11 @@ static func settle_action_result(draft: Dictionary, previous: Dictionary, result
 	if (result is bool and not result) or draft.has("_ruleRejection"):
 		last_rejection.assign(draft.get("_ruleRejection", Handlers.Registry.rejection("Action rejected")))
 		return previous
+	# 只在整条落点结算链结束时恢复。中间的战斗、奖励和选项仍独占操作。
+	if draft.has("resumeRollAfterScroll"):
+		if draft.turn != previous.turn or draft.phase.kind == "gameOver":
+			draft.erase("resumeRollAfterScroll")
+		elif draft.phase.kind == "turnComplete":
+			draft.erase("resumeRollAfterScroll")
+			draft.phase = {"kind": "awaitingRoll"}
 	return draft

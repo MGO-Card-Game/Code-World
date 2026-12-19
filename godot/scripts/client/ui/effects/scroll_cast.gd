@@ -135,7 +135,7 @@ func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: P
 	# 三张同时亮牌时每张只有 126 像素，跨阶段代价按当前场景显示。
 	var rules: Array = Rules.load_rules().scrolls.get(kind, {}).get("effects", [])
 	if info.get("forfeitsMovement", false):
-		var cost := "跳过下次地图移动" if _battle else "放弃本回合移动"
+		var cost := "跳过下次移动骰" if _battle else "放弃本回合的移动骰"
 		return "恢复 %d 点生命，%s" % [rules[0].amount, cost]
 	if rules.size() == 2 and rules[0].type == "dieSidesBonus" and rules[1].type == "postRoundSelfHpLoss":
 		return "本次骰子上限 +%d\n轮末若战斗继续\n自损 %d 点生命" % [rules[0].value, rules[1].amount]

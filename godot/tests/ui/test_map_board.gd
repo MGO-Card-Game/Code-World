@@ -300,7 +300,7 @@ func _test_player_effects() -> void:
 	playback.sync_state(state)
 	state.unavailablePlayerIds = []
 	roster.set_game_state(state, A, playback)
-	check.call(card.effect_line.text == "跳过下次移动 +1" and card.tooltip_text.contains("下次移动骰")
+	check.call(card.effect_line.text == "跳过下次移动骰 +1" and card.tooltip_text.contains("下次移动骰")
 		and card.hp_bar.painted_ratio == card.hp_bar.ratio and card.hp_bar.healing == 0
 		and card.hp_bar.texture == Sprites.map_portrait(Palette.SEAT_COLORS[0], false), "跳过后显示临时状态，重连恢复彩色头像")
 	hero.erase("skipNextMovement")

@@ -1565,7 +1565,7 @@
     },
     "freeMovement": {
       "label": "不消耗移动",
-      "rule": "可在掷移动骰前或行动结算后、结束回合前使用。"
+      "rule": "掷移动骰前后均可使用，每回合不限张数，不增加掷骰次数。"
     },
     "highestFace": {
       "term": "highestFace"
@@ -1677,7 +1677,7 @@
     },
     "mire": {
       "category": "hazard",
-      "description": "陷入沼泽，下一回合无法移动。",
+      "description": "陷入沼泽，下一回合跳过移动骰，仍可使用移动卷轴。",
       "name": "泥泞沼泽"
     },
     "requisition": {
@@ -1914,7 +1914,7 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "传送至本阶段任意 1 格，跳过沿途效果，结算落点。"
+          "text": "不消耗移动，传送至本阶段任意 1 格，跳过沿途效果，结算落点。"
         }
       ],
       "drawable": true,
@@ -1922,14 +1922,14 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "skipsPath"
       ],
       "mapConfig": "teleportAnywhere",
       "name": "任意门",
       "needsTarget": false,
       "rarity": "PR",
-      "replacesMovement": true,
+      "replacesMovement": false,
       "retracesPosition": false,
       "teleportMaxDistance": null,
       "timings": [
@@ -1946,7 +1946,7 @@
           "text": "恢复 {amount} 点生命。"
         },
         {
-          "text": "地图上仅限移动前使用，放弃本回合移动。战斗中使用则跳过下次地图移动。"
+          "text": "地图上仅限掷移动骰前使用，放弃本回合的移动骰。战斗中使用则跳过下次移动骰。"
         }
       ],
       "drawable": true,
@@ -2625,7 +2625,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "沿环路向前正常移动 {distance} 格，结算沿途和落点。"
+          "text": "不消耗移动，沿环路向前正常移动 {distance} 格，结算沿途和落点。"
         }
       ],
       "drawable": true,
@@ -2633,14 +2633,14 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "normalMovement"
       ],
       "mapConfig": "none",
       "name": "跃进",
       "needsTarget": false,
       "rarity": "R",
-      "replacesMovement": true,
+      "replacesMovement": false,
       "retracesPosition": false,
       "teleportMaxDistance": null,
       "timings": [
@@ -3025,7 +3025,7 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "自选 1 至当前单颗移动骰上限的步数，另计移动赐福。正常移动，结算沿途和落点。"
+          "text": "不消耗移动，自选 1 至当前单颗移动骰上限的步数，另计移动赐福。正常移动，结算沿途和落点。"
         }
       ],
       "drawable": true,
@@ -3033,14 +3033,14 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "normalMovement"
       ],
       "mapConfig": "chooseMovement",
       "name": "灵活行动",
       "needsTarget": false,
       "rarity": "SR",
-      "replacesMovement": true,
+      "replacesMovement": false,
       "retracesPosition": false,
       "teleportMaxDistance": null,
       "timings": [
@@ -3053,7 +3053,7 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "传送回本阶段上次停留的格子，重新结算落点。上次位置须存在且与当前位置不同。"
+          "text": "不消耗移动，传送回本阶段上次停留的格子，重新结算落点。上次位置须存在且与当前位置不同。"
         }
       ],
       "drawable": true,
@@ -3061,14 +3061,14 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "skipsPath"
       ],
       "mapConfig": "none",
       "name": "折返",
       "needsTarget": false,
       "rarity": "R",
-      "replacesMovement": true,
+      "replacesMovement": false,
       "retracesPosition": true,
       "teleportMaxDistance": null,
       "timings": [
@@ -3167,7 +3167,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "向前传送 1～{maxDistance} 格，距离自选，跳过沿途效果，结算落点。"
+          "text": "不消耗移动，向前传送 1～{maxDistance} 格，距离自选，跳过沿途效果，结算落点。"
         }
       ],
       "drawable": true,
@@ -3175,14 +3175,14 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "skipsPath"
       ],
       "mapConfig": "teleport",
       "name": "短程传送符",
       "needsTarget": false,
       "rarity": "N",
-      "replacesMovement": true,
+      "replacesMovement": false,
       "retracesPosition": false,
       "teleportMaxDistance": 3,
       "timings": [
@@ -3196,7 +3196,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "沿环路向前正常移动 {distance} 格，结算沿途和落点。"
+          "text": "不消耗移动，沿环路向前正常移动 {distance} 格，结算沿途和落点。"
         }
       ],
       "drawable": true,
@@ -3204,14 +3204,14 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "normalMovement"
       ],
       "mapConfig": "none",
       "name": "翻跟头",
       "needsTarget": false,
       "rarity": "N",
-      "replacesMovement": true,
+      "replacesMovement": false,
       "retracesPosition": false,
       "teleportMaxDistance": null,
       "timings": [
@@ -3306,7 +3306,7 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "传送回本阶段营地，回满生命，绕圈进度 +1。"
+          "text": "不消耗移动，传送回本阶段营地，回满生命，绕圈进度 +1。"
         }
       ],
       "drawable": true,
@@ -3314,14 +3314,14 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "skipsPath"
       ],
       "mapConfig": "none",
       "name": "回城卷轴",
       "needsTarget": false,
       "rarity": "SR",
-      "replacesMovement": true,
+      "replacesMovement": false,
       "retracesPosition": false,
       "teleportMaxDistance": null,
       "timings": [
@@ -3364,7 +3364,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "向前传送 {maxDistance} 格，结算落点。"
+          "text": "不消耗移动，向前传送 {maxDistance} 格，结算落点。"
         }
       ],
       "drawable": true,
@@ -3372,14 +3372,14 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "replacesMovement",
+        "freeMovement",
         "skipsPath"
       ],
       "mapConfig": "teleport",
       "name": "触手可得",
       "needsTarget": false,
       "rarity": "N",
-      "replacesMovement": true,
+      "replacesMovement": false,
       "retracesPosition": false,
       "teleportMaxDistance": 1,
       "timings": [

@@ -61,7 +61,7 @@
 
 ## 复测
 
-仓库根目录首次检出或新加资源后先运行导入。[单元测试](../../godot/tests/unit/run_unit_tests.gd)覆盖数据完整性和[规则边界](../../godot/tests/unit/test_rules_core.gd)。完整入口还会验证[贴图和图集](../../godot/tests/ui/test_art_integrity.gd)及主场景交互。
+首次检出或新加资源后，先在仓库根目录运行导入。[单元测试](../../godot/tests/unit/run_unit_tests.gd)覆盖数据完整性、[装备与扣款](../../godot/tests/unit/test_rules_core.gd)、[怪物词条](../../godot/tests/unit/test_monsters.gd)、[交易与 PvP](../../godot/tests/unit/test_encounters.gd)和[地图格子](../../godot/tests/unit/test_map_tiles.gd)。调试界面时可[按改动选择测试](../../godot/README.md#按改动选择测试)。完整入口还会验证[贴图和图集](../../godot/tests/ui/test_art_integrity.gd)及主场景交互。
 
 ```powershell
 godot --headless --path godot --import

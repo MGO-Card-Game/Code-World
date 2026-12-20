@@ -12,7 +12,7 @@
 
 用种子 `39` 运行[主场景测试](../../godot/tests/integration/test_local_game.gd)时，二席从营地掷出 3，停在 4 号林间清泉。测试将初始生命设为 7/20，点击泉水骰掷出 4，动画结束后生命变为 15/20。满血重测时以 2× 播放，生命保持 20/20。
 
-[规则说明](../guides/game-rules.md#55-泉水格) · [六种点数与生命上限](../../godot/tests/unit/test_rules_core.gd) · [移动与回座测试](../../godot/tests/unit/test_movement_scrolls.gd)
+[规则说明](../guides/game-rules.md#55-泉水格) · [六种点数与生命上限](../../godot/tests/unit/test_map_tiles.gd) · [移动与回座测试](../../godot/tests/unit/test_movement_scrolls.gd)
 
 ## 金钱雨事件 · 已完成
 

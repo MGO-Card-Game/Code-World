@@ -1,12 +1,8 @@
-extends "res://tests/support/catalog_fixture.gd"
+extends "res://tests/support/rules_case.gd"
 
-const Game = preload("res://scripts/shared/session/local_game.gd")
 const Sim = preload("res://tests/support/room_simulation.gd")
-const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
 const Tiles = preload("res://scripts/shared/rules/tiles.gd")
-const A := "player1"
-const B := "player2"
 const END := {"type":"endTurn"}
 const ACK := {"type":"acknowledgeMapEvent"}
 const SALE := {"type":"sellScrolls", "instanceIds":["old-0", "old-1", "old-2", "old-3"]}
@@ -29,11 +25,6 @@ func _fill(player: Dictionary, n: int, prefix := "old") -> void:
 	player.scrolls.clear()
 	for i in n:
 		player.scrolls.append({"instanceId":"%s-%d" % [prefix, i], "kind":"guard"})
-
-
-func _reject(game: Game, actor: String, action: Dictionary) -> void:
-	var before := game.snapshot()
-	check.call(not game.submit(actor, action) and game.snapshot() == before, "拒绝且完整状态不变 " + actor + str(action))
 
 
 func _discard(ids: Variant) -> Dictionary:

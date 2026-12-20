@@ -1,14 +1,10 @@
-extends "res://tests/support/catalog_fixture.gd"
+extends "res://tests/support/rules_case.gd"
 
-const Game = preload("res://scripts/shared/session/local_game.gd")
 const Sim = preload("res://tests/support/room_simulation.gd")
 const Board = preload("res://scripts/shared/rules/map.gd")
 const Tiles = preload("res://scripts/shared/rules/tiles.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
-const Pve = preload("res://scripts/shared/rules/pve.gd")
-const A := "player1"
-const B := "player2"
 const LEAVE := {"type":"leaveForge"}
 const SWORD := {"type":"forgeEquipment", "equipmentId":"w", "operation":"enhance"}
 const MARK := {"type":"forgeEquipment", "equipmentId":"w", "operation":"inscribe", "scrollId":"p"}
@@ -108,11 +104,6 @@ func _visit(game: Game) -> void:
 	var s := game._state
 	var tile: Dictionary = s.map.tiles[s.players[s.activePlayerId].position]
 	check.call(Tiles.resolve_tile(s, tile, true, r) and s.phase.kind == "forge", "同格安全进店")
-
-
-func _reject(game: Game, seat: String, action: Dictionary) -> void:
-	var before := game.snapshot()
-	check.call(not game.submit(seat, action) and game.snapshot() == before, "拒绝无效锻造，完整状态不变 " + str(action))
 
 
 func _costs() -> void:

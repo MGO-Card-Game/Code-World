@@ -31,11 +31,22 @@ const RoomViews = preload("res://tests/ui/test_room_views.gd")
 const ArtTests = preload("res://tests/ui/test_art_integrity.gd")
 const ProfileTests = preload("res://tests/integration/test_client_profile.gd")
 const SceneWiring = preload("res://tests/ui/test_scene_wiring.gd")
+const UI_GROUPS := ["battle", "map", "shop", "session"]
 
 
 func _run() -> void:
-	_run_units()
-	ArtTests.new(_check).run()
+	var group := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--ui" or arg.begins_with("--ui="):
+			if not group.is_empty() or arg.trim_prefix("--ui=") not in UI_GROUPS:
+				printerr("请指定一个界面测试组 --ui=" + " / ".join(UI_GROUPS))
+				quit(2)
+				return
+			group = arg.trim_prefix("--ui=")
+	if group.is_empty():
+		_run_units()
+	if group in ["", "session"]:
+		ArtTests.new(_check).run()
 	var profiles := DirAccess.create_temp("dicebound_lobby_")
 	if profiles == null:
 		_check(false, "无法创建大厅测试档案")
@@ -43,9 +54,13 @@ func _run() -> void:
 		return
 	var client: Client = root.get_node("GameClient")
 	client.identity_path = profiles.get_current_dir().path_join("lobby.cfg")
-	ProfileTests.new().run(_check, client)
+	if group in ["", "session"]:
+		ProfileTests.new().run(_check, client)
 	var initial_orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
-	var anim := AnimTests.new(_check)
+	# 无窗口时 Godot 会在帧间休眠。缩短休眠，保留布局帧数、真实计时和有窗口时的行为。
+	var sleep_usec := OS.low_processor_usage_mode_sleep_usec
+	if DisplayServer.get_name() == "headless":
+		OS.low_processor_usage_mode_sleep_usec = mini(sleep_usec, 1000)
 	var scene := load("res://scenes/main.tscn") as PackedScene
 	_check(scene != null and scene.can_instantiate(), "main.tscn loads")
 	if scene != null and scene.can_instantiate():
@@ -58,37 +73,10 @@ func _run() -> void:
 			and main.overlay_host.decision_modals.all(func(modal: Control) -> bool: return not modal.has_signal("skip_requested")),
 			"棋盘、战斗和共用弹层无跳过按钮、隐形焦点或信号")
 		_check(not main.playback_speed.visible and main.playback_speed.text == "1×", "大厅不显示对局内倍速")
-		# 先走实际客户端，再让界面单测接管派发回调。
-		await LocalGameTests.new(_check, main, client).run()
-		await ScrollCastTests.new(_check, main, client).run()
-		await BoardControlsTests.new(_check, main, client).run()
-		await BattleControlsTests.new(_check, main, client).run()
-		await GiantBattleTests.new(_check, main, client).run()
-		await MapEventTests.new(_check, main, client).run()
-		await ShopTests.new(_check, main, client).run()
-		await HandTests.new(_check, main, client).run()
-		await ForgeTestsUI.new(_check, main, client).run()
-		await JourneyTests.new(_check, main, client).run()
-		await LocalDebugTests.new(_check, main, client).run()
-		await RoomViews.new(_check).run(main, client)
-		SceneWiring.new(_check).run(main, client)
-		anim.test_scene(main, Fixture.make_state())
-		anim.test_travel(main, Fixture.make_state())
-		var pve := BattleTests.make_room(Fixture.make_state())
-		await BattlePresentation.new(_check, main, pve).run()
-		await BattleTests.new(_check, main, pve).run()
-		await BattleHand.new(_check, main, pve).run()
-		PvpTests.new(_check, main, Fixture.make_state()).run()
-		TradeTests.new(_check, main, Fixture.make_state()).run()
-		ShopRouterTests.new(_check, main, Fixture.make_state()).run()
-		var map_state := Fixture.make_state()
-		await EventChoices.new(_check, main, map_state).run()
-		await MapInspectTests.new(_check, main, map_state).run()
-		await OverlayRestore.new(_check, main, map_state).run()
-		await MapBoardTests.new(_check, main, Fixture.make_state()).run()
-		await LobbyTests.new().run(_check, main)
-		await MainScreenTests.new(_check, main, Fixture.make_state()).run()
+		await _run_client_cases(main, client, group)
+		await _run_view_cases(main, client, group)
 		main.queue_free()
+	OS.low_processor_usage_mode_sleep_usec = sleep_usec
 	await process_frame
 	# 无界面模式下两帧可能早于音频线程回收最后一批播放对象。
 	await create_timer(0.2).timeout
@@ -98,7 +86,58 @@ func _run() -> void:
 	if profiles.file_exists("lobby.cfg"):
 		_check(profiles.remove("lobby.cfg") == OK, "清理临时大厅档案")
 	profiles = null
-	_finish("Godot tests")
+	_finish("Godot tests" if group.is_empty() else "UI tests (%s)" % group)
+
+
+## 先走实际客户端，再让界面测试接管派发回调。
+func _run_client_cases(main: Node, client: Client, group: String) -> void:
+	if group in ["", "session"]:
+		await LocalGameTests.new(_check, main, client).run()
+	if group in ["", "battle"]:
+		await ScrollCastTests.new(_check, main, client).run()
+	if group in ["", "map"]:
+		await BoardControlsTests.new(_check, main, client).run()
+	if group in ["", "battle"]:
+		await BattleControlsTests.new(_check, main, client).run()
+		await GiantBattleTests.new(_check, main, client).run()
+	if group in ["", "map"]:
+		await MapEventTests.new(_check, main, client).run()
+	if group in ["", "shop"]:
+		await ShopTests.new(_check, main, client).run()
+		await HandTests.new(_check, main, client).run()
+		await ForgeTestsUI.new(_check, main, client).run()
+		await JourneyTests.new(_check, main, client).run()
+	if group in ["", "session"]:
+		await LocalDebugTests.new(_check, main, client).run()
+		await RoomViews.new(_check).run(main, client)
+
+
+func _run_view_cases(main: Node, client: Client, group: String) -> void:
+	if group in ["", "session"]:
+		SceneWiring.new(_check).run(main, client)
+	if group in ["", "map"]:
+		var anim := AnimTests.new(_check)
+		anim.test_scene(main, Fixture.make_state())
+		anim.test_travel(main, Fixture.make_state())
+	if group in ["", "battle"]:
+		var pve := BattleTests.make_room(Fixture.make_state())
+		await BattlePresentation.new(_check, main, pve).run()
+		await BattleTests.new(_check, main, pve).run()
+		await BattleHand.new(_check, main, pve).run()
+		PvpTests.new(_check, main, Fixture.make_state()).run()
+	if group in ["", "shop"]:
+		TradeTests.new(_check, main, Fixture.make_state()).run()
+		ShopRouterTests.new(_check, main, Fixture.make_state()).run()
+	if group in ["", "map"]:
+		var map_state := Fixture.make_state()
+		await EventChoices.new(_check, main, map_state).run()
+		await MapInspectTests.new(_check, main, map_state).run()
+		await OverlayRestore.new(_check, main, map_state).run()
+		await MapBoardTests.new(_check, main, Fixture.make_state()).run()
+	if group in ["", "session"]:
+		await LobbyTests.new().run(_check, main)
+	if group in ["", "map"]:
+		await MainScreenTests.new(_check, main, Fixture.make_state()).run()
 
 
 func _test_window_fit(main: Node) -> void:

@@ -193,14 +193,31 @@ godot --path godot -- --profile=p2
 
 直接维护 [content_catalog.json](data/content_catalog.json) 的展示资料和 [rules_data.json](data/rules_data.json) 的规则参数。两份文件由客户端与独立房间服共享。修改后请同步更新两端，否则内容指纹不同会导致连接被拒。详见[内容扩展指南](../docs/guides/content-extension.md)。
 
-日常改规则时，从仓库根目录运行 `godot --headless --path godot --script res://tests/unit/run_unit_tests.gd`。这个入口不实例化主场景，也不连接房间服。完整入口 [run_tests.gd](tests/run_tests.gd) 复用同一组单元测试，再检查客户端、界面和本机流程。
+### 按改动选择测试
+
+从仓库根目录运行。日常只需选择一条匹配改动的命令。首次检出或新增素材后，先运行 `godot --headless --path godot --import`。
+
+| 改动范围 | 命令 |
+|---|---|
+| 规则、数据、协议、播放队列 | `godot --headless --path godot --script res://tests/unit/run_unit_tests.gd` |
+| 战斗操作、首领、PvE、PvP、卷轴演出 | `godot --headless --path godot --script res://tests/run_tests.gd -- --ui=battle` |
+| 棋盘、格子事件、地图用牌、档案、主界面布局 | `godot --headless --path godot --script res://tests/run_tests.gd -- --ui=map` |
+| 商店、交易、赌场、铁匠铺、手牌取舍 | `godot --headless --path godot --script res://tests/run_tests.gd -- --ui=shop` |
+| 大厅、玩家配置、本机双人、调试、房间视图、素材 | `godot --headless --path godot --script res://tests/run_tests.gd -- --ui=session` |
+| 跨模块改动或完整回归 | `godot --headless --path godot --script res://tests/run_tests.gd` |
+
+单元入口不加载主场景。传入 `--ui` 时只运行所选界面组及共用的窗口和清理检查，每次选一组。省略该参数时，[完整入口](tests/run_tests.gd)先执行全部单元测试，再运行全部界面组。需要联机整局、真实房间服或导出验证时，使用下方的独立脚本。`check-multiplayer.ps1` 在隔离副本里先跑完整回归，再跑多人模拟，无需提前重复跑一遍。
+
+### 查找与维护用例
 
 | 目录 | 适用范围 |
 |---|---|
-| [unit/](tests/unit/) | [数据和处理器](tests/unit/test_data_integrity.gd)、[规则](tests/unit/test_rules_core.gd)、房主权限、模拟时钟及演出时序 |
+| [unit/](tests/unit/) | [数据和处理器](tests/unit/test_data_integrity.gd)、[装备与扣款](tests/unit/test_rules_core.gd)、[怪物与词条](tests/unit/test_monsters.gd)、[交易与 PvP](tests/unit/test_encounters.gd)、[宝箱、事件和泉水](tests/unit/test_map_tiles.gd)、房主权限及演出时序 |
 | [ui/](tests/ui/) | [图集与贴图](tests/ui/test_art_integrity.gd)、[房间视图](tests/ui/test_room_views.gd)、棋盘、战斗、交易、商栈和弹层交互 |
 | [integration/](tests/integration/) | 主场景实操、整局回归、真实 WebSocket、多人模拟和导出隔离 |
-| [support/](tests/support/) | 输入模拟、测试数据、截图、错误收集和固定种子的决策策略 |
+| [support/](tests/support/) | [规则用例与拒绝操作检查](tests/support/rules_case.gd)、输入模拟、测试数据、截图、错误收集和固定种子的决策策略 |
+
+新增规则用例在[单元入口](tests/unit/run_unit_tests.gd)登记一次。新增界面用例在[完整入口](tests/run_tests.gd)中选一个组，真实客户端操作放入 `_run_client_cases`，接管动作回调的检查放入 `_run_view_cases`。无界面运行时，主场景测试将帧间休眠上限设为 1 毫秒，保留布局等待帧数和实际计时。窗口截图和独立联机脚本沿用原设置。
 
 [依赖检查](tests/unit/test_architecture.gd)在同一入口检查脚本之间的引用。[构建脚本](../scripts/build/project-files.ps1)按目录决定文件归属，新增脚本及其 `.uid` 放在对应目录即可。
 

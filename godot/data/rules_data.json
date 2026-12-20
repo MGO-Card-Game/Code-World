@@ -134,6 +134,19 @@
       "name": "点石成金",
       "weight": 1
     },
+    "scrollArsenal": {
+      "effects": [
+        {
+          "type": "combatScrollAttackDice",
+          "threshold": 10,
+          "step": 5
+        }
+      ],
+      "enabled": true,
+      "modifiers": [],
+      "name": "积卷成锋",
+      "weight": 1
+    },
     "treasureHunter": {
       "effects": [
         {
@@ -143,6 +156,17 @@
       ],
       "modifiers": [],
       "name": "宝物猎人",
+      "weight": 1
+    },
+    "unlimitedBlades": {
+      "effects": [
+        {
+          "type": "randomAttackScroll"
+        }
+      ],
+      "enabled": true,
+      "modifiers": [],
+      "name": "无限剑制",
       "weight": 1
     },
     "unyieldingWill": {
@@ -1104,6 +1128,23 @@
       "name": "晨曦长戟",
       "rarity": "SR"
     },
+    "dragonFang": {
+      "category": "weapon",
+      "effects": {
+        "onAttackRoundStart": {
+          "handler": "equipment.dragonFang.effects.onAttackRoundStart"
+        }
+      },
+      "modifiers": [
+        {
+          "stat": "attack",
+          "type": "statBonus",
+          "value": 3
+        }
+      ],
+      "name": "巨龙之牙",
+      "rarity": "PR"
+    },
     "dragonHeart": {
       "category": "armor",
       "modifiers": [
@@ -1255,6 +1296,23 @@
       "name": "破损护腕",
       "rarity": "N"
     },
+    "galeBlade": {
+      "category": "weapon",
+      "modifiers": [
+        {
+          "stat": "attack",
+          "type": "statBonus",
+          "value": 2
+        },
+        {
+          "die": "movement",
+          "type": "diceCount",
+          "value": 1
+        }
+      ],
+      "name": "疾风之刃",
+      "rarity": "R"
+    },
     "gamekeepersBoots": {
       "category": "shoes",
       "effects": {
@@ -1399,6 +1457,23 @@
       ],
       "name": "包铁圆盾",
       "rarity": "N"
+    },
+    "luckyCloak": {
+      "category": "armor",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.luckyCloak.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 15
+        }
+      ],
+      "name": "幸运披风",
+      "rarity": "R"
     },
     "lureHorn": {
       "category": "accessory",
@@ -1876,6 +1951,17 @@
       "name": "坚毅披风",
       "rarity": "PR"
     },
+    "stoneRing": {
+      "category": "accessory",
+      "effects": {
+        "beforeDamage": {
+          "handler": "equipment.stoneRing.effects.beforeDamage"
+        }
+      },
+      "modifiers": [],
+      "name": "石之戒指",
+      "rarity": "SR"
+    },
     "stoneheartArmor": {
       "category": "armor",
       "effects": {
@@ -2081,8 +2167,8 @@
     "undyingKingPlate": {
       "category": "armor",
       "effects": {
-        "beforeDamage": {
-          "handler": "equipment.undyingKingPlate.effects.beforeDamage"
+        "beforeLethalDamage": {
+          "handler": "equipment.undyingKingPlate.effects.beforeLethalDamage"
         }
       },
       "modifiers": [
@@ -2967,6 +3053,12 @@
       },
       "source": "content/equipment/weapons.ts#equipment.dawnHalberd.effects.beforeRoll"
     },
+    "equipment.dragonFang.effects.onAttackRoundStart": {
+      "parameters": {
+        "scroll": "dragonStrike"
+      },
+      "source": "res://scripts/shared/rules/content/equipment_weapons.gd"
+    },
     "equipment.duskBellPlate.effects.beforeDamage": {
       "parameters": {
         "body.body[0].test.left.right": 4,
@@ -3035,6 +3127,10 @@
         "minimumRoll": 3
       },
       "source": "res://scripts/shared/rules/content/equipment_shoes.gd"
+    },
+    "equipment.luckyCloak.effects.beforeRoll": {
+      "parameters": {},
+      "source": "res://scripts/shared/rules/content/equipment_armor.gd"
     },
     "equipment.lureHorn.effects.onBattleStart": {
       "parameters": {},
@@ -3212,6 +3308,12 @@
       },
       "source": "content/equipment/armor.ts#equipment.steadfastCloak.effects.afterDefensiveOpposedRoll"
     },
+    "equipment.stoneRing.effects.beforeDamage": {
+      "parameters": {
+        "roundCap": 5
+      },
+      "source": "res://scripts/shared/rules/content/equipment_accessories.gd"
+    },
     "equipment.stoneheartArmor.effects.afterRoll": {
       "parameters": {
         "body.body[1].test.argument.arguments[0]": 1,
@@ -3276,12 +3378,9 @@
       },
       "source": "content/equipment/armor.ts#equipment.ultimateWall.effects.modifiers"
     },
-    "equipment.undyingKingPlate.effects.beforeDamage": {
-      "parameters": {
-        "body.body[2].expression.right": 1,
-        "body.body[3].declarations[0].init.arguments[0].right": 2
-      },
-      "source": "content/equipment/armor.ts#equipment.undyingKingPlate.effects.beforeDamage"
+    "equipment.undyingKingPlate.effects.beforeLethalDamage": {
+      "parameters": {},
+      "source": "res://scripts/shared/rules/content/equipment_armor.gd"
     },
     "equipment.vanguardBoots.effects.beforeRoll": {
       "parameters": {
@@ -3896,7 +3995,9 @@
       "warTycoon",
       "treasureHunter",
       "unyieldingWill",
-      "midasTouch"
+      "midasTouch",
+      "unlimitedBlades",
+      "scrollArsenal"
     ],
     "equipment": [
       "blackIronGreatsword",
@@ -3979,7 +4080,11 @@
       "wolfFangPendant",
       "herbPouch",
       "resonanceBell",
-      "twinJadePendant"
+      "twinJadePendant",
+      "dragonFang",
+      "galeBlade",
+      "luckyCloak",
+      "stoneRing"
     ],
     "equipmentByCategory": {
       "accessory": [
@@ -4002,7 +4107,8 @@
         "wolfFangPendant",
         "herbPouch",
         "resonanceBell",
-        "twinJadePendant"
+        "twinJadePendant",
+        "stoneRing"
       ],
       "armor": [
         "bloodthirstyBattleplate",
@@ -4030,7 +4136,8 @@
         "waningMoonCuirass",
         "wickerVest",
         "spikedPauldron",
-        "riposteKiteShield"
+        "riposteKiteShield",
+        "luckyCloak"
       ],
       "shoes": [
         "travelerBoots",
@@ -4069,7 +4176,9 @@
         "echoBlade",
         "throneBreaker",
         "scoutShortbow",
-        "shieldbreakerMace"
+        "shieldbreakerMace",
+        "dragonFang",
+        "galeBlade"
       ]
     },
     "regions": {
@@ -5509,13 +5618,14 @@
     }
   },
   "forge": {
-    "enhancePrice": 100,
+    "enhancePrices": {"N": 60, "R": 100, "SR": 140, "PR": 180},
     "enhancements": {
       "weapon": {"type": "statBonus", "stat": "attack", "value": 1},
       "armor": {"type": "statBonus", "stat": "defense", "value": 1},
       "shoes": {"type": "dieSides", "die": "movement", "value": 1}
     },
-    "inscriptionPrices": {"N": 60, "R": 120},
+    "inscriptionBasePrices": {"N": 40, "R": 100},
+    "inscriptionSurcharges": {"N": 0, "R": 20, "SR": 40, "PR": 60},
     "inscriptions": {
       "weapon": ["lightStrike", "might", "precision", "breachDrum", "decapitationOrder", "frenzy", "frostNail", "heavyStrike"],
       "armor": ["guard", "ironWallOrder", "steadfast", "composure", "defenseDrum", "dodge"]

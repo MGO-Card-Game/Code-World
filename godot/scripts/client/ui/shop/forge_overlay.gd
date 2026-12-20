@@ -343,7 +343,7 @@ func _refresh() -> void:
 			return
 		detail.text = "每件装备只可强化一次。强化随装备保留，与铭刻共存。"
 		_action.operation = "enhance"
-		_offer("确认强化", _rules.forge.enhancePrice)
+		_offer("确认强化", Forge.enhance_price(item, _rules))
 		return
 	if _cards.is_empty():
 		preview.text = "没有可用的%s卷轴" % ("攻击" if _selected == "weapon" else "防守")
@@ -356,6 +356,11 @@ func _refresh() -> void:
 	var old: String = Catalog.scroll_name(item.inscription) if item.has("inscription") else "空槽"
 	preview.text = "%s → %s    消耗 1 张，每场开战时获得 1 张临时副本。" % [old, info.name]
 	detail.text = info.description
+	var rarity: String = _rules.equipment[item.kind].rarity
+	var cost := Forge.inscription_price(item, card, _rules)
+	var base: int = _rules.forge.inscriptionBasePrices[info.rarity]
+	speech.text = "%s 级卷轴 %d 金币，" % [info.rarity, base]
+	speech.text += "%s 级装备加收 %d 金币。" % [rarity, cost - base] if cost > base else "%s 级装备不加价。" % rarity
 	for worn: Dictionary in _player.equipment:
 		var blocked: Array = _rules.equipment[worn.kind].get("effects", {}).get("blockedScrollTimings", [])
 		if _rules.scrolls[card.kind].timings[0] in blocked:
@@ -363,7 +368,7 @@ func _refresh() -> void:
 			break
 	_action.operation = "inscribe"
 	_action.scrollId = card.instanceId
-	_offer("确认覆盖" if item.has("inscription") else "确认铭刻", Forge.inscription_price(item, card, _rules))
+	_offer("确认覆盖" if item.has("inscription") else "确认铭刻", cost)
 
 
 func _show_materials(item: Dictionary) -> void:

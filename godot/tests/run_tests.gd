@@ -90,7 +90,8 @@ func _run() -> void:
 		await MainScreenTests.new(_check, main, Fixture.make_state()).run()
 		main.queue_free()
 	await process_frame
-	await process_frame
+	# 无界面模式下两帧可能早于音频线程回收最后一批播放对象。
+	await create_timer(0.2).timeout
 	_check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == initial_orphans, "scene cleanup leaves no orphan nodes")
 	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	_check(orphans == 0, "absolute orphan node count after cleanup")

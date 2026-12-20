@@ -181,7 +181,10 @@ func _shelf(extended: bool) -> void:
 	check.call(before == client.room, "禁用商品不扣款")
 	_button(0).grab_focus()
 	await _key(KEY_TAB)
-	check.call(_button(1).has_focus() and shop.counter.description.text.contains("额外伤害") \
+	var weapon: String = before.state.phase.shop.offers[1].stock.kind
+	var info := Catalog.equipment_info(weapon)
+	check.call(_button(1).has_focus() and info.category == "weapon" and shop.counter.preview_name.text.contains(info.name) \
+		and shop.counter.description.text == info.description.replace("\n", "") \
 		and shop.counter.balance_hint.text.contains("90 金币"), "键盘焦点更新预览")
 	Pointer.hover_at(window, _button(0).get_global_rect().get_center())
 	await _settle()
@@ -225,12 +228,12 @@ func _shelf(extended: bool) -> void:
 		await _settle()
 		var pickup = main.outcome_overlay
 		check.call(pickup.showing_rewards() and not shop.scenery.playing() and shop.scenery.visible \
-			and pickup.loot.get_child(0).get_node("Stage/Art/Icon").texture == Art.icon("blackIronGreatsword"), "装备入包沿用场景与货架图片")
+			and pickup.loot.get_child(0).get_node("Stage/Art/Icon").texture == Art.icon(weapon), "装备入包沿用场景与货架图片")
 		pickup.loot.finish_reveal()
 		await _shot("gear-receipt")
 		await _key(KEY_ESCAPE)
 		main.playback_speed.button_pressed = speed
-		check.call(_player().gold == 50 and _player().equipment[0].kind == "blackIronGreatsword" and _button(1).disabled,
+		check.call(_player().gold == 50 and _player().equipment[0].kind == weapon and _button(1).disabled,
 			"连续购买装备后返回原货架")
 	await _click(shop.leave_shop)
 	check.call(client.room.state.phase.kind == "turnComplete" and not shop.visible and shop.counter.selected.is_empty(), "离开商栈清空预览")
@@ -270,15 +273,16 @@ func _full_slots() -> void:
 	await _settle()
 	check.call(shop.counter.shop_name.is_visible_in_tree() and shop.counter.speech.get_global_rect().end.y \
 		> shop.counter.portrait.get_global_rect().end.y - 42, "从双饰品切回卷轴，店主对话收回左下角")
+	var accessory: String = client.room.state.phase.shop.offers[4].stock.kind
 	await _click(_button(4))
 	var outcome = main.outcome_overlay
 	check.call(client.room.state.phase.kind == "equipmentChoice" and outcome.loot.get_child_count() == 3 \
-		and outcome.loot.get_child(2).get_node("Stage/Art/Icon").texture == Art.icon("warDrumEarring"), "买满槽饰品进入取舍")
+		and outcome.loot.get_child(2).get_node("Stage/Art/Icon").texture == Art.icon(accessory), "买满槽饰品进入取舍")
 	await _shot("swap")
 	check.call(not main.game_menu.get_global_rect().intersects(outcome.minimize.get_global_rect())
 		and outcome.minimize.get_global_rect().end.x + 8 <= main.game_menu.global_position.x, "装备取舍的隐藏与菜单互不遮挡")
 	await _click(outcome.options.get_child(0))
-	check.call(shop.is_visible_in_tree() and _player().equipment.any(func(item): return item.kind == "warDrumEarring") \
+	check.call(shop.is_visible_in_tree() and _player().equipment.any(func(item): return item.kind == accessory) \
 		and _button(4).disabled and shop.options.get_child_count() == 6, "替换后重回原货架")
 	main._on_leave_room()
 

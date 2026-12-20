@@ -102,7 +102,7 @@ func _ready() -> void:
 	var pressed_face := StyleBoxEmpty.new()
 	pressed_face.content_margin_top = 4
 	movement_die.add_theme_stylebox_override("pressed", pressed_face)
-	movement_die.icon = Sprites.scaled("d6", 60)
+	_set_dice_count(1)
 	spring_hint.add_theme_stylebox_override("normal", THEME_FACTORY.pixel_box(THEME_FACTORY.TOOLTIP_BG, THEME_FACTORY.HEALING, 6))
 	spring_hint.add_theme_color_override("font_color", THEME_FACTORY.HEALING)
 	var rim := THEME_FACTORY.flat_box(Color.TRANSPARENT, THEME_FACTORY.GOLD_BRIGHT, 2, 0)
@@ -113,6 +113,16 @@ func _ready() -> void:
 	movement_die.visibility_changed.connect(_sync_die_glow)
 	THEME_FACTORY.apply_text_shadow(guidance, 2)
 	THEME_FACTORY.apply_text_shadow(card_detail, 1)
+
+
+func _set_dice_count(count: int) -> void:
+	var icon := Sprites.movement_dice(count)
+	if movement_die.icon == icon:
+		return
+	movement_die.icon = icon
+	var half_width := icon.get_width() * 0.5 + THEME_FACTORY.UNIT
+	movement_die.offset_left = -half_width
+	movement_die.offset_right = half_width
 
 
 func _style_tile_action(button: Button, glyph: String) -> void:
@@ -210,6 +220,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 
 	match kind:
 		"springRoll":
+			_set_dice_count(1)
 			var spring: Dictionary = RulesData.load_rules().limits.springHealing
 			var player: Dictionary = players[active]
 			spring_hint.text = "泉水 · 掷骰恢复 %d～%d 点生命" % [1 + spring.bonus, spring.sides + spring.bonus]
@@ -222,8 +233,14 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 			key.append_array([turn, active])
 			if kind == "awaitingRoll":
 				var dice: Dictionary = state.playerDerived[active]
-				var count_text := "%d" % dice.movementDiceCount if dice.movementDiceCount > 1 else ""
-				movement_die.accessibility_name = "掷移动骰 · %sD%d" % [count_text, dice.movementSides]
+				var forced: bool = players[active].has("forcedMovementRoll")
+				var count := 1 if forced else int(dice.movementDiceCount)
+				_set_dice_count(count)
+				if forced:
+					movement_die.accessibility_name = "掷移动骰 · 固定 %d 格" % players[active].forcedMovementRoll
+				else:
+					var count_text := str(count) if count > 1 else ""
+					movement_die.accessibility_name = "掷移动骰 · %sD%d" % [count_text, dice.movementSides]
 		"scrollTargetChoice":
 			var ids: Array = choice.get("candidateIds", [])
 			key.append_array([turn, choice.get("playerId"), choice.get("scrollKind"), choice.get("effectIndex"), choice.get("resume"), ids])

@@ -12,6 +12,11 @@ const FONT_SIZE_TITLE := 24
 ## 像素边框的一格。画面按 960×540 绘制后整数倍放大，默认窗口里一格是 4 个屏幕像素。
 const UNIT := 2
 
+# 棋盘中央的待掷按钮和投掷动画共用相同的骰面、占位和间距。
+const MAP_DIE_SIZE := 60
+const MAP_DIE_SLOT := Vector2i(64, 68)
+const MAP_DIE_GAP := 8
+
 # 通用
 const INK := Color("0d0914")
 const PANEL := Color("231c33")

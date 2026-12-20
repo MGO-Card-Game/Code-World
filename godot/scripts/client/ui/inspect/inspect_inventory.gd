@@ -134,7 +134,7 @@ func show_items(state: Dictionary, player_id: String, viewer: String, pending: A
 		if not mine or card.get("hidden", false):
 			continue
 		temporary += int(card.get("temporary", false))
-		var info := Catalog.scroll_info(card.kind)
+		var info := Catalog.held_scroll_info(card)
 		if not scroll_buttons.has(id):
 			var face := Scroll.new()
 			face.toggle_mode = true

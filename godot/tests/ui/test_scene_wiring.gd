@@ -69,6 +69,16 @@ func run(main: Node, client: Client) -> void:
 
 
 func _test_map_music(main: Node, room: Dictionary) -> void:
+	for region: String in ["foothill", "mountainside", "summit"]:
+		var playlist := main.audio.map_music[region].stream as AudioStreamPlaylist
+		check.call(playlist != null and playlist.loop and not playlist.shuffle and playlist.stream_count == 2,
+			"%s 两首曲子按顺序循环" % region)
+		if playlist != null and playlist.stream_count == 2:
+			var a := playlist.get_list_stream(0) as AudioStreamOggVorbis
+			var b := playlist.get_list_stream(1) as AudioStreamOggVorbis
+			check.call(a != null and b != null and not a.loop and not b.loop
+				and a.resource_path.ends_with(region + "_a.ogg") and b.resource_path.ends_with(region + "_b.ogg"),
+				"%s 从 A 开始，单曲不独立循环" % region)
 	var player: AudioStreamPlayer = main.audio.map_music.foothill
 	var mist: AudioStreamPlayer = main.audio.map_music.mountainside
 	check.call(player.bus == &"Music" and main.audio.event_audio.bus == &"SFX" and player.playing
@@ -107,15 +117,6 @@ func _test_map_music(main: Node, room: Dictionary) -> void:
 	main.audio.map_music.summit._process(1.0)
 	check.call(mist.stream_paused and player.stream_paused and peak.playing and peak.volume_linear > 0,
 		"到达峰顶后只播放峰顶曲目")
-	var playlist := peak.stream as AudioStreamPlaylist
-	check.call(playlist != null and playlist.loop and not playlist.shuffle and playlist.stream_count == 2,
-		"峰顶两首曲子按顺序循环")
-	if playlist != null and playlist.stream_count == 2:
-		var a := playlist.get_list_stream(0) as AudioStreamOggVorbis
-		var b := playlist.get_list_stream(1) as AudioStreamOggVorbis
-		check.call(a != null and b != null and not a.loop and not b.loop
-			and a.resource_path.ends_with("summit_a.ogg") and b.resource_path.ends_with("summit_b.ogg"),
-			"峰顶从 A 开始，单曲不独立循环")
 	var playing := peak.get_stream_playback()
 	main.lobby_panel.mute_toggled.emit(false, true)
 	check.call(peak.muted and main.audio.battle_music.muted and not main.audio.campfire.muted

@@ -1,0 +1,30 @@
+{
+  "tool": "Built-in ImageGen",
+  "sheet": "summitGear",
+  "columns": 3,
+  "rows": 2,
+  "transparent_background": true,
+  "assets": [
+    {
+      "path": "godot/assets/shop/items.png",
+      "icons": [
+        "dragonFang",
+        "galeBlade",
+        "luckyCloak",
+        "stoneRing"
+      ],
+      "size": 32,
+      "firstIndex": 87
+    },
+    {
+      "path": "godot/assets/rewards/items.png",
+      "icons": [
+        "unlimitedBlades",
+        "scrollArsenal"
+      ],
+      "size": 48,
+      "firstIndex": 16
+    }
+  ],
+  "prompt": "Use case: stylized-concept\nAsset type: a single transparent sprite sheet, landscape 3:2, for an original fantasy mountain dice RPG. SIX isolated inventory icons in a clean regular grid with exactly THREE COLUMNS and TWO ROWS. Each icon is centered in an invisible square cell leaving 15 percent transparent padding on all sides of that cell. No grid lines, labels, text, base tiles, glows, cast shadows, or characters.\nHandcrafted tiny 16-bit pixel art. Draw each individual sprite like a true 30x30 pixel SNES item icon zoomed up with nearest-neighbor. Big chunky square pixel clusters, single dark midnight-purple stepped outline and selective bright rim highlights. Vivid jewel colors, 3-4 tones per material, upper left lighting. Absolutely no gradients or antialiasing. Distinct bold silhouettes, readable when reduced to 30 pixels.\nTop row left to right:\n1. A single imposing long Japanese great katana, hilt at bottom left, tip upper right, curved blade carved from an enormous serrated ivory dragon fang, a crimson dragon scale ridge along the back of the white blade, gold guard and red wrapped grip. \n2. A single slim curved turquoise wind saber tilted up right with silver edge and two distinct pale mint wind streaks curling behind the blade, navy grip and gold guard.\n3. A flowing emerald green hooded cloak with bright yellow gold piping, collar held by a gold four-leaf clover clasp, open front with very dark teal lining, empty interior, no body.\nBottom row left to right:\n4. One chunky ring in three quarter view with a thick faceted grey granite stone band, visible central hole, inset square amber gem in a rugged stone setting.\n5. A magical blessing icon: three silver swords with blue guards fanned out, center sword points straight up, the two side swords angle out, hilt ends meeting in a golden four-point spark. Indigo shadows and gold details.\n6. A magical blessing icon: a tight bundle of three parchment scrolls, bound with a vivid scarlet band, with a small upright silver sword blade rising behind the scrolls. The parchment ends are curled, warm cream and amber.\nKeep this exact order, all six complete and separate, on transparent alpha."
+}

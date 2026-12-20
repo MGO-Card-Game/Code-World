@@ -440,6 +440,11 @@ func _test_enemy_readouts() -> void:
 	var preview := Inspect.Combat.enemy(info, battle, player, [])
 	check.call(preview.strike == 7 and preview.target_defense == 2 and player == original and battle == snapshot,
 		"巨龙预估扣除当前防御与首击减伤，不消耗装备或修改战斗")
+	var with_ring := player.duplicate(true)
+	with_ring.equipment.append({"kind":"stoneRing", "instanceId":"test-ring"})
+	var my_turn := battle.merged({"attacker":"a"}, true)
+	check.call(Inspect.Combat.enemy(info, my_turn, with_ring, []).strike == 5 and my_turn.attacker == "a",
+		"在己方攻击回合查看巨龙预警，试算下次防御时石之戒指的伤害上限")
 	state.battleEnemy = info
 	_broadcast()
 	await _click(main.battle_panel.side_b.inspect_button)

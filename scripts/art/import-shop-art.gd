@@ -62,7 +62,8 @@ func _load_items(source: String) -> Array[Image]:
 		sheet.set_data(sheet.get_width(), sheet.get_height(), false, Image.FORMAT_RGBA8, pixels)
 		var count: int = Art.SHEETS[key].size()
 		var columns := 4 if count == 12 else 3
-		var rows := count / columns
+		# summitGear 原稿的最后两格是赐福，商栈仅取前四格。
+		var rows := ceili(float(count) / columns)
 		var horizontal := _cuts(sheet, columns, false)
 		var vertical := _cuts(sheet, rows, true)
 		for i in count:

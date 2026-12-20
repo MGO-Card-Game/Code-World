@@ -21,6 +21,14 @@ func run() -> void:
 	_same_ids(r.pools.scrolls, c.scrolls.keys().filter(func(id): return c.scrolls[id].drawable), "常规卷轴")
 	_same_ids(r.pools.equipment, r.equipment.keys(), "装备池")
 	_same_ids(r.pools.blessings, c.blessings.keys().filter(func(id): return c.blessings[id].enabled), "赐福池")
+	for id: String in ["unlimitedBlades", "scrollArsenal"]:
+		check.call(id in r.pools.blessings and r.blessings[id].enabled and r.blessings[id].weight == 1,
+			"新增赐福等权进入常规池 " + id)
+	var dice: Dictionary = r.blessings.scrollArsenal.effects[0]
+	check.call(_integer(dice.threshold) and _integer(dice.step) and dice.step > 0, "积卷成锋的门槛与加骰间隔有效")
+	var strike: String = r.handlers[r.equipment.dragonFang.effects.onAttackRoundStart.handler].parameters.scroll
+	check.call(strike in r.pools.scrolls and r.scrolls[strike].rarity == "SR" and "beforeAttackRoll" in r.scrolls[strike].timings
+		and c.equipment.dragonFang.description.contains(c.scrolls[strike].name), "巨龙之牙发放现有常规 SR 卷轴，与卡面一致")
 	_same_ids(r.pools.affixes, r.affixes.keys(), "精英词条池")
 	_same_ids(r.shop.categories, r.slots.keys(), "商栈槽位")
 	_same_ids(r.pools.equipmentByCategory.keys(), r.slots.keys(), "分类装备池")

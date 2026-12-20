@@ -253,9 +253,9 @@ func test_travel(main: Node, state: Dictionary) -> void:
 	state.lastEvents = [rolled.merged({"id": 6, "dice": [8, 3], "sides": 8, "value": 11}, true)]
 	_broadcast(client, room)
 	main._process(0.28)
-	_check.call(travel.dice.get_child_count() == 2 and travel.dice.get_child(0)._face == 8
-		and travel.dice.get_child(1)._face == 3 and not travel.lines.visible
-		and travel.dice.get_children().all(func(die): return die.uses_d20), "两颗 D8 分别落在 8 和 3，使用相同的多面骰")
+	var shown: Array = travel.dice.get_children().filter(func(die): return die.is_visible_in_tree())
+	_check.call(shown.map(func(die): return die._face) == [8, 3] and not travel.lines.visible
+		and shown.all(func(die): return die.uses_d20), "两颗 D8 分别落在 8 和 3，使用相同的多面骰")
 	room.seat = "player2"
 	_broadcast(client, room)
 	_check.call(not main.audio.event_audio.playing and not main.board.travel.visible and not main.playback.is_playing(), "seat change cancels the old cue and does not replay its broadcast")
@@ -264,8 +264,9 @@ func test_travel(main: Node, state: Dictionary) -> void:
 	state.lastEvents = [rolled.merged({"id": 7}, true)]
 	_broadcast(client, room)
 	main._process(0.28)
-	_check.call(not travel.is_visible_in_tree() and not main.router.movement_die.visible and main.board.summary.visible
-		and main.roster.visible and not main.router.info.visible, "another player's roll never shows a local die")
+	_check.call(travel.dice.is_visible_in_tree() and travel.dice.get_child(0)._face == 2 and not travel.dice.get_child(1).visible
+		and not main.router.movement_die.visible and not main.board.summary.visible and main.roster.visible and not main.router.info.visible,
+		"其他席投掷时只展示本次骰面，不显示可操作的掷骰按钮或格名")
 	state.lastEvents = [{"id": 8, "type": "gameStarted"}]
 	_broadcast(client, room)
 	_check.call(not main.audio.event_audio.playing and main.playback.queue.current_event().id == 8 and not main.board.travel.visible, "restart with increasing event IDs interrupts old movement")

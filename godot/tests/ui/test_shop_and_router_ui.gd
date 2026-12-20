@@ -72,6 +72,7 @@ func _narration() -> Dictionary:
 
 func _test_dock_and_gate() -> void:
 	_broadcast()
+	var single := dock.movement_die.get_rect()
 	check.call(dock.movement_die.accessibility_name == "掷移动骰 · D6" and not dock.boss_gate.visible, "default movement die, gate unavailable")
 	hero.equipment = [{"instanceId": "boots", "kind": "postRoadBoots"}, {"instanceId": "bracelet", "kind": "inkBambooBracelet"}]
 	state.playerDerived[A].movementSides = 8
@@ -86,6 +87,21 @@ func _test_dock_and_gate() -> void:
 	check.call(not dock.boss_gate.visible and dock.movement_die.disabled, "gate waits during playback")
 	_step()
 	check.call(dock.movement_die.accessibility_name == "掷移动骰 · 2D8" and dock.boss_gate.text == "首领入口", "dock reads published dice")
+	var pair := dock.movement_die.get_rect()
+	check.call(pair.size.x > 2 * single.size.x and pair.get_center() == single.get_center(), "装备增加骰数时按钮向两侧展开")
+	hero.forcedMovementRoll = 1
+	_broadcast()
+	check.call(dock.movement_die.get_rect() == single and dock.movement_die.accessibility_name.contains("固定 1 格"), "绊索覆盖双骰")
+	hero.erase("forcedMovementRoll")
+	hero.nextMovementRollPenalty = 2
+	_broadcast()
+	check.call(dock.movement_die.get_rect() == pair, "绊马索只扣步数，不减少骰子")
+	hero.erase("nextMovementRollPenalty")
+	state.phase = {"kind":"springRoll"}
+	_broadcast()
+	check.call(dock.movement_die.get_rect() == single and dock.spring_hint.visible, "泉水骰不继承移动骰数量")
+	state.phase = {"kind":"awaitingRoll"}
+	_broadcast()
 	actions.clear()
 	main.board._tile_buttons[0].pressed.emit()
 	check.call(main.inspect_overlay.visible and main.inspect_overlay.title.text == "山匪头目" and actions.is_empty()

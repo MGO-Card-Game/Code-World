@@ -18,6 +18,7 @@ const REWARD_GLYPHS := [
 	"ancientTreeHeart", "dragonScale", "favoredByFate", "giantStrength",
 	"midasTouch", "treasureHunter", "unyieldingWill", "warTycoon",
 	"windrunner", "gold", "empty", "bust",
+	"unlimitedBlades", "scrollArsenal",
 ]
 const SCROLL_ICONS := {"attack": "sword", "defense": "shield", "healing": "heart"}
 ## 暗牌统一用同一图案。商栈与交易用单独采样的小图，避免缩放时丢失骰点和细边。
@@ -50,6 +51,22 @@ static func scaled(sprite: String, size: int) -> Texture2D:
 	var key := "%s@%d" % [sprite, size]
 	if not _cache.has(key):
 		_cache[key] = _enlarge(_source(sprite), size)
+	return _cache[key]
+
+
+## 待掷的骰子共用一个按钮。中心间距与棋盘投掷动画相同，点击时各颗原地起跳。
+static func movement_dice(count: int) -> Texture2D:
+	var die := scaled("d6", Palette.MAP_DIE_SIZE)
+	if count <= 1:
+		return die
+	var key := "movement_dice_%d" % count
+	if not _cache.has(key):
+		var face := die.get_image()
+		var step := Palette.MAP_DIE_SLOT.x + Palette.MAP_DIE_GAP
+		var row := Image.create(face.get_width() + (count - 1) * step, face.get_height(), false, Image.FORMAT_RGBA8)
+		for i in count:
+			row.blend_rect(face, Rect2i(Vector2i.ZERO, face.get_size()), Vector2i(i * step, 0))
+		_cache[key] = ImageTexture.create_from_image(row)
 	return _cache[key]
 
 

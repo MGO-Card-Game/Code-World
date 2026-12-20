@@ -185,7 +185,7 @@ func _seed_108() -> void:
 		failure = "no audible foothill music at normal pitch"
 		return
 	if not muted:
-		await _check_music_speed(foothill)
+		await _check_map_playlist(foothill, "山脚")
 		if not failure.is_empty():
 			return
 	var map_track = foothill.get_stream_playback() if not muted else null
@@ -516,13 +516,14 @@ func _check_mountainside_music() -> void:
 	if not trail.stream_paused or not mist.playing or mist.stream_paused or _bus_peak(&"Music") < 0.001:
 		failure = "同屏进入山腰后未正确切换音乐"
 		return
+	# 测试曲目交界时 seek 会重建播放实例，先完成跳转再记录换手前的实例。
+	await _check_map_playlist(mist, "山腰")
 	var first := mist.get_stream_playback()
 	if not await _update(client.dispatch.bind({"type":"endTurn"}), "awaitingRoll"):
 		return
 	await create_timer(0.75).timeout
 	_check(client.room.seat == "player1" and trail.stream_paused and not mist.stream_paused
 		and mist.get_stream_playback() == first, "换到领先者时不重播山腰曲")
-	await _check_music_speed(mist)
 	state = client._local_host._game._state
 	state.phase = {"kind":"turnComplete"}
 	state.lastEvents = []
@@ -545,12 +546,19 @@ func _check_summit_music() -> void:
 	if muted:
 		_check(not peak.playing and _bus_peak(&"Master") < 0.0001, "静音设置在峰顶仍生效")
 		return
-	var playlist := peak.stream as AudioStreamPlaylist
-	if playlist == null or not peak.playing or not main.audio.map_music.mountainside.stream_paused:
+	if not peak.playing or not main.audio.map_music.mountainside.stream_paused:
 		failure = "本机双人领先者到达峰顶后应切换到峰顶列表"
 		return
-	var boundary := playlist.get_list_stream(0).get_length()
 	_check(peak.get_playback_position() < 2.0, "首次到达峰顶从 A 开始")
+	await _check_map_playlist(peak, "峰顶")
+
+
+func _check_map_playlist(music: AudioStreamPlayer, region: String) -> void:
+	var playlist := music.stream as AudioStreamPlaylist
+	if playlist == null or playlist.stream_count != 2:
+		failure = region + "缺少双曲播放列表"
+		return
+	var boundary := playlist.get_list_stream(0).get_length()
 	# 跳转后部分引擎版本从零开始计播放时间。另用同一列表从头混音，核验两个实际分界。
 	var playback := playlist.instantiate_playback()
 	playback.start()
@@ -560,21 +568,22 @@ func _check_summit_music() -> void:
 		while frames > 0:
 			var block := mini(frames, 1024)
 			if playback.mix_audio(1.0, block).size() != block:
-				failure = "峰顶播放列表提前结束"
+				failure = region + "播放列表提前结束"
+				playback.stop()
 				return
 			frames -= block
 		if end == boundary:
-			_check(playback.get_playback_position() > boundary and playback.get_loop_count() == 0, "峰顶 A 接 B")
+			_check(playback.get_playback_position() > boundary and playback.get_loop_count() == 0, region + " A 接 B")
 		else:
-			_check(playback.get_loop_count() == 1 and playback.get_playback_position() < 2.0, "峰顶 B 接 A")
+			_check(playback.get_loop_count() == 1 and playback.get_playback_position() < 2.0, region + " B 接 A")
 	playback.stop()
-	peak.seek(boundary - 0.45)
+	music.seek(boundary - 0.45)
 	await create_timer(0.95).timeout
-	_check(peak.playing and peak.get_stream_playback().get_loop_count() == 0 and _bus_peak(&"Music") > 0.001, "A 播完后接 B")
-	await _check_music_speed(peak)
-	peak.seek(playlist.get_length() - 0.45)
+	_check(music.playing and music.get_stream_playback().get_loop_count() == 0 and _bus_peak(&"Music") > 0.001, region + " A 播完后接 B")
+	await _check_music_speed(music)
+	music.seek(playlist.get_length() - 0.45)
 	await create_timer(0.95).timeout
-	_check(peak.playing and peak.get_stream_playback().get_loop_count() == 1 and peak.get_playback_position() < 2.0 and _bus_peak(&"Music") > 0.001, "B 播完后回到 A")
+	_check(music.playing and music.get_stream_playback().get_loop_count() == 1 and music.get_playback_position() < 2.0 and _bus_peak(&"Music") > 0.001, region + " B 播完后回到 A")
 
 
 func _tunnel() -> void:

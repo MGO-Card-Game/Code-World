@@ -14,8 +14,8 @@ var _battle: Battle
 var event_audio := EventAudio.new()
 var battle_music := BattleMusic.new()
 var map_music: Dictionary[String, LoopAudio] = {
-	"foothill": LoopAudio.new(preload("res://assets/audio/foothill.ogg"), &"Music", 0.22),
-	"mountainside": LoopAudio.new(preload("res://assets/audio/mountainside.ogg"), &"Music", 0.22),
+	"foothill": LoopAudio.new(preload("res://assets/audio/foothill.tres"), &"Music", 0.22),
+	"mountainside": LoopAudio.new(preload("res://assets/audio/mountainside.tres"), &"Music", 0.22),
 	"summit": LoopAudio.new(preload("res://assets/audio/summit.tres"), &"Music", 0.22),
 }
 var lobby_music := LoopAudio.new(preload("res://assets/audio/lobby.ogg"), &"Music", 0.22, 0.85)

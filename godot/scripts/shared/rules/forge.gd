@@ -11,14 +11,29 @@ static func _owned(items: Array, id: Variant) -> Dictionary:
 	return {}
 
 
-## 界面和房主共用材料筛选。已刻上的同名卷轴无法再次消费。
+## 界面、房主与自动对局共用报价。返回 0 表示无法加工。
+static func enhance_price(item: Dictionary, data: Dictionary) -> int:
+	if item.is_empty() or item.get("enhanced", false):
+		return 0
+	var info: Dictionary = data.equipment[item.kind]
+	if info.category not in data.forge.enhancements:
+		return 0
+	return int(data.forge.enhancePrices.get(info.rarity, 0))
+
+
+static func inscription_fee(equipment_rarity: String, scroll_rarity: String, data: Dictionary) -> int:
+	var base := int(data.forge.inscriptionBasePrices.get(scroll_rarity, 0))
+	var extra := int(data.forge.inscriptionSurcharges.get(equipment_rarity, -1))
+	return base + extra if base > 0 and extra >= 0 else 0
+
+
 static func inscription_price(item: Dictionary, card: Dictionary, data: Dictionary) -> int:
 	if item.is_empty() or card.get("temporary", false) or not card.has("kind"):
 		return 0
-	var category: String = data.equipment[item.kind].category
-	if card.kind == item.get("inscription") or card.kind not in data.forge.inscriptions.get(category, []):
+	var info: Dictionary = data.equipment[item.kind]
+	if card.kind == item.get("inscription") or card.kind not in data.forge.inscriptions.get(info.category, []):
 		return 0
-	return int(data.forge.inscriptionPrices.get(data.scrolls[card.kind].rarity, 0))
+	return inscription_fee(info.rarity, data.scrolls[card.kind].rarity, data)
 
 
 static func craft(state: Dictionary, action: Dictionary, data: Dictionary) -> bool:
@@ -36,17 +51,15 @@ static func craft(state: Dictionary, action: Dictionary, data: Dictionary) -> bo
 	var card := {}
 	match action.get("operation"):
 		"enhance":
-			if info.category not in data.forge.enhancements or item.get("enhanced", false) or action.has("scrollId"):
+			if action.has("scrollId"):
 				return false
-			cost = data.forge.enhancePrice
+			cost = enhance_price(item, data)
 		"inscribe":
 			card = _owned(player.scrolls, action.get("scrollId"))
 			cost = inscription_price(item, card, data)
-			if cost <= 0:
-				return false
 		_:
 			return false
-	if not Economy.spend_gold(state, player, cost, "forge"):
+	if cost <= 0 or not Economy.spend_gold(state, player, cost, "forge"):
 		return false
 	var receipt := {"equipmentId": item.instanceId, "operation": action.operation, "cost": cost}
 	var line: String

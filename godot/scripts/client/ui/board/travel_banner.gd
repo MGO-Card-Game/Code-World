@@ -20,7 +20,7 @@ func _init() -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(row)
-	dice.add_theme_constant_override("separation", 8)
+	dice.add_theme_constant_override("separation", Palette.MAP_DIE_GAP)
 	row.add_child(dice)
 	row.add_child(lines)
 	title.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
@@ -48,8 +48,8 @@ func show_roll(event: Dictionary, progress: float) -> void:
 	for index in maxi(count, dice.get_child_count()):
 		if index == dice.get_child_count():
 			var face := Face.new()
-			face.art_size = 60
-			face.custom_minimum_size = Vector2(64, 68)
+			face.art_size = Palette.MAP_DIE_SIZE
+			face.custom_minimum_size = Vector2(Palette.MAP_DIE_SLOT)
 			dice.add_child(face)
 		var die: Face = dice.get_child(index)
 		die.visible = index < count

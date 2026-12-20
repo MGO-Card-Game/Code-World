@@ -8,7 +8,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 - 本机和联机开局时，每人有 50 金币和 5 张卷轴。每张独立抽取，N 级占 62.5%，R 级占 37.5%，可以重复。先攻顺序揭晓后，本席的五张牌从棋盘中央依次飞入手牌栏并翻面。发牌演出约 1.8 秒，可切换倍速或按 Esc 跳过。重新开局会再次播放，断线回座时直接恢复手牌。
 - 从每人第二次行动开始，每次轮到自己都会按[所在阶段的概率](../docs/guides/game-rules.md#33-单个玩家的地图回合)随机抽一张卷轴。单张发牌约 0.82 秒，手牌较多时自动翻到新牌所在页。其他人只看到卡背飞向收牌人的头像。
-- 常驻卷轴上限为 20 张。手牌数从 18 张起显示金色，满手时显示红色。战斗临时牌不占位置。超限时打开[手牌取舍](../docs/work-orders/reference/scroll-hand/four-960x540.png)，新牌排在前面。点选要弃掉的新牌或旧牌，也可以直接放弃全部新牌。暂时隐藏后可从棋盘恢复，弃牌不折金币。
+- 常驻卷轴上限为 20 张。手牌数从 18 张起显示金色，满手时显示红色。带[「临」角标](../docs/work-orders/reference/wo25/combat.png)的战斗临时牌不占位置，不能交易或出售，战斗结束时移除。超限时打开[手牌取舍](../docs/work-orders/reference/scroll-hand/four-960x540.png)，新牌排在前面。点选要弃掉的新牌或旧牌，也可以直接放弃全部新牌。暂时隐藏后可从棋盘恢复，弃牌不折金币。
 - 从大厅进入「本机双人」会随机生成棋盘并掷先攻骰。探索三个地区，击败峰顶巨龙后，两席都能点「再来一局」。[整局核验](../docs/archive/work-orders/wo14-local-game.md)
 - [棋盘](../docs/work-orders/reference/wo19/overview-960x540.png)、[战斗](../docs/work-orders/reference/wo19/cards-960x540.png)、[商栈](../docs/work-orders/reference/wo19/foothill-960x540.png)和[领奖](../docs/work-orders/reference/wo19/reward-speed-960x540.png)共用右上角的菜单按钮，位置固定在倍速左侧。本机双人可暂停演出，选择「继续游戏」「重新开局」或「返回大厅」。后两项会放弃本局进度。联机时菜单展开「离开房间」，按 Esc 可以收起。
 - 房主可以创建 2–4 人房间，玩家凭房间码加入。等待页显示在线状态，断线后客户端会用原玩家身份尝试回到座位。
@@ -17,6 +17,8 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 - 战斗支持 PvE/PvP 选牌或直接掷骰，显示先攻、攻守骰、伤害和生命值，并能处理战利品、战败代价、首领挑战和终局重开。点头像展开旅者信息卡，点守关门查看首领情报。
 - 底栏按本机房主或房间服发来的事件顺序播放旁白。棋子、生命、金币和新获得的手牌在相应事件播到时更新。重复广播会按事件 ID 去重。
 - 点右上角的双箭头可在 1× 和 2× 之间切换。[掷骰和走格](../docs/work-orders/reference/wo15.5/travel-960x540.png)、[战斗](../docs/work-orders/reference/wo15.5/battle/guard-960x540.png)、旁白、换手和[领奖](../docs/work-orders/reference/wo15.5/reward-speed-960x540.png)共用本机倍率，演出中途切换会从当前进度继续。首次沿用原来的战斗倍速，此后自动记住选择。联机时各自调速，选牌、决定和领奖仍需本人操作。
+
+轮到本席投掷时，棋盘中央的金框会显示本次移动骰的数量。装备墨竹手环后可点任意一颗，一次掷出整组。受绊索影响时仅显示一颗，绊马索只扣总步数。联机时所有玩家都能看到移动骰滚动和逐颗落定，只有行动席能投掷。
 
 移动骰落定后，棋子逐格行进。传送和撤回只展示起点与终点。落点提示结束后进入遭遇或事件。战斗双方各自展示全部骰面和合计，基础值与修正可在战斗记录中回看。命中时同步显示角色动作、伤害和血量。中央判定区分防御成功、伤害抵消、命中和击倒。[WO8 验收记录](../docs/archive/work-orders/wo8-slime-combat.md) · [WO9 路线与验收](../docs/archive/work-orders/wo9-board-movement.md)
 
@@ -69,7 +71,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 大厅和等候室使用[《火光下的远山》A 版与《松柴轻响》B 版](../docs/work-orders/wo15.5-audio-plan.md)。木牌底部的「音乐」控制配乐，「音效」控制篝火与对局音效。两项设置保存在本机，旧档第一次沿用原静音选择。建房、入座时两条音轨继续播放，开始登山时一起淡出，回到大厅时续播。
 
-山脚荒径循环播放《松针小径》B 版，云雾山腰循环播放《雾里回声》B 版。雷鸣峰顶使用[《雷云之上》播放列表](assets/audio/summit.tres)，首次到达从 A 版开始，接着播放 B 版，再回到 A 版。两首合计 3 分 24.25 秒。全部音频随客户端打包，离线可听。
+三张地图各有独立的播放列表。每局首次到达时从 A 版开始，接着播放 B 版，再回到 A 版。山脚荒径[《松针小径》](assets/audio/foothill.tres)每轮约 3 分 04 秒，云雾山腰[《雾里回声》](assets/audio/mountainside.tres)约 3 分 13 秒，雷鸣峰顶[《雷云之上》](assets/audio/summit.tres)约 3 分 24 秒。全部音频随客户端打包，离线可听。
 
 山匪头目、霜牙巨兽和峰顶巨龙共用《撼山》A、B 两版。普通怪、精英和 PvP 使用《狭路相逢》A、B 两版。每次参战时，[战斗播放器](scripts/client/audio/battle_music.gd)从对应曲库等概率随机选一首，允许连续抽到同一首。单场内循环，换回合、本机换手和同场回座都保留播放进度。选曲不消耗游戏规则的随机数。
 
@@ -217,7 +219,7 @@ Shader 与对应的 `.uid` 放在 [shaders/](shaders/)。新增时同步更新[�
 
 正式构建会在包外读取 PCK，生成每个目标的 `.copy.json` 和 `.inventory.json`。整理目录时按[结构重构验收步骤](../docs/project-structure-refactor.md#验收步骤)复测并比较逐局基线。
 
-地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/client/ui/art/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、9 种赐福、金币、空宝箱与转盘。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json)
+地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/client/ui/art/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、11 种赐福、金币、空宝箱与转盘。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json) · [WO25 新图标与提示词](../docs/work-orders/reference/wo25/generation.json)
 
 Godot 的无界面测试覆盖主场景、32 格环路、卡图与暗牌、座位操作、事件去重、演出中途切速、Esc 快捷键和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，最后三条在桌面窗口回放本机首战、[战斗操作](../docs/work-orders/wo15.5-improvements.md#第三步验收)和[两场首领战](../docs/work-orders/wo15.5-improvements.md#第四步验收)。首战和首领挑战命令可追加 `--double-speed`，用 2× 复跑。
 

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const State = preload("res://scripts/shared/rules/state.gd")
+const Random = preload("res://scripts/shared/rules/random.gd")
 const Weighted = preload("res://scripts/shared/rules/content/weighted.gd")
 
 
@@ -15,6 +16,34 @@ static func apply_blessing_combat_roll(player: Dictionary, modifiers: Dictionary
 	for effect: Dictionary in effects(player, data):
 		if effect.type == "minimumCombatRoll":
 			modifiers.minimumRoll = maxi(modifiers.minimumRoll, effect.value)
+
+
+static func grant_attack_scrolls(state: Dictionary, player: Dictionary, data: Dictionary, grant: Callable) -> void:
+	for effect: Dictionary in effects(player, data):
+		if effect.type != "randomAttackScroll":
+			continue
+		var pool: Array = data.pools.scrolls.filter(func(kind: String) -> bool:
+			return "beforeAttackRoll" in data.scrolls[kind].timings)
+		if not pool.is_empty():
+			grant.call(pool[Random.index(state, pool.size())])
+
+
+static func attack_dice_bonus(player: Dictionary, data: Dictionary) -> int:
+	var bonus := 0
+	for effect: Dictionary in effects(player, data):
+		if effect.type != "combatScrollAttackDice":
+			continue
+		var count := 0
+		for card: Dictionary in player.scrolls:
+			# 他人档案只收到暗牌，不根据手牌总数猜测战斗牌数。
+			if card.get("hidden", false):
+				continue
+			var timings: Array = data.scrolls[card.kind].timings
+			if "beforeAttackRoll" in timings or "beforeDefenseRoll" in timings:
+				count += 1
+		if count >= int(effect.threshold):
+			bonus += 1 + (count - int(effect.threshold)) / int(effect.step)
+	return bonus
 
 
 static func movement_roll_bonus(player: Dictionary, data: Dictionary) -> int:

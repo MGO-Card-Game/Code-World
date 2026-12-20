@@ -44,6 +44,7 @@ func _test_paged_hand() -> void:
 		var id := "tactical-%d" % index
 		state.players.player1.scrolls.append({"kind": "might", "instanceId": id})
 		allowed.append(id)
+	state.players.player1.scrolls[1].temporary = true
 	var rail := panel.hand
 	state.viewerPlayableScrollIds = {"beforeAttackRoll": allowed.slice(0, 10)}
 	_broadcast()
@@ -61,6 +62,9 @@ func _test_paged_hand() -> void:
 	var third: ScrollCardNode = rail.get_child(2)
 	var eighth: ScrollCardNode = rail.get_child(7)
 	var ninth: ScrollCardNode = rail.get_child(8)
+	check.call(second.temporary_badge.is_visible_in_tree() and second.tooltip_text.contains("不能交易或出售")
+		and second.accessibility_description.contains("本场战斗限定") and not first.temporary_badge.visible
+		and not first.tooltip_text.contains("本场战斗限定"), "同名临时卷轴带角标与时限，常驻卷轴不受影响")
 	check.call(rail.next.is_visible_in_tree() and rail.previous.disabled and ninth.focus_mode == Control.FOCUS_NONE, "long battle hand shows eight focusable cards")
 	var hit_rect := first.get_global_rect()
 	var overlap := hit_rect.intersection(second.get_global_rect())

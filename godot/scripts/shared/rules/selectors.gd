@@ -19,6 +19,8 @@ static func bonus(player: Dictionary, type: String, target: String, data: Dictio
 				total += _sum(result.value, type, target)
 	for blessing: Dictionary in player.blessings:
 		total += _sum(data.blessings[blessing.kind].get("modifiers", []), type, target)
+	if type == "diceCount" and target == "attack":
+		total += Blessings.attack_dice_bonus(player, data)
 	if type == "statBonus":
 		for penalty: Dictionary in player.get("timedStatPenalties", []):
 			total -= maxi(0, int(penalty.get(target, 0)))

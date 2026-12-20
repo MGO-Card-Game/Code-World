@@ -18,7 +18,7 @@ func run() -> void:
 	client.start_local_game(59)
 	var game := client._local_host._game
 	var hero: Dictionary = game._state.players[client.room.seat]
-	hero.gold = 180
+	hero.gold = 240
 	hero.scrolls.clear()
 	for kind in ["echoBlade", "ironRimShield", "stormstepBoots"]:
 		Resources.grant_equipment(game._state, hero, game._data, kind)
@@ -28,9 +28,10 @@ func run() -> void:
 	main._skip_playback()
 	await _settle()
 	var tile: Button = main.board._tile_buttons[3]
-	check.call(tile.get_node("Art").texture == Sprites.landmark("forge") and tile.tooltip_text.contains("铭刻")
-		and tile.tooltip_text.contains("100") and tile.tooltip_text.contains("60") and tile.tooltip_text.contains("120"),
-		"铁匠铺有独立地标和落点说明")
+	check.call(tile.get_node("Art").texture == Sprites.landmark("forge")
+		and tile.tooltip_text.contains("N 装备 · 强化 60 · 铭刻 N 卷轴 40 / R 卷轴 100")
+		and tile.tooltip_text.contains("PR 装备 · 强化 180 · 铭刻 N 卷轴 100 / R 卷轴 160"),
+		"铁匠铺地标显示各品质的锻造工费")
 	Pointer.click_button(main.router.movement_die)
 	check.call(game._state.phase.kind == "forge" and not forge.visible, "实际掷骰进入铁匠铺，落点前不遮挡棋盘")
 	main._skip_playback()
@@ -38,31 +39,43 @@ func run() -> void:
 	check.call(forge.is_visible_in_tree() and forge.portrait.texture.resource_path.ends_with("mountainside.png")
 		and forge.BACKDROP.resource_path.ends_with("forge.png") and Art.portrait("mountainside").resource_path.ends_with("snow_trader.png")
 		and Art.backdrop("mountainside").resource_path.ends_with("snow_market.png"), "原白胡子店主和炉火留给铁匠，山腰商栈使用独立素材")
-	check.call(forge.submit.text.contains("100") and forge.balance.text.contains("80") and forge.preview.text == "攻击 +1",
-		"强化前预览价格、效果和余额")
+	check.call(forge.submit.text.contains("140") and forge.balance.text.contains("100") and forge.preview.text == "攻击 +1",
+		"SR 武器强化前预览价格、效果和余额")
 	var observer := game.view_for("player1")
 	forge.set_game_state(observer, "player1", main.playback)
 	check.call(not forge.submit.visible and not forge.inscribe.is_visible_in_tree() and not forge.leave.visible
 		and forge._cards.is_empty(), "旁观者不能操作铁匠铺，也看不到选材")
 	var limited := game.view_for(hero.id)
-	limited.players[hero.id].gold = 59
+	limited.players[hero.id].gold = 139
 	forge.set_game_state(limited, hero.id, main.playback)
-	check.call(forge.submit.disabled and forge.balance.text.contains("41"), "余额不足时禁用确认并显示差额")
+	await _settle()
+	check.call(forge.submit.disabled and forge.balance.text == "还差 1 金币", "余额不足时禁用确认并显示差额")
+	Pointer.click_button(forge.inscribe)
+	await _settle()
+	Pointer.click_button(forge._pickers[2])
+	check.call(forge.preview.text.contains("寒霜钉") and forge.submit.disabled and forge.balance.text == "还差 1 金币",
+		"SR 武器铭刻 R 卷轴也计算装备附加费")
+	Pointer.click_button(forge._pickers[0])
+	check.call(not forge.submit.disabled and forge.balance.text == "加工后剩余 59 金币", "换成 N 卷轴立即恢复可提交状态")
 	limited.players[hero.id].equipment.clear()
 	forge.set_game_state(limited, hero.id, main.playback)
 	check.call(not forge.submit.visible and not forge.leave.disabled and forge.preview.text.contains("还没有"), "空装备可直接离店")
 	client._publish_local_room()
 	await _settle()
 	Pointer.click_button(forge.slots.get_child(2))
-	check.call(forge.inscribe.disabled and forge.preview.text == "移动骰上限 +1", "鞋具仅可强化")
+	check.call(forge.inscribe.disabled and forge.preview.text == "移动骰上限 +1" and forge.submit.text.contains("140"),
+		"SR 鞋具仅可强化")
 	Pointer.click_button(forge.slots.get_child(1))
+	check.call(forge.submit.text.contains("60") and forge.balance.text.contains("180"), "切换到 N 防具立即更新强化报价")
 	Pointer.click_button(forge.inscribe)
 	await _settle()
-	check.call(forge._cards.size() == 1 and forge._cards[0].kind == "guard", "防具只显示合适的防守牌")
+	check.call(forge._cards.size() == 1 and forge._cards[0].kind == "guard" and forge.submit.text.contains("40")
+		and forge._pickers[0].text.contains("40 金币"), "N 防具只显示合适的防守牌，材料与确认报价一致")
 	Pointer.click_button(forge.slots.get_child(0))
 	await _settle()
 	Pointer.click_button(forge.following)
-	check.call(forge.preview.text.contains("痛击") and forge.submit.text.contains("120"), "材料换页显示 R 级价格")
+	check.call(forge.preview.text.contains("痛击") and forge.submit.text.contains("140")
+		and forge.speech.text.contains("加收 40 金币"), "材料换页显示 SR 武器铭刻 R 卷轴的工费")
 	Pointer.click_button(forge.previous)
 	await _settle()
 	Pointer.click_button(forge._pickers[1])
@@ -72,8 +85,9 @@ func run() -> void:
 	Pointer.click_button(main.router.restore)
 	client._publish_local_room()
 	await _settle()
-	check.call(forge.preview.text.contains("精准卷轴") and forge.submit.text.contains("60") and forge.balance.text.contains("120"),
-		"最小化和重复广播不改变材料")
+	check.call(forge.preview.text.contains("精准卷轴") and forge.submit.text.contains("80") and forge.balance.text.contains("160"),
+		"最小化和重复广播不改变材料或工费")
+	await _shot("inscribe")
 	main._on_decision_request_pending(true)
 	check.call(forge.submit.disabled and forge.leave.disabled, "等待房主时锁定提交和离店")
 	main._on_decision_request_pending(false)
@@ -81,16 +95,17 @@ func run() -> void:
 	main._process(0.3)
 	await _settle()
 	var anvil: Rect2 = forge.stage.get_global_rect()
-	check.call(forge.stage.is_visible_in_tree() and forge.wallet.text.contains("180") and forge.leave.disabled
+	check.call(forge.stage.is_visible_in_tree() and forge.wallet.text.contains("240") and forge.leave.disabled
 		and not forge.submit.visible and not main.roster.cast.visible, "落锤前不提前显示扣费，材料不会播放出牌演出")
 	main._process(0.36)
-	check.call(main.audio.event_audio.stream == main.audio.event_audio.FORGE and forge.wallet.text.contains("120"),
+	check.call(main.audio.event_audio.stream == main.audio.event_audio.FORGE and forge.wallet.text.contains("160"),
 		"落锤时同步声音与扣费")
 	client._publish_local_room()
 	main._process(1.60)
 	await _settle()
 	check.call(forge.stage.get_global_rect() == anvil and not forge.leave.disabled and forge.detail.text.contains("精准卷轴")
-		and game._state.players[hero.id].gold == 120 and game._state.players[hero.id].scrolls.size() == 4,
+		and forge.balance.text == "已支付 80 金币" and game._state.players[hero.id].gold == 160
+		and game._state.players[hero.id].scrolls.size() == 4,
 		"收据出现时铁砧不跳动，同一材料只消耗一次")
 	Pointer.click_button(forge.leave)
 	await _settle()
@@ -103,13 +118,16 @@ func run() -> void:
 	main._skip_playback()
 	await _settle()
 	Pointer.click_button(forge.inscribe)
-	check.call(forge.submit.text.contains("覆盖") and forge.preview.text.contains("精准卷轴 → 力量卷轴"), "提示覆盖原铭刻")
+	check.call(forge.submit.text.contains("覆盖") and forge.submit.text.contains("80")
+		and forge.preview.text.contains("精准卷轴 → 力量卷轴"), "覆盖原铭刻按新材料与当前装备报价")
 	Pointer.click_button(forge.enhance)
 	main.playback_speed.set_pressed_no_signal(true)
 	main._set_playback_speed(true)
 	Pointer.click_button(forge.submit)
 	main._process(0.4)
-	check.call(forge.stage.progress > 0.45 and forge.stage.progress < 0.50 and forge.wallet.text.contains("20"), "锻造进度跟随双倍速")
+	check.call(forge.stage.progress > 0.45 and forge.stage.progress < 0.50 and forge.wallet.text == "20 金币"
+		and game._state.players[hero.id].gold == 20 and game._state.phase.forge.receipt.cost == 140,
+		"双倍速强化时余额与 SR 装备工费一致")
 	main._skip_playback()
 	Pointer.click_button(forge.leave)
 	await _settle()

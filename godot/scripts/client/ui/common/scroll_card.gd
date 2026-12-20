@@ -26,6 +26,7 @@ var _full_badge: Texture2D
 
 var face := Panel.new()
 var category_icon := Sprites.icon()
+var temporary_badge := Label.new()
 var back_mark := Sprites.icon(Sprites.SCROLL_BACK)
 var name_label := Label.new()
 var art := Sprites.icon()
@@ -56,6 +57,16 @@ func _init(pixel_scale := 1) -> void:
 	category_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_place(category_icon, ICON_RECT)
 	face.add_child(category_icon)
+	# 左侧即使叠牌也能看见，避开上方的放大类别角标和下方两行牌名。
+	temporary_badge.text = "临"
+	temporary_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	temporary_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	temporary_badge.add_theme_font_size_override("font_size", Palette.FONT_SIZE * _pixel_scale)
+	temporary_badge.add_theme_color_override("font_color", Palette.HEALING)
+	temporary_badge.add_theme_stylebox_override("normal", Palette.flat_box(Palette.INK, Palette.HEALING, _pixel_scale, 0))
+	_place(temporary_badge, Rect2(5, 38, 16, 16))
+	temporary_badge.hide()
+	face.add_child(temporary_badge)
 	_place(back_mark, Rect2(Vector2.ZERO, CARD_SIZE))
 	back_mark.hide()
 	face.add_child(back_mark)
@@ -99,6 +110,7 @@ func show_card(info: Dictionary, usable: bool, kind := "", back_name := "未知�
 	face.add_theme_stylebox_override("panel", Palette.flat_box(ground, edge, Palette.UNIT * _pixel_scale, 0))
 	_plate.color = Palette.INK.lerp(ground, Palette.CARD_NAME_TINT)
 	back_mark.visible = hidden
+	temporary_badge.visible = "battleOnly" in info.get("keywords", [])
 	_plate.visible = not hidden
 	name_label.visible = not hidden
 	if hidden:

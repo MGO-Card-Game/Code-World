@@ -16,6 +16,7 @@ var enemy_stats: Dictionary
 var names: Dictionary
 var effects: Array
 var winner := ""
+var _defense_damage_taken := 0
 
 
 func _init(draft: Dictionary, rules: Dictionary) -> void:
@@ -54,7 +55,7 @@ static func new_roll_modifiers() -> Dictionary:
 		"rollAttempts": 1, "rollSelection": "highest", "extremeFaces": false, "minimumRoll": 1,
 		"maxRollDice": 0, "fixedRollDice": 0, "fixedRollValue": 0, "bonusDamage": 0,
 		"minimumDamage": 0, "extraAttacks": 0, "damageReduction": 0, "damageCap": MAX_SAFE_INTEGER,
-		"postRoundSelfHpLoss": 0}
+		"fullDamageOnFailedDefense": false, "postRoundSelfHpLoss": 0}
 
 
 ## 档案与实际投骰共用骰数和面数。查询规格不消耗随机数。
@@ -130,14 +131,24 @@ func _equipment_hooks(side: String, timing: String, extra: Dictionary = {}) -> b
 	return true
 
 
-func apply_equipment_battle_start() -> bool:
+func start_battle() -> bool:
 	for side: String in players:
 		if not _equipment_hooks(side, "onBattleStart", {"grantBattleScroll": _grant_battle_scroll.bind(players[side])}):
 			return false
 		for item: Dictionary in players[side].equipment:
 			if item.has("inscription"):
 				_grant_battle_scroll(item.inscription, players[side])
-	return true
+	return _start_attack_round()
+
+
+## 先攻与换手共用同一个发牌时机。多段攻击和跳过的回合都不会重复发牌。
+func _start_attack_round() -> bool:
+	var side: String = battle.attacker
+	if not players.has(side):
+		return true
+	var grant := _grant_battle_scroll.bind(players[side])
+	Blessings.grant_attack_scrolls(state, players[side], data, grant)
+	return _equipment_hooks(side, "onAttackRoundStart", {"grantBattleScroll": grant})
 
 
 func _grant_battle_scroll(kind: String, player: Dictionary) -> void:
@@ -210,8 +221,9 @@ func _ability_damage(raw: int, ability: String) -> bool:
 
 func deal_battle_damage(source: String, target: String, amount: int, line: Callable, ability_source := "") -> bool:
 	var incoming := maxi(0, amount)
-	var remaining := {"damage": incoming, "minimumHpAfter": 0}
-	var cap := func(limit: int) -> void: remaining.damage = mini(remaining.damage, maxi(0, limit))
+	# 单次减免与伤害上限分开收集，结算结果不依赖装备穿戴顺序。
+	var remaining := {"damage": incoming, "cap": incoming, "minimumHpAfter": 0}
+	var cap := func(limit: int) -> void: remaining.cap = mini(remaining.cap, maxi(0, limit))
 	var reduce := func(by: int) -> void: remaining.damage = maxi(0, int(remaining.damage) - maxi(0, by))
 	var damage_context := {"sourceSide": source, "incoming": incoming, "capDamage": cap, "reduceDamage": reduce}
 	var hp_key := "hp" + target.to_upper()
@@ -219,14 +231,20 @@ func deal_battle_damage(source: String, target: String, amount: int, line: Calla
 		if not _enemy_hooks("beforeDamage", damage_context):
 			return false
 	else:
-		var own_hp: int = battle[hp_key]
+		damage_context.defenseDamageTaken = _defense_damage_taken
+		if not _equipment_hooks(target, "beforeDamage", damage_context):
+			return false
+	remaining.damage = mini(remaining.damage, remaining.cap)
+	var own_hp: int = battle[hp_key]
+	if players.has(target) and remaining.damage >= own_hp:
 		var keep_at_least := func(hp: int) -> void:
 			var hp_floor := clampi(hp, 0, _max_hp(target))
 			remaining.minimumHpAfter = maxi(remaining.minimumHpAfter, hp_floor)
-			cap.call(own_hp - hp_floor)
-		damage_context.keepAtLeast = keep_at_least
-		if not _equipment_hooks(target, "beforeDamage", damage_context):
+			remaining.damage = mini(remaining.damage, maxi(0, own_hp - hp_floor))
+		if not _equipment_hooks(target, "beforeLethalDamage", {"incoming": remaining.damage, "keepAtLeast": keep_at_least}):
 			return false
+	if target != battle.attacker:
+		_defense_damage_taken += int(remaining.damage)
 	var defeated := _lose_hp(target, remaining.damage, line.call(remaining.damage), ability_source)
 	if remaining.minimumHpAfter > battle[hp_key]:
 		_heal(target, int(remaining.minimumHpAfter) - int(battle[hp_key]), "不灭王铠")
@@ -393,7 +411,8 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 		return -1
 	var attack_total := _emit_roll("attack", attacker, attack_roll, attack)
 	var defense_total := _emit_roll("defense", defender, defense_roll, defense)
-	var amount := maxi(0, maxi(0, attack_total - defense_total) + int(attack.bonusDamage) - int(defense.damageReduction))
+	var blocked := 0 if defense.fullDamageOnFailedDefense and defense_total < attack_total else defense_total
+	var amount := maxi(0, maxi(0, attack_total - blocked) + int(attack.bonusDamage) - int(defense.damageReduction))
 	amount = mini(defense.damageCap, maxi(attack.minimumDamage, amount))
 	var hp_key := "hp" + defender.to_upper()
 	var hp_before: int = battle[hp_key]
@@ -413,6 +432,7 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 
 
 func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) -> bool:
+	_defense_damage_taken = 0
 	var attacker: String = battle.attacker
 	var defender := "b" if attacker == "a" else "a"
 	var attack := new_roll_modifiers().merged(attack_changes, true)
@@ -476,7 +496,7 @@ func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) 
 	State.emit(state, {"type": "battleRoundAdvanced", "round": battle.round, "attacker": next_attacker,
 		"fromRound": previous_round, "fromAttacker": attacker})
 	state.message = {"text": "战斗第 %d 轮：轮到%s攻击。" % [battle.round, names[next_attacker]]}
-	return true
+	return _start_attack_round()
 
 
 func _pay_round_cost(side: String, amount: int) -> bool:

@@ -39,6 +39,11 @@ static func dusk_bell_before_damage(context: Dictionary, _parameters: Dictionary
 		context.addBattleLog.call("暮钟板甲响起沉声，伤害减少 2。")
 
 
+static func lucky_cloak_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	if context.dieKind == "defense":
+		context.modifiers.fullDamageOnFailedDefense = true
+
+
 static func nameless_knight_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if context.dieKind == "defense" and context.ownHp * 10 < context.ownMaxHp * 3:
 		context.modifiers.sidesOverride = int(context.modifiers.get("sidesOverride", 6)) + 1
@@ -110,8 +115,8 @@ static func ultimate_wall_modifiers(context: Dictionary, parameters: Dictionary,
 	return []
 
 
-static func undying_king_before_damage(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
-	if context.incoming >= context.ownHp and not context.item.has("battleMemo"):
+static func undying_king_before_lethal_damage(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	if not context.item.has("battleMemo"):
 		context.item.battleMemo = 1
 		var retained_hp := ceili(context.ownMaxHp / 2.0)
 		context.keepAtLeast.call(retained_hp)

@@ -60,7 +60,7 @@ static func start_battle(state: Dictionary, player: Dictionary, battle_kind: Str
 	})
 	state.phase = {"kind": "battle", "battle": battle}
 	State.emit(state, {"type": "initiativeRolled", "rollA": initiative_a, "rollB": initiative_b, "firstAttacker": attacker})
-	if not BattleRound.new(state, data).apply_equipment_battle_start():
+	if not BattleRound.new(state, data).start_battle():
 		return false
 	State.add_history(state, "%s与%s进入战斗！" % [player.name, other.name], {}, data.limits.history)
 	return true

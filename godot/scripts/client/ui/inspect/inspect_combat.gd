@@ -53,6 +53,8 @@ static func enemy(info: Dictionary, battle: Dictionary, player: Dictionary, pend
 	result.attacks = duel.enemyAttacksPerformed
 	# 先算防御，避免巨龙的掷骰前伤害影响另一侧的预览。
 	for role: String in ["defense", "attack"]:
+		# 预警试算的是怪物进攻时的伤害，即使查看时还轮到玩家攻击。
+		duel.attacker = "b" if role == "attack" else "a"
 		var mods := Round.new_roll_modifiers()
 		var context := {"dieKind": role, "modifiers": mods, "dealDamage": preview._ability_damage}
 		preview._enemy_hooks("beforeRoll", context)

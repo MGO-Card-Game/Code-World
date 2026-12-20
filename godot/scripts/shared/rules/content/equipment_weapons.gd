@@ -24,6 +24,11 @@ static func black_iron_after_roll(c: Dictionary, parameters: Dictionary, _data: 
 		c.addBattleLog.call("黑铁巨剑以重量碾过防线，额外伤害 +%d。" % bonus)
 
 
+static func dragon_fang_attack_start(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if c.ownHp * 2 < c.ownMaxHp:
+		c.grantBattleScroll.call(parameters.scroll)
+
+
 static func oni_modifiers(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> Array:
 	return [{"type": "dieSides", "die": "attack", "value": 3}] if _oni_unlocked(c.player) else []
 

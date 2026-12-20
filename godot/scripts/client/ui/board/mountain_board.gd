@@ -15,6 +15,7 @@ const MapScenery = preload("res://scripts/client/ui/board/map_scenery.gd")
 const BoardCamera = preload("res://scripts/client/ui/board/board_camera.gd")
 const MovementPicker = preload("res://scripts/client/ui/board/movement_picker.gd")
 const RulesData = preload("res://scripts/shared/data/rules_data.gd")
+const Forge = preload("res://scripts/shared/rules/forge.gd")
 
 const TILE_EFFECTS := {
 	"start": "安全营地 · 经过时回满生命，停留可访问旅商。",
@@ -328,7 +329,8 @@ func animate(progress: float) -> void:
 	if mover not in _positions:
 		return
 	if _motion.get("type") in Visual.MAP_ROLL_TYPES:
-		if rolling_own_die():
+		# 移动骰由全桌观看，操作权仍属于行动席。泉水和事件骰沿用本席演出。
+		if _motion.type == "movementRolled" or rolling_own_die():
 			travel.show_roll(_motion, progress)
 			summary.hide()
 		return
@@ -599,9 +601,12 @@ func _update_tile(button: Button, tile: Dictionary) -> void:
 func _tile_effect(tile: Dictionary) -> String:
 	var kind: String = tile.get("type", "")
 	if kind == "forge":
-		var forge: Dictionary = RulesData.load_rules().forge
-		return "安全区 · 每次停留可锻造一次。\n强化 %d 金币。铭刻消耗一张卷轴，N 级 %d、R 级 %d 金币。" % [
-			forge.enhancePrice, forge.inscriptionPrices.N, forge.inscriptionPrices.R]
+		var rules := RulesData.load_rules()
+		var lines := PackedStringArray(["安全区 · 每次停留可锻造一次。", "工费按金币计，铭刻另消耗一张对应卷轴。"])
+		for rarity: String in rules.rarity.order:
+			lines.append("%s 装备 · 强化 %d · 铭刻 N 卷轴 %d / R 卷轴 %d" % [rarity,
+				rules.forge.enhancePrices[rarity], Forge.inscription_fee(rarity, "N", rules), Forge.inscription_fee(rarity, "R", rules)])
+		return "\n".join(lines)
 	if kind == "spring":
 		var spring: Dictionary = RulesData.load_rules().limits.springHealing
 		return "泉水 · 掷一颗 D%d，恢复 %d～%d 点生命（点数 + %d），最多回满。" % [

@@ -13,11 +13,14 @@ func run() -> void:
 	_passives()
 	_scroll_weapon()
 	_movement()
+	_gale_blade()
 	_opening()
 	_opposed()
 	_faces()
 	_scrolls()
 	_damage()
+	_lucky_cloak()
+	_stone_ring()
 	_rejection()
 
 
@@ -32,7 +35,7 @@ func _pool() -> void:
 		var key: String = item.category + str(mods)
 		check.call(not seen.has(key), "%s 与 %s 同槽且常驻效果重复" % [id, seen.get(key, "")])
 		seen[key] = id
-	var pools := {"weapon":[7, 7], "armor":[7, 8], "shoes":[7, 6], "accessory":[7, 6]}
+	var pools := {"weapon":[7, 8], "armor":[7, 9], "shoes":[7, 6], "accessory":[7, 6]}
 	for slot: String in pools:
 		for i in 2:
 			var rarity: String = ["N", "R"][i]
@@ -126,6 +129,24 @@ func _movement() -> void:
 			"旅行者短靴与墨竹手环叠加，不覆盖绊索和绊马索")
 
 
+func _gale_blade() -> void:
+	var game := Game.new(108)
+	var state := game._state
+	var hero: Dictionary = state.players[state.activePlayerId]
+	Resources.grant_equipment(state, hero, r, "galeBlade")
+	var stats := Pve.Selectors.derived(hero, r)
+	check.call(stats.attack == hero.baseAttack + 2 and stats.movementDiceCount == 2, "疾风之刃增加攻击和移动骰数")
+	Resources.grant_equipment(state, hero, r, "inkBambooBracelet")
+	var cursor := {"rngSeed": state.rngSeed}
+	var expected := []
+	for i in 3:
+		expected.append(Pve.State.roll_die(cursor, stats.movementSides))
+	check.call(game.submit(hero.id, {"type":"rollMovement"}), "疾风之刃与墨竹手环一起移动")
+	var event: Dictionary = game._state.lastEvents.front()
+	check.call(event.dice == expected and event.value == expected[0] + expected[1] + expected[2],
+		"三颗移动骰分别消耗随机数并求和")
+
+
 func _opening() -> void:
 	var duel := _duel(["scoutShortbow", "vanguardBoots"])
 	check.call(_roll(duel, "a", 1, 6).attackRolled.flatBonus == 4
@@ -214,6 +235,75 @@ func _damage() -> void:
 		duel.deal_battle_damage("a", "b", amount, func(n): return str(n))
 		check.call(a - duel.battle.hpA == amount - int(amount in [1, 3])
 			and b - duel.battle.hpB == amount - int(amount >= 4), "磨损铁甲挡小伤，铁匠围裙挡重击 %d" % amount)
+
+
+func _lucky_cloak() -> void:
+	var duel := _duel(["luckyCloak"])
+	var tied := _roll(duel, "b", 3, 6)
+	check.call(tied.defenseRolled.sides == 21 and tied.attackRolled.total == tied.defenseRolled.total
+		and tied.battleDamage.amount == 0, "幸运披风增加 15 面，双方总值相等仍能挡住")
+	check.call(_roll(duel, "b", 3, 7).battleDamage.amount == 0, "防御总值较高时正常格挡")
+	var failed := _roll(duel, "b", 3, 5)
+	check.call(failed.defenseRolled.die > failed.attackRolled.die and failed.battleDamage.amount == 8,
+		"幸运披风比较含基础属性的总值，防御低 1 点时承受全额攻击")
+	duel = _duel(["luckyCloak", "brassCompass"])
+	duel.battle.attacker = "b"
+	check.call(duel.resolve({"fixedRollDice":1, "fixedRollValue":2, "flatBonus":2, "bonusDamage":2},
+		{"fixedRollDice":1, "fixedRollValue":6, "damageReduction":3})
+		and duel.battle.hpA == 12, "攻击 9、防御 8，先取全额再加 2 减 3")
+	check.call(duel.state.lastEvents.any(func(e): return e.type == "defenseRolled" and e.sides == 22),
+		"披风与黄铜罗盘的防御骰面数叠加")
+	duel.battle.attacker = "b"
+	check.call(duel.resolve({"flatBonus":20,"minimumDamage":4}, {"damageCap":1})
+		and duel.battle.hpA == 11, "全额伤害仍按原顺序应用伤害下限和上限")
+	Resources.grant_scroll(duel.state, duel.players.b, r, "dragonStrike")
+	duel.battle.choiceB = {"status":"chosen", "instanceIds":[duel.players.b.scrolls[0].instanceId]}
+	check.call(_roll(duel, "b", 1, 10).battleDamage.amount == 0 and duel.battle.hpA == 3,
+		"巨龙打击仍抵扣基础防御，披风不改变掷骰前伤害")
+
+
+func _stone_ring() -> void:
+	var duel := _duel(["stoneRing", "stoneRing"])
+	Resources.grant_scroll(duel.state, duel.players.b, r, "lightStrike")
+	Resources.grant_scroll(duel.state, duel.players.a, r, "limitBreak")
+	for side: String in ["a","b"]:
+		duel.battle["choice" + side.to_upper()] = {"status":"chosen", "instanceIds":[duel.players[side].scrolls[0].instanceId]}
+	_roll(duel, "b", 6, 1)
+	var damage: Array = duel.state.lastEvents.filter(func(e): return e.type == "battleDamage")
+	check.call(damage.map(func(e): return e.amount) == [2, 3, 2] and duel.battle.hpA == 13,
+		"双戒仍为 5 点，轻击先用 2 点，普攻剩 3 点，极限突破自损另付")
+	check.call(_roll(duel, "b", 6, 1).battleDamage.amount == 5, "新的防御回合独立计算上限")
+	Resources.grant_scroll(duel.state, duel.players.b, r, "dragonStrike")
+	duel.battle.choiceB = {"status":"chosen", "instanceIds":[duel.players.b.scrolls[0].instanceId]}
+	_roll(duel, "a", 1, 6)
+	check.call(duel.battle.hpA == 0, "主动攻击时石之戒指不限制防守方的反击卷轴")
+
+	for gear: Array in [["stoneRing","slimeSuit"], ["slimeSuit","stoneRing"]]:
+		duel = _duel(gear)
+		duel.battle.attacker = "b"
+		for hit in [3, 2, 0]:
+			var hp: int = duel.battle.hpA
+			duel.deal_battle_damage("b", "a", 10, str)
+			check.call(hp - duel.battle.hpA == hit, "粘液服先限单次，石之戒指累计实际受伤")
+	for gear: Array in [["stoneRing","blacksmithsApron"], ["blacksmithsApron","stoneRing"]]:
+		duel = _duel(gear)
+		check.call(_roll(duel, "b", 6, 1).battleDamage.amount == 5, "先减免再限制伤害，与装备顺序无关")
+	duel = _duel(["undyingKingPlate","stoneRing"])
+	duel.battle.hpA = 6
+	check.call(_roll(duel, "b", 6, 1).battleDamage.amount == 5 and duel.battle.hpA == 1
+		and not duel.players.a.equipment[0].has("battleMemo"), "戒指已挡下致命伤时不消耗王铠")
+	_roll(duel, "b", 6, 1)
+	check.call(duel.battle.hpA == 10 and duel.players.a.equipment[0].has("battleMemo"), "仍然致命时王铠正常保命")
+
+	var state := Game.new(108)._state
+	var hero: Dictionary = state.players[A]
+	Resources.grant_equipment(state, hero, r, "stoneRing")
+	Pve.start_battle(state, hero, "boss", "banditChief", r)
+	duel = Round.new(state, r)
+	_roll(duel, "b", 6, 1)
+	damage = state.lastEvents.filter(func(e): return e.type == "battleDamage")
+	check.call(damage.map(func(e): return e.amount) == [5, 0] and hero.hp == hero.maxHp - 5,
+		"山匪头目开场连击共享 5 点上限，第二击仍结算")
 
 
 func _rejection() -> void:

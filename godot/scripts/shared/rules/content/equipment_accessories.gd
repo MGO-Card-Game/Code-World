@@ -80,6 +80,11 @@ static func scavengers_satchel_battle_start(context: Dictionary, _parameters: Di
 	context.grantBattleScroll.call("scavengersSatchelGuard")
 
 
+static func stone_ring_before_damage(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if context.side != context.battle.attacker:
+		context.capDamage.call(int(parameters.roundCap) - context.defenseDamageTaken)
+
+
 static func twin_jade_after_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
 	if context.roll.dice.size() >= int(parameters.minimumDice):
 		var bonus := int(parameters.bonus)

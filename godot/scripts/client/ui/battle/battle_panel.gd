@@ -469,7 +469,7 @@ func _show_choice(state: Dictionary, battle: Dictionary, viewer: String) -> void
 		var allowed: Array = state.get("viewerPlayableScrollIds", {}).get(timing, [])
 		for scroll: Dictionary in state.players[viewer].scrolls:
 			if not scroll.get("hidden", false) and scroll.instanceId in allowed:
-				cards[scroll.instanceId] = scroll.kind
+				cards[scroll.instanceId] = scroll
 		if cards.is_empty():
 			var equipment: Array = state.players[viewer].get("equipment", [])
 			if timing == "beforeAttackRoll" and equipment.any(func(item: Dictionary) -> bool: return item.kind == "warcasterPauldron"):
@@ -529,8 +529,8 @@ func _sync_cards(cards: Dictionary, playing: bool) -> void:
 			hand.add_child(button)
 			_buttons[id] = button
 		var button := _buttons[id]
-		var info := Catalog.scroll_info(cards[id])
-		button.show_card(info, not playing, cards[id])
+		var info := Catalog.held_scroll_info(cards[id])
+		button.show_card(info, not playing, cards[id].kind)
 		var caption := "%s · %s · %s\n" % [info.name, info.rarity, info.categoryName]
 		button.tooltip_text = caption + Catalog.detail_text(info)
 		button.accessibility_name = info.name

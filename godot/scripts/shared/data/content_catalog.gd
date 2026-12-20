@@ -34,6 +34,15 @@ static func scroll_info(kind: String) -> Dictionary:
 	return _info("scrolls", kind)
 
 
+## 同一卷轴可能同时有常驻和临时两张。只为本场生成的实例加标签。
+static func held_scroll_info(card: Dictionary) -> Dictionary:
+	var info := scroll_info(card.kind)
+	if not card.get("temporary", false) or "battleOnly" in info.keywords:
+		return info
+	var tag := "【%s】" % keyword_info("battleOnly").label
+	return info.merged({"description": tag + info.description, "keywords": ["battleOnly"] + info.keywords}, true)
+
+
 static func scroll_name(kind: String) -> String:
 	return scroll_info(kind).get("name", kind)
 

@@ -25,10 +25,20 @@
       "enabled": true,
       "name": "点石成金"
     },
+    "scrollArsenal": {
+      "description": "战斗卷轴满 10 张，攻击骰 +1 颗。每多 5 张再 +1 颗，临时牌也计入。",
+      "enabled": true,
+      "name": "积卷成锋"
+    },
     "treasureHunter": {
       "description": "开启宝箱时，额外获得 1 件随机装备",
       "enabled": true,
       "name": "宝物猎人"
+    },
+    "unlimitedBlades": {
+      "description": "每次主动攻击选牌前，随机抽 1 张可用于攻击的常规卷轴，仅限本场。",
+      "enabled": true,
+      "name": "无限剑制"
     },
     "unyieldingWill": {
       "description": "战败时不退回阶段营地，改为留在原地以半血复活",
@@ -702,6 +712,22 @@
       "name": "晨曦长戟",
       "rarity": "SR"
     },
+    "dragonFang": {
+      "category": "weapon",
+      "categoryName": "武器",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "onAttackRoundStart",
+          "text": "己方攻击回合选牌前，若生命低于一半，获得 1 张本场限定的「巨龙打击」。"
+        }
+      ],
+      "keywords": [],
+      "name": "巨龙之牙",
+      "rarity": "PR"
+    },
     "dragonHeart": {
       "category": "armor",
       "categoryName": "防具",
@@ -819,6 +845,18 @@
       ],
       "name": "破损护腕",
       "rarity": "N"
+    },
+    "galeBlade": {
+      "category": "weapon",
+      "categoryName": "武器",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
+      "keywords": [],
+      "name": "疾风之刃",
+      "rarity": "R"
     },
     "gamekeepersBoots": {
       "category": "shoes",
@@ -940,6 +978,22 @@
       "keywords": [],
       "name": "包铁圆盾",
       "rarity": "N"
+    },
+    "luckyCloak": {
+      "category": "armor",
+      "categoryName": "防具",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "beforeRoll",
+          "text": "防御总值低于对方攻击总值时，承受全额攻击伤害，防御不抵扣。"
+        }
+      ],
+      "keywords": [],
+      "name": "幸运披风",
+      "rarity": "R"
     },
     "lureHorn": {
       "category": "accessory",
@@ -1354,6 +1408,19 @@
       "name": "坚毅披风",
       "rarity": "PR"
     },
+    "stoneRing": {
+      "category": "accessory",
+      "categoryName": "饰品",
+      "descriptionBlocks": [
+        {
+          "hook": "beforeDamage",
+          "text": "每个防御回合合计至多受到 {roundCap} 点伤害，含掷骰前伤害和多段攻击。"
+        }
+      ],
+      "keywords": [],
+      "name": "石之戒指",
+      "rarity": "SR"
+    },
     "stoneheartArmor": {
       "category": "armor",
       "categoryName": "防具",
@@ -1726,7 +1793,7 @@
   "keywords": {
     "battleOnly": {
       "label": "本场战斗限定",
-      "rule": "开战时由装备发放，战斗结束时收回未用的牌。",
+      "rule": "仅在本场战斗中使用，不占常驻手牌上限，不能交易或出售，战斗结束时移除。",
       "tag": true
     },
     "compareRolls": {

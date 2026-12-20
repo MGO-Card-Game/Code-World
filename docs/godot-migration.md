@@ -26,6 +26,7 @@
 | [WO21 · 卷轴与装备扩池](work-orders/wo21-pool-depth.md) | 部分完成 | [新增 5 件 N 和 7 件 R 装备](work-orders/wo21-pool-depth.md#低级装备扩池)，区分 6 件旧装备，已复测商栈同款率和单件战斗表现。 | 评审只有一种候选的高稀有度货位及防守、反击卷轴。 |
 | [WO22 · 丰富地图格子功能](work-orders/wo22-map-tiles.md) | 部分完成 | 泉水掷骰恢复 5～10 点生命。每层一座铁匠铺，可强化、铭刻装备。山腰商栈已有独立店主和场景。 | 试玩时记录加工花费与首次购买钥匙的回合。 |
 | [WO23 · 地图与战斗出牌演出](work-orders/wo23-scroll-cast.md) | 进行中 | [通用亮牌](work-orders/wo23-scroll-cast.md#实机验收)和指定玩家的卷轴演出已完成，见[四人房绊马索示例](work-orders/reference/wo23/target.png)。 | 补齐[分类与稀有度效果](work-orders/wo23-scroll-cast.md#后续效果)，再评估单卡专属演出。 |
+| [WO25 · 新增卡牌](work-orders/wo25-new-cards.md) | 首批已实现 | 2 张赐福、4 件装备和[临时牌角标](work-orders/reference/wo25/combat.png)已接入。完整回归、整局回放和多人验证均通过。 | 真人试玩时记录玩家的留牌与换装选择，重点观察幸运披风搭配石之戒指。 |
 
 ## 当前架构
 

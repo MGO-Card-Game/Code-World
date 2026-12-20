@@ -37,7 +37,7 @@ func present(face: int, sides: int, progress := 1.0, spin_offset := 0) -> void:
 		var spin := progress / Visual.ROLL_LAND_AT
 		face = 1 + posmod(face + spin_offset + floori(spin * 7), maxi(1, sides))
 		lift = roundi(sin(PI * spin) * 5)
-	elif art_size == 60 and progress < Visual.ROLL_LAND_AT + 0.22:
+	elif art_size == Palette.MAP_DIE_SIZE and progress < Visual.ROLL_LAND_AT + 0.22:
 		# 地图骰与落定音效共用同一拍，落地后小幅回弹，不再改变骰面。
 		var settle := (progress - Visual.ROLL_LAND_AT) / 0.22
 		lift = roundi(-3.0 * cos(TAU * settle) * (1.0 - settle))

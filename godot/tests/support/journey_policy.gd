@@ -7,8 +7,8 @@ const Selectors = Multi.Selectors
 const Map = preload("res://scripts/shared/rules/map.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 const LOCAL_SEEDS = [52, 108, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 保留 check-room.ps1 的三组回放。双人 130 覆盖满槽冲动消费、交易确认、手牌取舍、出售与第一席获胜。
-const GAMES = [[2, 130], [2, 46], [3, 108], [3, 44], [4, 1829526068], [4, 5]]
+# 保留 check-room.ps1 的三组回放。双人 237 覆盖交易确认、手牌取舍和出售，三人 44 覆盖相遇选人，四人 6 覆盖第四席获胜。
+const GAMES = [[2, 237], [2, 46], [3, 108], [3, 44], [4, 1829526068], [4, 6]]
 const LIMIT := 11000
 var rules := Game.RulesData.load_rules()
 var _cursor: int
@@ -92,8 +92,8 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 			if not p.forge.has("receipt"):
 				for item: Dictionary in player.equipment:
 					var action := {"type": "forgeEquipment", "equipmentId": item.instanceId}
-					var category: String = rules.equipment[item.kind].category
-					if category in rules.forge.enhancements and not item.get("enhanced", false) and player.gold >= rules.forge.enhancePrice:
+					var enhance_cost := Forge.enhance_price(item, rules)
+					if enhance_cost > 0 and player.gold >= enhance_cost:
 						_offer(action.merged({"operation": "enhance"}), 3)
 					for card: Dictionary in player.scrolls:
 						var price := Forge.inscription_price(item, card, rules)

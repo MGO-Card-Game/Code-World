@@ -4,6 +4,7 @@ extends "res://tests/support/client_scene_case.gd"
 const Board = preload("res://scripts/client/ui/board/mountain_board.gd")
 const Controls = preload("res://scripts/client/ui/board/board_controls.gd")
 const Sim = preload("res://tests/support/room_simulation.gd")
+const Resources = preload("res://scripts/shared/rules/resources.gd")
 
 var board: Board
 var tools: Controls
@@ -65,6 +66,7 @@ func run() -> void:
 		await _test_actions(resolution)
 		main._on_leave_room()
 		await _test_party(resolution)
+		await _test_movement_dice(resolution)
 	window.size = old_size
 	window.content_scale_mode = old_mode
 	await _settle()
@@ -498,3 +500,62 @@ func _test_gate_action(sim: Sim, resolution: String) -> void:
 	main._skip_playback()
 	main.router.dispatch_callable = original
 	check.call(gate.is_visible_in_tree() and die.is_visible_in_tree() and not restore.visible, "暂不挑战后仍可移动 " + resolution)
+
+
+func _test_movement_dice(resolution: String) -> void:
+	var sim := Sim.new([108])
+	check.call(sim.open(4).is_empty(), "建立四人房测试移动骰")
+	var game := sim.host._game
+	var hero: Dictionary = game._state.players[game.current_actor()]
+	var peer := sim.peer_for(hero.id)
+	var count := 3 if window.size.x == 1280 else 2
+	for i in count - 1:
+		Resources.grant_equipment(game._state, hero, game._data, "inkBambooBracelet")
+	game._state.lastEvents.clear()
+	sim.host._broadcast()
+	var before := sim.rooms.duplicate(true)
+	var processing: bool = main.is_processing()
+	main.set_process(false)
+	client._handle_message({"type":"roomState", "room":before[peer]})
+	await _settle()
+	var button: Button = main.router.movement_die
+	var area := button.get_global_rect()
+	var center := board.size * Vector2(0.5, 0.46)
+	check.call(button.is_visible_in_tree() and area.get_center().distance_to(center) < 1
+		and button.icon.get_width() == 60 + (count - 1) * 72 and main.router.roll_glow.get_global_rect() == area,
+		"待掷骰与金边按照真实装备数量居中 " + resolution)
+	await _shot("dice-ready-" + resolution)
+	var original: Callable = main.router.dispatch_callable
+	var actions := []
+	main.router.dispatch_callable = func(action: Dictionary) -> void:
+		actions.append(action)
+		sim.act(peer, action)
+	# 点击最外侧的骰子，验证整组只有一个投掷动作。
+	Pointer.click_at(window, area.get_center() + Vector2((count - 1) * 36, 0))
+	check.call(actions == [{"type":"rollMovement"}], "点击末颗骰子只发一次请求 " + resolution)
+	var rolled: Array = game._state.lastEvents.front().dice
+	var captured := false
+	for seat: String in before:
+		if seat == peer: continue
+		main._on_leave_room()
+		client._handle_message({"type":"roomState", "room":before[seat]})
+		client._handle_message({"type":"roomState", "room":sim.rooms[seat]})
+		main._process(0.1 / main._presentation_rate)
+		await _settle()
+		var dice := board.travel.dice
+		var faces := dice.get_children().filter(func(face): return face.is_visible_in_tree())
+		check.call(faces.size() == count and faces.all(func(face): return face._lift > 0)
+			and not button.visible and button.disabled and not board.summary.visible, "旁观席看到投掷过程 " + seat)
+		button.pressed.emit()
+		main._process(0.4 / main._presentation_rate)
+		await _settle()
+		check.call(faces.map(func(face): return face._face) == rolled and actions.size() == 1
+			and dice.get_global_rect().get_center().distance_to(center) < 1, "旁观席逐颗落定且无法代掷 " + seat)
+		if not captured:
+			await _shot("dice-observer-" + resolution)
+			captured = true
+		main._process(0.25 / main._presentation_rate)
+		check.call(not dice.visible and board.travel.lines.is_visible_in_tree(), "投掷后显示行动席的路线 " + seat)
+	main.router.dispatch_callable = original
+	main._on_leave_room()
+	main.set_process(processing)

@@ -111,7 +111,8 @@ func _test_scroll_art() -> void:
 	for id: String in Sprites.REWARD_GLYPHS:
 		var glyph := Sprites.reward_icon(id)
 		var signature := hash(glyph.get_image().get_data())
-		check.call(glyph is AtlasTexture and glyph.get_size() == Vector2(48, 48) and glyph == Sprites.reward_icon(id)
+		check.call(glyph is AtlasTexture and glyph.get_size() == Vector2(48, 48) and glyph.get_image().get_used_rect().has_area()
+			and glyph == Sprites.reward_icon(id)
 			and not icons_seen.has(signature), "独立领奖图标与贴图缓存 " + id)
 		icons_seen[signature] = true
 	check.call(Catalog.load_catalog().blessings.keys().all(func(kind: String) -> bool: return kind in Sprites.REWARD_GLYPHS)

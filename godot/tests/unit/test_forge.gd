@@ -4,6 +4,7 @@ const Game = preload("res://scripts/shared/session/local_game.gd")
 const Sim = preload("res://tests/support/room_simulation.gd")
 const Board = preload("res://scripts/shared/rules/map.gd")
 const Tiles = preload("res://scripts/shared/rules/tiles.gd")
+const Forge = preload("res://scripts/shared/rules/forge.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const A := "player1"
@@ -16,6 +17,7 @@ const MARK := {"type":"forgeEquipment", "equipmentId":"w", "operation":"inscribe
 func run() -> void:
 	_layout()
 	_recipes()
+	_price_tiers()
 	_costs()
 	_combat()
 	_transfer()
@@ -51,8 +53,35 @@ func _recipes() -> void:
 		var timing := "beforeAttackRoll" if category == "weapon" else "beforeDefenseRoll"
 		for kind: String in r.forge.inscriptions[category]:
 			var card: Dictionary = r.scrolls[kind]
-			check.call(card.rarity in ["N", "R"] and kind in r.pools.scrolls and card.timings == [timing]
-				and r.forge.inscriptionPrices[card.rarity] == (60 if card.rarity == "N" else 120), "常规卷轴匹配部位与工费 " + kind)
+			check.call(card.rarity in ["N", "R"] and kind in r.pools.scrolls and card.timings == [timing],
+				"常规卷轴匹配部位 " + kind)
+
+
+func _price_tiers() -> void:
+	# 每行依次为强化、铭刻 N 卷轴、铭刻 R 卷轴。
+	var prices := {"N":[60, 40, 100], "R":[100, 60, 120], "SR":[140, 80, 140], "PR":[180, 100, 160]}
+	for kind: String in r.pools.equipment:
+		var info: Dictionary = r.equipment[kind]
+		var item := {"kind":kind}
+		var row: Array = prices[info.rarity]
+		check.call(Forge.enhance_price(item, r) == (0 if info.category == "accessory" else row[0]), "强化报价 " + kind)
+		for scroll: String in r.forge.inscriptions.get(info.category, []):
+			var expected: int = row[1 if r.scrolls[scroll].rarity == "N" else 2]
+			check.call(Forge.inscription_price(item, {"kind":scroll}, r) == expected, "铭刻报价 " + kind + " " + scroll)
+	var actions := [SWORD, MARK, MARK.merged({"scrollId":"f"}, true)]
+	for weapon: String in ["sword", "blackIronGreatsword", "echoBlade", "throneBreaker"]:
+		for i in actions.size():
+			var game := Game.new(39)
+			_setup(game)
+			_visit(game)
+			var hero: Dictionary = game._state.players[A]
+			hero.equipment[0].kind = weapon
+			var cost: int = prices[r.equipment[weapon].rarity][i]
+			hero.gold = cost - 1
+			_reject(game, A, actions[i])
+			hero.gold = cost
+			check.call(game.submit(A, actions[i]) and game._state.phase.forge.receipt.cost == cost
+				and game._state.players[A].gold == 0, "%s 第 %d 档工费与实际扣款一致" % [weapon, i])
 
 
 func _setup(game: Game, seat := A) -> int:
@@ -98,16 +127,16 @@ func _costs() -> void:
 	for id in ["a", "s", "x", "missing"]:
 		_reject(game, A, MARK.merged({"equipmentId":id}, true))
 	_reject(game, A, MARK.merged({"equipmentId":"a", "scrollId":"special"}, true))
-	game._state.players[A].gold = 59
+	game._state.players[A].gold = 39
 	_reject(game, A, MARK)
 	_reject(game, A, SWORD)
-	game._state.players[A].gold = 60
+	game._state.players[A].gold = 40
 	var seed_before: int = game._state.rngSeed
 	check.call(game.submit(A, MARK) and game._state.players[A].gold == 0 and game._state.rngSeed == seed_before
 		and game._state.players[A].scrolls[0].instanceId == "p2" and game._state.players[A].equipment[0].inscription == "precision",
 		"只用选中的一张卷轴，刚好扣清，不消耗随机数")
 	_reject(game, A, MARK)
-	game._state.players[A].gold = 420
+	game._state.players[A].gold = 280
 	_reject(game, A, SWORD)
 	check.call(game.submit(A, LEAVE) and game._state.phase.kind == "turnComplete", "锻造后离开")
 	_visit(game)
@@ -116,7 +145,7 @@ func _costs() -> void:
 	_visit(game)
 	_reject(game, A, SWORD)
 	check.call(game.submit(A, MARK.merged({"scrollId":"f"}, true)) and game._state.phase.forge.receipt.replaced == "precision"
-		and game._state.players[A].equipment[0].inscription == "frostNail" and game._state.players[A].gold == 200, "R 级覆盖原铭刻且保留强化")
+		and game._state.players[A].equipment[0].inscription == "frostNail" and game._state.players[A].gold == 120, "R 级覆盖原铭刻且保留强化")
 	for id in ["a", "s"]:
 		game.submit(A, LEAVE)
 		_visit(game)
@@ -188,6 +217,7 @@ func _network() -> void:
 	var game := sim.host._game
 	var position := _setup(game, B)
 	var player: Dictionary = game._state.players[B]
+	player.equipment[0].kind = "throneBreaker"
 	player.position = 1
 	player.scrolls.append({"kind":"anywhereDoor","instanceId":"door"})
 	sim.host._broadcast()
@@ -196,16 +226,16 @@ func _network() -> void:
 	check.call(sim.reconnect("b", "again").is_empty() and not sim.rooms.again.state.phase.forge.has("receipt"),
 		"进店回座不自动扣费")
 	var request := sim.request("again", MARK)
-	check.call(sim.host.receive("again", request).is_empty() and sim.rooms.c.state.phase.forge.has("receipt")
+	check.call(sim.host.receive("again", request).is_empty() and sim.rooms.c.state.phase.forge.receipt.cost == 100
 		and sim.rooms.c.state.players[B].equipment[0].inscription == "precision"
 		and sim.rooms.c.state.players[B].scrolls.all(func(card): return card.hidden and not card.has("kind")),
 		"铭刻结果公开但剩余手牌保密")
 	var paid := game.snapshot()
 	sim.host.receive("again", request)
 	check.call(game.snapshot() == paid and sim.reconnect("again", "back").is_empty()
-		and not sim.act("back", SWORD).is_empty() and game._state.players[B].gold == 440, "重连、重发不能重复扣费")
+		and not sim.act("back", SWORD).is_empty() and game._state.players[B].gold == 400, "PR 武器铭刻 N 卷轴，重连、重发不能重复扣费")
 	check.call(sim.act("back", LEAVE).is_empty() and game._state.phase.kind == "awaitingRoll", "卷轴落点离店恢复原骰权")
 	_visit(game)
 	game.set_online(B, false)
 	check.call(game.handle_disconnect_timeout(B) and game._state.activePlayerId != B
-		and game._state.players[B].gold == 440, "未锻造超时直接离店换席")
+		and game._state.players[B].gold == 400, "未锻造超时直接离店换席")

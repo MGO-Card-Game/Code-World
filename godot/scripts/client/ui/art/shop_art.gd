@@ -44,6 +44,7 @@ const SHEETS := {
 		"riposteKiteShield", "vanguardBoots", "iceClawBoots", "rangerBoots",
 		"wolfFangPendant", "herbPouch", "resonanceBell", "twinJadePendant",
 	],
+	"summitGear": ["dragonFang", "galeBlade", "luckyCloak", "stoneRing"],
 }
 const PORTRAITS := ["foothill", "mountainside", "summit", "camp"]
 const SCENES := {"foothill":"forest", "mountainside":"snow_market", "summit":"observatory", "camp":"campsite"}

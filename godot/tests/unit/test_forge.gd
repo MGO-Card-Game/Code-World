@@ -19,6 +19,9 @@ func run() -> void:
 	_recipes()
 	_price_tiers()
 	_costs()
+	_evolution()
+	_evolution_transfer()
+	_evolution_network()
 	_combat()
 	_transfer()
 	_network()
@@ -156,6 +159,123 @@ func _costs() -> void:
 		and player.baseAttack == 5 and player.baseDefense == 2, "三种强化只修改装备贡献，不改基础属性")
 	check.call(Catalog.equipped_info(player.equipment[0]).description.contains("寒霜钉")
 		and not Catalog.equipment_info("sword").description.contains("铭刻"), "强化和铭刻不会污染同名装备目录")
+
+
+func _evolution() -> void:
+	var game := Game.new(39)
+	_setup(game)
+	var hero: Dictionary = game._state.players[A]
+	hero.equipment[0].kind = "oniBlade"
+	hero.gold = 340
+	_visit(game)
+	check.call(game.submit(A, MARK) and game.submit(A, LEAVE), "基础鬼切可先铭刻，普通铭刻不升档")
+	var original := game.snapshot()
+	var tiers := ["N", "R", "SR", "PR"]
+	for level in 4:
+		_visit(game)
+		var state := game._state
+		hero = state.players[A]
+		var blade: Dictionary = hero.equipment.front()
+		var tier: String = tiers[level]
+		var info := Catalog.equipped_info(blade)
+		var cost: int = [60, 100, 140, 0][level]
+		check.call(info.rarity == tier and Forge.Progress.level(blade, r) == level
+			and blade.kind == ("oniBladeAwakened" if level == 3 else "oniBlade")
+			and blade.instanceId == "w" and blade.inscription == "precision" and info.description.contains("精准卷轴")
+			and hero.scrolls == original.players[A].scrolls and state.rngSeed == original.rngSeed,
+			"鬼切原地升档，不动铭刻、手牌或随机游标 " + tier)
+		check.call(Selectors.derived(hero, r).attack == hero.baseAttack + level
+			and Selectors.bonus(hero, "dieSides", "initiative", r) == 1
+			and Selectors.bonus(hero, "dieSides", "attack", r) == 0 and (level == 0 or info.description.contains("攻击 +%d" % level)),
+			"每次只加一点攻击，始终先攻骰 +1 " + tier)
+		check.call(Forge.enhance_price(blade, r) == cost and Forge.inscription_price(blade, {"kind":"might"}, r) == 40 + level * 20
+			and Forge.inscription_price(blade, {"kind":"frostNail"}, r) == 100 + level * 20, "按当前档位报价 " + tier)
+		var scrap := game.snapshot()
+		check.call(Pve.Economy.salvage_equipment(scrap, scrap.players[A], blade, r) == [20, 40, 80, 150][level],
+			"回收使用实例稀有度 " + tier)
+		if level == 3:
+			_reject(game, A, SWORD)
+			break
+		var gold: int = hero.gold
+		hero.gold = cost - 1
+		_reject(game, A, SWORD)
+		hero.gold = gold
+		_reject(game, B, SWORD)
+		check.call(game.submit(A, SWORD), "鬼切强化 " + tier)
+		var receipt: Dictionary = game._state.phase.forge.receipt
+		check.call(receipt.fromRarity == tier and receipt.toRarity == tiers[level + 1] and receipt.cost == cost
+			and receipt.has("evolvedFrom") == (level == 2) and game._state.players[A].gold == gold - cost,
+			"升档前计费且只有第三次触发进化 " + tier)
+		_reject(game, A, SWORD)
+		check.call(game.submit(A, LEAVE), "同一家铁匠铺下次到访可继续加工")
+	check.call(hero.gold == 0 and Catalog.equipment_info("oniBlade").rarity == "N", "总强化费 300，基础目录仍为 N")
+	hero.gold = 160
+	check.call(game.submit(A, MARK.merged({"scrollId":"f"}, true)) and game._state.players[A].gold == 0
+		and game._state.players[A].equipment[0].kind == "oniBladeAwakened"
+		and game._state.players[A].equipment[0].inscription == "frostNail"
+		and not game._state.phase.forge.receipt.has("evolvedFrom"), "进化后按 PR 价覆盖铭刻，不重播进化")
+	var fresh := Game.new(39)._state
+	check.call(Pve.Resources.grant_equipment(fresh, fresh.players[A], r, "oniBladeAwakened").is_empty()
+		and fresh.players[A].equipment.is_empty(), "不能直接发放进化形态")
+
+
+func _evolution_transfer() -> void:
+	var game := Game.new(108)
+	_setup(game)
+	var s := game._state
+	var sr := {"instanceId":"w","kind":"oniBlade","enhanceLevel":2,"inscription":"might"}
+	var fresh := {"instanceId":"other","kind":"oniBlade"}
+	s.players[A].equipment = [sr]
+	s.players[B].equipment = [fresh]
+	s.phase = {"kind":"tradeOffer", "trade":{"aPlayerId":A, "bPlayerId":B, "tileIndex":1,
+		"offerA":{"status":"pending"}, "offerB":{"status":"pending"}}}
+	var offer := {"type":"submitTradeOffer","gold":0,"scrollInstanceIds":[]}
+	var accept := {"type":"confirmTrade","accept":true}
+	check.call(game.submit(A, offer.merged({"side":"a","equipmentInstanceIds":["w"]}))
+		and game.submit(B, offer.merged({"side":"b","equipmentInstanceIds":["other"]}))
+		and game.submit(A, accept.merged({"side":"a"})) and game.submit(B, accept.merged({"side":"b"}))
+		and game._state.players[A].equipment == [fresh] and game._state.players[B].equipment == [sr]
+		and game.view_for(A).playerDerived[A].attack == 5 and game.view_for(A).playerDerived[B].attack == 7,
+		"交换同名鬼切时等级、攻击与铭刻随各自实例转移")
+	game._state.activePlayerId = B
+	game._state.players[B].gold = 140
+	_visit(game)
+	check.call(game.submit(B, SWORD) and game.submit(B, LEAVE), "新持有者只需再强化一次")
+	game._state.phase = {"kind":"pvpPenalty","penalty":{"winnerId":A,"loserId":B,"tileIndex":1,"resume":"turnComplete"}}
+	check.call(game.submit(B, {"type":"choosePvpPenalty","choice":"resource","resourceType":"equipment","instanceId":"w"})
+		and game._state.phase.kind == "equipmentChoice", "交付里·鬼切进入满槽选择")
+	var gold: int = game._state.players[A].gold
+	var declined := Game.EngineRules.game_reducer(game._state, {"type":"chooseEquipment"}, r, 0)
+	check.call(declined.players[A].gold == gold + 150 and declined.players[A].equipment == [fresh], "放弃交来的里·鬼切按 PR 回收")
+	check.call(game.submit(A, {"type":"chooseEquipment","replaceInstanceId":"other"}) and game._state.players[A].gold == gold + 20
+		and game._state.players[A].equipment[0].inscription == "might" and game.view_for(B).playerDerived[A].attack == 8
+		and game.view_for(B).playerDerived[B].attack == 5, "接受里·鬼切只回收旧 N 武器，进化和铭刻不丢失")
+
+
+func _evolution_network() -> void:
+	var sim := Sim.new([108])
+	sim.open(3)
+	var game := sim.host._game
+	_setup(game, B)
+	game._state.players[B].equipment[0] = {"kind":"oniBlade","instanceId":"w","enhanceLevel":2,"inscription":"might"}
+	_visit(game)
+	sim.host._broadcast()
+	check.call(not sim.act("a", SWORD).is_empty(), "旁观者不能代为进化")
+	var request := sim.request("b", SWORD)
+	check.call(sim.host.receive("b", request).is_empty(), "联机进化成功")
+	var paid := game.snapshot()
+	sim.host.receive("b", request)
+	check.call(game.snapshot() == paid and sim.reconnect("b", "back").is_empty() and not sim.act("back", SWORD).is_empty(),
+		"重发请求或重连不重复扣费或进化")
+	for peer: String in ["a", "back", "c"]:
+		var view: Dictionary = sim.rooms[peer].state
+		var item: Dictionary = view.players[B].equipment[0]
+		check.call(item.instanceId == "w" and item.kind == "oniBladeAwakened" and item.inscription == "might"
+			and Catalog.equipped_info(item).rarity == "PR" and view.playerDerived[B].attack == 8 and view.players[B].gold == 360
+			and view.phase.forge.receipt.evolvedFrom == "oniBlade" and view.phase.forge.receipt.toRarity == "PR",
+			"所有席位收到同一把进化武器与收据 " + peer)
+	check.call(sim.rooms.c.state.players[B].scrolls.all(func(card): return card.hidden and not card.has("kind"))
+		and sim.rooms.back.state.lastEvents.is_empty(), "旁观者手牌仍脱敏，回座不重播落锤")
 
 
 func _combat() -> void:

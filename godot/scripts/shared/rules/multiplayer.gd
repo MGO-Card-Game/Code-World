@@ -180,7 +180,11 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 					"hp": Selectors.pvp_hp_transfer_amount(winner, loser, data)}
 		"awaitingRoll", "turnComplete":
 			if viewer == state.activePlayerId:
-				view.viewerPlayableScrollIds = {"map": Selectors.playable_scrolls(player, "map", {}, data)}
+				view.viewerPlayableScrollIds = {"map": Selectors.playable_map_scrolls(state, data)}
+				if state.has("resumeRollAfterScroll") and Selectors.movement_roll_blocked(state, data):
+					view.phase.movementRollBlocked = true
+				if Selectors.movement_scroll_blocked(state, data):
+					view.phase.movementScrollBlocked = true
 				if Economy.can_use_shop(state, player):
 					view.canUseCampShop = true
 				if Stages.can_open_boss_gate(state, player):

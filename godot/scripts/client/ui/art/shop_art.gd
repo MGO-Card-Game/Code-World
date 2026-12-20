@@ -49,6 +49,7 @@ const SHEETS := {
 const PORTRAITS := ["foothill", "mountainside", "summit", "camp"]
 const SCENES := {"foothill":"forest", "mountainside":"snow_market", "summit":"observatory", "camp":"campsite"}
 const FOLDER := "res://assets/shop/"
+const UNIQUE_ICONS := {"oniBladeAwakened": preload("res://assets/shop/oni_blade_awakened.png")}
 const ICON_SIZE := 32
 const ATLAS_COLUMNS := 10
 static var _tiles := {}
@@ -81,6 +82,8 @@ static func icon(kind: String) -> Texture2D:
 				tile.filter_clip = true
 				tile.region = Rect2i(i % ATLAS_COLUMNS * ICON_SIZE, i / ATLAS_COLUMNS * ICON_SIZE, ICON_SIZE, ICON_SIZE)
 				_tiles[item] = tile
+		# 独立图标最后登记，避免改变图集中其他物品的位置。
+		_tiles.merge(UNIQUE_ICONS)
 	return _tiles.get(kind)
 
 

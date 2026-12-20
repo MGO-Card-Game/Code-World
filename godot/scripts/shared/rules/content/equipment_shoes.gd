@@ -56,10 +56,14 @@ static func lynx_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dict
 		c.addBattleLog.call("山猫软靴让起手步伐更稳，本场首次攻击时，每颗攻击骰保底 2。")
 
 
-static func headwind_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
-	var bonus := -1 if c.battle.round <= 2 else 1
-	c.modifiers.sidesOverride = int(c.modifiers.get("sidesOverride", 6)) + bonus
-	c.addBattleLog.call("逆风长靴尚未卸去风阻，本次骰子上限 −1。" if bonus < 0 else "逆风长靴借逆风蓄势，本次骰子上限 +1。")
+static func headwind_modifiers(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> Array:
+	if c.ownHp * 100 <= c.ownMaxHp * int(parameters.hpPercent):
+		return [{"type": "statBonus", "stat": "attack", "value": int(parameters.attack)}]
+	return []
+
+
+static func houndstep_before_movement_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	c.minimumRoll = c.movementSides
 
 
 static func stormstep_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

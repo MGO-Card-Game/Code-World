@@ -63,7 +63,7 @@ static func choose_equipment(state: Dictionary, replace_id: Variant, data: Dicti
 	var info: Dictionary = data.equipment[offered.kind]
 	if replace_id == null or replace_id == "":
 		if choice.get("salvageOnDecline", true):
-			var gold := Economy.salvage_equipment(state, player, offered.kind, data)
+			var gold := Economy.salvage_equipment(state, player, offered, data)
 			State.add_history(state, "%s放弃了%s，折算为 %d 金币。" % [player.name, info.name, gold], {}, data.limits.history)
 		else:
 			State.add_history(state, "%s放弃了%s，摊主不退钱。" % [player.name, info.name], {}, data.limits.history)
@@ -79,7 +79,7 @@ static func choose_equipment(state: Dictionary, replace_id: Variant, data: Dicti
 			State.emit(state, {"type": "equipmentGranted", "playerId": player.id, "instanceId": offered.instanceId, "kind": offered.kind})
 		if not Resources.apply_equipment_stats(state, player, offered, data):
 			return false
-		var gold := Economy.salvage_equipment(state, player, existing.kind, data)
+		var gold := Economy.salvage_equipment(state, player, existing, data)
 		State.add_history(state, "%s用%s替换了%s，旧装备折算为 %d 金币。" % [player.name, info.name, data.equipment[existing.kind].name, gold], {}, data.limits.history)
 	return resume_after_equipment_choice(state, player, choice.resume, data)
 

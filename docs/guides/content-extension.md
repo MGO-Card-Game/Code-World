@@ -37,9 +37,11 @@
 
 ### 装备与赐福
 
-1. 在两份数据的 `equipment` 登记装备。同步 `category`、稀有度和说明，规则中配置 `modifiers` 或 `effects`。将 ID 加入 `pools.equipment` 和对应的 `pools.equipmentByCategory`。分类须与 `slots`、商栈货位及目录槽位一致。
-2. 补齐 [商栈图集](../../godot/assets/shop/items.png)，同步 [ShopArt.SHEETS](../../godot/scripts/client/ui/art/shop_art.gd)。实际购买、交易和满槽替换分别查看 [shop.gd](../../godot/scripts/shared/rules/shop.gd)、[trading.gd](../../godot/scripts/shared/rules/trading.gd) 和 [rewards.gd](../../godot/scripts/shared/rules/rewards.gd)。
+1. 在两份数据的 `equipment` 登记装备。同步 `category`、稀有度和说明，规则中配置 `modifiers` 或 `effects`。常规装备的 ID 加入 `pools.equipment` 和对应的 `pools.equipmentByCategory`。仅由进化获得的装备在两份数据中标记 `drawable: false`，不进两个抽取池。分类须与 `slots`、商栈货位及目录槽位一致。
+2. 使用[商栈图集](../../godot/assets/shop/items.png)时同步 [ShopArt.SHEETS](../../godot/scripts/client/ui/art/shop_art.gd)，独立图标登记在同文件的 `UNIQUE_ICONS`。实际购买、交易和满槽替换分别查看 [shop.gd](../../godot/scripts/shared/rules/shop.gd)、[trading.gd](../../godot/scripts/shared/rules/trading.gd) 和 [rewards.gd](../../godot/scripts/shared/rules/rewards.gd)。
 3. 赐福在两份数据的 `blessings` 登记，核对 `enabled`、`weight`、`pools.blessings` 和领奖图标。验证 [blessings.gd](../../godot/scripts/shared/rules/blessings.gd) 中的获得、替换和移交行为。
+
+鬼切是动态稀有度试点。规则用 `evolvesTo` 和 `evolvedFrom` 关联同槽的两种形态，强化时按 `rarity.order` 逐档推进。抽取读目录的初始稀有度，已穿戴、交易和交付的装备通过[强化进度](../../godot/scripts/shared/data/equipment_progress.gd)读取实例的等级和品质。回收传入完整装备实例，界面通过 `Catalog.equipped_info(item)` 获取当前卡面。进化时保留原实例 ID 和铭刻。
 
 ### 敌人、词条与地图事件
 

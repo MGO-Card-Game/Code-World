@@ -17,8 +17,8 @@ static func describe(player: Dictionary, removed: Dictionary, offered := {}) -> 
 		if not offered.is_empty():
 			Resources.apply_equipment_stats(scratch, copy, offered.duplicate(true), data)
 	if not offered.is_empty():
-		var kind: String = offered.kind if removed.is_empty() else removed.kind
-		var gold := Economy.salvage_equipment(scratch, copy, kind, data)
+		var salvaged := offered if removed.is_empty() else removed
+		var gold := Economy.salvage_equipment(scratch, copy, salvaged, data)
 		parts.append("回收 +%d 金币" % gold)
 	if removed.is_empty():
 		parts.append("保留原装备")

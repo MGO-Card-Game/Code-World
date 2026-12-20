@@ -62,6 +62,7 @@ func _broadcast(viewer: String) -> void:
 
 func run() -> void:
 	main.router.dispatch_callable = _capture
+	_test_oni_journal()
 	_test_choices()
 	_test_handover()
 	var before_last_hit := state.duplicate(true)
@@ -94,6 +95,18 @@ func run() -> void:
 	_broadcast(A)
 	check.call(not main.overlay_host.visible and main.router.end_turn.is_visible_in_tree(), "penalty exit restores board")
 	_test_public_casts()
+
+
+func _test_oni_journal() -> void:
+	var journal := Battle.Journal.new()
+	var events := [
+		{"id":1, "type":"attackRolled", "side":"a", "dice":[3], "base":8, "total":11},
+		{"id":2, "type":"defenseRolled", "side":"b", "dice":[3], "base":5, "flatBonus":1, "total":9},
+		{"id":3, "type":"battleDamage", "targetSide":"b", "amount":5, "effectiveDefense":6, "hpBefore":20, "hpAfter":15},
+	]
+	journal.sync(1, A, {"a":"甲","b":"乙"}, events, {}, [], [], 1.0, 1)
+	check.call(journal.full_text().contains("基础 5 + 骰 3 + 修正 1 = 9")
+		and journal.hit.detail == "里·鬼切 · 攻 11 − 防 6 = 5", "战报保留原防御骰明细，按实际抵扣解释里·鬼切伤害")
 
 
 func _test_public_casts() -> void:

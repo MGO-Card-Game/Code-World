@@ -38,7 +38,7 @@ func sync_state(state: Dictionary) -> void:
 	if not queue.is_playing() and not events.is_empty() and int(events.back().id) > previous_id:
 		_caption = ""
 	var phase: Dictionary = state.get("phase", {})
-	queue.enqueue(_with_casts(_with_spin(events, phase), state))
+	queue.enqueue(_with_casts(_with_receipt(events, phase), state))
 	if phase.get("kind") == "battle":
 		if not _live_battle or events.any(func(e: Dictionary) -> bool: return e.type == "battleStarted" and int(e.id) > previous_id):
 			battle_instance += 1
@@ -76,10 +76,18 @@ func _with_casts(events: Array, state: Dictionary) -> Array:
 	return result
 
 
-## 只在扣费事件的演出副本记录奖项类别。满槽装备先经过取舍，恢复领奖时不会再转一次。
-func _with_spin(events: Array, phase: Dictionary) -> Array:
+## 只在扣费事件的演出副本标记进化或转盘结果。回座只读收据，不重播。
+func _with_receipt(events: Array, phase: Dictionary) -> Array:
 	if phase.get("kind") == "equipmentChoice":
 		phase = phase.choice.get("resume", {})
+	if phase.get("kind") == "forge" and phase.forge.get("receipt", {}).has("evolvedFrom"):
+		for i in events.size():
+			var event: Dictionary = events[i]
+			if event.type == "goldChanged" and event.get("reason") == "forge" and event.playerId == phase.forge.playerId:
+				var evolved := events.duplicate()
+				evolved[i] = event.merged({"evolution": true})
+				return evolved
+		return events
 	if phase.get("kind") != "casino" or not phase.casino.has("result"):
 		return events
 	var casino: Dictionary = phase.casino

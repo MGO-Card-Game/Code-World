@@ -12,9 +12,9 @@ static func dice(spec: Vector2i) -> String:
 
 
 ## 详细档案在地图攻防明细下补充常驻骰数和骰面。
-static func traveler(player: Dictionary, role: String, value: int, pending: Array) -> Dictionary:
+static func traveler(player: Dictionary, role: String, value: int, pending: Array, battle: Dictionary = {}) -> Dictionary:
 	var rules := Rules.load_rules()
-	var stats := TravelerStats.new(player, pending)
+	var stats := TravelerStats.new(player, pending, battle)
 	var result := stats.describe(role, value, true)
 	var spec := Round.dice_spec(stats.visible, {}, rules, role, Round.new_roll_modifiers())
 	if role == "defense" and stats.visible.equipment.any(func(item): return item.kind == "slimeSuit"):

@@ -3,6 +3,7 @@ extends RefCounted
 const Stages = preload("res://scripts/shared/rules/stages.gd")
 const State = preload("res://scripts/shared/rules/state.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
+const Progress = preload("res://scripts/shared/data/equipment_progress.gd")
 
 
 static func stage_rewards(stage_id: String, data: Dictionary) -> Dictionary:
@@ -46,8 +47,8 @@ static func spend_gold(state: Dictionary, player: Dictionary, amount: int, reaso
 	return true
 
 
-static func salvage_equipment(state: Dictionary, player: Dictionary, kind: String, data: Dictionary) -> int:
-	return grant_gold(state, player, data.economy.equipmentSalvage[data.equipment[kind].rarity], "salvage", data)
+static func salvage_equipment(state: Dictionary, player: Dictionary, item: Dictionary, data: Dictionary) -> int:
+	return grant_gold(state, player, data.economy.equipmentSalvage[Progress.rarity(item, data)], "salvage", data)
 
 
 static func pvp_gold_transfer_amount(loser: Dictionary, data: Dictionary) -> int:

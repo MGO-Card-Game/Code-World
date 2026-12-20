@@ -14,6 +14,10 @@ func run() -> void:
 	_scroll_weapon()
 	_movement()
 	_gale_blade()
+	_oni_blade()
+	_awakened_oni()
+	_headwind_boots()
+	_houndstep_boots()
 	_opening()
 	_opposed()
 	_faces()
@@ -35,12 +39,18 @@ func _pool() -> void:
 		var key: String = item.category + str(mods)
 		check.call(not seen.has(key), "%s 与 %s 同槽且常驻效果重复" % [id, seen.get(key, "")])
 		seen[key] = id
-	var pools := {"weapon":[7, 8], "armor":[7, 9], "shoes":[7, 6], "accessory":[7, 6]}
+	var pools := {"weapon":[7, 8], "armor":[7, 9], "shoes":[5, 7], "accessory":[7, 6]}
 	for slot: String in pools:
 		for i in 2:
 			var rarity: String = ["N", "R"][i]
 			var ids: Array = r.pools.equipmentByCategory[slot].filter(func(id): return r.equipment[id].rarity == rarity)
 			check.call(ids.size() >= pools[slot][i], "%s %s 商栈候选数量" % [slot, rarity])
+	var state := Game.new(108)._state
+	var hero: Dictionary = state.players[A]
+	check.call(Pve.Economy.salvage_equipment(state, hero, {"kind":"headwindBoots"}, r) == 40
+		and Pve.Economy.salvage_equipment(state, hero, {"kind":"houndstepBoots"}, r) == 80, "两双靴子按 R、SR 档回收")
+	hero.blessings.append({"kind":"midasTouch"})
+	check.call(Pve.Economy.salvage_equipment(state, hero, {"kind":"houndstepBoots"}, r) == 96, "猎踪靴回收受点石成金加成")
 
 
 func _duel(gear: Array, other: Array = []) -> Round:
@@ -145,6 +155,171 @@ func _gale_blade() -> void:
 	var event: Dictionary = game._state.lastEvents.front()
 	check.call(event.dice == expected and event.value == expected[0] + expected[1] + expected[2],
 		"三颗移动骰分别消耗随机数并求和")
+
+
+func _oni_blade() -> void:
+	for level in 3:
+		var duel := _duel(["oniBlade"])
+		var hero: Dictionary = duel.players.a
+		hero.equipment[0].enhanceLevel = level
+		duel.players.b.baseDefense = 8
+		for wins in [0, 1, 2, 5]:
+			hero.stageProgress.foothill.eliteVictories = mini(1, wins)
+			hero.stageProgress.mountainside.eliteVictories = maxi(0, wins - 1)
+			var hit := _roll(duel, "a", 1, 1)
+			check.call(hit.attackRolled.base == hero.baseAttack + level and hit.attackRolled.sides == 6
+				and hit.defenseRolled.total == 9 and hit.battleDamage.amount == 0
+				and not hit.battleDamage.has("effectiveDefense") and Pve.Selectors.bonus(hero, "dieSides", "initiative", r) == 1,
+				"鬼切强化 %d 次、精英胜场 %d，不加攻击骰面、不减防、无保底伤害" % [level, wins])
+
+
+func _awakened_duel(armor := []) -> Round:
+	var duel := _duel([], armor)
+	Resources.apply_equipment_stats(duel.state, duel.players.a,
+		{"instanceId":"blade","kind":"oniBladeAwakened","enhanceLevel":3}, r)
+	return duel
+
+
+func _awakened_oni() -> void:
+	for defense in [0, 1, 2, 5, 7]:
+		var fight := _awakened_duel()
+		fight.players.b.baseDefense = defense
+		var hit := _roll(fight, "a", 3, 3)
+		check.call(hit.attackRolled.base == 8 and hit.attackRolled.sides == 6 and hit.attackRolled.flatBonus == 0
+			and hit.defenseRolled.base == defense and hit.defenseRolled.dice == [3] and hit.defenseRolled.total == defense + 3
+			and hit.battleDamage.amount == 8 - floori(defense / 2.0), "里·鬼切向下取整，只减半属性 %d" % defense)
+		var reply := _roll(fight, "b", 3, 3)
+		check.call(reply.battleDamage.amount == 3 and not reply.battleDamage.has("effectiveDefense"), "持有者防守时不减防")
+
+	var duel := _awakened_duel(["shield"])
+	duel.players.b.baseDefense = 3
+	duel.players.b.equipment[0].enhanced = true
+	duel.players.b.maxHp = 100
+	duel.battle.hpB = 100
+	duel.battle.attacker = "a"
+	check.call(duel.resolve({"fixedRollDice":1,"fixedRollValue":3,"extraAttacks":1},
+		{"fixedRollDice":1,"fixedRollValue":3,"flatBonus":1}), "每击追加一次攻击，直至本轮攻击次数上限")
+	var hits: Array = duel.state.lastEvents.filter(func(e): return e.type == "battleDamage")
+	var guards: Array = duel.state.lastEvents.filter(func(e): return e.type == "defenseRolled")
+	check.call(hits.size() == r.limits.maxAttacksPerRound and hits.all(func(e): return e.effectiveDefense == 6 and e.amount == 5)
+		and guards.size() == hits.size() and guards.all(func(e): return e.base == 5 and e.flatBonus == 1 and e.total == 9)
+		and Pve.Selectors.derived(duel.players.b, r).defense == 5, "强化木盾计入属性，原防御 9 每段各抵扣 6，无永久减益")
+	duel = _awakened_duel(["luckyCloak"])
+	duel.players.b.baseDefense = 5
+	check.call(_roll(duel, "a", 1, 4).battleDamage.amount == 3, "幸运披风原始攻防相等，减半后只受差额")
+	check.call(_roll(duel, "a", 1, 3).battleDamage.amount == 9, "幸运披风原始防御不足时仍承受完整攻击")
+	duel = _awakened_duel(["riposteKiteShield"])
+	var parried := _roll(duel, "a", 1, 5)
+	check.call(parried.battleDamage.amount == 3 and duel.players.b.equipment[0].has("battleMemo"),
+		"里·鬼切能造成伤害，回锋鸢盾仍按原骰点赢得比点")
+	duel = _awakened_duel()
+	duel.players.b.baseDefense = 5
+	for kind in ["heavyStrike", "lightStrike"]:
+		Resources.grant_scroll(duel.state, duel.players.a, r, kind)
+	duel.battle.choiceA = {"status":"chosen", "instanceIds":duel.players.a.scrolls.map(func(card): return card.instanceId)}
+	_roll(duel, "a", 3, 3)
+	hits = duel.state.lastEvents.filter(func(e): return e.type == "battleDamage")
+	check.call(hits.map(func(e): return e.amount) == [1, 4, 6] and not hits[0].has("effectiveDefense")
+		and not hits[1].has("effectiveDefense"), "痛击按原防御扣除，轻击直接伤害，只有普通攻击减半防御")
+	duel = _awakened_duel(["stoneRing"])
+	check.call(_roll(duel, "a", 6, 1, {"bonusDamage":3}).battleDamage.amount == 5, "减防和额外伤害仍受石之戒指上限限制")
+	duel = _awakened_duel(["undyingKingPlate"])
+	duel.battle.hpB = 8
+	_roll(duel, "a", 3, 2)
+	check.call(duel.battle.hpB == 10, "减防后的致命伤可触发不灭王铠")
+
+	var state := Game.new(108)._state
+	var hero: Dictionary = state.players[A]
+	Resources.apply_equipment_stats(state, hero, {"instanceId":"blade","kind":"oniBladeAwakened","enhanceLevel":3}, r)
+	Pve.start_battle(state, hero, "boss", "banditChief", r)
+	var boss_hit := _roll(Round.new(state, r), "a", 3, 3)
+	check.call(boss_hit.defenseRolled.base == 3 and boss_hit.defenseRolled.total == 6 and boss_hit.battleDamage.amount == 7,
+		"PvE 首领防御 3 按 1 抵扣，保留骰点 3")
+
+
+func _headwind_boots() -> void:
+	for extra in [false, true]:
+		var game := Game.new(108)
+		var state := game._state
+		var hero: Dictionary = state.players[state.activePlayerId]
+		Resources.grant_equipment(state, hero, r, "headwindBoots")
+		if extra:
+			Resources.grant_equipment(state, hero, r, "galeBlade")
+		var cursor := {"rngSeed": state.rngSeed}
+		var dice := []
+		for i in (3 if extra else 2):
+			dice.append(Pve.State.roll_die(cursor, 6))
+		check.call(game.submit(hero.id, {"type":"rollMovement"}), "逆风长靴正常移动")
+		var event: Dictionary = game._state.lastEvents.front()
+		check.call(event.sides == 6 and event.dice == dice and event.value == dice.reduce(func(x, y): return x + y),
+			"逆风长靴独立掷 2D6，叠加疾风之刃后掷 3D6")
+	var duel := _duel(["headwindBoots", "sword"], ["headwindBoots"])
+	var a: Dictionary = duel.players.a
+	for maximum in [20, 21]:
+		a.maxHp = maximum
+		for hp in [maximum, 11, 10, 9, 11]:
+			a.hp = hp
+			var stats := Pve.Selectors.derived(a, r)
+			check.call(stats.attack == a.baseAttack + 1 + (2 if hp <= 10 else 0) and stats.defense == a.baseDefense,
+				"逆风长靴随生命重算，只叠加铁剑攻击 %d/%d" % [hp, maximum])
+	# 地图上 A 满血、B 残血，在相遇战中正好相反。
+	a.maxHp = 20
+	a.hp = 20
+	duel.players.b.hp = 9
+	duel.battle.hpA = 10
+	var hit := _roll(duel, "a", 3, 3)
+	check.call(hit.attackRolled.base == a.baseAttack + 3 and hit.attackRolled.flatBonus == 0
+		and hit.battleDamage.amount == hit.attackRolled.total - hit.defenseRolled.total
+		and hit.attackRolled.sides == 6 and hit.defenseRolled.sides == 6 and a.hp == 20,
+		"相遇战正好半血的 +2 计入基础攻击及伤害，首轮不减骰面")
+	var reply := _roll(duel, "b", 1, 6)
+	check.call(reply.attackRolled.base == duel.players.b.baseAttack and reply.defenseRolled.base == a.baseDefense,
+		"相遇战 B 方不读地图残血，A 方不加防御")
+	duel._heal("a", 1, "回血")
+	var healed := _roll(duel, "a", 1, 6)
+	check.call(healed.attackRolled.base == a.baseAttack + 1 and healed.attackRolled.sides == 6
+		and healed.defenseRolled.sides == 6, "相遇战回到半血以上立即失效，第三轮不加骰面")
+	var state := Game.new(108)._state
+	var hero: Dictionary = state.players[A]
+	Resources.grant_equipment(state, hero, r, "headwindBoots")
+	hero.hp = 11
+	Pve.start_battle(state, hero, "pve", "wolf", r)
+	duel = Round.new(state, r)
+	duel._lose_hp("a", 1, "掉血")
+	check.call(_roll(duel, "a", 1, 6).attackRolled.base == hero.baseAttack + 2 and hero.hp == 10,
+		"PvE 掉到半血，下一次读攻击立即生效")
+	Resources.remove_equipment_stats(state, hero, hero.equipment.front().instanceId, r)
+	var restored := Pve.Selectors.derived(hero, r)
+	check.call(restored.attack == hero.baseAttack and restored.movementDiceCount == 1, "卸下逆风长靴移除两项加成")
+
+
+func _houndstep_boots() -> void:
+	for sides in [4, 6, 7]:
+		var game := Game.new(108)
+		var state := game._state
+		var hero: Dictionary = state.players[state.activePlayerId]
+		Resources.grant_equipment(state, hero, r, "houndstepBoots")
+		if sides == 4:
+			Resources.grant_equipment(state, hero, r, "turtleShell")
+		if sides == 7:
+			hero.equipment[0].enhanced = true
+			Resources.grant_equipment(state, hero, r, "inkBambooBracelet")
+		hero.blessings.append({"kind":"windrunner"})
+		hero.nextMovementRollPenalty = 2
+		var dice := [7, 7] if sides == 7 else [sides]
+		var value: int = dice.size() * sides + 1 - 2
+		state.map.tiles[hero.position + value].type = "spring"
+		var cursor := {"rngSeed": 1}
+		state.rngSeed = cursor.rngSeed
+		for i in dice.size():
+			Pve.State.roll_die(cursor, sides)
+		check.call(game.submit(hero.id, {"type":"rollMovement"}), "猎踪靴正常移动")
+		var event: Dictionary = game._state.lastEvents.front()
+		check.call(event.sides == sides and event.dice == dice and event.value == value and game._state.rngSeed == cursor.rngSeed,
+			"猎踪靴逐颗取 D%d 最高面，照常消耗随机数，总步数再加赐福、扣惩罚" % sides)
+	var duel := _duel(["houndstepBoots"])
+	check.call(_roll(duel, "b", 1, 6).defenseRolled.sides == 6
+		and _roll(duel, "a", 1, 6).attackRolled.sides == 6, "猎踪靴不改变攻防骰面")
 
 
 func _opening() -> void:
@@ -308,18 +483,21 @@ func _stone_ring() -> void:
 
 func _rejection() -> void:
 	var rules := r.duplicate(true)
-	var game := Game.new(108, {}, [A, B], rules)
-	var hero: Dictionary = game._state.players[game._state.activePlayerId]
-	Resources.grant_equipment(game._state, hero, rules, "travelerBoots")
-	var before := game.snapshot()
-	rules.equipment.travelerBoots.effects.beforeMovementRoll.handler = "missing"
-	check.call(not game.submit(hero.id, {"type":"rollMovement"}) and game.snapshot() == before,
-		"移动处理器缺失时不改变位置或随机序列")
-	game = Game.new(108, {}, [A, B], rules)
-	hero = game._state.players[game._state.activePlayerId]
-	Resources.grant_equipment(game._state, hero, rules, "scoutShortbow")
-	Pve.start_battle(game._state, hero, "pve", "wolf", rules)
-	before = game.snapshot()
-	rules.equipment.scoutShortbow.effects.beforeRoll.handler = "missing"
-	check.call(not game.submit(hero.id, {"type":"submitScrollChoice", "side":"a"}) and game.snapshot() == before,
-		"短弓处理器缺失时撤销出牌决定，不消耗首击")
+	for kind: String in ["travelerBoots", "houndstepBoots"]:
+		var game := Game.new(108, {}, [A, B], rules)
+		var hero: Dictionary = game._state.players[game._state.activePlayerId]
+		Resources.grant_equipment(game._state, hero, rules, kind)
+		var before := game.snapshot()
+		rules.equipment[kind].effects.beforeMovementRoll.handler = "missing"
+		check.call(not game.submit(hero.id, {"type":"rollMovement"}) and game.snapshot() == before,
+			kind + " 移动处理器缺失时不改变位置或随机序列")
+	var hooks := {"scoutShortbow":"beforeRoll", "headwindBoots":"modifiers"}
+	for kind: String in hooks:
+		var game := Game.new(108, {}, [A, B], rules)
+		var hero: Dictionary = game._state.players[game._state.activePlayerId]
+		Resources.grant_equipment(game._state, hero, rules, kind)
+		Pve.start_battle(game._state, hero, "pve", "wolf", rules)
+		var before := game.snapshot()
+		rules.equipment[kind].effects[hooks[kind]].handler = "missing"
+		check.call(not game.submit(hero.id, {"type":"submitScrollChoice", "side":"a"}) and game.snapshot() == before,
+			kind + " 战斗处理器缺失时撤销出牌决定，保留原战斗状态")

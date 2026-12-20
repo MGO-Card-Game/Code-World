@@ -139,7 +139,78 @@ func run() -> void:
 	check.call(slot.info.get("forged", false) and slot.tooltip_text.contains("精准卷轴") and slot.tooltip_text.contains("强化 · 攻击 +1")
 		and not Catalog.equipment_info("echoBlade").has("forged"), "装备档案同时保留强化、铭刻和基础效果")
 	main._on_leave_room()
+	await _evolution()
 	main.playback_speed.set_pressed_no_signal(fast)
 	main._set_playback_speed(fast)
 	main.set_process(running)
+	await _settle()
+
+
+func _evolution() -> void:
+	main.playback_speed.set_pressed_no_signal(false)
+	main._set_playback_speed(false)
+	client.start_local_game(59)
+	var game := client._local_host._game
+	var seat: String = client.room.seat
+	var hero: Dictionary = game._state.players[seat]
+	hero.gold = 300
+	hero.scrolls.clear()
+	Resources.grant_equipment(game._state, hero, game._data, "oniBlade")
+	Resources.grant_scroll(game._state, hero, game._data, "might")
+	var blade: Dictionary = hero.equipment.front()
+	blade.inscription = "precision"
+	var forge = main.overlay_host.forge_overlay
+	for level in 4:
+		var s := game._state
+		s.players[seat].position = 3
+		Tiles.resolve_tile(s, s.map.tiles[3], true, game._data)
+		client._publish_local_room()
+		main._skip_playback()
+		await _settle()
+		var tier: String = ["N", "R", "SR", "PR"][level]
+		check.call(forge.slots.get_child(0).accessibility_name.ends_with(tier), "锻造装备位读出当前档位 " + tier)
+		Pointer.click_button(forge.inscribe)
+		await _settle()
+		check.call(forge.submit.text.contains(str(40 + level * 20)) and forge.speech.text.contains(tier + " 级装备"),
+			"铭刻报价和铁匠台词都使用当前稀有度 " + tier)
+		Pointer.click_button(forge.enhance)
+		await _settle()
+		if level == 3:
+			check.call(not forge.submit.visible and forge.preview.text.contains("已满级"), "进化后不能再强化")
+		else:
+			var transition: String = ["N → R", "R → SR", "SR → PR"][level]
+			check.call(forge.preview.text.contains(transition) and forge.submit.text.contains(str(60 + level * 40))
+				and forge.submit.text.contains("确认进化") == (level == 2), "锻造前展示目标档位及价格 " + transition)
+			Pointer.click_button(forge.submit)
+			await _settle()
+			if level == 2:
+				check.call(forge.stage.evolving and not forge.submit.visible and forge.leave.disabled
+					and forge.wallet.text == "140 金币" and not forge.preview.text.contains("里·鬼切"), "落锤前保留原刀与余额")
+				main._process(1.26)
+				await _settle()
+				var elapsed: float = forge.stage.progress
+				check.call(elapsed > 0.49 and elapsed < 0.51 and forge.wallet.text == "0 金币", "鬼面出现时已扣费")
+				await _shot("oni-mask")
+				client._publish_local_room()
+				await _settle()
+				check.call(is_equal_approx(forge.stage.progress, elapsed), "重复快照不重新播放进化")
+				main._process(0.80)
+				await _settle()
+				check.call(forge.preview.text.contains("里·鬼切") and forge.detail.text.contains("防御属性减半"), "斩开鬼面后显示进化效果")
+				await _shot("oni-awakened")
+			else:
+				check.call(not forge.stage.evolving, "前两次强化沿用普通落锤 " + tier)
+			main._skip_playback()
+			await _settle()
+			check.call(forge.preview.text.contains(transition) and forge.detail.text.contains("攻击 +%d" % (level + 1))
+				and not forge.leave.disabled, "收据展示升档及累计加成 " + transition)
+		Pointer.click_button(forge.leave)
+		await _settle()
+	Pointer.click_button(main.roster._cards[seat])
+	Pointer.click_button(main.roster.info_card)
+	await _settle()
+	var slot = main.inspect_overlay.inventory.gear_buttons[blade.instanceId]
+	check.call(slot.info.name == "里·鬼切" and slot.info.rarity == "PR" and slot.art == Art.icon("oniBladeAwakened")
+		and slot.tooltip_text.contains("攻击 +3") and slot.tooltip_text.contains("精准卷轴"), "原实例在背包显示新图标、满级攻击和铭刻")
+	main._on_leave_room()
 	await _settle()

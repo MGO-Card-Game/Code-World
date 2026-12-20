@@ -20,7 +20,13 @@ func run() -> void:
 	var equipment := []
 	for sheet in ShopArt.SHEETS:
 		if sheet != "provisions": equipment.append_array(ShopArt.SHEETS[sheet])
-	_same_ids(equipment, c.equipment.keys(), "装备图集")
+	equipment.append_array(ShopArt.UNIQUE_ICONS.keys())
+	_same_ids(equipment, c.equipment.keys(), "装备图集和独立图标")
+	_asset("shop/oni_mask")
+	_asset("shop/oni_dusk")
+	var awakened := ShopArt.icon("oniBladeAwakened")
+	check.call(awakened != null and awakened.get_size() == Vector2(32, 32) and awakened != ShopArt.icon("oniBlade"),
+		"里·鬼切有独立的 32 像素图标")
 	for file in ["shop/items", "rewards/items", "sprites/scroll_back", "sprites/scroll_back_small"]: _asset(file)
 	for category in r.slots: _asset("icons/eq_" + category)
 	for id in r.affixes: _asset("icons/affix_" + id)

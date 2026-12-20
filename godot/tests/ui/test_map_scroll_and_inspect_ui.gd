@@ -157,6 +157,14 @@ func _test_resources() -> void:
 	var wearer := hero.merged({"equipment": [{"instanceId":"suit", "kind":"slimeSuit"}]}, true)
 	check.call(InspectCombat.traveler(wearer, "defense", wearer.baseDefense, []).die == "D4",
 		"粘液服的档案防御骰显示 D4")
+	wearer = hero.merged({"equipment":[{"instanceId":"boots", "kind":"headwindBoots"}], "blessings":[],
+		"hp":20, "maxHp":20}, true)
+	var duel := {"kind":"pvp", "bPlayerId":A, "hpB":10}
+	var hit := {"type":"battleDamage", "targetSide":"b", "hpBefore":11, "hpAfter":10}
+	var stats := InspectCombat.traveler(wearer, "attack", wearer.baseAttack, [], duel)
+	check.call(stats.value == wearer.baseAttack + 2 and stats.hint.contains("逆风长靴")
+		and InspectCombat.traveler(wearer, "attack", wearer.baseAttack, [hit], duel).value == wearer.baseAttack,
+		"相遇战档案按已播到的战斗生命显示逆风长靴加攻")
 	state.phase = {"kind": "awaitingRoll"}
 	hero.position = 62
 	hero.color = "#55bde8"
@@ -242,6 +250,17 @@ func _test_resources() -> void:
 		and not main.board.movement_picker.visible and main.router.end_turn.visible, "掷骰后从背包选点只提交一次")
 	_press(main.roster._buttons.retrace, {"type":"useMapScroll", "instanceId":"retrace"})
 	_check_reason("battlefieldMedicine", "已无移动骰可放弃")
+	state.phase.movementScrollBlocked = true
+	state.viewerPlayableScrollIds.map.erase("s-2")
+	_broadcast()
+	_check_reason("s-2", "猎踪靴")
+	state.viewerPlayableScrollIds.map.append("s-2")
+	state.phase = {"kind":"turnComplete", "movementRollBlocked":true}
+	_broadcast()
+	check.call(main.router.guidance.text.contains("猎踪靴") and main.router.end_turn.visible
+		and main.router.movement_die.disabled and not main.router.movement_die.visible, "猎踪靴使用卷轴后可结束回合，不能掷骰")
+	_press(main.roster._buttons.retrace, {"type":"useMapScroll", "instanceId":"retrace"})
+	state.phase = {"kind":"turnComplete"}
 	state.viewerPlayableScrollIds.map.erase("s-1")
 	_broadcast()
 	_check_reason("s-1", "当前无法使用")

@@ -2,18 +2,23 @@ extends RefCounted
 
 const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
+const Progress = preload("res://scripts/shared/data/equipment_progress.gd")
 
 
-static func bonus(player: Dictionary, type: String, target: String, data: Dictionary) -> int:
+static func bonus(player: Dictionary, type: String, target: String, data: Dictionary, battle_hp := -1) -> int:
 	var total := 0
 	for item: Dictionary in player.equipment:
 		var definition: Dictionary = data.equipment[item.kind]
 		total += _sum(definition.get("modifiers", []), type, target)
-		if item.get("enhanced", false):
-			total += _sum([data.forge.enhancements[definition.category]], type, target)
+		var level := Progress.level(item, data)
+		if level > 0:
+			total += level * _sum([data.forge.enhancements[definition.category]], type, target)
 		var effects: Dictionary = definition.get("effects", {})
 		if effects.has("modifiers"):
-			var result := Handlers.dispatch_effect(effects.modifiers, {"player": player, "item": item}, data)
+			var context := {"player": player, "item": item, "ownMaxHp": player.maxHp,
+				"ownHp": battle_hp if battle_hp >= 0 else player.hp}
+			var result := Handlers.dispatch_effect(effects.modifiers, context, data)
 			# Battle entry validates the complete equipment before mutating state.
 			if result.ok:
 				total += _sum(result.value, type, target)
@@ -35,9 +40,9 @@ static func _sum(modifiers: Array, type: String, target: String) -> int:
 	return value
 
 
-static func combat_stat(player: Dictionary, stat: String, data: Dictionary) -> int:
+static func combat_stat(player: Dictionary, stat: String, data: Dictionary, battle_hp := -1) -> int:
 	var base: int = player.baseAttack if stat == "attack" else player.baseDefense
-	return maxi(0, base + bonus(player, "statBonus", stat, data))
+	return maxi(0, base + bonus(player, "statBonus", stat, data, battle_hp))
 
 
 static func pvp_hp_transfer_amount(winner: Dictionary, loser: Dictionary, data: Dictionary) -> int:
@@ -84,6 +89,32 @@ static func enemy_stats(battle: Dictionary, data: Dictionary) -> Dictionary:
 	return {"name":title, "maxHp":int(enemy.maxHp) + _sum(modifiers, "maxHp", ""),
 		"attack":int(enemy.attack) + _sum(modifiers, "statBonus", "attack"),
 		"defense":int(enemy.defense) + _sum(modifiers, "statBonus", "defense")}
+
+
+static func exclusive_movement(player: Dictionary, data: Dictionary) -> bool:
+	for item: Dictionary in player.equipment:
+		if data.equipment[item.kind].get("effects", {}).get("exclusiveMovement", false):
+			return true
+	return false
+
+
+static func movement_roll_blocked(state: Dictionary, data: Dictionary) -> bool:
+	return state.get("usedMovementScroll", false) and exclusive_movement(state.players[state.activePlayerId], data)
+
+
+static func movement_scroll_blocked(state: Dictionary, data: Dictionary) -> bool:
+	# 跳过、放弃和被替代的移动骰都没有实际投掷。
+	return state.has("lastMovementRoll") and exclusive_movement(state.players[state.activePlayerId], data)
+
+
+static func playable_map_scrolls(state: Dictionary, data: Dictionary) -> Array:
+	var player: Dictionary = state.players[state.activePlayerId]
+	var ids := playable_scrolls(player, "map", {}, data)
+	if movement_scroll_blocked(state, data):
+		for card: Dictionary in player.scrolls:
+			if Catalog.is_movement_scroll(card.kind):
+				ids.erase(card.instanceId)
+	return ids
 
 
 static func playable_scrolls(player: Dictionary, timing: String, battle: Dictionary, data: Dictionary,

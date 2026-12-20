@@ -19,7 +19,9 @@ func run() -> void:
 			if item.has("rarity"):
 				check.call(item.rarity in c.rarities, "稀有度 " + id)
 	_same_ids(r.pools.scrolls, c.scrolls.keys().filter(func(id): return c.scrolls[id].drawable), "常规卷轴")
-	_same_ids(r.pools.equipment, r.equipment.keys(), "装备池")
+	var drawable: Array = r.equipment.keys().filter(func(id): return r.equipment[id].get("drawable", true))
+	_same_ids(r.pools.equipment, drawable, "装备池")
+	_same_ids(drawable, c.equipment.keys().filter(func(id): return c.equipment[id].get("drawable", true)), "目录可抽取装备")
 	_same_ids(r.pools.blessings, c.blessings.keys().filter(func(id): return c.blessings[id].enabled), "赐福池")
 	for id: String in ["unlimitedBlades", "scrollArsenal"]:
 		check.call(id in r.pools.blessings and r.blessings[id].enabled and r.blessings[id].weight == 1,
@@ -35,9 +37,14 @@ func run() -> void:
 	check.call(c.equipmentCategories.slotLimits == r.slots and c.statGrowth == r.growth.stats, "槽位上限和成长数值")
 	for key in r.slots:
 		check.call(_integer(r.slots[key]) and r.slots[key] > 0, "槽位 " + key)
-		_same_ids(r.pools.equipmentByCategory[key], r.equipment.keys().filter(func(id): return r.equipment[id].category == key), key)
+		_same_ids(r.pools.equipmentByCategory[key], drawable.filter(func(id): return r.equipment[id].category == key), key)
 	for id in r.equipment:
 		check.call(r.equipment[id].category in r.slots, "装备槽位 " + id)
+		if r.equipment[id].has("evolvesTo"):
+			var evolved: Dictionary = r.equipment.get(r.equipment[id].evolvesTo, {})
+			check.call(evolved.get("evolvedFrom") == id and not evolved.get("drawable", true)
+				and evolved.category == r.equipment[id].category and c.rarities.find(evolved.rarity) > c.rarities.find(r.equipment[id].rarity),
+				id + " 进化目标同槽、升档、仅由进化获得")
 	for id in r.enemies:
 		for field in ENEMY_STATS:
 			var value = r.enemies[id].get(field)
@@ -86,13 +93,20 @@ func _card_descriptions() -> void:
 	check.call(c.equipment.shadowlessSword.description.contains("【比点胜出】")
 		and c.equipment.steadfastCloak.description.contains("【比点落败】"), "比点从佩戴者视角描述")
 	check.call(c.equipment.twinRapier.description.contains("首颗") and c.equipment.twinRapier.description.contains("首次攻击不触发")
-		and c.equipment.stormstepBoots.description.contains("第 1 轮由你先攻") and "damageFloor" in c.equipment.oniBlade.keywords,
-		"首颗骰、先攻和伤害下限")
+		and c.equipment.stormstepBoots.description.contains("第 1 轮由你先攻"), "首颗骰和先攻")
+	check.call(c.equipment.oniBlade.rarity == "N" and c.equipment.oniBlade.description.contains("第三次进化为里·鬼切")
+		and not c.equipment.oniBlade.description.contains("精英") and not c.keywords.has("damageFloor")
+		and c.equipment.oniBladeAwakened.rarity == "PR" and c.equipment.oniBladeAwakened.description.contains("防御属性减半"),
+		"鬼切与里·鬼切分开登记，移除精英胜场和旧伤害下限")
 	var wall: Dictionary = c.equipment.ultimateWall
 	check.call(wall.description == "基础攻击 −2、防御骰上限 +2。\n【攻守转换】按当前所在阶段提高防御。山脚 +1，山腰 +2，峰顶 +3。"
 		and not c.keywords.has("ultimateWall"), "终极壁垒的固定属性和各阶段防御分行显示")
 	_same_ids(r.handlers[r.equipment.ultimateWall.effects.modifiers.handler].parameters.keys(),
 		r.map.regions.map(func(region): return region.id), "终极壁垒防御加成覆盖全部地图阶段")
+	check.call(c.equipment.headwindBoots.rarity == "R" and c.equipment.headwindBoots.description
+		== "移动骰数量 +1。\n生命不高于上限的 50% 时，攻击 +2。", "逆风长靴按新属性与生命条件分行显示")
+	check.call(c.equipment.houndstepBoots.rarity == "SR" and c.equipment.houndstepBoots.description
+		== "每颗移动骰必定取【最高面】。\n同一回合内，移动卷轴与移动骰只能选用一种。", "猎踪靴显示最高面和同回合限制")
 	check.call(c.scrolls.lureHornTaunt.description.contains("攻击总值 −2")
 		and not c.equipment.warDrumEarring.description.contains("骰点总值"), "固定加值不改变比点")
 	var changed: Dictionary = r.scrolls.might.duplicate(true)

@@ -177,6 +177,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	var labels: Array[String] = []
 	message.text = playback.dock_message(state) if playback != null else state.get("message", {}).get("text", "")
 	guidance.text = PHASE_GUIDANCE.get(kind, kind)
+	if phase.get("movementRollBlocked", false):
+		guidance.text = "猎踪靴 · 继续出牌或结束回合"
 	if playing:
 		var event := playback.queue.current_event()
 		# 泉水旁白期间保留实际恢复量。满血时掷骰后直接播旁白。
@@ -212,7 +214,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	var can_act := not playing and viewer == active
 	_roll_action = "rollSpring" if kind == "springRoll" else "rollMovement"
 	spring_hint.visible = kind == "springRoll"
-	movement_die.disabled = not can_act or kind not in ["awaitingRoll", "springRoll"]
+	movement_die.disabled = not can_act or kind not in ["awaitingRoll", "springRoll"] or phase.get("movementRollBlocked", false)
 	end_turn.disabled = not can_act or kind != "turnComplete"
 	_can_open_gate = can_act and kind == "awaitingRoll" and state.get("canOpenBossGate", false)
 	_can_visit_camp = not end_turn.disabled and state.get("canUseCampShop", false)

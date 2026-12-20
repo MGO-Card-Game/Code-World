@@ -46,6 +46,9 @@ static func grant_equipment(state: Dictionary, player: Dictionary, data: Diction
 	if kind.is_empty():
 		kind = pick_equipment(state, data, data.rarity.defaultTier)
 	var info: Dictionary = data.equipment[kind]
+	if not info.get("drawable", true):
+		Handlers.reject(state, Handlers.Registry.rejection("Equipment requires evolution: " + kind))
+		return {}
 	var item := {"instanceId": State.make_instance_id(state, "equipment"), "kind": kind}
 	var reward := {"resourceType": "equipment", "name": info.name, "publicName": info.name}
 	if not has_free_equipment_slot(player, kind, data):

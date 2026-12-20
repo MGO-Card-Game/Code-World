@@ -42,7 +42,10 @@ func _max_hp(side: String) -> int:
 
 
 func _stat(side: String, kind: String) -> int:
-	return Selectors.combat_stat(players[side], kind, data) if players.has(side) else enemy_stats[kind]
+	if not players.has(side):
+		return enemy_stats[kind]
+	# 相遇战的生命只记在本场战斗里，不能从地图角色读取。
+	return Selectors.combat_stat(players[side], kind, data, battle["hp" + side.to_upper()])
 
 
 func _sync_pve_hp() -> void:
@@ -55,7 +58,7 @@ static func new_roll_modifiers() -> Dictionary:
 		"rollAttempts": 1, "rollSelection": "highest", "extremeFaces": false, "minimumRoll": 1,
 		"maxRollDice": 0, "fixedRollDice": 0, "fixedRollValue": 0, "bonusDamage": 0,
 		"minimumDamage": 0, "extraAttacks": 0, "damageReduction": 0, "damageCap": MAX_SAFE_INTEGER,
-		"fullDamageOnFailedDefense": false, "postRoundSelfHpLoss": 0}
+		"fullDamageOnFailedDefense": false, "halveDefenseStat": false, "postRoundSelfHpLoss": 0}
 
 
 ## 档案与实际投骰共用骰数和面数。查询规格不消耗随机数。
@@ -188,23 +191,23 @@ func _enemy_hooks(timing: String, extra: Dictionary) -> bool:
 	return true
 
 
-func _emit_roll(kind: String, side: String, roll: Dictionary, modifiers: Dictionary) -> int:
+func _emit_roll(kind: String, side: String, roll: Dictionary, modifiers: Dictionary) -> Dictionary:
 	var base := _stat(side, kind)
 	var total := base + int(roll.sum) + int(modifiers.flatBonus)
-	State.emit(state, {"type": kind + "Rolled", "side": side, "dice": roll.dice, "die": roll.sum,
-		"sides": roll.sides, "base": base, "flatBonus": modifiers.flatBonus, "total": total})
-	return total
+	var event := {"type": kind + "Rolled", "side": side, "dice": roll.dice, "die": roll.sum,
+		"sides": roll.sides, "base": base, "flatBonus": modifiers.flatBonus, "total": total}
+	State.emit(state, event)
+	return event
 
 
-func _lose_hp(side: String, amount: int, line: String, ability_source := "") -> bool:
+func _lose_hp(side: String, amount: int, line: String, details: Dictionary = {}) -> bool:
 	var key := "hp" + side.to_upper()
 	var before: int = battle[key]
 	var loss := maxi(0, amount)
 	battle[key] = maxi(0, before - loss)
 	var event := {"type": "battleDamage", "targetSide": side, "amount": loss, "hpBefore": before,
 		"hpAfter": battle[key], "hpMax": _max_hp(side)}
-	if not ability_source.is_empty():
-		event.abilitySource = ability_source
+	event.merge(details)
 	State.emit(state, event)
 	_log(line)
 	_sync_pve_hp()
@@ -218,12 +221,12 @@ func _pre_roll_damage(target: String, raw: int) -> int:
 func _ability_damage(raw: int, ability: String) -> bool:
 	var amount := _pre_roll_damage("a", raw)
 	var line := func(dealt: int) -> String: return "%s发动%s，%s受到 %d 点伤害。" % [names.b, ability, names.a, dealt]
-	if deal_battle_damage("b", "a", amount, line, battle.enemyId):
+	if deal_battle_damage("b", "a", amount, line, {"abilitySource": battle.enemyId}):
 		winner = "b"
 	return winner == "b"
 
 
-func deal_battle_damage(source: String, target: String, amount: int, line: Callable, ability_source := "") -> bool:
+func deal_battle_damage(source: String, target: String, amount: int, line: Callable, details: Dictionary = {}) -> bool:
 	var incoming := maxi(0, amount)
 	# 单次减免与伤害上限分开收集，结算结果不依赖装备穿戴顺序。
 	var remaining := {"damage": incoming, "cap": incoming, "minimumHpAfter": 0}
@@ -249,7 +252,7 @@ func deal_battle_damage(source: String, target: String, amount: int, line: Calla
 			return false
 	if target != battle.attacker:
 		_defense_damage_taken += int(remaining.damage)
-	var defeated := _lose_hp(target, remaining.damage, line.call(remaining.damage), ability_source)
+	var defeated := _lose_hp(target, remaining.damage, line.call(remaining.damage), details)
 	if remaining.minimumHpAfter > battle[hp_key]:
 		_heal(target, int(remaining.minimumHpAfter) - int(battle[hp_key]), "不灭王铠")
 	return defeated and battle[hp_key] == 0
@@ -414,16 +417,26 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 		return -1
 	if not _equipment_hooks(defender, "afterDefensiveOpposedRoll", defense_context.merged(rolls)):
 		return -1
-	var attack_total := _emit_roll("attack", attacker, attack_roll, attack)
-	var defense_total := _emit_roll("defense", defender, defense_roll, defense)
-	var blocked := 0 if defense.fullDamageOnFailedDefense and defense_total < attack_total else defense_total
+	var attack_total: int = _emit_roll("attack", attacker, attack_roll, attack).total
+	var guard := _emit_roll("defense", defender, defense_roll, defense)
+	var defense_total: int = guard.total
+	var blocked := defense_total
+	var details := {}
+	# 幸运披风用原始攻防总值判定。里·鬼切只折半本次抵扣中的属性部分。
+	if defense.fullDamageOnFailedDefense and defense_total < attack_total:
+		blocked = 0
+	elif attack.halveDefenseStat and guard.base > 0:
+		var effective := floori(guard.base / 2.0)
+		blocked -= int(guard.base) - effective
+		details.effectiveDefense = blocked
+		_log("里·鬼切使防御属性由 %d 降至 %d，本次抵扣 %d 点。" % [guard.base, effective, blocked])
 	var amount := maxi(0, maxi(0, attack_total - blocked) + int(attack.bonusDamage) - int(defense.damageReduction))
 	amount = mini(defense.damageCap, maxi(attack.minimumDamage, amount))
 	var hp_key := "hp" + defender.to_upper()
 	var hp_before: int = battle[hp_key]
 	var line := func(dealt: int) -> String:
 		return "%s 攻击 %d 对 防御 %d，%s受到 %d 点伤害。" % [names[attacker], attack_total, defense_total, names[defender], dealt]
-	if deal_battle_damage(attacker, defender, amount, line):
+	if deal_battle_damage(attacker, defender, amount, line, details):
 		winner = attacker
 		return 0
 	if state.has("_ruleRejection"):

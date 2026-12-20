@@ -27,6 +27,7 @@ static func advance_completed_turn(state: Dictionary, data: Dictionary) -> void:
 	state.activePlayerId = State.next_player_id(state)
 	state.turn += 1
 	state.erase("lastMovementRoll")
+	state.erase("usedMovementScroll")
 	state.erase("movementOrigin")
 	var incoming: Dictionary = state.players[state.activePlayerId]
 	var line := "轮到%s行动。" % incoming.name

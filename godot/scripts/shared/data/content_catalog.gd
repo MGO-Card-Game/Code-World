@@ -4,6 +4,7 @@ extends RefCounted
 const CATALOG_PATH := "res://data/content_catalog.json"
 const CardDescription = preload("res://scripts/shared/data/card_description.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
+const Progress = preload("res://scripts/shared/data/equipment_progress.gd")
 
 static var _data: Dictionary = {}
 static var _loaded := false
@@ -60,6 +61,10 @@ static func is_interference_scroll(kind: String) -> bool:
 	return scroll_info(kind).get("group", "") == "interference"
 
 
+static func is_movement_scroll(kind: String) -> bool:
+	return scroll_info(kind).get("group", "") == "movement"
+
+
 static func enemy_info(kind: String) -> Dictionary:
 	return _info("enemies", kind)
 
@@ -76,25 +81,31 @@ static func equipment_info(kind: String) -> Dictionary:
 	return _info("equipment", kind)
 
 
-static func enhancement_text(category: String) -> String:
+static func enhancement_text(category: String, level := 1) -> String:
 	var modifier: Dictionary = Rules.load_rules().forge.enhancements.get(category, {})
 	if modifier.is_empty():
 		return ""
 	var stat: String = {"weapon": "攻击", "armor": "防御", "shoes": "移动骰上限"}[category]
-	return "%s +%d" % [stat, modifier.value]
+	return "%s +%d" % [stat, int(modifier.value) * level]
 
 
 ## 同种装备可有不同的锻造记录。详情只扩展当前实例，保留目录原文。
 static func equipped_info(item: Dictionary) -> Dictionary:
 	var base := equipment_info(item.kind)
+	if base.is_empty():
+		return {}
+	var rules := Rules.load_rules()
+	var level := Progress.level(item, rules)
 	var extra := PackedStringArray()
-	if item.get("enhanced", false):
-		extra.append("强化 · " + enhancement_text(base.category))
+	if level > 0:
+		var prefix := "强化 %d 次" % level if item.has("enhanceLevel") or level > 1 else "强化"
+		extra.append(prefix + " · " + enhancement_text(base.category, level))
 	if item.has("inscription"):
 		extra.append("铭刻 · 开战时获得一张本场限定的「%s」。" % scroll_name(item.inscription))
 	if extra.is_empty():
 		return base
-	return base.merged({"forged": true, "description": base.description + "\n" + "\n".join(extra)}, true)
+	return base.merged({"forged": true, "rarity": Progress.rarity(item, rules),
+		"description": base.description + "\n" + "\n".join(extra)}, true)
 
 
 static func blessing_info(kind: String) -> Dictionary:

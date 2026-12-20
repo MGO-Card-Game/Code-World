@@ -4,12 +4,16 @@ extends Control
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const Hammer = preload("res://assets/shop/smith_hammer.png")
+const Awakening = preload("res://scripts/client/ui/shop/oni_awakening.gd")
 const STEEL := Color("8580a5")
 const HOT := Color("ff903c")
 
 var _item: Texture2D
+var _previous: Texture2D
 var _tint: Color
 var progress := 1.0
+var evolving: bool:
+	get: return _previous != null
 
 
 func _init() -> void:
@@ -20,8 +24,9 @@ func _init() -> void:
 	clip_contents = true
 
 
-func present(kind: String, inscription: bool) -> void:
+func present(kind: String, inscription: bool, previous_kind := "") -> void:
 	_item = Art.equipment_icon(kind)
+	_previous = Art.equipment_icon(previous_kind) if not previous_kind.is_empty() else null
 	_tint = Color("78e5ff") if inscription else HOT
 	queue_redraw()
 
@@ -39,6 +44,9 @@ func _draw() -> void:
 	var pulse := 0.0 if progress < hit else exp(-10 * t)
 	var center := Vector2(floorf(size.x * 0.5), floorf(size.y * 0.64))
 	var origin := center + Vector2(0, roundf(5 * pulse))
+	if evolving and progress >= hit:
+		Awakening.draw_reveal(self, _item, t)
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color("130e21"))
 	for i in 28:
 		var ember := Vector2(fmod(i * 91, size.x), size.y - fmod(i * 51 + progress * 64, size.y))
@@ -52,7 +60,7 @@ func _draw() -> void:
 		var ray := Vector2.RIGHT.rotated(i * TAU / 10)
 		var start := pos + ray * (38 + t * 14)
 		draw_line(start.round(), (start + ray * (14 + 44 * pulse)).round(), Color(_tint, t * 0.35 + pulse * 0.5), 2)
-	draw_texture_rect(_item, Rect2(pos - Vector2(32, 32), Vector2(64, 64)), false)
+	draw_texture_rect(_previous if evolving else _item, Rect2(pos - Vector2(32, 32), Vector2(64, 64)), false)
 	if t > 0:
 		_sparks(origin - Vector2(0, 40), t)
 		draw_circle(origin - Vector2(0, 40), 55 * pulse, Color("fff6ce", pulse))

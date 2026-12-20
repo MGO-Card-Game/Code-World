@@ -41,6 +41,7 @@ func run() -> void:
 	_test_offer()
 	_test_offer_retry()
 	_test_confirmation()
+	_test_oni_preview()
 	_test_discard()
 	_test_growth()
 	_test_game_over()
@@ -250,6 +251,16 @@ func _test_confirmation() -> void:
 	_broadcast(C)
 	check.call(not trade.left.coins.is_visible_in_tree() and trade.right.coins.is_visible_in_tree()
 		and trade.right.coins.text == "12 金币", "zero gold omitted per offer")
+
+
+func _test_oni_preview() -> void:
+	var blade := {"kind":"oniBlade","instanceId":"blade","enhanceLevel":2}
+	var evolved := {"kind":"oniBladeAwakened","instanceId":"rare","enhanceLevel":3}
+	var holder: Dictionary = state.players[A].merged({"equipment":[blade],"blessings":[],"baseAttack":5}, true)
+	var replace := Outcome.Preview.describe(holder, blade, evolved)
+	var decline := Outcome.Preview.describe(holder, {}, evolved)
+	check.call(replace.contains("回收 +80 金币") and replace.contains("攻击 7 → 8") and decline.contains("回收 +150 金币")
+		and holder.equipment == [blade], "回收预览区分已穿戴的 SR 鬼切和新收到的 PR 里·鬼切")
 
 
 func _test_discard() -> void:

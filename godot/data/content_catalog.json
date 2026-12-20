@@ -881,12 +881,13 @@
           "modifiers": true
         },
         {
-          "text": "战斗第 1～2 轮，攻击骰和防御骰上限各 −1。第 3 轮起改为各 +1。"
+          "hook": "modifiers",
+          "text": "生命不高于上限的 {hpPercent}% 时，攻击 +{attack}。"
         }
       ],
       "keywords": [],
       "name": "逆风长靴",
-      "rarity": "N"
+      "rarity": "R"
     },
     "heavyBulwark": {
       "category": "armor",
@@ -918,12 +919,17 @@
       "categoryName": "鞋具",
       "descriptionBlocks": [
         {
-          "modifiers": true
+          "text": "每颗移动骰必定取最高面。"
+        },
+        {
+          "text": "同一回合内，移动卷轴与移动骰只能选用一种。"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "highestFace"
+      ],
       "name": "猎踪靴",
-      "rarity": "N"
+      "rarity": "SR"
     },
     "huntersPointer": {
       "category": "accessory",
@@ -1134,14 +1140,28 @@
           "modifiers": true
         },
         {
-          "text": "跨阶段累计击败 2 只精英怪后，攻击骰上限 +3，攻击伤害下限为 3。仍受伤害上限和受击装备影响。"
+          "text": "每次强化升一档，第三次进化为里·鬼切。"
         }
       ],
-      "keywords": [
-        "damageFloor"
-      ],
+      "keywords": [],
       "name": "鬼切",
-      "rarity": "SR"
+      "rarity": "N"
+    },
+    "oniBladeAwakened": {
+      "category": "weapon",
+      "categoryName": "武器",
+      "drawable": false,
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "text": "普通攻击时，对方防御属性减半，向下取整。防御骰点和本次防御加值不变。"
+        }
+      ],
+      "keywords": [],
+      "name": "里·鬼切",
+      "rarity": "PR"
     },
     "parryShield": {
       "category": "armor",
@@ -1780,7 +1800,6 @@
     "ignoreDefense",
     "directDamage",
     "preRollDamage",
-    "damageFloor",
     "damageCap",
     "selfCost",
     "battleOnly",
@@ -1808,10 +1827,6 @@
     "damageCap": {
       "label": "伤害上限",
       "rule": "指定范围内的单次伤害最多为此值。仅限本次攻防时，不限制直接伤害和掷骰前伤害。"
-    },
-    "damageFloor": {
-      "label": "伤害下限",
-      "rule": "攻防差加上额外伤害并扣除本次攻防减伤后，至少按此值计算。随后仍可被伤害上限和受击装备降低。"
     },
     "directDamage": {
       "label": "直接伤害",

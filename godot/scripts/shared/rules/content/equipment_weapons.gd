@@ -3,13 +3,6 @@ extends RefCounted
 const Scrolls = preload("res://scripts/shared/rules/content/scrolls.gd")
 
 
-static func _oni_unlocked(player: Dictionary) -> bool:
-	var victories := 0
-	for progress: Dictionary in player.stageProgress.values():
-		victories += int(progress.eliteVictories)
-	return victories >= 2
-
-
 static func black_iron_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if c.dieKind == "attack":
 		c.modifiers.rollAttempts = maxi(c.modifiers.rollAttempts, 2)
@@ -29,14 +22,9 @@ static func dragon_fang_attack_start(c: Dictionary, parameters: Dictionary, _dat
 		c.grantBattleScroll.call(parameters.scroll)
 
 
-static func oni_modifiers(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> Array:
-	return [{"type": "dieSides", "die": "attack", "value": 3}] if _oni_unlocked(c.player) else []
-
-
-static func oni_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
-	if c.dieKind == "attack" and _oni_unlocked(c.player):
-		c.modifiers.minimumDamage = maxi(c.modifiers.minimumDamage, 3)
-		c.addBattleLog.call("鬼切已经解锁，本次攻击的伤害下限为 3。")
+static func awakened_oni_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	if c.dieKind == "attack":
+		c.modifiers.halveDefenseStat = true
 
 
 static func shadowless_after_opposed_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:

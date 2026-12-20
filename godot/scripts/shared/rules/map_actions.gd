@@ -7,6 +7,7 @@ const Economy = preload("res://scripts/shared/rules/economy.gd")
 const Movement = preload("res://scripts/shared/rules/movement.gd")
 const Stages = preload("res://scripts/shared/rules/stages.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Tiles = preload("res://scripts/shared/rules/tiles.gd")
 const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
@@ -36,6 +37,8 @@ static func roll_movement(state: Dictionary, data: Dictionary) -> bool:
 	if state.phase.kind != "awaitingRoll":
 		return false
 	var player: Dictionary = state.players[state.activePlayerId]
+	if Selectors.movement_roll_blocked(state, data):
+		return false
 	var stats := Selectors.derived(player, data)
 	var dice := []
 	var raw := 0
@@ -44,7 +47,7 @@ static func roll_movement(state: Dictionary, data: Dictionary) -> bool:
 		dice.append(raw)
 		player.erase("forcedMovementRoll")
 	else:
-		var context := {"minimumRoll": 1}
+		var context := {"minimumRoll": 1, "movementSides": stats.movementSides}
 		for item: Dictionary in player.equipment:
 			var hooks: Dictionary = data.equipment[item.kind].get("effects", {})
 			if hooks.has("beforeMovementRoll"):
@@ -152,6 +155,10 @@ func use_map_scroll(action: Dictionary) -> bool:
 			var definition: Dictionary = rules.scrolls[card.kind]
 			if "map" not in definition.timings:
 				return false
+			if Catalog.is_movement_scroll(card.kind):
+				if Selectors.movement_scroll_blocked(draft, rules):
+					return false
+				draft.usedMovementScroll = true
 			return _play_map_card(player, card, definition, action) and _equipment_scroll_use(player, card.kind)
 	return false
 
@@ -266,7 +273,7 @@ func _play_healing_card(player: Dictionary, card: Dictionary, definition: Dictio
 				if effect.amount > 0 and player.hp >= player.maxHp:
 					return false
 			"forfeitMovement":
-				if draft.phase.kind != "awaitingRoll":
+				if not _spend_movement():
 					return false
 				forfeit = true
 			_:
@@ -286,9 +293,17 @@ func _play_healing_card(player: Dictionary, card: Dictionary, definition: Dictio
 	return true
 
 
+## 猎踪靴只禁止投掷。仍未用掉的机会可以由其他卷轴放弃或代替，之后换鞋也不再补回。
+func _spend_movement() -> bool:
+	if draft.phase.kind != "awaitingRoll" and not draft.has("resumeRollAfterScroll"):
+		return false
+	draft.erase("resumeRollAfterScroll")
+	return true
+
+
 func _start_target_choice(player: Dictionary, card: Dictionary, apply: Dictionary, index: int) -> bool:
 	var resume: String = draft.phase.kind
-	if apply.type in ["swapPositions", "startPvpBattle"] and resume != "awaitingRoll":
+	if apply.type in ["swapPositions", "startPvpBattle"] and not _spend_movement():
 		return false
 	var candidates := []
 	for id: String in draft.turnOrder:

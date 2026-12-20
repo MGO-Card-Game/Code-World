@@ -47,7 +47,7 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 		_settled_log.clear()
 	_log_key = key
 	_log_names = names
-	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "rollA", "rollB", "sides", "dice", "base", "flatBonus", "total", "amount", "hpBefore", "hpAfter", "outcome"]
+	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "rollA", "rollB", "sides", "dice", "base", "flatBonus", "total", "effectiveDefense", "amount", "hpBefore", "hpAfter", "outcome"]
 	for event: Dictionary in events:
 		var id := int(event.id)
 		if id <= _last_queued_id:
@@ -182,7 +182,7 @@ static func damage_result(event: Dictionary, offense: Dictionary, guard: Diction
 	var paired: bool = offense.has("total") and guard.has("total") and guard.get("side") == event.targetSide \
 		and offense.get("side") in ["a", "b"] and offense.side != event.targetSide
 	var atk := int(offense.get("total", 0))
-	var def := int(guard.get("total", 0))
+	var def := int(event.get("effectiveDefense", guard.get("total", 0)))
 	var defeated := int(event.hpBefore) > 0 and int(event.hpAfter) == 0
 	var verdict := "击倒" if defeated else "命中"
 	var floating := "−%d" % amount
@@ -206,4 +206,6 @@ static func damage_result(event: Dictionary, offense: Dictionary, guard: Diction
 				detail += " · 造成 %d 点伤害" % amount
 		else:
 			detail = "攻 %d 对 防 %d · %s" % [atk, def, detail]
+		if event.has("effectiveDefense"):
+			detail = "里·鬼切 · " + detail
 	return {"id": int(event.get("id", -1)), "paired": paired, "verdict": verdict, "floating": floating, "detail": detail}

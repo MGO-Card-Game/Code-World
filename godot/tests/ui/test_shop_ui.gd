@@ -308,7 +308,8 @@ func _long_text() -> void:
 			and shop.counter.portrait.size == Vector2(320, 424) and shop.size == Store.Counter.PANEL_MARKET,
 			"长商品说明不截断 %d 行数 %d/%d 店主 %s 画框 %s" % [i, note.get_visible_line_count(), note.get_line_count(), shop.counter.portrait.size, shop.size])
 		if i == 1:
-			check.call(_button(i).tooltip_text.contains(Catalog.keyword_info("damageFloor").rule), "购买前悬停可查鬼切的伤害下限")
+			check.call(_button(i).tooltip_text.contains("第三次进化为里·鬼切")
+				and _button(i).accessibility_name.contains("N"), "购买前标明鬼切基础品质与进化条件")
 		if i in [0, 1, 4]:
 			await _shot("long-%d" % i)
 	await _click(_button(5))

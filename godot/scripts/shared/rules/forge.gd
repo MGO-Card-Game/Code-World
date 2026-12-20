@@ -2,6 +2,7 @@ extends RefCounted
 
 const State = preload("res://scripts/shared/rules/state.gd")
 const Economy = preload("res://scripts/shared/rules/economy.gd")
+const Progress = preload("res://scripts/shared/data/equipment_progress.gd")
 
 
 static func _owned(items: Array, id: Variant) -> Dictionary:
@@ -11,14 +12,18 @@ static func _owned(items: Array, id: Variant) -> Dictionary:
 	return {}
 
 
-## 界面、房主与自动对局共用报价。返回 0 表示无法加工。
+## 先按原装备定价，扣款成功后才写回预览中的新等级和形态。
+static func enhancement_offer(item: Dictionary, data: Dictionary) -> Dictionary:
+	var upgraded := Progress.enhanced_item(item, data)
+	if upgraded.is_empty():
+		return {}
+	var rarity := Progress.rarity(item, data)
+	return {"cost": int(data.forge.enhancePrices.get(rarity, 0)), "item": upgraded,
+		"fromRarity": rarity, "toRarity": Progress.rarity(upgraded, data)}
+
+
 static func enhance_price(item: Dictionary, data: Dictionary) -> int:
-	if item.is_empty() or item.get("enhanced", false):
-		return 0
-	var info: Dictionary = data.equipment[item.kind]
-	if info.category not in data.forge.enhancements:
-		return 0
-	return int(data.forge.enhancePrices.get(info.rarity, 0))
+	return enhancement_offer(item, data).get("cost", 0)
 
 
 static func inscription_fee(equipment_rarity: String, scroll_rarity: String, data: Dictionary) -> int:
@@ -33,7 +38,7 @@ static func inscription_price(item: Dictionary, card: Dictionary, data: Dictiona
 	var info: Dictionary = data.equipment[item.kind]
 	if card.kind == item.get("inscription") or card.kind not in data.forge.inscriptions.get(info.category, []):
 		return 0
-	return inscription_fee(info.rarity, data.scrolls[card.kind].rarity, data)
+	return inscription_fee(Progress.rarity(item, data), data.scrolls[card.kind].rarity, data)
 
 
 static func craft(state: Dictionary, action: Dictionary, data: Dictionary) -> bool:
@@ -49,11 +54,13 @@ static func craft(state: Dictionary, action: Dictionary, data: Dictionary) -> bo
 	var info: Dictionary = data.equipment[item.kind]
 	var cost: int
 	var card := {}
+	var offer := {}
 	match action.get("operation"):
 		"enhance":
 			if action.has("scrollId"):
 				return false
-			cost = enhance_price(item, data)
+			offer = enhancement_offer(item, data)
+			cost = offer.get("cost", 0)
 		"inscribe":
 			card = _owned(player.scrolls, action.get("scrollId"))
 			cost = inscription_price(item, card, data)
@@ -64,8 +71,17 @@ static func craft(state: Dictionary, action: Dictionary, data: Dictionary) -> bo
 	var receipt := {"equipmentId": item.instanceId, "operation": action.operation, "cost": cost}
 	var line: String
 	if card.is_empty():
-		item.enhanced = true
+		var upgraded: Dictionary = offer.item
 		line = "强化了「%s」" % info.name
+		if info.has("evolvesTo"):
+			receipt.fromRarity = offer.fromRarity
+			receipt.toRarity = offer.toRarity
+			receipt.enhanceLevel = upgraded.enhanceLevel
+			if upgraded.kind != item.kind:
+				receipt.evolvedFrom = item.kind
+				line = "将「%s」进化为「%s」" % [info.name, data.equipment[upgraded.kind].name]
+			line += "（%s → %s）" % [receipt.fromRarity, receipt.toRarity]
+		item.assign(upgraded)
 	else:
 		# 材料不作为出牌处理。铭刻公开，手中剩余的卷轴仍是暗牌。
 		player.scrolls.erase(card)

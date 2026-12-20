@@ -99,7 +99,9 @@ func _test_hints() -> void:
 	var progress: Dictionary = state.players[A].stageProgress.foothill
 	state.players[B].stageProgress.foothill.openedTreasureTileIds = [chest.id]
 	board.set_game_state(state, "foothill", null, A)
-	check.call(button.tooltip_text.contains("本席尚未") and button.tooltip_text.contains("重复开启"), "宝箱不沿用别人的领取记录")
+	check.call(button.tooltip_text.contains("本席尚未") and button.tooltip_text.contains("重复开启")
+		and button.tooltip_text.contains("每次必得奖励") and not button.tooltip_text.contains("空箱"),
+		"宝箱提示每次必得奖励，不沿用别人的领取记录")
 	board.set_game_state(state, "foothill", null, B)
 	check.call(button.tooltip_text.contains("本席已从") and button.tooltip_text.contains("重复开启"), "切席后仍能重开已领奖宝箱")
 	progress.erase("openedTreasureTileIds")

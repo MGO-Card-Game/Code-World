@@ -176,6 +176,14 @@ func _prices_and_weights() -> void:
 		check.call(_integer(price), "基础价格 " + str(price))
 	for source in ["treasure", "casino"]:
 		_weights(r[source].outcomes.map(func(row): return row[1]), source)
+	var treasure := {"gold":35, "scroll":21, "equipment":21, "combo":21, "jackpot":2}
+	_same_ids(r.treasure.outcomes.map(func(row): return row[0]), treasure.keys(), "宝箱只含五种非空奖励")
+	var total := 0.0
+	for row: Array in r.treasure.outcomes:
+		check.call(row[1] == treasure.get(row[0]), "宝箱权重 " + row[0])
+		total += row[1]
+	check.call(total == 100 and r.economy.treasureGold == 50 and r.economy.treasureJackpotGold == 300,
+		"宝箱总权重 100，普通金币与 2% 大奖金额独立")
 	_weights(r.blessings.values().map(func(item): return item.weight), "赐福")
 	for chance in [r.map.tunnelChance, r.pools.affixChance]:
 		check.call(chance >= 0 and chance <= 1, "概率范围 " + str(chance))

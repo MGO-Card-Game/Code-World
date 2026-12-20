@@ -2,9 +2,9 @@
 
 **2026-12-20 · 已实施，回归通过**　Godot 本机与联机共用本次调整。石像守卫的「岩甲」先于「狡黠的」判定，诡异肉块的「膨胀」和「崩解」按自身攻击次数结算。
 
-Godot 4.8 下单元测试通过 6,783 项检查，完整回归通过 11,555 项检查，均无运行时错误或孤立节点。2、3、4 席共 6 局[多人模拟](../../godot/tests/integration/run_multiplayer_sim.gd)覆盖 28 个阶段，核对了各席免伤状态、回放和重开。三人局改用种子 4 替代 58，保留交易确认、手牌取舍及第三席获胜的覆盖。
+Godot 4.8 下单元测试通过 6,783 项检查，完整回归通过 11,555 项检查，均无运行时错误或孤立节点。2、3、4 席共 6 局[多人模拟](../../../godot/tests/integration/run_multiplayer_sim.gd)覆盖 28 个阶段，核对了各席免伤状态、回放和重开。三人局改用种子 4 替代 58，保留交易确认、手牌取舍及第三席获胜的覆盖。
 
-[工单索引](../godot-migration.md) · [游戏规则](../guides/game-rules.md) · [怪物图鉴](../guides/monster-bestiary.md) · [规则数据](../../godot/data/rules_data.json) · [内容目录](../../godot/data/content_catalog.json) · [内容扩展约定](../guides/content-extension.md)
+[工单索引](../../godot-migration.md) · [游戏规则](../../guides/game-rules.md) · [怪物图鉴](../../guides/monster-bestiary.md) · [规则数据](../../../godot/data/rules_data.json) · [内容目录](../../../godot/data/content_catalog.json) · [内容扩展约定](../../guides/content-extension.md)
 
 ## 1. 已确认的要求
 
@@ -55,7 +55,7 @@ Godot 4.8 下单元测试通过 6,783 项检查，完整回归通过 11,555 项�
 ### 3.3 新增漫游怪词条「狡黠的」
 
 - 词条 ID 建议 `cunning`，名称 **狡黠的**，稀有度 **SR**，效果说明：**免除首次受到的伤害**。不新增通用关键词，沿用普通词条说明和 SR 边框。
-- 同时登记到[规则数据](../../godot/data/rules_data.json)的 `affixes`、`pools.affixes`、`handlers`，以及[内容目录](../../godot/data/content_catalog.json)的 `eliteAffixes`（该目录键名沿用现状，实际就是漫游怪词条表，不要另建表或改名）。
+- 同时登记到[规则数据](../../../godot/data/rules_data.json)的 `affixes`、`pools.affixes`、`handlers`，以及[内容目录](../../../godot/data/content_catalog.json)的 `eliteAffixes`（该目录键名沿用现状，实际就是漫游怪词条表，不要另建表或改名）。
 - **效果口径**：本场战斗中，该词条怪物第一次实际将受到的伤害完全免除（生命变化为 0），之后受到的伤害恢复正常结算。只触发一次，不因攻击来源不同而绕过。
   - 普通攻击、多段攻击、额外攻击和直接伤害卷轴等所有对敌方结算伤害的路径都要经过该效果；同一次攻击中的第一段伤害被免除后，后续各段正常结算。
   - 「首次伤害」指第一次本应实际扣血的正数伤害；0 点或本就被其他效果完全减免的伤害不消耗免伤次数。
@@ -78,7 +78,7 @@ Godot 4.8 下单元测试通过 6,783 项检查，完整回归通过 11,555 项�
 
 ### 4.1 数据、目录与图标
 
-- [x] 同步修改[规则数据](../../godot/data/rules_data.json)与[内容目录](../../godot/data/content_catalog.json)中三只怪物的属性，以及石像守卫、诡异肉块的 `abilities` 条目。
+- [x] 同步修改[规则数据](../../../godot/data/rules_data.json)与[内容目录](../../../godot/data/content_catalog.json)中三只怪物的属性，以及石像守卫、诡异肉块的 `abilities` 条目。
 - [x] 登记新词条 `cunning` 的两份数据、词条池、处理器声明及绑定，补 16×16 图标与 `.import`。
 - [x] 确认数据完整性检查通过：目录与规则属性一致、词条池与词条表 ID 一致、处理器引用与注册一致、图标存在且唯一。
 
@@ -92,10 +92,10 @@ Godot 4.8 下单元测试通过 6,783 项检查，完整回归通过 11,555 项�
 
 ### 4.3 测试、文档与回归
 
-- [x] 在[规则单元测试](../../godot/tests/unit/test_rules_core.gd)补充三只怪物与「狡黠的」的行为用例；在[数据完整性检查](../../godot/tests/unit/test_data_integrity.gd)补充新词条字段和 SR 稀有度断言。
-- [x] 更新因改动而失效的旧断言：[战斗界面测试](../../godot/tests/ui/test_battle_presentation.gd)中词条图标总数 9 → 10、文案「七个词条」→「八个词条」；[PvE 界面测试](../../godot/tests/ui/test_battle_pve.gd)中硬编码的诡异肉块 `attack: 3, defense: 4` 输入及对应断言改为新数据，并按当前是它的第 2 次攻击核对预览攻击力 9。
-- [x] 实施完成后同步[怪物图鉴](../guides/monster-bestiary.md)与[游戏规则](../guides/game-rules.md)的对应数值、特性、词条表；更新[项目进度](../godot-migration.md)中专属图标数量 7 → 8。
-- [x] 运行[Godot 单测](../../godot/tests/unit/run_unit_tests.gd)与[完整回归](../../godot/tests/run_tests.gd)，确认没有运行时错误、孤儿节点或联机状态不同步。
+- [x] 在[规则单元测试](../../../godot/tests/unit/test_rules_core.gd)补充三只怪物与「狡黠的」的行为用例；在[数据完整性检查](../../../godot/tests/unit/test_data_integrity.gd)补充新词条字段和 SR 稀有度断言。
+- [x] 更新因改动而失效的旧断言：[战斗界面测试](../../../godot/tests/ui/test_battle_presentation.gd)中词条图标总数 9 → 10、文案「七个词条」→「八个词条」；[PvE 界面测试](../../../godot/tests/ui/test_battle_pve.gd)中硬编码的诡异肉块 `attack: 3, defense: 4` 输入及对应断言改为新数据，并按当前是它的第 2 次攻击核对预览攻击力 9。
+- [x] 实施完成后同步[怪物图鉴](../../guides/monster-bestiary.md)与[游戏规则](../../guides/game-rules.md)的对应数值、特性、词条表；更新[项目进度](../../godot-migration.md)中专属图标数量 7 → 8。
+- [x] 运行[Godot 单测](../../../godot/tests/unit/run_unit_tests.gd)与[完整回归](../../../godot/tests/run_tests.gd)，确认没有运行时错误、孤儿节点或联机状态不同步。
 
 ## 5. 不在本单范围内
 

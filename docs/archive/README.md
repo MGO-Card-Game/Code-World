@@ -20,6 +20,9 @@
 | WO19 | [商栈与补给](work-orders/wo19-shop-ui.md) |
 | WO20 | [分层战利品与沿途商栈](work-orders/wo20-stage-rewards.md) · [固定卡池对照](work-orders/wo20-stage-rewards.md#5-固定卡池对照)，扩池后由 [WO21](../work-orders/wo21-pool-depth.md) 复测 |
 | WO24 | [Web 归档与 Godot 仓库清理](work-orders/wo24-archive-web-and-pure-godot.md) |
+| WO28 | [宝箱奖励调整与 300 金币大奖](work-orders/wo28-treasure-rewards.md) |
+| WO30 | [怪物数值调整与「狡黠的」词条](work-orders/wo30-monster-tuning.md) · [怪物图鉴](../guides/monster-bestiary.md) |
+| WO31 | [鬼切动态稀有度与三次强化进化「里·鬼切」](work-orders/wo31-oni-evolution.md) |
 
 ## 设计资料
 

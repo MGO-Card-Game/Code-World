@@ -1,8 +1,10 @@
-# WO28 · 宝箱奖励调整：移除空箱与 300 金币档
+# WO28 · 宝箱奖励调整：移除空箱，新增 300 金币大奖
 
-**2026-12-20 · 待实施**　适用于 Godot 本机和联机。本单只记录待实施口径，尚未修改实际规则、代码或现有规则说明。需求是取消宝箱的空箱结果，并新增 **2% 概率获得 300 金币**的结果；抽中时用这笔金币替代该次开箱的其他基础奖励。
+**2026-12-20 · 已实施，回归通过**　Godot 本机与联机共用新奖励表。每次开箱必得奖励，300 金币大奖占 2%，与其他基础奖励互斥。点石成金和宝物猎人仍独立生效。
 
-[工单索引](../godot-migration.md) · [游戏规则](../guides/game-rules.md) · [规则数据](../../godot/data/rules_data.json) · [宝箱结算](../../godot/scripts/shared/rules/treasure.gd)
+双人局种子 1502 的二席首掷 5 点，在 6 号宝箱获得 300 金币。已验证首次与重复开箱、两种赐福、装备满槽时的取舍、两席的奖励显示和断线回座。Godot 4.8 单元测试通过 6,830 项检查，完整回归通过 11,620 项检查，均无运行时错误或孤立节点。2、3、4 席共 6 局多人模拟通过，涵盖 28 个阶段和 1,865 个断线样本。四人辅助种子由 5 改为 3，保留交易、手牌取舍及第四席获胜的覆盖。
+
+[工单索引](../../godot-migration.md) · [游戏规则](../../guides/game-rules.md) · [规则数据](../../../godot/data/rules_data.json) · [宝箱结算](../../../godot/scripts/shared/rules/treasure.gd)
 
 ## 1. 已确认的要求
 
@@ -12,7 +14,7 @@
 
 ## 2. 权重与金额
 
-调整前，[规则数据](../../godot/data/rules_data.json)的 `treasure.outcomes` 共 100 权重：空箱 30、金币 25、卷轴 15、装备 15、组合 15。
+调整前，[规则数据](../../../godot/data/rules_data.json)的 `treasure.outcomes` 共 100 权重：空箱 30、金币 25、卷轴 15、装备 15、组合 15。
 
 调整后保留原四个非空档的相对比例，把去掉空箱后腾出的 98% 按 `25:15:15:15` 分摊；再新增 2 权重的 300 金币档。权重合计仍为 100，权重即百分比：
 
@@ -38,11 +40,11 @@
 
 ## 4. 实施与验收
 
-- [ ] 修改[规则数据](../../godot/data/rules_data.json)：从 `treasure.outcomes` 删除 `empty`，按上表调整四个旧档权重并加入 `jackpot: 2`；在 `economy` 中配置独立的 300 金币金额。同步检查所有读取宝箱结果和宝箱金币配置的位置。
-- [ ] 修改[宝箱结算](../../godot/scripts/shared/rules/treasure.gd)：移除空箱分支，`jackpot` 只发放 300 金币基础奖励，不进入卷轴或装备抽取，并正常写入已开记录、手记和 `treasureReward` 通知。
-- [ ] 更新[棋盘悬停提示](../../godot/scripts/client/ui/board/mountain_board.gd)：去掉“也可能是空箱”，改为每次必得奖励。领奖界面原有的空箱展示分支可留作旧快照兼容，但新结算不得再产生空箱通知；确认 300 金币在领奖弹窗和旁观席的文案、图标与隐私规则正常。
-- [ ] 补充[规则单元测试](../../godot/tests/unit/test_rules_core.gd)与[数据完整性检查](../../godot/tests/unit/test_data_integrity.gd)：断言不存在空箱结果、权重合计 100、`jackpot` 占比恰为 2%、金额为 300；用可复现的随机种子命中 300 金币档，核对余额、奖励通知、手记、已开记录以及不附带普通金币、卷轴或装备，并覆盖点石成金、宝物猎人及重开降档。
-- [ ] 运行[Godot 单测](../../godot/tests/unit/run_unit_tests.gd)和[完整回归](../../godot/tests/run_tests.gd)。在实现完成后才同步[游戏规则](../guides/game-rules.md)的宝箱结果表与金币来源表，实施前不要预改规则说明。
+- [x] 修改[规则数据](../../../godot/data/rules_data.json)：从 `treasure.outcomes` 删除 `empty`，按上表调整四个旧档权重并加入 `jackpot: 2`；在 `economy` 中配置独立的 300 金币金额。同步检查所有读取宝箱结果和宝箱金币配置的位置。
+- [x] 修改[宝箱结算](../../../godot/scripts/shared/rules/treasure.gd)：移除空箱分支，`jackpot` 只发放 300 金币基础奖励，不进入卷轴或装备抽取，并正常写入已开记录、手记和 `treasureReward` 通知。
+- [x] 更新[棋盘悬停提示](../../../godot/scripts/client/ui/board/mountain_board.gd)：去掉“也可能是空箱”，改为每次必得奖励。领奖界面原有的空箱展示分支可留作旧快照兼容，但新结算不得再产生空箱通知；确认 300 金币在领奖弹窗和旁观席的文案、图标与隐私规则正常。
+- [x] 补充[规则单元测试](../../../godot/tests/unit/test_rules_core.gd)与[数据完整性检查](../../../godot/tests/unit/test_data_integrity.gd)：断言不存在空箱结果、权重合计 100、`jackpot` 占比恰为 2%、金额为 300；用可复现的随机种子命中 300 金币档，核对余额、奖励通知、手记、已开记录以及不附带普通金币、卷轴或装备，并覆盖点石成金、宝物猎人及重开降档。
+- [x] 运行[Godot 单测](../../../godot/tests/unit/run_unit_tests.gd)和[完整回归](../../../godot/tests/run_tests.gd)。在实现完成后才同步[游戏规则](../../guides/game-rules.md)的宝箱结果表与金币来源表，实施前不要预改规则说明。
 
 ## 5. 不在本单范围内
 

@@ -48,7 +48,8 @@ func _check_trade_list(main: Node) -> void:
 ## to the authoritative room is simulated, with no WebSocket or platform.
 func run(main: Node, client: Client) -> void:
 	var original: Callable = main.router.dispatch_callable
-	var sim := Sim.new([52])
+	# 二席从营地走到 6 号宝箱，自然抽中 300 金币。
+	var sim := Sim.new([1502])
 	sim.host.create("a", "房主", 3)
 	client.start_local_game(1)
 	Pointer.key(main.get_viewport(), KEY_F3)
@@ -79,15 +80,28 @@ func run(main: Node, client: Client) -> void:
 			"主场景联机席位不能用菜单、F3 或直接调用修改对局 " + peer)
 	main.router.dispatch_callable = func(action: Dictionary) -> void: sim.act("b", action)
 	Pointer.click_button(main.router.movement_die)
-	await _deliver(main, client, sim, "b")
-	check.call(main.outcome_overlay.is_visible_in_tree() and client.room.state.phase.kind == "treasureReward", "来客实际投骰并开箱")
+	for peer in ["a", "b"]:
+		await _deliver(main, client, sim, peer)
+		var outcome = main.outcome_overlay
+		check.call(outcome.is_visible_in_tree() and client.room.state.phase.kind == "treasureReward"
+			and outcome.kicker.text == "宝箱已开启" and outcome.loot.get_child_count() == 1
+			and outcome.loot.get_child(0).get_node("Stage/Art/CardName").text == "+300 金币"
+			and outcome.loot.get_child(0).get_node("Stage/Art/Icon").texture == outcome.Sprites.reward_icon("gold"),
+			"开箱者和旁观席都只显示一笔大奖及金币图标 " + peer)
+		check.call(client.room.state.players[B].gold == 350 and outcome.options.visible == (peer == "b")
+			and outcome.waiting.visible == (peer == "a")
+			and (peer == "b" or client.room.state.players[B].scrolls.all(func(card): return card.get("hidden", false))),
+			"大奖金额公开，仅开箱者可确认，旁观席看不到手牌 " + peer)
 	main.outcome_overlay.minimize_requested.emit()
 	check.call(main.router.restore.visible, "回座前曾收起领奖弹窗")
 	var watermark: int = main.playback.queue.watermark()
 	sim.reconnect("b", "reward")
 	client._handle_message(JSON.parse_string(sim.packets.reward.get_string_from_utf8()))
 	check.call(main.outcome_overlay.is_visible_in_tree() and not main.router.restore.visible
-		and not main.playback.is_playing() and main.playback.queue.seen_events().is_empty(), "回座还原待领奖励并清掉过期演出")
+		and not main.playback.is_playing() and main.playback.queue.seen_events().is_empty()
+		and client.room.state.players[B].gold == 350
+		and main.outcome_overlay.loot.get_child(0).get_node("Stage/Art/CardName").text == "+300 金币",
+		"回座还原大奖通知，清掉过期演出，不重复入账")
 	check.call(watermark > 0 and main.playback.queue.watermark() == watermark, "同房回座保留已收事件的编号")
 	sim.host._game._state.phase = {"kind":"gameOver", "winnerId":B}
 	sim.host.disconnect_peer("reward")

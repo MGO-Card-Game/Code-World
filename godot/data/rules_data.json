@@ -303,7 +303,8 @@
         "shop": "summitShop"
       }
     },
-    "treasureGold": 50
+    "treasureGold": 50,
+    "treasureJackpotGold": 300
   },
   "eliteBaseModifiers": [
     {
@@ -5681,24 +5682,24 @@
   "treasure": {
     "outcomes": [
       [
-        "empty",
-        30
-      ],
-      [
         "gold",
-        25
+        35
       ],
       [
         "scroll",
-        15
+        21
       ],
       [
         "equipment",
-        15
+        21
       ],
       [
         "combo",
-        15
+        21
+      ],
+      [
+        "jackpot",
+        2
       ]
     ]
   }

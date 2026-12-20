@@ -2,7 +2,7 @@
 
 **2026-12-20 · 已实施，定向验证通过**　适用于 Godot 本机和联机。动态稀有度仅在鬼切试点。
 
-[工单索引](../godot-migration.md) · [游戏规则](../guides/game-rules.md) · [装备与卷轴图鉴](../guides/equipment-and-scrolls.md) · [WO22 地图格子与铁匠铺](wo22-map-tiles.md) · [内容扩展约定](../guides/content-extension.md)
+[工单索引](../../godot-migration.md) · [游戏规则](../../guides/game-rules.md) · [装备与卷轴图鉴](../../guides/equipment-and-scrolls.md) · [WO22 地图格子与铁匠铺](../../work-orders/wo22-map-tiles.md) · [内容扩展约定](../../guides/content-extension.md)
 
 ## 当前方案 · 鬼切试点动态稀有度
 
@@ -24,7 +24,7 @@
 
 ### 工费与流转
 
-沿用[铁匠铺费率](../guides/game-rules.md#57-雪岭铁匠铺)，强化按**操作前**的稀有度报价。铭刻和回收按**办理当时**的稀有度报价。下表以金币计，回收列为收益修正前的基础价。
+沿用[铁匠铺费率](../../guides/game-rules.md#57-雪岭铁匠铺)，强化按**操作前**的稀有度报价。铭刻和回收按**办理当时**的稀有度报价。下表以金币计，回收列为收益修正前的基础价。
 
 | 当前档位 | 下一次强化 | 已投入强化费 | 铭刻 N 卷轴 | 铭刻 R 卷轴 | 回收 |
 |:---:|---:|---:|---:|---:|---:|
@@ -39,24 +39,24 @@
 
 ### 实施结果
 
-- **实例和抽取池**　[强化进度](../../godot/scripts/shared/data/equipment_progress.gd)以装备实例记录等级，升档和进化保持 `instanceId` 不变。R、SR 是同一把鬼切的中间档位。仅 N 级 `oniBlade` 进入掉落和商栈候选。PR 级 `oniBladeAwakened` 仅由进化产生，之后可随实例流转。其他装备仍兼容原有的单次强化记录。
+- **实例和抽取池**　[强化进度](../../../godot/scripts/shared/data/equipment_progress.gd)以装备实例记录等级，升档和进化保持 `instanceId` 不变。R、SR 是同一把鬼切的中间档位。仅 N 级 `oniBlade` 进入掉落和商栈候选。PR 级 `oniBladeAwakened` 仅由进化产生，之后可随实例流转。其他装备仍兼容原有的单次强化记录。
 - **减半取整**　采用向下取整，只在本次普通攻击伤害抵扣时生效。例如防御属性 5、防御骰 3、本次防御 +1，原防御总值 9，实际抵扣为 2 + 3 + 1 = 6。比点、原始防御记录和幸运披风判定仍用原值。战报在伤害行标出实际抵扣。
-- **进化演出**　只有第三次强化触发[专属演出](../../godot/scripts/client/ui/shop/oni_awakening.gd)。锤落后鬼面显现，刀光将其斩开，里·鬼切在赤月前显形。新旧图标随进化切换。演出跟随事件队列和倍速，重复快照不重播，回座可直接查看收据。
+- **进化演出**　只有第三次强化触发[专属演出](../../../godot/scripts/client/ui/shop/oni_awakening.gd)。锤落后鬼面显现，刀光将其斩开，里·鬼切在赤月前显形。新旧图标随进化切换。演出跟随事件队列和倍速，重复快照不重播，回座可直接查看收据。
 - **目录统计**　按 WO29 已调整两双靴子的基线，装备目录共 86 件，N／R／SR／PR 依次为 27／30／19／10。常规装备池仍为 85 件。卷轴目录 52 种，常规池 46 种。
 
 ### 本次试点验收清单
 
-- [x] [锻造](../../godot/scripts/shared/rules/forge.gd)与[属性计算](../../godot/scripts/shared/rules/selectors.gd)逐档核对等级、稀有度、攻击和先攻骰。金币不足、同次到访重复加工、第四次强化、非本人及重复请求均不扣费、不升档。
-- [x] [铁匠铺](../../godot/scripts/client/ui/shop/forge_overlay.gd)显示当前档、下一档、累计属性及工费，第三次强化前明确提示进化，完成后显示 PR 里·鬼切。背包、交易、交付、替换回收与联机重连显示同一实例的当前档位。
-- [x] [回收与替换](../../godot/scripts/shared/rules/rewards.gd)按实例当前档位结算，预览和实际到账一致。验证两名玩家各持鬼切、强化后转手、换装、重新获得全新鬼切及普通装备仍限强化一次。
-- [x] [战斗](../../godot/scripts/shared/rules/battle_round.gd)覆盖普通攻击、额外攻击、奇偶防御、攻守互换、直接伤害、比点和特殊防具。前三档不减防，PR 每次攻击只减半一次。
-- [x] 已更新[图鉴](../guides/equipment-and-scrolls.md)、[工费说明](../guides/game-rules.md#57-雪岭铁匠铺)和相关测试。存档中的 SR 铭刻进化、诅咒牌发放及封锁均不纳入本次验收。
+- [x] [锻造](../../../godot/scripts/shared/rules/forge.gd)与[属性计算](../../../godot/scripts/shared/rules/selectors.gd)逐档核对等级、稀有度、攻击和先攻骰。金币不足、同次到访重复加工、第四次强化、非本人及重复请求均不扣费、不升档。
+- [x] [铁匠铺](../../../godot/scripts/client/ui/shop/forge_overlay.gd)显示当前档、下一档、累计属性及工费，第三次强化前明确提示进化，完成后显示 PR 里·鬼切。背包、交易、交付、替换回收与联机重连显示同一实例的当前档位。
+- [x] [回收与替换](../../../godot/scripts/shared/rules/rewards.gd)按实例当前档位结算，预览和实际到账一致。验证两名玩家各持鬼切、强化后转手、换装、重新获得全新鬼切及普通装备仍限强化一次。
+- [x] [战斗](../../../godot/scripts/shared/rules/battle_round.gd)覆盖普通攻击、额外攻击、奇偶防御、攻守互换、直接伤害、比点和特殊防具。前三档不减防，PR 每次攻击只减半一次。
+- [x] 已更新[图鉴](../../guides/equipment-and-scrolls.md)、[工费说明](../../guides/game-rules.md#57-雪岭铁匠铺)和相关测试。存档中的 SR 铭刻进化、诅咒牌发放及封锁均不纳入本次验收。
 
 ### 2026-12-20 定向验证
 
-- Godot 4.8 下，数据、代码依赖、锻造、装备、战斗、奖励、演出、素材及相关界面共 7,783 项检查通过。含[三次到店与进化演出](../../godot/tests/ui/test_forge_ui.gd)、[转移和断线重连](../../godot/tests/unit/test_forge.gd)及[攻防规则](../../godot/tests/unit/test_equipment.gd)。
+- Godot 4.8 下，数据、代码依赖、锻造、装备、战斗、奖励、演出、素材及相关界面共 7,783 项检查通过。含[三次到店与进化演出](../../../godot/tests/ui/test_forge_ui.gd)、[转移和断线重连](../../../godot/tests/unit/test_forge.gd)及[攻防规则](../../../godot/tests/unit/test_equipment.gd)。
 - 本机种子 54 可在自动对局中自然触发鬼切强化。经主场景完成 2,220 步、353 次交接及胜利后重开。另用主场景连续强化三次，逐帧检查鬼面、刀光、成刀、背包和回收预览。
-- [联机模拟](../../godot/tests/integration/run_multiplayer_sim.gd)的 2、3、4 席共六局均通过重放和重开，覆盖四个胜席与 28 个断线处理阶段。随装备池变化，将三人辅助种子改为 58、四人辅助种子改为 5，保留房间回放脚本使用的三组种子。
+- [联机模拟](../../../godot/tests/integration/run_multiplayer_sim.gd)的 2、3、4 席共六局均通过重放和重开，覆盖四个胜席与 28 个断线处理阶段。随装备池变化，将三人辅助种子改为 58、四人辅助种子改为 5，保留房间回放脚本使用的三组种子。
 
 ---
 
@@ -103,9 +103,9 @@
 
 ## 2. 改动前基线
 
-- 鬼切现为 **SR 武器**，常驻只给先攻骰上限 +1；跨阶段累计击败 2 只精英怪后，才由 `oni_modifiers` 追加攻击骰上限 +3，并由 `oni_before_roll` 把攻击伤害下限设为 3。规则中还带 `damageFloor` 关键词，相关文案写在[规则数据](../../godot/data/rules_data.json)、[内容目录](../../godot/data/content_catalog.json)和[武器处理器](../../godot/scripts/shared/rules/content/equipment_weapons.gd)。
-- 现有铁匠铺的普通铭刻：武器、防具各有合法 N／R 常规卷轴列表，消耗一张卷轴并占用装备唯一的铭刻位；已有铭刻会被覆盖，原卷轴不退回。每场战斗开始时自动发放一张铭刻卷轴的临时副本。强化与铭刻可以共存并随装备转移，见[锻造结算](../../godot/scripts/shared/rules/forge.gd)。
-- 常驻手牌上限为 20 张；回合抽牌、奖励、购买、事件、交易和战斗临时牌等会从多条路径把新卷轴放入手牌（统一入口之一为[卷轴手牌处理](../../godot/scripts/shared/rules/scroll_hand.gd)）。
+- 鬼切现为 **SR 武器**，常驻只给先攻骰上限 +1；跨阶段累计击败 2 只精英怪后，才由 `oni_modifiers` 追加攻击骰上限 +3，并由 `oni_before_roll` 把攻击伤害下限设为 3。规则中还带 `damageFloor` 关键词，相关文案写在[规则数据](../../../godot/data/rules_data.json)、[内容目录](../../../godot/data/content_catalog.json)和[武器处理器](../../../godot/scripts/shared/rules/content/equipment_weapons.gd)。
+- 现有铁匠铺的普通铭刻：武器、防具各有合法 N／R 常规卷轴列表，消耗一张卷轴并占用装备唯一的铭刻位；已有铭刻会被覆盖，原卷轴不退回。每场战斗开始时自动发放一张铭刻卷轴的临时副本。强化与铭刻可以共存并随装备转移，见[锻造结算](../../../godot/scripts/shared/rules/forge.gd)。
+- 常驻手牌上限为 20 张；回合抽牌、奖励、购买、事件、交易和战斗临时牌等会从多条路径把新卷轴放入手牌（统一入口之一为[卷轴手牌处理](../../../godot/scripts/shared/rules/scroll_hand.gd)）。
 
 ## 3. 鬼切与里·鬼切
 
@@ -171,19 +171,19 @@
 
 常规卷轴池现为 46 张；只有 Q1 确认「诅咒之鬼进入常规池」时才变为 47 张，否则仍为 46 张并另设特殊来源。鞋具、防具、饰品和其它卷轴的稀有度不变。
 
-- [ ] 在[规则数据](../../godot/data/rules_data.json)与[内容目录](../../godot/data/content_catalog.json)同步修改 `oniBlade`（N、无解锁的固定先攻 +1 与攻击 +3、移除 `damageFloor`），新增里·鬼切与诅咒之鬼；两份数据的 ID、名称、稀有度、类别和关键词一致。
+- [ ] 在[规则数据](../../../godot/data/rules_data.json)与[内容目录](../../../godot/data/content_catalog.json)同步修改 `oniBlade`（N、无解锁的固定先攻 +1 与攻击 +3、移除 `damageFloor`），新增里·鬼切与诅咒之鬼；两份数据的 ID、名称、稀有度、类别和关键词一致。
 - [ ] 为里·鬼切新增武器目录、图标映射、描述和不可抽取标记；基础卡面写清两项固定骰面上限，里·鬼切在其上追加减防效果。为诅咒之鬼补名称、N 稀有度、不可用／不可售／封锁获取的卡面说明，确认手牌、详情、铁匠铺和可访问名称不会把空时机当成可用牌或漏出调试文案。
-- [ ] 保留且只保留基础鬼切的随机抽取资格；里·鬼切不在 `pools.equipment`、`pools.equipmentByCategory`、商店候选或任何随机奖励候选。更新[数据完整性检查](../../godot/tests/unit/test_data_integrity.gd)对「装备池等于全部装备」的旧假设及对应价格／数量断言，不通过把里·鬼切塞进随机池绕过。
+- [ ] 保留且只保留基础鬼切的随机抽取资格；里·鬼切不在 `pools.equipment`、`pools.equipmentByCategory`、商店候选或任何随机奖励候选。更新[数据完整性检查](../../../godot/tests/unit/test_data_integrity.gd)对「装备池等于全部装备」的旧假设及对应价格／数量断言，不通过把里·鬼切塞进随机池绕过。
 - [ ] 同步鬼切旧关键词的测试：当前测试仍断言鬼切带 `damageFloor` 且商栈悬停显示伤害下限，应改为新效果；旧卡面、价格、回收价和固定种子抽取快照按 N 档更新。
 
 ### 6.2 规则、进化与联机
 
 - [ ] 将鬼切的两项骰面上限改为装备即生效的常驻修正或等价稳定查询，删除 `_oni_unlocked` 对鬼切效果的影响、旧 `beforeRoll` 伤害下限钩子及无用处理器声明；核对 PvE、PvP、刚获得鬼切和已累计多个精英胜场时属性完全一致。保留 `eliteVictories` 的统计和其它用途。
-- [ ] 为里·鬼切新增攻击方专用的减防结算：在[战斗结算](../../godot/scripts/shared/rules/battle_round.gd)每次实际发起普通攻击时按确认口径计算有效防御，正确覆盖 PvE、PvP、额外攻击、多段伤害，以及防御骰、临时加值、伤害下限、额外伤害、受击效果和保命效果的原有顺序；不修改攻击／防御骰的原始点数和无关触发。
-- [ ] 诅咒之鬼的不可使用、不可出售由规则层统一判定，并落实 Q2 确认后的交易、赠送与弃置口径：检查[卷轴可用性](../../godot/scripts/shared/rules/selectors.gd)、[地图出牌](../../godot/scripts/shared/rules/map_actions.gd)、[卷轴出售](../../godot/scripts/shared/rules/shop.gd)、[手牌出售与丢弃](../../godot/scripts/shared/rules/scroll_hand.gd)及手牌界面，任何入口被禁止时都拒绝且不产生金币、不消耗牌。
-- [ ] 为「持有即封锁新卷轴」建立统一校验并逐一接上获取入口：至少检查[卷轴发放](../../godot/scripts/shared/rules/resources.gd)、手牌接收、起手与回合抽牌、[战斗临时牌](../../godot/scripts/shared/rules/battle_round.gd)、宝箱、赌场、事件与置换、商店购买、[交易](../../godot/scripts/shared/rules/trading.gd)、搜刮／交付／对战惩罚奖品和断线超时补牌。被拒的获取不得新增实例、发入账通知或扣费；一次行动需要连续发多张时，第一张诅咒之鬼入手后的后续发放也要立即被挡住。
-- [ ] 在[锻造结算](../../godot/scripts/shared/rules/forge.gd)加入鬼切专属进化配方与报价，优先级高于普通铭刻列表；普通武器、防具的铭刻配方不包含诅咒之鬼。校验并原子完成扣费、消耗卷轴、原地转换装备形态、保留实例 ID 与应继承状态；重复请求、回座、超时、非鬼切目标、临时的诅咒之鬼、已进化形态、金币不足和一次到访的第二次加工都要拒绝且回滚完整。
-- [ ] 同步[锻造界面](../../godot/scripts/client/ui/shop/forge_overlay.gd)、[内容目录显示](../../godot/scripts/shared/data/content_catalog.gd)、[锻造图标与演出](../../godot/scripts/client/ui/shop/forge_stage.gd)、联机房间视图／动作校验／断线处理，以及自动决策器夹具；进化后及时刷新攻击、先攻骰上限、卡面、收据、手牌和对手可见的公开装备信息。图标可先复用鬼切并加进化标识，独立美术不作为规则前置。
+- [ ] 为里·鬼切新增攻击方专用的减防结算：在[战斗结算](../../../godot/scripts/shared/rules/battle_round.gd)每次实际发起普通攻击时按确认口径计算有效防御，正确覆盖 PvE、PvP、额外攻击、多段伤害，以及防御骰、临时加值、伤害下限、额外伤害、受击效果和保命效果的原有顺序；不修改攻击／防御骰的原始点数和无关触发。
+- [ ] 诅咒之鬼的不可使用、不可出售由规则层统一判定，并落实 Q2 确认后的交易、赠送与弃置口径：检查[卷轴可用性](../../../godot/scripts/shared/rules/selectors.gd)、[地图出牌](../../../godot/scripts/shared/rules/map_actions.gd)、[卷轴出售](../../../godot/scripts/shared/rules/shop.gd)、[手牌出售与丢弃](../../../godot/scripts/shared/rules/scroll_hand.gd)及手牌界面，任何入口被禁止时都拒绝且不产生金币、不消耗牌。
+- [ ] 为「持有即封锁新卷轴」建立统一校验并逐一接上获取入口：至少检查[卷轴发放](../../../godot/scripts/shared/rules/resources.gd)、手牌接收、起手与回合抽牌、[战斗临时牌](../../../godot/scripts/shared/rules/battle_round.gd)、宝箱、赌场、事件与置换、商店购买、[交易](../../../godot/scripts/shared/rules/trading.gd)、搜刮／交付／对战惩罚奖品和断线超时补牌。被拒的获取不得新增实例、发入账通知或扣费；一次行动需要连续发多张时，第一张诅咒之鬼入手后的后续发放也要立即被挡住。
+- [ ] 在[锻造结算](../../../godot/scripts/shared/rules/forge.gd)加入鬼切专属进化配方与报价，优先级高于普通铭刻列表；普通武器、防具的铭刻配方不包含诅咒之鬼。校验并原子完成扣费、消耗卷轴、原地转换装备形态、保留实例 ID 与应继承状态；重复请求、回座、超时、非鬼切目标、临时的诅咒之鬼、已进化形态、金币不足和一次到访的第二次加工都要拒绝且回滚完整。
+- [ ] 同步[锻造界面](../../../godot/scripts/client/ui/shop/forge_overlay.gd)、[内容目录显示](../../../godot/scripts/shared/data/content_catalog.gd)、[锻造图标与演出](../../../godot/scripts/client/ui/shop/forge_stage.gd)、联机房间视图／动作校验／断线处理，以及自动决策器夹具；进化后及时刷新攻击、先攻骰上限、卡面、收据、手牌和对手可见的公开装备信息。图标可先复用鬼切并加进化标识，独立美术不作为规则前置。
 
 ### 6.3 测试重点
 
@@ -191,7 +191,7 @@
 - [ ] 里·鬼切：保留先攻 +1 和攻击 +3；按确认口径覆盖防御属性为 0／1／2／5／7 等奇偶值、有无防御骰与本次加值、PvE 与 PvP、我方为攻击方与防守方、额外攻击、直接伤害和掷骰前伤害；核对攻击总值、实际承伤、额外伤害、减伤、伤害上下限、幸运披风等既有触发的先后顺序，确保同一攻击里不重复减半或污染其它攻击。
 - [ ] 诅咒之鬼：地图和战斗所有时机都不能使用；商栈、旅商和批量出售都不能卖出或换取金币；普通铭刻无法把它刻到其它装备上；持有时回合抽牌、起手、战斗和临时发放、宝箱、事件、赌场、购买、交易和偷取都不能让持有者拿到新卷轴，已有卷轴仍可使用／出售；离手后立即恢复；多个持有者或多人房间中只影响持有者本人。
 - [ ] 进化成功：仅基础鬼切 + 非临时诅咒之鬼 + 足够金币 + 在店且未加工时成立；恰好扣确认后的费用并只消耗选中的一张卷轴；`instanceId` 不变，`kind`、名称、PR 稀有度、卡面和规则立即变为里·鬼切；强化、普通铭刻按确认口径保留；手牌封锁解除；不耗随机数。成功后同一到访不能再加工，重连重发不重复扣费；失败的配方或参数不改变任何状态。
-- [ ] 进化后的流转与加工：里·鬼切交易、交付、回收、强化和再次普通铭刻按确认口径保持进化形态与加工记录；不能第二次进化；其他玩家拿到里·鬼切后减防效果生效，卖方失去效果。更新并运行[锻造测试](../../godot/tests/unit/test_forge.gd)、[规则测试](../../godot/tests/unit/test_rules_core.gd)、[装备测试](../../godot/tests/unit/test_equipment.gd)和联机／界面回归；实施完成后才同步[游戏规则](../guides/game-rules.md)与[装备与卷轴图鉴](../guides/equipment-and-scrolls.md)。
+- [ ] 进化后的流转与加工：里·鬼切交易、交付、回收、强化和再次普通铭刻按确认口径保持进化形态与加工记录；不能第二次进化；其他玩家拿到里·鬼切后减防效果生效，卖方失去效果。更新并运行[锻造测试](../../../godot/tests/unit/test_forge.gd)、[规则测试](../../../godot/tests/unit/test_rules_core.gd)、[装备测试](../../../godot/tests/unit/test_equipment.gd)和联机／界面回归；实施完成后才同步[游戏规则](../../guides/game-rules.md)与[装备与卷轴图鉴](../../guides/equipment-and-scrolls.md)。
 
 ## 7. 实施前待确认
 

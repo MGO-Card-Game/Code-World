@@ -14,18 +14,14 @@ static func open_treasure(state: Dictionary, player: Dictionary, tile: Dictionar
 	if not state.lastEvents.is_empty():
 		notice.revealAfterEventId = state.lastEvents.back().id
 	var outcome := Weighted.pick_weighted(state, data.treasure.outcomes)
-	if outcome == "empty":
-		notice.empty = true
-		State.add_history(state, "%s翻遍「%s」，这一趟什么都没剩下。" % [player.name, tile.label], {}, data.limits.history)
-		state.phase = {"kind": "treasureReward", "notice": notice}
-		return true
 	var tier: String = data.rarity.sources.repeatTreasure
 	if tile.id not in opened:
 		opened.append(tile.id)
 		tier = data.rarity.sources.firstTreasure
 	var gold := 0
-	if outcome in ["gold", "combo"]:
-		gold = Economy.grant_gold(state, player, data.economy.treasureGold, "treasure", data)
+	if outcome in ["gold", "combo", "jackpot"]:
+		var base_gold: int = data.economy.treasureJackpotGold if outcome == "jackpot" else data.economy.treasureGold
+		gold = Economy.grant_gold(state, player, base_gold, "treasure", data)
 		if gold > 0:
 			var amount := "%d 金币" % gold
 			notice.rewards.append({"source": "treasure", "resourceType": "gold", "name": amount, "publicName": amount})

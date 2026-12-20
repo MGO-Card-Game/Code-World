@@ -31,6 +31,8 @@ func run() -> void:
 	_pvp_retreat()
 	_penalty()
 	_event()
+	_treasure()
+	_treasure_hunter()
 	_coin_rain()
 	_spring()
 
@@ -390,6 +392,89 @@ func _event() -> void:
 	_reject(game, A, ack, "只有当事席能确认事件")
 	check.call(game.submit(B, ack) and game._state.phase.kind == "turnComplete", "事件确认恢复到回合结束")
 	_reject(game, B, ack, "重复确认不再次发牌")
+
+
+func _treasure() -> void:
+	# 二席首掷自然到达宝箱，覆盖四个普通档和组合档的两种物品。
+	for sample in [[12, ["gold"]], [45, ["scroll"]], [57, ["equipment"]],
+			[52, ["gold","scroll"]], [8, ["gold","equipment"]]]:
+		var game := Game.new(sample[0])
+		check.call(game.submit(B, {"type":"rollMovement"}) and game._state.phase.kind == "treasureReward",
+			"首掷打开宝箱，种子 %d" % sample[0])
+		var notice: Dictionary = game._state.phase.notice
+		check.call(not notice.empty and notice.rewards.map(func(item): return item.resourceType) == sample[1]
+			and game._state.players[B].gold == (100 if "gold" in sample[1] else 50)
+			and game._state.players[B].stageProgress.foothill.openedTreasureTileIds == [game._state.players[B].position],
+			"宝箱普通档与组合档每次记一次已开，种子 %d" % sample[0])
+
+	# 种子 1502 首掷 5，从营地到 6 号宝箱，下一次抽取命中 300 金币。
+	for midas in [false, true]:
+		var game := Game.new(1502)
+		var before: Dictionary = game._state.players[B]
+		if midas:
+			before.blessings = [{"kind":"midasTouch","instanceId":"midas"}]
+		var amount := 360 if midas else 300
+		var coins := "%d 金币" % amount
+		var cursor := {"rngSeed":game._state.rngSeed}
+		Pve.State.next_random(cursor)
+		Pve.State.next_random(cursor)
+		check.call(game.submit(B, {"type":"rollMovement"}) and game._state.phase.kind == "treasureReward", "首掷开出大奖")
+		var s := game._state
+		var hero: Dictionary = s.players[B]
+		var changes: Array = s.lastEvents.filter(func(e): return e.type == "goldChanged")
+		check.call(changes.size() == 1 and changes[0].reason == "treasure" and changes[0].playerId == B
+			and changes[0].from == before.gold and changes[0].to == hero.gold and hero.gold == before.gold + amount
+			and hero.scrolls == before.scrolls and hero.equipment == before.equipment and s.rngSeed == cursor.rngSeed,
+			"大奖只入账一笔，不额外抽取物品或普通金币 " + coins)
+		check.call(not s.phase.notice.empty and s.phase.notice.rewards == [
+			{"source":"treasure","resourceType":"gold","name":coins,"publicName":coins}]
+			and s.history.front().text.contains(coins) and hero.stageProgress.foothill.openedTreasureTileIds == [6]
+			and s.players[A].stageProgress.foothill.openedTreasureTileIds.is_empty(),
+			"按实际到账额通知、写手记并消耗本席首次资格 " + coins)
+		var ack := {"type":"acknowledgeTreasureReward"}
+		_reject(game, A, ack, "旁观席不能代领大奖")
+		check.call(game.submit(B, ack) and game._state.players[B].gold == hero.gold, "确认大奖不重复入账")
+		_reject(game, B, ack, "不能重复确认大奖")
+
+
+func _treasure_hunter() -> void:
+	var game := Game.new(1502)
+	var initial_seed: int = game._state.rngSeed
+	check.call(game.submit(B, {"type":"rollMovement"}) and game.submit(B, {"type":"acknowledgeTreasureReward"}),
+		"二席首次获得纯金币大奖")
+	# 重放相同的移动与抽取序列，装备品质随机数约 0.741，在普通档为 R，首次档为 SR。
+	for seat in [B, A]:
+		var s := game._state
+		s.phase = {"kind":"awaitingRoll"}
+		s.activePlayerId = seat
+		s.players[B].position = 1
+		s.rngSeed = initial_seed
+		var hero: Dictionary = s.players[seat]
+		hero.blessings = [{"kind":"treasureHunter","instanceId":"hunter-" + seat}]
+		check.call(game.submit(seat, {"type":"rollMovement"}) and game._state.phase.kind == "treasureReward",
+			"宝物猎人开出大奖")
+		var after: Dictionary = game._state.players[seat]
+		var rewards: Array = game._state.phase.notice.rewards
+		check.call(after.gold == hero.gold + 300 and after.equipment.size() == 1 and rewards.size() == 2
+			and rewards[0].source == "treasure" and rewards[0].name == "300 金币"
+			and rewards[1].source == "blessing" and rewards[1].resourceType == "equipment"
+			and data.equipment[after.equipment[0].kind].rarity == ("R" if seat == B else "SR")
+			and after.stageProgress.foothill.openedTreasureTileIds == [6],
+			"宝物猎人独立发装备，同箱二席重开降档，一席仍享首次品质")
+
+	for replace in [false, true]:
+		var full := Game.new(1502)
+		var player: Dictionary = full._state.players[B]
+		player.blessings = [{"kind":"treasureHunter","instanceId":"hunter"}]
+		Resources.grant_equipment(full._state, player, data, "wornIronArmor")
+		var old: String = player.equipment[0].instanceId
+		check.call(full.submit(B, {"type":"rollMovement"}) and full._state.phase.kind == "equipmentChoice"
+			and full._state.players[B].gold == 350, "大奖先入账，宝物猎人同槽满时等待取舍")
+		check.call(full.submit(B, {"type":"chooseEquipment","replaceInstanceId":old if replace else null})
+			and full._state.phase.kind == "treasureReward" and full._state.phase.notice.rewards.size() == 2
+			and full._state.phase.notice.rewards[0].name == "300 金币"
+			and (full._state.players[B].equipment[0].instanceId != old) == replace,
+			"替换或放弃额外装备后恢复原大奖通知")
 
 
 func _coin_rain() -> void:

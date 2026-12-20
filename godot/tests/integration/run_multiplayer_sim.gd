@@ -11,6 +11,7 @@ var failure := ""
 var samples := {}
 var trades := {}
 var winners := {}
+var saw_cunning := false
 var report := {"mode":"simulation", "platform":OS.get_name(), "godot":Engine.get_version_info().string,
 	"versions":Sim.Protocol.versions(), "graceMs":Sim.Host.GRACE_MS, "games":[],
 	"timeouts":{"changed":0, "unchanged":0}}
@@ -33,6 +34,7 @@ func _run() -> void:
 		_game(pair[0], pair[1], folder)
 	if failure.is_empty():
 		_check(winners.size() == 4 and trades.size() == 3, "缺少胜席或交易确认 " + str([winners, trades]))
+		_check(saw_cunning, "缺少狡黠免伤后的联机快照")
 		_check(samples.size() == 28 and samples.has("springRoll") and samples.has("forge") and samples.has("handOverflow") and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
 			"断线样本缺失 " + str(samples))
 		report.timeouts.phases = samples.size()
@@ -115,6 +117,10 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 		var views := {}
 		for room: Dictionary in sim.rooms.values():
 			views[room.seat] = room.state
+			if state.phase.kind == "battle" and state.phase.battle.get("enemyAffix") == "cunning":
+				var used: bool = state.phase.battle.get("cunningUsed", false)
+				saw_cunning = saw_cunning or used
+				_check(room.state.phase.battle.get("cunningUsed", false) == used, "免伤消耗状态不同步 " + label)
 			if state.phase.kind == "handOverflow":
 				_check(room.state.phase.choice.has("cards") == (room.seat == state.phase.choice.playerId)
 					and not room.state.phase.choice.has("resume"), "溢出卷轴只能由收牌席查看 " + label)

@@ -235,6 +235,8 @@ func deal_battle_damage(source: String, target: String, amount: int, line: Calla
 	var damage_context := {"sourceSide": source, "incoming": incoming, "capDamage": cap, "reduceDamage": reduce}
 	var hp_key := "hp" + target.to_upper()
 	if not players.has(target):
+		# 先处理怪物特性，后续词条按此时的实际伤害决定是否消耗免伤。
+		damage_context.pendingDamage = func() -> int: return mini(remaining.damage, remaining.cap)
 		if not _enemy_hooks("beforeDamage", damage_context):
 			return false
 	else:

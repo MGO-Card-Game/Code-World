@@ -80,7 +80,7 @@ func _test_dice_faces() -> void:
 func _test_hand() -> void:
 	var battle := _battle()
 	state.phase = {"kind": "battle", "battle": battle}
-	state.battleEnemy = {"name": "诡异肉块", "maxHp": 100, "attack": 3, "defense": 4}
+	state.battleEnemy = {"name": "诡异肉块", "maxHp": 100, "attack": 8, "defense": 0}
 	state.players.player1.scrolls = [
 		{"kind": "might", "instanceId": "blade"}, {"kind": "battlefieldMedicine", "instanceId": "med"},
 		{"kind": "decapitationOrder", "instanceId": "elite"}, {"kind": "guard", "instanceId": "shield"},
@@ -150,7 +150,7 @@ func _test_hand() -> void:
 	_broadcast()
 	check.call(panel.beat_text.text == "本轮没有可用卷轴", "未穿魔战肩攻击时保留普通空手提示")
 	battle.enemyAffix = "vigorous"
-	state.battleEnemy = {"name": "生命旺盛的诡异肉块", "maxHp": 107, "attack": 3, "defense": 4}
+	state.battleEnemy = {"name": "生命旺盛的诡异肉块", "maxHp": 107, "attack": 8, "defense": 0}
 	state.viewerPlayableScrollIds.beforeAttackRoll = ["blade", "med", "elite"]
 	_broadcast()
 	check.call(panel.hand.get_child_count() == 3 and panel.hand.get_child(2).tooltip_text.contains("【精英与首领限定】"), "authorized elite scroll shows localized keywords")
@@ -313,14 +313,17 @@ func _test_status_icons() -> void:
 	panel._show_status({"enemyId": "uncannyFlesh", "nextPlayerAttackPenalty": 3, "enemyAttacksPerformed": 2})
 	var frost := panel.side_a.status.get_node("frost") as Button
 	var countdown := panel.side_b.status.get_node("disintegrate") as Button
+	for icon: Button in [button, frost, countdown]:
+		for mode in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			check.call(icon.get_theme_stylebox(mode) is StyleBoxEmpty, "战斗状态图标无底框 %s / %s" % [icon.name, mode])
 	for status: Button in [frost, countdown]:
 		var signature := hash(status.icon.get_image().get_data())
 		check.call(status.icon.resource_path == "res://assets/icons/status_%s.png" % status.name
 			and status.icon.get_size() == Vector2(16, 16) and not art.has(signature)
 			and status.text == ("3" if status == frost else "2"), "状态图标与原计数同时显示 " + status.name)
 		art[signature] = true
-	check.call(art.size() == 9 and not button.visible and button.icon == null and button.tooltip_text.is_empty(),
-		"七个词条、两个状态互不重复，无词条时清除上场图标")
+	check.call(art.size() == 10 and not button.visible and button.icon == null and button.tooltip_text.is_empty(),
+		"八个词条、两个状态互不重复，无词条时清除上场图标")
 	panel._show_status({})
 	check.call(not panel.side_a.status.visible and not panel.side_b.status.visible and frost.icon == null and countdown.icon == null,
 		"新战斗无状态时不保留霜冻与崩解")

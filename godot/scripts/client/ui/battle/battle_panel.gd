@@ -448,7 +448,7 @@ func _show_status(battle: Dictionary) -> void:
 	var description := ""
 	if not affix.is_empty():
 		description = "%s · 怪物词条 · %s  %s" % [affix.rarity, affix.name, Modal.card_description(affix)]
-	side_b.set_status("affix", Sprites.affix_icon(affix_id), description, "", affix.get("rarity", "N"))
+	side_b.set_status("affix", Sprites.affix_icon(affix_id), description)
 
 
 func _pending_side(battle: Dictionary) -> String:

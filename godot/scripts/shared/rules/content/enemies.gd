@@ -73,6 +73,14 @@ static func mire_hexer_after_roll(context: Dictionary, parameters: Dictionary) -
 	context.addBattleLog.call("腐沼巫兽的蚀骨咒爆发，额外造成 2 点伤害。")
 
 
+static func golem_before_damage(context: Dictionary, parameters: Dictionary) -> void:
+	var threshold := int(parameters.threshold)
+	if context.incoming <= 0 or context.incoming > threshold:
+		return
+	context.capDamage.call(0)
+	context.addBattleLog.call("石像守卫的岩甲挡下了 %d 点伤害，单次伤害须超过 %d 点。" % [context.incoming, threshold])
+
+
 static func mist_spider_after_roll(context: Dictionary, parameters: Dictionary) -> void:
 	if not _rolled_max_attack(context):
 		return
@@ -109,6 +117,14 @@ static func thunder_roc_after_roll(context: Dictionary, parameters: Dictionary) 
 		return
 	context.modifiers.bonusDamage += int(parameters["body.body[1].expression.right"])
 	context.addBattleLog.call("撼雷鹏引雷坠击，额外造成 2 点伤害。")
+
+
+static func uncanny_flesh_before_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if context.dieKind != "attack" or context.attacksPerformed not in [1, 2]:
+		return
+	var target := int(parameters.secondAttack if context.attacksPerformed == 1 else parameters.thirdAttack)
+	context.modifiers.flatBonus += target - int(context.ownBaseAttack)
+	context.addBattleLog.call("诡异肉块膨胀，第 %d 次攻击的基础攻击提高到 %d。" % [context.attacksPerformed + 1, target])
 
 
 static func uncanny_flesh_after_attack(context: Dictionary, parameters: Dictionary) -> void:

@@ -74,6 +74,12 @@
       "name": "濒死反扑",
       "rarity": "SR"
     },
+    "cunning": {
+      "description": "免除首次受到的伤害",
+      "keywords": [],
+      "name": "狡黠的",
+      "rarity": "SR"
+    },
     "frenzied": {
       "description": "攻击 +2",
       "keywords": [],
@@ -262,14 +268,20 @@
       "tierName": "精英"
     },
     "golem": {
-      "abilities": [],
+      "abilities": [
+        {
+          "description": "只有单次伤害超过 10 点时才会扣除生命，否则免除本次伤害",
+          "keywords": [],
+          "name": "岩甲"
+        }
+      ],
       "attack": 3,
       "attackDice": 1,
       "attackSides": 6,
       "defense": 2,
       "defenseDice": 1,
       "defenseSides": 6,
-      "maxHp": 16,
+      "maxHp": 22,
       "name": "石像守卫",
       "tier": "roaming",
       "tierName": "漫游"
@@ -358,13 +370,13 @@
           "name": "激怒"
         }
       ],
-      "attack": 1,
+      "attack": 5,
       "attackDice": 1,
       "attackSides": 6,
       "defense": 6,
       "defenseDice": 1,
       "defenseSides": 6,
-      "maxHp": 20,
+      "maxHp": 30,
       "name": "愤怒的熊",
       "tier": "roaming",
       "tierName": "漫游"
@@ -454,12 +466,17 @@
           "description": "完成第 3 次攻击后，生命降为 0",
           "keywords": [],
           "name": "崩解"
+        },
+        {
+          "description": "第 2 次攻击时攻击力提高到 9，第 3 次攻击时提高到 10",
+          "keywords": [],
+          "name": "膨胀"
         }
       ],
-      "attack": 3,
+      "attack": 8,
       "attackDice": 1,
       "attackSides": 6,
-      "defense": 4,
+      "defense": 0,
       "defenseDice": 1,
       "defenseSides": 6,
       "maxHp": 100,

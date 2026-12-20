@@ -586,28 +586,29 @@ func _animate_health(event: Dictionary, progress: float) -> void:
 	hp_trail.visible = right > left
 
 
-func set_status(slot: String, texture: Texture2D, description: String, badge := "", rarity := "N") -> void:
+func set_status(slot: String, texture: Texture2D, description: String, badge := "") -> void:
 	var button := status.get_node_or_null(NodePath(slot)) as Button
 	if button == null:
 		if description.is_empty():
 			return
 		button = Button.new()
 		button.name = slot
+		# 保留图标周围的感应范围，计数直接描边，键盘焦点沿用主题的金色提示。
+		var clear := StyleBoxEmpty.new()
+		clear.set_content_margin_all(2)
+		for style in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			button.add_theme_stylebox_override(style, clear)
+		button.add_theme_constant_override("outline_size", 1)
+		button.add_theme_color_override("font_outline_color", Palette.INK)
+		button.add_theme_color_override("font_pressed_color", Palette.GOLD_BRIGHT)
 		status.add_child(button)
 		button.focus_entered.connect(_status_focus.bind(button))
 		button.focus_exited.connect(status_hint.hide)
-	# 同一词条位置会在多场战斗间复用，稀有度相同时也要同步图标。
 	button.visible = not description.is_empty()
 	button.icon = texture if button.visible else null
 	button.text = badge
 	button.tooltip_text = description
 	button.accessibility_name = description
-	if button.visible:
-		var ground: Color = Palette.RARITY_GROUND.get(rarity, Palette.INK)
-		if button.get_meta("rarity", "") != rarity:
-			button.set_meta("rarity", rarity)
-			for style: String in ["normal", "hover", "pressed"]:
-				button.add_theme_stylebox_override(style, Palette.flat_box(ground, ground, 0, 2))
 	if button.has_focus():
 		_status_focus(button)
 	status.visible = status.get_children().any(func(child: Button) -> bool: return child.visible)

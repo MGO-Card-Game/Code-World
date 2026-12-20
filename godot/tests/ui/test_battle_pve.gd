@@ -111,7 +111,7 @@ func _test_visuals() -> void:
 	battle.log.push_front("一席先前收到的日志")
 	state.phase = {"kind": "battle", "battle": battle}
 	state.viewerPlayableScrollIds = {"beforeAttackRoll": ["blade", "med", "elite"], "beforeDefenseRoll": ["med", "shield"]}
-	state.battleEnemy = {"name": "淬毒的诡异肉块", "maxHp": 102, "attack": 3, "defense": 4}
+	state.battleEnemy = {"name": "淬毒的诡异肉块", "maxHp": 102, "attack": 8, "defense": 0}
 	state.lastEvents = [
 		{"id": 10, "type": "battleStarted"},
 		{"id": 11, "type": "attackRolled", "side": "b", "sides": 8, "dice": [7], "total": 10},
@@ -147,8 +147,10 @@ func _test_visuals() -> void:
 	for label: Label in inspect.get_node("%EnemyEntries").find_children("*", "Label", true, false):
 		if label.is_visible_in_tree():
 			traits.append(label.text)
-	check.call(inspect.is_visible_in_tree() and inspect.title.text == "淬毒的诡异肉块" and inspect._stats.info.attack == 3 and inspect._stats.info.defense == 4
-		and "\n".join(traits).contains("崩解") and "\n".join(traits).contains("额外伤害"), "portrait opens authoritative elite stats, abilities and affix")
+	check.call(inspect.is_visible_in_tree() and inspect.title.text == "淬毒的诡异肉块"
+		and inspect._stats.info.attack == 9 and inspect._stats.info.defense == 0 and inspect._stats.info.attackSides == 6
+		and traits.has("崩解") and traits.has("膨胀") and "\n".join(traits).contains("额外伤害"),
+		"第二次攻击尚未播放，敌方档案预览攻击 9，同时展示膨胀、崩解和词条")
 	var affix_card: PanelContainer = inspect.get_node("%EnemyEntries").get_child(1)
 	check.call(affix_card.find_children("*", "TextureRect", true, false)[0].texture == affix_button.icon,
 		"战斗和敌情页展示同一词条图标")
@@ -252,7 +254,7 @@ func _test_ending(equipment_first: bool) -> void:
 	battle.enemyAffix = "vigorous"
 	state.phase = {"kind": "battle", "battle": battle}
 	state.viewerPlayableScrollIds = {"beforeAttackRoll": ["blade", "med", "elite"], "beforeDefenseRoll": ["med", "shield"]}
-	state.battleEnemy = {"name": "生命旺盛的诡异肉块", "maxHp": 107, "attack": 3, "defense": 4}
+	state.battleEnemy = {"name": "生命旺盛的诡异肉块", "maxHp": 107, "attack": 8, "defense": 0}
 	state.lastEvents = [{"id": 20, "type": "battleStarted"}]
 	_broadcast()
 	main._skip_playback()

@@ -21,6 +21,16 @@
       "name": "濒死反扑",
       "rarity": "SR"
     },
+    "cunning": {
+      "effects": {
+        "beforeDamage": {
+          "handler": "affixes.cunning.effects.beforeDamage"
+        }
+      },
+      "modifiers": [],
+      "name": "狡黠的",
+      "rarity": "SR"
+    },
     "frenzied": {
       "modifiers": [
         {
@@ -527,17 +537,27 @@
       "tier": "elite"
     },
     "golem": {
+      "abilities": [
+        {
+          "name": "岩甲"
+        }
+      ],
       "attack": 3,
       "attackDice": 1,
       "attackSides": 6,
       "defense": 2,
       "defenseDice": 1,
       "defenseSides": 6,
+      "effects": {
+        "beforeDamage": {
+          "handler": "enemies.golem.effects.beforeDamage"
+        }
+      },
       "initiative": {
         "type": "fixed",
         "value": 1
       },
-      "maxHp": 16,
+      "maxHp": 22,
       "name": "石像守卫",
       "regions": {
         "mountainside": 1,
@@ -666,7 +686,7 @@
           "name": "激怒"
         }
       ],
-      "attack": 1,
+      "attack": 5,
       "attackDice": 1,
       "attackSides": 6,
       "defense": 6,
@@ -682,7 +702,7 @@
         "min": 2,
         "type": "range"
       },
-      "maxHp": 20,
+      "maxHp": 30,
       "name": "愤怒的熊",
       "regions": {
         "mountainside": 1,
@@ -811,17 +831,23 @@
       "abilities": [
         {
           "name": "崩解"
+        },
+        {
+          "name": "膨胀"
         }
       ],
-      "attack": 3,
+      "attack": 8,
       "attackDice": 1,
       "attackSides": 6,
-      "defense": 4,
+      "defense": 0,
       "defenseDice": 1,
       "defenseSides": 6,
       "effects": {
         "afterAttack": {
           "handler": "enemies.uncannyFlesh.effects.afterAttack"
+        },
+        "beforeRoll": {
+          "handler": "enemies.uncannyFlesh.effects.beforeRoll"
         }
       },
       "initiative": {
@@ -2856,6 +2882,10 @@
       },
       "source": "content/enemies/affixes.ts#affixes.cornered.effects.beforeRoll"
     },
+    "affixes.cunning.effects.beforeDamage": {
+      "parameters": {},
+      "source": "res://scripts/shared/rules/content/affixes.gd"
+    },
     "affixes.venomous.effects.afterRoll": {
       "parameters": {
         "body.body[1].expression.right": 1
@@ -2916,6 +2946,12 @@
       },
       "source": "content/enemies/elite.ts#enemies.frostWraith.effects.beforeRoll"
     },
+    "enemies.golem.effects.beforeDamage": {
+      "parameters": {
+        "threshold": 10
+      },
+      "source": "res://scripts/shared/rules/content/enemies.gd"
+    },
     "enemies.mireHexer.effects.afterRoll": {
       "parameters": {
         "body.body[1].expression.right": 2
@@ -2958,6 +2994,13 @@
         "body.body[0].test.right": 3
       },
       "source": "content/enemies/roaming.ts#enemies.uncannyFlesh.effects.afterAttack"
+    },
+    "enemies.uncannyFlesh.effects.beforeRoll": {
+      "parameters": {
+        "secondAttack": 9,
+        "thirdAttack": 10
+      },
+      "source": "res://scripts/shared/rules/content/enemies.gd"
     },
     "enemies.watcherWyvern.effects.beforeRoll": {
       "parameters": {
@@ -3981,7 +4024,8 @@
       "agile",
       "vigorous",
       "venomous",
-      "cornered"
+      "cornered",
+      "cunning"
     ],
     "blessings": [
       "giantStrength",

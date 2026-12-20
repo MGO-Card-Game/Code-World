@@ -31,7 +31,13 @@ func run() -> void:
 	var strike: String = r.handlers[r.equipment.dragonFang.effects.onAttackRoundStart.handler].parameters.scroll
 	check.call(strike in r.pools.scrolls and r.scrolls[strike].rarity == "SR" and "beforeAttackRoll" in r.scrolls[strike].timings
 		and c.equipment.dragonFang.description.contains(c.scrolls[strike].name), "巨龙之牙发放现有常规 SR 卷轴，与卡面一致")
-	_same_ids(r.pools.affixes, r.affixes.keys(), "精英词条池")
+	_same_ids(r.pools.affixes, r.affixes.keys(), "漫游怪词条池")
+	_same_ids(r.pools.affixes.filter(func(id): return r.affixes[id].rarity == "SR"), ["cornered", "cunning"], "SR 词条平分档位权重")
+	var cunning: Dictionary = c.eliteAffixes.cunning
+	check.call(cunning.name == "狡黠的" and cunning.rarity == "SR" and cunning.keywords.is_empty()
+		and cunning.description == "免除首次受到的伤害" and r.affixes.cunning.modifiers.is_empty()
+		and r.affixes.cunning.effects.beforeDamage.handler == "affixes.cunning.effects.beforeDamage",
+		"狡黠的只提供一次免伤，无附加属性与关键词")
 	_same_ids(r.shop.categories, r.slots.keys(), "商栈槽位")
 	_same_ids(r.pools.equipmentByCategory.keys(), r.slots.keys(), "分类装备池")
 	check.call(c.equipmentCategories.slotLimits == r.slots and c.statGrowth == r.growth.stats, "槽位上限和成长数值")

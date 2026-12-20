@@ -59,6 +59,8 @@ Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/
 
 ## 已完成工单
 
+- **[WO30 · 怪物数值调整](work-orders/wo30-monster-tuning.md)**。愤怒的熊提高生命和攻击，石像守卫新增岩甲，诡异肉块按自身攻击次数膨胀。新增 SR 词条「狡黠的」。详见[怪物图鉴](guides/monster-bestiary.md)。
+
 - **[WO24 · Web 独立归档与仓库纯化](archive/work-orders/wo24-archive-web-and-pure-godot.md)**。原型已独立归档。主仓已清理前端、旧房间服和对照工具，后续规则扩展只需维护 Godot 工程。
 
 - **[WO20 · 分层战利品与沿途商栈](archive/work-orders/wo20-stage-rewards.md)**。山腰和峰顶提高金币与物品品质，山脚、山腰分别绕场 1、2 圈。已在原卡池完成[同种子对照](archive/work-orders/wo20-stage-rewards.md#5-固定卡池对照)。扩池和复测由 [WO21](work-orders/wo21-pool-depth.md) 跟进。
@@ -73,7 +75,7 @@ Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/
 
 - **WO13 · 地图界面优化（七个阶段已完成）。** 三地各有独立场景和守关门，玩家分坐四角，棋盘中央用于掷骰、查看路线或确认所在位置。52 种卷轴在地图、背包、战斗和领奖时共用各自的卡面。领奖时地图压暗，装备与赐福可并排比较。双客户端重连、本机首战和联机回放已验证。[工单与验收记录](archive/work-orders/wo13-map-ui-polish.md) · [四人局动图](work-orders/reference/wo13/reward-turn.png) · [卷轴图鉴](work-orders/reference/wo13/scroll-gallery.png)
 
-- **WO12 · 正式像素美术（已实现）。** 4 位旅者、3 张区域背景、11 种普通怪、7 种精英和 3 位首领已接入。战斗按两倍像素显示，档案和敌情页展示原图。7 个词条、2 个状态、4 类装备和 4 类卷轴有专属图标。[工单与验收记录](archive/work-orders/wo12-pixel-art-assets.md) · [全部敌人比例尺](work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](work-orders/reference/wo12/stage3-live.png) · [图标对照](work-orders/reference/wo12/stage4-icons.png)
+- **WO12 · 正式像素美术（已实现）。** 4 位旅者、3 张区域背景、11 种普通怪、7 种精英和 3 位首领已接入。战斗按两倍像素显示，档案和敌情页展示原图。8 个词条、2 个状态、4 类装备和 4 类卷轴有专属图标。[工单与验收记录](archive/work-orders/wo12-pixel-art-assets.md) · [全部敌人比例尺](work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](work-orders/reference/wo12/stage3-live.png) · [图标对照](work-orders/reference/wo12/stage4-icons.png)
 
 - **WO11 · 战斗画面精修（已实现）。** 攻击方前移并亮起脚下金圈，双方在换轮时小跳交接。对决数字对应左右角色，箭头指向防守方。战场按事件展示多骰、生命变化和出牌，支持敌情查看与战斗倍速。[工单与验收记录](archive/work-orders/wo11-battle-screen-polish.md)
 

@@ -255,7 +255,7 @@
         "price": 40
       },
       "scroll": {
-        "price": 100
+        "price": 50
       }
     },
     "stageRewards": {
@@ -3710,6 +3710,7 @@
     "maxAttacksPerRound": 4,
     "minimumDie": 2,
     "movementDie": 6,
+    "pvpRetreatSteps": 5,
     "resourceDie": 2,
     "scrollFace": 1,
     "scrollHand": 20,

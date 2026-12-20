@@ -188,26 +188,34 @@ func _casino() -> void:
 
 
 func _penalty() -> void:
-	for offline in [false, true]:
+	for scenario in ["loserMoved", "winnerOffline", "winnerMoved"]:
 		var game := Game.new(108)
 		var s := game._state
-		s.activePlayerId = A
+		var mover := B if scenario == "winnerMoved" else A
+		s.activePlayerId = mover
 		s.map.tiles[2].type = "spring"
 		s.players[A].position = 2
-		s.phase = {"kind":"pvpPenalty", "penalty":{"winnerId":B, "loserId":A, "tileIndex":2}}
+		s.players[B].position = 2
 		_fill(s.players[B], 20)
+		Pve.start_battle(s, s.players[mover], "pvp", A if mover == B else B, r)
+		Pve.finish_battle(s, s.players[mover], s.phase.battle, "a" if mover == B else "b", "", r)
 		var gift: Dictionary = s.players[A].scrolls.front()
 		check.call(game.submit(A, {"type":"choosePvpPenalty", "choice":"resource", "resourceType":"scroll", "instanceId":gift.instanceId})
 			and game.current_actor() == B and game._state.phase.kind == "handOverflow"
-			and gift not in game._state.players[A].scrolls, "败方交牌，非行动席的胜者先整理手牌")
+			and gift not in game._state.players[A].scrolls, "败方交牌后由胜者先整理手牌")
 		_reject(game, A, _discard(["old-2"]))
-		if offline:
+		if scenario == "winnerOffline":
 			game.set_online(B, false)
 			check.call(game.handle_disconnect_timeout(B) and game._state.players[B].scrolls == s.players[B].scrolls, "胜者掉线，保留原手牌")
 		else:
 			check.call(game.submit(B, _discard(["old-2"])) and gift in game._state.players[B].scrolls, "胜者保留原实例")
-		check.call(game.current_actor() == A and game._state.phase.kind == "springRoll"
-			and game.submit(A, {"type":"rollSpring"}) and game._state.phase.kind == "turnComplete", "切回行动席，泉水仅结算一次")
+		if mover == B:
+			check.call(game.current_actor() == B and game._state.phase.kind == "springRoll"
+				and game.submit(B, {"type":"rollSpring"}) and game._state.phase.kind == "turnComplete",
+				"行动席获胜，整理手牌后原格泉水仅结算一次")
+		else:
+			check.call(game.current_actor() == A and game._state.phase.kind == "turnComplete"
+				and game._state.players[A].position == 29, "胜者整理完毕，行动席已后退五格，不再结算原格泉水")
 
 
 func _stock(game: Game, place: String) -> void:

@@ -2,6 +2,21 @@ extends RefCounted
 
 const BoardMap = preload("res://scripts/shared/rules/map.gd")
 const Stages = preload("res://scripts/shared/rules/stages.gd")
+const State = preload("res://scripts/shared/rules/state.gd")
+
+
+static func relative_position(region: Dictionary, origin: int, distance: int) -> int:
+	var start: int = region.startIndex
+	var size := int(region.endIndex) - start + 1
+	return start + posmod(origin - start + distance, size)
+
+
+## 强制后退只改变环内位置，不计圈、不休整，也不触发落点。
+static func push_back(state: Dictionary, player: Dictionary, steps: int) -> void:
+	var origin: int = player.position
+	var region := BoardMap.region_for_position(state.map, origin)
+	player.position = relative_position(region, origin, -steps)
+	State.emit(state, {"type": "playerMoved", "playerId": player.id, "from": origin, "to": player.position, "steps": -steps})
 
 
 static func advance_along_loop(state: Dictionary, player: Dictionary, roll: int) -> Dictionary:

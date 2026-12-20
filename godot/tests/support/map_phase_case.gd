@@ -115,7 +115,7 @@ func _phase_fixtures() -> Dictionary:
 			"initiativeA": 6, "initiativeB": 3, "choiceA": pending, "choiceB": {"status": "submitted"},
 			"scrollsUsedA": 0, "scrollsUsedB": 0, "log": []})},
 		"blessingChoice": {"choice": {"source": "tile", "winnerId": A, "offered": blessing, "tileIndex": 1, "tileLabel": "祭坛"}},
-		"pvpPenalty": {"penalty": {"winnerId": B, "loserId": A, "tileIndex": 1}},
+		"pvpPenalty": {"penalty": {"winnerId": B, "loserId": A, "tileIndex": 1, "retreatSteps": 5, "resume": "turnComplete"}},
 		"equipmentChoice": {"choice": {"playerId": A, "offered": offered, "source": "reward", "resume": {"kind": "turnComplete"}}},
 		"pveReward": {"notice": {"playerId": A, "enemyName": "山匪", "elite": false, "rewards": []}},
 		"treasureReward": {"notice": {"playerId": A, "tileLabel": "宝箱", "empty": true, "rewards": []}},

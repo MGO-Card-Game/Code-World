@@ -218,7 +218,7 @@ func _test_handover() -> void:
 
 
 func _play_to_battle_end() -> void:
-	state.phase = {"kind": "pvpPenalty", "penalty": {"winnerId": B, "loserId": A, "tileIndex": 1, "resume": "turnComplete"}}
+	state.phase = {"kind": "pvpPenalty", "penalty": {"winnerId": B, "loserId": A, "tileIndex": 1, "retreatSteps": 5, "resume": "turnComplete"}}
 	state.pvpPenaltyAmounts = {"gold": 14, "hp": 3}
 	state.players[B].scrolls = []
 	state.lastEvents = [
@@ -245,7 +245,8 @@ func _test_ending(skip: bool) -> void:
 		check.call(is_equal_approx(main.playback.queue.remaining_ms(), 320.0), "a frame crossing out of combat keeps the selected speed")
 	main.playback_speed.button_pressed = false
 	check.call(not panel.visible and outcome.is_visible_in_tree(), "penalty revealed after battleEnded")
-	check.call(outcome.kicker.text == "相遇战代价" and outcome.title.text == "青岚选择交付" and outcome.details.text == "胜者是白石。生命已经回溯，战斗中消耗的卷轴不会返还。", "penalty copy matches PenaltyPanel")
+	check.call(outcome.kicker.text == "相遇战代价" and outcome.title.text == "青岚选择交付"
+		and outcome.details.text == "白石获胜。败方已后退 5 格，双方生命已回溯，消耗的卷轴不返还。", "相遇战交付界面说明已后退的格数")
 	if skip:
 		check.call(not outcome.loss.gold.disabled, "skip immediately unlocks penalty")
 		outcome.loss.gold.pressed.emit()

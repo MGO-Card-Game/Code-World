@@ -262,15 +262,21 @@ func _lethal(mutual := false) -> void:
 			and client.room.state.phase.penalty.winnerId == A, "同归于尽亮牌只显示扣血，出牌方照常获胜")
 	var exposed := []
 	var verdict := ""
+	var saw_retreat := false
 	for i in 20:
 		if not main.playback.is_playing():
 			break
 		if main.playback.queue.current_event().type == "battleEnded":
 			verdict = main.battle_panel.duel.text
+		if main.playback.queue.current_event().type == "playerMoved":
+			saw_retreat = not verdict.is_empty() and not main.battle_panel.visible and not main.outcome_overlay.visible \
+				and main.board.travel.title.text.contains("后退 5 格")
 		if cast.visible and cast.cards[0].visible:
 			exposed.append(cast.cards[0].card_name)
 		_advance(main.playback.queue.remaining_ms() + 0.01)
 	check.call(verdict == "战斗结束", "相遇战使用常规结算提示 " + title)
+	check.call(saw_retreat and main.board._positions[B] == 28 and main.outcome_overlay.visible
+		and main.outcome_overlay.details.text.contains("后退 5 格"), "先结束相遇战，再后退五格，最后显示交付界面 " + title)
 	check.call(exposed == [title] and not cast.visible, "提前击败时不亮出未结算的防守牌 " + title)
 	main._on_leave_room()
 

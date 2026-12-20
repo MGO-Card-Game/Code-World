@@ -119,8 +119,7 @@ static func _resolve(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 		"pvpPenalty":
 			if not Penalty.new(draft, data, Tiles.resolve_tile).settle_unavailable_pvp_penalty(): return false
 		"blessingChoice":
-			if not Penalty.new(draft, data, Tiles.resolve_tile).choose_blessing(false, null): return false
-			if phase.choice.source != "tile": return true
+			if not Rewards.choose_blessing(draft, false, null, data): return false
 		"mapEventNotice":
 			var events := MapEvents.new(draft, data)
 			if phase.notice.get("rollPending", false) and not events.roll_coin_rain(): return false

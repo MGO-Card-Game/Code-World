@@ -9,7 +9,7 @@ const FORGE_STRIKE_AT := 0.36
 const CLAW_LAND_AT := 0.25
 const REVEAL_EVENTS := [
 	"scrollGranted", "equipmentGranted", "blessingGranted",
-	"scrollTransferred", "equipmentTransferred", "blessingTransferred",
+	"scrollTransferred", "equipmentTransferred",
 ]
 
 

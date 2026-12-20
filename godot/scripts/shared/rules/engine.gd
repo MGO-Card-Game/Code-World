@@ -98,7 +98,7 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 		"chooseEquipment":
 			result = Rewards.choose_equipment(draft, action.get("replaceInstanceId"), data)
 		"chooseBlessing":
-			result = PvpPenalty.new(draft, data, Tiles.resolve_tile).choose_blessing(action.get("replace"), action.get("replaceInstanceId"))
+			result = Rewards.choose_blessing(draft, action.get("replace"), action.get("replaceInstanceId"), data)
 		"chooseStatGrowth":
 			result = Rewards.choose_stat_growth(draft, action.get("option"), data)
 		"acknowledgeTreasureReward":

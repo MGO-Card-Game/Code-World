@@ -373,7 +373,7 @@ func _camp(extended: bool) -> void:
 	var hero: Dictionary = state.players[client.room.seat]
 	hero.position = 31
 	hero.forcedMovementRoll = 1
-	hero.gold = 200
+	hero.gold = 100
 	client._publish_local_room()
 	await _settle()
 	await _click(main.router.movement_die)
@@ -402,7 +402,7 @@ func _camp(extended: bool) -> void:
 	await _shot("camp-hurt")
 	var hand_size: int = _player().scrolls.size()
 	await _click(scroll)
-	check.call(shop.showing_rewards() and shop.loot.get_child_count() == 1 and _player().gold == 100 \
+	check.call(shop.showing_rewards() and shop.loot.get_child_count() == 1 and _player().gold == 50 \
 		and _player().scrolls.size() == hand_size + 1 and healing.is_visible_in_tree() and not healing.disabled, "卷轴购买后可继续治疗")
 	await _shot("camp-scroll")
 	_fits_receipt()
@@ -414,7 +414,7 @@ func _camp(extended: bool) -> void:
 			"治疗反馈与预览一致")
 		await _shot("healing")
 		await _key(KEY_ESCAPE)
-		check.call(_player().hp == _player().maxHp and _player().gold == 60 and not shop.showing_rewards() \
+		check.call(_player().hp == _player().maxHp and _player().gold == 10 and not shop.showing_rewards() \
 			and shop.counter.visible and healing.disabled and scroll.disabled and scroll.text.contains("还差 40"), "治疗后留在旅商，刷新金币和血量")
 		await _shot("camp-healed")
 	else:

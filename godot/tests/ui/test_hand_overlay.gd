@@ -240,7 +240,7 @@ func _camp() -> void:
 	_start()
 	var state := game._state
 	var hero: Dictionary = state.players[client.room.seat]
-	hero.gold = 250
+	hero.gold = 150 + game._data.economy.shop.scroll.price
 	hero.name = "旅者".repeat(8)
 	state.phase = {"kind":"turnComplete"}
 	_fill(hero, 19)

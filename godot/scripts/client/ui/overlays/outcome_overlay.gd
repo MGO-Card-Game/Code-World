@@ -16,7 +16,7 @@ const EMBLEMS := {
 }
 const PICKUPS := {
 	"scrollGranted": "scroll", "equipmentGranted": "equipment", "blessingGranted": "blessing",
-	"scrollTransferred": "scroll", "equipmentTransferred": "equipment", "blessingTransferred": "blessing",
+	"scrollTransferred": "scroll", "equipmentTransferred": "equipment",
 }
 const PICKUP_TITLES := {"scroll": "获得卷轴", "equipment": "获得装备", "blessing": "获得赐福"}
 
@@ -188,7 +188,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		"pvpPenalty":
 			kicker.text = "相遇战代价"
 			title.text = "%s选择交付" % player.name
-			details.text = "胜者是%s。生命已经回溯，战斗中消耗的卷轴不会返还。" % state.players[decision.winnerId].name
+			details.text = "%s获胜。败方已后退 %d 格，双方生命已回溯，消耗的卷轴不返还。" % [
+				state.players[decision.winnerId].name, decision.retreatSteps]
 			waiting.text = "等待%s选择代价……" % player.name
 			if mine:
 				loss.present(player, state.pvpPenaltyAmounts, decision, options.locked)
@@ -309,10 +310,7 @@ func _show_gate(choice: Dictionary, state: Dictionary, player: Dictionary, mine:
 
 func _show_blessing_choice(choice: Dictionary, state: Dictionary, winner: Dictionary, mine: bool) -> void:
 	kicker.text = "赐福抉择"
-	if choice.source == "pvp":
-		title.text = "%s夺得了%s的赐福" % [winner.name, state.players[choice.loserId].name]
-	else:
-		title.text = "%s在%s发现新的赐福" % [winner.name, choice.tileLabel]
+	title.text = "%s在%s发现新的赐福" % [winner.name, choice.tileLabel]
 	title.text += "  ·  赐福槽位 %d/%d" % [winner.blessings.size(), state.playerDerived[choice.winnerId].blessingCapacity]
 	waiting.text = "等待%s选择赐福……" % winner.name
 	var entries := [LootCards.item("blessing", choice.offered.kind, "新赐福")]

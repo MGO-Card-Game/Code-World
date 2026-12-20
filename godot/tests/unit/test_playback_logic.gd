@@ -43,13 +43,13 @@ func test_queue() -> void:
 	var durations := {
 		420: ["narration"], 900: ["gameStarted"], 320: ["turnStarted"],
 		700: ["movementRolled", "springRolled", "coinRainRolled", "battleStarted", "battleEnded"], 520: ["playerMoved"],
-		620: ["playerRetreated", "scrollTransferred", "equipmentGranted", "equipmentTransferred", "blessingGranted", "blessingTransferred"],
+		620: ["playerRetreated", "scrollTransferred", "equipmentGranted", "equipmentTransferred", "blessingGranted"],
 		480: ["playerHpChanged"], 380: ["maxHpChanged", "baseStatChanged", "goldChanged"],
 		560: ["scrollGranted", "battleDamage", "battleHealed"], 440: ["scrollConsumed"], 760: ["initiativeRolled"],
 		1400: ["scrollTargeted"],
 		640: ["attackRolled", "defenseRolled"], 300: ["battleRoundAdvanced"], 600: ["gameOver"],
 	}
-	_check.call(Queue.DEFAULT_DURATIONS.size() == 29, "all 29 default durations")
+	_check.call(Queue.DEFAULT_DURATIONS.size() == 28, "all 28 default durations")
 	for duration: int in durations:
 		for type: String in durations[duration]:
 			q.enqueue([{"id": q.watermark() + 1, "type": type}])
@@ -102,7 +102,7 @@ func test_visuals() -> void:
 	var moved := {"type": "playerMoved", "playerId": "p", "from": 0, "to": 7}
 	var retreat := {"type": "playerRetreated", "playerId": "p", "from": 7, "to": 3}
 	_check.call(Visual.visual_position(p, [moved, retreat]) == 0 and Visual.visual_position(p, [retreat]) == 7 and Visual.visual_position(p, []) == 3, "advance then retreat")
-	for type: String in ["scrollGranted", "equipmentGranted", "blessingGranted", "scrollTransferred", "equipmentTransferred", "blessingTransferred"]:
+	for type: String in ["scrollGranted", "equipmentGranted", "blessingGranted", "scrollTransferred", "equipmentTransferred"]:
 		var grant := {"type": type, "instanceId": "new"}
 		_check.call(not Visual.is_revealed("new", [grant]) and Visual.is_revealed("other", [grant]), "reveal by instance for " + type)
 	_check.call(Visual.is_revealed("new", []) and Visual.is_revealed("new", [{"type": "scrollConsumed", "instanceId": "new"}]), "only gains and transfers hold cards")

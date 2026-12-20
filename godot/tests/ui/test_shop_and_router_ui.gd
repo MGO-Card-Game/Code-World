@@ -154,20 +154,12 @@ func _test_blessings() -> void:
 	hero.blessings = [{"instanceId": "b-1", "kind": "giantStrength"}, {"instanceId": "b-2", "kind": "dragonScale"}]
 	state.playerDerived[A].merge({"attack": 6, "defense": 4, "blessingCapacity": 2}, true)
 	var offered := {"instanceId": "b-3", "kind": "favoredByFate"}
-	var choice := {"source": "pvp", "winnerId": A, "loserId": B, "offered": offered, "tileIndex": 0}
-	# The choice arrives with the final combat events and a subsequent narration.
-	state.phase = {"kind": "battle", "battle": {"kind": "pvp", "aPlayerId": A, "bPlayerId": B, "tileIndex": 0,
-		"attacker": "a", "hpA": 16, "hpB": 1, "initiativeA": 4, "initiativeB": 2, "round": 1, "log": [],
-		"scrollsUsedA": 0, "scrollsUsedB": 0, "enemyAttacksPerformed": 0, "nextPlayerAttackPenalty": 0,
-		"choiceA": {"status": "pending"}, "choiceB": {"status": "submitted"}}}
-	_broadcast()
-	_events([{"type": "battleEnded", "battleKind": "pvp", "winnerSide": "a", "outcome": "pvpDecided"}, _narration()])
+	var choice := {"source": "tile", "winnerId": A, "offered": offered, "tileIndex": 0, "tileLabel": "远古祭坛"}
+	_events([_narration()])
 	state.phase = {"kind": "blessingChoice", "choice": choice}
 	_broadcast()
-	check.call(main.battle_panel.is_visible_in_tree() and not outcome.visible, "lingering battle precedes blessing choice")
-	_step()
-	check.call(outcome.is_visible_in_tree() and outcome.title.text.contains("白石") and outcome.title.text.contains("2/2")
-		and outcome.get_theme_stylebox("panel") is StyleBoxEmpty and outcome.options.columns == 3, "PvP blessing choice includes loser and derived slots")
+	check.call(outcome.is_visible_in_tree() and outcome.title.text.contains("远古祭坛") and outcome.title.text.contains("2/2")
+		and outcome.get_theme_stylebox("panel") is StyleBoxEmpty and outcome.options.columns == 3, "赐福格展示祭坛名称和已满的槽位")
 	var order := ["favoredByFate", "giantStrength", "dragonScale"]
 	for kind: String in order:
 		var info := Catalog.blessing_info(kind)
@@ -182,11 +174,6 @@ func _test_blessings() -> void:
 		var button: Button = outcome.options.get_child(i + 1)
 		check.call(button.text == "替换%s" % Catalog.blessing_info(hero.blessings[i].kind).name, "replacement names owned blessing")
 		_press(button, {"type": "chooseBlessing", "replace": true, "replaceInstanceId": hero.blessings[i].instanceId})
-	choice.source = "tile"
-	choice.erase("loserId")
-	choice.tileLabel = "远古祭坛"
-	_broadcast()
-	check.call(outcome.title.text.contains("远古祭坛"), "tile blessing title")
 	_broadcast(B)
 	check.call(outcome.waiting.text == "等待青岚选择赐福……" and not outcome.options.visible, "other seat cannot choose a blessing")
 

@@ -1,9 +1,8 @@
 extends RefCounted
 
-const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Economy = preload("res://scripts/shared/rules/economy.gd")
+const Movement = preload("res://scripts/shared/rules/movement.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
-const Rewards = preload("res://scripts/shared/rules/rewards.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const State = preload("res://scripts/shared/rules/state.gd")
 const Turns = preload("res://scripts/shared/rules/turns.gd")
@@ -23,34 +22,22 @@ func _init(draft: Dictionary, rules: Dictionary, tile_resolver: Callable) -> voi
 static func finish_pvp(draft: Dictionary, battle: Dictionary, winner_side: String, rules: Dictionary) -> bool:
 	var winner: Dictionary = draft.players[battle[winner_side + "PlayerId"]]
 	var loser: Dictionary = draft.players[battle.bPlayerId if winner_side == "a" else battle.aPlayerId]
-	var penalty := {"winnerId": winner.id, "loserId": loser.id, "tileIndex": draft.players[draft.activePlayerId].position}
-	if battle.has("pvpResume"):
-		penalty.resume = battle.pvpResume
-	# Affordability uses permanent HP before removing a max-HP blessing.
+	var steps: int = rules.limits.pvpRetreatSteps
+	var penalty := {"winnerId": winner.id, "loserId": loser.id, "retreatSteps": steps,
+		"tileIndex": draft.players[draft.activePlayerId].position}
+	# 行动席战败时跳过原格和后退落点。决斗契约本身也没有待结算的落点。
+	if loser.id == draft.activePlayerId or battle.get("pvpResume") == "turnComplete":
+		penalty.resume = "turnComplete"
+	Movement.push_back(draft, loser, steps)
+	var line := "%s赢得相遇战，%s后退 %d 格至「%s」" % [winner.name, loser.name, steps, draft.map.tiles[loser.position].label]
 	var waived: bool = (Economy.pvp_gold_transfer_amount(loser, rules) == 0 and loser.scrolls.is_empty()
 		and loser.equipment.is_empty() and Selectors.pvp_hp_transfer_amount(winner, loser, rules) == 0)
-	var offered := Blessings.detach_blessing(draft, loser, rules)
-	if not offered.is_empty() and not Blessings.has_free_blessing_slot(winner):
-		var choice := penalty.merged({"source": "pvp", "offered": offered})
-		var line := "%s赢得相遇战，但赐福槽位已满，需要决定是否用%s的赐福替换一个已有赐福" % [winner.name, loser.name]
-		if waived:
-			choice.penaltyWaived = true
-			choice.penaltyWaiveReason = "noPayable"
-			line += "；%s没有可支付的金币、资源或生命，免除本次代价" % loser.name
-		draft.phase = {"kind": "blessingChoice", "choice": choice}
-		State.add_history(draft, line + "。", {}, rules.limits.history)
-		return true
-	var line := "%s赢得相遇战" % winner.name
-	if not offered.is_empty():
-		if not Blessings.receive_transferred_blessing(draft, winner, loser.id, offered, rules):
-			return false
-		line += "并夺得%s的赐福" % loser.name
 	if waived:
 		penalty.waived = true
 		penalty.waiveReason = "noPayable"
-		line += "，%s没有可支付的金币、资源或生命，本次不再承受额外代价。" % loser.name
+		line += "，无可支付的金币、资源或生命，免除额外代价。"
 	else:
-		line += "，%s需要选择代价。" % loser.name
+		line += "，需选择一项额外代价。"
 	draft.phase = {"kind": "pvpPenalty", "penalty": penalty}
 	State.add_history(draft, line, {}, rules.limits.history)
 	return true
@@ -159,40 +146,3 @@ func settle_unavailable_pvp_penalty() -> bool:
 	if not loser.equipment.is_empty():
 		return choose_pvp_penalty({"choice": "resource", "resourceType": "equipment", "instanceId": loser.equipment[0].instanceId})
 	return _finish_penalty(penalty)
-
-
-func choose_blessing(replace: Variant, instance_id: Variant) -> bool:
-	if state.phase.kind != "blessingChoice" or replace is not bool:
-		return false
-	var choice: Dictionary = state.phase.choice
-	if choice.source != "pvp":
-		return Rewards.choose_blessing(state, replace, instance_id, data)
-	var winner: Dictionary = state.players[choice.winnerId]
-	var loser: Dictionary = state.players[choice.loserId]
-	var offered: Dictionary = choice.offered
-	var name_offered: String = data.blessings[offered.kind].name
-	var line: String
-	if replace:
-		var removed := Blessings.detach_blessing(state, winner, data, instance_id)
-		if removed.is_empty() or not Blessings.receive_transferred_blessing(state, winner, loser.id, offered, data):
-			return false
-		line = "%s放弃%s，接纳了%s的%s。" % [winner.name, data.blessings[removed.kind].name, loser.name, name_offered]
-	else:
-		line = "%s保留已有赐福，%s失去的%s随之消散。" % [winner.name, loser.name, name_offered]
-	State.add_history(state, line, {}, data.limits.history)
-	var penalty := {"winnerId": winner.id, "loserId": loser.id, "tileIndex": choice.tileIndex}
-	if choice.has("resume"):
-		penalty.resume = choice.resume
-	if choice.has("penaltyWaived"):
-		penalty.waived = choice.penaltyWaived
-	if choice.has("penaltyWaiveReason"):
-		penalty.waiveReason = choice.penaltyWaiveReason
-	state.phase = {"kind": "pvpPenalty", "penalty": penalty}
-	if penalty.get("waived", false):
-		return settle_waived_pvp_penalty()
-	if loser.id in state.unavailablePlayerIds:
-		if not settle_unavailable_pvp_penalty():
-			return false
-		if state.phase.kind == "turnComplete" and state.activePlayerId == loser.id:
-			Turns.advance_completed_turn(state, data)
-	return true

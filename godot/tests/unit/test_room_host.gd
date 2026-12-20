@@ -295,8 +295,8 @@ func _battle() -> void:
 		"旧连接的选择已过期，回座后能重新选牌")
 	sim.host.disconnect_peer("back")
 	sim.advance(30000)
-	check.call(sim.host.snapshot().phase.kind == "turnComplete" and sim.host.snapshot().players[B].gold == 80,
-		"PvP 超时按败方支付一次代价")
+	check.call(sim.host.snapshot().phase.kind == "turnComplete" and sim.host.snapshot().players[B].gold == 80
+		and sim.host.snapshot().players[B].position == 27, "PvP 超时败方后退五格并支付一次代价")
 	sim = _encounter()
 	sim.act("a", {"type":"chooseEncounterIntent", "side":"a", "intent":"battle"})
 	var other := sim.request("b", {"type":"submitScrollChoice", "side":"b"})

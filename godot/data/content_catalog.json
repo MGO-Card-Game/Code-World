@@ -59,7 +59,7 @@
   "campShop": {
     "healingAmount": 5,
     "healingPrice": 40,
-    "scrollPrice": 100
+    "scrollPrice": 50
   },
   "eliteAffixes": {
     "agile": {
@@ -2518,7 +2518,7 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "与可参战的目标立即决斗，双方位置不变。"
+          "text": "与可参战的目标原地决斗，败方后退 5 格并支付战败代价。"
         }
       ],
       "drawable": true,

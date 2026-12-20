@@ -173,12 +173,6 @@ static func _integer_between(value: Variant, lower: int, upper: int) -> bool:
 	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and value >= lower and value <= upper and value == floor(value)
 
 
-static func _relative_position(region: Dictionary, origin: int, distance: int) -> int:
-	var start: int = region.startIndex
-	var size := int(region.endIndex) - start + 1
-	return start + posmod(origin - start + distance, size)
-
-
 func _settle_scroll_destination(player: Dictionary, travel: Dictionary) -> bool:
 	# 落点可能先进入相遇、商栈或战斗，等全部结算完再恢复原来的掷骰机会。
 	if draft.phase.kind == "awaitingRoll":
@@ -217,7 +211,7 @@ func _teleport(player: Dictionary, card: Dictionary, effect: Dictionary, action:
 		"teleport":
 			if not _integer_between(action.get("distance"), 1, effect.maxDistance):
 				return false
-			target = _relative_position(region, origin, action.distance)
+			target = Movement.relative_position(region, origin, action.distance)
 			message = "，跃至「%s」"
 		"teleportAnywhere":
 			if not _integer_between(action.get("targetPosition"), region.startIndex, region.endIndex):
@@ -353,10 +347,7 @@ func _apply_target_effect(player: Dictionary, target: Dictionary, apply: Diction
 			target.nextMovementRollPenalty = int(target.get("nextMovementRollPenalty", 0)) + int(apply.amount)
 			_log("%s中了%s的%s，下一次掷骰移动结果 -%d。" % [target.name, player.name, title, apply.amount])
 		"pushBack":
-			var origin: int = target.position
-			var region := BoardMap.region_for_position(draft.map, origin)
-			target.position = _relative_position(region, origin, -int(apply.distance))
-			State.emit(draft, {"type": "playerMoved", "playerId": target.id, "from": origin, "to": target.position, "steps": -apply.distance})
+			Movement.push_back(draft, target, int(apply.distance))
 			_log("%s跟着%s的%s倒退了 %d 格，退回「%s」。" % [target.name, player.name, title, apply.distance, draft.map.tiles[target.position].label])
 		"swapPositions":
 			var origin: int = player.position

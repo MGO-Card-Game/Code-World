@@ -7,8 +7,8 @@ const Selectors = Multi.Selectors
 const Map = preload("res://scripts/shared/rules/map.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 const LOCAL_SEEDS = [52, 108, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 保留 check-room.ps1 的三组回放。四人 9 覆盖手牌取舍、出售与第四席获胜，1829526068 覆盖相遇选人。
-const GAMES = [[2, 237], [2, 46], [3, 108], [3, 44], [4, 1829526068], [4, 9]]
+# 保留 check-room.ps1 的三组回放。三人 10 覆盖手牌取舍和第三席获胜，四人 8 覆盖第四席获胜，1829526068 覆盖相遇选人。
+const GAMES = [[2, 237], [2, 46], [3, 108], [3, 10], [4, 1829526068], [4, 8]]
 const LIMIT := 11000
 var rules := Game.RulesData.load_rules()
 var _cursor: int

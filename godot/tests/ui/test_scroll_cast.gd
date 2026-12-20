@@ -30,6 +30,7 @@ func run() -> void:
 	await _targeted()
 	await _duel()
 	await _lethal()
+	await _lethal(true)
 	await _boss()
 	_check_cast_text()
 	window.size = old_size
@@ -52,6 +53,9 @@ func _check_cast_text() -> void:
 		check.call(label.get_line_count() == label.get_visible_line_count(), "战斗亮牌效果不截断 " + id)
 		if id == "battlefieldMedicine":
 			check.call(label.text.contains("跳过下次移动骰"), "战斗亮牌保留跨阶段代价")
+		elif id in ["lightStrike", "dragonStrike", "heavyStrike"]:
+			var expected := {"lightStrike":"直接伤害 4", "dragonStrike":"直接伤害 10", "heavyStrike":"掷骰前伤害 6"}
+			check.call(label.text == expected[id], "亮牌区分直接伤害和掷骰前伤害 " + id)
 		elif id == "limitBreak":
 			check.call(label.text.contains("轮末若战斗继续") and label.text.contains("自损 2 点生命"), "亮牌保留极限突破的条件和代价")
 	label.text = ""
@@ -232,32 +236,42 @@ func _duel() -> void:
 	main._on_leave_room()
 
 
-func _lethal() -> void:
+func _lethal(mutual := false) -> void:
 	client.start_local_game(1)
 	main._skip_playback()
 	var game := client._local_host._game
 	var state := game._state
 	state.lastEvents = []
-	state.players[A].scrolls = [{"kind":"heavyStrike", "instanceId":"hit"}]
+	var kind := "mutualDestruction" if mutual else "heavyStrike"
+	var title := Catalog.scroll_name(kind)
+	state.players[A].scrolls = [{"kind":kind, "instanceId":"hit"}]
 	state.players[B].scrolls = [{"kind":"guard", "instanceId":"defend"}]
 	Pve.start_battle(state, state.players[A], "pvp", B, game._data)
 	state.phase.battle.attacker = "a"
-	state.phase.battle.hpB = 1
+	if not mutual:
+		state.phase.battle.hpB = 1
 	client._publish_local_room()
 	main._skip_playback()
 	client.dispatch({"type":"submitScrollChoice", "side":"a", "instanceIds":["hit"]})
 	client.dispatch({"type":"submitScrollChoice", "side":"b", "instanceIds":["defend"]})
 	var cast = main.battle_panel.cast
-	check.call(cast.is_visible_in_tree() and cast.cards[0].card_name == "痛击" and client.room.state.phase.kind != "battle",
-		"规则已结束战斗时仍能看到致胜牌")
+	check.call(cast.is_visible_in_tree() and cast.cards[0].card_name == title and client.room.state.phase.kind != "battle",
+		"规则已结束战斗时仍能看到致胜牌 " + title)
+	if mutual:
+		check.call(cast.effects[0].text == "双方各扣 20 点生命" and client.room.state.phase.kind == "pvpPenalty"
+			and client.room.state.phase.penalty.winnerId == A, "同归于尽亮牌只显示扣血，出牌方照常获胜")
 	var exposed := []
+	var verdict := ""
 	for i in 20:
 		if not main.playback.is_playing():
 			break
+		if main.playback.queue.current_event().type == "battleEnded":
+			verdict = main.battle_panel.duel.text
 		if cast.visible and cast.cards[0].visible:
 			exposed.append(cast.cards[0].card_name)
 		_advance(main.playback.queue.remaining_ms() + 0.01)
-	check.call(exposed == ["痛击"] and not cast.visible, "提前击败时不亮出未结算的防守牌")
+	check.call(verdict == "战斗结束", "相遇战使用常规结算提示 " + title)
+	check.call(exposed == [title] and not cast.visible, "提前击败时不亮出未结算的防守牌 " + title)
 	main._on_leave_room()
 
 

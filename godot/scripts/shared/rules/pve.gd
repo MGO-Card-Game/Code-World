@@ -164,6 +164,11 @@ static func finish_battle(state: Dictionary, player: Dictionary, battle: Diction
 	if winner == "a":
 		if battle.kind == "boss":
 			return _boss_victory(state, player, battle, enemy_name, data)
+		# 同归于尽获胜后以 1 点生命继续探索。首领战沿用过关休整或终局结算。
+		if player.hp == 0 and battle.get("hpB") == 0:
+			player.hp = 1
+			State.emit(state, {"type": "playerHpChanged", "playerId": player.id, "from": 0, "to": player.hp,
+				"maxHp": player.maxHp, "reason": "mutualVictory"})
 		return _reward(state, player, battle, enemy_name, data)
 	_recover(state, player, data)
 	return true

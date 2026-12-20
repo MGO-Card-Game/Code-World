@@ -202,7 +202,7 @@
         {
           "description": "生命低于 40 点时，攻击再 +2；每次攻击对玩家造成 10 点伤害，减去其当前防御",
           "keywords": [
-            "directDamage"
+            "preRollDamage"
           ],
           "name": "真·巨龙打击"
         }
@@ -1414,7 +1414,7 @@
       "descriptionBlocks": [
         {
           "hook": "beforeDamage",
-          "text": "每个防御回合合计至多受到 {roundCap} 点伤害，含掷骰前伤害和多段攻击。"
+          "text": "每个防御回合合计至多受到 {roundCap} 点伤害。对方卷轴和多段攻击共用此上限。"
         }
       ],
       "keywords": [],
@@ -1779,6 +1779,7 @@
     "takeLow",
     "ignoreDefense",
     "directDamage",
+    "preRollDamage",
     "damageFloor",
     "damageCap",
     "selfCost",
@@ -1806,13 +1807,17 @@
     },
     "damageCap": {
       "label": "伤害上限",
-      "rule": "指定范围内的单次伤害最多为此值。仅限本次攻防时，不限制掷骰前伤害。"
+      "rule": "指定范围内的单次伤害最多为此值。仅限本次攻防时，不限制直接伤害和掷骰前伤害。"
     },
     "damageFloor": {
       "label": "伤害下限",
       "rule": "攻防差加上额外伤害并扣除本次攻防减伤后，至少按此值计算。随后仍可被伤害上限和受击装备降低。"
     },
     "directDamage": {
+      "label": "直接伤害",
+      "rule": "立即结算，无视目标防御和防御骰。本次攻防的减伤不参与，受击减伤、伤害上限和保命效果仍生效。"
+    },
+    "preRollDamage": {
       "label": "掷骰前伤害",
       "rule": "掷骰前先扣除目标当前防御，最低为 0，再结算受击装备。防御骰和本次攻防减伤不参与。"
     },
@@ -2036,7 +2041,7 @@
       "aliases": [],
       "group": "stat",
       "label": "防御",
-      "rule": "计入防御总值的属性。掷骰前伤害也会扣除目标当前的防御。"
+      "rule": "计入防御总值的属性。防御能抵消掷骰前伤害，不能抵消直接伤害。"
     },
     "defenseDiceCount": {
       "aliases": [],
@@ -2485,7 +2490,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "向对方造成 {amount} 点掷骰前伤害。"
+          "text": "向对方造成 {amount} 点直接伤害。"
         }
       ],
       "drawable": true,
@@ -2808,7 +2813,7 @@
       "group": "combatSwing",
       "healsHp": false,
       "keywords": [
-        "directDamage"
+        "preRollDamage"
       ],
       "mapConfig": "none",
       "name": "痛击",
@@ -2916,7 +2921,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "向对方造成 {amount} 点掷骰前伤害。"
+          "text": "向对方造成 {amount} 点直接伤害。"
         }
       ],
       "drawable": true,
@@ -3115,7 +3120,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "双方各受 {amount} 点掷骰前伤害。同时倒下时你判负。"
+          "text": "双方各自损 {amount} 点生命。若同时倒下，出牌者获胜。"
         }
       ],
       "drawable": true,
@@ -3123,7 +3128,7 @@
       "group": "combatSwing",
       "healsHp": false,
       "keywords": [
-        "directDamage"
+        "selfCost"
       ],
       "mapConfig": "none",
       "name": "同归于尽",

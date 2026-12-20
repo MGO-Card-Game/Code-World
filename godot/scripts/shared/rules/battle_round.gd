@@ -211,8 +211,12 @@ func _lose_hp(side: String, amount: int, line: String, ability_source := "") -> 
 	return battle[key] == 0
 
 
+func _pre_roll_damage(target: String, raw: int) -> int:
+	return maxi(0, raw - _stat(target, "defense"))
+
+
 func _ability_damage(raw: int, ability: String) -> bool:
-	var amount := maxi(0, raw - _stat("a", "defense"))
+	var amount := _pre_roll_damage("a", raw)
 	var line := func(dealt: int) -> String: return "%s发动%s，%s受到 %d 点伤害。" % [names.b, ability, names.a, dealt]
 	if deal_battle_damage("b", "a", amount, line, battle.enemyId):
 		winner = "b"
@@ -251,8 +255,7 @@ func deal_battle_damage(source: String, target: String, amount: int, line: Calla
 	return defeated and battle[hp_key] == 0
 
 
-func _direct_scroll_damage(source: String, target: String, raw: int, title: String) -> bool:
-	var amount := maxi(0, raw - _stat(target, "defense"))
+func _scroll_damage(source: String, target: String, amount: int, title: String) -> bool:
 	var line := func(dealt: int) -> String: return "%s使用%s，%s受到 %d 点伤害。" % [names[source], title, names[target], dealt]
 	return deal_battle_damage(source, target, amount, line)
 
@@ -310,8 +313,10 @@ func _apply_scroll_effect(source: String, target: String, title: String, effect:
 		"fixedRoll":
 			modifiers.fixedRollDice += int(effect.count)
 			modifiers.fixedRollValue = maxi(modifiers.fixedRollValue, effect.value)
-		"directDamage":
-			if _direct_scroll_damage(source, target, effect.amount, title):
+		"directDamage", "preRollDamage":
+			# 仅掷骰前伤害先抵扣防御。两种伤害都结算受击效果。
+			var amount: int = effect.amount if effect.type == "directDamage" else _pre_roll_damage(target, effect.amount)
+			if _scroll_damage(source, target, amount, title):
 				winner = source
 		"damageReduction":
 			modifiers.damageReduction += maxi(0, effect.amount)
@@ -323,14 +328,14 @@ func _apply_scroll_effect(source: String, target: String, title: String, effect:
 				winner = target
 		"postRoundSelfHpLoss":
 			modifiers.postRoundSelfHpLoss += maxi(0, effect.amount)
-		"mutualDirectDamage":
-			var target_defeated := _direct_scroll_damage(source, target, effect.amount, title)
-			if state.has("_ruleRejection"):
-				return false
-			if _direct_scroll_damage(target, source, effect.amount, title):
-				winner = target
-			elif target_defeated:
+		"mutualHpLoss":
+			# 双方先扣完生命再判胜负。直接失去生命，不触发防御和受击装备。
+			var source_fell := _lose_hp(source, effect.amount, "%s使用%s，自损 %d 点生命。" % [names[source], title, effect.amount])
+			var target_fell := _lose_hp(target, effect.amount, "%s同时损失 %d 点生命。" % [names[target], effect.amount])
+			if target_fell:
 				winner = source
+			elif source_fell:
+				winner = target
 		"skipNextAttack":
 			battle["skipNextAttack" + source.to_upper()] = true
 		"penalizeNextAttackDieSides", "penalizeNextAttackRoll":
@@ -347,7 +352,7 @@ func _apply_scroll_effect(source: String, target: String, title: String, effect:
 			var id: String = effect.resolve.handler
 			var outcome := {"targetDefeated": false}
 			var deal := func(raw: int) -> bool:
-				outcome.targetDefeated = _direct_scroll_damage(source, target, raw, title)
+				outcome.targetDefeated = _scroll_damage(source, target, _pre_roll_damage(target, raw), title)
 				return outcome.targetDefeated
 			var context := {"state": state, "battle": battle, "sourceSide": source, "targetSide": target,
 				"modifiers": modifiers, "dealDamage": deal, "addBattleLog": _log}

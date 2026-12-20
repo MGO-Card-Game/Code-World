@@ -437,7 +437,7 @@
         },
         {
           "keywords": [
-            "directDamage"
+            "preRollDamage"
           ],
           "name": "真·巨龙打击"
         }
@@ -5077,11 +5077,11 @@
       "effects": [
         {
           "amount": 6,
-          "type": "directDamage"
+          "type": "preRollDamage"
         }
       ],
       "keywords": [
-        "directDamage"
+        "preRollDamage"
       ],
       "name": "痛击",
       "rarity": "R",
@@ -5263,12 +5263,12 @@
     "mutualDestruction": {
       "effects": [
         {
-          "amount": 4,
-          "type": "mutualDirectDamage"
+          "amount": 20,
+          "type": "mutualHpLoss"
         }
       ],
       "keywords": [
-        "directDamage"
+        "selfCost"
       ],
       "name": "同归于尽",
       "rarity": "SR",

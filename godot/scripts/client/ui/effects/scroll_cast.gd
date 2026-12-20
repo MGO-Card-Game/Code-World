@@ -149,7 +149,8 @@ func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: P
 			"fixedRoll": return "首颗骰定点 %d" % rule.value
 			"maxRoll": return "首颗骰取最高面"
 			"damageReduction": return "攻防伤害 −%d" % rule.amount
-			"directDamage": return "掷骰前伤害 %d" % rule.amount
+			"directDamage", "preRollDamage": return "%s %d" % [Catalog.keyword_info(rule.type).label, rule.amount]
+			"mutualHpLoss": return "双方各扣 %d 点生命" % rule.amount
 			"dieSides": return "基础面数改为 %d" % rule.sides
 			"targetPlayer":
 				match rule.apply.type:

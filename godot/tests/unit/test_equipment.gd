@@ -258,8 +258,8 @@ func _lucky_cloak() -> void:
 		and duel.battle.hpA == 11, "全额伤害仍按原顺序应用伤害下限和上限")
 	Resources.grant_scroll(duel.state, duel.players.b, r, "dragonStrike")
 	duel.battle.choiceB = {"status":"chosen", "instanceIds":[duel.players.b.scrolls[0].instanceId]}
-	check.call(_roll(duel, "b", 1, 10).battleDamage.amount == 0 and duel.battle.hpA == 3,
-		"巨龙打击仍抵扣基础防御，披风不改变掷骰前伤害")
+	check.call(_roll(duel, "b", 1, 10).battleDamage.amount == 0 and duel.battle.hpA == 1,
+		"巨龙打击无视防御造成 10 点直接伤害，幸运披风仍按骰值格挡后续普攻")
 
 
 func _stone_ring() -> void:
@@ -270,8 +270,8 @@ func _stone_ring() -> void:
 		duel.battle["choice" + side.to_upper()] = {"status":"chosen", "instanceIds":[duel.players[side].scrolls[0].instanceId]}
 	_roll(duel, "b", 6, 1)
 	var damage: Array = duel.state.lastEvents.filter(func(e): return e.type == "battleDamage")
-	check.call(damage.map(func(e): return e.amount) == [2, 3, 2] and duel.battle.hpA == 13,
-		"双戒仍为 5 点，轻击先用 2 点，普攻剩 3 点，极限突破自损另付")
+	check.call(damage.map(func(e): return e.amount) == [4, 1, 2] and duel.battle.hpA == 13,
+		"双戒仍为 5 点，轻击先用 4 点，普攻剩 1 点，极限突破自损另付")
 	check.call(_roll(duel, "b", 6, 1).battleDamage.amount == 5, "新的防御回合独立计算上限")
 	Resources.grant_scroll(duel.state, duel.players.b, r, "dragonStrike")
 	duel.battle.choiceB = {"status":"chosen", "instanceIds":[duel.players.b.scrolls[0].instanceId]}

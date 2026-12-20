@@ -11,12 +11,120 @@ const C := "player3"
 
 
 func run() -> void:
+	_direct_damage()
+	_mutual_pvp()
+	_mutual_pve()
 	_attack_pool()
 	_hand_thresholds()
 	_opening()
 	_handover()
 	_private_draw()
 	_rejected_actions()
+
+
+func _direct_damage() -> void:
+	for kind: String in ["lightStrike", "dragonStrike", "heavyStrike"]:
+		var info: Dictionary = c.scrolls[kind]
+		var amount: int = {"lightStrike":4, "dragonStrike":10, "heavyStrike":6}[kind]
+		var label := "掷骰前伤害" if kind == "heavyStrike" else "直接伤害"
+		check.call(info.description == "向对方造成 %d 点【%s】。" % [amount, label], "伤害关键词与卡面数值 " + kind)
+		for timing: String in r.scrolls[kind].timings:
+			var state := Game.new(108)._state
+			var hero: Dictionary = state.players[A]
+			var target: Dictionary = state.players[B]
+			target.baseDefense = 20
+			Pve.Resources.grant_equipment(state, target, r, "shield")
+			hero.scrolls = [{"kind":kind, "instanceId":"hit"}]
+			Pve.start_battle(state, hero, "pvp", B, r)
+			state.phase.battle.attacker = "a" if timing == "beforeAttackRoll" else "b"
+			check.call(Pve.submit_scroll_choice(state, "a", ["hit"], r) and Pve.submit_scroll_choice(state, "b", [], r),
+				"按允许的时机打出 " + kind + timing)
+			var hits: Array = state.lastEvents.filter(func(e): return e.type == "battleDamage")
+			check.call(hits.size() == 2 and hits[0].targetSide == "b" and hits[0].amount == (0 if kind == "heavyStrike" else amount),
+				"高防御只抵消掷骰前伤害，双方存活继续攻防 " + kind + timing)
+	var state := Game.new(108)._state
+	var hero: Dictionary = state.players[A]
+	hero.scrolls = [{"kind":"dragonStrike", "instanceId":"fang", "temporary":true}]
+	var temp := Catalog.held_scroll_info(hero.scrolls.front())
+	check.call(temp.description.contains("10 点【直接伤害】") and Catalog.detail_text(temp).contains("无视目标防御"),
+		"临时巨龙打击沿用常驻牌的直接伤害关键词及释义")
+	Pve.start_battle(state, hero, "pve", "wolf", r)
+	state.phase.battle.attacker = "a"
+	check.call(Pve.submit_scroll_choice(state, "a", ["fang"], r) and state.phase.kind == "pveReward"
+		and not state.lastEvents.any(func(e): return e.type in ["attackRolled", "defenseRolled"]),
+		"巨龙打击直接击败 10 生命的山狼，不再掷攻防骰")
+
+
+func _mutual_pvp() -> void:
+	var info: Dictionary = c.scrolls.mutualDestruction
+	check.call(info.description.contains("【自损】 20 点生命") and info.description.contains("出牌者获胜")
+		and not info.description.contains("掷骰前伤害"), "同归于尽卡面说明固定扣血与同时倒下的胜负")
+	# 两席均可作为出牌者，防御方先提交也不影响结果。
+	for side in ["a", "b"]:
+		var other := "b" if side == "a" else "a"
+		var caster := A if side == "a" else B
+		var rival := B if side == "a" else A
+		for pair in [[20,20], [1,9], [21,20], [20,21], [25,25]]:
+			var game := Game.new(108)
+			var state := game._state
+			var source: Dictionary = state.players[caster]
+			var target: Dictionary = state.players[rival]
+			for player: Dictionary in [source, target]:
+				player.maxHp = 25
+				player.baseDefense = 30
+				player.scrolls.clear()
+				Pve.Resources.grant_equipment(state, player, r, "undyingKingPlate")
+				Pve.Resources.grant_equipment(state, player, r, "stoneRing")
+			source.hp = pair[0]
+			target.hp = pair[1]
+			Pve.Resources.grant_scroll(state, source, r, "mutualDestruction")
+			Pve.start_battle(state, state.players[A], "pvp", B, r)
+			state.phase.battle.attacker = side
+			var label := "同归于尽 %s %s" % [side, pair]
+			check.call(game.submit(rival, {"type":"submitScrollChoice","side":other,"instanceIds":[]})
+				and game.submit(caster, {"type":"submitScrollChoice","side":side,"instanceIds":[source.scrolls[0].instanceId]}), label)
+			state = game._state
+			var hits: Array = state.lastEvents.filter(func(e): return e.type == "battleDamage")
+			check.call(hits.size() >= 2 and hits[0].targetSide == side and hits[1].targetSide == other
+				and hits[0].hpAfter == maxi(0, pair[0] - 20) and hits[1].hpAfter == maxi(0, pair[1] - 20)
+				and state.players[caster].hp == pair[0] and state.players[rival].hp == pair[1]
+				and state.players[caster].scrolls.is_empty(), label + " 双方各扣 20，不受防御、石之戒指或不灭王铠影响，地图生命不变")
+			var rolled: bool = state.lastEvents.any(func(e): return e.type == "attackRolled")
+			if pair[0] > 20 and pair[1] > 20:
+				check.call(rolled and state.phase.kind == "battle" and state.phase.battle.round == 2,
+					label + " 双方存活继续攻防")
+				continue
+			var won: bool = pair[1] <= 20
+			check.call(not rolled and hits.size() == 2 and state.phase.kind == "pvpPenalty"
+				and state.phase.penalty.winnerId == (caster if won else rival)
+				and state.phase.penalty.loserId == (rival if won else caster)
+				and state.lastEvents.any(func(e): return e.type == "battleEnded" and e.winnerSide == (side if won else other)),
+				label + " 双方同时倒下时出牌方获胜，只有自己倒下时对方获胜")
+
+
+func _mutual_pve() -> void:
+	for enemy in ["wolf", "banditChief", "dragon"]:
+		var state := Game.new(108)._state
+		var hero: Dictionary = state.players[A]
+		hero.scrolls = [{"instanceId":"mutual", "kind":"mutualDestruction"}]
+		var stage := "summit" if enemy == "dragon" else "foothill"
+		Pve.start_battle(state, hero, "pve" if enemy == "wolf" else "boss", enemy, r, {"stageId":stage})
+		var battle: Dictionary = state.phase.battle
+		battle.attacker = "a"
+		battle.hpB = mini(20, battle.hpB)
+		check.call(Pve.submit_scroll_choice(state, "a", ["mutual"], r) and battle.hpA == 0 and battle.hpB == 0
+			and state.lastEvents.any(func(e): return e.type == "battleEnded" and e.outcome == "playerWon")
+			and not state.lastEvents.any(func(e): return e.type in ["playerRetreated", "attackRolled"]),
+			enemy + " 同时倒下仍按胜利结算")
+		match enemy:
+			"wolf":
+				check.call(state.phase.kind == "pveReward" and hero.hp == 1 and hero.gold == 75,
+					"打怪双倒后保留 1 点地图生命并正常领取战利品")
+			"banditChief":
+				check.call(state.phase.kind == "pveReward" and hero.hp == hero.maxHp
+					and hero.position == state.map.regions[1].entryIndex, "首领战双倒后正常升层休整")
+			"dragon":
+				check.call(state.phase.kind == "gameOver" and state.phase.winnerId == A, "与巨龙同时倒下仍可登顶")
 
 
 func _bless(player: Dictionary, kind: String) -> void:

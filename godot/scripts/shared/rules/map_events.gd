@@ -47,6 +47,7 @@ func resolve_random_map_event(player: Dictionary, region: String) -> bool:
 	if player.id in state.unavailablePlayerIds and resume.get("kind") != "resolveTile":
 		return true # The effect already installed the phase that an acknowledgment would restore.
 	var lines := []
+	var public_transfers := []
 	for i in range(start, state.lastEvents.size()):
 		var event: Dictionary = state.lastEvents[i]
 		if event.type == "narration":
@@ -54,7 +55,12 @@ func resolve_random_map_event(player: Dictionary, region: String) -> bool:
 			if event.has("secret"):
 				line.secret = event.secret
 			lines.append(line)
+		elif kind == "requisition" and event.type == "scrollTransferred" and event.toId == player.id:
+			# 公开本次交出的牌面和来源，回座时无需回放，也不暴露手牌实例。
+			public_transfers.append({"fromId": event.fromId, "kind": event.kind})
 	var notice := {"playerId": player.id, "kind": kind, "lines": lines}
+	if not public_transfers.is_empty():
+		notice.publicTransfers = public_transfers
 	if start > 0:
 		notice.revealAfterEventId = state.lastEvents[start - 1].id
 	if not resume.is_empty():
@@ -154,7 +160,7 @@ func _take_scrolls(player: Dictionary, effect: Dictionary) -> void:
 		var item: Dictionary = donor.scrolls.pop_at(State.roll_die(state, donor.scrolls.size()) - 1)
 		Resources.Hand.receive(state, player, item, data)
 		State.emit(state, {"type": "scrollTransferred", "fromId": donor_id, "toId": player.id, "instanceId": item.instanceId, "kind": item.kind})
-		if not _narrate(player, effect.narration, {"donorName": donor.name}):
+		if not _narrate(player, effect.narration, {"donorName": donor.name, "rewardName": data.scrolls[item.kind].name}):
 			return
 		collected += 1
 	if collected == 0:

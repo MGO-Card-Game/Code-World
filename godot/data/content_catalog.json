@@ -1949,7 +1949,7 @@
     },
     "requisition": {
       "category": "reward",
-      "description": "其余每名玩家各交出一张随机卷轴；手上没牌的人跳过。",
+      "description": "从每名有手牌的其他玩家手中随机拿走 1 张卷轴。所有玩家都能看到被拿走的卷轴及其来源。",
       "name": "拿来主义"
     },
     "roadsideRespite": {

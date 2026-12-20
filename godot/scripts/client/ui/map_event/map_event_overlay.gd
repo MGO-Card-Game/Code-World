@@ -198,7 +198,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	var event := Catalog.map_event_info(key[4])
 	if key[0] == "mapEventNotice":
 		if _event_items.is_empty() and event.category == "reward":
-			_event_items = _collect_rewards(decision, state, mine)
+			_event_items = _collect_rewards(decision, state, viewer)
 		if not _received_events:
 			var events: Array = state.get("lastEvents", [])
 			_received_events = not events.is_empty() and events.back().id > decision.get("revealAfterEventId", 0)
@@ -251,26 +251,29 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		button.mouse_default_cursor_shape = Control.CURSOR_ARROW if button.disabled else Control.CURSOR_POINTING_HAND
 
 
-## 只读取本次行动中、事件边界之后发给该玩家的物品。通知没有发放列表，
-## 因此同一通知的后续空广播沿用已收到的条目，切席时全部丢弃。
-func _collect_rewards(notice: Dictionary, state: Dictionary, mine: bool) -> Array:
+## 优先读取通知上保留的公开结果。其他奖励只使用事件边界后的发放记录。
+func _collect_rewards(notice: Dictionary, state: Dictionary, viewer: String) -> Array:
 	if notice.has("goldChange"):
 		return [LootCards.coins(notice.goldChange, "事件奖励")]
 	var entries := []
 	var owner: String = notice.playerId
 	var boundary := int(notice.get("revealAfterEventId", 0))
+	if notice.kind == "requisition":
+		for transfer: Dictionary in notice.get("publicTransfers", []):
+			var from_viewer: bool = transfer.fromId == viewer
+			var source := "来自你" if from_viewer else "来自" + str(state.players[transfer.fromId].name)
+			var entry := LootCards.item("scroll", transfer.kind, source)
+			entry.fromViewer = from_viewer
+			entry.separateSource = true
+			entries.append(entry)
+		return entries
 	for ev: Dictionary in state.get("lastEvents", []):
 		if int(ev.id) <= boundary:
 			continue
-		if ev.type == "scrollTransferred" and ev.toId == owner:
-			var donor: String = state.players[ev.fromId].name
-			var transfer := _event_scroll(ev, mine, "来自" + donor)
-			transfer.separateSource = true
-			entries.append(transfer)
-		elif ev.get("playerId") == owner:
+		if ev.get("playerId") == owner:
 			match ev.type:
 				"scrollGranted":
-					entries.append(_event_scroll(ev, mine, "事件奖励"))
+					entries.append(LootCards.item("scroll", ev.get("kind", "") if viewer == owner else "", "事件奖励", "一张卷轴"))
 				"equipmentGranted":
 					entries.append(LootCards.item("equipment", ev.kind, "事件奖励"))
 				"goldChanged":
@@ -282,16 +285,15 @@ func _collect_rewards(notice: Dictionary, state: Dictionary, mine: bool) -> Arra
 	return entries
 
 
-func _event_scroll(ev: Dictionary, mine: bool, source: String) -> Dictionary:
-	return LootCards.item("scroll", ev.get("kind", "") if mine else "", source, "一张卷轴")
-
-
 func _show_receipt(notice: Dictionary, event: Dictionary, mine: bool, recipient: String, hand_pending: bool) -> void:
 	kicker.text = event.name
 	var lines := Results.narration(notice, mine)
 	if notice.kind == "requisition":
-		# 每张卡下已标出赠予者，标题区不再逐段重复双方昵称。
 		title.text = "%s共收到 %d 张卷轴。" % [recipient, _event_items.size()]
+		for entry: Dictionary in _event_items:
+			if entry.fromViewer:
+				title.text = "%s拿走了你的「%s」。" % [recipient, entry.name]
+				break
 	else:
 		title.text = "  ·  ".join(lines) if not lines.is_empty() else CATEGORIES[event.category]
 	loot.present(_event_items)

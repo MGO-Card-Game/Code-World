@@ -14,6 +14,7 @@ const SALE := {"type":"sellScrolls", "instanceIds":["old-0", "old-1", "old-2", "
 
 func run() -> void:
 	_draw()
+	_requisition()
 	_batch()
 	_movement()
 	_battle()
@@ -72,11 +73,39 @@ func _event_game(kind: String) -> Game:
 	return game
 
 
+func _requisition() -> void:
+	var game := _event_game("requisition")
+	var players: Dictionary = game._state.players
+	players[A].scrolls.clear()
+	players[B].scrolls.append({"kind":"guard", "instanceId":"spare"})
+	players.player3.scrolls.clear()
+	players.player4.scrolls[0].kind = "might"
+	check.call(game.submit(A, {"type":"rollMovement"}), "拿来主义跳过空手玩家")
+	var taken: Dictionary = game._state.phase.notice
+	var public_cards: Array = taken.get("publicTransfers", [])
+	check.call(public_cards.size() == 2 and game._state.players[B].scrolls.size() == 1
+		and game._state.players[A].scrolls.size() == 2, "每名有牌的对手只交出一张")
+	for viewer: String in players:
+		var view := game.view_for(viewer)
+		check.call(view.phase.notice.publicTransfers == public_cards, "所有席位看到同一份公开牌面 " + viewer)
+		for transfer: Dictionary in public_cards:
+			var donor: Dictionary = players[transfer.fromId]
+			var label := Catalog.scroll_name(transfer.kind)
+			check.call(transfer.size() == 2 and transfer.fromId in [B, "player4"]
+				and view.history.any(func(line): return line.text.contains(donor.name) and line.text.contains("「%s」" % label)),
+				"手记标明拿走的牌和来源，公开清单不含实例编号 " + viewer)
+		if viewer != B:
+			check.call(view.players[B].scrolls[0].hidden and not view.players[B].scrolls[0].has("kind"), "未被拿走的牌仍保密")
+	check.call(game.submit(A, ACK) and game.view_for("player3").history.any(func(line): return line.text.contains("「力量卷轴」")),
+		"确认后未交牌的旁观席仍能查到公开结果")
+
+
 func _batch() -> void:
 	var game := _event_game("requisition")
 	check.call(game.submit(A, {"type":"rollMovement"}) and game._state.phase.kind == "mapEventNotice"
 		and game.view_for(A).phase.get("handPending", false) and not game.view_for(B).has("pendingHands")
-		and not game.view_for(B).phase.has("handPending"), "19 + 3 先展示征用结果，待选牌仅主机保存")
+		and not game.view_for(B).phase.has("handPending") and game.view_for(B).phase.notice.publicTransfers.size() == 3,
+		"19 + 3 先公开三张征用结果，待选牌仅主机保存")
 	_reject(game, A, _discard(["old-0", "old-1"]))
 	check.call(game.submit(A, ACK) and game._state.phase.kind == "handOverflow", "确认后一次取舍整批新牌")
 	if game._state.phase.kind != "handOverflow": return

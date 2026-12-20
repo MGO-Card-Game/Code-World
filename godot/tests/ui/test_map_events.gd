@@ -258,26 +258,33 @@ func _transfers() -> void:
 		"player2":"走过云雾山腰的苍潮旅者", "player3":"岚风", "player4":"星辉旅者"}
 	check.call(sim.open(4, names).is_empty(), "四人房间使用长昵称")
 	var state := sim.host._game._state
-	for id: String in ["player1", "player2", "player3"]:
-		state.players[id].scrolls = [{"kind":"guard", "instanceId":"from-" + id}]
+	var cards := {"player1":"guard", "player2":"dragonStrike", "player3":"guard"}
+	for id: String in cards:
+		state.players[id].scrolls = [{"kind":cards[id], "instanceId":"from-" + id}]
 	sim.host._broadcast()
 	check.call(sim.act("d", {"type":"rollMovement"}).is_empty(), "四席触发拿来主义")
-	for peer: String in ["d", "a"]:
+	for peer: String in ["d", "a", "b", "c", "back"]:
+		if peer == "back":
+			check.call(sim.reconnect("b", "back").is_empty() and sim.rooms.back.state.lastEvents.is_empty(),
+				"交牌者回座不重播转移事件")
+		var viewer: String = sim.rooms[peer].seat
 		client._handle_message({"type":"roomState", "room":sim.rooms[peer]})
 		main._skip_playback()
 		await _settle()
 		_fit("requisition")
-		var donors := []
+		var shown := {}
 		for slot in event.loot.get_children():
 			var card: ScrollCard = slot.get_node("Stage/Art/Scroll")
 			var source: Label = slot.get_node("Source")
-			donors.append(source.text.get_slice("\n", 0))
-			check.call(card.card_name == ("护盾卷轴" if peer == "d" else "一张卷轴")
-				and event.body_scroll.get_global_rect().encloses(source.get_global_rect()), "长昵称与各席可见的牌面 " + peer)
-		check.call(donors.size() == 3 and event.title.text == "星辉旅者共收到 3 张卷轴。"
-			and event.options.buttons.is_empty() == (peer != "d")
-			and ["player1", "player2", "player3"].all(func(id): return "来自" + state.players[id].name in donors),
-			"三张同种卷轴按不同来源保留，只有收牌席能确认")
+			shown[source.text.get_slice("\n", 0)] = card.card_name
+			check.call(card.art.texture != null and event.body_scroll.get_global_rect().encloses(source.get_global_rect()),
+				"长昵称与各席可见的牌面 " + peer)
+		for id: String in cards:
+			var label := "来自你" if viewer == id else "来自" + str(state.players[id].name)
+			check.call(shown.get(label) == Event.Catalog.scroll_name(cards[id]), "每张牌与交牌者一一对应 " + peer + id)
+		var expected := "星辉旅者共收到 3 张卷轴。" if peer == "d" else "星辉旅者拿走了你的「%s」。" % Event.Catalog.scroll_name(cards[viewer])
+		check.call(shown.size() == 3 and event.title.text == expected and event.options.buttons.is_empty() == (peer != "d"),
+			"同名卷轴不合并，交牌者看到自己的损失，只有收牌席能确认 " + peer)
 		await _shot("requisition-" + peer)
 	main._on_leave_room()
 

@@ -160,15 +160,20 @@ func _test_event_items() -> void:
 		and hidden.accessibility_description.is_empty() and event.options.buttons.is_empty(), "等待席不保留物品 ID 对应的私密内容")
 
 	notice.kind = "requisition"
-	notice.lines = [{"text": "白石向青岚交出一张卷轴。"}]
+	notice.lines = [{"text": "青岚从白石手中拿走了「护盾卷轴」。"}]
+	notice.publicTransfers = [{"fromId":B, "kind":"guard"}]
 	state.lastEvents = [{"id": first + 4, "type": "scrollTransferred", "fromId": B, "toId": A, "kind": "guard", "instanceId": "given"}]
 	_broadcast()
 	main._skip_playback()
 	check.call(event.loot.get_child(0).get_node("Stage/Art/Scroll").card_name == "护盾卷轴"
 		and event.loot.get_child(0).get_node("Source").text.contains("来自白石"), "接收方看到来自其他旅者的卷轴")
 	_broadcast(B)
-	check.call(event.loot.get_child(0).get_node("Stage/Art/Scroll").art.texture == null, "非领奖席看到通用牌背")
+	var taken := event.loot.get_child(0)
+	check.call(taken.get_node("Stage/Art/Scroll").art.texture != null and taken.get_node("Source").text.contains("来自你")
+		and taken.accessibility_name.contains("护盾卷轴") and event.title.text.contains("拿走了你的「护盾卷轴」")
+		and event.options.buttons.is_empty(), "拿来主义向交牌席展示自己的牌名、卡面与来源")
 
+	notice.erase("publicTransfers")
 	notice.kind = "coinRain"
 	notice.lines = [{"text": "天降金钱雨，青岚掷出 2 点，捡到 100 金币。"}]
 	state.lastEvents = [

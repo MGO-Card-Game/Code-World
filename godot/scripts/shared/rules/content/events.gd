@@ -94,7 +94,7 @@ static func mire(context: Dictionary) -> String:
 
 
 static func requisition(context: Dictionary) -> String:
-	return "%s向%s交出一张卷轴。" % [context.donorName, context.playerName]
+	return "%s从%s手中拿走了「%s」。" % [context.playerName, context.donorName, context.rewardName]
 
 
 static func requisition_empty(context: Dictionary) -> String:

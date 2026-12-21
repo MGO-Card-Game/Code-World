@@ -209,21 +209,21 @@ func _test_traveler_stats() -> void:
 	client._publish_local_room()
 	await _settle()
 	Pointer.click_at(window, card.hp_bar.get_global_rect().get_center())
-	check.call(info.attack.text == "3" and info.defense.text == "3" and not info.tooltip_text.contains("巨人之力"),
-		"山脚先显示终极壁垒的攻击 −2 和防御 +1")
+	check.call(info.attack.text == "5" and info.defense.text == "3" and not info.tooltip_text.contains("巨人之力"),
+		"山脚穿戴终极壁垒后攻击不变，防御 +1")
 	Pointer.click_button(info)
-	check.call(detail.visible and detail._attack.text == "攻击 3" and detail._defense.text == "防御 3"
+	check.call(detail.visible and detail._attack.text == "攻击 5" and detail._defense.text == "防御 3"
 		and detail._defense_die.text == "D8" and detail._defense_die.tooltip_text.contains("终极壁垒")
 		and detail._attack.tooltip_text.contains("基础攻击 5") and not detail._attack.tooltip_text.contains("其他修正"),
 		"详细档案不会提前泄露尚未获得的加成")
 	main._process((main.playback.queue.remaining_ms() + 1) / 1000.0 / main._presentation_rate)
-	check.call(card.attack_value.text == "5" and card.defense_value.text == "3" and detail._attack.text == "攻击 5"
+	check.call(card.attack_value.text == "7" and card.defense_value.text == "3" and detail._attack.text == "攻击 7"
 		and detail._defense.text == "防御 3" and not detail._attack.tooltip_text.contains("巨人之力"),
 		"攻击成长完整保留，山脚的防御加成保持不变")
 	main._skip_playback()
-	check.call(card.attack_value.text == "7" and detail._attack.text == "攻击 7"
-		and detail._attack.tooltip_text.contains("巨人之力") and detail._attack.tooltip_text.contains("终极壁垒"),
-		"跳过后头像、档案和明细同步到房主结果")
+	check.call(card.attack_value.text == "9" and detail._attack.text == "攻击 9"
+		and detail._attack.tooltip_text.contains("巨人之力") and not detail._attack.tooltip_text.contains("终极壁垒"),
+		"跳过后头像和档案保留成长与赐福，攻击明细不再列出终极壁垒")
 	state.lastEvents = []
 	var from: int = player.position
 	player.position = state.map.regions[1].entryIndex

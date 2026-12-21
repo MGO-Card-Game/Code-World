@@ -104,11 +104,15 @@ func _card_descriptions() -> void:
 		and not c.equipment.oniBlade.description.contains("精英") and not c.keywords.has("damageFloor")
 		and c.equipment.oniBladeAwakened.rarity == "PR" and c.equipment.oniBladeAwakened.description.contains("防御总值减半，向下取整"),
 		"鬼切与里·鬼切分开登记，移除精英胜场和旧伤害下限")
+	check.call(c.equipment.oathkeeperCloak.description == "防御骰上限 +1。\n对方基础攻击高于自身基础防御时，本次防御 +3。",
+		"缄誓披风显示常驻骰面与条件防御加成")
 	var wall: Dictionary = c.equipment.ultimateWall
-	check.call(wall.description == "基础攻击 −2、防御骰上限 +2。\n【攻守转换】按当前所在阶段提高防御。山脚 +1，山腰 +2，峰顶 +3。"
+	check.call(wall.description == "防御骰上限 +2。\n【攻守转换】按当前所在阶段提高防御。山脚 +1，山腰 +2，峰顶 +3。"
 		and not c.keywords.has("ultimateWall"), "终极壁垒的固定属性和各阶段防御分行显示")
 	_same_ids(r.handlers[r.equipment.ultimateWall.effects.modifiers.handler].parameters.keys(),
 		r.map.regions.map(func(region): return region.id), "终极壁垒防御加成覆盖全部地图阶段")
+	check.call(c.equipment.blackSunShard.description == "攻击骰数量 +1。\n每使用 1 张卷轴，【自损】 1 点生命。",
+		"黑日碎片显示额外攻击骰和每张卷轴的生命代价")
 	check.call(c.equipment.headwindBoots.rarity == "R" and c.equipment.headwindBoots.description
 		== "移动骰数量 +1。\n生命不高于上限的 50% 时，攻击 +2。", "逆风长靴按新属性与生命条件分行显示")
 	check.call(c.equipment.houndstepBoots.rarity == "SR" and c.equipment.houndstepBoots.description

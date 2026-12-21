@@ -957,17 +957,7 @@
       "modifiers": [
         {
           "die": "attack",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "die": "defense",
-          "type": "dieSides",
-          "value": 1
-        },
-        {
-          "die": "movement",
-          "type": "dieSides",
+          "type": "diceCount",
           "value": 1
         }
       ],
@@ -2185,11 +2175,6 @@
       },
       "modifiers": [
         {
-          "stat": "attack",
-          "type": "statBonus",
-          "value": -2
-        },
-        {
           "die": "defense",
           "type": "dieSides",
           "value": 2
@@ -3228,7 +3213,7 @@
     },
     "equipment.oathkeeperCloak.effects.beforeRoll": {
       "parameters": {
-        "body.body[1].expression.right": 2
+        "defenseBonus": 3
       },
       "source": "content/equipment/armor.ts#equipment.oathkeeperCloak.effects.beforeRoll"
     },

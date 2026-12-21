@@ -1112,7 +1112,8 @@
           "modifiers": true
         },
         {
-          "text": "对方基础攻击高于自身基础防御时，本次防御 +2。"
+          "hook": "beforeRoll",
+          "text": "对方基础攻击高于自身基础防御时，本次防御 +{defenseBonus}。"
         }
       ],
       "keywords": [],
@@ -1608,10 +1609,7 @@
       "categoryName": "防具",
       "descriptionBlocks": [
         {
-          "modifiers": true,
-          "labels": {
-            "attack": "基础攻击"
-          }
+          "modifiers": true
         },
         {
           "title": "攻守转换",

@@ -50,10 +50,11 @@ static func nameless_knight_before_roll(context: Dictionary, _parameters: Dictio
 		context.addBattleLog.call("无名骑士遗甲在濒死时收紧，本次防御骰上限 +1。")
 
 
-static func oathkeeper_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+static func oathkeeper_before_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
 	if context.dieKind == "defense" and context.opponentBaseAttack > context.ownBaseDefense:
-		context.modifiers.flatBonus += 2
-		context.addBattleLog.call("缄誓披风在强敌面前收紧，本次防御 +2。")
+		var bonus := int(parameters.defenseBonus)
+		context.modifiers.flatBonus += bonus
+		context.addBattleLog.call("缄誓披风在强敌面前收紧，本次防御 +%d。" % bonus)
 
 
 static func parry_shield_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

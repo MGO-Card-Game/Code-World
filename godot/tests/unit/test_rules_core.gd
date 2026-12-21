@@ -8,7 +8,9 @@ const Shop = preload("res://scripts/shared/rules/shop.gd")
 func run() -> void:
 	_equipment()
 	_armor()
+	_oathkeeper_cloak()
 	_ultimate_wall()
+	_black_sun_shard()
 	_combat_equipment()
 	_commerce()
 
@@ -62,6 +64,23 @@ func _armor() -> void:
 		check.call(player.maxHp == initial and player.hp == initial, kind + " 卸下后恢复生命上限")
 
 
+func _oathkeeper_cloak() -> void:
+	for gap: int in [-1, 0, 1]:
+		var state := Game.new(108)._state
+		var hero: Dictionary = state.players[A]
+		var foe: Dictionary = state.players[B]
+		hero.baseDefense = foe.baseAttack - gap
+		Resources.grant_equipment(state, hero, r, "oathkeeperCloak")
+		Resources.grant_equipment(state, foe, r, "sword")
+		Pve.start_battle(state, hero, "pvp", B, r)
+		var combat := BattleRound.new(state, r)
+		combat.battle.attacker = "b"
+		check.call(combat.resolve(), "缄誓披风防御结算成功")
+		var rolls: Array = state.lastEvents.filter(func(e): return e.type == "defenseRolled" and e.side == "a")
+		check.call(rolls.size() == 1 and rolls[0].sides == 7 and rolls[0].flatBonus == (3 if gap > 0 else 0),
+			"缄誓披风常驻 D7，仅对方基础攻击更高时防御 +3，忽略铁剑加成，基础攻防差 %d" % gap)
+
+
 func _ultimate_wall() -> void:
 	var state := Game.new(108)._state
 	var hero: Dictionary = state.players[A]
@@ -72,11 +91,12 @@ func _ultimate_wall() -> void:
 		for position: int in [region.startIndex, region.entryIndex, region.endIndex]:
 			hero.position = position
 			var stats := Pve.Selectors.derived(hero, r)
-			check.call(stats.attack == 3 and stats.defense == 3 + stage, "终极壁垒按穿戴者所在区域生效 " + str(position))
+			check.call(stats.attack == hero.baseAttack and stats.defense == 3 + stage, "终极壁垒分阶段加防且不扣攻击 " + str(position))
 	var other: Dictionary = state.players[B]
 	var wall := Resources.remove_equipment_stats(state, hero, id, r)
 	Resources.apply_equipment_stats(state, other, wall, r, false)
-	check.call(Pve.Selectors.combat_stat(other, "defense", r) == 3, "峰顶取得的终极壁垒转给山脚玩家后只加 1 防")
+	check.call(Pve.Selectors.combat_stat(other, "defense", r) == 3 and Pve.Selectors.combat_stat(other, "attack", r) == other.baseAttack,
+		"峰顶取得的终极壁垒转给山脚玩家后只加 1 防，不扣攻击")
 	hero.position = state.map.regions[1].entryIndex
 	Resources.apply_equipment_stats(state, hero, Resources.remove_equipment_stats(state, other, id, r), r, false)
 	hero.baseAttack = 10
@@ -87,13 +107,29 @@ func _ultimate_wall() -> void:
 	check.call(combat.resolve() and combat.resolve(), "终极壁垒结算完整攻防")
 	var attacks: Array = state.lastEvents.filter(func(e): return e.type == "attackRolled" and e.side == "a")
 	var defenses: Array = state.lastEvents.filter(func(e): return e.type == "defenseRolled" and e.side == "a")
-	check.call(attacks.size() == 1 and attacks[0].base == 9 and attacks[0].sides == 6, "只扣 2 点攻击，保留成长和铁剑加值")
+	check.call(attacks.size() == 1 and attacks[0].base == 11 and attacks[0].sides == 6, "终极壁垒完整保留攻击成长和铁剑加值")
 	check.call(defenses.size() == 1 and defenses[0].base == 4 and defenses[0].sides == 8 and defenses[0].dice.size() == 1,
 		"终极壁垒防御不随攻击成长变化，单颗防御骰升为 D8")
 	Resources.remove_equipment_stats(state, hero, id, r)
 	var restored := Pve.Selectors.derived(hero, r)
 	var dice := BattleRound.dice_spec(hero, {}, r, "defense", BattleRound.new_roll_modifiers())
 	check.call(restored.attack == 11 and restored.defense == 2 and dice == Vector2i(1, 6), "卸下终极壁垒恢复原属性和防御骰")
+
+
+func _black_sun_shard() -> void:
+	var state := Game.new(108)._state
+	var hero: Dictionary = state.players[A]
+	var before := Pve.Selectors.derived(hero, r)
+	Resources.grant_equipment(state, hero, r, "blackSunShard")
+	var after := Pve.Selectors.derived(hero, r)
+	check.call(after.movementSides == before.movementSides and after.movementDiceCount == before.movementDiceCount,
+		"黑日碎片不改变移动骰面数和数量")
+	Pve.start_battle(state, hero, "pvp", B, r)
+	var combat := BattleRound.new(state, r)
+	var attack := combat.roll_for_side("a", "attack", BattleRound.new_roll_modifiers())
+	var defense := combat.roll_for_side("a", "defense", BattleRound.new_roll_modifiers())
+	check.call(attack.dice.size() == 2 and attack.sides == 6, "黑日碎片额外掷一颗攻击骰，面数不变")
+	check.call(defense.dice.size() == 1 and defense.sides == 6, "黑日碎片不改变防御骰")
 
 
 func _combat_equipment() -> void:

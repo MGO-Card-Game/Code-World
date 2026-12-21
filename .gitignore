@@ -7,6 +7,8 @@ builds/
 # Local copies of retired music, outside the build and game directories.
 /audio-archive/
 *.key
+*.dpapi
+*.p8
 
 .superpowers/
 .ua

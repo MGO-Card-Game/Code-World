@@ -2,11 +2,11 @@
 
 《骰境登峰》是一款骰子棋盘游戏。**本机同屏固定 2 人，联机支持 2–4 人。** 从山脚一路登上峰顶，沿途收集卷轴和装备，击败峰顶巨龙即可获胜。
 
-本仓库只维护 Godot 客户端、GDScript 规则和 Godot 独立房间服。旧网页原型已停止维护，保存在 [Code-World-Web](https://github.com/Rys1amNXxx/Code-World-Web)。
+本仓库维护 Godot 客户端、GDScript 规则、Godot 独立房间服和 [Windows 测试版启动器](launcher/README.md)。旧网页原型已停止维护，保存在 [Code-World-Web](https://github.com/Rys1amNXxx/Code-World-Web)。
 
 ## 开始游戏
 
-解压同一版本的 Windows 客户端包，保留全部文件并运行 `Dicebound.exe`。
+收到 `DiceboundStarter.exe` 的玩家直接运行即可安装，以后仍用它启动和检查更新。测试频道发布后，也可以使用轻量版 `DiceboundLauncher.exe`。使用传统 ZIP 包时，解压后保留全部文件并运行 `Dicebound.exe`。
 
 - **本机双人**直接从大厅随机开局，按提示交接操作。两席都可以从菜单重开或返回大厅。
 - **联机**由房主在「修改」中设定旅者名和人数，点「创建远征队」后把五位邀请码发给朋友。其他玩家点「凭邀请码加入」。至少两人入座且全员在线后，由房主点「开始登山」。

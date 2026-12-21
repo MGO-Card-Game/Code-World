@@ -1,0 +1,138 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="骰境登峰 · 测试版启动器" Width="960" Height="642" Background="#111221"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanMinimize"
+        FontFamily="Microsoft YaHei UI, Microsoft YaHei, Segoe UI" Foreground="#F6F2EB"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="#CDCADA"/>
+      <Setter Property="Padding" Value="12,8"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Name="Surface" Background="{TemplateBinding Background}" CornerRadius="3"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#42405B"/><Setter Property="Foreground" Value="White"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".72"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value=".4"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#FFD398"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+  </Window.Resources>
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="42"/><RowDefinition Height="486"/><RowDefinition Height="114"/>
+    </Grid.RowDefinitions>
+    <Grid x:Name="Titlebar" Background="#121323">
+      <StackPanel Orientation="Horizontal" Margin="17,0" VerticalAlignment="Center">
+        <Image x:Name="Die" Width="24" Height="24" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+        <TextBlock FontWeight="Bold" Margin="9,0,12,0" VerticalAlignment="Center" FontSize="14">骰境登峰</TextBlock>
+        <TextBlock FontSize="12" Foreground="#ABA8BD" VerticalAlignment="Center">测试版启动器</TextBlock>
+      </StackPanel>
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <Button x:Name="Minimize" Width="48" ToolTip="最小化" AutomationProperties.Name="最小化"><Path Stroke="#DAD8E6" Data="M 0,5 L 12,5"/></Button>
+        <Button x:Name="Close" Width="48" ToolTip="关闭" AutomationProperties.Name="关闭"><Path Stroke="#DAD8E6" Data="M 0,0 L 11,11 M 0,11 L 11,0"/></Button>
+      </StackPanel>
+    </Grid>
+    <Grid Grid.Row="1" ClipToBounds="True">
+      <Canvas x:Name="Camp" RenderOptions.BitmapScalingMode="NearestNeighbor" Background="#1d1b39" />
+      <Rectangle IsHitTestVisible="False">
+        <Rectangle.Fill>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Offset="0" Color="#00111022"/><GradientStop Offset=".44" Color="#00111022"/>
+            <GradientStop Offset=".64" Color="#D4131328"/><GradientStop Offset="1" Color="#FC141326"/>
+          </LinearGradientBrush>
+        </Rectangle.Fill>
+      </Rectangle>
+      <StackPanel Margin="79,187,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <Grid Width="280" Height="84" TextOptions.TextFormattingMode="Ideal">
+          <Path x:Name="TitleShadow" Margin="0,5,0,0" Fill="#301C33" Stroke="#221628" StrokeThickness="5" StrokeLineJoin="Round" />
+          <Path x:Name="TitleInk" Stroke="#24162A" StrokeThickness="2" StrokeLineJoin="Round">
+            <Path.Fill>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0.35" Color="#FFF5D8"/><GradientStop Offset="1" Color="#FFBB6F"/>
+              </LinearGradientBrush>
+            </Path.Fill>
+          </Path>
+        </Grid>
+        <TextBlock HorizontalAlignment="Center" FontFamily="Georgia" FontWeight="Bold" FontSize="14" Foreground="#FFD79F" xml:space="preserve">D I C E B O U N D   S U M M I T</TextBlock>
+      </StackPanel>
+      <Grid Width="316" Margin="0,42,37,32" HorizontalAlignment="Right">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Path Fill="#FFCA82" Data="M0,9 L6,6 9,0 12,6 18,9 12,12 9,18 6,12 Z" VerticalAlignment="Center"/>
+          <TextBlock Margin="10,0,0,0" FontWeight="Bold" FontSize="22" Foreground="#FFDEA7">更新公告</TextBlock>
+        </StackPanel>
+        <Button x:Name="Update" HorizontalAlignment="Right" Visibility="Collapsed"
+                Foreground="#FFD89F" BorderBrush="#756071" Padding="12,5">安装新版</Button>
+        <Border Grid.Row="1" Margin="0,16,0,20" Height="1" Background="#50465C"/>
+        <TextBlock x:Name="Headline" Grid.Row="2" FontFamily="Consolas, Microsoft YaHei UI"
+                   Foreground="#FFC27F" FontSize="16" FontWeight="Bold" Text="测试频道"/>
+        <ScrollViewer Grid.Row="3" Margin="0,9,0,14" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <TextBlock x:Name="Notes" LineHeight="27" FontSize="15" Foreground="#E1DFEA" TextWrapping="Wrap" />
+        </ScrollViewer>
+        <Border Grid.Row="4" Margin="0,0,0,16" Height="1" Background="#50465C"/>
+        <StackPanel Grid.Row="5">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse x:Name="Dot" Width="8" Height="8" Fill="#A7A3BD"/>
+            <TextBlock x:Name="Server" Margin="10,0,0,0" FontSize="15">正在连接房间服</TextBlock>
+          </StackPanel>
+          <TextBlock x:Name="Compatibility" FontSize="13" Margin="18,6,0,0" Foreground="#B9B4CD" TextWrapping="Wrap">检查联机版本中…</TextBlock>
+        </StackPanel>
+      </Grid>
+    </Grid>
+    <Border Grid.Row="2" Background="#18192C" BorderThickness="0,1,0,0" BorderBrush="#604957">
+      <Grid Margin="28,0,30,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="212"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
+          <TextBlock x:Name="Status" FontWeight="Bold" FontSize="17" Text="正在检查更新" TextTrimming="CharacterEllipsis"/>
+          <Border x:Name="Track" Background="#393A50" Height="5" Margin="0,11,0,0" Visibility="Collapsed" ClipToBounds="True">
+            <Border x:Name="Bar" Background="#FFB967" HorizontalAlignment="Left" Width="0"/>
+          </Border>
+          <TextBlock x:Name="Detail" Margin="0,7,0,0" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="#B5B3CB">正在读取本地版本…</TextBlock>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+          <Button x:Name="Rollback" ToolTip="切换到上次可用的版本" Visibility="Collapsed">上一版</Button>
+          <Button x:Name="Repair" ToolTip="校验并重新获取损坏的文件" Visibility="Collapsed">修复游戏</Button>
+          <Button x:Name="Refresh" ToolTip="检查测试频道和房间服">检查更新</Button>
+        </StackPanel>
+        <Button Grid.Column="2" x:Name="Primary" Height="60" Foreground="#38202B" IsDefault="True" IsEnabled="False">
+          <Button.Template>
+            <ControlTemplate TargetType="Button">
+              <Border Name="Face" CornerRadius="5" BorderThickness="1,1,1,4" BorderBrush="#C87542" Background="#FFC277">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <Path Data="M0,0 L14,9 0,18 Z" Fill="#572F2D" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                  <ContentPresenter VerticalAlignment="Center"/>
+                </StackPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#FFDA96"/></Trigger>
+                <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="BorderThickness" Value="1,4,1,1"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value=".52"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Button.Template>
+          <TextBlock x:Name="PrimaryLabel" FontWeight="Bold" FontSize="21">正在准备</TextBlock>
+        </Button>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

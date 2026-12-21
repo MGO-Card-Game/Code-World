@@ -1,0 +1,54 @@
+name: 骰境登峰 · Windows 测试版
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 测试版本号，例如 0.1.0
+        type: string
+        required: true
+      notes:
+        description: 启动器内的更新公告
+        type: string
+        required: true
+      publish:
+        description: 将测试版公开发布到 GitHub Releases（默认只验证）
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: dicebound-test-release
+  cancel-in-progress: false
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/main' && github.repository == 'MGO-Card-Game/Code-World'
+    runs-on: windows-2022
+    timeout-minutes: 35
+    environment: ${{ inputs.publish && 'launcher-test' || 'launcher-check' }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: 导入、回归、导出与双房间测试
+        shell: pwsh
+        run: |
+          ./launcher/tools/install-godot.ps1 -Directory "$env:RUNNER_TEMP/godot"
+          ./launcher/tools/verify-game.ps1
+      - name: 构建和测试启动器
+        shell: pwsh
+        env:
+          BUILD_VERSION: ${{ inputs.version }}
+          BUILD_NOTES: ${{ inputs.notes }}
+          PUBLISH: ${{ inputs.publish }}
+          DICEBOUND_SIGNING_KEY: ${{ inputs.publish && secrets.DICEBOUND_SIGNING_KEY || '' }}
+        run: |
+          $temporary = $env:PUBLISH -ne 'true'
+          ./launcher/build.ps1 -ClientZip builds/launcher-ci/Dicebound-WindowsClient-x64.zip -Test -TemporaryKey:$temporary -Version $env:BUILD_VERSION -Notes $env:BUILD_NOTES
+      - name: 发布测试版并更新启动器频道
+        if: inputs.publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./launcher/tools/publish.ps1 -Directory builds/launcher

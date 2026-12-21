@@ -30,6 +30,7 @@
 | [WO27 · 新地图事件](work-orders/wo27-bandit-raid-event.md) | 暂存 | 已记录山贼入侵、古祠赌局、卷轴收藏家和湖中女神四个事件。 | 确认卷轴置换范围、武器处理和事件投放，再补充通用检定。 |
 | [WO29 · 鞋具效果调整](work-orders/wo29-boots-rework.md) | 部分完成 | 逆风长靴、猎踪靴已实施，士兵行军靴保留原效果。 | 恢复后继续处理[士兵行军靴](work-orders/wo29-boots-rework.md#32-士兵行军靴)的额外移动。 |
 | [WO32 · 武器与防具调整](work-orders/wo32-equipment-rework.md) | 待实施 | 已确认新增 3 件、重做 4 件装备的方案。 | 按[已确认口径](work-orders/wo32-equipment-rework.md#5-已确认口径)实施，核对装备效果与卡面。 |
+| [WO33 · 新增七张战斗卷轴](work-orders/wo33-new-battle-scrolls.md) | 待确认 | 已列出 5 张 SR、2 张 R 卷轴的候选效果。 | 确认[七项规则](work-orders/wo33-new-battle-scrolls.md#5-待确认口径)，包括回手时机、自伤结算和入池范围。 |
 
 ## 当前架构
 

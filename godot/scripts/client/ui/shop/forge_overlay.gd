@@ -387,7 +387,7 @@ func _preview_enhancement(item: Dictionary) -> void:
 		preview.add_theme_color_override("font_color", Palette.RARITY_LINE[offer.toRarity])
 		if evolves:
 			speech.text = "最后一锤，唤醒刀中之鬼。"
-			detail.text = "进化后累计%s，普通攻击时对方防御属性减半。保留铭刻。" % bonus
+			detail.text = "进化后累计%s，普通攻击时对方防御总值减半，向下取整。保留铭刻。" % bonus
 		else:
 			detail.text = "第 %d 次强化后累计%s。第三次强化时进化为里·鬼切。" % [offer.item.enhanceLevel, bonus]
 	else:
@@ -489,7 +489,7 @@ func _evolution_caption(revealed: bool) -> void:
 	else:
 		preview.add_theme_color_override("font_color", Palette.RARITY_LINE[receipt.toRarity])
 		preview.text = "%s → %s   %s" % [receipt.fromRarity, receipt.toRarity, _rules.equipment[_gear.weapon.kind].name]
-		detail.text = "累计%s  ·  普通攻击时对方防御属性减半" % Catalog.enhancement_text("weapon", receipt.enhanceLevel)
+		detail.text = "累计%s  ·  普通攻击时对方防御总值减半，向下取整" % Catalog.enhancement_text("weapon", receipt.enhanceLevel)
 
 
 func _confirm() -> void:

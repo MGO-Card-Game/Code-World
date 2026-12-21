@@ -24,7 +24,7 @@ static func dragon_fang_attack_start(c: Dictionary, parameters: Dictionary, _dat
 
 static func awakened_oni_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if c.dieKind == "attack":
-		c.modifiers.halveDefenseStat = true
+		c.modifiers.halveDefenseTotal = true
 
 
 static func shadowless_after_opposed_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:

@@ -58,7 +58,7 @@ static func new_roll_modifiers() -> Dictionary:
 		"rollAttempts": 1, "rollSelection": "highest", "extremeFaces": false, "minimumRoll": 1,
 		"maxRollDice": 0, "fixedRollDice": 0, "fixedRollValue": 0, "bonusDamage": 0,
 		"minimumDamage": 0, "extraAttacks": 0, "damageReduction": 0, "damageCap": MAX_SAFE_INTEGER,
-		"fullDamageOnFailedDefense": false, "halveDefenseStat": false, "postRoundSelfHpLoss": 0}
+		"fullDamageOnFailedDefense": false, "halveDefenseTotal": false, "postRoundSelfHpLoss": 0}
 
 
 ## 档案与实际投骰共用骰数和面数。查询规格不消耗随机数。
@@ -191,13 +191,12 @@ func _enemy_hooks(timing: String, extra: Dictionary) -> bool:
 	return true
 
 
-func _emit_roll(kind: String, side: String, roll: Dictionary, modifiers: Dictionary) -> Dictionary:
+func _emit_roll(kind: String, side: String, roll: Dictionary, modifiers: Dictionary) -> int:
 	var base := _stat(side, kind)
 	var total := base + int(roll.sum) + int(modifiers.flatBonus)
-	var event := {"type": kind + "Rolled", "side": side, "dice": roll.dice, "die": roll.sum,
-		"sides": roll.sides, "base": base, "flatBonus": modifiers.flatBonus, "total": total}
-	State.emit(state, event)
-	return event
+	State.emit(state, {"type": kind + "Rolled", "side": side, "dice": roll.dice, "die": roll.sum,
+		"sides": roll.sides, "base": base, "flatBonus": modifiers.flatBonus, "total": total})
+	return total
 
 
 func _lose_hp(side: String, amount: int, line: String, details: Dictionary = {}) -> bool:
@@ -419,19 +418,17 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 		return -1
 	if not _equipment_hooks(defender, "afterDefensiveOpposedRoll", defense_context.merged(rolls)):
 		return -1
-	var attack_total: int = _emit_roll("attack", attacker, attack_roll, attack).total
-	var guard := _emit_roll("defense", defender, defense_roll, defense)
-	var defense_total: int = guard.total
+	var attack_total := _emit_roll("attack", attacker, attack_roll, attack)
+	var defense_total := _emit_roll("defense", defender, defense_roll, defense)
 	var blocked := defense_total
 	var details := {}
-	# 幸运披风用原始攻防总值判定。里·鬼切只折半本次抵扣中的属性部分。
+	# 幸运披风先比较原始攻防总值。里·鬼切将属性、骰点与本次修正合计后再折半。
 	if defense.fullDamageOnFailedDefense and defense_total < attack_total:
 		blocked = 0
-	elif attack.halveDefenseStat and guard.base > 0:
-		var effective := floori(guard.base / 2.0)
-		blocked -= int(guard.base) - effective
+	elif attack.halveDefenseTotal:
+		blocked = floori(defense_total / 2.0)
 		details.effectiveDefense = blocked
-		_log("里·鬼切使防御属性由 %d 降至 %d，本次抵扣 %d 点。" % [guard.base, effective, blocked])
+		_log("里·鬼切使防御总值减半，原防御 %d 点，本次抵扣 %d 点。" % [defense_total, blocked])
 	var amount := maxi(0, maxi(0, attack_total - blocked) + int(attack.bonusDamage) - int(defense.damageReduction))
 	amount = mini(defense.damageCap, maxi(attack.minimumDamage, amount))
 	var hp_key := "hp" + defender.to_upper()

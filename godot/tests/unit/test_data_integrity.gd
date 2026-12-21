@@ -102,7 +102,7 @@ func _card_descriptions() -> void:
 		and c.equipment.stormstepBoots.description.contains("第 1 轮由你先攻"), "首颗骰和先攻")
 	check.call(c.equipment.oniBlade.rarity == "N" and c.equipment.oniBlade.description.contains("第三次进化为里·鬼切")
 		and not c.equipment.oniBlade.description.contains("精英") and not c.keywords.has("damageFloor")
-		and c.equipment.oniBladeAwakened.rarity == "PR" and c.equipment.oniBladeAwakened.description.contains("防御属性减半"),
+		and c.equipment.oniBladeAwakened.rarity == "PR" and c.equipment.oniBladeAwakened.description.contains("防御总值减半，向下取整"),
 		"鬼切与里·鬼切分开登记，移除精英胜场和旧伤害下限")
 	var wall: Dictionary = c.equipment.ultimateWall
 	check.call(wall.description == "基础攻击 −2、防御骰上限 +2。\n【攻守转换】按当前所在阶段提高防御。山脚 +1，山腰 +2，峰顶 +3。"

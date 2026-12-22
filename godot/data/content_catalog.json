@@ -1912,6 +1912,21 @@
     }
   },
   "mapEvents": {
+    "scrollCollector": {
+      "category": "reward",
+      "description": "山道旁，戴单片眼镜的老者把一箱卷轴推到你面前。“不合心意？交给我，每张都换一张同稀有度的卷轴。”",
+      "name": "卷轴收藏家"
+    },
+    "banditRaid": {
+      "category": "hazard",
+      "description": "山贼闯进村庄，刀疤脸挥刀催促喽啰抢粮。几个村民攥着草叉堵在粮仓前，齐齐望向你。",
+      "name": "山贼入侵"
+    },
+    "shrineWager": {
+      "category": "casino",
+      "description": "暴雨中，你躲进一座漏雨的山祠。供桌上摆着三颗骨骰，披蓑衣的老翁笑着推来一只钱罐。",
+      "name": "古祠赌局"
+    },
     "campfire": {
       "category": "reward",
       "description": "获得 2 张野味，每张可恢复 5 点生命。",

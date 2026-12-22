@@ -11,6 +11,7 @@ const DEFAULT_DURATIONS := {
 	"movementRolled": 700,
 	"springRolled": 700,
 	"coinRainRolled": 700,
+	"mapEventRolled": 700,
 	"playerMoved": 520,
 	"playerRetreated": 620,
 	"playerHpChanged": 480,

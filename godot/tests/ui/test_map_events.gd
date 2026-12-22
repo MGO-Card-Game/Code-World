@@ -3,13 +3,14 @@ extends "res://tests/support/client_scene_case.gd"
 ## 本机主场景实机回放。所有事件都由投骰生成，只有边界测试预置物品或属性。
 const Event = preload("res://scripts/client/ui/map_event/map_event_overlay.gd")
 const Simulation = preload("res://tests/support/room_simulation.gd")
+const Resources = preload("res://scripts/shared/rules/resources.gd")
 const SEEDS := {
-	"hotSpring": 68, "roadsideRespite": 16, "fallingRocks": 14, "mire": 285,
-	"doomPossession": 51, "impulseBuy": 82, "lostPurse": 4, "coinRain": 24,
-	"travelerGift": 9, "campfire": 41, "weaponInStone": 38, "fallenAdventurer": 132,
-	"requisition": 139, "twinSlayer": 89, "weaponCollector": 103, "commerceOutpost": 100,
-	"eliteHunter": 21, "guardianInscription": 123, "veteranGuidance": 151,
-	"harmony": 27, "casinoRoulette": 232,
+	"hotSpring": 1794, "roadsideRespite": 79, "fallingRocks": 14, "mire": 125,
+	"doomPossession": 197, "impulseBuy": 82, "lostPurse": 4, "coinRain": 24,
+	"travelerGift": 9, "campfire": 41, "weaponInStone": 55, "fallenAdventurer": 132,
+	"requisition": 139, "twinSlayer": 277, "weaponCollector": 103, "commerceOutpost": 128,
+	"eliteHunter": 100, "guardianInscription": 123, "veteranGuidance": 151, "scrollCollector": 120,
+	"harmony": 36, "casinoRoulette": 232, "banditRaid": 111, "shrineWager": 879,
 }
 const NEXT := {"casinoRoulette":"casino", "eliteHunter":"battle", "commerceOutpost":"mapEventTravelChoice",
 	"harmony":"mapEventHarmonyChoice"}
@@ -39,15 +40,21 @@ func run() -> void:
 		check.call(Vector2i(main.size) == canvas, "实际画布与窗口整数倍相符 " + str(size))
 		if size.x == 960:
 			for id: String in SEEDS:
-				await _notice(id)
+				if id not in ["banditRaid", "shrineWager", "scrollCollector"]:
+					await _notice(id)
 			await _edges()
 			await _impulse_full_slot()
 			await _transfers()
 			await _coin_rain_rejoin()
+			await _check_rejoin()
+			await _collector_leave()
 		else:
 			for id: String in ["fallingRocks", "impulseBuy", "campfire", "commerceOutpost", "coinRain"]:
 				await _notice(id)
 		await _harmony()
+		await _check_event("banditRaid", "strike")
+		await _check_event("shrineWager", "bet")
+		await _collector()
 		await _lists()
 	main._on_leave_room()
 	window.size = old_size
@@ -76,7 +83,7 @@ func _check_art() -> void:
 
 func _start(id: String, full_kit := false) -> void:
 	# 疾风绑腿和墨竹手环将移动改为 2d7，满槽用例另选能到达同一事件的种子。
-	var equipped := {"weaponInStone":110, "weaponCollector":27, "impulseBuy":26}
+	var equipped := {"weaponInStone":155, "weaponCollector":27, "impulseBuy":26}
 	client.start_local_game(equipped[id] if full_kit else SEEDS[id])
 	main._skip_playback()
 	if full_kit:
@@ -229,6 +236,180 @@ func _harmony() -> void:
 	_key(KEY_ENTER)
 	var player: Dictionary = client.room.state.players[client.room.seat]
 	check.call(client.room.state.phase.kind == "turnComplete" and player.baseAttack == 6 and player.baseDefense == 1, "键盘确认只转换一次")
+	main._on_leave_room()
+
+
+func _meet_collector(held := 5) -> void:
+	await _start("scrollCollector")
+	var game := client._local_host._game
+	var hero: Dictionary = game._state.players[client.room.seat]
+	if held < 5:
+		hero.scrolls.resize(held)
+	elif held > 5:
+		for i in (held - 5):
+			Resources.grant_scroll(game._state, hero, game._data, ["dragonStrike", "anywhereDoor", "guard"][i % 3])
+		game._state.lastEvents.clear()
+	client._publish_local_room()
+	Pointer.click_button(main.router.movement_die)
+	main._skip_playback()
+	await _settle()
+	check.call(event.visible and event.art.id == "scrollCollector" and event.options.buttons.keys() == ["leave"]
+		and event.exchange_amounts.visible and not event.showing_rewards(), "卷轴收藏家直接选择数量")
+
+
+func _collector_leave() -> void:
+	for held in [0, 1, 2]:
+		await _meet_collector(held)
+		var game := client._local_host._game
+		var original := game.snapshot()
+		for button: Button in event.exchange_amounts.get_children():
+			check.call(button.disabled == (button.get_index() >= held), "不足张数的选项禁用")
+		Pointer.click_button(event.options.buttons.leave)
+		main._skip_playback()
+		check.call(game._state.phase.kind == "turnComplete" and game._state.players == original.players
+			and game._state.rngSeed == original.rngSeed, "零张直接离开，无手牌时也可继续")
+		main._on_leave_room()
+
+
+func _collector() -> void:
+	var panel = main.overlay_host.hand_overlay
+	var held := 20 if window.size.x == 1280 else 5
+	await _meet_collector(held)
+	_fit("scrollCollector")
+	await _shot("scrollCollector")
+	var game := client._local_host._game
+	var original := game.snapshot()
+	var cards: Array = original.players[client.room.seat].scrolls
+	var ids := cards.map(func(card): return card.instanceId)
+	var amount: Button = event.exchange_amounts.get_child(2)
+	Pointer.click_button(amount)
+	await _settle()
+	check.call(panel.visible and not event.visible and panel.confirm.disabled and panel.buttons.size() == held
+		and not panel._viewport.get_v_scroll_bar().visible, "置换面板容纳全部手牌 " + str(held))
+	Pointer.click_button(panel.buttons[ids[1]])
+	_key(KEY_ESCAPE)
+	await _settle()
+	check.call(event.visible and not panel.visible and amount.has_focus() and game.snapshot() == original,
+		"取消勾选返回数量页，不提交不扣牌")
+	_key(KEY_ENTER)
+	await _settle()
+	Pointer.click_button(panel.buttons[ids[2]])
+	Pointer.click_button(panel.buttons[ids[1]])
+	check.call(panel.buttons[ids[2]].button_pressed and panel.buttons[ids[1]].button_pressed and panel.confirm.disabled,
+		"两张同名卷轴单独勾选，选不足不能提交")
+	Pointer.click_button(panel.reset)
+	check.call(panel.confirm.disabled and not panel.buttons[ids[2]].button_pressed, "清空选择保留目标数量")
+	for i in [0,1,2]:
+		Pointer.click_button(panel.buttons[ids[i]])
+	await _settle()
+	check.call(not panel.confirm.disabled and panel.buttons[ids[3]].disabled and panel.summary.text.contains("R + N + N"),
+		"选够三张后限制超选，显示每张将换回的稀有度")
+	await _shot("collector-hand")
+	Pointer.click_button(panel.minimize)
+	await _settle()
+	check.call(not panel.visible and not event.visible and main.router.restore.text == "继续置换卷轴", "暂时隐藏置换")
+	Pointer.click_button(main.router.restore)
+	await _settle()
+	main._on_decision_request_pending(true)
+	check.call(panel.confirm.disabled and panel.back.disabled and panel.reset.disabled and panel.buttons[ids[0]].disabled,
+		"等待服务器时锁定选牌、重选、取消与确认")
+	main._on_decision_request_pending(false)
+	check.call(panel.visible and panel.buttons[ids[0]].button_pressed and game.snapshot() == original,
+		"恢复后保留本席选择，尚未改变游戏状态")
+	Pointer.click_button(panel.confirm)
+	main._skip_playback()
+	await _settle()
+	check.call(not panel.visible and event.showing_rewards() and event.loot.get_child_count() == 3
+		and game._state.players[client.room.seat].scrolls.size() == held and not game._state.has("pendingHands"),
+		"等量置换并显示三张换回的卡面，满手不触发弃牌")
+	for i in 3:
+		var slot := event.loot.get_child(i)
+		check.call(slot.get_node("Source").text.contains(Event.Catalog.scroll_name(cards[i].kind))
+			and slot.get_node("Stage/Art/Scroll").card_name == Event.Catalog.scroll_name(game._state.phase.notice.exchanges[i].received),
+			"置换结果逐张显示交出和获得的卷轴")
+	_fit("collector-result")
+	await _shot("collector-result")
+	var seat: String = client.room.seat
+	var received: Array = game._state.players[seat].scrolls.duplicate(true)
+	await _confirm()
+	check.call(game._state.phase.kind == "turnComplete", "置换确认后可以继续回合")
+	Pointer.click_button(main.router.end_turn)
+	main._skip_playback()
+	await _settle()
+	check.call(client.room.seat != seat and not panel.exchanging() and panel.buttons.is_empty()
+		and not event.visible and game._state.players[seat].scrolls == received, "本机换席清空选牌，保留原置换结果")
+	main._on_leave_room()
+
+
+func _check_event(id: String, option: String) -> void:
+	await _start(id)
+	Pointer.click_button(main.router.movement_die)
+	main._skip_playback()
+	await _settle()
+	_fit(id)
+	var bet := option == "bet"
+	var seat: String = client.room.seat
+	var button: Button = event.options.buttons[option]
+	var caption := button.get_node("Caption") as Event.OptionText
+	check.call(event.art.id == id and event.options.buttons.size() == 2 and not event.options.buttons.has("ack")
+		and button.text.contains("普通骰 1D6 ≥ 5" if bet else "攻击 5 + 骰点 ≥ 10")
+		and event.get_global_rect().encloses(button.get_global_rect()) and caption.verb.text != ""
+		and button.get_global_rect().encloses(caption.cost.get_global_rect())
+		and not caption.verb.get_global_rect().intersects(caption.requirement.get_global_rect()),
+		"两条路线与难度 " + id)
+	await _shot(id)
+	Pointer.click_button(event.minimize)
+	await _settle()
+	check.call(main.router.restore.text == "继续选择路线" and client.room.state.phase.notice.checkPending, "隐藏不代选")
+	Pointer.click_button(main.router.restore)
+	await _settle()
+	main._on_decision_request_pending(true)
+	check.call(button.disabled, "等待回执期间不能重复选路线")
+	main._on_decision_request_pending(false)
+	Pointer.click_button(button)
+	if bet:
+		check.call(main.playback.queue.current_event().type == "goldChanged", "先播放扣款")
+		main._process(main.playback.queue.remaining_ms() / 1000.0 / main._presentation_rate)
+	main._process(0.1 / main._presentation_rate)
+	check.call(main.playback.queue.current_event().type == "mapEventRolled" and main.board.travel.dice.is_visible_in_tree()
+		and not event.visible, "检定掷骰时不提前显示结果 " + id)
+	main._skip_playback()
+	await _settle()
+	_fit(id + "-result")
+	var player: Dictionary = client.room.state.players[seat]
+	check.call(event.visible and event.options.buttons.keys() == ["ack"] and not event.options.buttons.ack.disabled
+		and event.kicker.text.contains("检定成功" if bet else "检定失败")
+		and _text().contains("普通骰 5 ≥ 5" if bet else "攻击 5 + 1 = 6 < 10")
+		and _text().contains("支付 20 金币，获得 80 金币" if bet else "生命 -6")
+		and (player.gold == 110 if bet else player.hp == 14), "实际骰点、结果与收支 " + id)
+	await _shot(id + "-result")
+	await _confirm()
+	check.call(client.room.state.phase.kind == "turnComplete", "确认检定结果后交还操作权")
+	main._on_leave_room()
+
+
+func _check_rejoin() -> void:
+	var sim := Simulation.new([SEEDS.shrineWager])
+	sim.open(2)
+	sim.host._game._state.players.player2.gold = 19
+	sim.act("b", {"type":"rollMovement"})
+	client._handle_message({"type":"roomState", "room":sim.rooms.a})
+	main._skip_playback()
+	await _settle()
+	check.call(event.waiting.text.contains("选择路线") and event.options.buttons.is_empty(), "旁观席不能代选")
+	client._handle_message({"type":"roomState", "room":sim.rooms.b})
+	main._skip_playback()
+	await _settle()
+	check.call(event.options.buttons.bet.disabled and event.options.buttons.bet.text.contains("还差 1 金币")
+		and not event.options.buttons.repair.disabled, "金币不足只禁用押注")
+	check.call(sim.act("b", {"type":"chooseMapEventCheck", "option":"repair"}).is_empty()
+		and sim.reconnect("b", "back").is_empty(), "修屋顶后回座")
+	var snapshot: Dictionary = sim.rooms.back
+	snapshot.state.lastEvents = []
+	client._handle_message({"type":"roomState", "room":snapshot})
+	await _settle()
+	check.call(event.visible and event.options.buttons.keys() == ["ack"] and _text().contains("防御 2 + 5 = 7 ≥ 6")
+		and _text().contains("生命已满，获得 20 金币") and not main.playback.is_playing(), "无演出记录也能恢复检定结果")
 	main._on_leave_room()
 
 

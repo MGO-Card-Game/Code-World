@@ -61,6 +61,10 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = Trading.new(draft, data).cancel()
 		"rollCoinRain":
 			result = MapEvents.new(draft, data).roll_coin_rain()
+		"chooseMapEventCheck":
+			result = MapEvents.new(draft, data).choose_map_event_check(action.get("option"))
+		"exchangeEventScrolls":
+			result = MapEvents.new(draft, data).exchange_event_scrolls(action.get("instanceIds"))
 		"acknowledgeMapEvent":
 			result = MapEvents.new(draft, data).acknowledge_map_event()
 		"chooseMapEventScroll":

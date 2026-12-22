@@ -21,9 +21,75 @@ func run() -> void:
 	_battle()
 	_shop()
 	_coin_rain()
+	_event_checks()
+	_scroll_collector()
 	_targeted_scrolls()
 	_pvp_scroll_payment()
 	_discard_after_timeout()
+
+
+func _scroll_collector() -> void:
+	for committed in [false, true]:
+		var sim := Sim.new([120])
+		check.call(sim.open(2).is_empty() and sim.act("b", ROLL).is_empty()
+			and sim.rooms.b.state.phase.notice.exchangePending, "抵达卷轴收藏家")
+		var original: Array = sim.rooms.b.state.players[B].scrolls
+		var ids := original.slice(0, 3).map(func(card): return card.instanceId)
+		var action := {"type":"exchangeEventScrolls", "instanceIds":ids}
+		check.call(not sim.act("a", action).is_empty() and sim.reconnect("b", "back").is_empty()
+			and sim.rooms.back.state.phase.notice.exchangePending and sim.rooms.back.state.players[B].scrolls == original,
+			"旁观席不能代换，未提交回座保留手牌")
+		var peer := "back"
+		if committed:
+			var packet := sim.request(peer, action)
+			check.call(sim.host.receive(peer, packet).is_empty(), "行动席提交三张卷轴")
+			var paid := sim.host.snapshot()
+			sim.host.receive(peer, packet)
+			check.call(sim.host.snapshot() == paid and sim.reconnect(peer, "again").is_empty()
+				and sim.rooms.again.state.phase.notice.exchanges == sim.rooms.a.state.phase.notice.exchanges,
+				"重发请求和回座后保留同一批置换结果")
+			peer = "again"
+			check.call(not sim.act(peer, action).is_empty(), "已结算不能再提交置换")
+		var hand: Array = sim.host.snapshot().players[B].scrolls
+		sim.host.disconnect_peer(peer)
+		sim.advance(Sim.Host.GRACE_MS)
+		var state := sim.host.snapshot()
+		check.call(state.activePlayerId == A and state.players[B].scrolls == hand
+			and state.history.filter(func(line): return line.text.contains("卷轴收藏家")).size() == 1
+			and sim.replay_matches(), "置换前超时保留原牌，置换后超时保留新牌，均只结算一次且可重放")
+
+
+func _event_checks() -> void:
+	var bet := {"type":"chooseMapEventCheck", "option":"bet"}
+	var sim := Sim.new([879])
+	check.call(sim.open(2).is_empty() and sim.act("b", ROLL).is_empty()
+		and sim.rooms.a.state.phase.notice.checkPending and not sim.act("a", bet).is_empty(),
+		"古祠赌局旁观席无法代选")
+	check.call(sim.reconnect("b", "back").is_empty() and sim.rooms.back.state.phase.notice.checkPending
+		and sim.rooms.back.state.players[B].gold == 50, "尚未选择路线时回座不扣款")
+	var packet := sim.request("back", bet)
+	check.call(sim.host.receive("back", packet).is_empty() and sim.rooms.a.state.phase.notice.check.passed
+		and sim.rooms.a.state.players[B].gold == 110, "两席同步预扣和奖金")
+	var paid := sim.host.snapshot()
+	var result: Dictionary = sim.rooms.a.state.phase.notice.check
+	sim.host.receive("back", packet)
+	check.call(sim.host.snapshot() == paid, "重传同一请求不重复下注")
+	check.call(sim.reconnect("back", "again").is_empty() and sim.rooms.again.state.phase.notice.check == result,
+		"再次回座保留原骰面和收支")
+	check.call(not sim.act("again", bet).is_empty() and sim.replay_matches(), "回座后禁止再次下注，整段可重放")
+	for sample: Array in [[111, "", "并肩守仓", 50, 16], [879, "", "帮忙补屋顶", 70, 20], [879, "bet", "押注碰运气", 110, 20]]:
+		sim = Sim.new([sample[0]])
+		sim.open(2)
+		sim.act("b", ROLL)
+		if not sample[1].is_empty():
+			sim.act("b", bet)
+		sim.host.disconnect_peer("b")
+		sim.advance(Sim.Host.GRACE_MS)
+		var state := sim.host.snapshot()
+		check.call(state.activePlayerId == A and state.players[B].gold == sample[3] and state.players[B].hp == sample[4]
+			and state.history.filter(func(line): return line.text.contains("检定")).size() == 1
+			and state.history.any(func(line): return line.text.contains(sample[2])),
+			"超时只代选免费路线，已有结果不再掷骰 " + sample[2])
 
 
 func _coin_rain() -> void:

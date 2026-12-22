@@ -3,6 +3,10 @@ extends "res://tests/support/rules_case.gd"
 
 func run() -> void:
 	_event()
+	_event_checks()
+	_check_modifiers()
+	_scroll_collector()
+	_collector_reuse()
 	_treasure()
 	_treasure_hunter()
 	_coin_rain()
@@ -29,6 +33,186 @@ func _event() -> void:
 	_reject(game, A, ack, "只有当事席能确认事件")
 	check.call(game.submit(B, ack) and game._state.phase.kind == "turnComplete", "事件确认恢复到回合结束")
 	_reject(game, B, ack, "重复确认不再次发牌")
+
+
+func _exchange(ids: Array) -> Dictionary:
+	return {"type":"exchangeEventScrolls", "instanceIds":ids}
+
+
+func _scroll_collector() -> void:
+	var game := Game.new(120)
+	var ack := {"type":"acknowledgeMapEvent"}
+	_reject(game, B, _exchange([]))
+	check.call(game.submit(B, {"type":"rollMovement"}) and game._state.phase.notice.exchangePending,
+		"卷轴收藏家等待行动席，不提前抽牌")
+	var player: Dictionary = game._state.players[B]
+	player.scrolls = [{"kind":"guard","instanceId":"n1"}, {"kind":"guard","instanceId":"n2"},
+		{"kind":"dragonStrike","instanceId":"sr"}, {"kind":"rewriteFate","instanceId":"pr"},
+		{"kind":"gameMeat","instanceId":"meat"}, {"kind":"heavyStrike","instanceId":"r"},
+		{"kind":"guard","instanceId":"temp","temporary":true}]
+	_reject(game, A, _exchange([]), "不能替其他席离开")
+	_reject(game, B, ack, "尚未选择不能确认结果")
+	_reject(game, B, {"type":"exchangeEventScrolls"}, "漏传实例列表不能当作离开")
+	_reject(game, B, {"type":"exchangeEventScrolls", "instanceIds":"n1"})
+	for invalid: Array in [["n1","n2","sr","pr"], ["n1","n1"], ["n1","temp"], ["sr","missing"],
+			[game._state.players[A].scrolls[0].instanceId], [1]]:
+		_reject(game, B, _exchange(invalid), "必须选至多三张不同的自有常驻卷轴")
+	var before := game.snapshot()
+	check.call(game.submit(B, _exchange([])) and game._state.phase.kind == "turnComplete"
+		and game._state.players == before.players and game._state.rngSeed == before.rngSeed
+		and game._state.nextInstanceId == before.nextInstanceId, "放弃不扣牌、不抽牌")
+	for ids: Array in [["pr"], ["r","meat"], ["n2","sr","n1"]]:
+		game._state = before.duplicate(true)
+		var cursor := {"rngSeed":before.rngSeed}
+		var expected := []
+		for id: String in ids:
+			var original: Dictionary = player.scrolls.filter(func(card): return card.instanceId == id).front()
+			var pool: Array = r.pools.scrolls.filter(func(kind): return r.scrolls[kind].rarity == r.scrolls[original.kind].rarity)
+			expected.append({"offered":original.kind, "received":pool[Game.State.roll_die(cursor, pool.size()) - 1]})
+		check.call(game.submit(B, _exchange(ids)), "按选择顺序置换 " + str(ids))
+		var state := game._state
+		var hand: Array = state.players[B].scrolls
+		var kept: Array = player.scrolls.filter(func(card): return card.instanceId not in ids)
+		check.call(state.phase.notice.exchanges == expected and state.rngSeed == cursor.rngSeed
+			and hand.slice(0, kept.size()) == kept and hand.size() == player.scrolls.size()
+			and state.players[B].gold == player.gold and state.players[B].hp == player.hp
+			and state.nextInstanceId == before.nextInstanceId + ids.size()
+			and state.lastEvents.all(func(e): return e.type in ["scrollGranted","narration"]),
+			"常规池按原稀有度逐张独立抽取，未选牌不变，无费用、施放或检定")
+		for i in ids.size():
+			var card: Dictionary = hand[kept.size() + i]
+			check.call(card.kind == expected[i].received and card.instanceId not in ids
+				and card.instanceId == state.lastEvents[i].instanceId, "置换生成新实例")
+		_reject(game, B, _exchange([]), "结算后不可再次提交")
+		check.call(game.submit(B, ack) and game._state.players == state.players, "领取只关闭结果")
+
+
+func _collector_reuse() -> void:
+	var rules := r.duplicate(true)
+	rules.pools.regions.foothill.events = [["scrollCollector", 1]]
+	var game := Game.new(24, {}, [A, B], rules)
+	var player: Dictionary = game._state.players[B]
+	player.hp = 10
+	player.scrolls = [{"instanceId":"door","kind":"anywhereDoor"}, {"instanceId":"first","kind":"firstAidBandage"},
+		{"instanceId":"second","kind":"guard"}, {"instanceId":"third","kind":"lightStrike"}]
+	check.call(game.submit(B, {"type":"useMapScroll","instanceId":"door","targetPosition":4})
+		and game._state.phase.notice.exchangePending, "移动卷轴可触发收藏家")
+	rules.pools.scrolls = ["heavyStrike"]
+	_reject(game, B, _exchange(["first","second"]), "缺少对应稀有度时拒绝整批，不吞牌")
+	rules.pools.scrolls = ["firstAidBandage"]
+	var ack := {"type":"acknowledgeMapEvent"}
+	check.call(game.submit(B, _exchange(["first","second","third"])) and game.submit(B, ack)
+		and game._state.phase.kind == "awaitingRoll", "换牌保留移动骰机会")
+	var cards: Array = game._state.players[B].scrolls
+	check.call(cards.all(func(card): return card.kind == "firstAidBandage")
+		and cards[0].instanceId != "first" and cards[0].instanceId != cards[1].instanceId, "允许换回同名牌及同批重复")
+	check.call(game.submit(B, {"type":"useMapScroll","instanceId":cards[0].instanceId})
+		and game._state.players[B].hp == 13, "新实例可立即使用")
+	var gift := Game.EngineRules.Trading.proposal(A, {"scrollIds":[cards[1].instanceId]}, {})
+	check.call(game.submit(B, gift) and game.submit(A, {"type":"respondTrade","accept":true})
+		and game._state.players[A].scrolls.has(cards[1]), "新实例可交易")
+	game._state.players[B].forcedMovementRoll = 1
+	game._state.map.tiles[5].type = "event"
+	check.call(game.submit(B, {"type":"rollMovement"}) and game.submit(B, _exchange([cards[2].instanceId]))
+		and game._state.players[B].scrolls[0].instanceId != cards[2].instanceId, "新实例可参加下一次置换")
+
+
+func _check_action(option: String) -> Dictionary:
+	return {"type":"chooseMapEventCheck", "option":option}
+
+
+func _pending_check(event: String, cursor: int) -> Game:
+	var game := Game.new(111 if event == "banditRaid" else 879)
+	check.call(game.submit(B, {"type":"rollMovement"}) and game._state.phase.notice.kind == event
+		and game._state.phase.notice.checkPending and not game._state.phase.notice.has("check")
+		and game._state.players[B].gold == 50, "揭晓时不检定、不预扣 " + event)
+	game._state.rngSeed = cursor
+	return game
+
+
+func _event_checks() -> void:
+	var ack := {"type":"acknowledgeMapEvent"}
+	# 初始属性下，成功用刚好达标的点数，失败用低一点的点数。
+	for sample: Array in [["banditRaid","strike",5,0,60,-6], ["banditRaid","guard",4,5,20,-4],
+			["shrineWager","bet",5,0,80,0], ["shrineWager","repair",4,6,20,-3]]:
+		var action := _check_action(sample[1])
+		var price := 20 if sample[1] == "bet" else 0
+		for passed: bool in [true, false]:
+			var face: int = sample[2] if passed else sample[2] - 1
+			var game := _pending_check(sample[0], (face - 1) * 3000)
+			game._state.players[B].hp = 10
+			game._state.players[B].gold = 20
+			_reject(game, A, action, "旁观席不能掷骰")
+			_reject(game, B, ack, "不能略过检定")
+			_reject(game, B, {"type":"rollCoinRain"})
+			_reject(game, B, _check_action("unknown"))
+			var before := game.snapshot()
+			var expected := {"rngSeed": before.rngSeed}
+			Game.State.roll_die(expected, 6)
+			check.call(game.submit(B, action), "可提交路线 " + sample[1])
+			var state := game._state
+			var notice: Dictionary = state.phase.notice
+			var result: Dictionary = notice.check
+			var player: Dictionary = state.players[B]
+			var outcome: Dictionary = r.events[sample[0]].checks[sample[1]]["success" if passed else "failure"]
+			check.call(result.passed == passed and result.dice == [face] and result.option == sample[1]
+				and result.total == result.difficulty - int(not passed) and notice.lines[0].text == outcome.text
+				and player.hp == 10 + (sample[3] if passed else sample[5])
+				and player.gold == 20 - price + (sample[4] if passed else 0)
+				and state.rngSeed == expected.rngSeed and state.lastMovementRoll == before.lastMovementRoll
+				and state.lastEvents[int(price > 0)].type == "mapEventRolled"
+				and (price == 0 or (state.lastEvents[0].type == "goldChanged" and state.lastEvents[0].to == 0)),
+				"检定结果、旁白、预扣顺序与随机消耗 " + str([sample[1], passed]))
+			_reject(game, B, action, "同次事件不得重掷")
+			game._state = before
+			check.call(game.submit(B, action) and game._state == state, "检定可以确定性重放")
+			check.call(game.submit(B, ack) and game._state.phase.kind == "turnComplete"
+				and game._state.players[B] == player, "确认不重复结算")
+	var poor := _pending_check("shrineWager", 9000)
+	poor._state.players[B].gold = 19
+	poor._state.players[B].hp = 19
+	_reject(poor, B, _check_action("bet"), "金币不足不消耗随机数")
+	check.call(poor.submit(B, _check_action("repair")) and poor._state.players[B].hp == 20
+		and poor._state.phase.notice.check.changes.contains("生命 +1"), "穷困时可修屋顶，只展示实际治疗")
+	for option: String in ["strike", "guard", "repair"]:
+		var low := _pending_check("shrineWager" if option == "repair" else "banditRaid", 1)
+		low._state.players[B].hp = 1
+		check.call(low.submit(B, _check_action(option)) and low._state.players[B].hp == 1
+			and low._state.phase.notice.check.changes == "保留 1 点生命", "检定伤害保底 " + option)
+	var rules := r.duplicate(true)
+	rules.pools.regions.foothill.events = [["banditRaid", 1]]
+	var door := Game.new(24, {}, [A, B], rules)
+	door._state.players[B].scrolls.append({"kind":"anywhereDoor", "instanceId":"door"})
+	door._state.players[B].forcedMovementRoll = 2
+	check.call(door.submit(B, {"type":"useMapScroll", "instanceId":"door", "targetPosition":4})
+		and door.submit(B, _check_action("guard")) and door.submit(B, ack)
+		and door._state.phase.kind == "awaitingRoll" and door._state.players[B].forcedMovementRoll == 2,
+		"移动卷轴触发检定不占用原有的移动骰")
+
+
+func _check_modifiers() -> void:
+	var game := _pending_check("banditRaid", 1)
+	var player: Dictionary = game._state.players[B]
+	player.equipment = [{"kind":"scoutShortbow", "instanceId":"bow", "enhanced":true},
+		{"kind":"blackSunShard", "instanceId":"shard"}, {"kind":"twinJadePendant", "instanceId":"jade"}]
+	player.blessings = [{"kind":"favoredByFate", "instanceId":"blessing"}]
+	player.timedStatPenalties = [{"attack":2,"defense":0,"kind":"doomPossession","remainingTurns":1}]
+	check.call(game.submit(B, _check_action("strike")), "携带装备进行攻击检定")
+	var result: Dictionary = game._state.phase.notice.check
+	check.call(result.base == 4 and result.sides == 7 and result.dice == [3,3] and result.flatBonus == 2
+		and result.total == 12 and game._state.players[B].equipment == player.equipment,
+		"强化、减益、骰面、额外骰、赐福保底和双环玉佩生效，不触发短弓首击")
+	game = _pending_check("banditRaid", 1)
+	game._state.players[B].equipment = [{"kind":"iceClawBoots", "instanceId":"boots"}, {"kind":"slimeSuit","instanceId":"suit"}]
+	check.call(game.submit(B, _check_action("guard")) and game._state.phase.notice.check.sides == 4
+		and game._state.phase.notice.check.dice == [3] and game._state.players[B].hp == 16, "防御骰上限和保底生效，战斗减伤不参与")
+	for cursor in [1, 12000]:
+		game = _pending_check("shrineWager", cursor)
+		game._state.players[B].equipment = player.equipment
+		game._state.players[B].blessings = player.blessings + [{"kind":"midasTouch", "instanceId":"gold"}]
+		check.call(game.submit(B, _check_action("bet")) and game._state.phase.notice.check.dice == [1 if cursor == 1 else 5]
+			and game._state.phase.notice.check.base == 0 and game._state.phase.notice.check.sides == 6
+			and game._state.players[B].gold == (30 if cursor == 1 else 134), "普通骰独立，点石成金只加成奖金")
 
 
 func _treasure() -> void:

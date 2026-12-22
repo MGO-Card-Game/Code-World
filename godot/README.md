@@ -156,7 +156,11 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 在[调和](../docs/work-orders/reference/wo18/harmony-choice-960x540.png)或[武器收藏家](../docs/work-orders/reference/wo18/collector-preview-960x540.png)界面，鼠标悬停或按 Tab 聚焦即可预览属性变化。交易时会扣除交出装备的加成。点选项或按 Enter 提交。暂时隐藏后可以从棋盘或旅者档案恢复。
 
-在仓库根目录运行 `godot --path godot -- --local-seed=27`，点「本机双人」后首掷触发调和。换用 14 或 41 可体验山路落石或旅人篝火。[全部首掷种子、素材来源与实机验收](../docs/archive/work-orders/wo18-map-event-ui.md)
+在仓库根目录运行 `godot --path godot -- --local-seed=36`，点「本机双人」后首掷触发调和。换用 14 或 41 可体验山路落石或旅人篝火。[当前首掷种子](tests/ui/test_map_events.gd) · [初版素材来源与实机验收](../docs/archive/work-orders/wo18-map-event-ui.md)
+
+[山贼入侵](../docs/work-orders/reference/wo27/banditRaid-960x540.png)用种子 111，[古祠赌局](../docs/work-orders/reference/wo27/shrineWager-960x540.png)用种子 879。点路线立即掷骰，结果页列出检定算式和实际收支。暂时隐藏后点「继续选择路线」可返回。详见 [WO27](../docs/work-orders/wo27-bandit-raid-event.md)。
+
+用 `godot --path godot -- --local-seed=120` 启动本机双人，首掷触发[卷轴收藏家](../docs/work-orders/reference/wo27/scrollCollector-960x540.png)。选「换 3 张」，依次勾选[前三张手牌](../docs/work-orders/reference/wo27/collector-hand-960x540.png)，确认后可在[结果页](../docs/work-orders/reference/wo27/collector-result-960x540.png)看到每张交出与换回的卷轴。按 Esc 可在确认前返回数量选择。
 
 ### 领取物品
 

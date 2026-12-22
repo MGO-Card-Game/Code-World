@@ -113,7 +113,7 @@ func handle_unhandled_key(event: InputEvent) -> bool:
 		return true
 	if overlay_host.trade_overlay.cancel_edit():
 		return true
-	if overlay_host.equipment_sale.cancel_sale() or overlay_host.hand_overlay.cancel_sale():
+	if overlay_host.equipment_sale.cancel_sale() or overlay_host.hand_overlay.cancel_selection():
 		return true
 	if overlay_host.battle_panel.is_visible_in_tree() and overlay_host.battle_panel.close_popups():
 		return true

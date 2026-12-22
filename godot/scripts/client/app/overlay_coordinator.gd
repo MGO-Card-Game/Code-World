@@ -82,6 +82,14 @@ func bind_game(controller: Playback, actions: Router, map_board: Board, roster: 
 	shop_casino_overlay.sale_requested.connect(func() -> void:
 		hand_overlay.open_sale(shop_casino_overlay.phase_key)
 		refresh_requested.emit())
+	map_event_overlay.exchange_requested.connect(func(count: int) -> void:
+		hand_overlay.open_exchange(count)
+		refresh_requested.emit())
+	hand_overlay.exchange_closed.connect(func(count: int) -> void:
+		refresh_requested.emit()
+		var button: Button = map_event_overlay.exchange_amounts.get_child(count - 1)
+		if button.is_visible_in_tree():
+			button.grab_focus())
 	hand_overlay.sale_closed.connect(func() -> void:
 		refresh_requested.emit()
 		var button := shop_casino_overlay.receipt_sell if shop_casino_overlay.showing_rewards() else shop_casino_overlay.counter.sell
@@ -176,6 +184,8 @@ func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
 		forge_overlay.hide()
 	elif hand_overlay.selling():
 		shop_casino_overlay.hide()
+	elif hand_overlay.exchanging():
+		map_event_overlay.hide()
 	# 背包在柜台之上。重复广播保留档案，换席或离开当前商店则清除。
 	if not _inspecting_shop.is_empty():
 		if inspect_overlay.visible and _inspecting_shop == shop_casino_overlay.phase_key:

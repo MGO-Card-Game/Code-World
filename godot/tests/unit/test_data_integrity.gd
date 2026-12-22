@@ -242,6 +242,21 @@ func _map() -> void:
 					check.call(r.enemies.get(key, {}).get("tier") == kind, id + " 敌人 " + key)
 					enemies[key] = true
 	_same_ids(events.keys(), r.events.keys(), "区域事件")
+	var collector: Dictionary = r.events.scrollCollector
+	check.call(collector.exchangeLimit == 3 and collector.regions == {"foothill":0.25, "mountainside":0.25, "summit":0.25},
+		"卷轴收藏家三地均可遇到，每次最多换三张")
+	for rarity: String in r.rarity.order:
+		check.call(r.pools.scrolls.any(func(kind): return r.scrolls[kind].rarity == rarity),
+			"常规池中有可供置换的 " + rarity + " 卷轴")
+	for id: String in ["banditRaid", "shrineWager"]:
+		var event: Dictionary = r.events[id]
+		check.call(event.regions.keys().size() == 2 and event.regions.has("foothill") and event.regions.has("mountainside")
+			and event.checks.size() == 2 and event.checks[event.defaultOption].get("price", 0) == 0,
+			id + " 只在山脚和山腰投放，断线默认路线免费")
+		for choice: Dictionary in event.checks.values():
+			check.call(choice.die in ["attack", "defense", "normal"] and _integer(choice.difficulty)
+				and choice.difficulty > 0 and _integer(choice.get("price", 0)) and not choice.name.is_empty()
+				and not choice.success.text.is_empty() and not choice.failure.text.is_empty(), id + " 检定与成败文案完整")
 	_same_ids(enemies.keys(), r.enemies.keys(), "区域敌人")
 
 

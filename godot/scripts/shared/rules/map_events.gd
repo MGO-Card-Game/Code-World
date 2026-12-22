@@ -2,6 +2,7 @@ extends RefCounted
 
 const BoardMap = preload("res://scripts/shared/rules/map.gd")
 const Economy = preload("res://scripts/shared/rules/economy.gd")
+const Checks = preload("res://scripts/shared/rules/event_checks.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
 const Movement = preload("res://scripts/shared/rules/movement.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
@@ -22,9 +23,13 @@ func resolve_random_map_event(player: Dictionary, region: String) -> bool:
 	if pool.is_empty():
 		return Handlers.reject(state, Handlers.Registry.rejection("Empty map event pool: " + region))
 	var kind := Weighted.pick_weighted(state, pool)
-	if kind == "coinRain":
-		# 先揭晓事件。点数和金币只在行动玩家提交掷骰时结算。
-		var pending := {"playerId": player.id, "kind": kind, "lines": [], "rollPending": true}
+	if kind == "coinRain" or kind == "scrollCollector" or data.events[kind].has("checks"):
+		# 先揭晓事件。只有行动玩家提交选择后才能扣款、投骰或抽取替换牌。
+		var pending := {"playerId": player.id, "kind": kind, "lines": []}
+		match kind:
+			"coinRain": pending.rollPending = true
+			"scrollCollector": pending.exchangePending = true
+			_: pending.checkPending = true
 		if not state.lastEvents.is_empty():
 			pending.revealAfterEventId = state.lastEvents.back().id
 		state.phase = {"kind": "mapEventNotice", "notice": pending}
@@ -118,20 +123,101 @@ func roll_coin_rain() -> bool:
 	return true
 
 
-func _change_hp(player: Dictionary, effect: Dictionary) -> void:
-	var context := _resolve_amount(effect.amount)
+## 选择数量和勾选手牌都在本席完成。房主一次校验整批实例，只按提交顺序抽取。
+func exchange_event_scrolls(ids: Variant) -> bool:
+	if state.phase.kind != "mapEventNotice" or ids is not Array:
+		return false
+	var notice: Dictionary = state.phase.notice
+	if notice.kind != "scrollCollector" or not notice.get("exchangePending", false) \
+			or notice.playerId != state.activePlayerId or ids.size() > data.events.scrollCollector.exchangeLimit:
+		return false
+	var player: Dictionary = state.players[notice.playerId]
+	if ids.is_empty():
+		State.add_history(state, "%s向卷轴收藏家道别，保留了手中的卷轴。" % player.name, {}, data.limits.history)
+		state.phase = {"kind": "turnComplete"}
+		return true
+	var picked := Resources.Hand.selection(player.scrolls, ids)
+	if picked.is_empty():
+		return false
+	var pools := {}
+	for kind: String in data.pools.scrolls:
+		pools.get_or_add(data.scrolls[kind].rarity, []).append(kind)
+	for card: Dictionary in picked.values():
+		if not pools.has(data.scrolls[card.kind].rarity):
+			return Handlers.reject(state, Handlers.Registry.rejection("Missing exchange pool for " + card.kind))
+	# 交付不算施放。先移出全部旧牌，满手时等量补回也不会触发弃牌。
+	player.scrolls = player.scrolls.filter(func(card): return not picked.has(card.instanceId))
+	var exchanges := []
+	var summary := PackedStringArray()
+	for id: String in ids:
+		var offered: String = picked[id].kind
+		var info: Dictionary = data.scrolls[offered]
+		var pool: Array = pools[info.rarity]
+		var received: String = pool[State.roll_die(state, pool.size()) - 1]
+		Resources.grant_scroll(state, player, data, received)
+		exchanges.append({"offered": offered, "received": received})
+		summary.append("「%s」换「%s」" % [info.name, data.scrolls[received].name])
+	# 结果页和回座快照保留逐张对应关系，重复牌分别展示。
+	notice.erase("exchangePending")
+	notice.exchanges = exchanges
+	notice.lines = [{"text": "收藏家从木箱里摸出 %d 张卷轴推过来。“是赚是赔，全看你的手气。”" % exchanges.size()}]
+	State.add_history(state, "%s在卷轴收藏家处用%s。" % [player.name, "、".join(summary)], {}, data.limits.history)
+	return true
+
+
+func choose_map_event_check(option: Variant) -> bool:
+	if state.phase.kind != "mapEventNotice" or option is not String:
+		return false
+	var notice: Dictionary = state.phase.notice
+	if not notice.get("checkPending", false) or notice.playerId != state.activePlayerId:
+		return false
+	var event: Dictionary = data.events[notice.kind]
+	var choice: Dictionary = event.checks.get(option, {})
+	if choice.is_empty():
+		return false
+	var player: Dictionary = state.players[notice.playerId]
+	var price := int(choice.get("price", 0))
+	if price > 0 and not Economy.spend_gold(state, player, price, "event"):
+		return false
+	var result := Checks.roll(state, player, choice, data)
+	if result.is_empty():
+		return false
+	notice.revealAfterEventId = state.lastEvents.back().id
+	var outcome: Dictionary = choice.success if result.passed else choice.failure
+	var changes := PackedStringArray()
+	if price > 0:
+		changes.append("支付 %d 金币" % price)
+	if outcome.has("hp"):
+		var delta := _apply_hp(player, outcome.hp)
+		changes.append("生命 %+d" % delta if delta else ("生命已满" if outcome.hp > 0 else "保留 1 点生命"))
+	if outcome.has("gold"):
+		var gold := Economy.grant_gold(state, player, outcome.gold, "event", data)
+		changes.append("获得 %d 金币" % gold)
+	# 回座没有 lastEvents。保留骰面、成败和实际收支，确认只关闭通知。
+	result.option = option
+	result.changes = "，".join(changes)
+	notice.erase("checkPending")
+	notice.check = result
+	notice.lines = [{"text": outcome.text}]
+	State.add_history(state, "%s在「%s」选择%s，%s，检定%s。%s。" % [
+		player.name, event.name, choice.name, Checks.formula(result), "成功" if result.passed else "失败",
+		result.changes], {}, data.limits.history)
+	return true
+
+
+func _apply_hp(player: Dictionary, delta: int, minimum_hp := 1) -> int:
 	var before: int = player.hp
-	var value := maxi(0, context.amount)
-	if effect.type == "heal":
-		player.hp = mini(player.maxHp, before + value)
-		context.amount = player.hp - before
-	else:
-		var minimum := clampi(effect.get("minimumHp", 1), 0, before)
-		player.hp = maxi(minimum, before - value)
-		context.amount = before - player.hp
-	if context.amount > 0:
+	player.hp = clampi(before + delta, clampi(minimum_hp, 0, before), player.maxHp)
+	if player.hp != before:
 		State.emit(state, {"type": "playerHpChanged", "playerId": player.id, "from": before, "to": player.hp,
 			"maxHp": player.maxHp, "reason": "event"})
+	return int(player.hp) - before
+
+
+func _change_hp(player: Dictionary, effect: Dictionary) -> void:
+	var context := _resolve_amount(effect.amount)
+	var value := maxi(0, context.amount)
+	context.amount = absi(_apply_hp(player, value if effect.type == "heal" else -value, effect.get("minimumHp", 1)))
 	_narrate(player, effect.narration, context)
 
 
@@ -260,7 +346,8 @@ func apply_map_event_effect(player: Dictionary, effect: Dictionary, source: Dict
 
 
 func acknowledge_map_event() -> Variant:
-	if state.phase.kind != "mapEventNotice" or state.phase.notice.get("rollPending", false):
+	if state.phase.kind != "mapEventNotice" or state.phase.notice.get("rollPending", false) \
+			or state.phase.notice.get("checkPending", false) or state.phase.notice.get("exchangePending", false):
 		return false
 	var resume: Dictionary = state.phase.notice.get("resume", {"kind": "turnComplete"})
 	match resume.kind:

@@ -13,6 +13,7 @@ var trades := {}
 var winners := {}
 var saw_cunning := false
 var equipment_sales := 0
+var exchange_counts := {}
 var report := {"mode":"simulation", "platform":OS.get_name(), "godot":Engine.get_version_info().string,
 	"versions":Sim.Protocol.versions(), "graceMs":Sim.Host.GRACE_MS, "games":[],
 	"timeouts":{"changed":0, "unchanged":0}}
@@ -38,6 +39,8 @@ func _run() -> void:
 		_check(saw_cunning, "缺少狡黠免伤后的联机快照")
 		_check(equipment_sales > 0, "缺少主动回收装备的联机回放")
 		report.equipmentSales = equipment_sales
+		_check(exchange_counts.size() == 4, "卷轴收藏家未覆盖 0～3 张置换 " + str(exchange_counts))
+		report.exchangeCounts = exchange_counts
 		_check(samples.size() == 27 and samples.has("tradeOffer") and samples.has("springRoll") and samples.has("forge") and samples.has("handOverflow") and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
 			"断线样本缺失 " + str(samples))
 		report.timeouts.phases = samples.size()
@@ -184,6 +187,11 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 			equipment_sales += 1
 			_check(next.players[seat].equipment.size() == state.players[seat].equipment.size() - 1
 				and next.players[seat].gold > state.players[seat].gold and next.rngSeed == state.rngSeed, "回收装备结算错误 " + label)
+		if expected and action.type == "exchangeEventScrolls":
+			var count_key := str(action.instanceIds.size())
+			exchange_counts[count_key] = exchange_counts.get(count_key, 0) + 1
+			_check(next.players[seat].scrolls.size() == state.players[seat].scrolls.size()
+				and next.players[seat].gold == state.players[seat].gold, "置换不改变手牌数量和金币 " + label)
 		var error := sim.act(sim.peer_for(seat), action)
 		_check(error.is_empty() == expected and sim.deliveries - before == (count if expected else 0),
 			"操作回执或广播数不符 " + label + str(action) + error)

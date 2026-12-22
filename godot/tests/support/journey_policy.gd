@@ -9,8 +9,8 @@ const Map = preload("res://scripts/shared/rules/map.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 # 本机 12 同时覆盖报价、还价、拒绝与成交。108 仍用于开局和首战演出检查。
 const LOCAL_SEEDS = [52, 12, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 保留 check-room.ps1 的三组回放。三人 8 覆盖装备回收、手牌取舍和第三席获胜，四人 3 覆盖多人同格。
-const GAMES = [[2, 237], [2, 46], [3, 108], [3, 8], [4, 1829526068], [4, 3]]
+# 保留 check-room.ps1 的三组回放。双人 5 覆盖手牌取舍，三人 3 覆盖装备回收与古祠押注，四人 5 覆盖多人同格和第四席获胜。
+const GAMES = [[2, 5], [2, 46], [3, 108], [3, 3], [4, 1829526068], [4, 5]]
 const LIMIT := 11000
 var rules := Game.RulesData.load_rules()
 var _cursor: int
@@ -197,7 +197,22 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 		"pveReward": _offer({"type":"acknowledgePveReward"})
 		"treasureReward": _offer({"type":"acknowledgeTreasureReward"})
 		"blessingReward": _offer({"type":"acknowledgeBlessingReward"})
-		"mapEventNotice": _offer({"type":"rollCoinRain" if p.notice.get("rollPending", false) else "acknowledgeMapEvent"})
+		"mapEventNotice":
+			if p.notice.get("exchangePending", false):
+				var ids := []
+				_offer({"type":"exchangeEventScrolls", "instanceIds":[]})
+				for card: Dictionary in player.scrolls:
+					if card.get("temporary", false): continue
+					ids.append(card.instanceId)
+					_offer({"type":"exchangeEventScrolls", "instanceIds":ids.duplicate()})
+					if ids.size() == rules.events.scrollCollector.exchangeLimit: break
+			elif p.notice.get("checkPending", false):
+				var checks: Dictionary = rules.events[p.notice.kind].checks
+				for option: String in checks:
+					if player.gold >= checks[option].get("price", 0):
+						_offer({"type":"chooseMapEventCheck", "option":option})
+			else:
+				_offer({"type":"rollCoinRain" if p.notice.get("rollPending", false) else "acknowledgeMapEvent"})
 
 
 ## 选取可提交的下一手。本机窗口只能代当前席操作，联机可以先收到另一席的决定。

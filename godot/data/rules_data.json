@@ -958,6 +958,7 @@
           "handler": "equipment.blackIronGreatsword.effects.afterRoll"
         },
         "beforeRoll": {
+          "eventCheck": true,
           "handler": "equipment.blackIronGreatsword.effects.beforeRoll"
         }
       },
@@ -1024,6 +1025,7 @@
       "category": "accessory",
       "effects": {
         "beforeRoll": {
+          "eventCheck": true,
           "handler": "equipment.bloodOathRing.effects.beforeRoll"
         }
       },
@@ -1261,6 +1263,7 @@
       "category": "accessory",
       "effects": {
         "beforeRoll": {
+          "eventCheck": true,
           "handler": "equipment.fateCoin.effects.beforeRoll"
         }
       },
@@ -1453,6 +1456,7 @@
       "category": "shoes",
       "effects": {
         "beforeRoll": {
+          "eventCheck": true,
           "handler": "equipment.iceClawBoots.effects.beforeRoll"
         }
       },
@@ -1604,6 +1608,7 @@
       "category": "armor",
       "effects": {
         "beforeRoll": {
+          "eventCheck": true,
           "handler": "equipment.namelessKnightArmor.effects.beforeRoll"
         }
       },
@@ -1926,6 +1931,7 @@
           "handler": "equipment.slimeSuit.effects.beforeDamage"
         },
         "beforeRoll": {
+          "eventCheck": true,
           "handler": "equipment.slimeSuit.effects.beforeRoll"
         }
       },
@@ -2162,6 +2168,7 @@
       "category": "accessory",
       "effects": {
         "afterRoll": {
+          "eventCheck": true,
           "handler": "equipment.twinJadePendant.effects.afterRoll"
         }
       },
@@ -2337,6 +2344,7 @@
       "category": "weapon",
       "effects": {
         "beforeRoll": {
+          "eventCheck": true,
           "handler": "equipment.whetstoneDagger.effects.beforeRoll"
         }
       },
@@ -2390,6 +2398,7 @@
       "category": "accessory",
       "effects": {
         "afterRoll": {
+          "eventCheck": true,
           "handler": "equipment.wolfFangPendant.effects.afterRoll"
         }
       },
@@ -2416,6 +2425,92 @@
     }
   },
   "events": {
+    "scrollCollector": {
+      "name": "卷轴收藏家",
+      "category": "reward",
+      "exchangeLimit": 3,
+      "regions": {
+        "foothill": 0.25,
+        "mountainside": 0.25,
+        "summit": 0.25
+      }
+    },
+    "banditRaid": {
+      "name": "山贼入侵",
+      "category": "hazard",
+      "defaultOption": "guard",
+      "checks": {
+        "strike": {
+          "name": "直取贼首",
+          "die": "attack",
+          "difficulty": 10,
+          "success": {
+            "text": "你借石磨纵身一跃，震飞钢刀，按住了刀疤脸。喽啰四散奔逃，村民从夺回的钱袋里分了一份谢礼给你。",
+            "gold": 60
+          },
+          "failure": {
+            "text": "刀疤脸侧身闪过，反手一刀划开你的肩头。村民把你拖回巷中，山贼趁乱扛走了粮食。",
+            "hp": -6
+          }
+        },
+        "guard": {
+          "name": "并肩守仓",
+          "die": "defense",
+          "difficulty": 6,
+          "success": {
+            "text": "你和村民抬起门板，死死堵住粮仓。铜锣一响，山贼仓皇逃走。大婶端来热汤，又塞给你几枚铜钱。",
+            "hp": 5,
+            "gold": 20
+          },
+          "failure": {
+            "text": "门板被砍裂，你替身旁的村民挨了一刀。粮仓被搬空了，好在村民都平安撤进了后山。",
+            "hp": -4
+          }
+        }
+      },
+      "regions": {
+        "foothill": 0.5,
+        "mountainside": 0.5
+      }
+    },
+    "shrineWager": {
+      "name": "古祠赌局",
+      "category": "casino",
+      "defaultOption": "repair",
+      "checks": {
+        "bet": {
+          "name": "押注碰运气",
+          "die": "normal",
+          "difficulty": 5,
+          "price": 20,
+          "success": {
+            "text": "骨骰落定，你押中了！老翁笑容一僵，把钱推到你面前。等你再抬头，蓑衣下只剩一摊雨水。",
+            "gold": 80
+          },
+          "failure": {
+            "text": "骨骰打了几个转，停在了小点上。老翁把赌注扫进袖中，烛火一灭，人也不见了。"
+          }
+        },
+        "repair": {
+          "name": "帮忙补屋顶",
+          "die": "defense",
+          "difficulty": 6,
+          "success": {
+            "text": "你扛住房梁，补好了漏雨的屋顶。老翁端来一碗滚烫的姜汤，又往你手里放了几枚铜钱。",
+            "hp": 6,
+            "gold": 20
+          },
+          "failure": {
+            "text": "脚下一滑，你踩碎了几片瓦，雨水浇了你一身。老翁叹了口气，把你请出了祠堂。",
+            "hp": -3
+          }
+        }
+      },
+      "regions": {
+        "foothill": 0.25,
+        "mountainside": 0.25
+      }
+    },
     "campfire": {
       "category": "reward",
       "effects": [
@@ -4260,6 +4355,10 @@
             1
           ],
           [
+            "banditRaid",
+            0.5
+          ],
+          [
             "mire",
             0.5
           ],
@@ -4288,6 +4387,10 @@
             0.25
           ],
           [
+            "scrollCollector",
+            0.25
+          ],
+          [
             "coinRain",
             0.5
           ],
@@ -4297,6 +4400,10 @@
           ],
           [
             "requisition",
+            0.25
+          ],
+          [
+            "shrineWager",
             0.25
           ],
           [
@@ -4384,6 +4491,10 @@
             1
           ],
           [
+            "banditRaid",
+            0.5
+          ],
+          [
             "mire",
             0.5
           ],
@@ -4412,6 +4523,10 @@
             0.25
           ],
           [
+            "scrollCollector",
+            0.25
+          ],
+          [
             "coinRain",
             0.5
           ],
@@ -4421,6 +4536,10 @@
           ],
           [
             "requisition",
+            0.25
+          ],
+          [
+            "shrineWager",
             0.25
           ],
           [
@@ -4545,6 +4664,10 @@
           ],
           [
             "weaponInStone",
+            0.25
+          ],
+          [
+            "scrollCollector",
             0.25
           ],
           [

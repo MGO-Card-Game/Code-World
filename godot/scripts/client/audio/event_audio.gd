@@ -36,7 +36,7 @@ func present(event: Dictionary, progress: float, viewer: String, viewer_side: St
 			if event.get("reason") != "forge" or progress < Visual.FORGE_STRIKE_AT:
 				return
 			stream = FORGE
-		"movementRolled", "springRolled", "coinRainRolled", "initiativeRolled", "attackRolled", "defenseRolled":
+		"movementRolled", "springRolled", "coinRainRolled", "mapEventRolled", "initiativeRolled", "attackRolled", "defenseRolled":
 			if progress < Visual.ROLL_LAND_AT:
 				return
 			stream = LAND

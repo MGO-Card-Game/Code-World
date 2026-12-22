@@ -123,7 +123,12 @@ static func _resolve(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 			if not Rewards.choose_blessing(draft, false, null, data): return false
 		"mapEventNotice":
 			var events := MapEvents.new(draft, data)
+			if phase.notice.get("exchangePending", false):
+				return events.exchange_event_scrolls([]) and _finish_turn(draft, seat, data)
 			if phase.notice.get("rollPending", false) and not events.roll_coin_rain(): return false
+			if phase.notice.get("checkPending", false):
+				var option: String = data.events[phase.notice.kind].defaultOption
+				if not events.choose_map_event_check(option): return false
 			if not _settle(draft, events.acknowledge_map_event(), data): return false
 			if draft.phase.kind != "turnComplete":
 				return _continue(draft, seat, data)

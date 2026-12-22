@@ -47,6 +47,7 @@
 
 - 敌人使用 `enemies`。同步基础属性和 `tier`。普通、精英敌人加入 `pools.regions.<区域>.roaming` 或 `elite`，首领关联 `map.regions[].bossEnemyId`。在 [battle/enemies](../../godot/assets/battle/enemies/) 添加同名 PNG。精英词条在目录的 `eliteAffixes` 与规则的 `affixes` 登记，另补 `pools.affixes` 和 `icons/affix_<ID>.png`。
 - 地图事件在目录的 `mapEvents` 与规则的 `events` 登记。同步事件的 `regions` 和 `pools.regions.<区域>.events` 权重，在 [events](../../godot/assets/events/) 添加同名 PNG。带选择的事件还要验证 [map_events.gd](../../godot/scripts/shared/rules/map_events.gd) 中的继续结算、[multiplayer.gd](../../godot/scripts/shared/rules/multiplayer.gd) 中的可见范围和 [断线策略](../../godot/scripts/shared/rules/disconnect_policy.gd)。
+- 检定事件参考 `events.banditRaid` 和 `events.shrineWager`。用 `checks` 列出路线，`defaultOption` 指向免费路线。每条路线填写 `name`、`die`、`difficulty`、可选的 `price`，以及 `success`、`failure` 的 `text` 和生命或金币变化。普通骰固定为 1D6。攻防检定只调用显式标有 `eventCheck: true` 的装备投骰钩子，钩子不得依赖对手、战斗轮次或改写装备实例。改动事件权重后核对[首掷种子](../../godot/tests/ui/test_map_events.gd)和[多人样本](../../godot/tests/support/journey_policy.gd)。
 - 增加格子类型时，检查 `map.quotas`、区域文案、图标、[地图生成](../../godot/scripts/shared/rules/map.gd)和[落点结算](../../godot/scripts/shared/rules/tiles.gd)。预留营地和关门后，配额范围加额外战斗格必须容纳每圈剩余格数。
 
 ## 新增处理器

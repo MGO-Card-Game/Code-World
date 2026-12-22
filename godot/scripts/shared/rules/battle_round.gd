@@ -79,6 +79,11 @@ static func dice_spec(player: Dictionary, encounter: Dictionary, rules: Dictiona
 
 func roll_for_side(side: String, die_kind: String, modifiers: Dictionary) -> Dictionary:
 	var spec := dice_spec(players.get(side, {}), battle, data, die_kind, modifiers)
+	return roll_dice(state, spec, modifiers)
+
+
+## 战斗与地图检定共用逐颗投骰规则。调用方各自选择可生效的修正。
+static func roll_dice(cursor: Dictionary, spec: Vector2i, modifiers: Dictionary) -> Dictionary:
 	var count := spec.x
 	var sides := spec.y
 	var dice := []
@@ -89,9 +94,9 @@ func roll_for_side(side: String, die_kind: String, modifiers: Dictionary) -> Dic
 		for attempt in maxi(1, modifiers.rollAttempts):
 			var face: int
 			if modifiers.extremeFaces:
-				face = 1 if State.roll_die(state, 2) == 1 else sides
+				face = 1 if State.roll_die(cursor, 2) == 1 else sides
 			else:
-				face = State.roll_die(state, sides)
+				face = State.roll_die(cursor, sides)
 			selected = mini(selected, face) if lowest else maxi(selected, face)
 		var value := mini(sides, maxi(modifiers.minimumRoll, selected))
 		if index < modifiers.maxRollDice:

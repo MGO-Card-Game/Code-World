@@ -2,6 +2,7 @@ extends "res://scripts/client/ui/common/phase_modal.gd"
 
 ## 选择只保存在本席。复用卷轴卡面和金框，按实例区分同名牌。
 signal sale_closed
+signal exchange_closed(count: int)
 
 const Card = preload("res://scripts/client/ui/common/scroll_card.gd")
 const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
@@ -31,6 +32,7 @@ var _cards := {}
 var _selected := {}
 var _new_ids := []
 var _shop_key := []
+var _exchange_count := 0
 var _held := 0
 var _gold := 0
 var _locked := false
@@ -199,9 +201,19 @@ func open_sale(shop_key: Array) -> void:
 	_shop_key = shop_key.duplicate()
 
 
+func exchanging() -> bool:
+	return _exchange_count > 0
+
+
+func open_exchange(count: int) -> void:
+	clear()
+	_exchange_count = count
+
+
 func clear() -> void:
 	hide()
 	_shop_key = []
+	_exchange_count = 0
 	phase_key = []
 	_clear_cards()
 
@@ -223,7 +235,10 @@ func _clear_cards() -> void:
 
 func set_game_state(state: Dictionary, viewer: String, playback: Playback, shop_key: Array, pending: bool) -> void:
 	var overflow: bool = state.phase.kind == "handOverflow"
-	if not overflow and (not selling() or _shop_key != shop_key):
+	if exchanging() and (state.phase.kind != "mapEventNotice" or not state.phase.notice.get("exchangePending", false)
+			or state.phase.notice.playerId != viewer):
+		clear()
+	if not overflow and not exchanging() and (not selling() or _shop_key != shop_key):
 		if not phase_key.is_empty() or selling():
 			clear()
 		return
@@ -240,7 +255,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, shop_
 		for card: Dictionary in player.scrolls:
 			if not card.get("temporary", false) and not card.get("hidden", false):
 				cards.append(card)
-	var key := ["handOverflow" if overflow else "sale", state.turn, viewer, owner,
+	var mode := "exchangeHand" if exchanging() else ("handOverflow" if overflow else "sale")
+	var key := [mode, state.turn, viewer, owner,
 		cards.map(func(card): return card.instanceId)]
 	if selling() and (cards.is_empty() or (not phase_key.is_empty() and key != phase_key)):
 		clear()
@@ -355,12 +371,13 @@ func _sync() -> void:
 	var left := _cards.size() - n
 	for id: String in buttons:
 		var button: Card = buttons[id]
-		button.disabled = _locked or _review
+		var capped := exchanging() and n >= _exchange_count and id not in _selected
+		button.disabled = _locked or _review or capped
 		button.set_chosen(id in _selected)
 		var badge := button.face.get_node_or_null("Badge") as Panel
 		if badge != null:
 			badge.position = Vector2((56 if id in _selected else 68) - badge.size.x, 4)
-		button.modulate = Palette.CARD_UNUSABLE_TINT if _review and id not in _selected else Color.WHITE
+		button.modulate = Palette.CARD_UNUSABLE_TINT if capped or (_review and id not in _selected) else Color.WHITE
 	_count.text = "手牌  %d / %d" % [_held, limit]
 	_count.add_theme_color_override("font_color", Palette.hand_color(_held, limit))
 	back.disabled = _locked or (not selling() and _held > limit)
@@ -371,7 +388,9 @@ func _sync() -> void:
 	summary.add_theme_color_override("font_color", Palette.TEXT)
 	# 二次确认时将最终操作移到另一侧，避免快速双击直接卖掉稀有牌。
 	_footer.move_child(confirm, 0 if _review else -1)
-	if selling():
+	if exchanging():
+		_sync_exchange(n)
+	elif selling():
 		_sync_sale(n, left)
 	else:
 		emblem.texture = Sprites.scaled("scroll", 24)
@@ -383,6 +402,21 @@ func _sync() -> void:
 			summary.text = "已选 %d 张    ·    还需选择 %d 张" % [n, left - limit]
 			summary.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 		confirm.text = "确认弃掉 %d 张" % n if n > 0 else "确认弃牌"
+
+
+func _sync_exchange(n: int) -> void:
+	emblem.texture = Sprites.scaled("scroll", 24)
+	kicker.text = "卷轴收藏家"
+	_hint.text = "每张随机换回同稀有度卷轴，可能同名"
+	back.text = "返回选择数量"
+	confirm.text = "确认置换 %d 张" % _exchange_count
+	confirm.disabled = _locked or n != _exchange_count
+	var ranks := PackedStringArray()
+	for card: Dictionary in _selected.values():
+		ranks.append(_rules.scrolls[card.kind].rarity)
+	summary.text = "已选 %d / %d 张" % [n, _exchange_count]
+	if not ranks.is_empty():
+		summary.text += "    ·    " + " + ".join(ranks)
 
 
 func _sync_sale(n: int, left: int) -> void:
@@ -413,8 +447,8 @@ func _sync_sale(n: int, left: int) -> void:
 		confirm.text = "出售 %d 张" % n
 
 
-func cancel_sale() -> bool:
-	if not selling() or not is_visible_in_tree():
+func cancel_selection() -> bool:
+	if not (selling() or exchanging()) or not is_visible_in_tree():
 		return false
 	if not _locked:
 		_back()
@@ -431,12 +465,19 @@ func _back() -> void:
 	elif selling():
 		clear()
 		sale_closed.emit()
+	elif exchanging():
+		var count := _exchange_count
+		clear()
+		exchange_closed.emit(count)
 	else:
 		action_requested.emit({"type":"chooseHandDiscard", "instanceIds":_new_ids.duplicate()})
 
 
 func _confirm() -> void:
 	if confirm.disabled or not confirm.is_visible_in_tree() or _locked:
+		return
+	if exchanging():
+		action_requested.emit({"type":"exchangeEventScrolls", "instanceIds":_selected.keys()})
 		return
 	if selling() and not _review:
 		for id: String in _selected:

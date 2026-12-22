@@ -1,12 +1,18 @@
 class_name MapEventOverlay
 extends "res://scripts/client/ui/common/reward_modal.gd"
 
+signal exchange_requested(count: int)
+
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 const Router = preload("res://scripts/client/ui/overlays/phase_overlay_router.gd")
 const Art = preload("res://scripts/client/ui/map_event/map_event_art.gd")
 const Results = preload("res://scripts/client/ui/map_event/map_event_results.gd")
 const RulesData = preload("res://scripts/shared/data/rules_data.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
+const Checks = preload("res://scripts/shared/rules/event_checks.gd")
+const Economy = preload("res://scripts/shared/rules/economy.gd")
+const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
+const CHECK_ICONS := {"attack": "sword", "defense": "shield", "normal": "d6"}
 const CATEGORIES := {"recovery": "休整", "hazard": "险情", "reward": "机遇", "boon": "际遇", "casino": "赌局"}
 const CONTINUE_LABELS := {
 	"casino": "走进赌场", "equipmentChoice": "处理装备", "mapEventScrollChoice": "选择卷轴",
@@ -17,6 +23,7 @@ const CONTINUE_LABELS := {
 var art := Art.new()
 var results := Results.new()
 var refuse := ActionList.new()
+var exchange_amounts := HBoxContainer.new()
 var _story := VBoxContainer.new()
 var _layout := ""
 var _event_items: Array = []
@@ -28,14 +35,16 @@ var _ordinary_text := ""
 
 
 ## Button 保留原生文本供读屏和键盘操作，子标签分别给动作、收益与代价着色。
-class OptionText extends HBoxContainer:
+class OptionText extends VBoxContainer:
 	var verb := Label.new()
 	var benefit := Label.new()
 	var cost := Label.new()
+	var requirement: Label
 
-	func _init(button: Button) -> void:
+	func _init(button: Button, with_check := false) -> void:
 		name = "Caption"
-		button.custom_minimum_size.y = 46
+		alignment = BoxContainer.ALIGNMENT_CENTER
+		button.custom_minimum_size.y = 66 if with_check else 46
 		button.add_theme_stylebox_override("pressed", Palette.pixel_box(Palette.PANEL_RAISED, Palette.GOLD, 7))
 		for setting in ["font_color", "font_pressed_color", "font_hover_color", "font_focus_color", "font_disabled_color"]:
 			button.add_theme_color_override(setting, Color.TRANSPARENT)
@@ -50,9 +59,19 @@ class OptionText extends HBoxContainer:
 		benefit.custom_minimum_size.x = 90
 		cost.custom_minimum_size.x = 86
 		cost.add_theme_color_override("font_color", Palette.DANGER)
-		add_child(verb)
-		add_child(benefit)
-		add_child(cost)
+		var row := HBoxContainer.new()
+		add_child(row)
+		row.add_child(verb)
+		if with_check:
+			requirement = Label.new()
+			requirement.add_theme_color_override("font_color", Palette.GOLD)
+			row.add_child(requirement)
+			row = HBoxContainer.new()
+			add_child(row)
+			benefit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(benefit)
+		row.add_child(cost)
 
 	func show_option(label: String, positive: String, negative: String, disabled: bool) -> void:
 		verb.text = label
@@ -73,6 +92,9 @@ func _ready() -> void:
 	column.move_child(_story, 3)
 	details.reparent(_story, false)
 	_story.add_child(results)
+	_story.add_child(exchange_amounts)
+	exchange_amounts.hide()
+	exchange_amounts.add_theme_constant_override("separation", 8)
 	column.add_child(refuse)
 	refuse.chosen.connect(action_requested.emit)
 	kicker.draw.connect(_draw_rule)
@@ -166,6 +188,7 @@ func _change_phase(key: Array) -> void:
 	_changes = []
 	_received_events = false
 	results.clear()
+	exchange_amounts.hide()
 	refuse.keep_order([])
 	refuse.hide()
 	_preview.clear()
@@ -183,6 +206,10 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		"mapEventNotice":
 			decision = phase.notice
 			var screen := "coinRainRoll" if decision.get("rollPending", false) else kind
+			if decision.get("checkPending", false):
+				screen = "mapEventCheck"
+			elif decision.get("exchangePending", false):
+				screen = "scrollCollector"
 			key = [screen, state.turn, viewer, decision.playerId, decision.kind, decision.get("revealAfterEventId")]
 			ready_to_show = router.presentation_ready(decision.get("revealAfterEventId"))
 		"mapEventScrollChoice", "mapEventEquipmentChoice", "mapEventTravelChoice", "mapEventHarmonyChoice":
@@ -221,6 +248,10 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	kicker.text = CATEGORIES[event.category]
 	title.text = event.name
 	match key[0]:
+		"scrollCollector":
+			_show_collector(player, event.description, mine)
+		"mapEventCheck":
+			_show_checks(decision.kind, event.description, player, mine)
 		"coinRainRoll":
 			details.text = event.description
 			waiting.text = "等待%s掷骰……" % player.name
@@ -232,7 +263,10 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 					options.buttons.roll.custom_minimum_size.y = 54
 		"mapEventNotice":
 			var playing_id := int(playback.queue.current_event().get("id", 0))
-			details.text = results.describe(decision, event, player, mine, _changes, playing_id, _received_events)
+			if decision.has("check"):
+				_show_check_result(decision)
+			else:
+				details.text = results.describe(decision, event, player, mine, _changes, playing_id, _received_events)
 			if mine:
 				var label: String = CONTINUE_LABELS.get(decision.get("resume", {}).get("kind", ""), "继续前行")
 				if state.phase.get("handPending", false):
@@ -251,6 +285,88 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		button.mouse_default_cursor_shape = Control.CURSOR_ARROW if button.disabled else Control.CURSOR_POINTING_HAND
 
 
+func _show_collector(player: Dictionary, story: String, mine: bool) -> void:
+	details.text = story
+	waiting.text = "等待%s决定是否置换卷轴……" % player.name
+	if not mine:
+		return
+	var held := Hand.count(player)
+	if held == 0:
+		details.text += "\n你手中没有可置换的卷轴。"
+	else:
+		details.text += "\n免费置换，可能换回同名卷轴。请选择数量。"
+	if exchange_amounts.get_child_count() == 0:
+		var limit := int(RulesData.load_rules().events.scrollCollector.exchangeLimit)
+		for count in range(1, limit + 1):
+			var button := Button.new()
+			button.text = "换 %d 张" % count
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.custom_minimum_size.y = 50
+			button.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+			button.pressed.connect(_choose_amount.bind(button, count))
+			exchange_amounts.add_child(button)
+	exchange_amounts.show()
+	for button: Button in exchange_amounts.get_children():
+		button.disabled = options.locked or button.get_index() >= held
+		button.mouse_default_cursor_shape = Control.CURSOR_ARROW if button.disabled else Control.CURSOR_POINTING_HAND
+	options.set_action("leave", "不换，直接离开", {"type":"exchangeEventScrolls", "instanceIds":[]})
+	_style_decline(options.buttons.leave)
+
+
+func _choose_amount(button: Button, count: int) -> void:
+	if button.is_visible_in_tree() and not button.disabled:
+		exchange_requested.emit(count)
+
+
+func _show_checks(kind: String, story: String, player: Dictionary, mine: bool) -> void:
+	details.text = story
+	waiting.text = "等待%s选择路线并掷骰……" % player.name
+	if not mine:
+		return
+	var rules := RulesData.load_rules()
+	var choices: Dictionary = rules.events[kind].checks
+	for id: String in choices:
+		var choice: Dictionary = choices[id]
+		var price := int(choice.get("price", 0))
+		var shortfall := price - int(player.gold)
+		var requirement := "普通骰 1D6"
+		if choice.die != "normal":
+			requirement = "%s %d + 骰点" % [Checks.LABELS[choice.die], Selectors.combat_stat(player, choice.die, rules)]
+		requirement += " ≥ %d" % choice.difficulty
+		if price:
+			requirement = "先付 %d 金币　%s" % [price, requirement]
+		var benefits := PackedStringArray()
+		if choice.success.has("hp"):
+			benefits.append("生命 +%d" % choice.success.hp)
+		if choice.success.has("gold"):
+			benefits.append("金币 +%d" % Economy.gold_gain(player, choice.success.gold, rules))
+		var gain := "成功  " + "、".join(benefits)
+		var risk := "失败  生命 %d" % choice.failure.hp if choice.failure.has("hp") else "失败  不退赌注"
+		if shortfall > 0:
+			risk = "还差 %d 金币" % shortfall
+		var label := "%s　%s\n%s　%s" % [choice.name, requirement, gain, risk]
+		options.set_action(id, label, {"type": "chooseMapEventCheck", "option": id}, shortfall > 0,
+			Sprites.scaled(CHECK_ICONS[choice.die], 24))
+		var button := options.buttons[id]
+		var caption := button.get_node_or_null("Caption") as OptionText
+		if caption == null:
+			caption = OptionText.new(button, true)
+		caption.requirement.text = requirement
+		caption.show_option(choice.name, gain, risk, button.disabled)
+
+
+func _show_check_result(notice: Dictionary) -> void:
+	var result: Dictionary = notice.check
+	var choice: Dictionary = RulesData.load_rules().events[notice.kind].checks[result.option]
+	var verdict := "检定成功" if result.passed else "检定失败"
+	var tint := Palette.HEALING if result.passed else Palette.DANGER
+	kicker.text = "%s · %s" % [choice.name, verdict]
+	details.text = notice.lines[0].text
+	results.present([Results.row(CHECK_ICONS[result.die], Checks.formula(result), tint),
+		Results.row("coin" if choice.has("price") or (result.passed and choice.success.has("gold")) else "heart",
+			result.changes, Palette.TEXT)])
+
+
 ## 优先读取通知上保留的公开结果。其他奖励只使用事件边界后的发放记录。
 func _collect_rewards(notice: Dictionary, state: Dictionary, viewer: String) -> Array:
 	if notice.has("goldChange"):
@@ -258,6 +374,13 @@ func _collect_rewards(notice: Dictionary, state: Dictionary, viewer: String) -> 
 	var entries := []
 	var owner: String = notice.playerId
 	var boundary := int(notice.get("revealAfterEventId", 0))
+	if notice.has("exchanges"):
+		for pair: Dictionary in notice.exchanges:
+			var source := "用「%s」换得" % Catalog.scroll_name(pair.offered)
+			var entry := LootCards.item("scroll", pair.received, source)
+			entry.separateSource = true
+			entries.append(entry)
+		return entries
 	if notice.kind == "requisition":
 		for transfer: Dictionary in notice.get("publicTransfers", []):
 			var from_viewer: bool = transfer.fromId == viewer

@@ -46,12 +46,11 @@ static func attack_dice_bonus(player: Dictionary, data: Dictionary) -> int:
 	return bonus
 
 
-static func movement_roll_bonus(player: Dictionary, data: Dictionary) -> int:
-	var bonus := 0
+static func chooses_movement_roll(player: Dictionary, data: Dictionary) -> bool:
 	for effect: Dictionary in effects(player, data):
-		if effect.type == "movementRollBonus":
-			bonus += int(effect.value)
-	return bonus
+		if effect.type == "chooseMovementRoll":
+			return true
+	return false
 
 
 static func respawns_in_place_on_defeat(player: Dictionary, data: Dictionary) -> bool:

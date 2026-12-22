@@ -10,6 +10,9 @@ const SPRING := {"type":"rollSpring"}
 
 
 func run() -> void:
+	_windrunner()
+	_windrunner_route()
+	_windrunner_room()
 	_chain()
 	_gate()
 	_delayed_landing()
@@ -32,6 +35,93 @@ func _give(game: Game, kind: String, args := {}) -> Dictionary:
 	var id := Game.State.make_instance_id(game._state, "scroll")
 	game._state.players[game._state.activePlayerId].scrolls.append({"instanceId":id, "kind":kind})
 	return {"type":"useMapScroll", "instanceId":id}.merged(args)
+
+
+func _windrunner() -> void:
+	# 装备、减步、实际可选范围。每个整数都用相同起点逐一验证。
+	for sample: Array in [
+		[[], 0, 1, 6], [["inkBambooBracelet"], 0, 2, 12], [["inkBambooBracelet", "galeBlade"], 0, 3, 18],
+		[["turtleShell"], 0, 1, 4], [["postRoadBoots"], 0, 1, 8],
+		[["travelerBoots", "inkBambooBracelet"], 0, 4, 14],
+		[["travelerBoots", "inkBambooBracelet"], 2, 2, 12], [[], 2, 1, 4], [[], 8, 1, 1],
+	]:
+		var game := _game()
+		var initial := game._state
+		var player: Dictionary = initial.players[A]
+		var low: int = sample[2]
+		var high: int = sample[3]
+		for kind: String in sample[0]:
+			Resources.grant_equipment(initial, player, r, kind)
+		check.call(not game.submit(A, ROLL.merged({"distance":low})), "无赐福不能自选步数")
+		player.blessings = [{"kind":"windrunner", "instanceId":"wind"}]
+		player.nextMovementRollPenalty = sample[1]
+		var before := game.snapshot()
+		check.call(game.view_for(A).phase.movementChoice == {"minSteps":low, "maxSteps":high}
+			and not game.view_for(B).phase.has("movementChoice") and not game.submit(A, ROLL),
+			"逐风者只向行动席开放有效范围，不能改掷随机骰 " + str(sample))
+		for bad in [low - 1, high + 1, 1.5, "3", true, null]:
+			check.call(not game.submit(A, ROLL.merged({"distance":bad})) and game.snapshot() == before,
+				"逐风者拒绝无效步数，不提前扣减 " + str(bad))
+		for distance in range(low, high + 1):
+			game._state = initial
+			initial.map.tiles[1 + distance].type = "spring"
+			var move := ROLL.merged({"distance":distance})
+			check.call(game.submit(A, move), "逐风者接受合法步数 " + str(distance))
+			var s := game._state
+			check.call(s.phase.kind == "springRoll" and s.players[A].position == 1 + distance
+				and s.movementOrigin == 1 and s.lastMovementRoll == distance and s.rngSeed == before.rngSeed
+				and not s.players[A].has("nextMovementRollPenalty") and s.lastEvents[0].type == "playerMoved"
+				and s.lastEvents[0].steps == distance and s.history[0].text.contains("逐风者")
+				and game.submit(A, SPRING) and game._state.phase.kind == "turnComplete" and not game.submit(A, move),
+				"自选步数不掷骰，泉水独立结算并消费本回合骰权 " + str(sample))
+
+
+func _windrunner_route() -> void:
+	var game := _game()
+	var hero: Dictionary = game._state.players[A]
+	hero.blessings = [{"kind":"windrunner", "instanceId":"wind"}]
+	hero.position = 63
+	hero.hp = 2
+	hero.forcedMovementRoll = 1
+	hero.nextMovementRollPenalty = 2
+	game._state.map.tiles[34].type = "spring"
+	check.call(game.submit(A, _give(game, "remoteDice", {"distance":3})) and game._state.players[A].position == 34
+		and game._state.players[A].hp == hero.maxHp and game._state.players[A].stageProgress.mountainside.laps == 1
+		and game.submit(A, SPRING), "灵活行动不再加一步，跨营地计圈并保留正常移动机会")
+	game._state.map.tiles[35].type = "spring"
+	check.call(game.view_for(A).phase.movementChoice == {"minSteps":1, "maxSteps":1}
+		and not game.submit(A, ROLL.merged({"distance":2})) and game.submit(A, ROLL.merged({"distance":1}))
+		and not game._state.players[A].has("forcedMovementRoll") and not game._state.players[A].has("nextMovementRollPenalty"),
+		"绊索和绊马索只限制逐风者的此次移动，最低 1 步")
+	game = _game()
+	hero = game._state.players[A]
+	hero.blessings = [{"kind":"windrunner", "instanceId":"wind"}]
+	Resources.grant_equipment(game._state, hero, r, "inkBambooBracelet")
+	hero.position = 31
+	check.call(game.submit(A, ROLL.merged({"distance":2})) and game._state.phase.kind == "bossGateChoice"
+		and game._state.players[A].position == 0 and game._state.lastEvents[0].steps == 1
+		and game.submit(A, {"type":"chooseBossChallenge", "challenge":false}) and game._state.phase.kind == "turnComplete",
+		"守关门拦停可少于双骰最小值，放弃挑战后不恢复骰权")
+
+
+func _windrunner_room() -> void:
+	var sim := Sim.new([108])
+	sim.open(3)
+	var game := sim.host._game
+	game._state.activePlayerId = B
+	var hero: Dictionary = game._state.players[B]
+	hero.blessings = [{"kind":"windrunner", "instanceId":"wind"}]
+	Resources.grant_equipment(game._state, hero, r, "inkBambooBracelet")
+	hero.position = 63
+	hero.hp = 1
+	game._state.map.tiles[34].type = "spring"
+	sim.host._broadcast()
+	var move := ROLL.merged({"distance":3})
+	check.call(not sim.act("a", move).is_empty() and not sim.act("b", ROLL.merged({"distance":1})).is_empty()
+		and sim.reconnect("b", "back").is_empty() and sim.rooms.back.state.phase.movementChoice.maxSteps == 12
+		and sim.act("back", move).is_empty() and sim.rooms.c.state.players[B].position == 34
+		and sim.rooms.c.state.players[B].hp == hero.maxHp and game._state.players[B].stageProgress.mountainside.laps == 1,
+		"逐风者重连后仍可选点，房主校验席位和范围，跨圈经过营地照常回血")
 
 
 func _chain() -> void:

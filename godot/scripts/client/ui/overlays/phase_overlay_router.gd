@@ -3,6 +3,7 @@ extends Control
 
 signal restore_requested
 signal camp_shop_requested
+signal movement_pick_requested
 
 const THEME_FACTORY = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
@@ -74,6 +75,7 @@ var _playback: Playback
 var _pulse: Tween
 var _has_turn_action := false
 var _roll_action := "rollMovement"
+var _choose_movement := false
 var _can_open_gate := false
 var _can_visit_camp := false
 var _tile_decision := false
@@ -212,7 +214,14 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	_has_turn_action = kind in ["awaitingRoll", "turnComplete"] or (kind == "springRoll" and viewer == active)
 	var can_act := not playing and viewer == active
 	_roll_action = "rollSpring" if kind == "springRoll" else "rollMovement"
-	spring_hint.visible = kind == "springRoll"
+	_choose_movement = kind == "awaitingRoll" and phase.has("movementChoice")
+	spring_hint.visible = kind == "springRoll" or _choose_movement
+	# 逐风者的提示放在骰子上方，给下方的首领入口留出空间。
+	spring_hint.anchor_top = 0.0 if _choose_movement else 1.0
+	spring_hint.anchor_bottom = spring_hint.anchor_top
+	spring_hint.grow_vertical = GROW_DIRECTION_BEGIN if _choose_movement else GROW_DIRECTION_END
+	spring_hint.offset_top = -10 if _choose_movement else 10
+	spring_hint.offset_bottom = spring_hint.offset_top
 	movement_die.disabled = not can_act or kind not in ["awaitingRoll", "springRoll"] or phase.get("movementRollBlocked", false)
 	end_turn.disabled = not can_act or kind != "turnComplete"
 	_can_open_gate = can_act and kind == "awaitingRoll" and state.get("canOpenBossGate", false)
@@ -237,7 +246,12 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 				var forced: bool = players[active].has("forcedMovementRoll")
 				var count := 1 if forced else int(dice.movementDiceCount)
 				_set_dice_count(count)
-				if forced:
+				if _choose_movement:
+					var bounds: Dictionary = phase.movementChoice
+					var steps := "%d～%d 步" % [bounds.minSteps, bounds.maxSteps] if bounds.minSteps != bounds.maxSteps else "%d 步" % bounds.minSteps
+					spring_hint.text = "逐风者 · 选择落点（%s）" % steps
+					movement_die.accessibility_name = spring_hint.text
+				elif forced:
 					movement_die.accessibility_name = "掷移动骰 · 固定 %d 格" % players[active].forcedMovementRoll
 				else:
 					var count_text := str(count) if count > 1 else ""
@@ -349,7 +363,10 @@ func _on_choice_pressed(action: Dictionary) -> void:
 
 func _on_primary_pressed(button: Button, action: String) -> void:
 	if button.is_visible_in_tree() and not button.disabled:
-		dispatch_action({"type": action})
+		if button == movement_die and _choose_movement:
+			movement_pick_requested.emit()
+		else:
+			dispatch_action({"type": action})
 
 
 func dispatch_action(action: Dictionary) -> void:

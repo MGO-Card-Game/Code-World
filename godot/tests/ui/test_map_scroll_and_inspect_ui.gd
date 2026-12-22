@@ -135,19 +135,58 @@ func _test_chosen_movement() -> void:
 	check.call(actions == [{"type":"useMapScroll", "instanceId":"s-2", "distance":5}], "跨环落点反推五点")
 	check.call(main._current_room.state.players[A].stageProgress == before, "预览不会累加圈数")
 	hero.blessings.append({"instanceId":"wind", "kind":"windrunner"})
+	state.phase.movementChoice = {"minSteps":2, "maxSteps":18}
 	_broadcast()
 	actions.clear()
 	await _click(hand["s-2"])
-	check.call(not picker.targets.has(63) and picker.targets.has(40), "逐风者使实际可达位置前移一格")
+	check.call(picker.targets.has(63) and not picker.targets.has(40) and picker.roll_choice.is_empty(),
+		"持有逐风者时灵活行动仍按单骰 D9 走 1～9 步")
 	await _click(board._tile_buttons[3])
-	check.call(actions == [{"type":"useMapScroll", "instanceId":"s-2", "distance":4}], "逐风者前进五格只提交四点")
+	check.call(actions == [{"type":"useMapScroll", "instanceId":"s-2", "distance":5}], "卷轴不再额外加一步")
+	actions.clear()
+	var die: Button = main.router.movement_die
+	check.call(main.router.spring_hint.is_visible_in_tree() and die.accessibility_name.contains("逐风者")
+		and main.router.spring_hint.text.contains("2～18"), "逐风者在移动骰上方标明本次可选步数")
+	await _click(die)
+	check.call(picker.visible and not die.visible and actions.is_empty() and picker.targets.size() == 17
+		and not picker.targets.has(63) and picker.targets[32].args.distance == 2 and picker.targets[48].args.distance == 18
+		and picker._title.text == "逐风者" and not hand["s-2"]._selection_outline.visible,
+		"逐风者点击骰子打开双骰落点，不掷骰也不选中手牌")
+	await _click(picker.cancel)
+	check.call(not picker.visible and die.visible and actions.is_empty(), "取消逐风者后仍能移动")
+	await _click(die)
+	_broadcast()
+	await _click(board._tile_buttons[3])
+	check.call(actions == [{"type":"rollMovement", "distance":5}] and not picker.visible
+		and main._current_room.state.players[A].stageProgress == before, "重复快照保留选点，确认只提交一次移动步数")
 	hero.stageProgress.mountainside.laps = 1
 	_broadcast()
 	actions.clear()
-	await _click(hand["s-2"])
-	check.call(picker.targets.keys() == [32] and picker.targets[32].args.distance == 1, "过门时刚好达标也会被截停")
-	await _click(picker.cancel)
+	await _click(die)
+	check.call(picker.targets.keys() == [32] and picker.targets[32].args.distance == 2, "过门时刚好达标也会被截停")
+	state.phase.movementChoice = {"minSteps":1, "maxSteps":1}
+	_broadcast()
+	check.call(not picker.visible and die.visible and actions.is_empty(), "步数范围变化时取消失效的逐风者选点")
+	await _click(die)
+	check.call(picker.targets.keys() == [63], "强制一步只亮起下一格")
+	await _click(board._tile_buttons[31])
+	check.call(actions == [{"type":"rollMovement", "distance":1}], "固定步数也消耗移动机会")
+	# 山腰第一圈经过守关门不会拦停，4D9 可以多走一圈抵达同一格。
+	hero.position = 33
 	hero.stageProgress.mountainside.laps = 0
+	state.playerDerived[A].movementDiceCount = 4
+	state.phase.movementChoice = {"minSteps":4, "maxSteps":36}
+	actions.clear()
+	_broadcast()
+	await _click(die)
+	await _click(board._tile_buttons[5])
+	check.call(actions.is_empty() and picker.routes.visible and picker.routes.get_child_count() == 2
+		and picker.targets[37].routes == [4, 36], "跨整圈的同一落点先选择要走的步数")
+	await _click(picker.routes.get_child(1))
+	check.call(actions == [{"type":"rollMovement", "distance":36}] and not picker.visible, "允许选择绕行整圈的路线")
+	hero.position = 62
+	state.playerDerived[A].movementDiceCount = 2
+	state.phase.erase("movementChoice")
 	hero.blessings.pop_back()
 	region.requirements = requirements
 	_broadcast()

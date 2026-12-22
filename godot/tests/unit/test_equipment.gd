@@ -319,10 +319,9 @@ func _houndstep_boots() -> void:
 		if sides == 7:
 			hero.equipment[0].enhanced = true
 			Resources.grant_equipment(state, hero, r, "inkBambooBracelet")
-		hero.blessings.append({"kind":"windrunner"})
 		hero.nextMovementRollPenalty = 2
 		var dice := [7, 7] if sides == 7 else [sides]
-		var value: int = dice.size() * sides + 1 - 2
+		var value: int = dice.size() * sides - 2
 		state.map.tiles[hero.position + value].type = "spring"
 		var cursor := {"rngSeed": 1}
 		state.rngSeed = cursor.rngSeed
@@ -331,7 +330,15 @@ func _houndstep_boots() -> void:
 		check.call(game.submit(hero.id, {"type":"rollMovement"}), "猎踪靴正常移动")
 		var event: Dictionary = game._state.lastEvents.front()
 		check.call(event.sides == sides and event.dice == dice and event.value == value and game._state.rngSeed == cursor.rngSeed,
-			"猎踪靴逐颗取 D%d 最高面，照常消耗随机数，总步数再加赐福、扣惩罚" % sides)
+			"猎踪靴逐颗取 D%d 最高面，照常消耗随机数，总步数再扣惩罚" % sides)
+		hero.blessings.append({"kind":"windrunner", "instanceId":"wind"})
+		game._state = state
+		var bounds: Dictionary = game.view_for(hero.id).phase.movementChoice
+		check.call(bounds.minSteps == value and bounds.maxSteps == value
+			and game.submit(hero.id, {"type":"rollMovement", "distance":value})
+			and game._state.rngSeed == 1 and game._state.lastMovementRoll == value
+			and not game._state.lastEvents.any(func(e): return e.type == "movementRolled"),
+			"逐风者配猎踪靴只能选择最高面合计扣减步数，不再掷骰")
 	var duel := _duel(["houndstepBoots"])
 	check.call(_roll(duel, "b", 1, 6).defenseRolled.sides == 6
 		and _roll(duel, "a", 1, 6).attackRolled.sides == 6, "猎踪靴不改变攻防骰面")

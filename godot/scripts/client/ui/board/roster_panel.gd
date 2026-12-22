@@ -37,7 +37,7 @@ var _details: Dictionary[String, String] = {}
 var _empty_hand: Label
 var _peeked := ""
 var _hand_owner := ""
-var _targeting := ""
+var _picking_movement := false
 var info_card := TravelerInfo.new()
 var trade_button := Button.new()
 var _trade_reasons := {}
@@ -376,7 +376,7 @@ class TravelerInfo extends StatButton:
 
 
 func reset_seating() -> void:
-	set_movement_card("")
+	set_movement_pick(false)
 	deal.finish()
 	cast.clear()
 	target_cast.hide()
@@ -646,11 +646,10 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 		card_peeked.emit(_details.get(_peeked, ""))
 
 
-func set_movement_card(id: String) -> void:
-	if id == _targeting:
+func set_movement_pick(picking: bool, id := "") -> void:
+	if _picking_movement == picking:
 		return
-	_targeting = id
-	var picking := not id.is_empty()
+	_picking_movement = picking
 	close_info()
 	for area: Control in [players_list, hand_list]:
 		area.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED if picking else MOUSE_BEHAVIOR_INHERITED
@@ -664,7 +663,7 @@ func set_movement_card(id: String) -> void:
 
 
 func _peek(id: String) -> void:
-	if not _targeting.is_empty():
+	if _picking_movement:
 		return
 	_peeked = id
 	card_peeked.emit(_details.get(id, ""))
@@ -677,7 +676,7 @@ func _unpeek(id: String) -> void:
 
 
 func _play_scroll(id: String) -> void:
-	if not _targeting.is_empty() or not _direct_actions.has(id) or _buttons[id].disabled or not _buttons[id].is_visible_in_tree():
+	if _picking_movement or not _direct_actions.has(id) or _buttons[id].disabled or not _buttons[id].is_visible_in_tree():
 		return
 	if not _direct_actions[id].is_empty():
 		dispatch_callable.call(_direct_actions[id])

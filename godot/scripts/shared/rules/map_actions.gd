@@ -9,7 +9,6 @@ const Stages = preload("res://scripts/shared/rules/stages.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Tiles = preload("res://scripts/shared/rules/tiles.gd")
-const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
 const Random = preload("res://scripts/shared/rules/random.gd")
@@ -33,45 +32,51 @@ static func _movement_ending(player: Dictionary, region: Dictionary, before: int
 	return "。"
 
 
-static func roll_movement(state: Dictionary, data: Dictionary) -> bool:
+static func roll_movement(state: Dictionary, data: Dictionary, action: Dictionary) -> bool:
 	if state.phase.kind != "awaitingRoll":
 		return false
 	var player: Dictionary = state.players[state.activePlayerId]
 	if Selectors.movement_roll_blocked(state, data):
 		return false
 	var stats := Selectors.derived(player, data)
-	var dice := []
-	var raw := 0
-	if player.has("forcedMovementRoll"):
-		raw = player.forcedMovementRoll
-		dice.append(raw)
-		player.erase("forcedMovementRoll")
+	var spec := Selectors.movement_roll_spec(player, stats, data)
+	if not spec.ok:
+		return Handlers.reject(state, spec)
+	var chosen := spec.has("choice")
+	if chosen != action.has("distance"):
+		return false
+	var roll: int
+	if chosen:
+		# 选点提交的是扣减后的步数。按当前装备重新校验，不相信客户端的落点。
+		if not _integer_between(action.distance, spec.choice.minSteps, spec.choice.maxSteps):
+			return false
+		roll = int(action.distance)
 	else:
-		var context := {"minimumRoll": 1, "movementSides": stats.movementSides}
-		for item: Dictionary in player.equipment:
-			var hooks: Dictionary = data.equipment[item.kind].get("effects", {})
-			if hooks.has("beforeMovementRoll"):
-				var result := Handlers.dispatch_effect(hooks.beforeMovementRoll, context, data)
-				if not result.ok:
-					return Handlers.reject(state, result)
-		var minimum := mini(stats.movementSides, context.minimumRoll)
-		for i in int(stats.movementDiceCount):
-			var face := maxi(minimum, State.roll_die(state, stats.movementSides))
-			dice.append(face)
-			raw += face
-		raw += Blessings.movement_roll_bonus(player, data)
-	var roll := maxi(1, raw - maxi(0, player.get("nextMovementRollPenalty", 0)))
+		var dice := []
+		var raw := 0
+		if player.has("forcedMovementRoll"):
+			raw = player.forcedMovementRoll
+			dice.append(raw)
+		else:
+			for i in int(stats.movementDiceCount):
+				var face := maxi(spec.minimumRoll, State.roll_die(state, stats.movementSides))
+				dice.append(face)
+				raw += face
+		roll = maxi(1, raw - spec.penalty)
+		State.emit(state, {"type": "movementRolled", "playerId": player.id, "value": roll, "sides": stats.movementSides, "dice": dice})
+	player.erase("forcedMovementRoll")
 	player.erase("nextMovementRollPenalty")
 	var origin: int = player.position
 	state.lastMovementRoll = roll
 	state.movementOrigin = origin
 	var travel := Movement.advance_along_loop(state, player, roll)
-	State.emit(state, {"type": "movementRolled", "playerId": player.id, "value": roll, "sides": stats.movementSides, "dice": dice})
 	var moved := {"type": "playerMoved", "playerId": player.id, "from": origin, "to": player.position}
-	if travel.steps != roll:
+	if chosen or travel.steps != roll:
 		moved.steps = travel.steps
 	State.emit(state, moved)
 	var line := "%s掷出 %d，抵达「%s」" % [player.name, roll, travel.targetTile.label]
+	if chosen:
+		line = "%s发动「逐风者」，选择 %d 步，前进 %d 格抵达「%s」" % [player.name, roll, travel.steps, travel.targetTile.label]
 	State.add_history(state, line + _movement_ending(player, travel.region, travel.lapsBefore), {}, data.limits.history)
 	if travel.passedCamp:
 		Stages.rest_at_stage_camp(state, player, travel.region, data)
@@ -194,7 +199,7 @@ func _walk(player: Dictionary, card: Dictionary, effect: Dictionary, distance: V
 		var sides := maxi(2, int(rules.limits.movementDie) + Selectors.bonus(player, "dieSides", "movement", rules))
 		if not _integer_between(distance, 1, sides):
 			return false
-		steps = int(distance) + Blessings.movement_roll_bonus(player, rules)
+		steps = int(distance)
 	else:
 		steps = maxi(1, floori(effect.distance))
 	Resources.consume_scroll(draft, player, card.instanceId)

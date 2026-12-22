@@ -91,6 +91,26 @@ static func enemy_stats(battle: Dictionary, data: Dictionary) -> Dictionary:
 		"defense":int(enemy.defense) + _sum(modifiers, "statBonus", "defense")}
 
 
+## 普通掷骰、逐风者落点预览与提交共用同一套保底和惩罚，不在预览时取随机数。
+static func movement_roll_spec(player: Dictionary, stats: Dictionary, data: Dictionary) -> Dictionary:
+	var spec := {"ok": true, "minimumRoll": 1, "movementSides": stats.movementSides}
+	var forced := player.has("forcedMovementRoll")
+	if not forced:
+		for item: Dictionary in player.equipment:
+			var hooks: Dictionary = data.equipment[item.kind].get("effects", {})
+			if hooks.has("beforeMovementRoll"):
+				var result := Handlers.dispatch_effect(hooks.beforeMovementRoll, spec, data)
+				if not result.ok:
+					return result
+		spec.minimumRoll = mini(stats.movementSides, spec.minimumRoll)
+	spec.penalty = maxi(0, player.get("nextMovementRollPenalty", 0))
+	if Blessings.chooses_movement_roll(player, data):
+		var low: int = player.forcedMovementRoll if forced else stats.movementDiceCount * spec.minimumRoll
+		var high: int = player.forcedMovementRoll if forced else stats.movementDiceCount * stats.movementSides
+		spec.choice = {"minSteps": maxi(1, low - spec.penalty), "maxSteps": maxi(1, high - spec.penalty)}
+	return spec
+
+
 static func exclusive_movement(player: Dictionary, data: Dictionary) -> bool:
 	for item: Dictionary in player.equipment:
 		if data.equipment[item.kind].get("effects", {}).get("exclusiveMovement", false):

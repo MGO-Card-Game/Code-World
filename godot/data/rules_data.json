@@ -203,8 +203,7 @@
     "windrunner": {
       "effects": [
         {
-          "type": "movementRollBonus",
-          "value": 1
+          "type": "chooseMovementRoll"
         }
       ],
       "modifiers": [],

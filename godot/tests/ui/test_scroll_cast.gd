@@ -26,6 +26,7 @@ func run() -> void:
 	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	window.size = Vector2i(960, 540)
 	await _map()
+	await _windrunner()
 	await _inventory()
 	await _targeted()
 	await _duel()
@@ -88,7 +89,7 @@ func _map() -> void:
 			and state.players[B].position == 2 and state.lastEvents.is_empty(), "取消选点不打开本机菜单也不提交动作")
 	check.call(not cast.visible and not main.playback.is_playing(), "取消任意门选点不亮牌")
 	Pointer.click_button(button)
-	main.board.movement_picker.chosen.emit(14)
+	main.board.movement_picker.choose_tile(14)
 	check.call(cast.is_visible_in_tree() and cast.cards[0].card_name == "任意门" and cast.caster.text == state.players[B].name
 		and cast.effects[0].text.contains(state.map.tiles[14].label) and main.audio.event_audio.stream == main.audio.event_audio.CAST
 		and not main.router.info.visible and not main.board.summary.visible, "地图亮牌显示出牌人和落点，隐藏中央旁白")
@@ -113,6 +114,34 @@ func _map() -> void:
 	check.call(not cast.visible and main.playback.queue.current_event().type == "playerMoved",
 		"亮牌结束才播放传送")
 	main._skip_playback()
+	main._on_leave_room()
+
+
+func _windrunner() -> void:
+	client.start_local_game(52)
+	main._skip_playback()
+	var state := client._local_host._game._state
+	state.lastEvents = []
+	state.players[B].position = 2
+	state.players[B].equipment = [{"kind":"inkBambooBracelet", "instanceId":"bracelet"}]
+	state.players[B].blessings = [{"kind":"windrunner", "instanceId":"wind"}]
+	state.map.tiles[7].type = "spring"
+	client._publish_local_room()
+	await _settle()
+	var die: Button = main.router.movement_die
+	var hint: Label = main.router.spring_hint
+	check.call(hint.is_visible_in_tree() and hint.text.contains("2～12") and hint.get_global_rect().end.y <= die.get_global_rect().position.y,
+		"逐风者在移动骰上方显示双骰范围")
+	Pointer.click_button(die)
+	await _settle()
+	Pointer.click_button(main.board._tile_buttons[7])
+	check.call(client.room.state.phase.kind == "springRoll" and client.room.state.players[B].position == 7
+		and client.room.state.players[B].scrolls == state.players[B].scrolls and not main.roster.cast.visible
+		and main.playback.queue.current_event().type == "playerMoved", "逐风者选点直接播放步行，不亮牌、不扣牌、不播随机骰")
+	main._skip_playback()
+	await _settle()
+	check.call(hint.text.contains("泉水") and hint.get_global_rect().position.y >= die.get_global_rect().end.y,
+		"到达泉水时恢复独立泉水骰及下方提示")
 	main._on_leave_room()
 
 

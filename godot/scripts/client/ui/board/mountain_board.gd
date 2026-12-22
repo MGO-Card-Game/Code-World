@@ -501,12 +501,12 @@ func _focus_gate() -> void:
 	_gate_hint.show()
 
 
-func start_movement_pick(card: Dictionary, info: Dictionary) -> void:
+func start_movement_pick(card: Dictionary = {}) -> void:
 	_gate_hint.hide()
 	camera.overview()
 	if is_preview():
 		_show_region(_active_region_id())
-	movement_picker.begin(_state, card, info, _selected_region())
+	movement_picker.begin(_state, _selected_region(), card)
 	_show_region(_region_id)
 
 
@@ -519,8 +519,7 @@ func _press_tile(id: int) -> void:
 	if rolling_own_die() or camera.dragging:
 		return
 	if movement_picker.visible:
-		if movement_picker.targets.has(id):
-			movement_picker.chosen.emit(id)
+		movement_picker.choose_tile(id)
 		return
 	if _gate_index >= 0 and id == _tile_ids[_gate_index] and not _tile_buttons[_gate_index].disabled:
 		_gate_hint.hide()

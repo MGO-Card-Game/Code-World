@@ -1,8 +1,6 @@
 extends RefCounted
 
 const Movement = preload("res://scripts/shared/rules/movement.gd")
-const Blessings = preload("res://scripts/shared/rules/blessings.gd")
-const RulesData = preload("res://scripts/shared/data/rules_data.gd")
 
 ## 交互只分两类。按效果参数推导，固定步数或固定目的地都不需要玩家选点。
 ## 逐格走和直接传送的区别由原有规则结算，不能用来判断是否要选点。
@@ -26,7 +24,29 @@ func _init(id: String, info: Dictionary) -> void:
 				mode = Mode.PICK_TILE
 
 
-## 用落点查原始动作参数。指定移动要交给房主的是骰点，不能把赐福加成再算一次。
+## 守关门拦停时合并相同路径，绕行一整圈到达同一格则保留两条路径。
+static func walking_destinations(state: Dictionary, minimum: int, maximum: int) -> Dictionary:
+	var targets := {}
+	var player: Dictionary = state.players[state.activePlayerId]
+	for distance in range(minimum, maximum + 1):
+		var probe := {"position": player.position, "stageProgress": player.stageProgress.duplicate(true)}
+		var travel := Movement.advance_along_loop(state, probe, distance)
+		if not targets.has(probe.position):
+			var hint := "前进 %d 格" % travel.steps
+			if travel.interceptedAtGate:
+				hint += "  ·  门前停下"
+			elif travel.passedCamp:
+				hint += "  ·  经过营地"
+			targets[probe.position] = {"args": {"distance": distance}, "hint": hint, "steps": travel.steps}
+		elif travel.steps != targets[probe.position].steps:
+			var target: Dictionary = targets[probe.position]
+			target.get_or_add("routes", [target.args.distance]).append(distance)
+			target.hint = "有多条路线，点击选择步数"
+		if travel.interceptedAtGate:
+			break
+	return targets
+
+
 static func destinations(state: Dictionary, info: Dictionary, region: Dictionary) -> Dictionary:
 	var targets := {}
 	var player: Dictionary = state.players[state.activePlayerId]
@@ -35,21 +55,7 @@ static func destinations(state: Dictionary, info: Dictionary, region: Dictionary
 	var end := int(region.endIndex) + 1
 	match info.mapConfig:
 		"chooseMovement":
-			var sides := int(state.playerDerived[player.id].movementSides)
-			var bonus := Blessings.movement_roll_bonus(player, RulesData.load_rules())
-			for face in range(1, sides + 1):
-				# 只在副本上模拟计圈、拦停。多种点数都到同一格时，保留最小点数。
-				var probe := {"position": origin, "stageProgress": player.stageProgress.duplicate(true)}
-				var travel := Movement.advance_along_loop(state, probe, face + bonus)
-				if not targets.has(probe.position):
-					var hint := "指定 %d 点  ·  前进 %d 格" % [face, travel.steps]
-					if travel.interceptedAtGate:
-						hint += "  ·  门前停下"
-					elif travel.passedCamp:
-						hint += "  ·  经过营地"
-					targets[probe.position] = {"args": {"distance": face}, "hint": hint}
-				if travel.interceptedAtGate:
-					break
+			return walking_destinations(state, 1, int(state.playerDerived[player.id].movementSides))
 		"teleport":
 			for distance in range(1, int(info.teleportMaxDistance) + 1):
 				targets[wrapi(origin + distance, start, end)] = {

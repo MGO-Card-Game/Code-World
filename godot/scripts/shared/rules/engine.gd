@@ -38,7 +38,7 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 		"chooseBossChallenge":
 			result = MapActions.choose_boss_challenge(draft, action.get("challenge"), data)
 		"rollMovement":
-			result = MapActions.roll_movement(draft, data)
+			result = MapActions.roll_movement(draft, data, action)
 		"rollSpring":
 			result = Tiles.roll_spring(draft, data)
 		"useMapScroll":

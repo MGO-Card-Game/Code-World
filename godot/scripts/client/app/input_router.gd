@@ -49,6 +49,7 @@ func bind_game(game_client: Client, read_room: Callable, controller: Playback, g
 	overlays.battle_hidden.connect(release_fast)
 	roster.scroll_configure_requested.connect(_configure_scroll)
 	overlays.inspect_overlay.destination_requested.connect(_configure_scroll)
+	router.movement_pick_requested.connect(_choose_movement)
 	board.movement_picker.cancelled.connect(cancel_movement_pick)
 	board.movement_picker.chosen.connect(_confirm_movement_pick)
 
@@ -144,14 +145,26 @@ func revalidate_movement_pick() -> void:
 		cancel_movement_pick()
 
 
-func _movement_card(id: String) -> Dictionary:
+func _can_pick_movement() -> bool:
 	if not game_panel.visible or local_menu.visible or client.has_pending_action() or playback.is_playing() \
 			or client.status in ["offline", "connecting"] or room.get("state") is not Dictionary:
+		return false
+	return room.state.activePlayerId == room.seat
+
+
+func _choose_movement() -> void:
+	if not _can_pick_movement() or not room.state.phase.has("movementChoice") or not overlay_host.can_inspect():
+		return
+	board.start_movement_pick()
+	roster.set_movement_pick(true)
+	board_controls.close_map_tools()
+
+
+func _movement_card(id: String) -> Dictionary:
+	if not _can_pick_movement():
 		return {}
 	var state: Dictionary = room.state
 	var viewer: String = room.seat
-	if state.activePlayerId != viewer:
-		return {}
 	for card: Dictionary in state.players[viewer].scrolls:
 		if card.instanceId != id or not card.has("kind"):
 			continue
@@ -170,33 +183,38 @@ func _configure_scroll(id: String) -> void:
 		overlay_host.close_inspect()
 	if not overlay_host.can_inspect():
 		return
-	board.start_movement_pick(card, Catalog.scroll_info(card.kind))
-	roster.set_movement_card(id)
+	board.start_movement_pick(card)
+	roster.set_movement_pick(true, id)
 	board_controls.close_map_tools()
 
 
 func _movement_pick_valid() -> bool:
 	var picker := board.movement_picker
-	if _movement_card(picker.instance_id).get("kind") != picker.kind or picker.player_id != room.seat:
+	if not _can_pick_movement() or picker.player_id != room.seat:
 		return false
 	var state: Dictionary = room.state
-	return picker.turn == state.turn and picker.origin == state.players[picker.player_id].position
+	if picker.turn != state.turn or picker.origin != state.players[picker.player_id].position:
+		return false
+	if not picker.roll_choice.is_empty():
+		return state.phase.kind == "awaitingRoll" and state.phase.get("movementChoice") == picker.roll_choice
+	return _movement_card(picker.instance_id).get("kind") == picker.kind
 
 
 func cancel_movement_pick() -> void:
 	if board.movement_picker.visible:
 		board.stop_movement_pick()
-		roster.set_movement_card("")
+		roster.set_movement_pick(false)
 		selection_cleared.emit()
 
 
-func _confirm_movement_pick(tile_id: int) -> void:
+func _confirm_movement_pick(tile_id: int, args: Dictionary) -> void:
 	var picker := board.movement_picker
 	if not picker.visible or not picker.targets.has(tile_id):
 		return
 	if not _movement_pick_valid():
 		cancel_movement_pick()
 		return
-	var action := {"type": "useMapScroll", "instanceId": picker.instance_id}.merged(picker.targets[tile_id].args)
+	var action := {"type": "rollMovement"} if not picker.roll_choice.is_empty() else {"type": "useMapScroll", "instanceId": picker.instance_id}
+	action.merge(args)
 	cancel_movement_pick()
 	router.dispatch_action(action)

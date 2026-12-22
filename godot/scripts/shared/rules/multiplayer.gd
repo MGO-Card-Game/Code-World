@@ -155,6 +155,10 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 				view.viewerPlayableScrollIds = {"map": Selectors.playable_map_scrolls(state, data)}
 				if state.has("resumeRollAfterScroll") and Selectors.movement_roll_blocked(state, data):
 					view.phase.movementRollBlocked = true
+				elif phase.kind == "awaitingRoll":
+					var spec := Selectors.movement_roll_spec(player, view.playerDerived[viewer], data)
+					if spec.has("choice"):
+						view.phase.movementChoice = spec.choice
 				if Selectors.movement_scroll_blocked(state, data):
 					view.phase.movementScrollBlocked = true
 				if Economy.can_use_shop(state, player):

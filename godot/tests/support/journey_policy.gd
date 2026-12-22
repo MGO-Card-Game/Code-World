@@ -9,8 +9,8 @@ const Map = preload("res://scripts/shared/rules/map.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 # 本机 12 同时覆盖报价、还价、拒绝与成交。108 仍用于开局和首战演出检查。
 const LOCAL_SEEDS = [52, 12, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 保留 check-room.ps1 的三组回放。三人 25 覆盖手牌取舍，四人 5 覆盖多人同格、还价和异地交易。
-const GAMES = [[2, 237], [2, 46], [3, 108], [3, 25], [4, 1829526068], [4, 5]]
+# 保留 check-room.ps1 的三组回放。三人 85 覆盖逐风者、手牌取舍和第三席获胜，四人 5 覆盖多人同格、还价和异地交易。
+const GAMES = [[2, 237], [2, 46], [3, 108], [3, 85], [4, 1829526068], [4, 5]]
 const LIMIT := 11000
 var rules := Game.RulesData.load_rules()
 var _cursor: int
@@ -45,7 +45,14 @@ func _offer(action: Dictionary, weight := 1.0) -> void:
 
 func _map_turn(state: Dictionary, player: Dictionary, region: Dictionary, cost: int, advance: bool) -> void:
 	var rolling: bool = state.phase.kind == "awaitingRoll"
-	_offer({"type":"rollMovement" if rolling else "endTurn"}, 500 if advance else 18)
+	var move := {"type":"rollMovement" if rolling else "endTurn"}
+	if rolling:
+		var spec := Selectors.movement_roll_spec(player, Selectors.derived(player, rules), rules)
+		if spec.has("choice"):
+			var low: int = spec.choice.minSteps
+			var high: int = spec.choice.maxSteps
+			move.distance = high if advance else low + floori(_random() * (high - low + 1))
+	_offer(move, 500 if advance else 18)
 	if rolling and Multi.Stages.can_open_boss_gate(state, player) and player.gold >= cost:
 		_offer({"type":"openBossGate"}, 5000)
 	if not rolling and state.map.tiles[player.position].type in ["start", "gate"]:

@@ -2,11 +2,12 @@ extends Control
 
 ## 只负责选点提示和可达标记。输入仍由棋盘原有的路点按钮接收。
 signal cancelled
-signal chosen(tile_id: int)
+signal chosen(tile_id: int, args: Dictionary)
 
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const MapUse = preload("res://scripts/client/ui/board/map_scroll_use.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const MINT := Color("69ffe0")
 
 var instance_id := ""
@@ -14,8 +15,10 @@ var origin := -1
 var turn := 0
 var player_id := ""
 var kind := ""
+var roll_choice := {}
 var targets := {}
 var cancel := Button.new()
+var routes := HBoxContainer.new()
 var _buttons: Dictionary[int, Button] = {}
 var _labels: Dictionary[int, String] = {}
 var _title := Label.new()
@@ -57,10 +60,13 @@ func _ready() -> void:
 		Palette.apply_text_outline(label, 1)
 	Palette.style_ghost_button(cancel)
 	cancel.text = "取消  Esc"
-	cancel.tooltip_text = "右键或 Esc 取消，不消耗卷轴"
 	cancel.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	cancel.pressed.connect(cancelled.emit)
 	_center(cancel, 28, 104, 30)
+	routes.alignment = BoxContainer.ALIGNMENT_CENTER
+	routes.add_theme_constant_override("separation", 12)
+	_center(routes, 66, 400, 30)
+	routes.hide()
 	set_process(false)
 
 
@@ -76,23 +82,35 @@ func _center(node: Control, y: float, width: float, height: float) -> void:
 	node.offset_bottom = y + height
 
 
-func begin(state: Dictionary, card: Dictionary, info: Dictionary, region: Dictionary) -> void:
+func begin(state: Dictionary, region: Dictionary, card: Dictionary = {}) -> void:
 	player_id = state.activePlayerId
 	origin = state.players[player_id].position
 	turn = state.turn
-	instance_id = card.instanceId
-	kind = card.kind
-	targets = MapUse.destinations(state, info, region)
-	_title.text = info.name
-	_icon.texture = Sprites.scroll_art(card.kind, info.category)
-	_walking = info.mapConfig == "chooseMovement"
-	_prompt.text = "点击高亮节点前进" if _walking else "点击高亮节点传送"
-	if _walking:
-		_range = "移动骰 D%d  ·  沿途效果照常触发" % state.playerDerived[player_id].movementSides
-	elif info.mapConfig == "teleport":
-		_range = "前方 1 至 %d 格" % targets.size()
+	instance_id = card.get("instanceId", "")
+	kind = card.get("kind", "windrunner")
+	roll_choice = state.phase.movementChoice if card.is_empty() else {}
+	if not roll_choice.is_empty():
+		_walking = true
+		targets = MapUse.walking_destinations(state, roll_choice.minSteps, roll_choice.maxSteps)
+		_title.text = Catalog.blessing_info(kind).name
+		_icon.texture = Sprites.reward_icon(kind)
+		_range = "前进 %d 步" % roll_choice.minSteps if roll_choice.minSteps == roll_choice.maxSteps else "%d～%d 步" % [roll_choice.minSteps, roll_choice.maxSteps]
+		_range += "  ·  沿途效果照常触发"
+		cancel.tooltip_text = "右键或 Esc 取消，保留移动机会"
 	else:
-		_range = "本阶段任意一格"
+		var info := Catalog.scroll_info(kind)
+		targets = MapUse.destinations(state, info, region)
+		_title.text = info.name
+		_icon.texture = Sprites.scroll_art(kind, info.category)
+		_walking = info.mapConfig == "chooseMovement"
+		if _walking:
+			_range = "移动骰 D%d  ·  沿途效果照常触发" % state.playerDerived[player_id].movementSides
+		elif info.mapConfig == "teleport":
+			_range = "前方 1 至 %d 格" % targets.size()
+		else:
+			_range = "本阶段任意一格"
+		cancel.tooltip_text = "右键或 Esc 取消，不消耗卷轴"
+	_prompt.text = "点击高亮节点前进" if _walking else "点击高亮节点传送"
 	_preview.text = _range
 	_hover = -1
 	_clock = 0.0
@@ -103,15 +121,45 @@ func begin(state: Dictionary, card: Dictionary, info: Dictionary, region: Dictio
 func finish() -> void:
 	hide()
 	set_process(false)
+	_clear_routes()
 	targets.clear()
 	_buttons.clear()
 	_labels.clear()
 	instance_id = ""
 	player_id = ""
 	kind = ""
+	roll_choice = {}
 	_icon.texture = null
 	_title.text = ""
 	_preview.text = ""
+
+
+func _clear_routes() -> void:
+	routes.hide()
+	for button in routes.get_children():
+		routes.remove_child(button)
+		button.queue_free()
+
+
+func choose_tile(id: int) -> void:
+	if not targets.has(id):
+		return
+	var target: Dictionary = targets[id]
+	if not target.has("routes"):
+		chosen.emit(id, target.args)
+		return
+	_clear_routes()
+	_prompt.text = "%s · 选择前进步数" % _labels[id]
+	for distance: int in target.routes:
+		var button := Button.new()
+		button.text = "前进 %d 步" % distance
+		button.custom_minimum_size.x = 114
+		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		Palette.style_primary_button(button, Palette.FONT_SIZE)
+		button.pressed.connect(chosen.emit.bind(id, {"distance": distance}))
+		routes.add_child(button)
+	routes.show()
+	routes.get_child(0).grab_focus()
 
 
 func mark(button: Button, tile: Dictionary) -> void:

@@ -76,6 +76,9 @@ func enqueue(events: Array, speed: float = 1.0) -> bool:
 			base = DEAL_MS
 		elif turn_draw:
 			base = TURN_DRAW_MS
+		elif event.get("reason") == "trade" and event.type in ["scrollTransferred", "equipmentTransferred"]:
+			# 报价里已列出整批物品，成交时同时移交，避免满手交易逐张播放。
+			base = 0
 		elif event.has("castCards"):
 			# 每张牌仍按原 ID 进入队列。最后一张负责整组的停留和收牌。
 			base = CAST_STAGGER_MS if event.castCards.size() < event.castCount else CAST_MS

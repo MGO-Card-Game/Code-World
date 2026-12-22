@@ -33,7 +33,7 @@
 
 1. 用同一 ID 在两份数据的 `scrolls` 登记。可参考 `might` 的基础效果或 `headhuntOrder` 的条件效果。核对名称、稀有度、可用时机、说明、关键词和目标选择。
 2. 常规卷轴设置 `drawable: true`，加入 `pools.scrolls`。事件或装备专属卷轴设置为 `false`，只从对应效果发放。地图出牌由 [map_actions.gd](../../godot/scripts/shared/rules/map_actions.gd) 结算，战斗时机见 [selectors.gd](../../godot/scripts/shared/rules/selectors.gd) 和 [battle_round.gd](../../godot/scripts/shared/rules/battle_round.gd)。
-3. 在 [scrolls](../../godot/assets/scrolls/) 补齐图集，按实际格子顺序更新 [PixelSprites.SCROLL_SHEETS](../../godot/scripts/client/ui/art/pixel_sprites.gd)。检查手牌、出牌演出、暗牌和背包详情。
+3. 在 [scrolls](../../godot/assets/scrolls/) 补齐图集，按实际格子顺序更新 [PixelSprites.SCROLL_SHEETS](../../godot/scripts/client/ui/art/pixel_sprites.gd)。检查各席手牌、出牌演出、交易清单、未购商品的牌背和背包详情。
 
 ### 装备与赐福
 

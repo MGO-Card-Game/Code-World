@@ -16,7 +16,6 @@ const CATEGORIES := {"weapon":"武器", "armor":"防具", "shoes":"鞋履", "acc
 
 var gear_buttons: Dictionary[String, Button] = {}
 var scroll_buttons: Dictionary[String, Scroll] = {}
-var back_face := Scroll.new()
 var hand_hint := Label.new()
 var page := 0
 var _order: Array[String] = []
@@ -77,11 +76,6 @@ func _ready() -> void:
 		var slot := Slot.new(category)
 		slot.pressed.connect(func() -> void: selected.emit(slot.instance_id))
 		%Equipment.add_child(slot)
-	%Hand.add_child(back_face)
-	back_face.show_card({}, false)
-	back_face.disabled = true
-	back_face.focus_mode = Control.FOCUS_NONE
-	back_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	%Hand.add_child(hand_hint)
 	hand_hint.theme_type_variation = &"SubtleLabel"
 	%Prev.pressed.connect(_turn.bind(-1))
@@ -118,7 +112,7 @@ func _show_gear(player: Dictionary, pending: Array, selected_id: String) -> Dict
 	return selection
 
 
-## 对手分支只计数，绝不读取隐藏牌的种类、可用性或说明。
+## 所有席位可查牌面，地图可用性和使用操作只属于持有者。
 func show_items(state: Dictionary, player_id: String, viewer: String, pending: Array, selected_id: String, playing: bool) -> Dictionary:
 	var player: Dictionary = state.players[player_id]
 	var mine := player_id == viewer
@@ -130,9 +124,9 @@ func show_items(state: Dictionary, player_id: String, viewer: String, pending: A
 		var id: String = card.instanceId
 		if not Visual.is_revealed(id, pending):
 			continue
-		count += 1
-		if not mine or card.get("hidden", false):
+		if not card.has("kind"):
 			continue
+		count += 1
 		temporary += int(card.get("temporary", false))
 		var info := Catalog.held_scroll_info(card)
 		if not scroll_buttons.has(id):
@@ -150,34 +144,33 @@ func show_items(state: Dictionary, player_id: String, viewer: String, pending: A
 			%Hand.add_child(face)
 			scroll_buttons[id] = face
 		var button := scroll_buttons[id]
-		var reason := MapUse.disabled_reason(state, viewer, id, info, playing)
-		var usable := reason.is_empty()
+		var reason := MapUse.disabled_reason(state, viewer, id, info, playing) if mine else "公开手牌"
+		var usable := mine and reason.is_empty()
 		var marker := button.get_node("Usable") as ColorRect
 		if button.get_meta(&"kind", "") != card.kind:
 			button.show_card(info, true, card.kind)
 			button.set_meta(&"kind", card.kind)
 		marker.visible = usable
-		button.face.modulate = Color.WHITE if usable or id == selected_id else Palette.CARD_UNUSABLE_TINT
+		button.face.modulate = Color.WHITE if not mine or usable or id == selected_id else Palette.CARD_UNUSABLE_TINT
 		button.tooltip_text = "%s · %s · %s · %s" % [info.name, info.rarity, info.categoryName, "地图可用" if usable else reason]
 		button.accessibility_name = button.tooltip_text
 		button.tooltip_text += "\n" + Catalog.detail_text(info)
 		button.set_chosen(id == selected_id)
 		if id == selected_id:
-			selection = {"info": info, "scroll": true}
+			selection = {"info": info, "scroll": true, "temporary": card.get("temporary", false)}
 			page = _order.size() / PAGE_SIZE
 		_order.append(id)
 	_sync_order()
 	var limit := int(Rules.load_rules().limits.scrollHand)
-	%ScrollHeading.text = "卷轴手牌    %d / %d" % [count - temporary, limit] if mine else "卷轴手牌    %d 张暗牌" % count
+	%ScrollHeading.text = "卷轴手牌    %d / %d" % [count - temporary, limit]
 	if temporary > 0:
 		%ScrollHeading.text += "  ·  临时 %d" % temporary
-	if mine and count - temporary >= limit - 2:
+	if count - temporary >= limit - 2:
 		%ScrollHeading.add_theme_color_override("font_color", Palette.hand_color(count - temporary, limit))
 	else:
 		%ScrollHeading.remove_theme_color_override("font_color")
-	back_face.visible = count > _order.size()
-	hand_hint.visible = back_face.visible or count == 0
-	hand_hint.text = "牌背朝上 · 仅持有者可见" if back_face.visible else "暂无卷轴"
+	hand_hint.visible = count == 0
+	hand_hint.text = "暂无卷轴"
 	%Available.visible = mine and not _order.is_empty() and state.get("activePlayerId") == viewer \
 		and state.phase.kind in ["awaitingRoll", "turnComplete"] and not playing
 	_render_page()

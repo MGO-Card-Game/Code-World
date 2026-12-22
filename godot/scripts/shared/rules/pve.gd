@@ -200,7 +200,7 @@ static func _boss_victory(state: Dictionary, player: Dictionary, battle: Diction
 	var rewards := [_gold_reward(gold, "boss"), Resources.notice_item(scroll, "boss"), Resources.notice_item(gear, "boss")]
 	present_reward_notice(state, {"playerId": player.id, "enemyName": enemy_name, "elite": false, "rewards": rewards,
 		"statGrowth": true, "revealAfterEventId": reveal_id}, gear)
-	_announce_rewards(state, player, rewards, "%s在%s清点首领的战利品，获得" % [player.name, following.name], data)
+	_announce_rewards(state, rewards, "%s在%s清点首领的战利品，获得" % [player.name, following.name], data)
 	return true
 
 
@@ -222,7 +222,7 @@ static func _recover(state: Dictionary, player: Dictionary, data: Dictionary) ->
 
 static func _gold_reward(coins: int, source: String) -> Dictionary:
 	var label := "%d 金币" % coins
-	return {"source": source, "resourceType": "gold", "name": label, "publicName": label}
+	return {"source": source, "resourceType": "gold", "name": label}
 
 
 static func _reward(state: Dictionary, player: Dictionary, battle: Dictionary, enemy_name: String, data: Dictionary) -> bool:
@@ -262,7 +262,7 @@ static func _reward(state: Dictionary, player: Dictionary, battle: Dictionary, e
 		rewards.append(Resources.notice_item(Resources.grant_scroll(state, player, data, "", stage.battleScroll), "blessing"))
 	present_reward_notice(state, {"playerId": player.id, "enemyName": enemy_name, "elite": elite,
 		"revealAfterEventId": reveal_id, "rewards": rewards}, main)
-	_announce_rewards(state, player, rewards, "%s击败%s，获得" % [player.name, enemy_name], data)
+	_announce_rewards(state, rewards, "%s击败%s，获得" % [player.name, enemy_name], data)
 	return true
 
 
@@ -273,16 +273,11 @@ static func present_reward_notice(state: Dictionary, notice: Dictionary, reward:
 		state.phase = {"kind": "pveReward", "notice": notice}
 
 
-static func _announce_rewards(state: Dictionary, player: Dictionary, rewards: Array, prefix: String, data: Dictionary) -> void:
+static func _announce_rewards(state: Dictionary, rewards: Array, prefix: String, data: Dictionary) -> void:
 	var connectors := {"battle": "并获得", "boss": "并获得", "elite": "并因击败精英额外获得",
 		"affix": "并因击败词条敌人额外获得", "blessing": "并因战争财阀额外获得"}
-	var describe := func(public_view: bool) -> String:
-		var parts := PackedStringArray()
-		for i in rewards.size():
-			var reward_item: Dictionary = rewards[i]
-			var label: String = reward_item.publicName if public_view else reward_item.name
-			parts.append(label if i == 0 else str(connectors[reward_item.source]) + label)
-		return "，".join(parts)
-	var line: String = prefix + describe.call(false) + "。"
-	var public_line: String = prefix + describe.call(true) + "。"
-	State.add_history(state, line, Resources.reward_secret(player, line, public_line), data.limits.history)
+	var parts := PackedStringArray()
+	for i in rewards.size():
+		var reward: Dictionary = rewards[i]
+		parts.append(reward.name if i == 0 else str(connectors[reward.source]) + reward.name)
+	State.add_history(state, prefix + "，".join(parts) + "。", {}, data.limits.history)

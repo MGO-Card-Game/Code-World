@@ -104,7 +104,7 @@ func _test_events() -> void:
 func _test_event_items() -> void:
 	var first: int = main.playback.queue.watermark() + 1
 	var notice := {"playerId": A, "kind": "travelerGift", "revealAfterEventId": first + 1,
-		"lines": [{"text": "获得寒霜钉", "secret": {"owner": A, "publicText": "获得一张卷轴"}}]}
+		"lines": [{"text": "获得寒霜钉"}]}
 	state.phase = {"kind": "mapEventNotice", "notice": notice}
 	state.lastEvents = [
 		{"id": first, "type": "scrollGranted", "playerId": A, "kind": "might", "instanceId": "old"},
@@ -153,11 +153,12 @@ func _test_event_items() -> void:
 	_press(ack, {"type": "acknowledgeMapEvent"})
 	state.lastEvents = events
 	_broadcast(B)
-	var hidden := event.loot.get_child(0)
-	var back := hidden.get_node("Stage/Art/Scroll") as ScrollCard
-	check.call(not slot.is_inside_tree() and back.card_name == "一张卷轴" and back.art.texture == null and back.category_icon.texture == null
-		and not event.title.text.contains("寒霜钉") and not hidden.accessibility_name.contains("寒霜钉") and hidden.tooltip_text.is_empty()
-		and hidden.accessibility_description.is_empty() and event.options.buttons.is_empty(), "等待席不保留物品 ID 对应的私密内容")
+	var shown := event.loot.get_child(0)
+	var public_face := shown.get_node("Stage/Art/Scroll") as ScrollCard
+	check.call(public_face.card_name == "寒霜钉" and public_face.art.texture == EventOverlay.Sprites.scroll_art("frostNail", "attack")
+		and public_face.category_icon.texture != null and shown.accessibility_name.contains("寒霜钉")
+		and shown.get_node("Note").text == Catalog.scroll_info("frostNail").description and event.options.buttons.is_empty(),
+		"旅人馈赠向等待席展示实际卷轴及效果，只有获赠者可确认")
 
 	notice.kind = "requisition"
 	notice.lines = [{"text": "青岚从白石手中拿走了「护盾卷轴」。"}]

@@ -42,18 +42,10 @@ func _broadcast(viewer := A) -> void:
 	if viewer != A:
 		view.erase("canOpenBossGate")
 		view.erase("canUseCampShop")
-		match view.phase.kind:
-			"shop":
-				for offer: Dictionary in view.phase.shop.offers:
-					if offer.stock.type == "scroll":
-						offer.stock.erase("kind")
-			"treasureReward":
-				for reward: Dictionary in view.phase.notice.rewards:
-					reward.name = reward.publicName
-			"casino":
-				var result: Dictionary = view.phase.casino.get("result", {})
-				if result.get("kind") == "scroll":
-					result.name = result.publicName
+		if view.phase.kind == "shop":
+			for offer: Dictionary in view.phase.shop.offers:
+				if offer.stock.type == "scroll" and not offer.get("sold", false):
+					offer.stock.erase("kind")
 	var room := {"code": "MTHRB", "status": "playing", "capacity": 2, "hostSeat": B, "seat": viewer, "state": view,
 		"members": [{"seat": A, "name": hero.name, "connected": true}, {"seat": B, "name": state.players[B].name, "connected": true}]}
 	_send_room(room)
@@ -210,8 +202,8 @@ func _test_treasure() -> void:
 		and outcome.loot.get_child(0).get_node("Stage/Art/Icon").texture == Outcome.Sprites.reward_icon("empty"), "empty chest")
 	notice.empty = false
 	notice.erase("revealAfterEventId")
-	notice.rewards = [{"source": "treasure", "name": "力量卷轴", "publicName": "一张卷轴", "resourceType": "scroll"},
-		{"source": "blessing", "name": "铁剑", "publicName": "铁剑", "resourceType": "equipment"}]
+	notice.rewards = [{"source": "treasure", "name": "力量卷轴", "resourceType": "scroll"},
+		{"source": "blessing", "name": "铁剑", "resourceType": "equipment"}]
 	_broadcast()
 	var scroll := outcome.loot.get_child(0)
 	var weapon := outcome.loot.get_child(1)
@@ -224,13 +216,13 @@ func _test_treasure() -> void:
 		and scroll.get_node("Note").text == Catalog.scroll_info("might").description, "宝箱使用本席卷轴卡面和完整效果")
 	_press(outcome.options.get_child(0), {"type": "acknowledgeTreasureReward"})
 	_broadcast(B)
-	var hidden := outcome.loot.get_child(0)
-	var back := hidden.get_node("Stage/Art/Scroll") as ScrollCard
-	check.call(back.card_name == "一张卷轴" and back.accessibility_name == "一张卷轴" and hidden.get_node("Source").text == "宝箱收获"
-		and outcome.waiting.text == "等待青岚确认开箱结果……" and not outcome.options.visible, "redacted treasure receipt for other seat")
-	check.call(back.art.texture == null and back.category_icon.texture == null and hidden.get_node("Note").text.is_empty()
-		and hidden.tooltip_text.is_empty() and hidden.accessibility_description.is_empty() and not scroll.is_inside_tree(),
-		"切席后宝箱不残留明牌插图、分类、稀有度或说明")
+	var shown := outcome.loot.get_child(0)
+	var public_face := shown.get_node("Stage/Art/Scroll") as ScrollCard
+	check.call(public_face.card_name == "力量卷轴" and shown.get_node("Source").text == "宝箱收获 · N · 攻击牌"
+		and outcome.waiting.text == "等待青岚确认开箱结果……" and not outcome.options.visible, "其他席位可读宝箱结果，无领取权限")
+	check.call(public_face.art.texture == Outcome.Sprites.scroll_art("might", "attack") and public_face.category_icon.texture != null
+		and shown.get_node("Note").text == Catalog.scroll_info("might").description and not shown.tooltip_text.is_empty(),
+		"切席后宝箱仍可查卷轴插图、分类、稀有度和说明")
 
 
 func _test_shop() -> void:
@@ -274,11 +266,10 @@ func _test_shop() -> void:
 	check.call(shop.options.get_child(0) == shelf[2] and shop.options.get_child(2) == shelf[0], "offer IDs survive shelf reorder")
 	_broadcast(B)
 	check.call(shop.options.get_child_count() == 3 and shop.waiting.is_visible_in_tree() and shop.waiting.text == "等待青岚选购……", "spectator sees stock and waits")
-	var covered := shop.options.buttons["offer-0"]
-	check.call(not shelf[0].is_inside_tree() and covered.text.contains("一张卷轴 · 牌面仅对正在选购的玩家可见") and not covered.text.contains("搜刮")
-		and covered.icon == null and covered.get_node("Goods").art == null and covered.get_node("Goods").rarity.is_empty()
-		and not covered.accessibility_name.contains("搜刮") and not shop.counter.description.text.contains(Catalog.scroll_info("plunder").description)
-		and not shop.leave_shop.visible, "private name, artwork and exit removed on seat change")
+	var sold := shop.options.buttons["offer-0"]
+	check.call(not shelf[0].is_inside_tree() and sold.text.contains("搜刮") and sold.text.contains("已售罄")
+		and sold.get_node("Goods").art != null and not sold.get_node("Goods").rarity.is_empty()
+		and sold.accessibility_name.contains("搜刮") and not shop.leave_shop.visible, "卷轴入手后其他人能看已售商品，不能操作货架")
 	for button: Button in shop.options.get_children():
 		_locked(button)
 
@@ -391,7 +382,7 @@ func _test_casino() -> void:
 	var results := [
 		[{"kind": "bust", "price": 130}, "一无所获", "指针停在空格"],
 		[{"kind": "gold", "price": 130, "amount": 195}, "金币入袋", "+195 金币"],
-		[{"kind": "scroll", "price": 130, "name": "力量卷轴", "publicName": "一张卷轴"}, "获得卷轴", "力量卷轴"],
+		[{"kind": "scroll", "price": 130, "name": "力量卷轴"}, "获得卷轴", "力量卷轴"],
 		[{"kind": "equipment", "price": 130, "name": "铁剑"}, "获得装备", "铁剑"],
 		[{"kind": "statGrowth", "price": 130, "option": "defense"}, "永久成长", Catalog.stat_growth_info("defense").description],
 	]
@@ -410,9 +401,9 @@ func _test_casino() -> void:
 		_broadcast(B)
 		check.call(shop.options.get_child_count() == 0 and shop.waiting.text == "等待青岚确认转盘结果……", "casino receipt belongs to spinner")
 		if casino.result.kind == "scroll":
-			var back := shop.loot.get_child(0).get_node("Stage/Art/Scroll") as ScrollCard
-			check.call(back.card_name == "一张卷轴" and back.art.texture == null and back.category_icon.texture == null
-				and not slot.is_inside_tree() and not shop.emblem.visible, "casino shows only public name and neutral art")
+			var shown := shop.loot.get_child(0).get_node("Stage/Art/Scroll") as ScrollCard
+			check.call(shown.card_name == "力量卷轴" and shown.art.texture == Outcome.Sprites.scroll_art("might", "attack")
+				and shown.category_icon.texture != null and not shop.emblem.visible, "转盘卷轴奖励全桌可见")
 	casino.erase("result")
 	_broadcast()
 	check.call(shop.details.text.contains("200 金币") and shop.options.get_child_count() == 2

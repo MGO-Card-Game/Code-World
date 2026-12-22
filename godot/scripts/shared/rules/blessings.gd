@@ -35,7 +35,7 @@ static func attack_dice_bonus(player: Dictionary, data: Dictionary) -> int:
 			continue
 		var count := 0
 		for card: Dictionary in player.scrolls:
-			# 他人档案只收到暗牌，不根据手牌总数猜测战斗牌数。
+			# 公开手牌按实际类型计算，缺少种类的占位牌不参与加成。
 			if card.get("hidden", false):
 				continue
 			var timings: Array = data.scrolls[card.kind].timings

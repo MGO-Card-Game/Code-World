@@ -90,7 +90,7 @@ static func buy_shop_item(state: Dictionary, item: Variant, data: Dictionary) ->
 			return false
 		var reward := Resources.grant_scroll(state, player, data)
 		var prefix := "%s在营地花费 %d 金币购买了" % [player.name, shop.scroll.price]
-		Resources.announce_reward(state, player, prefix, reward, data)
+		Resources.announce_reward(state, prefix, reward, data)
 		return true
 	if item != "healing" or player.hp >= player.maxHp or not spend_gold(state, player, shop.healing.price, "shop"):
 		return false

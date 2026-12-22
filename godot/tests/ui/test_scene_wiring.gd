@@ -254,17 +254,17 @@ func _test_phases(router: Router, state: Dictionary) -> void:
 	router.choices.get_child(0).grab_focus()
 	state.phase.encounter.choiceB = {"status": "submitted"}
 	router.set_game_state(state.duplicate(true), "player1")
-	check.call(intents.size() == 3 and _child_ids(router.choices) == intents, "encounter decision IDs survive opponent submission")
+	check.call(intents.size() == 2 and _child_ids(router.choices) == intents, "encounter decision IDs survive opponent submission")
 	check.call(router.choices.get_child(0).has_focus(), "duplicate broadcast preserves choice focus")
-	for index in 3:
-		_press(router.choices.get_child(index), {"type": "chooseEncounterIntent", "side": "a", "intent": ["trade", "greet", "battle"][index]})
+	for index in 2:
+		_press(router.choices.get_child(index), {"type": "chooseEncounterIntent", "side": "a", "intent": ["greet", "battle"][index]})
 	state.phase.encounter.choiceA = {"status": "chosen", "intent": "greet"}
 	router.set_game_state(state, "player1")
 	check.call(router.choices.get_child_count() == 0 and not router.choices.visible, "submitted viewer waits")
 	state.phase.encounter.choiceB = {"status": "pending"}
 	router.set_game_state(state, "player2")
-	for index in 3:
-		_press(router.choices.get_child(index), {"type": "chooseEncounterIntent", "side": "b", "intent": ["trade", "greet", "battle"][index]})
+	for index in 2:
+		_press(router.choices.get_child(index), {"type": "chooseEncounterIntent", "side": "b", "intent": ["greet", "battle"][index]})
 	intents = _child_ids(router.choices)
 
 	state.phase = {"kind": "scrollTargetChoice", "choice": {"playerId": "player1", "candidateIds": ["player2"],

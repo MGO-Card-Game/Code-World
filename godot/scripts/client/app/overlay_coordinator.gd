@@ -38,6 +38,7 @@ var router: Router
 var board: Board
 var game_panel: Control
 var _read_room: Callable
+var _pending := false
 
 
 func bind_game(controller: Playback, actions: Router, map_board: Board, roster: Roster,
@@ -59,6 +60,9 @@ func bind_game(controller: Playback, actions: Router, map_board: Board, roster: 
 	inspect_overlay.restore_requested.connect(_restore_decision)
 	router.restore_requested.connect(_restore_decision)
 	roster.player_inspected.connect(open_resources)
+	roster.trade_requested.connect(_open_trade)
+	inspect_overlay.trade_requested.connect(_open_trade)
+	trade_overlay.draft_closed.connect(refresh_requested.emit)
 	board.boss_inspected.connect(_open_boss)
 	router.camp_shop_requested.connect(_set_camp_shop_open.bind(true))
 	shop_casino_overlay.camp_exit_requested.connect(_set_camp_shop_open.bind(false))
@@ -106,7 +110,11 @@ func clear_panels(keep_event: bool) -> void:
 
 
 func set_request_pending(room: Dictionary, pending: bool) -> void:
-	if not hand_overlay.phase_key.is_empty():
+	_pending = pending
+	if not trade_overlay.phase_key.is_empty():
+		trade_overlay.set_game_state(room.state, room.seat, playback, pending)
+		_sync_overlay_visibility(room.state, room.seat)
+	elif not hand_overlay.phase_key.is_empty():
 		hand_overlay.set_game_state(room.state, room.seat, playback, shop_casino_overlay.phase_key, pending)
 		_sync_overlay_visibility(room.state, room.seat)
 	elif not outcome_overlay.phase_key.is_empty() and outcome_overlay.phase_key[0] in ["scrollDiscardChoice", "pvpPenalty", "statGrowthChoice", "bossGateChoice", "equipmentChoice"]:
@@ -123,6 +131,7 @@ func set_request_pending(room: Dictionary, pending: bool) -> void:
 
 
 func present(room: Dictionary, map_view: Dictionary, local: bool, pending: bool) -> void:
+	_pending = pending
 	var state: Dictionary = room.state
 	var viewer: String = room.get("seat", "")
 	var had_choices := router.choices.visible
@@ -133,7 +142,7 @@ func present(room: Dictionary, map_view: Dictionary, local: bool, pending: bool)
 	battle_panel.set_game_state(state, viewer, playback, local, pending)
 	outcome_overlay.set_game_state(state, viewer, playback, router, local or viewer == room.get("hostSeat", ""),
 		room.get("enemyKills", {}), pending)
-	trade_overlay.set_game_state(state, viewer, playback)
+	trade_overlay.set_game_state(state, viewer, playback, pending)
 	shop_casino_overlay.set_game_state(state, viewer, playback, pending)
 	forge_overlay.set_game_state(state, viewer, playback, pending)
 	if playback.queue.current_event().has("wheelPrize"):
@@ -231,6 +240,17 @@ func can_finish_playback() -> bool:
 func can_inspect() -> bool:
 	return game_panel.visible and not visible and not board.movement_picker.visible and not board.rolling_own_die() \
 		and _read_room.call().state.phase.kind != "scrollTargetChoice"
+
+
+func _open_trade(player_id: String, selected_id := "") -> void:
+	if _pending or playback.is_playing() or board.movement_picker.visible or not game_panel.visible:
+		return
+	var room: Dictionary = _read_room.call()
+	if room.get("state") is not Dictionary or (visible and not inspect_overlay.visible):
+		return
+	if trade_overlay.open_draft(room.state, room.seat, player_id, selected_id):
+		inspect_overlay.dismiss()
+		_sync_overlay_visibility(room.state, room.seat)
 
 
 func open_resources(player_id: String, selected_id := "") -> void:

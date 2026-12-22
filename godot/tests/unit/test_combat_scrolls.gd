@@ -18,7 +18,7 @@ func run() -> void:
 	_hand_thresholds()
 	_opening()
 	_handover()
-	_private_draw()
+	_public_draw()
 	_rejected_actions()
 
 
@@ -225,7 +225,7 @@ func _handover() -> void:
 	check.call(a.scrolls.is_empty() and b.scrolls.is_empty(), "相遇战胜负双方均在处理代价前回收临时卷轴")
 
 
-func _private_draw() -> void:
+func _public_draw() -> void:
 	var game := Game.new(109, {}, [A,B,C])
 	var state := game._state
 	var hero: Dictionary = state.players[A]
@@ -256,9 +256,8 @@ func _private_draw() -> void:
 		var view := game.view_for(seat)
 		var other: Dictionary = view.players[A]
 		var grants: Array = view.lastEvents.filter(func(e): return e.type == "scrollGranted")
-		check.call(other.scrolls.all(func(card): return card.hidden and not card.has("kind"))
-			and grants.size() == 2 and grants.all(func(e): return not e.has("kind"))
-			and _attack_count(other) == 1, "对手和旁观者不从暗牌、发牌事件或档案取得种类与战斗牌数")
+		check.call(other.scrolls == hero.scrolls and grants.size() == 2 and grants.all(func(e): return e.has("kind"))
+			and _attack_count(other) == _attack_count(hero), "完整手牌、临时牌和战斗牌加成对所有人可见")
 	check.call(mine == game.view_for(A), "重复查看不重复发牌或消耗随机数")
 	state.phase.battle.hpB = 100
 	check.call(game.submit(A, {"type":"submitScrollChoice", "side":"a", "instanceIds":[temp.back().instanceId]})

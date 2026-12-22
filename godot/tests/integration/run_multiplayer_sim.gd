@@ -33,9 +33,9 @@ func _run() -> void:
 		if not failure.is_empty(): break
 		_game(pair[0], pair[1], folder)
 	if failure.is_empty():
-		_check(winners.size() == 4 and trades.size() == 3, "缺少胜席或交易确认 " + str([winners, trades]))
+		_check(winners.size() == 4 and trades.size() == 3, "缺少胜席或交易报价 " + str([winners, trades]))
 		_check(saw_cunning, "缺少狡黠免伤后的联机快照")
-		_check(samples.size() == 28 and samples.has("springRoll") and samples.has("forge") and samples.has("handOverflow") and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
+		_check(samples.size() == 27 and samples.has("tradeOffer") and samples.has("springRoll") and samples.has("forge") and samples.has("handOverflow") and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
 			"断线样本缺失 " + str(samples))
 		report.timeouts.phases = samples.size()
 		print("Multiplayer timeouts: %d phases, %d changed, %d unchanged" % [samples.size(), report.timeouts.changed, report.timeouts.unchanged])
@@ -71,7 +71,7 @@ func _timeouts(state: Dictionary, data: Dictionary) -> void:
 		"battle": affected = [p.battle.aPlayerId, p.battle.get("bPlayerId")]
 		"encounterChoice": affected = [p.choice.challengerId] + p.choice.opponentIds
 		"encounterDecision": affected = [p.encounter.aPlayerId, p.encounter.bPlayerId]
-		"tradeOffer", "tradeConfirmation": affected = [p.trade.aPlayerId, p.trade.bPlayerId]
+		"tradeOffer": affected = [p.trade.fromId, p.trade.toId]
 	for seat in state.turnOrder:
 		var label := "%s %s" % [p.kind, seat]
 		var draft := state.duplicate(true)
@@ -130,10 +130,13 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 				and room.state.players[room.seat].scrolls == state.players[room.seat].scrolls, "本人视图不同 " + label)
 			for id in state.turnOrder:
 				if id == room.seat: continue
-				var cards: Array = room.state.players[id].scrolls
-				_check(cards.size() == state.players[id].scrolls.size(), "对手手牌数量不同 " + label)
-				for i in cards.size():
-					_check(cards[i] == {"hidden":true, "instanceId":"back-%s-%d" % [id, i]}, "暗牌信息泄露 " + label)
+				_check(room.state.players[id].scrolls == state.players[id].scrolls, "公开手牌或实例编号不一致 " + label)
+			if state.phase.kind in ["battle", "encounterDecision"]:
+				var decision: Dictionary = room.state.phase.get("battle", room.state.phase.get("encounter", {}))
+				for side: String in ["a", "b"]:
+					if decision.has(side + "PlayerId") and decision[side + "PlayerId"] != room.seat:
+						var choice: Dictionary = decision["choice" + side.to_upper()]
+						_check(choice.size() == 1 and choice.status in ["pending", "submitted"], "对方未揭晓的选择泄露 " + label)
 		if output:
 			row.hash = Journey.digest(state, views)
 			output.store_line(JSON.stringify(row))
@@ -143,7 +146,7 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 			return
 		_timeouts(state, driver.rules)
 		var kind: String = state.phase.kind
-		if kind == "tradeConfirmation": trades[count] = true
+		if kind == "tradeOffer": trades[count] = true
 		var action: Dictionary
 		var seat: String
 		var next := state

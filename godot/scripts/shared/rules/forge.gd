@@ -83,7 +83,7 @@ static func craft(state: Dictionary, action: Dictionary, data: Dictionary) -> bo
 			line += "（%s → %s）" % [receipt.fromRarity, receipt.toRarity]
 		item.assign(upgraded)
 	else:
-		# 材料不作为出牌处理。铭刻公开，手中剩余的卷轴仍是暗牌。
+		# 材料不作为出牌处理。铭刻随装备公开。
 		player.scrolls.erase(card)
 		if item.has("inscription"):
 			receipt.replaced = item.inscription

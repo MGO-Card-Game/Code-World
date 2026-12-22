@@ -63,15 +63,11 @@ func _start_round() -> void:
 	for peer in peers:
 		for seat: String in peer.room.state.players:
 			var hand: Array = peer.room.state.players[seat].scrolls
-			if hand.size() != 5 or not hand.all(func(c): return c.has("kind") if seat == peer.room.seat else _hidden_card(c)):
+			if hand.size() != 5 or hand != owner.room.state.players[seat].scrolls or not hand.all(func(c): return c.has("kind")):
 				failure = "起手牌数量或可见性错误"
 				return
 	main._skip_playback()
 	actor.dispatch({"type":"rollMovement"})
-
-
-func _hidden_card(card: Dictionary) -> bool:
-	return card.get("hidden", false) and not card.has("kind")
 
 
 func _round(observing: bool) -> void:
@@ -95,16 +91,15 @@ func _round(observing: bool) -> void:
 	var label: String = modal.Catalog.scroll_info(scroll.kind).name
 	var slot := modal.loot.get_child(0)
 	var card: ScrollCard = slot.get_node("Stage/Art/Scroll")
-	if card.card_name != ("一张卷轴" if observing else label) or (card.art.texture == null) != observing \
+	if card.card_name != label or card.art.texture == null or card.category_icon.texture == null \
 			or modal.options.buttons.is_empty() != observing:
 		failure = "牌面或权限错误"
 		return
 	for peer in peers:
 		if peer == actor: continue
-		if not peer.room.state.players.player2.scrolls.all(_hidden_card) \
-				or JSON.stringify(peer.room.state.phase).contains(label) or peer.room.state.lastEvents.any(
-				func(ev: Dictionary): return ev.type == "scrollGranted" and ev.has("kind")):
-			failure = "等待席收到秘密牌面"
+		if peer.room.state.players.player2.scrolls != hand or not JSON.stringify(peer.room.state.phase).contains(label) \
+				or not peer.room.state.lastEvents.any(func(ev: Dictionary): return ev.type == "scrollGranted" and ev.get("kind") == scroll.kind):
+			failure = "等待席未收到公开牌面、奖励通知或发牌事件"
 			return
 	if peers.size() == 2 and not captures.is_empty():
 		await RenderingServer.frame_post_draw

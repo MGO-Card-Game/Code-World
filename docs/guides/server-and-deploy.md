@@ -20,7 +20,7 @@
 
 ## 如何维护
 
-服务入口是 [room_server.tscn](../../godot/scenes/room_server.tscn) 和 [server_main.gd](../../godot/scripts/server/server_main.gd)。[WebSocket 传输](../../godot/scripts/server/websocket_server.gd)处理 TCP、TLS、心跳、队列和速率限制。[房间目录](../../godot/scripts/server/room_registry.gd)管理五位邀请码、连接与玩家令牌摘要。[RoomHost](../../godot/scripts/server/room_host.gd) 绑定座位、检查动作、执行 [Godot 规则](../../godot/scripts/shared/session/local_game.gd)，再通过[协议](../../godot/scripts/shared/net/room_protocol.gd)分别发给每一席。所有客户端都只拿到各自可见的牌面和状态。
+服务入口是 [room_server.tscn](../../godot/scenes/room_server.tscn) 和 [server_main.gd](../../godot/scripts/server/server_main.gd)。[WebSocket 传输](../../godot/scripts/server/websocket_server.gd)处理 TCP、TLS、心跳、队列和速率限制。[房间目录](../../godot/scripts/server/room_registry.gd)管理五位邀请码、连接与玩家令牌摘要。[RoomHost](../../godot/scripts/server/room_host.gd) 绑定座位、检查动作、执行 [Godot 规则](../../godot/scripts/shared/session/local_game.gd)，再通过[协议](../../godot/scripts/shared/net/room_protocol.gd)分别发给每一席。协议版本为 3，客户端和房间服需要同步更新。所有席位都能看到玩家手牌与已发出的交易报价。未揭晓的战斗选牌、待整理的清单和未购买的商栈卷轴按席位处理。
 
 - 开局和整局重开由房主发起。随机种子、完整状态与回放只保留在服务器。客户端请求携带局号、版本号和连续请求号，重复发送只返回结果。协议握手会比对版本及两份 JSON 的内容指纹。
 - 等待室中来客断线 30 秒释放席位，房主断线 30 秒会关闭等待室。对局中所有席位都有 30 秒宽限期，超时按[当前阶段](../../godot/scripts/shared/rules/disconnect_policy.gd)处理。原成员仍可回座，不撤销已经结算的动作。
@@ -46,7 +46,7 @@ Expand-Archive .\builds\Dicebound-WindowsClient-x64.zip .\builds\test-client -Fo
 .\scripts\verify\check-room.ps1 -ServerExe .\builds\test-server\DiceboundServer.exe -ClientPack .\builds\test-client\Dicebound.pck
 ```
 
-[联机检查](../../scripts/verify/check-room.ps1)只在回环地址随机端口运行。默认测试五客户端双房间、双进程界面操作及真实 30 秒超时。传入 PCK 时由测试引擎加载发布资源，测试脚本保留在包外。加 `-SkipTimeout` 可快速检查。要再做完整对局对照，可先用 `.\scripts\verify\check-multiplayer.ps1 -OutputDirectory builds\reference` 生成参考轨迹，再用 `.\scripts\verify\check-room.ps1 -ReplayDirectory builds\reference`。[Godot 模拟](../../godot/tests/integration/run_multiplayer_sim.gd)生成轨迹，重放会启动只监听回环地址的测试服务，固定的种子由测试注入。
+[联机检查](../../scripts/verify/check-room.ps1)只在回环地址随机端口运行。默认测试五客户端双房间、三人报价与还价、赠送、重复确认、双进程界面操作和真实掉线超时。回合和赠送分别等待 30 秒。传入 PCK 时由测试引擎加载发布资源，测试脚本保留在包外。加 `-SkipTimeout` 可快速检查。要再做完整对局对照，可先用 `.\scripts\verify\check-multiplayer.ps1 -OutputDirectory builds\reference` 生成参考轨迹，再用 `.\scripts\verify\check-room.ps1 -ReplayDirectory builds\reference`。[Godot 模拟](../../godot/tests/integration/run_multiplayer_sim.gd)生成轨迹，重放会启动只监听回环地址的测试服务，固定的种子由测试注入。
 
 源码客户端默认连 `ws://127.0.0.1:8787`。手动开服和双客户端的命令见[联调说明](../../godot/README.md#启动与双人联调)。使用源码连公网可运行 `godot --path godot -- --server=wss://212.129.221.32:8787`。发布包默认地址取自 [project.godot](../../godot/project.godot) 中的 `network/dicebound/pinned_url`。可在构建时用 `-ServerUrl` 覆盖，运行时 `--server=` 优先于环境变量和包内设置。
 

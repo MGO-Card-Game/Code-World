@@ -18,8 +18,7 @@ const PHASE_GUIDANCE := {
 	"scrollDiscardChoice": "缴械 · 目标需要弃置卷轴",
 	"handOverflow": "手牌已满 · 选择弃牌",
 	"encounterDecision": "相遇抉择",
-	"tradeOffer": "秘密报价",
-	"tradeConfirmation": "交易确认",
+	"tradeOffer": "交易报价",
 	"bossGateChoice": "首领入口",
 	"battle": "战斗阶段",
 	"blessingChoice": "赐福抉择",
@@ -47,13 +46,13 @@ const RESTORE_LABELS := {
 	"mapEventScrollChoice": "继续选择卷轴", "mapEventEquipmentChoice": "继续收藏家交易",
 	"mapEventTravelChoice": "继续商会驿站行程", "mapEventHarmonyChoice": "继续调和攻防",
 	"statGrowthChoice": "继续永久成长", "bossGateChoice": "返回首领入口", "pvpPenalty": "继续交付代价",
-	"scrollDiscardChoice": "继续选择弃牌", "tradeConfirmation": "继续核对交易",
+	"scrollDiscardChoice": "继续选择弃牌", "tradeOffer": "查看交易报价",
 	"handOverflow": "继续整理手牌",
 	"shop": "回到商栈", "casino": "回到赌场", "forge": "回到铁匠铺",
 }
 
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
-const INTENTS := {"trade": "提出交易", "greet": "友好招呼", "battle": "发起战斗"}
+const INTENTS := {"greet": "友好招呼", "battle": "发起战斗"}
 
 @onready var info: VBoxContainer = $Info
 @onready var tile_actions: VBoxContainer = $TileActions
@@ -276,7 +275,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 					labels.append(INTENTS[intent])
 			else:
 				guidance.text += " · 等待相遇双方决定"
-		"battle", "pveReward", "equipmentChoice", "pvpPenalty", "tradeOffer", "tradeConfirmation", "scrollDiscardChoice", "handOverflow", "statGrowthChoice", "gameOver", \
+		"battle", "pveReward", "equipmentChoice", "pvpPenalty", "tradeOffer", "scrollDiscardChoice", "handOverflow", "statGrowthChoice", "gameOver", \
 		"bossGateChoice", "blessingChoice", "blessingReward", "treasureReward", "shop", "casino", "forge", \
 		"mapEventNotice", "mapEventScrollChoice", "mapEventEquipmentChoice", "mapEventTravelChoice", "mapEventHarmonyChoice":
 			pass # The mounted modal owns these actions.

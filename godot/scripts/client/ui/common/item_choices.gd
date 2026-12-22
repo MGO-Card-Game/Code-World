@@ -61,6 +61,16 @@ func set_cards(cards: Array) -> void:
 	_grid.visible = not ids.is_empty()
 
 
+## 还价时载入上一版选择，同名物品仍按实例区分。
+func set_selection(ids: Array) -> void:
+	selected_ids.clear()
+	for id: String in ids:
+		if _buttons.has(id) and id not in selected_ids:
+			selected_ids.append(id)
+	for id: String in _buttons:
+		_buttons[id].set_pressed_no_signal(id in selected_ids)
+
+
 func selected_names() -> PackedStringArray:
 	var names := PackedStringArray()
 	for id: String in selected_ids:
@@ -119,6 +129,8 @@ func mark_only(id: String, locked: bool) -> void:
 
 
 func _toggle(id: String) -> void:
+	if not _buttons.has(id) or _buttons[id].disabled or not _buttons[id].is_visible_in_tree():
+		return
 	if _single:
 		picked.emit(id)
 		return

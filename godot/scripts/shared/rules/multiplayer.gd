@@ -16,10 +16,7 @@ static func current_actor(state: Dictionary) -> String:
 			return phase.choice.playerId
 		"encounterDecision":
 			return phase.encounter.aPlayerId if phase.encounter.choiceA.status == "pending" else phase.encounter.bPlayerId
-		"tradeOffer":
-			return phase.trade.aPlayerId if phase.trade.offerA.status == "pending" else phase.trade.bPlayerId
-		"tradeConfirmation":
-			return phase.trade.aPlayerId if phase.trade.confirmationA == "pending" else phase.trade.bPlayerId
+		"tradeOffer": return phase.trade.toId
 		"blessingChoice": return phase.choice.winnerId
 		"pvpPenalty": return phase.penalty.loserId
 		"pveReward", "treasureReward", "blessingReward", "mapEventNotice": return phase.notice.playerId
@@ -55,9 +52,9 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 		"chooseMapEventTravel": return phase.kind == "mapEventTravelChoice" and phase.choice.playerId == actor
 		"chooseMapEventHarmony": return phase.kind == "mapEventHarmonyChoice" and phase.choice.playerId == actor
 		"chooseEncounterIntent": return phase.kind == "encounterDecision" and _pending(phase.encounter, side, actor, "choice")
-		"submitTradeOffer": return phase.kind == "tradeOffer" and _pending(phase.trade, side, actor, "offer")
-		"cancelTrade": return phase.kind == "tradeOffer" and phase.trade[side + "PlayerId"] == actor
-		"confirmTrade": return phase.kind == "tradeConfirmation" and phase.trade[side + "PlayerId"] == actor and phase.trade["confirmation" + side.to_upper()] == "pending"
+		"proposeTrade": return active and phase.kind in ["awaitingRoll", "turnComplete"]
+		"respondTrade", "counterTrade": return phase.kind == "tradeOffer" and actor == phase.trade.toId
+		"withdrawTrade": return phase.kind == "tradeOffer" and actor == phase.trade.fromId
 		"buyBossKey", "chooseBossChallenge": return phase.kind == "bossGateChoice" and phase.choice.playerId == actor
 		"chooseBlessing": return phase.kind == "blessingChoice" and phase.choice.winnerId == actor
 		"acknowledgePveReward": return phase.kind == "pveReward" and phase.notice.playerId == actor
@@ -91,11 +88,6 @@ static func _log_entry(entry: Dictionary, viewer: String) -> Dictionary:
 	return {"text": entry.text}
 
 
-static func _hidden_scrolls(cards: Array) -> Array:
-	return cards.map(func(card: Dictionary) -> Dictionary:
-		return {"instanceId": card.instanceId, "hidden": true})
-
-
 static func _redact_choices(record: Dictionary, field: String, viewer: String) -> void:
 	for side: String in ["a", "b"]:
 		var key := field + side.to_upper()
@@ -104,32 +96,17 @@ static func _redact_choices(record: Dictionary, field: String, viewer: String) -
 			record[key] = {"status":"submitted"}
 
 
-static func _redact_notice(notice: Dictionary, viewer: String) -> void:
-	if notice.playerId != viewer:
-		for reward: Dictionary in notice.rewards:
-			reward.name = reward.publicName
-
-
 static func redact_phase(source: Dictionary, viewer: String) -> Dictionary:
 	var phase := source.duplicate(true)
 	_redact_phase(phase, viewer)
 	return phase
 
 
-## A suspended shop still contains the sold scroll. Apply the same visibility
-## rules to continuations as to the phase currently shown on screen.
+## 已入手的牌面公开。隐藏未揭晓的选择、他人的待整理清单和未公开的商栈货架。
 static func _redact_phase(phase: Dictionary, viewer: String) -> void:
 	match phase.kind:
 		"battle": _redact_choices(phase.battle, "choice", viewer)
 		"encounterDecision": _redact_choices(phase.encounter, "choice", viewer)
-		"tradeOffer": _redact_choices(phase.trade, "offer", viewer)
-		"tradeConfirmation":
-			var trade: Dictionary = phase.trade
-			if viewer != trade.aPlayerId and viewer != trade.bPlayerId:
-				trade.offerA.scrolls = _hidden_scrolls(trade.offerA.scrolls)
-				trade.offerB.scrolls = _hidden_scrolls(trade.offerB.scrolls)
-		"pveReward", "treasureReward", "showPveReward", "showTreasureReward", "continueTreasureReward":
-			_redact_notice(phase.notice, viewer)
 		"mapEventNotice":
 			phase.notice.lines = phase.notice.lines.map(func(line: Dictionary) -> Dictionary: return _log_entry(line, viewer))
 			if phase.notice.has("resume"):
@@ -143,11 +120,8 @@ static func _redact_phase(phase: Dictionary, viewer: String) -> void:
 		"shop":
 			if phase.shop.playerId != viewer:
 				for offer: Dictionary in phase.shop.offers:
-					if offer.stock.type == "scroll":
+					if offer.stock.type == "scroll" and not offer.get("sold", false):
 						offer.stock = {"type":"scroll"}
-		"casino":
-			if phase.casino.playerId != viewer and phase.casino.get("result", {}).get("kind") == "scroll":
-				phase.casino.result.name = phase.casino.result.publicName
 
 
 static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dictionary:
@@ -160,8 +134,6 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 	view.playerDerived = {}
 	for player: Dictionary in view.players.values():
 		view.playerDerived[player.id] = Selectors.derived(player, data)
-		if player.id != viewer:
-			player.scrolls = _hidden_scrolls(player.scrolls)
 	var player: Dictionary = state.players[viewer]
 	var phase: Dictionary = state.phase
 	match phase.kind:
@@ -201,10 +173,4 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 			"narration":
 				event.text = _log_entry(event, viewer).text
 				event.erase("secret")
-			"scrollGranted":
-				if event.playerId != viewer:
-					event.erase("kind")
-			"scrollTransferred":
-				if viewer != event.fromId and viewer != event.toId:
-					event.erase("kind")
 	return view

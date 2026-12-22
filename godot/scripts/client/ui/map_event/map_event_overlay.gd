@@ -273,7 +273,7 @@ func _collect_rewards(notice: Dictionary, state: Dictionary, viewer: String) -> 
 		if ev.get("playerId") == owner:
 			match ev.type:
 				"scrollGranted":
-					entries.append(LootCards.item("scroll", ev.get("kind", "") if viewer == owner else "", "事件奖励", "一张卷轴"))
+					entries.append(LootCards.item("scroll", ev.get("kind", ""), "事件奖励", "一张卷轴"))
 				"equipmentGranted":
 					entries.append(LootCards.item("equipment", ev.kind, "事件奖励"))
 				"goldChanged":

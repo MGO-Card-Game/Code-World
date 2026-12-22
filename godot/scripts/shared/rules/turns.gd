@@ -26,6 +26,7 @@ static func advance_completed_turn(state: Dictionary, data: Dictionary) -> void:
 			State.add_history(state, "%s身上的厄运终于消散了。" % outgoing.name, {}, data.limits.history)
 	state.activePlayerId = State.next_player_id(state)
 	state.turn += 1
+	state.erase("tradeTargets")
 	state.erase("lastMovementRoll")
 	state.erase("usedMovementScroll")
 	state.erase("movementOrigin")

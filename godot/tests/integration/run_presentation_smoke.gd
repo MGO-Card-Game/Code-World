@@ -471,8 +471,8 @@ func _local_handoff() -> void:
 		failure = "local handoff forgot playback speed"
 		return
 	if state.players.player2.scrolls.size() != 6 or not state.players.player2.scrolls.all(
-			func(card: Dictionary): return card.get("hidden", false) and not card.has("kind")) or JSON.stringify(state).contains("坚守卷轴"):
-		failure = "reward was visible after handing the window to seat one"
+			func(card: Dictionary): return card.has("kind")) or state.players.player2.scrolls.back().kind != "steadfast":
+		failure = "public reward missing after handing the window to seat one"
 		return
 	await _snapshot("08-handoff")
 	Pointer.click_button(main.game_menu)
@@ -490,7 +490,7 @@ func _local_handoff() -> void:
 	if main.playback_speed.button_pressed != double_speed:
 		failure = "new local session forgot playback speed"
 		return
-	print("Local desktop PASS: turn 2, seat one, reward concealed; left and reopened a fresh game")
+	print("Local desktop PASS: turn 2, seat one, reward visible; left and reopened a fresh game")
 	await _check_mountainside_music()
 	if failure.is_empty():
 		await _check_summit_music()

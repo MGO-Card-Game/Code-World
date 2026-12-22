@@ -25,23 +25,107 @@ func _capture(main: Node, label: String) -> void:
 		check.call(image != null and image.save_png(path.path_join(label + ".png")) == OK, "保存模拟截图 " + label)
 
 
+func _check_trade_prefill(main: Node, client: Client) -> void:
+	var sim := _market()
+	var game := sim.host._game
+	var state := game._state
+	for seat: String in [A, B]:
+		for i in 19:
+			Resources.grant_scroll(state, state.players[seat], game._data, "guard")
+	Resources.grant_equipment(state, state.players[B], game._data, "shield")
+	for kind: String in ["sword", "shield", "charm"]:
+		Resources.grant_equipment(state, state.players[A], game._data, kind)
+	state.lastEvents.clear()
+	sim.host._broadcast()
+	await _deliver(main, client, sim, "a")
+	Pointer.click_button(main.roster._cards[B])
+	await Pointer.settle(main)
+	Pointer.click_button(main.roster.info_card)
+	await Pointer.settle(main)
+	var profile = main.inspect_overlay
+	for page in 3:
+		profile.inventory._turn(1)
+		await Pointer.settle(main)
+	var last: String = state.players[B].scrolls.back().instanceId
+	Pointer.click_button(profile.inventory.scroll_buttons[last])
+	Pointer.click_button(profile.trade)
+	await Pointer.settle(main)
+	var panel = main.overlay_host.trade_overlay
+	var target: Button = panel.right.scrolls._buttons[last]
+	check.call(target.button_pressed and panel.right.inventory.get_global_rect().encloses(target.get_global_rect())
+		and panel.primary.disabled and panel.notice.text.contains("超过 20 张"), "末页选中同名卷轴，报价自动滚动到所选实例，满手时禁止直接索取")
+	Pointer.click_button(panel.left.scrolls._buttons["scroll-1"])
+	check.call(not panel.primary.disabled and panel.right.scrolls.selected_ids == [last], "两席满手可一换一")
+	var charm: Button = panel.left.equipment._buttons.values().back()
+	charm.grab_focus()
+	await Pointer.settle(main)
+	Pointer.click_button(charm)
+	await Pointer.settle(main)
+	check.call(panel.left.health.is_visible_in_tree() and panel.left.inventory.get_global_rect().encloses(charm.get_global_rect())
+		and panel.right.inventory.get_global_rect().encloses(target.get_global_rect()), "出现生命变化预览时两栏都能看清正在报价的物品")
+	Pointer.click_button(panel.cancel)
+	main._on_leave_room()
+
+
 func _check_trade_list(main: Node) -> void:
 	var panel = main.overlay_host.trade_overlay
 	var submit: Rect2 = panel.primary.get_global_rect()
-	var gold: Rect2 = panel.gold.get_global_rect()
-	var last: Button = panel.equipment._buttons.values().back()
+	var gold: Rect2 = panel.left.gold.get_global_rect()
+	var last: Button = panel.left.equipment._buttons.values().back()
 	Pointer.hover_at(main.get_window(), Vector2(4, 4))
 	last.grab_focus()
 	for i in 3:
 		await main.get_tree().process_frame
-	check.call(panel.body_scroll.scroll_vertical > 0 and panel._description.text.contains(last.accessibility_name)
-		and panel.gold.get_global_rect() == gold and panel.primary.get_global_rect() == submit,
+	check.call(panel.left.inventory.scroll_vertical > 0 and panel._description.text.contains(last.accessibility_name)
+		and panel.left.gold.get_global_rect() == gold and panel.primary.get_global_rect() == submit,
 		"长清单可聚焦末件装备，金币和操作区保持原位")
-	panel.body_scroll.scroll_vertical = 0
+	panel.left.inventory.scroll_vertical = 0
 	for i in 3:
 		await main.get_tree().process_frame
 	check.call(not last.has_focus() and not panel._description.text.contains(last.accessibility_name),
 		"滚回顶部时清除屏外装备的焦点和详情")
+
+
+func _public_transfers(main: Node, client: Client) -> void:
+	for source: String in ["搜刮", "相遇战代价"]:
+		var sim := Sim.new([4])
+		sim.open(4, {A:"青岚", B:"白石"})
+		var state := sim.host._game._state
+		state.activePlayerId = B
+		state.players[A].scrolls = [{"instanceId":"given", "kind":"guard"}]
+		if source == "搜刮":
+			state.players[B].scrolls = [{"instanceId":"cast", "kind":"plunder"}]
+			sim.act("b", {"type":"useMapScroll", "instanceId":"cast"})
+			sim.act("b", {"type":"chooseScrollTarget", "targetId":A})
+		else:
+			var tile: int = state.map.tiles.find_custom(func(t): return t.type == "treasure")
+			state.players[B].position = tile
+			state.phase = {"kind":"pvpPenalty", "penalty":{"winnerId":B, "loserId":A, "tileIndex":tile}}
+			sim.act("a", {"type":"choosePvpPenalty", "choice":"resource", "resourceType":"scroll", "instanceId":"given"})
+		for peer: String in ["a", "b", "c", "d"]:
+			client._handle_message(JSON.parse_string(sim.packets[peer].get_string_from_utf8()))
+			var panel: OutcomeOverlay = main.outcome_overlay
+			if source == "搜刮":
+				check.call(main.playback.queue.current_event().type == "scrollTargeted" and not panel.visible, "选人演出先于搜刮结果")
+				main._process(main.playback.queue.remaining_ms() / 1000.0)
+			var giver := "你" if peer == "a" else "青岚"
+			var receiver := "你" if peer == "b" else "白石"
+			check.call(panel.is_visible_in_tree() and panel.kicker.text == source and panel.title.text.contains(giver)
+				and panel.title.text.contains(receiver) and panel.title.text.contains("「护盾卷轴」")
+				and not panel.options.visible and not panel.waiting.visible, "各席看见交牌方向和牌名，无须确认 " + source + peer)
+			var slot := panel.loot.get_child(0)
+			var face: ScrollCard = slot.get_node("Stage/Art/Scroll")
+			check.call(face.card_name == "护盾卷轴" and face.art.texture != null, "全桌看到实际卡面 " + source + peer)
+			main._process(main.playback.queue.remaining_ms() / 1000.0)
+			check.call(panel.is_visible_in_tree() and panel.loot.get_child(0) == slot and panel.title.text.contains(giver),
+				"紧随的旁白保留同一张牌 " + source + peer)
+			main._skip_playback()
+			if source == "搜刮":
+				check.call(not panel.visible and client.room.state.phase.kind == "awaitingRoll", "搜刮后可继续地图行动")
+			else:
+				check.call(panel.is_visible_in_tree() and panel.kicker.text == "宝箱已开启" and panel.options.visible == (peer == "b"),
+					"相遇战先展示交牌，再由胜者确认原格宝箱 " + peer)
+			main._on_leave_room()
 
 
 ## Use the real room UI and its action callback. Only the path from a peer
@@ -90,8 +174,8 @@ func run(main: Node, client: Client) -> void:
 			"开箱者和旁观席都只显示一笔大奖及金币图标 " + peer)
 		check.call(client.room.state.players[B].gold == 350 and outcome.options.visible == (peer == "b")
 			and outcome.waiting.visible == (peer == "a")
-			and (peer == "b" or client.room.state.players[B].scrolls.all(func(card): return card.get("hidden", false))),
-			"大奖金额公开，仅开箱者可确认，旁观席看不到手牌 " + peer)
+			and client.room.state.players[B].scrolls == sim.host._game._state.players[B].scrolls,
+			"大奖金额和手牌公开，仅开箱者可确认 " + peer)
 	main.outcome_overlay.minimize_requested.emit()
 	check.call(main.router.restore.visible, "回座前曾收起领奖弹窗")
 	var watermark: int = main.playback.queue.watermark()
@@ -112,51 +196,67 @@ func run(main: Node, client: Client) -> void:
 	check.call(not main.outcome_overlay.options.buttons.restart.disabled, "终局全员回座后恢复房主重开")
 	main._on_leave_room()
 
-	var trade := _encounter()
+	await _check_trade_prefill(main, client)
+	var trade := _market()
 	var trade_game := trade.host._game
 	var buyer: Dictionary = trade_game._state.players[B]
 	for i in 12:
 		Resources.grant_scroll(trade_game._state, buyer, trade_game._data, "plunder")
 	Resources.grant_equipment(trade_game._state, buyer, trade_game._data, "shield")
-	trade.act("a", {"type":"chooseEncounterIntent", "side":"a", "intent":"trade"})
-	trade.act("b", {"type":"chooseEncounterIntent", "side":"b", "intent":"trade"})
-	trade.act("a", {"type":"submitTradeOffer", "side":"a", "gold":7, "scrollInstanceIds":["scroll-1"], "equipmentInstanceIds":[]})
+	trade.act("a", Trading.proposal(B, {"gold":7, "scrollIds":["scroll-1"]}, {"scrollIds":["scroll-2"]}))
 	await _deliver(main, client, trade, "b")
 	var panel = main.overlay_host.trade_overlay
+	check.call(panel.left.items.get_child(0).accessibility_name.contains("护盾卷轴") and panel.right.coins.text == "7 金币"
+		and panel.right.items.get_child(0).accessibility_name.contains("力量卷轴") and panel.primary.visible,
+		"交易跨地区显示双方真实报价，二席可直接接受")
+	Pointer.click_button(panel.counter)
+	await Pointer.settle(main)
 	await _check_trade_list(main)
-	Pointer.click_button(panel.scrolls._buttons["scroll-2"])
-	check.call(not panel.primary.disabled and not panel.scrolls._buttons.has("scroll-1"), "己方可挑选暗牌，无法查看另一侧报价")
+	check.call(panel.left.scrolls.selected_ids == ["scroll-2"] and panel.right.scrolls.selected_ids == ["scroll-1"]
+		and panel.primary.disabled, "发起还价时预选原单资源")
+	panel.left.gold.value = 11
+	client._in_flight_request = str(client.room.nextRequestId)
+	check.call(panel.primary.disabled and panel.cancel.disabled and panel.left.scrolls._buttons["scroll-2"].disabled
+		and not panel.right.gold.editable, "交易请求提交中锁定双方物品和金币")
+	client._clear_in_flight()
+	check.call(not panel.primary.disabled and panel.left.gold.value == 11, "解除请求锁后可以继续修改")
 	trade.reconnect("b", "returned")
 	await _deliver(main, client, trade, "returned")
-	check.call(panel.scrolls.selected_ids.is_empty() and panel.primary.disabled and panel.gold.value == 0,
-		"同回合同阶段重连清除未提交报价草稿")
+	check.call(not panel.left.editor.visible and panel.left.scrolls.selected_ids.is_empty() and panel.primary.text == "接受交易"
+		and panel.left.gold.value == 0 and panel.right.coins.text == "7 金币", "回座恢复已发布报价，不恢复未发送的还价草稿")
 	main.router.dispatch_callable = func(action: Dictionary) -> void: trade.act("returned", action)
-	Pointer.click_button(panel.scrolls._buttons["scroll-2"])
-	for card: Button in panel.scrolls._buttons.values().slice(1, 5):
+	Pointer.click_button(panel.counter)
+	await Pointer.settle(main)
+	for card: Button in panel.left.scrolls._buttons.values().slice(1, 5):
 		card.pressed.emit()
-	panel.gold.value = 13
+	panel.left.gold.value = 13
 	Pointer.click_button(panel.primary)
 	await _deliver(main, client, trade, "returned")
-	check.call(panel.left.items.get_child(0).accessibility_name.contains("护盾卷轴") and panel.left.coins.text == "13 金币"
-		and panel.right.items.get_child(0).accessibility_name.contains("力量卷轴") and panel.primary.visible,
-		"交易方看到双方牌面并可确认")
+	check.call(panel.left.items.get_child_count() == 5 and panel.left.coins.text == "13 金币" and panel.right.coins.text == "7 金币"
+		and not panel.primary.visible and panel.cancel.text == "撤回报价", "还价后发送方可撤回，不能接受自己的报价")
+	await _deliver(main, client, trade, "a")
 	var confirm: Rect2 = panel.primary.get_global_rect()
-	var preview: Rect2 = panel.left.changes.get_global_rect()
-	panel.left.items.get_child(-1).grab_focus()
-	for i in 3:
-		await main.get_tree().process_frame
-	check.call(panel.left.receipt.scroll_vertical > 0 and panel.right.receipt.scroll_vertical == 0
-		and panel.left.changes.get_global_rect() == preview and panel.primary.get_global_rect() == confirm
-		and panel.get_global_rect().encloses(confirm), "双方报价独立滚动，交易后属性和确认键始终可见")
-	panel.left.receipt.scroll_vertical = 0
+	var preview: Rect2 = panel.right.changes.get_global_rect()
+	panel.right.items.get_child(-1).grab_focus()
+	await Pointer.settle(main)
+	check.call(panel.right.receipt.scroll_vertical > 0 and panel.left.receipt.scroll_vertical == 0
+		and panel.right.changes.get_global_rect() == preview and panel.primary.get_global_rect() == confirm
+		and panel.get_global_rect().encloses(confirm) and panel.primary.is_visible_in_tree(), "双方报价独立滚动，交易后属性和确认键始终可见")
+	panel.right.receipt.scroll_vertical = 0
 	await _capture(main, "trade-participant")
 	await _deliver(main, client, trade, "c")
-	check.call(panel.details.text.contains("旁观交易") and panel.left.items.get_child(0).accessibility_name == "卷轴 × 1"
-		and panel.right.items.get_child_count() == 1 and panel.right.items.get_child(0).accessibility_name == "卷轴 × 5"
-		and panel.right.coins.text == "13 金币" and not panel.primary.visible
-		and not panel.cancel.visible and panel.scrolls.selected_ids.is_empty(),
-		"第三席实际界面只显示卷轴数量，没有确认入口")
+	check.call(panel.title.text == "旁观交易" and panel.left.items.get_child_count() == 5
+		and panel.left.items.get_child(0).accessibility_name.contains("护盾卷轴")
+		and panel.right.items.get_child(0).accessibility_name.contains("力量卷轴")
+		and panel.left.coins.text == "13 金币" and not panel.primary.visible and not panel.counter.visible
+		and not panel.cancel.visible and panel.left.scrolls.selected_ids.is_empty(), "第三席看到整张报价单，不能操作")
 	await _capture(main, "trade-observer")
+	Pointer.click_button(panel.minimize)
+	await Pointer.settle(main)
+	check.call(not main.overlay_host.visible and main.router.restore.is_visible_in_tree(), "旁观者可以收起报价，查看棋盘")
+	Pointer.click_button(main.router.restore)
+	await Pointer.settle(main)
+	check.call(panel.is_visible_in_tree() and panel.left.items.get_child_count() == 5, "可返回同一份报价")
 	trade.host.disconnect_peer("a")
 	await _deliver(main, client, trade, "c")
 	check.call(main.lobby_panel.visible and not main.overlay_host.visible and main.notice.text.contains("房主"),
@@ -185,3 +285,4 @@ func run(main: Node, client: Client) -> void:
 		and client.room.state.phase.battle.choiceA == {"status":"submitted"}, "同轮重连只恢复提交状态，清空未提交的选牌")
 	main.router.dispatch_callable = original
 	main._on_leave_room()
+	_public_transfers(main, client)

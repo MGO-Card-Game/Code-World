@@ -1,6 +1,7 @@
 extends "res://tests/support/client_scene_case.gd"
 
 ## 同一组用例供主场景回归和带截图的独立验收运行。
+const Trading = preload("res://scripts/shared/rules/trading.gd")
 const Encounters = preload("res://scripts/shared/rules/encounters.gd")
 const A := "player1"
 const B := "player2"
@@ -89,8 +90,8 @@ func _test_panel() -> void:
 		and panel.stats.scroll.text == "手牌 9", "四种快捷卷轴按顺序发往目标席")
 	check.call(client.room.seat == B and client.room.state.activePlayerId == B and state.players[B].scrolls.size() == 5
 		and main.roster._cards[B].hp_bar.large and main.roster._hand_owner == B
-		and client.room.state.players[A].scrolls.all(_hidden) and before.state.players[A].scrolls.size() == 5,
-		"切换目标不切观察席或行动者，对方只显示暗牌，旧视图不被原地改写")
+		and client.room.state.players[A].scrolls.all(_public_card) and before.state.players[A].scrolls.size() == 5,
+		"切换目标不切观察席或行动者，对方手牌公开，旧视图不被原地改写")
 	check.call(not main.playback.is_playing() and main.playback.queue.current_event().is_empty()
 		and main.playback.queue.pending_events().is_empty() and state.lastEvents.is_empty()
 		and before.state.nextEventId == state.nextEventId, "清空旧事件和当前演出，保留正式事件编号")
@@ -133,8 +134,8 @@ func _test_panel() -> void:
 	check.call(not main.local_menu.visible, "点击收起回到棋盘")
 
 
-static func _hidden(card: Dictionary) -> bool:
-	return card.get("hidden", false) and not card.has("kind")
+static func _public_card(card: Dictionary) -> bool:
+	return card.has("kind") and card.has("instanceId") and not card.has("hidden")
 
 
 func _filter(panel: Control, query: String) -> void:
@@ -329,8 +330,8 @@ func _test_choices() -> void:
 	await _act({"type":"chooseHandDiscard", "instanceIds":drop})
 	await _act({"type":"endTurn"})
 	check.call(client.room.seat == A and client.room.state.players[B].scrolls.size() == 20
-		and client.room.state.players[B].scrolls.all(_hidden) and main.roster._buttons.size() == 5,
-		"超量调试手牌整理至 20 张，换席后全部为暗牌")
+		and client.room.state.players[B].scrolls.all(_public_card) and main.roster._buttons.size() == 5,
+		"超量调试手牌整理至 20 张，换席后全部为明牌")
 	await _start(1)
 	_edit(A, "clear")
 	_edit(B, "clear")
@@ -360,11 +361,16 @@ func _test_choices() -> void:
 	Pointer.click_button(main.outcome_overlay.loss.confirm)
 	main._skip_playback()
 	check.call(client.room.seat == A and client.room.state.players[B].scrolls.size() == 1
-		and client.room.state.players[B].scrolls.all(_hidden), "受保护的选择仍能正常提交")
-	await _test_encounter("trade")
+		and client.room.state.players[B].scrolls.all(_public_card), "受保护的选择仍能正常提交")
+	await _start(1)
+	var active: String = client.room.seat
+	var target: String = A if active == B else B
+	var gift_id: String = client.room.state.players[active].scrolls.front().instanceId
+	await _act(Trading.proposal(target, {"scrollIds":[gift_id]}, {}))
+	check.call(client.room.state.phase.kind == "tradeOffer" and client.room.seat == target, "赠礼等待收件人回应")
 	_reject(A, "clear")
 	_reject(B, "fill")
-	await _test_encounter("battle")
+	await _test_encounter()
 	var attacker: String = client.room.seat
 	var battle = main.battle_panel
 	Pointer.click_button(battle.hand.get_child(0))
@@ -403,7 +409,7 @@ func _test_choices() -> void:
 	_key(KEY_ESCAPE)
 
 
-func _test_encounter(intent: String) -> void:
+func _test_encounter() -> void:
 	await _start(1)
 	for seat: String in [A, B]:
 		_edit(seat, "clear")
@@ -414,9 +420,7 @@ func _test_encounter(intent: String) -> void:
 	Encounters.start_encounter_decision(state, state.players[A], state.players[B], 2, game._data)
 	client._publish_local_room()
 	main._skip_playback()
-	await _act({"type":"chooseEncounterIntent", "side":"a", "intent":intent})
-	if intent == "trade":
-		await _act({"type":"chooseEncounterIntent", "side":"b", "intent":intent})
+	await _act({"type":"chooseEncounterIntent", "side":"a", "intent":"battle"})
 
 
 func _test_reset() -> void:

@@ -69,25 +69,18 @@ func resolve_random_map_event(player: Dictionary, region: String) -> bool:
 	return true
 
 
-func _narrate(player: Dictionary, binding: Dictionary, details: Dictionary = {}, public_name: String = "") -> bool:
+func _narrate(player: Dictionary, binding: Dictionary, details: Dictionary = {}) -> bool:
 	var id: String = binding.get("handler", "")
 	var context := details.merged({"playerName": player.name})
 	var result := Handlers.registry.dispatch(id, [context], data)
 	if not result.ok:
 		return Handlers.reject(state, result)
-	var secret := {}
-	if not public_name.is_empty() and public_name != context.rewardName:
-		context.rewardName = public_name
-		var public_result := Handlers.registry.dispatch(id, [context], data)
-		if not public_result.ok:
-			return Handlers.reject(state, public_result)
-		secret = Resources.reward_secret(player, result.value, public_result.value)
-	State.add_history(state, result.value, secret, data.limits.history)
+	State.add_history(state, result.value, {}, data.limits.history)
 	return true
 
 
 func _narrate_reward(player: Dictionary, binding: Dictionary, reward: Dictionary) -> bool:
-	return not reward.is_empty() and _narrate(player, binding, {"rewardName": reward.name}, reward.publicName)
+	return not reward.is_empty() and _narrate(player, binding, {"rewardName": reward.name})
 
 
 func _resolve_amount(amount: Variant) -> Dictionary:

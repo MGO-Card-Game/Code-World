@@ -2,6 +2,7 @@ extends Control
 
 ## 开局发五张，每回合补一张。翻到侧面后交给手牌栏里的真卡面，
 ## 不移动按钮，不更改手牌数据。时间完全跟随事件回放，窗口缩放时重新取落点。
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const Card = preload("res://scripts/client/ui/common/scroll_card.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
@@ -18,6 +19,7 @@ const SINGLE_END := LAUNCH + REVEAL + GLOW
 var _rail: Control
 var _cards: Array[Card] = []
 var _recipient: Control
+var _drawn := Card.new()
 var _time := 0.0
 var _slide := AudioStreamPlayer.new()
 var _chime := AudioStreamPlayer.new()
@@ -35,6 +37,12 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	z_index = 1
 	texture_filter = TEXTURE_FILTER_NEAREST
+	_drawn.pivot_offset = HALF
+	_drawn.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
+	_drawn.focus_mode = FOCUS_NONE
+	_drawn.disabled = true
+	_drawn.hide()
+	add_child(_drawn)
 	_slide.stream = preload("res://assets/audio/deal_slide.wav")
 	_chime.stream = preload("res://assets/audio/deal_chime.wav")
 	for sound: AudioStreamPlayer in [_slide, _chime]:
@@ -49,13 +57,15 @@ func set_paused(paused: bool) -> void:
 	_chime.stream_paused = paused
 
 
-func prepare(rail: Control, cards: Array[Card], recipient: Control = null) -> void:
+func prepare(rail: Control, cards: Array[Card], recipient: Control = null, kind := "") -> void:
 	if visible and (_cards != cards or recipient != _recipient):
 		finish()
 	if cards.is_empty() and recipient == null:
 		finish()
 		return
 	_recipient = recipient
+	if recipient != null:
+		_drawn.show_card(Catalog.scroll_info(kind), true, kind)
 	_rail = rail
 	_rail.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
 	_rail.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
@@ -73,6 +83,7 @@ func finish() -> void:
 	_chime.stop()
 	_time = 0.0
 	_recipient = null
+	_drawn.hide()
 	_rail.mouse_behavior_recursive = MOUSE_BEHAVIOR_INHERITED
 	_rail.focus_behavior_recursive = FOCUS_BEHAVIOR_INHERITED
 	for card in _cards:
@@ -95,20 +106,34 @@ func animate(progress: float) -> void:
 		if not muted and previous < launch and age >= 0 and age < INTERVAL:
 			_slide.pitch_scale = 0.94 + 0.035 * i
 			_slide.play()
-		# 旁观席只有卡背和飞牌声，不读取牌面或播放品质提示。
+		var card := _drawn if _recipient != null else _cards[i]
+		var reveal := 0.0 if _recipient != null else REVEAL
 		if _recipient != null:
-			continue
-		var card := _cards[i]
-		card.face.visible = age >= REVEAL
+			_fly_to_player(age)
+		card.face.visible = age >= reveal
 		if not card.face.visible:
 			continue
-		if not muted and card.rarity in ["R", "SR", "PR"] and previous < launch + REVEAL and age - REVEAL < INTERVAL:
+		if not muted and card.rarity in ["R", "SR", "PR"] and previous < launch + reveal and age - reveal < INTERVAL:
 			_chime.pitch_scale = {"R": 1.0, "SR": 1.125, "PR": 1.25}[card.rarity]
 			_chime.play()
-		var turn := clampf((age - REVEAL) / HALF_FLIP, 0.0, 1.0)
+		var turn := clampf((age - reveal) / HALF_FLIP, 0.0, 1.0)
 		card.face.scale = Vector2(maxf(0.02, sin(turn * PI * 0.5)), 1.0)
 		card.face.position.y = -roundf(4.0 * (1.0 - smoothstep(0.0, 1.0, turn)))
 	queue_redraw()
+
+
+## 观看他人补牌时先在桌面翻开，再把同一张正面牌送到对方头像。
+func _fly_to_player(age: float) -> void:
+	_drawn.visible = age >= 0
+	if not _drawn.visible:
+		return
+	var origin := (size * Vector2(0.5, 0.46)).round()
+	var end := _recipient.get_global_rect().get_center() - global_position
+	var t := smoothstep(GLOW, SINGLE_END - LAUNCH - 40.0, age)
+	_drawn.position = (origin.lerp(end, t) - Vector2(0, 42 * sin(PI * t)) - HALF).round()
+	_drawn.rotation = -0.2 * sin(PI * t)
+	_drawn.scale = Vector2.ONE * lerpf(1.0, 0.28, t)
+	_drawn.modulate.a = 1.0 - smoothstep(0.8, 1.0, t)
 
 
 func _draw() -> void:
@@ -135,11 +160,6 @@ func _draw() -> void:
 		var stack := origin + Vector2(depth * 3, depth * 2 + 13 * (1.0 - rise))
 		_back(stack, -depth * 0.042, Vector2.ONE * (0.82 + 0.36 * rise), rise)
 	if _recipient != null:
-		if _time > LAUNCH:
-			var end := _recipient.get_global_rect().get_center() - global_position
-			var t := smoothstep(LAUNCH, SINGLE_END - 80.0, _time)
-			var point := origin.lerp(end, t) - Vector2(0, 50 * sin(PI * t))
-			_back(point, -0.25 * sin(PI * t), Vector2.ONE * lerpf(1.18, 0.28, t), 1.0 - smoothstep(0.8, 1.0, t))
 		return
 	for i in _cards.size():
 		var age := _time - LAUNCH - INTERVAL * i

@@ -305,7 +305,7 @@ func _show_casino(casino: Dictionary, player: Dictionary, mine: bool, price: int
 						award = LootCards.coins(ev, "转盘奖励")
 				loot.present([award])
 			"scroll", "equipment":
-				loot.present([LootCards.by_name(result.kind, result.name, "转盘奖励", mine)])
+				loot.present([LootCards.by_name(result.kind, result.name, "转盘奖励")])
 			"statGrowth":
 				loot.present([LootCards.item("statGrowth", result.option, "转盘头奖")])
 	else:

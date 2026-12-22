@@ -53,12 +53,12 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = Encounters.choose_encounter_opponent(draft, action.get("opponentId"), data)
 		"chooseEncounterIntent":
 			result = Encounters.choose_encounter_intent(draft, action, data)
-		"submitTradeOffer":
-			result = Trading.new(draft, data).submit_trade_offer(action)
-		"confirmTrade":
-			result = Trading.new(draft, data).confirm_trade(action)
-		"cancelTrade":
-			result = Trading.new(draft, data).cancel_trade(action)
+		"proposeTrade", "counterTrade":
+			result = Trading.new(draft, data).propose(action)
+		"respondTrade":
+			result = Trading.new(draft, data).respond(action.get("accept"))
+		"withdrawTrade":
+			result = Trading.new(draft, data).cancel()
 		"rollCoinRain":
 			result = MapEvents.new(draft, data).roll_coin_rain()
 		"acknowledgeMapEvent":

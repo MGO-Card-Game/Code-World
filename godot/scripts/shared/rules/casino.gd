@@ -39,15 +39,15 @@ static func spin_casino(state: Dictionary, data: Dictionary) -> bool:
 			State.add_history(state, prefix + "中了 %d 金币。" % amount, {}, data.limits.history)
 		"scroll":
 			var reward := Resources.grant_scroll(state, player, data, "", data.rarity.sources.casino)
-			casino.result = {"kind": outcome, "price": price, "name": reward.name, "publicName": reward.publicName}
-			Resources.announce_reward(state, player, prefix + "获得", reward, data)
+			casino.result = {"kind": outcome, "price": price, "name": reward.name}
+			Resources.announce_reward(state, prefix + "获得", reward, data)
 		"equipment":
 			var kind := Resources.pick_equipment(state, data, data.rarity.sources.casino)
 			var reward := Resources.grant_equipment(state, player, data, kind, {"kind": "casino", "casino": casino})
 			if reward.is_empty():
 				return false
 			casino.result = {"kind": outcome, "price": price, "name": reward.name}
-			Resources.announce_reward(state, player, prefix + "获得", reward, data)
+			Resources.announce_reward(state, prefix + "获得", reward, data)
 		"statGrowth":
 			var options: Array = data.growth.options
 			var option: String = options[Random.index(state, options.size())]

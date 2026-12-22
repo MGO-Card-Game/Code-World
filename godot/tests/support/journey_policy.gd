@@ -3,12 +3,14 @@ extends RefCounted
 ## 测试专用。决策使用独立随机序列，不改变游戏的骰子或掉落。
 const Game = preload("res://scripts/shared/session/local_game.gd")
 const Multi = Game.Multiplayer
+const Trading = Game.EngineRules.Trading
 const Selectors = Multi.Selectors
 const Map = preload("res://scripts/shared/rules/map.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
-const LOCAL_SEEDS = [52, 108, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 保留 check-room.ps1 的三组回放。双人 237 开出宝箱大奖，三人 4 覆盖狡黠免伤，四人 3 覆盖交易、手牌取舍和第四席获胜。
-const GAMES = [[2, 237], [2, 46], [3, 108], [3, 4], [4, 1829526068], [4, 3]]
+# 本机 12 同时覆盖报价、还价、拒绝与成交。108 仍用于开局和首战演出检查。
+const LOCAL_SEEDS = [52, 12, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
+# 保留 check-room.ps1 的三组回放。三人 25 覆盖手牌取舍，四人 5 覆盖多人同格、还价和异地交易。
+const GAMES = [[2, 237], [2, 46], [3, 108], [3, 25], [4, 1829526068], [4, 5]]
 const LIMIT := 11000
 var rules := Game.RulesData.load_rules()
 var _cursor: int
@@ -49,6 +51,14 @@ func _map_turn(state: Dictionary, player: Dictionary, region: Dictionary, cost: 
 	if not rolling and state.map.tiles[player.position].type in ["start", "gate"]:
 		_offer({"type":"buyShopItem", "item":"healing"}, 60 if player.hp < player.maxHp and player.gold > cost else 0.01)
 		_offer({"type":"buyShopItem", "item":"scroll"}, 6 if player.gold > cost + 100 and player.scrolls.size() < 8 else 0.01)
+	for id: String in state.turnOrder:
+		if not Trading.start_error(state, player.id, id).is_empty():
+			continue
+		var other: Dictionary = state.players[id]
+		if player.gold >= 3:
+			_offer(Trading.proposal(id, {"gold":3}, {}), 0.25)
+		if not player.scrolls.is_empty() and not other.scrolls.is_empty():
+			_offer(Trading.proposal(id, {"scrollIds":[player.scrolls[0].instanceId]}, {"scrollIds":[other.scrolls[0].instanceId]}), 0.6)
 	var playable := Selectors.playable_map_scrolls(state, rules)
 	for card: Dictionary in player.scrolls:
 		if card.instanceId not in playable: continue
@@ -67,15 +77,12 @@ func _map_turn(state: Dictionary, player: Dictionary, region: Dictionary, cost: 
 
 
 func _trade(state: Dictionary, trade: Dictionary) -> void:
-	for side: String in ["a", "b"]:
-		var owner: Dictionary = state.players[trade[side + "PlayerId"]]
-		var cards := _selections(owner.scrolls.map(func(item): return item.instanceId))
-		var gear := _selections(owner.equipment.map(func(item): return item.instanceId))
-		var gold := [0, 1, owner.gold, floori(_random() * (owner.gold + 1))]
-		for i in max(cards.size(), gear.size(), gold.size()):
-			_offer({"type":"submitTradeOffer", "side":side, "gold":gold[i % gold.size()],
-				"scrollInstanceIds":cards[i % cards.size()], "equipmentInstanceIds":gear[i % gear.size()]})
-		_offer({"type":"cancelTrade", "side":side}, 60 if trade.get("error") else 0.1)
+	_offer({"type":"respondTrade", "accept":true}, 5)
+	_offer({"type":"respondTrade", "accept":false}, 2)
+	if trade.counterCount < Trading.MAX_COUNTERS:
+		var price := 5 + int(trade.counterCount)
+		if state.players[trade.fromId].gold >= price:
+			_offer(Trading.proposal(trade.fromId, {"gold":1}, {"gold":price}, true), 3)
 
 
 func _candidates(state: Dictionary, advance: bool) -> void:
@@ -115,13 +122,9 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 			for id in p.choice.opponentIds: _offer({"type":"chooseEncounterOpponent", "opponentId":id})
 		"encounterDecision":
 			for side in ["a", "b"]:
-				_offer({"type":"chooseEncounterIntent", "side":side, "intent":"trade"}, 4)
 				_offer({"type":"chooseEncounterIntent", "side":side, "intent":"greet"}, 100 if advance else 7)
 				_offer({"type":"chooseEncounterIntent", "side":side, "intent":"battle"})
 		"tradeOffer": _trade(state, p.trade)
-		"tradeConfirmation":
-			for side in ["a", "b"]:
-				for accept in [false, true]: _offer({"type":"confirmTrade", "side":side, "accept":accept}, 8 if accept else 1)
 		"pvpPenalty":
 			var loser: Dictionary = state.players[p.penalty.loserId]
 			for kind: String in ["scroll", "equipment"]:

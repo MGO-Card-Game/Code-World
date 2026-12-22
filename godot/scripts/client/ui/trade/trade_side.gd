@@ -1,13 +1,18 @@
 extends PanelContainer
 
-## 一侧只展示一种内容：本席编辑器、未公开的报价或已提交的清单。
+## 每一栏对应一个真实持有者。编辑和核对都按交出方计算余额与属性。
+signal selection_changed
+signal preview(button: Button)
+
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Modal = preload("res://scripts/client/ui/common/phase_modal.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const RulesData = preload("res://scripts/shared/data/rules_data.gd")
+const Trading = preload("res://scripts/shared/rules/trading.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
+const Choices = preload("res://scripts/client/ui/common/item_choices.gd")
 
 var column := VBoxContainer.new()
 var portrait := Sprites.icon()
@@ -15,16 +20,21 @@ var player_name := Label.new()
 var status := Label.new()
 var quantities := Label.new()
 var coins := Label.new()
-var sealed := VBoxContainer.new()
+var editor := VBoxContainer.new()
+var gold := SpinBox.new()
+var inventory := ScrollContainer.new()
+var scrolls := Choices.new("卷轴")
+var equipment := Choices.new("装备")
 var receipt := ScrollContainer.new()
 var items := VBoxContainer.new()
 var changes := HBoxContainer.new()
 var balance := Label.new()
 var attack := Label.new()
 var defense := Label.new()
+var health := Label.new()
+var selected_summary := ""
 var _wallet := HBoxContainer.new()
-var _seal_label := Label.new()
-var _picture: Texture2D
+var _available := Label.new()
 var _right: bool
 var _offer := {}
 
@@ -48,14 +58,14 @@ func _init(right: bool) -> void:
 	progress.add_theme_constant_override("separation", 10)
 	identity.add_child(progress)
 	progress.add_child(status)
-	quantities.add_theme_color_override("font_color", Palette.TEXT)
+	quantities.add_theme_color_override("font_color", Palette.MUTED)
 	progress.add_child(quantities)
 	_wallet.add_child(Sprites.icon(Art.icon("purse")))
 	coins.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
 	coins.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	_wallet.add_child(coins)
 	heading.add_child(_wallet)
-	_build_seal(right)
+	_build_editor()
 	receipt.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	receipt.follow_focus = true
 	receipt.size_flags_vertical = SIZE_EXPAND_FILL
@@ -70,56 +80,63 @@ func _init(right: bool) -> void:
 	caption.add_theme_color_override("font_color", Palette.MUTED)
 	changes.add_child(caption)
 	for pair: Array in [["coin", balance], ["sword", attack], ["shield", defense]]:
-		changes.add_child(Sprites.icon(Sprites.scaled(pair[0], 24)))
+		changes.add_child(Sprites.icon(Sprites.scaled(pair[0], 12)))
 		changes.add_child(pair[1])
 	column.add_child(changes)
+	health.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(health)
 	clear_offer()
 
 
-func _build_seal(right: bool) -> void:
-	sealed.size_flags_vertical = SIZE_EXPAND_FILL
-	sealed.add_theme_constant_override("separation", 8)
-	column.add_child(sealed)
-	_picture = preload("res://assets/events/travelerGift.png") if right else preload("res://assets/events/commerceOutpost.png")
-	var scene := Control.new()
-	scene.size_flags_vertical = SIZE_EXPAND_FILL
-	scene.texture_filter = TEXTURE_FILTER_NEAREST
-	scene.draw.connect(_draw_picture.bind(scene))
-	sealed.add_child(scene)
-	_seal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_seal_label.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
-	_seal_label.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-	sealed.add_child(_seal_label)
+func _build_editor() -> void:
+	editor.size_flags_vertical = SIZE_EXPAND_FILL
+	editor.add_theme_constant_override("separation", 6)
+	column.add_child(editor)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(Sprites.icon(Sprites.scaled("coin", 24)))
+	_available.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+	row.add_child(_available)
+	gold.min_value = 0
+	gold.step = 1
+	gold.rounded = true
+	gold.update_on_text_changed = true
+	gold.size_flags_horizontal = SIZE_EXPAND_FILL
+	gold.value_changed.connect(func(_amount: float) -> void: selection_changed.emit())
+	row.add_child(gold)
+	editor.add_child(row)
+	inventory.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	inventory.follow_focus = true
+	inventory.resized.connect(_queue_reveal)
+	inventory.size_flags_vertical = SIZE_EXPAND_FILL
+	editor.add_child(inventory)
+	var groups := VBoxContainer.new()
+	groups.size_flags_horizontal = SIZE_EXPAND_FILL
+	groups.add_theme_constant_override("separation", 8)
+	inventory.add_child(groups)
+	for group: Choices in [scrolls, equipment]:
+		groups.add_child(group)
+		group.selection_changed.connect(selection_changed.emit)
+		group.preview.connect(preview.emit)
 
 
-## 保持整数倍像素，窄画幅里同时保留赠礼者的脸和封好的卷轴。
-func _draw_picture(scene: Control) -> void:
-	var factor := maxi(1, floori(scene.size.x / _picture.get_width()))
-	var side := _picture.get_width() * factor
-	var height := mini(side, int(scene.size.y))
-	var rect := Rect2(((scene.size - Vector2(side, height)) / 2).floor(), Vector2(side, height))
-	var top := floorf((side - height) * 0.36 / factor)
-	scene.draw_texture_rect_region(_picture, rect, Rect2(0, top, _picture.get_width(), float(height) / factor))
-	for i in 16:
-		var shade := Color(Palette.FIELD_BG, 1.0 - smoothstep(0, 16, i))
-		for x: float in [rect.position.x + i * 3, rect.end.x - (i + 1) * 3]:
-			scene.draw_rect(Rect2(x, rect.position.y, 3, height), shade)
-
-
-func set_player(player: Dictionary, prefix: String, note: String, done: bool) -> void:
+func set_player(player: Dictionary, role: String, mine: bool) -> void:
 	var color := Color.from_string(player.get("color", ""), Palette.ROSTER_PLAYER_FALLBACK)
 	add_theme_stylebox_override("panel", Palette.pixel_box(Palette.FIELD_BG, color.darkened(0.26), 12))
 	portrait.texture = Sprites.map_portrait(color, _right)
-	player_name.text = prefix + player.name
-	player_name.tooltip_text = player.name
+	player_name.text = "%s  ·  %s 席" % [player.name, player.id.trim_prefix("player")]
+	player_name.tooltip_text = player_name.text
 	player_name.add_theme_color_override("font_color", color.lightened(0.3))
-	status.text = note
-	status.add_theme_color_override("font_color", Palette.HEALING if done else Palette.MUTED)
+	status.text = role
+	status.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if mine else Palette.HEALING)
+	gold.accessibility_name = role + "的金币"
 
 
 func clear_offer() -> void:
 	_offer = {}
 	quantities.text = ""
+	selected_summary = ""
+	quantities.tooltip_text = ""
 	coins.text = ""
 	for row in items.get_children():
 		items.remove_child(row)
@@ -127,44 +144,95 @@ func clear_offer() -> void:
 	receipt.scroll_vertical = 0
 	receipt.hide()
 	_wallet.hide()
-	sealed.hide()
 	changes.hide()
+	health.hide()
+	editor.hide()
+	gold.value = 0
+	scrolls.set_cards([])
+	equipment.set_cards([])
+	inventory.scroll_vertical = 0
 
 
-func conceal(submitted: bool) -> void:
-	clear_offer()
-	sealed.show()
-	_seal_label.text = "报价已封存" if submitted else "正在准备报价"
+func edit(player: Dictionary, initial: Dictionary) -> void:
+	editor.show()
+	_available.text = "金币  ·  持有 %d" % player.gold
+	gold.max_value = player.gold
+	gold.value = initial.get("gold", 0)
+	scrolls.set_cards(player.scrolls.filter(func(card): return not card.get("temporary", false)))
+	equipment.set_cards(player.equipment)
+	scrolls.set_selection(initial.get("scrollIds", []))
+	equipment.set_selection(initial.get("equipmentIds", []))
+	_queue_reveal()
 
 
-func show_offer(player: Dictionary, offer: Dictionary, incoming: Dictionary, observer: bool) -> void:
+## 档案可以直接选中末页卷轴。容器排版后把未显示完整的选中项移到中间，
+## 装备预览改变列表高度时优先保留正在操作的物品。
+func _queue_reveal() -> void:
+	if is_inside_tree() and not get_tree().process_frame.is_connected(_reveal_selection):
+		get_tree().process_frame.connect(_reveal_selection, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
+func _reveal_selection() -> void:
+	if not editor.is_visible_in_tree():
+		return
+	var target := get_viewport().gui_get_focus_owner()
+	if target == null or not inventory.is_ancestor_of(target):
+		target = null
+		for group: Choices in [scrolls, equipment]:
+			if not group.selected_ids.is_empty():
+				target = group._buttons[group.selected_ids[0]]
+				break
+	if target != null:
+		var rect := inventory.get_global_rect()
+		var row := target.get_global_rect()
+		if not rect.encloses(row):
+			inventory.scroll_vertical += roundi(row.get_center().y - rect.get_center().y)
+
+
+func lock(value: bool) -> void:
+	gold.editable = not value
+	for group: Choices in [scrolls, equipment]:
+		for button: Button in group._buttons.values():
+			button.disabled = value
+
+
+func selection() -> Dictionary:
+	return {"gold":int(gold.value), "scrollIds":scrolls.selected_ids, "equipmentIds":equipment.selected_ids}
+
+
+func update_totals(player: Dictionary, offer: Dictionary, incoming: Dictionary) -> void:
+	quantities.text = "卷轴 ×%d    装备 ×%d" % [offer.scrolls.size(), offer.equipment.size()]
+	if editor.visible:
+		var parts := PackedStringArray()
+		if offer.gold > 0:
+			parts.append("%d 金币" % offer.gold)
+		parts.append_array(scrolls.selected_names())
+		parts.append_array(equipment.selected_names())
+		selected_summary = "、".join(parts)
+		quantities.tooltip_text = selected_summary
+	changes.show()
+	_preview_exchange(player, offer, incoming)
+
+
+func show_offer(player: Dictionary, offer: Dictionary, incoming: Dictionary) -> void:
 	if _offer != offer:
 		clear_offer()
 		_offer = offer
 		receipt.show()
 		_wallet.visible = offer.gold > 0
 		coins.text = "%d 金币" % offer.gold
-		var counts := PackedStringArray()
-		if not offer.scrolls.is_empty():
-			counts.append("卷轴 × %d" % offer.scrolls.size())
-		if not offer.equipment.is_empty():
-			counts.append("装备 × %d" % offer.equipment.size())
-		quantities.text = "   ".join(counts)
-		# 即使传入的是未裁剪的状态，旁观者也不读取卷轴种类或稀有度。
-		if not offer.scrolls.is_empty() and (observer or offer.scrolls[0].get("hidden", false)):
-			_add_row("卷轴 × %d" % offer.scrolls.size(), "仅交易双方可查看牌面", Sprites.SCROLL_BACK_SMALL, Palette.MUTED)
-		else:
-			for card: Dictionary in offer.scrolls:
-				var info := Catalog.scroll_info(card.kind)
-				_add_card(info, "卷轴", Sprites.scroll_art(card.kind, info.category))
+		for card: Dictionary in offer.scrolls:
+			var info := Catalog.scroll_info(card.kind)
+			_add_card(info, "卷轴", Sprites.scroll_art(card.kind, info.category))
 		for item: Dictionary in offer.equipment:
 			var info := Catalog.equipped_info(item)
 			_add_card(info, info.categoryName, Art.equipment_icon(item.kind))
 		if items.get_child_count() == 0:
-			_add_row("只交出金币", "没有卷轴或装备", Art.icon("purse"), Palette.GOLD)
-	changes.visible = not incoming.is_empty()
-	if changes.visible:
-		_preview_exchange(player, offer, incoming)
+			if offer.gold > 0:
+				_add_row("%d 金币" % offer.gold, "不含卷轴或装备", Art.icon("purse"), Palette.GOLD)
+			else:
+				_add_row("无需支付", "这一方只接收赠送的资源。", Sprites.scaled("bag", 24), Palette.HEALING)
+	update_totals(player, offer, incoming)
 
 
 func _add_card(info: Dictionary, category: String, texture: Texture2D) -> void:
@@ -209,11 +277,16 @@ func _add_row(caption: String, effect: String, texture: Texture2D, tint: Color) 
 
 ## 预览按装备实例移除，保留同名的另一件。属性计算与实战共用，包含赐福和限时惩罚。
 func _preview_exchange(player: Dictionary, outgoing: Dictionary, incoming: Dictionary) -> void:
-	var ids: Array = outgoing.equipment.map(func(item: Dictionary): return item.instanceId)
-	var gear: Array = player.equipment.filter(func(item: Dictionary): return item.instanceId not in ids)
-	gear.append_array(incoming.equipment)
-	var after := player.merged({"equipment": gear}, true)
 	var rules := RulesData.load_rules()
+	var after := player
+	if not outgoing.equipment.is_empty() or not incoming.equipment.is_empty():
+		after = player.duplicate(true)
+		var scratch := {"nextEventId": 1, "lastEvents": []}
+		Trading.exchange_gear(scratch, after, outgoing.equipment, incoming.equipment, rules)
+	health.visible = after.hp != player.hp or after.maxHp != player.maxHp
+	if health.visible:
+		health.text = "生命  %d/%d → %d/%d" % [player.hp, player.maxHp, after.hp, after.maxHp]
+		health.add_theme_color_override("font_color", Palette.DANGER if after.maxHp < player.maxHp else Palette.HEALING)
 	_delta(balance, "金币", player.gold, int(player.gold) - int(outgoing.gold) + int(incoming.gold))
 	_delta(attack, "攻击", Selectors.combat_stat(player, "attack", rules), Selectors.combat_stat(after, "attack", rules))
 	_delta(defense, "防御", Selectors.combat_stat(player, "defense", rules), Selectors.combat_stat(after, "defense", rules))

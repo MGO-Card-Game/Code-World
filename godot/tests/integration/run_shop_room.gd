@@ -56,15 +56,15 @@ func _round(observing: bool) -> void:
 	var buyer: Dictionary = actor.room.state.players.player2
 	if int(actor.room.nextRequestId) != request + 1 or buyer.scrolls.size() != 6 or buyer.scrolls.back().kind != secret \
 			or int(buyer.gold) != 50 - int(offer.price) or not shop.options.buttons["offer-0"].disabled \
-			or not shop.options.buttons["offer-0"].text.contains("已售罄") or not _correct_view(shop, observing, label):
+			or not shop.options.buttons["offer-0"].text.contains("已售罄") or not _correct_view(shop, observing, label, true):
 		failure = "扣款、发牌、售罄或重复提交错误"
 		return
 	for peer in peers:
 		if peer == actor: continue
 		var view: Dictionary = peer.room.state
-		if view.phase.shop.offers[0].stock.has("kind") or not view.players.player2.scrolls.all(_hidden_card) \
-				or view.lastEvents.any(func(e: Dictionary): return e.type == "scrollGranted" and e.has("kind")):
-			failure = "旁观席收到了暗牌"
+		if view.phase.shop.offers[0].stock.get("kind") != secret or view.players.player2.scrolls != buyer.scrolls \
+				or not view.lastEvents.any(func(e: Dictionary): return e.type == "scrollGranted" and e.get("kind") == secret):
+			failure = "购入卷轴后已售货位、手牌和发放记录应公开"
 			return
 	actor.dispatch({"type":"leaveShop"})
 	if not await _until("离开", func(): return peers.all(func(p: Client): return p.room.state.phase.kind == "turnComplete")): return
@@ -75,13 +75,13 @@ func _round(observing: bool) -> void:
 	print("Shop WebSocket PASS ", peers.size(), " seats / ", "observer" if observing else "buyer", " / balance ", buyer.gold)
 
 
-func _correct_view(shop: ShopCasinoOverlay, observing: bool, label: String) -> bool:
+func _correct_view(shop: ShopCasinoOverlay, observing: bool, label: String, sold := false) -> bool:
 	if not shop.is_visible_in_tree() or shop.waiting.visible != observing or shop.leave_shop.visible == observing \
 			or shop.options.buttons.size() != 6:
 		return false
 	var button := shop.options.buttons["offer-0"]
 	var card := button.get_node("Goods") as ShopCasinoOverlay.Card
-	if observing:
+	if observing and not sold:
 		return button.disabled and card.art == null and card.rarity == "" and not button.accessibility_name.contains(label) \
 			and not shop.counter.preview_name.text.contains(label) and shop.counter.description.text.contains("仅对正在选购")
 	return card.art != null and card.caption == label and button.accessibility_name.contains(label)

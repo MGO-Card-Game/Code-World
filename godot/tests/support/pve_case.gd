@@ -32,10 +32,6 @@ static func make_room(state: Dictionary) -> Dictionary:
 func _broadcast() -> void:
 	# Match the fresh objects and JSON numbers delivered by a real roomState.
 	var view: Dictionary = JSON.parse_string(JSON.stringify(room))
-	for id: String in state.turnOrder:
-		if id != room.seat:
-			view.state.players[id].scrolls = state.players[id].scrolls.map(func(card: Dictionary) -> Dictionary:
-				return {"instanceId": card.instanceId, "hidden": true})
 	main.get_node("/root/GameClient").room_changed.emit(view)
 
 

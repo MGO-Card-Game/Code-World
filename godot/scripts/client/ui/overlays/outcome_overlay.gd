@@ -124,8 +124,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	var ready_to_show := true
 	if kind in ["awaitingRoll", "turnComplete"] and playing and _growth_receipt(state, viewer, playback):
 		return
-	if playing and not playback.queue.is_dealing() and kind in ["shop", "turnComplete", "awaitingRoll"] and playback.lingering_battle.is_empty() \
-			and _show_pickup(state, viewer, playback.queue.current_event()):
+	if playing and not playback.queue.is_dealing() and playback.lingering_battle.is_empty() \
+			and _show_pickup(state, viewer, playback):
 		return
 	match kind:
 		"pvpPenalty":
@@ -200,7 +200,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		"scrollDiscardChoice":
 			kicker.text = decision.scrollName
 			title.text = "%s选择要弃掉的卷轴" % player.name
-			details.text = "只展示可以弃掉的卷轴，其他玩家看不到牌面。"
+			details.text = "由持牌玩家选择一张可弃的卷轴，确认后弃掉。"
 			waiting.text = "等待%s选择弃牌……" % player.name
 			if mine:
 				loss.present(player, {}, decision, options.locked)
@@ -234,25 +234,45 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 				options.buttons.restart.custom_minimum_size.y = 36
 
 
-## 商栈购买、复制卷轴及转交物品没有确认阶段。仅在接收席的发放事件及紧随的旁白中展示，
-## 不新增操作，不改变队列时长。营地旅商自带购买回执。
-func _show_pickup(state: Dictionary, viewer: String, ev: Dictionary) -> bool:
-	if ev.type == "narration" and phase_key.size() == 3 and phase_key[0] == "pickup" \
-			and phase_key[1] == viewer and phase_key[2] + 1 == int(ev.id):
-		title.text = ev.text
-		return true
-	if ev.type not in PICKUPS or ev.get("toId", ev.get("playerId")) != viewer or not ev.has("kind"):
+## 公开交牌和紧随的旁白先于落点或手牌取舍展示。卷轴入手也向全桌展示。
+func _show_pickup(state: Dictionary, viewer: String, playback: Playback) -> bool:
+	var ev := playback.queue.current_event()
+	if ev.type == "narration":
+		var previous := playback.queue.previous_event()
+		if previous.has("publicSource"):
+			ev = previous
+		elif phase_key.size() == 3 and phase_key[0] == "pickup" and phase_key[1] == viewer and phase_key[2] + 1 == int(ev.id):
+			title.text = ev.text
+			return true
+	if ev.type not in PICKUPS or not ev.has("kind") or ev.get("reason") == "trade":
 		return false
-	if ev.type == "scrollGranted" and state.get("canUseCampShop", false):
-		return false
+	var public_scroll: bool = ev.type == "scrollTransferred" and ev.has("publicSource")
+	if not public_scroll:
+		if state.phase.kind not in ["shop", "turnComplete", "awaitingRoll"]:
+			return false
+		if ev.type != "scrollGranted" and ev.get("toId", ev.get("playerId")) != viewer:
+			return false
+		if ev.type == "scrollGranted" and state.get("canUseCampShop", false):
+			return false
 	_set_phase_key(["pickup", viewer, int(ev.id)])
 	_set_reward_layout(true)
 	var resource: String = PICKUPS[ev.type]
-	kicker.text = PICKUP_TITLES[resource]
-	title.text = "沿途商栈" if state.phase.kind == "shop" else state.players[viewer].name
-	if ev.has("fromId"):
-		title.text = "来自%s" % state.players[ev.fromId].name
-	loot.present([LootCards.item(resource, ev.kind, "")])
+	var item := LootCards.item(resource, ev.kind, "")
+	if public_scroll:
+		var giver: String = "你" if viewer == ev.fromId else state.players[ev.fromId].name
+		var receiver: String = "你" if viewer == ev.toId else state.players[ev.toId].name
+		if ev.publicSource == "plunder":
+			kicker.text = "搜刮"
+			title.text = "%s从%s手中抽走了「%s」。" % [receiver, giver, item.name]
+		else:
+			kicker.text = "相遇战代价"
+			title.text = "%s将「%s」交给了%s。" % [giver, item.name, receiver]
+	else:
+		kicker.text = PICKUP_TITLES[resource]
+		title.text = "沿途商栈" if state.phase.kind == "shop" else state.players[ev.get("playerId", viewer)].name
+		if ev.has("fromId"):
+			title.text = "来自%s" % state.players[ev.fromId].name
+	loot.present([item])
 	options.hide()
 	waiting.hide()
 	show()
@@ -333,7 +353,7 @@ func _show_treasure(notice: Dictionary, player_name: String, mine: bool, playbac
 	if notice.empty:
 		loot.present([LootCards.item("empty", "", "", "箱子里空空如也。")])
 	else:
-		loot.show_loot(notice, mine, playback.queue.seen_events(), int(playback.queue.current_event().get("id", 0)), true)
+		loot.show_loot(notice, playback.queue.seen_events(), int(playback.queue.current_event().get("id", 0)), true)
 	waiting.text = "等待%s确认开箱结果……" % player_name
 	if mine:
 		var label := "继续前行" if notice.empty else "收下奖励"
@@ -410,7 +430,7 @@ func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback:
 		if reward.source == "boss":
 			kicker.text = "首领战胜利"
 			break
-	loot.show_loot(notice, mine, playback.queue.seen_events(), int(playback.queue.current_event().get("id", 0)))
+	loot.show_loot(notice, playback.queue.seen_events(), int(playback.queue.current_event().get("id", 0)))
 	details.visible = loot.get_child_count() == 0
 	details.text = "本场没有战利品。" if details.visible else ""
 	waiting.text = "等待%s确认奖励" % player_name

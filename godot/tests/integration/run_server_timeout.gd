@@ -2,6 +2,7 @@ extends SceneTree
 
 ## Real-time grace-period check on a running dedicated server. Deliberately
 ## disconnect the player whose roll is pending, then reclaim that seat.
+const Trading = preload("res://scripts/shared/rules/trading.gd")
 const Client = preload("res://scripts/client/net/game_client.gd")
 const Errors = preload("res://tests/support/engine_errors.gd")
 var errors := Errors.new()
@@ -70,6 +71,25 @@ func _exercise() -> void:
 	if gone.room.seat != seat or not gone.room.resumed or not gone.room.state.lastEvents.is_empty() or gone.room.state.turn != 2:
 		failure = "stale or incorrect seat on rejoin"
 		return
+	# 回座后再掉线，等待方必须回到原地图操作，不能自动送出金币或丢掉骰权。
+	var before: Dictionary = live.room.state.players
+	live.dispatch(Trading.proposal(seat, {"gold":1}, {}))
+	if not await _wait(func(): return gone.room.state.phase.kind == "tradeOffer" and live.room.state.phase.kind == "tradeOffer"): return
+	var offer_start := Time.get_ticks_msec()
+	gone.disconnect_from_server()
+	if not await _wait(func(): return live.room.state.unavailablePlayerIds.has(seat)): return
+	if not await _wait(func(): return live.room.state.phase.kind == "awaitingRoll", 36000): return
+	var offer_elapsed := Time.get_ticks_msec() - offer_start
+	if offer_elapsed < 30000 or live.room.state.turn != 2 or live.room.state.activePlayerId != live.room.seat \
+			or live.room.state.players != before or live.room.state.tradeTargets != [seat]:
+		failure = "gift timeout altered resources, turn or quota"
+		return
+	gone.join_room(code, "回座")
+	if not await _wait(func(): return gone.status == "online" and live.room.state.unavailablePlayerIds.is_empty()): return
+	if gone.room.state.players != before or gone.room.state.phase.kind != "awaitingRoll":
+		failure = "cancelled gift reappeared after reconnect"
+		return
+	print("Trade disconnect: offer cancelled after %d ms, original turn and resources preserved" % offer_elapsed)
 	a.leave_room()
 	if not await _wait(func(): return closed): return
 	print("Real disconnect: %s skipped after %d ms, reclaimed same seat on turn 2, owner closed room" % [seat, elapsed])

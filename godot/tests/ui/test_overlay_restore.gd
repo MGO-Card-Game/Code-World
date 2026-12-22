@@ -9,7 +9,7 @@ func run() -> void:
 
 func _test_phases() -> void:
 	var phases := _phase_fixtures()
-	check.call(phases.size() == 28 and phases.size() == main.router.PHASE_GUIDANCE.size(), "all 28 distinct GamePhase fixtures")
+	check.call(phases.size() == 27 and phases.size() == main.router.PHASE_GUIDANCE.size(), "all 27 distinct GamePhase fixtures")
 	for kind: String in phases:
 		state.phase = phases[kind]
 		_broadcast()
@@ -27,7 +27,7 @@ func _test_phases() -> void:
 			if kind == "battle":
 				check.call(modals[0] == main.battle_panel and not main.router.restore.visible, "battle owns the full screen")
 			else:
-				check.call(modals[0].minimize.visible == (kind not in ["tradeOffer", "gameOver"]), "minimize policy: " + kind)
+				check.call(modals[0].minimize.visible == (kind != "gameOver"), "minimize policy: " + kind)
 	state.phase = phases.battle
 	_broadcast()
 	state.lastEvents = [{"id": main.playback.queue.watermark() + 1, "type": "battleEnded", "battleKind": "pvp", "winnerSide": "a", "outcome": "pvpDecided"}]

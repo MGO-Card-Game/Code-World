@@ -4,8 +4,9 @@ const Pve = preload("res://scripts/shared/rules/pve.gd")
 const C := "player3"
 const ROLL := {"type": "rollMovement"}
 const RESTART := {"type": "restart"}
-const CONFIRM_A := {"type": "confirmTrade", "side": "a", "accept": true}
-const CONFIRM_B := {"type": "confirmTrade", "side": "b", "accept": true}
+const YES := {"type":"respondTrade", "accept":true}
+const NO := {"type":"respondTrade", "accept":false}
+const WITHDRAW := {"type":"withdrawTrade"}
 
 
 func run() -> void:
@@ -14,11 +15,14 @@ func run() -> void:
 	_requests()
 	_deadlines()
 	_overlapping_timeouts()
+	_encounter_intents()
+	_trade_timeout()
 	_trade()
 	_battle()
 	_shop()
 	_coin_rain()
 	_targeted_scrolls()
+	_pvp_scroll_payment()
 	_discard_after_timeout()
 
 
@@ -68,9 +72,7 @@ func _opening_hands() -> void:
 				ids[card.instanceId] = true
 			for room: Dictionary in sim.rooms.values():
 				var hand: Array = room.state.players[seat].scrolls
-				check.call(hand == player.scrolls if room.seat == seat else hand.size() == 5 and hand.all(
-					func(c): return c.get("hidden", false) and not c.has("kind") and not ids.has(c.instanceId)),
-					"仅持有席收到起手牌面 " + seat)
+				check.call(hand == player.scrolls, "全桌都收到完整起手牌 " + seat)
 		check.call(state.nextInstanceId == count * 5 + 1 and state.lastEvents.size() == 2
 			and state.lastEvents[0].type == "gameStarted" and state.lastEvents[1].type == "narration", "起手牌不触发逐张领奖")
 		check.call(sim.reconnect("b", "returned").is_empty() and sim.rooms.returned.state.players[B].scrolls == state.players[B].scrolls,
@@ -82,7 +84,7 @@ func _lobby() -> void:
 	var sim := Sim.new()
 	var host := sim.host
 	var versions := Protocol.versions()
-	check.call(versions.content.length() == 64 and versions.protocol == 1, "内容指纹与协议版本")
+	check.call(versions.content.length() == 64 and versions.protocol == 3, "内容指纹与主动报价协议版本")
 	check.call(not host.create("a", "房主", 5).is_empty() and host.create("a", "房主", 4).is_empty(), "房间只接纳两至四席")
 	check.call(not host.start("a").is_empty(), "一人不能开局")
 	check.call(host.join("x", "路人", versions).contains("成员") and not sim.rooms.has("x"), "拒绝未经验证的来客")
@@ -223,54 +225,103 @@ func _overlapping_timeouts() -> void:
 		and sim.rooms.a.state.unavailablePlayerIds.is_empty(), "两人先后回座没有旧战斗和支付演出")
 
 
-func _trade() -> void:
+func _encounter_intents() -> void:
 	var sim := _encounter()
-	var host := sim.host
-	var intent := sim.request("b", {"type":"chooseEncounterIntent", "side":"b", "intent":"trade"})
-	sim.act("a", {"type":"chooseEncounterIntent", "side":"a", "intent":"trade"})
-	check.call(sim.rooms.c.state.phase.encounter.choiceA == {"status":"submitted"}
-		and host.receive("b", intent).is_empty(), "同一版面并发提交相遇选择只公开已提交状态")
-	var bid := {"type":"submitTradeOffer", "side":"a", "gold":7, "scrollInstanceIds":["scroll-1"], "equipmentInstanceIds":[]}
-	var other_bid := bid.merged({"side":"b", "gold":13, "scrollInstanceIds":["scroll-2"]}, true)
-	var other := sim.request("b", other_bid)
-	sim.act("a", bid)
-	check.call(sim.rooms.a.state.phase.trade.offerA.offer.gold == 7
-		and sim.rooms.b.state.phase.trade.offerA == {"status":"submitted"}
-		and sim.rooms.c.state.phase.trade.offerA == {"status":"submitted"}, "报价阶段对手和第三席都看不到报价")
-	check.call(host.receive("b", other).is_empty(), "并发提交第二份报价")
-	var public_offer: Dictionary = sim.rooms.c.state.phase.trade.offerA
-	check.call(public_offer.gold == 7 and public_offer.scrolls[0].hidden and not public_offer.scrolls[0].has("kind")
-		and public_offer.scrolls[0].instanceId != "scroll-1" and sim.rooms.b.state.phase.trade.offerA.scrolls[0].kind == "might",
-		"确认阶段第三席只能看到公开金额、装备和卷轴数量")
-	var confirm := sim.request("b", CONFIRM_B)
-	sim.act("a", CONFIRM_A)
-	sim.reconnect("c", "viewer")
-	check.call(sim.rooms.viewer.state.phase.trade.offerA == public_offer and sim.rooms.viewer.state.lastEvents.is_empty(),
-		"第三席回座看不到交易暗牌")
-	host.disconnect_peer("b")
-	sim.advance(29999)
-	sim.reconnect("b", "buyer")
-	check.call(sim.rooms.buyer.state.phase.trade.confirmationA == "accepted" and sim.rooms.buyer.state.phase.trade.confirmationB == "pending",
-		"确认期间回座保留双方提交状态")
-	var before := host.snapshot()
-	check.call(not host.receive("buyer", confirm).is_empty() and host.snapshot() == before, "换连接前的旧确认无效")
-	var fresh := sim.request("buyer", CONFIRM_B)
-	check.call(host.receive("buyer", fresh).is_empty() and host.receive("buyer", fresh).is_empty()
-		and host.snapshot().players[A].gold == 106 and host.snapshot().players[B].gold == 94, "交易确认重试只转账一次")
-	var seen: String = sim.packets.viewer.get_string_from_utf8()
-	check.call(not seen.contains("力量卷轴") and not seen.contains("scroll-1") and not seen.contains("scroll-2")
-		and not seen.contains('"secret"') and not seen.contains('"kind":"might"'), "实际出站交易事件和旁白不泄露手牌")
+	var greet := {"type":"chooseEncounterIntent", "side":"a", "intent":"greet"}
+	var before := sim.host.snapshot()
+	check.call(not sim.act("a", greet.merged({"intent":"trade"}, true)).is_empty() and sim.host.snapshot() == before,
+		"相遇不再接受交易意向")
+	var simultaneous := sim.request("b", greet.merged({"side":"b"}, true))
+	check.call(sim.act("a", greet).is_empty() and sim.rooms.b.state.phase.encounter.choiceA == {"status":"submitted"}
+		and sim.rooms.c.state.phase.encounter.choiceA == {"status":"submitted"}, "相遇意向提交前后都不暴露给对手和旁观者")
+	check.call(sim.host.receive("b", simultaneous).is_empty() and sim.host.snapshot().phase.kind == "turnComplete",
+		"同一版面双方友好招呼后直接结算原格")
 	sim = _encounter()
-	sim.act("a", {"type":"chooseEncounterIntent", "side":"a", "intent":"trade"})
-	sim.act("b", {"type":"chooseEncounterIntent", "side":"b", "intent":"trade"})
-	sim.act("a", bid)
-	sim.act("b", other_bid)
-	sim.act("a", CONFIRM_A)
+	sim.act("a", greet)
+	check.call(sim.act("b", {"type":"chooseEncounterIntent","side":"b","intent":"battle"}).is_empty()
+		and sim.host.snapshot().phase.kind == "battle", "对方可以在招呼后发起战斗")
+
+
+func _trade_timeout() -> void:
+	for counter in [false, true]:
+		var sim := _market()
+		var gift := Trading.proposal(B, {"gold":3}, {})
+		check.call(sim.act("a", gift).is_empty(), "发出单方面赠送")
+		if counter:
+			check.call(sim.act("b", Trading.proposal(A, {}, {"gold":5}, true)).is_empty(), "收件人还价变为发件人")
+		var before := sim.host.snapshot()
+		sim.host.disconnect_peer("b")
+		sim.advance(Sim.Host.GRACE_MS - 1)
+		check.call(sim.host.snapshot().phase == before.phase, "掉线宽限期保留最新报价")
+		if counter:
+			check.call(not sim.act("a", YES).is_empty(), "等待离线的还价方回座，不提前划转")
+		sim.advance(1)
+		var done := sim.host.snapshot()
+		check.call(done.phase.kind == "awaitingRoll" and done.activePlayerId == A and done.players == before.players
+			and done.tradeTargets == [B] and done.message.text.contains("交易取消"), "非行动席超时无论谁发价都取消，保留骰权")
+		check.call(sim.reconnect("b", "late").is_empty() and not sim.act("late", YES).is_empty()
+			and not sim.act("a", gift).is_empty(), "超时后不能接受旧单或对同一人重复报价")
+	var sim := _market()
+	var s := sim.host._game._state
+	s.activePlayerId = B
+	s.turnOrder = [B,A,C]
+	s.phase = {"kind":"turnComplete"}
+	sim.host._broadcast()
+	sim.act("b", Trading.proposal(A, {}, {"gold":5}))
 	sim.host.disconnect_peer("b")
-	sim.advance(30000)
-	var cancelled := sim.host.snapshot()
-	check.call(cancelled.phase.kind == "turnComplete" and cancelled.players[A].gold == 100 and cancelled.players[B].gold == 100
-		and cancelled.players[A].scrolls[0].kind == "might", "确认期间来客超时，取消交易且不转移资源")
+	sim.advance(Sim.Host.GRACE_MS)
+	var after := sim.host.snapshot()
+	check.call(after.activePlayerId == A and after.turn == 2 and after.phase.kind == "awaitingRoll"
+		and not after.has("tradeTargets") and after.players[B].gold == 100, "行动席掉线超时取消交易并且只轮转一次")
+
+
+func _trade() -> void:
+	var sim := _market()
+	var host := sim.host
+	var send := Trading.proposal(B, {"gold":7,"scrollIds":["scroll-1"]}, {"scrollIds":["scroll-2"]})
+	var before := host.snapshot()
+	for bad in [send.merged({"requestGold":-1}, true), send.merged({"requestScrollInstanceIds":[1]}, true),
+			send.merged({"requestEquipmentInstanceIds":"x"}, true), send.merged({"requestBlessingIds":["blessing"]}),
+			{"type":"submitTradeOffer","side":"a"}]:
+		check.call(not sim.act("a", bad).is_empty() and host.snapshot() == before, "拒绝畸形报价、赐福和旧动作")
+	var first := sim.request("a", send)
+	check.call(host.receive("a", first).is_empty() and host.snapshot().players == before.players,
+		"网络报价只创建待办，跨地图不结算所在格")
+	var pending := host.snapshot()
+	var published: Dictionary = JSON.parse_string(Protocol.encode(pending.phase).get_string_from_utf8())
+	for peer: String in sim.rooms:
+		var view: Dictionary = sim.rooms[peer].state
+		check.call(view.phase == published and view.players[A].scrolls == before.players[A].scrolls
+			and view.players[B].scrolls == before.players[B].scrolls and view.tradeTargets == [B], "各席看到同一份明牌报价 " + peer)
+	check.call(host.receive("a", first).is_empty() and host.snapshot() == pending and not sim.act("c", YES).is_empty()
+		and not sim.act("b", WITHDRAW).is_empty() and not sim.act("a", YES).is_empty(), "重发不重复占用次数，旁观席、发价方不能代为接受")
+	var counter := Trading.proposal(A, {"scrollIds":["scroll-2"]}, {"gold":13,"scrollIds":["scroll-1"]}, true)
+	var stale := sim.request("a", WITHDRAW)
+	check.call(sim.act("b", counter).is_empty() and not host.receive("a", stale).is_empty(), "旧版本撤回不影响已生效的还价")
+	check.call(sim.reconnect("b", "buyer").is_empty() and sim.rooms.buyer.state.phase.trade.want.gold == 13
+		and sim.rooms.buyer.state.lastEvents.is_empty() and sim.rooms.buyer.state.phase.trade.counterCount == 1,
+		"回座保留最新还价和已用次数，不重播")
+	var accept := sim.request("a", YES)
+	check.call(host.receive("a", accept).is_empty() and host.receive("a", accept).is_empty(), "成交请求重试安全")
+	var done := host.snapshot()
+	check.call(done.phase.kind == "awaitingRoll" and done.players[A].gold == 87 and done.players[B].gold == 113
+		and done.players[A].scrolls[0].kind == "guard" and done.players[B].scrolls[0].kind == "might"
+		and done.players[B].position == 70 and done.players[A].position == 1, "只执行还价一次，不移动任何人")
+	var observer: Dictionary = sim.rooms.c.state
+	check.call(observer.message.text.contains("力量卷轴") and observer.message.text.contains("护盾卷轴")
+		and observer.lastEvents.filter(func(e): return e.type == "scrollTransferred" and e.has("kind")).size() == 2,
+		"成交结果和手记对全桌公开")
+	check.call(sim.act("a", Trading.proposal(C, {"gold":1}, {})).is_empty() and sim.act("a", WITHDRAW).is_empty()
+		and not sim.act("c", YES).is_empty() and host.snapshot().players == done.players, "主动撤回不扣资源，迟到的同意无效")
+	# 从真实开局起逐步记录，不以测试手牌替换权威状态，验证重放。
+	sim = Sim.new([4])
+	sim.open(4)
+	var initial := sim.host.snapshot()
+	var sender := sim.peer_for(initial.activePlayerId)
+	var target: String = initial.turnOrder[1]
+	var recipient := sim.peer_for(target)
+	check.call(sim.act(sender, Trading.proposal(target, {}, {"gold":3})).is_empty() and sim.act(recipient, NO).is_empty()
+		and sim.host.snapshot().players == initial.players and sim.replay_matches(), "拒绝索赠不转移资源，整段可重放")
 
 
 func _battle() -> void:
@@ -326,9 +377,8 @@ func _shop() -> void:
 	sim.act(owner, {"type":"buyShopOffer", "offerId":1})
 	var card: Dictionary = bought.players[buyer].scrolls.back()
 	var stock: Dictionary = sim.rooms[owner].state.phase.choice.resume.shop.offers[0].stock
-	var raw: String = sim.packets[viewer].get_string_from_utf8()
-	check.call(card.kind == stock.kind and not raw.contains(card.kind) and not raw.contains(card.instanceId)
-		and not sim.rooms[viewer].state.phase.choice.has("resume"), "满槽购买操作不会借暂停的商店泄露已售暗牌")
+	check.call(card.kind == stock.kind and sim.rooms[viewer].state.players[buyer].scrolls.back() == card
+		and not sim.rooms[viewer].state.phase.choice.has("resume"), "购入的卷轴公开，暂停的商栈不暴露货架")
 	for peer: String in sim.rooms:
 		var frame: String = sim.packets[peer].get_string_from_utf8()
 		check.call(not frame.contains('"seed"') and not frame.contains('"rngSeed"') and not frame.contains('"nextInstanceId"')
@@ -344,6 +394,8 @@ func _targeted_scrolls() -> void:
 		state.activePlayerId = B
 		state.players[B].scrolls = [{"instanceId":"cast", "kind":kind}]
 		state.players[A].scrolls = [{"instanceId":"secret", "kind":"dragonStrike"}]
+		if kind == "plunder":
+			state.players[A].scrolls.append({"instanceId":"spare", "kind":"guard"})
 		sim.act("b", {"type":"useMapScroll", "instanceId":"cast"})
 		var before := sim.host.snapshot()
 		check.call(before.phase.kind == "scrollTargetChoice"
@@ -356,9 +408,49 @@ func _targeted_scrolls() -> void:
 			var hits := events.filter(func(e): return e.type == "scrollTargeted")
 			check.call(hits.size() == 1 and hits[0] == events[0] and hits[0].playerId == B and hits[0].targetId == A
 				and hits[0].kind == kind and not hits[0].has("instanceId"), "各席先看到同一组出牌人、目标和卷轴 " + kind)
-		if kind in ["plunder", "disarm"]:
-			var frame: String = sim.packets.c.get_string_from_utf8()
-			check.call(not frame.contains("dragonStrike") and not frame.contains("secret"), "旁观者看不到目标的暗牌 " + kind)
+		if kind == "plunder":
+			_check_public_transfer(sim, kind, sim.host.snapshot().players[B].scrolls[0])
+		elif kind == "disarm":
+			check.call(sim.rooms.c.state.players[A].scrolls == state.players[A].scrolls
+				and sim.rooms.c.state.phase.choice.candidateIds.is_empty(), "手牌公开，旁观者拿不到缴械操作清单")
+
+
+func _pvp_scroll_payment() -> void:
+	var sim := Sim.new([4])
+	sim.open(4)
+	var state := sim.host._game._state
+	state.activePlayerId = B
+	state.phase = {"kind":"pvpPenalty", "penalty":{"winnerId":B, "loserId":A, "tileIndex":1, "resume":"turnComplete"}}
+	var payment := {"instanceId":"payment", "kind":"guard"}
+	state.players[A].scrolls = [{"instanceId":"spare", "kind":"dragonStrike"}, payment]
+	while not Resources.Hand.full(state.players[B], sim.host._game._data):
+		Resources.grant_scroll(state, state.players[B], sim.host._game._data, "might")
+	sim.host._broadcast()
+	check.call(sim.rooms.c.state.players[A].scrolls == state.players[A].scrolls
+		and not sim.act("c", {"type":"choosePvpPenalty","choice":"resource","resourceType":"scroll","instanceId":"payment"}).is_empty(),
+		"相遇战确认前手牌公开，但旁观者不能替败者选牌")
+	check.call(sim.act("a", {"type":"choosePvpPenalty", "choice":"resource", "resourceType":"scroll",
+		"instanceId":payment.instanceId}).is_empty(), "败方确认交付指定卷轴")
+	_check_public_transfer(sim, "pvpPenalty", payment)
+	check.call(sim.rooms.b.state.phase.kind == "handOverflow" and sim.rooms.b.state.phase.choice.cards == [payment]
+		and not sim.rooms.c.state.phase.choice.has("cards"), "交付结果公开，满手取舍只交给胜者")
+
+
+func _check_public_transfer(sim: Sim, source: String, card: Dictionary) -> void:
+	var state := sim.host.snapshot()
+	var label: String = sim.host._game._data.scrolls[card.kind].name
+	for peer: String in sim.rooms:
+		var view: Dictionary = sim.rooms[peer].state
+		var transfers: Array = view.lastEvents.filter(func(e): return e.type == "scrollTransferred")
+		check.call(transfers.size() == 1 and transfers[0].get("publicSource") == source and transfers[0].get("kind") == card.kind
+			and transfers[0].fromId == A and transfers[0].toId == B, "全桌只看到本次转移的卷轴和双方 " + source + peer)
+		var line: String = view.history.front().text
+		check.call(line.contains("「%s」" % label) and line.contains(state.players[A].name) and line.contains(state.players[B].name)
+			and view.lastEvents.back().text == line, "旁白与手记保留交牌双方和牌名 " + source + peer)
+		check.call(view.players[A].scrolls == state.players[A].scrolls and view.players[B].scrolls == state.players[B].scrolls,
+			"交牌双方的手牌即时同步 " + source + peer)
+	check.call(sim.reconnect("c", "back").is_empty() and sim.rooms.back.state.lastEvents.is_empty()
+		and sim.rooms.back.state.history.front().text.contains("「%s」" % label), "回座可查牌名，不重复播放交牌 " + source)
 
 
 func _discard_after_timeout() -> void:

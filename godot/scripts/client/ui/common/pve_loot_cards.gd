@@ -1,6 +1,6 @@
 extends GridContainer
 
-## 战斗和宝箱通知给出奖励名称，其他来源提供物品 ID。暗牌在查目录之前就丢弃牌名与 ID。
+## 战斗和宝箱通知给出奖励名称，其他来源提供物品 ID。所有座位使用相同的奖励卡面。
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
@@ -59,11 +59,9 @@ static func item(resource: String, kind: String, source: String, fallback := "")
 	return entry
 
 
-static func by_name(resource: String, label: String, source: String, mine: bool) -> Dictionary:
+static func by_name(resource: String, label: String, source: String) -> Dictionary:
 	var kind := ""
 	if resource == "scroll":
-		if not mine:
-			return item("scroll", "", source, "一张卷轴")
 		kind = Catalog.scroll_kind_by_name(label)
 	elif resource == "equipment":
 		var equipment: Dictionary = Catalog.load_catalog().equipment
@@ -80,7 +78,7 @@ static func coins(change: Dictionary, source: String) -> Dictionary:
 	return entry
 
 
-func show_loot(notice: Dictionary, mine: bool, events: Array, playing_id: int, treasure := false) -> void:
+func show_loot(notice: Dictionary, events: Array, playing_id: int, treasure := false) -> void:
 	var rewards: Array = notice.get("rewards", [])
 	var sources := TREASURE_SOURCES if treasure else SOURCES
 	var reason := "treasure" if treasure else "pveReward"
@@ -96,7 +94,7 @@ func show_loot(notice: Dictionary, mine: bool, events: Array, playing_id: int, t
 	for reward: Dictionary in rewards:
 		var source: String = sources.get(reward.source, reward.source)
 		if reward.resourceType != "gold":
-			entries.append(by_name(reward.resourceType, reward.name, source, mine))
+			entries.append(by_name(reward.resourceType, reward.name, source))
 			continue
 		var entry := item("gold", "", source, "+" + reward.name)
 		if gold_events.size() == gold_count:

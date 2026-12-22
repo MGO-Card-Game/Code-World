@@ -244,14 +244,11 @@ func _houndstep_trade() -> void:
 	game._state.map.tiles[3].safeZone = false
 	var id: String = game._state.players[A].equipment.front().instanceId
 	check.call(game.submit(A, _give(game, "townPortal")) and game.submit(A, _give(game, "somersault"))
-		and game.submit(A, {"type":"chooseEncounterIntent", "side":"a", "intent":"trade"})
-		and game.submit(B, {"type":"chooseEncounterIntent", "side":"b", "intent":"trade"}), "猎踪靴连续出牌后相遇交易")
-	for side: String in ["a", "b"]:
-		check.call(game.submit(A if side == "a" else B, {"type":"submitTradeOffer", "side":side,
-			"gold":0 if side == "a" else 1, "equipmentInstanceIds":[id] if side == "a" else [], "scrollInstanceIds":[]}),
-			"交易猎踪靴报价 " + side)
-	check.call(game.submit(A, {"type":"confirmTrade", "side":"a", "accept":true})
-		and game.submit(B, {"type":"confirmTrade", "side":"b", "accept":true}) and game.submit(A, SPRING)
+		and game.submit(A, {"type":"chooseEncounterIntent", "side":"a", "intent":"greet"})
+		and game.submit(B, {"type":"chooseEncounterIntent", "side":"b", "intent":"greet"})
+		and game.submit(A, SPRING) and game._state.phase.kind == "turnComplete", "连续出牌后先招呼并结算泉水，猎踪靴限制掷骰")
+	var offer := Game.EngineRules.Trading.proposal(B, {"equipmentIds":[id]}, {"gold":1})
+	check.call(game.submit(A, offer) and game.submit(B, {"type":"respondTrade", "accept":true})
 		and game._state.phase.kind == "awaitingRoll" and game.submit(A, ROLL), "交易走猎踪靴后恢复尚未使用的移动骰")
 
 

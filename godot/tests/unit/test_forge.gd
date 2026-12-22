@@ -218,13 +218,9 @@ func _evolution_transfer() -> void:
 	var fresh := {"instanceId":"other","kind":"oniBlade"}
 	s.players[A].equipment = [sr]
 	s.players[B].equipment = [fresh]
-	s.phase = {"kind":"tradeOffer", "trade":{"aPlayerId":A, "bPlayerId":B, "tileIndex":1,
-		"offerA":{"status":"pending"}, "offerB":{"status":"pending"}}}
-	var offer := {"type":"submitTradeOffer","gold":0,"scrollInstanceIds":[]}
-	var accept := {"type":"confirmTrade","accept":true}
-	check.call(game.submit(A, offer.merged({"side":"a","equipmentInstanceIds":["w"]}))
-		and game.submit(B, offer.merged({"side":"b","equipmentInstanceIds":["other"]}))
-		and game.submit(A, accept.merged({"side":"a"})) and game.submit(B, accept.merged({"side":"b"}))
+	s.phase = {"kind":"awaitingRoll"}
+	var offer := Game.EngineRules.Trading.proposal(B, {"equipmentIds":["w"]}, {"equipmentIds":["other"]})
+	check.call(game.submit(A, offer) and game.submit(B, {"type":"respondTrade","accept":true})
 		and game._state.players[A].equipment == [fresh] and game._state.players[B].equipment == [sr]
 		and game.view_for(A).playerDerived[A].attack == 5 and game.view_for(A).playerDerived[B].attack == 7,
 		"交换同名鬼切时等级、攻击与铭刻随各自实例转移")
@@ -265,8 +261,8 @@ func _evolution_network() -> void:
 			and Catalog.equipped_info(item).rarity == "PR" and view.playerDerived[B].attack == 8 and view.players[B].gold == 360
 			and view.phase.forge.receipt.evolvedFrom == "oniBlade" and view.phase.forge.receipt.toRarity == "PR",
 			"所有席位收到同一把进化武器与收据 " + peer)
-	check.call(sim.rooms.c.state.players[B].scrolls.all(func(card): return card.hidden and not card.has("kind"))
-		and sim.rooms.back.state.lastEvents.is_empty(), "旁观者手牌仍脱敏，回座不重播落锤")
+	check.call(sim.rooms.c.state.players[B].scrolls == game._state.players[B].scrolls
+		and sim.rooms.back.state.lastEvents.is_empty(), "旁观者看见完整手牌，回座不重播落锤")
 
 
 func _combat() -> void:
@@ -286,8 +282,8 @@ func _combat() -> void:
 			temporary[0].instanceId in Selectors.playable_scrolls(hero, "beforeAttackRoll", s.phase.battle, r)
 			and temporary[1].instanceId in Selectors.playable_scrolls(hero, "beforeDefenseRoll", s.phase.battle, r),
 			"临时副本与普通牌遵守相同的出牌时机")
-		check.call(game.view_for(B).players[A].scrolls.all(func(card): return card.hidden and not card.has("kind")),
-			"开战后其他玩家仍只能看到卡背")
+		check.call(game.view_for(B).players[A].scrolls == hero.scrolls,
+			"开战后其他玩家也能查看临时牌")
 		Pve.finish_battle(s, hero, s.phase.battle, "b", "山狼", r)
 		check.call(hero.scrolls.size() == 1 and hero.scrolls.front().instanceId == "original", "战后只清除临时副本")
 	hero.equipment[0].kind = "throneBreaker"
@@ -303,13 +299,10 @@ func _transfer() -> void:
 	var item: Dictionary = s.players[A].equipment[0]
 	item.enhanced = true
 	item.inscription = "might"
-	s.phase = {"kind":"tradeOffer", "trade":{"aPlayerId":A, "bPlayerId":B, "tileIndex":1,
-		"offerA":{"status":"pending"}, "offerB":{"status":"pending"}}}
-	var sell := {"type":"submitTradeOffer","side":"a","gold":0,"scrollInstanceIds":[],"equipmentInstanceIds":["w"]}
-	var buy := {"type":"submitTradeOffer","side":"b","gold":1,"scrollInstanceIds":[],"equipmentInstanceIds":[]}
-	var accept := {"type":"confirmTrade","accept":true}
-	check.call(game.submit(A, sell) and game.submit(B, buy) and game.submit(A, accept.merged({"side":"a"}))
-		and game.submit(B, accept.merged({"side":"b"})) and game._state.players[B].equipment[0] == item
+	s.phase = {"kind":"turnComplete"}
+	var sell := Game.EngineRules.Trading.proposal(B, {"equipmentIds":["w"]}, {"gold":1})
+	check.call(game.submit(A, sell) and game.submit(B, {"type":"respondTrade","accept":true})
+		and game._state.players[B].equipment[0] == item
 		and game.view_for(A).playerDerived[A].attack == 5 and game.view_for(B).playerDerived[B].attack == 7,
 		"交易转移原装备与效果，卖方失去加成")
 	s = game._state
@@ -339,8 +332,8 @@ func _network() -> void:
 	var request := sim.request("again", MARK)
 	check.call(sim.host.receive("again", request).is_empty() and sim.rooms.c.state.phase.forge.receipt.cost == 100
 		and sim.rooms.c.state.players[B].equipment[0].inscription == "precision"
-		and sim.rooms.c.state.players[B].scrolls.all(func(card): return card.hidden and not card.has("kind")),
-		"铭刻结果公开但剩余手牌保密")
+		and sim.rooms.c.state.players[B].scrolls == game._state.players[B].scrolls,
+		"铭刻结果和剩余手牌均公开")
 	var paid := game.snapshot()
 	sim.host.receive("again", request)
 	check.call(game.snapshot() == paid and sim.reconnect("again", "back").is_empty()

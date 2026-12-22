@@ -17,7 +17,16 @@ static func grant_scroll(state: Dictionary, player: Dictionary, data: Dictionary
 	var item := {"instanceId": State.make_instance_id(state, "scroll"), "kind": kind}
 	Hand.receive(state, player, item, data)
 	State.emit(state, item.merged({"type": "scrollGranted", "playerId": player.id}))
-	return {"resourceType": "scroll", "name": data.scrolls[kind].name, "publicName": "一张卷轴"}
+	return {"resourceType": "scroll", "name": data.scrolls[kind].name}
+
+
+## 搜刮和相遇战交付标记来源，便于在地图上播放单张转移。交易和拿来主义各有整批清单。
+static func transfer_public_scroll(state: Dictionary, giver: Dictionary, receiver: Dictionary, index: int, source: String, data: Dictionary) -> String:
+	var card: Dictionary = giver.scrolls.pop_at(index)
+	Hand.receive(state, receiver, card, data)
+	State.emit(state, {"type": "scrollTransferred", "fromId": giver.id, "toId": receiver.id,
+		"kind": card.kind, "instanceId": card.instanceId, "publicSource": source})
+	return data.scrolls[card.kind].name
 
 
 static func pick_equipment(state: Dictionary, data: Dictionary, tier: String, min_rarity: String = "", category: String = "") -> String:
@@ -50,7 +59,7 @@ static func grant_equipment(state: Dictionary, player: Dictionary, data: Diction
 		Handlers.reject(state, Handlers.Registry.rejection("Equipment requires evolution: " + kind))
 		return {}
 	var item := {"instanceId": State.make_instance_id(state, "equipment"), "kind": kind}
-	var reward := {"resourceType": "equipment", "name": info.name, "publicName": info.name}
+	var reward := {"resourceType": "equipment", "name": info.name}
 	if not has_free_equipment_slot(player, kind, data):
 		var choice := {"playerId": player.id, "offered": item, "source": "reward", "resume": resume}
 		if not state.lastEvents.is_empty():
@@ -128,18 +137,12 @@ static func _change_equipment_stats(state: Dictionary, player: Dictionary, item:
 	return true
 
 
-static func reward_secret(player: Dictionary, private_line: String, public_line: String) -> Dictionary:
-	return {} if private_line == public_line else {"owner": player.id, "publicText": public_line}
-
-
-static func announce_reward(state: Dictionary, player: Dictionary, prefix: String, reward: Dictionary, data: Dictionary) -> void:
-	var line: String = prefix + reward.name + "。"
-	var public_line: String = prefix + reward.publicName + "。"
-	State.add_history(state, line, reward_secret(player, line, public_line), data.limits.history)
+static func announce_reward(state: Dictionary, prefix: String, reward: Dictionary, data: Dictionary) -> void:
+	State.add_history(state, prefix + reward.name + "。", {}, data.limits.history)
 
 
 static func notice_item(reward: Dictionary, source: String) -> Dictionary:
-	return {"source": source, "resourceType": reward.resourceType, "name": reward.name, "publicName": reward.publicName}
+	return {"source": source, "resourceType": reward.resourceType, "name": reward.name}
 
 
 static func consume_scroll(state: Dictionary, player: Dictionary, instance_id: String) -> String:

@@ -262,8 +262,8 @@ func _test_ending(equipment_first: bool) -> void:
 	var old_panel_id := panel.get_instance_id()
 	var notice := {"playerId": "player1", "enemyName": "生命旺盛的诡异肉块", "elite": true,
 		"revealAfterEventId": 24, "rewards": [
-			{"source": "affix", "name": "力量卷轴", "publicName": "一张卷轴", "resourceType": "scroll"},
-			{"source": "battle", "name": "12 金币", "publicName": "12 金币", "resourceType": "gold"},
+			{"source": "affix", "name": "力量卷轴", "resourceType": "scroll"},
+			{"source": "battle", "name": "12 金币", "resourceType": "gold"},
 		]}
 	if equipment_first:
 		state.players.player1.equipment = [
@@ -301,7 +301,7 @@ func _test_ending(equipment_first: bool) -> void:
 		_test_equipment_options()
 		equipment_frame = outcome.get_theme_stylebox("panel")
 		notice.statGrowth = true
-		notice.rewards.append({"source": "boss", "name": "铁匠围裙", "publicName": "铁匠围裙", "resourceType": "equipment"})
+		notice.rewards.append({"source": "boss", "name": "铁匠围裙", "resourceType": "equipment"})
 		state.phase = {"kind": "pveReward", "notice": notice}
 		state.lastEvents = []
 		_broadcast()
@@ -340,12 +340,11 @@ func _test_ending(equipment_first: bool) -> void:
 	room.seat = "player3"
 	_broadcast()
 	check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待青岚确认奖励" and outcome.options.get_child_count() == 0, "spectator reward is read-only")
-	var back := outcome.loot.get_child(0)
-	var hidden_face := back.get_node("Stage/Art/Scroll") as ScrollCard
-	check.call(hidden_face.name_label.text == "一张卷轴" and hidden_face.back_mark.visible and back.tooltip_text.is_empty()
-		and hidden_face.art.texture == null and hidden_face.category_icon.texture == null
-		and back.accessibility_description.is_empty() and back.get_node("Source").text == "词条额外奖励",
-		"spectator card uses public name and conceals art, rarity and effect")
+	var shown := outcome.loot.get_child(0)
+	var public_face := shown.get_node("Stage/Art/Scroll") as ScrollCard
+	check.call(public_face.card_name == "力量卷轴" and not public_face.back_mark.visible and not shown.tooltip_text.is_empty()
+		and public_face.art.texture == Battle.Sprites.scroll_art("might", "attack") and public_face.category_icon.texture != null
+		and shown.get_node("Source").text == "词条额外奖励 · N · 攻击牌", "战利品卷轴向全桌展示卡面、稀有度与效果")
 	room.seat = "player1"
 	state.lastEvents = []
 	if notice.get("statGrowth", false):
@@ -471,12 +470,12 @@ func _test_skip_damage() -> void:
 
 func _test_many_rewards() -> void:
 	var rewards := [
-		{"resourceType": "gold", "source": "battle", "name": "25 金币", "publicName": "25 金币"},
-		{"resourceType": "gold", "source": "affix", "name": "5 金币", "publicName": "5 金币"},
+		{"resourceType": "gold", "source": "battle", "name": "25 金币"},
+		{"resourceType": "gold", "source": "affix", "name": "5 金币"},
 	]
 	var long_name := "名字特别长的未知卷轴仍需保留在奖励卡面上"
 	for i in 6:
-		rewards.append({"resourceType": "scroll", "source": "blessing", "name": long_name, "publicName": "一张卷轴"})
+		rewards.append({"resourceType": "scroll", "source": "blessing", "name": long_name})
 	state.phase = {"kind": "pveReward", "notice": {"playerId": "player1", "enemyName": "山匪",
 		"revealAfterEventId": 55, "rewards": rewards}}
 	state.lastEvents = [

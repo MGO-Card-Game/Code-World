@@ -50,7 +50,7 @@ func show_offer(offer: Dictionary, gold: int, mine: bool, full := false) -> void
 	hand_full = mine and full and stock.type == "scroll"
 	cost = int(offer.price)
 	sold = offer.get("sold", false)
-	_concealed = stock.type == "scroll" and (not mine or not stock.has("kind") or stock.get("hidden", false))
+	_concealed = stock.type == "scroll" and ((not mine and not sold) or not stock.has("kind") or stock.get("hidden", false))
 	var info := {}
 	art = null
 	slot = ""

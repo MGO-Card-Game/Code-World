@@ -8,6 +8,7 @@ const Multi = preload("res://scripts/shared/rules/multiplayer.gd")
 const Tiles = preload("res://scripts/shared/rules/tiles.gd")
 const MapActions = preload("res://scripts/shared/rules/map_actions.gd")
 const MapEvents = preload("res://scripts/shared/rules/map_events.gd")
+const Trading = preload("res://scripts/shared/rules/trading.gd")
 const Encounters = preload("res://scripts/shared/rules/encounters.gd")
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Penalty = preload("res://scripts/shared/rules/pvp_penalty.gd")
@@ -70,13 +71,13 @@ static func _resolve(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 			encounter.choiceB = {"status": "pending"}
 			var greet := {"type": "chooseEncounterIntent", "side": "b", "intent": "greet"}
 			return _settle(draft, Encounters.choose_encounter_intent(draft, greet, data), data)
-		"tradeOffer", "tradeConfirmation":
-			if phase.trade.aPlayerId == seat:
-				return _skip(draft, seat, "交易取消并跳过格子结算。", data)
-			if phase.trade.bPlayerId != seat:
+		"tradeOffer":
+			if seat not in [phase.trade.fromId, phase.trade.toId]:
 				return false
-			State.add_history(draft, draft.players[seat].name + "掉线超时，交易取消，双方相安无事。", {}, data.limits.history)
-			return Tiles.resolve_tile(draft, draft.map.tiles[phase.trade.tileIndex], false, data)
+			var reason: String = draft.players[seat].name + "掉线超时，交易取消。"
+			if seat == draft.activePlayerId:
+				return _skip(draft, seat, "交易取消，本回合结束。", data)
+			return Trading.new(draft, data).cancel(reason)
 
 	if Multi.current_actor(draft) != seat:
 		return false

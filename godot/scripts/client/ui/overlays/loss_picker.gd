@@ -182,7 +182,7 @@ func _preview(button: Button) -> void:
 	if button != null:
 		key = equipment._buttons.find_key(button) if equipment.is_ancestor_of(button) else scrolls._buttons.find_key(button)
 	if not _offers.has(key):
-		description.text = "选择一张卷轴，确认后弃掉。" if _discard else "任选一种代价。选择装备可预览交出后的属性。"
+		description.text = "选择一张卷轴，确认后弃掉。" if _discard else "任选一种代价。交付的卷轴全桌可见。选择装备可预览交出后的属性。"
 		description.add_theme_color_override("font_color", Palette.MUTED)
 		return
 	var offer: Dictionary = _offers[key]

@@ -88,11 +88,23 @@ func choose_pvp_penalty(action: Dictionary) -> bool:
 				"maxHp": winner.maxHp, "reason": "pvpTransfer"})
 			line = "%s转移 %d 点生命给%s。" % [loser.name, amount, winner.name]
 		"resource":
-			if not _transfer_resource(winner, loser, action, penalty):
+			var id: Variant = action.get("instanceId")
+			if id is not String or id.is_empty():
 				return false
-			if state.phase.kind == "equipmentChoice":
-				return true
-			line = "%s交出一件资源给%s。" % [loser.name, winner.name]
+			if action.get("resourceType") == "scroll":
+				var index: int = loser.scrolls.find_custom(func(card: Dictionary) -> bool: return card.instanceId == id)
+				if index < 0:
+					return false
+				var scroll := Resources.transfer_public_scroll(state, loser, winner, index, "pvpPenalty", data)
+				line = "%s将「%s」交给了%s。" % [loser.name, scroll, winner.name]
+			elif action.get("resourceType") == "equipment":
+				if not _transfer_equipment(winner, loser, id, penalty):
+					return false
+				if state.phase.kind == "equipmentChoice":
+					return true
+				line = "%s交出一件资源给%s。" % [loser.name, winner.name]
+			else:
+				return false
 		_:
 			return false
 	State.add_history(state, line, {}, data.limits.history)
@@ -103,20 +115,7 @@ func choose_pvp_penalty(action: Dictionary) -> bool:
 	return _finish_penalty(penalty)
 
 
-func _transfer_resource(winner: Dictionary, loser: Dictionary, action: Dictionary, penalty: Dictionary) -> bool:
-	var id: Variant = action.get("instanceId")
-	if id is not String or id.is_empty():
-		return false
-	if action.get("resourceType") == "scroll":
-		var index: int = loser.scrolls.find_custom(func(card: Dictionary) -> bool: return card.instanceId == id)
-		if index < 0:
-			return false
-		var card: Dictionary = loser.scrolls.pop_at(index)
-		Resources.Hand.receive(state, winner, card, data)
-		State.emit(state, {"type": "scrollTransferred", "fromId": loser.id, "toId": winner.id, "instanceId": id, "kind": card.kind})
-		return true
-	if action.get("resourceType") != "equipment":
-		return false
+func _transfer_equipment(winner: Dictionary, loser: Dictionary, id: String, penalty: Dictionary) -> bool:
 	var item := Resources.remove_equipment_stats(state, loser, id, data)
 	if item.is_empty():
 		return false

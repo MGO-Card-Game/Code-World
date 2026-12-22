@@ -80,7 +80,7 @@ func waiting_for(seat: String) -> bool:
 	match phase.kind:
 		"gameOver": return false
 		"battle": return seat in [phase.battle.aPlayerId, phase.battle.get("bPlayerId")]
-		"tradeOffer", "tradeConfirmation": return seat in [phase.trade.aPlayerId, phase.trade.bPlayerId]
+		"tradeOffer": return seat in [phase.trade.fromId, phase.trade.toId]
 		"encounterDecision":
 			return seat == phase.encounter.aPlayerId or (seat == phase.encounter.bPlayerId and phase.encounter.choiceB.status == "pending")
 		"encounterChoice": return seat == phase.choice.challengerId or seat in phase.choice.opponentIds
@@ -92,7 +92,7 @@ func view_for(seat: String) -> Dictionary:
 
 
 ## The first half of a simultaneous decision must not invalidate an answer
-## already sent by its counterpart. A new round or a reset bid has two pending sides.
+## already sent by its counterpart. A new round has two pending sides.
 func parallel_action(action: Dictionary) -> String:
 	var phase: Dictionary = _state.phase
 	var other := "B" if action.get("side") == "a" else "A"
@@ -104,13 +104,6 @@ func parallel_action(action: Dictionary) -> String:
 		"submitScrollChoice":
 			if phase.kind == "battle" and phase.battle["choice" + own].status != "pending" \
 					and phase.battle["choice" + other].status == "pending":
-				return action.type
-		"submitTradeOffer":
-			if phase.kind == "tradeOffer" and phase.trade["offer" + own].status == "offered" \
-					and phase.trade["offer" + other].status == "pending":
-				return action.type
-		"confirmTrade":
-			if phase.kind == "tradeConfirmation" and phase.trade["confirmation" + other] == "pending":
 				return action.type
 	return ""
 

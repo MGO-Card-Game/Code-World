@@ -1,6 +1,7 @@
 extends SceneTree
 
 ## Against a separate Godot process. No fixed seeds or privileged commands.
+const Trading = preload("res://scripts/shared/rules/trading.gd")
 const Client = preload("res://scripts/client/net/game_client.gd")
 const Errors = preload("res://tests/support/engine_errors.gd")
 var clients: Array[Client] = []
@@ -148,6 +149,7 @@ func _play() -> void:
 	if c.room != other:
 		failure = "second game changed"
 		return
+	if not await _trade([c, d, e]): return
 	a.leave_room()
 	if not await _wait("owner left", func(): return closed.has(b) and b.status == "idle"): return
 	c.leave_room()
@@ -156,3 +158,71 @@ func _play() -> void:
 		failure = "unexpected notices or room closure"
 		return
 	print("Verified: 5 clients, 2 concurrent rooms, authority, duplicate and stale requests, both reconnects, restart and first move")
+
+
+## 在第二个房间使用真实起手牌。三席对照发单、回座、还价、成交和单向赠送。
+func _trade(peers: Array[Client]) -> bool:
+	var active: String = peers[0].room.state.activePlayerId
+	var sender: Client = peers.filter(func(p: Client): return p.room.seat == active).front()
+	var recipients := peers.filter(func(p: Client): return p != sender)
+	var target: Client = recipients.back()
+	var witness: Client = recipients.front()
+	var other: String = target.room.seat
+	var before: Dictionary = sender.room.state.players
+	var give: String = before[active].scrolls[0].instanceId
+	var want: String = before[other].scrolls[0].instanceId
+	for client in peers:
+		if client.room.state.players != before or not client.room.state.players[active].scrolls.all(func(card): return card.has("kind")):
+			failure = "opening hands differ"
+			return false
+	var original := Trading.proposal(other, {"gold":7,"scrollIds":[give]}, {"scrollIds":[want]})
+	sender.dispatch(original)
+	if not await _wait("trade offer", func(): return peers.all(func(p: Client): return p.room.state.phase.kind == "tradeOffer")):
+		return false
+	var offer: Dictionary = sender.room.state.phase.trade
+	for client in peers:
+		if client.room.state.phase.trade != offer or client.room.state.players != before or offer.give.scrolls != [before[active].scrolls[0]] \
+				or offer.want.scrolls != [before[other].scrolls[0]]:
+			failure = "inconsistent or prematurely settled trade"
+			return false
+	var accept := {"type":"respondTrade", "accept":true}
+	witness.dispatch(accept)
+	if not await _wait("observer blocked", func(): return notices.has(witness)): return false
+	notices.erase(witness)
+	if not await _rejoin(target, sender): return false
+	if target.room.state.phase.trade != offer or target.room.state.tradeTargets != [other]:
+		failure = "trade lost on reconnect"
+		return false
+	target.dispatch(Trading.proposal(active, {"scrollIds":[want]}, {"gold":9,"scrollIds":[give]}, true))
+	if not await _wait("counter", func(): return peers.all(func(p: Client): return p.room.state.phase.trade.counterCount == 1)):
+		return false
+	sender.dispatch(accept)
+	var frame := sender._pending_frame
+	if not await _wait("trade accepted", func(): return peers.all(func(p: Client): return p.room.state.phase.kind == "awaitingRoll")):
+		return false
+	var result: Dictionary = sender.room.state.players
+	if result[active].scrolls.back().instanceId != want or result[other].scrolls.back().instanceId != give \
+			or result[active].gold != before[active].gold - 9 or result[other].gold != before[other].gold + 9 \
+			or not peers.all(func(p: Client): return p.room.state.players == result and p.room.state.activePlayerId == active):
+		failure = "incorrect trade result"
+		return false
+	var receipt := sender.room
+	sender._send_frame(frame)
+	if not await _wait("duplicate trade receipt", func(): return not is_same(sender.room, receipt)): return false
+	if sender.room.revision != receipt.revision or sender.room.state.players != result or not sender.room.state.lastEvents.is_empty():
+		failure = "duplicate acceptance repeated the exchange"
+		return false
+	sender.dispatch(Trading.proposal(witness.room.seat, {}, {"gold":3}))
+	if not await _wait("request gift", func(): return peers.all(func(p: Client): return p.room.state.phase.kind == "tradeOffer")):
+		return false
+	witness.dispatch(accept)
+	if not await _wait("gift accepted", func(): return peers.all(func(p: Client): return p.room.state.phase.kind == "awaitingRoll")):
+		return false
+	for client in peers:
+		var state: Dictionary = client.room.state
+		if state.players[active].gold != result[active].gold + 3 or state.players[witness.room.seat].gold != result[witness.room.seat].gold - 3 \
+				or state.tradeTargets != [other, witness.room.seat]:
+			failure = "gift transfer or per-target quota mismatch"
+			return false
+	print("Verified public hands, offer, observer, reconnect, counter, acceptance, duplicate receipt and gift across three clients")
+	return true

@@ -42,6 +42,9 @@ func run() -> void:
 	check.call(hello.ok and hello.rooms == 0 and hello.players == 0 and not registry.is_seated("probe"),
 		"独立服健康检查不会占座")
 	var old := _seat("old")
+	old.versions.protocol = 2
+	check.call(hello.versions.protocol == Wire.VERSION and _request("old", old).type == "error"
+		and registry.health().rooms == 0, "不支持主动报价的旧客户端不能建房")
 	old.erase("versions")
 	check.call(_request("old", old).type == "error" and _request("old", {"type":"createSoloDebug"}).type == "error"
 		and registry.health().rooms == 0, "独立服拒绝旧客户端和联机调试入口")
@@ -93,3 +96,5 @@ func run() -> void:
 	_request("probe", {"type":"health"})
 	_advance(1)
 	check.call(replies.a.type == "roomClosed" and registry.health().rooms == 0, "健康检查不会延长空闲房间寿命")
+	# 测试时钟捕获了本用例，释放目录以解除循环引用。
+	registry = null

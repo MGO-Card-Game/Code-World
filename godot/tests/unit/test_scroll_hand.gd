@@ -86,7 +86,7 @@ func _requisition() -> void:
 				and view.history.any(func(line): return line.text.contains(donor.name) and line.text.contains("「%s」" % label)),
 				"手记标明拿走的牌和来源，公开清单不含实例编号 " + viewer)
 		if viewer != B:
-			check.call(view.players[B].scrolls[0].hidden and not view.players[B].scrolls[0].has("kind"), "未被拿走的牌仍保密")
+			check.call(view.players[B].scrolls == game._state.players[B].scrolls, "未被拿走的牌仍可在档案查看")
 	check.call(game.submit(A, ACK) and game.view_for("player3").history.any(func(line): return line.text.contains("「力量卷轴」")),
 		"确认后未交牌的旁观席仍能查到公开结果")
 
@@ -258,29 +258,20 @@ func _sales() -> void:
 	_reject(outside, A, SALE.merged({"accept":true}))
 
 
-func _offer(side: String, ids: Array) -> Dictionary:
-	return {"type":"submitTradeOffer", "side":side, "gold":1 if ids.is_empty() else 0,
-		"scrollInstanceIds":ids, "equipmentInstanceIds":[]}
-
-
 func _trades() -> void:
 	var game := _event_game("campfire")
 	var s := game._state
-	s.players[A].position = 3
 	_fill(s.players[A], 20)
 	_fill(s.players[B], 20, "other")
-	s.phase = {"kind":"tradeOffer", "trade":{"aPlayerId":A, "bPlayerId":B, "tileIndex":3,
-		"offerA":{"status":"pending"}, "offerB":{"status":"pending"}}}
-	var a := _offer("a", ["old-0"])
-	var b := _offer("b", ["other-1"])
-	for bids in [[_offer("a", []), b], [a, _offer("b", [])]]:
-		check.call(game.submit(A, bids[0]) and game.submit(B, bids[1]) and game._state.phase.kind == "tradeOffer"
-			and game._state.phase.trade.error.contains("20") and game._state.players == s.players, "任意一席交易后超限均须重新报价")
-	check.call(game.submit(A, a) and game.submit(B, b) and game._state.phase.kind == "tradeConfirmation",
-		"双方满手可以等量交换")
-	check.call(game.submit(A, {"type":"confirmTrade", "side":"a", "accept":true})
-		and game.submit(B, {"type":"confirmTrade", "side":"b", "accept":true}) and game._state.phase.kind == "mapEventNotice"
-		and game.submit(A, ACK) and game._state.phase.kind == "handOverflow", "交易后继续处理篝火的发牌")
+	var a := {"scrollIds":["old-0"]}
+	var b := {"scrollIds":["other-1"]}
+	_reject(game, A, Game.EngineRules.Trading.proposal(B, {}, b), "不能索取会使自己超限的牌")
+	_reject(game, A, Game.EngineRules.Trading.proposal(B, a, {}), "不能向已满手的玩家送牌")
+	var offer := Game.EngineRules.Trading.proposal(B, a, b)
+	check.call(game.submit(A, offer) and game.submit(B, {"type":"respondTrade","accept":true})
+		and game._state.phase.kind == "awaitingRoll", "满手等量交换，保留行动骰")
+	check.call(game.submit(A, {"type":"rollMovement"}) and game._state.phase.kind == "mapEventNotice"
+		and game.submit(A, ACK) and game._state.phase.kind == "handOverflow", "交易后移动才能触发篝火发牌")
 	if game._state.phase.kind != "handOverflow": return
 	var gifts: Array = game._state.phase.choice.cards.map(func(card): return card.instanceId)
 	check.call(gifts.size() == 2 and game.submit(A, _discard(gifts)) and game._state.players[A].scrolls.size() == 20

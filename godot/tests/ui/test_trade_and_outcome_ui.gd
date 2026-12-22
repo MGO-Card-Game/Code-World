@@ -1,6 +1,5 @@
 extends "res://tests/support/action_case.gd"
 
-const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Trade = preload("res://scripts/client/ui/trade/trade_overlay.gd")
 const Outcome = preload("res://scripts/client/ui/overlays/outcome_overlay.gd")
 const Multi = preload("res://scripts/shared/rules/multiplayer.gd")
@@ -21,7 +20,6 @@ func _init(check_fn: Callable, scene: Node, fixture: Dictionary) -> void:
 	super(check_fn, scene, fixture)
 	trade = main.overlay_host.trade_overlay
 	outcome = main.outcome_overlay
-	state.erase("viewerPlayableScrollIds")
 	state.players[C] = state.players[B].merged({"id": C, "name": "白云"}, true)
 	state.turnOrder.append(C)
 	state.playerDerived[C] = state.playerDerived[B].duplicate()
@@ -38,9 +36,9 @@ func _init(check_fn: Callable, scene: Node, fixture: Dictionary) -> void:
 
 func run() -> void:
 	main.router.dispatch_callable = _capture
-	_test_offer()
-	_test_offer_retry()
-	_test_confirmation()
+	_test_draft()
+	_test_review()
+	_test_gear_gift()
 	_test_oni_preview()
 	_test_discard()
 	_test_growth()
@@ -49,6 +47,8 @@ func run() -> void:
 
 func _broadcast(viewer: String) -> void:
 	var view := _seat_view(viewer)
+	if viewer != state.activePlayerId or state.phase.kind not in ["awaitingRoll", "turnComplete"]:
+		view.erase("viewerPlayableScrollIds")
 	view.phase = Multi.redact_phase(state.phase, viewer)
 	room.seat = viewer
 	room.state = view
@@ -75,182 +75,155 @@ func _visible_text(parent: Node) -> String:
 	return "\n".join(lines)
 
 
-func _pending_trade() -> Dictionary:
-	return {"aPlayerId": A, "bPlayerId": B, "tileIndex": 1, "offerA": {"status": "pending"}, "offerB": {"status": "pending"}}
-
-
-func _test_offer() -> void:
-	var offer := _pending_trade()
-	state.phase = {"kind": "tradeOffer", "trade": offer}
-	_narration()
+func _test_draft() -> void:
+	state.phase = {"kind":"awaitingRoll"}
+	state.players[B].scrolls.append({"kind":"might", "instanceId":"temp", "temporary":true})
 	_broadcast(A)
-	check.call(not trade.visible and not main.overlay_host.visible, "offer waits for playback")
-	_step()
-	check.call(trade.is_visible_in_tree() and trade.kicker.text == "秘密报价" and trade.title.text == "准备你的交易报价", "secret offer opens")
-	check.call(trade.primary.text == "提交报价" and trade.primary.disabled, "empty offer disabled")
+	main.overlay_host._open_trade(B)
+	check.call(trade.is_visible_in_tree() and trade.phase_key[0] == "tradeDraft" and not trade.minimize.visible
+		and trade.left.scrolls._buttons.size() == 2 and trade.right.scrolls._buttons.keys() == ["s-3"]
+		and trade.left.status.text == "我愿意支付" and trade.right.status.text == "我希望获得", "本地编辑双方资源，排除临时卷轴")
+	_locked(trade.primary)
+	var sword := trade.left.equipment._buttons["e-1"]
+	var guard := trade.right.scrolls._buttons["s-3"]
+	guard.mouse_entered.emit()
+	check.call(guard.icon != null and trade._description.text.contains("护盾卷轴") and trade._description.text.contains(guard.accessibility_description),
+		"可预览对方卷轴图标和效果")
+	guard.pressed.emit()
+	check.call(not trade.primary.disabled and trade.primary.text == "请求赠送" and trade.notice.text.contains("需对方同意"), "可以请求对方赠送")
+	guard.pressed.emit()
+	sword.pressed.emit()
+	check.call(trade.primary.disabled and trade.notice.text.contains("槽位不足"), "对方已有武器，不能单向送出另一件武器")
+	trade.right.equipment._buttons["e-3"].pressed.emit()
+	trade.left.gold.value = 9
+	trade.right.gold.value = 12
+	trade.left.scrolls._buttons["s-1"].pressed.emit()
+	guard.pressed.emit()
+	_broadcast(A)
+	check.call(trade.left.equipment._buttons["e-1"] == sword and sword.button_pressed and guard.button_pressed
+		and trade.left.gold.value == 9 and trade.right.gold.value == 12 and trade.left.balance.text == "70 → 73"
+		and trade.right.balance.text == "50 → 47" and trade.left.quantities.text.contains("卷轴 ×1"),
+		"重复快照不重建选择，实时预览交易后余额和数量")
+	main.overlay_host.set_request_pending(room, true)
+	_locked(trade.primary)
+	_locked(trade.cancel)
+	_locked(sword)
+	check.call(not trade.left.gold.editable and guard.disabled and sword.button_pressed, "发送过程中锁定两栏，不重复发单")
+	main.overlay_host.set_request_pending(room, false)
+	_press(trade.primary, {"type":"proposeTrade", "targetId":B, "gold":9, "scrollInstanceIds":["s-1"], "equipmentInstanceIds":["e-1"],
+		"requestGold":12, "requestScrollInstanceIds":["s-3"], "requestEquipmentInstanceIds":["e-3"]})
 	actions.clear()
-	trade.primary.pressed.emit()
-	check.call(actions.is_empty(), "empty offer cannot dispatch")
-	check.call(trade.gold_label.text == "金币（持有 70）" and trade.gold.min_value == 0 and trade.gold.max_value == 70 and trade.gold.step == 1 and trade.gold.rounded, "gold uses authoritative integer bounds")
-	trade.gold.value = 90
-	check.call(trade.gold.value == 70 and not trade.primary.disabled, "gold capped at balance")
-	trade.gold.value = -2
-	check.call(trade.gold.value == 0 and trade.primary.disabled, "gold floored at zero")
-	var cards := _buttons(trade.scrolls)
-	var gear := _buttons(trade.equipment)
-	check.call(cards.size() == 2 and gear.size() == 2, "only owned cards and equipment listed")
-	check.call(cards[0].icon == Trade.Sprites.scroll_thumbnail("plunder") and not trade.body_scroll.is_ancestor_of(trade.primary)
-		and not trade.body_scroll.is_ancestor_of(trade.cancel), "交易报价显示卷轴缩略图，操作区不随列表滚动")
-	cards[0].mouse_entered.emit()
-	check.call(cards[0].text.contains("搜刮") and trade._description.text.contains("【不消耗移动】") and trade._description.text.contains("随机抽取 1 张卷轴"),
-		"悬停显示卷轴关键字和完整效果")
-	gear[0].grab_focus()
-	check.call(gear[0].text.contains("铁剑") and trade._description.text.contains("攻击 +1")
-		and gear[0].icon == Art.icon("sword"), "聚焦显示装备效果与专属图标")
-	for list: Array in [cards, gear]:
-		list[0].pressed.emit()
-		check.call(not trade.primary.disabled, "one resource enables submission")
-		list[0].pressed.emit()
-		check.call(trade.primary.disabled and not list[0].button_pressed, "deselecting last resource disables submission")
-	trade.gold.value = 9
-	for button: Button in [cards[1], cards[0], gear[1], gear[0]]:
-		button.pressed.emit()
-	cards[0].grab_focus()
-	offer.offerB = {"status": "offered", "offer": OFFER_B}
+	trade.cancel.pressed.emit()
+	check.call(not trade.visible and not main.overlay_host.visible and actions.is_empty() and not state.has("tradeTargets"), "关闭本地草稿不发送动作，不占用报价次数")
+	main.overlay_host._open_trade(B, "e-3")
+	check.call(trade.right.equipment.selected_ids == ["e-3"] and trade.left.scrolls.selected_ids.is_empty()
+		and trade.left.gold.value == 0 and trade.right.gold.value == 0, "从档案预选装备，旧草稿不串入新报价")
+	trade.cancel.pressed.emit()
+	main.overlay_host._open_trade(B, "temp")
+	check.call(trade.right.scrolls.selected_ids.is_empty() and trade.primary.disabled, "档案中的临时卷轴不带入交易")
+	state.players[B].scrolls.pop_back()
 	_broadcast(A)
-	check.call(room.state.phase.trade.offerB == {"status": "submitted"}, "opponent broadcast carries only submission status")
-	check.call(trade.right.sealed.is_visible_in_tree() and trade.right.status.text == "已提交"
-		and trade.right.items.get_child_count() == 0 and trade.draft.text.contains("2 张卷轴")
-		and trade.draft.text.contains("2 件装备") and trade.draft.text.contains("9 金币"), "对方报价保密，本席汇总随选择更新")
-	check.call(_buttons(trade.scrolls) == cards and _buttons(trade.equipment) == gear and cards[0].has_focus(), "opponent submission preserves every button and keyboard focus")
-	check.call(trade.gold.value == 9 and (cards + gear).all(func(b: Button) -> bool: return b.button_pressed), "opponent submission preserves complete draft")
-	_press(trade.cancel, {"type": "cancelTrade", "side": "a"})
-	var expected := {"type": "submitTradeOffer", "side": "a", "gold": 9, "scrollInstanceIds": ["s-2", "s-1"], "equipmentInstanceIds": ["e-2", "e-1"]}
-	_press(trade.primary, expected)
-	check.call(typeof(actions[0].gold) == TYPE_INT, "submit gold is an integer")
-	cards[1].pressed.emit()
-	gear[1].pressed.emit()
-	check.call(actions == [expected], "dispatched lists are independent of later edits")
+	check.call(not trade.visible and not main.overlay_host.visible, "对方物品发生变动时旧草稿失效")
+	main.overlay_host._open_trade(B)
+	_broadcast(B)
+	check.call(not trade.visible and not trade.open_draft(state, B, A), "换席清除草稿，非行动者不能主动发起")
+	state.tradeTargets = [B]
+	_broadcast(A)
+	check.call(not trade.open_draft(state, A, B) and not trade.open_draft(state, A, A), "已报价目标和自己都不可选")
+	state.erase("tradeTargets")
+
+
+func _test_review() -> void:
+	var offer := {"fromId":A, "toId":B, "give":OFFER_A.duplicate(true), "want":OFFER_B.duplicate(true),
+		"counterCount":0, "resume":"awaitingRoll"}
+	state.phase = {"kind":"tradeOffer", "trade":offer}
 	_narration()
 	_broadcast(A)
-	check.call(not trade.visible, "playing broadcast temporarily hides draft")
+	check.call(not trade.visible, "公开报价等待旁白播放")
 	_step()
-	check.call(_buttons(trade.scrolls) == cards and trade.gold.value == 9 and cards[0].button_pressed, "same trade survives temporary playback gate")
-	check.call(not _visible_text(trade).contains("护盾卷轴"), "opponent's submitted card remains private")
-	# Reordering a hand with two copies of one kind must keep the original copy selected.
-	var hand: Array = state.players[A].scrolls
-	state.players[A].scrolls = [{"instanceId": "s-5", "kind": "plunder"}, hand[0]]
-	state.players[A].gold = 5
-	_broadcast(A)
-	var copies := _buttons(trade.scrolls)
-	check.call(copies.size() == 2 and copies[1] == cards[0] and copies[1].button_pressed and not copies[0].button_pressed, "selection and button follow instance ID across reordering")
-	check.call(trade.gold.value == 5, "a reduced balance clamps the existing draft")
-	_press(trade.primary, {"type": "submitTradeOffer", "side": "a", "gold": 5, "scrollInstanceIds": ["s-1"], "equipmentInstanceIds": ["e-1"]})
-	state.players[A].scrolls = hand
-	state.players[A].gold = 70
-	_broadcast(C)
-	check.call(_buttons(trade.body).is_empty() and _buttons(trade.footer).is_empty() and not trade.gold.is_visible_in_tree()
-		and trade.waiting.text == "等待交易双方提交报价……", "spectator has only the offer waiting notice")
-	var shown := _visible_text(main)
-	for secret: String in ["搜刮", "灵活行动", "护盾卷轴"]:
-		check.call(not shown.contains(secret), "spectator cannot see private card " + secret)
-	_broadcast(A)
-	check.call(trade.gold.value == 0 and trade.primary.disabled, "viewer change clears previous draft")
-
-
-func _test_offer_retry() -> void:
-	var offer := _pending_trade()
-	state.turn += 1
-	state.phase.trade = offer
-	_broadcast(B)
-	trade.gold.value = 12
-	_buttons(trade.scrolls)[0].pressed.emit()
-	_buttons(trade.equipment)[0].pressed.emit()
-	_press(trade.primary, {"type": "submitTradeOffer", "side": "b", "gold": 12, "scrollInstanceIds": ["s-3"], "equipmentInstanceIds": ["e-3"]})
-	offer.offerB = {"status": "offered", "offer": OFFER_B}
-	_broadcast(B)
-	check.call(trade.waiting.is_visible_in_tree() and trade.waiting.text == "报价已提交，等待对方……"
-		and _buttons(trade.body).is_empty() and _buttons(trade.footer) == [trade.cancel], "submitted participant can still cancel")
-	check.call(_visible_text(trade.left).contains("寒铁长枪") and not trade.left.changes.visible
-		and trade.right.sealed.visible, "已提交时只展示自己的清单，不预估对方的报价")
-	_press(trade.cancel, {"type": "cancelTrade", "side": "b"})
-	offer.offerB = {"status": "pending"}
-	offer.error = "装备槽位不兼容，请双方调整装备报价。"
-	_broadcast(B)
-	check.call(trade.error_label.is_visible_in_tree() and trade.error_label.text == offer.error, "incompatible equipment reason displayed")
-	check.call(trade.gold.value == 0 and trade.primary.disabled and not _buttons(trade.scrolls)[0].button_pressed and not _buttons(trade.equipment)[0].button_pressed, "offered to pending clears all three draft fields")
-	_buttons(trade.scrolls)[0].pressed.emit()
-	_broadcast(B)
-	check.call(_buttons(trade.scrolls)[0].button_pressed and not trade.primary.disabled, "repeated retry reason preserves new draft")
-	state.players[B].scrolls = []
-	_buttons(trade.equipment)[0].pressed.emit()
-	state.players[B].equipment = []
-	_broadcast(B)
-	var shown := _visible_text(trade)
-	check.call(trade.primary.disabled and shown.contains("没有可报价的卷轴") and shown.contains("没有可报价的装备"), "lost IDs removed and both empty notices shown")
-	state.players[B].scrolls = OFFER_B.scrolls.duplicate(true)
-	state.players[B].equipment = OFFER_B.equipment.duplicate(true)
-	trade.gold.value = 8
-	offer.tileIndex = 0
-	_broadcast(B)
-	check.call(trade.gold.value == 0 and trade.primary.disabled, "new tile starts a fresh trade")
-	trade.gold.value = 6
-	state.phase = {"kind": "turnComplete"}
-	_broadcast(B)
-	check.call(not trade.visible and not main.overlay_host.visible, "leaving trade restores board")
-	state.phase = {"kind": "tradeOffer", "trade": offer}
-	_broadcast(B)
-	check.call(trade.gold.value == 0 and trade.primary.disabled, "re-entering identical trade starts empty")
-
-
-func _test_confirmation() -> void:
-	var confirmation := {"aPlayerId": A, "bPlayerId": B, "tileIndex": 1,
-		"offerA": OFFER_A.duplicate(true), "offerB": OFFER_B.duplicate(true), "confirmationA": "pending", "confirmationB": "pending"}
-	state.phase = {"kind": "tradeConfirmation", "trade": confirmation}
-	_narration()
-	_broadcast(A)
-	check.call(not trade.visible, "public confirmation waits for playback")
-	_step()
-	check.call(trade.kicker.text == "最终确认" and trade.title.text == "核对双方报价" and not trade.editor.visible, "confirmation replaces editor")
-	for viewer: String in [A, B]:
+	check.call(trade.is_visible_in_tree() and trade.title.text == "交易报价" and trade.cancel.text == "撤回报价"
+		and not trade.primary.visible and not trade.counter.visible and trade.minimize.visible, "报价方可以撤回，不能自行接受")
+	_press(trade.cancel, {"type":"withdrawTrade"})
+	for viewer: String in [A, B, C]:
 		_broadcast(viewer)
-		var a := trade.left if viewer == A else trade.right
-		var b := trade.right if viewer == A else trade.left
-		check.call(trade.left.player_name.text.contains(state.players[viewer].name), "本席报价始终在左栏")
-		check.call(a.player_name.text.contains("青岚") and a.status.text == "待确认" and a.coins.text == "9 金币"
-			and _visible_text(a.items).contains("搜刮") and _visible_text(a.items).contains("铁剑"), "完整报价 A 可见 " + viewer)
-		check.call(b.player_name.text.contains("白石") and b.status.text == "待确认" and b.coins.text == "12 金币"
-			and _visible_text(b.items).contains("护盾卷轴") and _visible_text(b.items).contains("寒铁长枪"), "完整报价 B 可见 " + viewer)
+		var a := trade.right if viewer == B else trade.left
+		var b := trade.left if viewer == B else trade.right
+		check.call(a.player_name.text.contains("青岚") and a.coins.text == "9 金币"
+			and _visible_text(a.items).contains("搜刮") and _visible_text(a.items).contains("铁剑"), "各席查看发件方完整清单 " + viewer)
+		check.call(b.player_name.text.contains("白石") and b.coins.text == "12 金币"
+			and _visible_text(b.items).contains("护盾卷轴") and _visible_text(b.items).contains("寒铁长枪"), "各席查看收件方完整清单 " + viewer)
 		check.call(a.balance.text == "70 → 73" and b.balance.text == "50 → 47" and a.attack.text == "5 → 4"
 			and b.attack.text == "4 → 5" and a.defense.text == "3 → 3" and a.changes.is_visible_in_tree(),
-			"预览同时计入交出与收取的装备，保留未交易的防具")
+			"双方属性同时结算，保留未交易的防具")
 		check.call(room.state.players[A].equipment == state.players[A].equipment and room.state.players[B].equipment == state.players[B].equipment,
 			"预览不改写双方装备")
-	_broadcast(C)
-	var spectator := _visible_text(main)
-	check.call(_visible_text(trade.left).contains("卷轴 × 1") and _visible_text(trade.left).contains("铁剑")
-		and trade.left.coins.text == "9 金币", "旁观可见 A 的卷轴张数、装备和金币")
-	check.call(_visible_text(trade.right).contains("卷轴 × 1") and _visible_text(trade.right).contains("寒铁长枪")
-		and trade.right.coins.text == "12 金币", "旁观可见 B 的卷轴张数、装备和金币")
-	check.call(not spectator.contains("搜刮") and not spectator.contains("护盾卷轴"), "spectator screen contains neither offered card name")
-	check.call(_buttons(trade.body).is_empty() and _buttons(trade.footer).is_empty()
-		and trade.waiting.text == "等待尚未确认的一方……", "confirmation spectator waits")
+	check.call(trade.title.text == "旁观交易" and not trade.cancel.visible and not trade.primary.visible and not trade.counter.visible,
+		"第三席只能查看清单")
+	actions.clear()
+	trade.cancel.pressed.emit()
+	trade.primary.pressed.emit()
+	trade.counter.pressed.emit()
+	check.call(actions.is_empty() and not trade._editing, "隐藏按钮不能代替对方回应")
 	_broadcast(B)
-	_press(trade.primary, {"type": "confirmTrade", "side": "b", "accept": true})
-	_broadcast(A)
-	var buttons := _buttons(trade.footer)
-	confirmation.confirmationB = "accepted"
-	_broadcast(A)
-	check.call(_buttons(trade.footer) == buttons and buttons.size() == 2 and trade.right.status.text == "已确认", "peer confirmation updates status in place")
-	_press(trade.primary, {"type": "confirmTrade", "side": "a", "accept": true})
-	_press(trade.cancel, {"type": "confirmTrade", "side": "a", "accept": false})
+	main.overlay_host.set_request_pending(room, true)
+	_locked(trade.primary)
+	_locked(trade.cancel)
+	_locked(trade.counter)
+	main.overlay_host.set_request_pending(room, false)
+	_press(trade.primary, {"type":"respondTrade", "accept":true})
+	_press(trade.cancel, {"type":"respondTrade", "accept":false})
+	actions.clear()
+	trade.counter.pressed.emit()
+	check.call(actions.is_empty() and trade.left.gold.value == 12 and trade.right.gold.value == 9
+		and trade.left.scrolls.selected_ids == ["s-3"] and trade.right.equipment.selected_ids == ["e-1"]
+		and trade.notice.text.contains("至少修改一项"), "还价从回应方视角载入原单")
+	_locked(trade.primary)
+	trade.right.gold.value = 16
 	_broadcast(B)
-	check.call(_buttons(trade.body).is_empty() and _buttons(trade.footer).is_empty()
-		and trade.waiting.is_visible_in_tree() and trade.waiting.text == "等待尚未确认的一方……", "accepted participant waits")
-	confirmation.offerA.gold = 0
-	_broadcast(C)
-	check.call(not trade.left.coins.is_visible_in_tree() and trade.right.coins.is_visible_in_tree()
-		and trade.right.coins.text == "12 金币", "zero gold omitted per offer")
+	_press(trade.primary, {"type":"counterTrade", "targetId":A, "gold":12, "scrollInstanceIds":["s-3"], "equipmentInstanceIds":["e-3"],
+		"requestGold":16, "requestScrollInstanceIds":["s-1"], "requestEquipmentInstanceIds":["e-1"]})
+	actions.clear()
+	trade.cancel.pressed.emit()
+	check.call(not trade._editing and trade.right.coins.text == "9 金币" and actions.is_empty(), "放弃本地还价不会拒绝或改写原单")
+	state.unavailablePlayerIds = [A]
+	_broadcast(B)
+	_locked(trade.primary)
+	_locked(trade.counter)
+	_press(trade.cancel, {"type":"respondTrade", "accept":false})
+	state.unavailablePlayerIds = []
+	offer.counterCount = 2
+	_broadcast(B)
+	check.call(not trade.counter.visible and trade.details.text.contains("上限") and not trade.primary.disabled, "两次还价后只可接受或拒绝")
+	offer.want = {"gold":0, "scrolls":[], "equipment":[]}
+	offer.give = {"gold":10, "scrolls":[], "equipment":[]}
+	_broadcast(B)
+	check.call(trade.primary.text == "收下赠礼" and _visible_text(trade.left.items).contains("无需支付")
+		and trade.right.coins.text == "10 金币", "单向获赠清楚显示支付为零")
+	offer.want.gold = 15
+	offer.give.gold = 0
+	_broadcast(B)
+	check.call(trade.primary.text == "同意赠送" and trade.notice.text.contains("不会获得回报"), "同意单方面支付前有明确提示")
+	state.phase = {"kind":"turnComplete"}
+	_broadcast(A)
+	check.call(not trade.visible and not main.overlay_host.visible and trade.left.items.get_child_count() == 0, "交易结束清理清单和弹窗")
+
+
+func _test_gear_gift() -> void:
+	var charm := {"instanceId":"charm", "kind":"charm"}
+	var holder: Dictionary = state.players[A]
+	holder.equipment.append(charm)
+	holder.hp = 21
+	holder.maxHp = 22
+	_broadcast(A)
+	main.overlay_host._open_trade(B)
+	trade.left.equipment._buttons.charm.pressed.emit()
+	check.call(trade.left.health.text == "生命  21/22 → 18/18" and trade.right.health.text == "生命  15/18 → 15/22"
+		and holder.hp == 21 and holder.equipment.has(charm) and state.players[B].maxHp == 18, "赠送生命装备的预览与实际佩戴规则一致，不提前扣血")
+	check.call(trade.primary.text == "发送赠礼" and trade._description.text.contains("生命护符"), "草稿汇总包含已选装备")
+	trade.cancel.pressed.emit()
+	holder.equipment.pop_back()
+	holder.hp = 16
+	holder.maxHp = 18
 
 
 func _test_oni_preview() -> void:
@@ -289,9 +262,9 @@ func _test_discard() -> void:
 	_press(outcome.loss.confirm, {"type": "chooseScrollDiscard", "instanceId": "s-1"})
 	for viewer: String in [B, C]:
 		_broadcast(viewer)
-		var shown := _visible_text(main)
+		var shown := _visible_text(outcome)
 		check.call(not outcome.loss.visible and outcome.loss.scrolls._buttons.is_empty() and outcome.waiting.text == "等待青岚选择弃牌……", "discard waits for target on " + viewer)
-		check.call(not shown.contains("力量卷轴") and not shown.contains("搜刮"), "target's card names stay private on " + viewer)
+		check.call(not shown.contains("力量卷轴") and not shown.contains("搜刮"), "等待席没有可操作的弃牌候选项 " + viewer)
 
 
 func _test_growth() -> void:

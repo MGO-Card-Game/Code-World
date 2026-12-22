@@ -24,7 +24,7 @@ static func open_treasure(state: Dictionary, player: Dictionary, tile: Dictionar
 		gold = Economy.grant_gold(state, player, base_gold, "treasure", data)
 		if gold > 0:
 			var amount := "%d 金币" % gold
-			notice.rewards.append({"source": "treasure", "resourceType": "gold", "name": amount, "publicName": amount})
+			notice.rewards.append({"source": "treasure", "resourceType": "gold", "name": amount})
 	var item := outcome
 	if outcome == "combo":
 		item = "scroll" if State.roll_die(state, data.limits.resourceDie) == data.limits.scrollFace else "equipment"
@@ -48,13 +48,7 @@ static func open_treasure(state: Dictionary, player: Dictionary, tile: Dictionar
 
 
 static func _announce_haul(state: Dictionary, player: Dictionary, tile: Dictionary, gold: int, reward: Dictionary, data: Dictionary) -> void:
-	var private_name: String = reward.get("name", "")
-	var public_name: String = reward.get("publicName", "")
+	var haul: String = reward.get("name", "")
 	if gold > 0:
-		var coins := "%d 金币" % gold
-		var suffix := coins if reward.is_empty() else "和" + coins
-		private_name += suffix
-		public_name += suffix
-	var line := "%s打开「%s」，获得%s。" % [player.name, tile.label, private_name]
-	var public_line := "%s打开「%s」，获得%s。" % [player.name, tile.label, public_name]
-	State.add_history(state, line, Resources.reward_secret(player, line, public_line), data.limits.history)
+		haul += ("" if haul.is_empty() else "和") + "%d 金币" % gold
+	State.add_history(state, "%s打开「%s」，获得%s。" % [player.name, tile.label, haul], {}, data.limits.history)

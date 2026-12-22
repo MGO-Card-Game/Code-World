@@ -50,6 +50,12 @@ theme_type_variation = &"HeadingLabel"
 unique_name_in_owner = true
 visible = false
 
+[node name="Trade" type="Button" parent="Layout/Header"]
+unique_name_in_owner = true
+visible = false
+text = "发起交易"
+custom_minimum_size = Vector2(100, 32)
+
 [node name="Close" type="Button" parent="Layout/Header"]
 unique_name_in_owner = true
 text = "关闭"

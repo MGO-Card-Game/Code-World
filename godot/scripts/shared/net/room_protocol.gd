@@ -2,11 +2,11 @@ extends RefCounted
 
 ## Transport-independent frame format. Peer handles and verified member IDs
 ## belong to the transport. They are never accepted from a game action.
-const VERSION := 1
+const VERSION := 3
 const MAX_REQUEST_BYTES := 64 * 1024
 const VIEW_FIELDS := [
 	"players", "turnOrder", "unavailablePlayerIds", "activePlayerId", "startingPlayerId",
-	"turn", "phase", "lastMovementRoll", "movementOrigin", "message", "history", "lastEvents",
+	"turn", "tradeTargets", "phase", "lastMovementRoll", "movementOrigin", "message", "history", "lastEvents",
 	"playerDerived", "viewerPlayableScrollIds", "battleEnemy", "pvpPenaltyAmounts",
 	"canOpenBossGate", "canUseCampShop", "bossGateKeyPrice", "casinoSpinPrice",
 ]
@@ -74,11 +74,11 @@ static func decode_request(bytes: PackedByteArray) -> Dictionary:
 			"type", "instanceId", "opponentId", "targetId", "side", "intent", "replaceInstanceId", \
 			"option", "choice", "resourceType", "item", "operation", "equipmentId", "scrollId":
 				if value is not String or value.length() > 128: return {}
-			"distance", "targetPosition", "gold", "offerId":
+			"distance", "targetPosition", "gold", "requestGold", "offerId":
 				if not _integer(value): return {}
 			"accept", "challenge", "replace":
 				if value is not bool: return {}
-			"instanceIds", "scrollInstanceIds", "equipmentInstanceIds":
+			"instanceIds", "scrollInstanceIds", "equipmentInstanceIds", "requestScrollInstanceIds", "requestEquipmentInstanceIds":
 				if value is not Array: return {}
 				for id: Variant in value:
 					if id is not String or id.length() > 128: return {}
@@ -97,21 +97,8 @@ static func public_state(game: Game, viewer: String, include_events: bool) -> Di
 	result.map = {"columns": view.map.columns, "regions": view.map.regions, "tiles": view.map.tiles}
 	if not include_events:
 		result.lastEvents = []
-	# Face-down cards need UI keys, but sales and transfers must not let a
-	# third party track a particular card between inventories.
-	var backs := {}
-	for player: Dictionary in result.players.values():
-		if player.id != viewer:
-			for index in player.scrolls.size():
-				var card: Dictionary = player.scrolls[index]
-				var key := "back-%s-%d" % [player.id, index]
-				backs[card.instanceId] = key
-				player.scrolls[index] = {"hidden": true, "instanceId": key}
+	# 双方都用公开的实例编号指定报价中的物品。归属、余额和可交易性由规则重新校验。
 	var phase: Dictionary = result.phase
-	if phase.kind == "tradeConfirmation" and viewer not in [phase.trade.aPlayerId, phase.trade.bPlayerId]:
-		for offer: Dictionary in [phase.trade.offerA, phase.trade.offerB]:
-			for index in offer.scrolls.size():
-				offer.scrolls[index] = {"hidden": true, "instanceId": "offer-%d" % index}
 	if phase.kind == "mapEventNotice" and phase.notice.playerId != viewer:
 		phase.notice.erase("resume")
 	if phase.kind == "equipmentChoice" and phase.choice.playerId != viewer:
@@ -119,7 +106,4 @@ static func public_state(game: Game, viewer: String, include_events: bool) -> Di
 	if phase.kind == "scrollDiscardChoice" and phase.choice.targetPlayerId != viewer \
 			or phase.kind == "mapEventScrollChoice" and phase.choice.playerId != viewer:
 		phase.choice.candidateIds = []
-	for event: Dictionary in result.lastEvents:
-		if event.type in ["scrollGranted", "scrollTransferred"] and not event.has("kind"):
-			event.instanceId = backs.get(event.instanceId, "event-%d" % event.id)
 	return result

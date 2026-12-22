@@ -43,7 +43,8 @@ func _run() -> void:
 		DirAccess.remove_absolute(client.identity_path)
 	identities = null
 	await process_frame
-	await process_frame
+	# 与 run_tests.gd 一致，给音频线程时间释放最后一批大厅和地图循环音轨。
+	await create_timer(0.2).timeout
 	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	OS.remove_logger(errors)
 	var passed := failure.is_empty() and errors.count == 0 and orphans == 0

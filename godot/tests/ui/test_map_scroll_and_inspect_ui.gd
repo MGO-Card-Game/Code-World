@@ -202,21 +202,25 @@ func _test_resources() -> void:
 	await _test_inventory_sizes()
 	bag.scroll_buttons.anywhereDoor.pressed.emit()
 	inspect_ui.sync(state, B, main.playback, false)
-	check.call(bag.scroll_buttons.is_empty() and bag.back_face.visible and not inspect_ui.has_scroll_selection()
-		and not inspect_ui.use_card.visible and not _labels(inspect_ui).contains(Catalog.scroll_name("anywhereDoor")), "changing viewer removes previous faces, parameter, preview and rules immediately")
+	check.call(bag.scroll_buttons.has("anywhereDoor") and inspect_ui.has_scroll_selection()
+		and not inspect_ui.use_card.visible and inspect_ui._map_use == null and not inspect_ui.trade.visible,
+		"换席后仍能看牌，不能代为用牌或在别人的回合报价")
 	inspect_ui.close_button.pressed.emit()
 	main.roster._cards[B].pressed.emit()
 	main.roster.info_card.pressed.emit()
-	check.call(inspect_ui.get_node("%ScrollHeading").text.contains("1 张暗牌") and bag.scroll_buttons.is_empty()
-		and not inspect_ui.use_card.visible, "opponent hand is count-only")
-	check.call(bag.back_face.is_visible_in_tree() and bag.back_face.disabled and bag.back_face.back_mark.visible
-		and bag.back_face.category_icon.texture == null and bag.back_face.art.texture == null
-		and bag.back_face.tooltip_text.is_empty() and bag.hand_hint.is_visible_in_tree(), "anonymous card back has no identifying tooltip or input")
-	# Even an unredacted input and an explicitly requested opponent instance cannot identify it.
+	check.call(inspect_ui.get_node("%ScrollHeading").text.contains("1 / 20") and bag.scroll_buttons.size() == 1
+		and inspect_ui.trade.is_visible_in_tree() and not inspect_ui.trade.disabled and not inspect_ui.use_card.visible, "对方档案可查手牌并发起交易")
+	var card := bag.scroll_buttons["theirs"]
+	check.call(card.is_visible_in_tree() and not card.disabled and not card.back_mark.visible
+		and card.art.texture != null and card.category_icon.texture != null and card.card_name == Catalog.scroll_name("guard")
+		and card.tooltip_text.contains(Catalog.scroll_info("guard").description), "其他旅者的卷轴可查卡图、名称和说明")
+	card.pressed.emit()
+	check.call(inspect_ui.has_scroll_selection() and inspect_ui.details.text.contains(Catalog.scroll_info("guard").description)
+		and not inspect_ui.use_card.visible and inspect_ui.trade.tooltip_text.contains("希望获得"), "选中对方卷轴后可带入报价，不能主动使用")
 	inspect_ui.sync(state, A, main.playback, false)
 	inspect_ui.open_resources(B, "theirs")
-	check.call(bag.scroll_buttons.is_empty() and bag.back_face.card_name == "未知卷轴" and not inspect_ui.has_scroll_selection()
-		and inspect_ui.get_node("%DetailType").text.is_empty() and not _labels(inspect_ui).contains(Catalog.scroll_name("guard")), "opponent identity is never bound to the hand or detail")
+	check.call(inspect_ui.has_scroll_selection() and not inspect_ui.get_node("%DetailType").text.is_empty()
+		and inspect_ui.get_node("%DetailTitle").text == Catalog.scroll_name("guard"), "指定对方卷轴实例可直接查看详情")
 	check.call(inspect_ui._movement.text == "移动 1D6" and inspect_ui._attack.text == "攻击 4"
 		and inspect_ui._gold.text == "金币 %d" % state.players[B].gold, "opponent profile uses opponent derived values")
 	inspect_ui.close_button.pressed.emit()

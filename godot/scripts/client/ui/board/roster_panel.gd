@@ -4,10 +4,12 @@ extends Control
 ## 左下角跟随当前操作席，其他旅者按座次排在左上角。
 
 signal player_inspected(player_id: String)
+signal trade_requested(player_id: String)
 signal scroll_configure_requested(instance_id: String)
 ## 悬停或聚焦到某张手牌时给出它的说明，移开时给出空串。
 signal card_peeked(detail: String)
 
+const Trading = preload("res://scripts/shared/rules/trading.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const MapUse = preload("res://scripts/client/ui/board/map_scroll_use.gd")
@@ -37,6 +39,8 @@ var _peeked := ""
 var _hand_owner := ""
 var _targeting := ""
 var info_card := TravelerInfo.new()
+var trade_button := Button.new()
+var _trade_reasons := {}
 var _expanded := ""
 var _event: Dictionary = {}
 var deal := OpeningDeal.new()
@@ -398,6 +402,15 @@ func _sync_info() -> void:
 	var card := _cards[_expanded]
 	card.accessibility_description = "收起旅者信息"
 	info_card.present(card, _cards.size())
+	trade_button.visible = _trade_reasons.has(_expanded)
+	info_card.focus_next = info_card.get_path_to(trade_button) if trade_button.visible else NodePath("")
+	if trade_button.visible:
+		var reason: String = _trade_reasons[_expanded]
+		trade_button.position = info_card.position + Vector2(0, info_card.size.y + 4)
+		trade_button.disabled = not reason.is_empty()
+		trade_button.text = reason if trade_button.disabled else "发起交易"
+		trade_button.tooltip_text = reason if trade_button.disabled else "向%s报价或赠送物品" % card.name_label.text
+		trade_button.accessibility_description = trade_button.tooltip_text
 
 
 func close_info() -> void:
@@ -407,6 +420,7 @@ func close_info() -> void:
 		card.accessibility_description = "展开旅者信息"
 	_expanded = ""
 	info_card.hide()
+	trade_button.hide()
 
 
 func _inspect_expanded() -> void:
@@ -420,6 +434,8 @@ func _input(event: InputEvent) -> void:
 	if not info_card.is_visible_in_tree():
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if trade_button.visible and trade_button.get_global_rect().has_point(event.position):
+			return
 		if not info_card.get_global_rect().has_point(event.position) and not _cards[_expanded].get_global_rect().has_point(event.position):
 			close_info()
 
@@ -435,6 +451,17 @@ func _ready() -> void:
 	target_cast.z_index = cast.z_index
 	add_child(info_card)
 	info_card.pressed.connect(_inspect_expanded)
+	add_child(trade_button)
+	trade_button.hide()
+	trade_button.size = Vector2(156, 32)
+	trade_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	Palette.style_primary_button(trade_button, Palette.FONT_SIZE)
+	trade_button.focus_previous = trade_button.get_path_to(info_card)
+	trade_button.pressed.connect(func() -> void:
+		if trade_button.is_visible_in_tree() and not trade_button.disabled:
+			var id := _expanded
+			close_info()
+			trade_requested.emit(id))
 	players_list.visibility_changed.connect(close_info)
 
 
@@ -453,6 +480,10 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	var others := order.duplicate()
 	others.erase(viewer)
 	others.sort()
+	_trade_reasons.clear()
+	if viewer == active and state.phase.kind in ["awaitingRoll", "turnComplete"] and not playing:
+		for id: String in others:
+			_trade_reasons[id] = Trading.start_error(state, viewer, id)
 	if _event.get("type") == "scrollTargeted":
 		target_cast.present(_event, players)
 	else:
@@ -608,7 +639,7 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 			recipient = _cards[_event.playerId].hp_bar
 		elif single and not dealt_cards.is_empty():
 			hand_list.show_newest_card()
-		deal.prepare(hand_list, dealt_cards, recipient)
+		deal.prepare(hand_list, dealt_cards, recipient, _event.get("kind", ""))
 		if not _peeked.is_empty():
 			_unpeek(_peeked)
 	elif not _peeked.is_empty():

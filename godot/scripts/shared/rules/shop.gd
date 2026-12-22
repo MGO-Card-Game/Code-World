@@ -64,12 +64,12 @@ static func buy_shop_offer(state: Dictionary, offer_id: Variant, data: Dictionar
 	match stock.type:
 		"scroll":
 			var reward := Resources.grant_scroll(state, player, data, stock.kind)
-			Resources.announce_reward(state, player, paid + "购买了", reward, data)
+			Resources.announce_reward(state, paid + "购买了", reward, data)
 		"equipment":
 			var reward := Resources.grant_equipment(state, player, data, stock.kind, {"kind": "shop", "shop": shop})
 			if reward.is_empty():
 				return false
-			Resources.announce_reward(state, player, paid + "购买了", reward, data)
+			Resources.announce_reward(state, paid + "购买了", reward, data)
 		"statGrowth":
 			if not Growth.apply_stat_growth(state, player, stock.option, data):
 				return false

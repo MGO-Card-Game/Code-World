@@ -64,7 +64,7 @@ func _treasure() -> void:
 			and hero.scrolls == before.scrolls and hero.equipment == before.equipment and s.rngSeed == cursor.rngSeed,
 			"大奖只入账一笔，不额外抽取物品或普通金币 " + coins)
 		check.call(not s.phase.notice.empty and s.phase.notice.rewards == [
-			{"source":"treasure","resourceType":"gold","name":coins,"publicName":coins}]
+			{"source":"treasure","resourceType":"gold","name":coins}]
 			and s.history.front().text.contains(coins) and hero.stageProgress.foothill.openedTreasureTileIds == [6]
 			and s.players[A].stageProgress.foothill.openedTreasureTileIds.is_empty(),
 			"按实际到账额通知、写手记并消耗本席首次资格 " + coins)

@@ -35,14 +35,9 @@ func _step() -> void:
 	main._process(main.playback.queue.remaining_ms() / 1000.0)
 
 
-## 为对手构造独立暗牌视图。阶段特有的脱敏规则仍由用例负责。
-func _seat_view(viewer: String) -> Dictionary:
-	var view := state.duplicate(true)
-	for id: String in view.turnOrder:
-		if id != viewer:
-			view.players[id].scrolls = view.players[id].scrolls.map(func(card: Dictionary) -> Dictionary:
-				return {"instanceId": card.instanceId, "hidden": true})
-	return view
+## 各席共享同一份公开手牌，未揭晓的选择由对应阶段处理。
+func _seat_view(_viewer: String) -> Dictionary:
+	return state.duplicate(true)
 
 
 func _send_room(snapshot: Dictionary) -> void:

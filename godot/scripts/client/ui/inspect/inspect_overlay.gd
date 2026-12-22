@@ -3,9 +3,11 @@ extends PanelContainer
 
 signal action_requested(action: Dictionary)
 signal destination_requested(instance_id: String)
+signal trade_requested(player_id: String, selected_id: String)
 signal close_requested
 signal restore_requested
 
+const Trading = preload("res://scripts/shared/rules/trading.gd")
 const Combat = preload("res://scripts/client/ui/inspect/inspect_combat.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
@@ -23,6 +25,7 @@ const StageProgress = preload("res://scripts/client/ui/board/stage_progress.gd")
 @onready var title: Label = %Title
 @onready var details: Label = %Details
 @onready var use_card: Button = %UseCard
+@onready var trade: Button = %Trade
 @onready var close_button: Button = %Close
 @onready var restore: Button = %Restore
 
@@ -83,6 +86,11 @@ func _ready() -> void:
 	_gold.add_theme_color_override("font_color", Palette.GOLD)
 	%Center.resized.connect(_resize_landscape)
 	%Center.draw.connect(_draw_portrait_shadow)
+	Palette.style_primary_button(trade, Palette.FONT_SIZE)
+	trade.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	trade.pressed.connect(func() -> void:
+		if trade.is_visible_in_tree() and not trade.disabled:
+			trade_requested.emit(_player_id, _selected_id))
 	Palette.style_ghost_button(close_button)
 	Palette.style_primary_button(use_card, Palette.FONT_SIZE)
 	close_button.pressed.connect(close_requested.emit)
@@ -134,6 +142,7 @@ func open_boss(region_id: String) -> void:
 
 func _open(page: String) -> void:
 	_page = page
+	trade.hide()
 	var resources := page == "resources"
 	inventory.visible = resources
 	%ProfileStats.visible = resources
@@ -236,10 +245,23 @@ func _show_resources() -> void:
 	if selection.is_empty():
 		_selected_id = ""
 		_show_details({})
-	elif selection.scroll:
+	elif selection.scroll and mine:
 		_show_scroll(selection.info)
 	else:
 		_show_details(selection.info)
+	trade.visible = not mine and _state.activePlayerId == _viewer and _state.phase.kind in ["awaitingRoll", "turnComplete"]
+	if trade.visible:
+		var reason := Trading.start_error(_state, _viewer, _player_id)
+		if _playback.is_playing():
+			reason = "等待演出结束"
+		trade.disabled = not reason.is_empty()
+		trade.text = reason if trade.disabled else "发起交易"
+		trade.tooltip_text = "向%s报价或赠送物品" % player.name
+		if trade.disabled:
+			trade.tooltip_text = reason
+		elif not selection.is_empty():
+			trade.tooltip_text = "临时卷轴不能交易，可另选资源" if selection.get("temporary", false) else "将选中物品放入希望获得的一栏"
+		trade.accessibility_description = trade.tooltip_text
 
 
 func _show_stat(player: Dictionary, role: String, value: int, pending: Array, label: Label, die: Label) -> void:
@@ -330,7 +352,7 @@ func _show_details(info: Dictionary) -> void:
 	if info.is_empty():
 		%DetailTitle.text = "物品详情"
 		%DetailType.text = ""
-		details.text = "选择装备查看效果。" if _viewer != _player_id else "选择装备或卷轴查看效果。"
+		details.text = "选择装备或卷轴查看效果。"
 	else:
 		_item_text(info)
 

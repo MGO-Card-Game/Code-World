@@ -1,29 +1,128 @@
 extends "res://tests/support/rules_case.gd"
 
+const TradeRules = Game.EngineRules.Trading
+
 
 func run() -> void:
 	_trade()
+	_trade_capacity()
+	_trade_health()
 	_pvp_retreat()
 	_penalty()
 
 
 func _trade() -> void:
+	var game := Game.new(108, {}, [A, B, "player3"])
+	var s := game._state
+	s.activePlayerId = A
+	s.players[B].position = 70
+	var mine: String = s.players[A].scrolls[0].instanceId
+	var theirs: String = s.players[B].scrolls[0].instanceId
+	var swap := TradeRules.proposal(B, {"gold":5, "scrollIds":[mine]}, {"scrollIds":[theirs]})
+	_reject(game, B, swap, "只有行动席可以发起")
+	_reject(game, A, TradeRules.proposal(A, {"gold":1}, {}), "不能给自己报价")
+	_reject(game, A, TradeRules.proposal("no-seat", {}, {"gold":1}))
+	_reject(game, A, TradeRules.proposal(B, {}, {}), "双方都为空")
+	_reject(game, A, TradeRules.proposal(B, {"gold":1}, {"gold":1}), "纯金币等额空转")
+	for bad in [-1, 0.5, 10000, "1", true]:
+		_reject(game, A, swap.merged({"gold":bad}, true), "交出的金币数不合法")
+		_reject(game, A, swap.merged({"requestGold":bad}, true), "索取的金币数不合法")
+	for ids in [[theirs], [mine, mine], ["missing"], [1]]:
+		_reject(game, A, swap.merged({"scrollInstanceIds":ids}, true), "不得代用他人、重复或不存在的牌")
+	for ids in [[mine], [theirs, theirs], ["missing"], [1]]:
+		_reject(game, A, swap.merged({"requestScrollInstanceIds":ids}, true), "对方的牌同样逐项校验")
+	game.set_online(B, false)
+	_reject(game, A, swap, "不能向离线玩家报价")
+	game.set_online(B, true)
+	s.players[B].scrolls.append({"instanceId":"temp", "kind":"guard", "temporary":true})
+	_reject(game, A, TradeRules.proposal(B, {}, {"scrollIds":["temp"]}), "战斗临时牌不能作为索取项")
+	s.players[B].scrolls.pop_back()
+	for phase in ["battle", "shop", "encounterDecision", "handOverflow", "springRoll"]:
+		s.phase = {"kind":phase}
+		_reject(game, A, swap, "专属操作期间不能交易 " + phase)
+	s.phase = {"kind":"awaitingRoll"}
+	check.call(game.submit(A, swap) and game.current_actor() == B and game._state.players == s.players
+		and game._state.tradeTargets == [B], "跨地区发送报价时双方资源保持原样")
+	_reject(game, A, {"type":"respondTrade", "accept":true}, "发起者不能自行成交")
+	_reject(game, B, {"type":"respondTrade", "accept":1}, "必须明确接受或拒绝")
+	_reject(game, A, {"type":"rollMovement"}, "有待答报价时不能移动")
+	_reject(game, B, TradeRules.proposal("player3", {"gold":2}, {}, true), "还价不能偷偷换人")
+	_reject(game, B, TradeRules.proposal(A, {"scrollIds":[theirs]}, {"gold":5, "scrollIds":[mine]}, true), "还价必须变更条件")
+	var counter := TradeRules.proposal(A, {"scrollIds":[theirs]}, {"gold":8, "scrollIds":[mine]}, true)
+	check.call(game.submit(B, counter) and game.current_actor() == A and game._state.phase.trade.counterCount == 1
+		and game._state.players == s.players, "还价换向并保留双方资源")
+	check.call(game.submit(A, swap.merged({"type":"counterTrade", "gold":6}, true))
+		and game._state.phase.trade.counterCount == 2 and game.current_actor() == B, "发起方仍可再还价一次")
+	_reject(game, B, counter, "单笔交易最多还价两次")
+	var accept := {"type":"respondTrade", "accept":true}
+	check.call(game.submit(B, accept) and game._state.phase.kind == "awaitingRoll" and game._state.activePlayerId == A
+		and game._state.players[A].gold == s.players[A].gold - 6 and game._state.players[B].gold == s.players[B].gold + 6
+		and game._state.players[A].scrolls.back().instanceId == theirs and game._state.players[B].scrolls.back().instanceId == mine
+		and game._state.rngSeed == s.rngSeed, "接受最后一版即成交，回到原行动席且不改变骰权")
+	_reject(game, B, accept, "同一报价不能重复结算")
+	_reject(game, A, swap, "同一回合不能再次向相同玩家报价")
+	_gifts(game)
+
+
+func _gifts(game: Game) -> void:
+	var s := game._state
+	s.phase = {"kind":"turnComplete"}
+	s.lastMovementRoll = 4
+	s.map.tiles[s.players[A].position].type = "treasure"
+	var third := "player3"
+	var id: String = s.players[A].scrolls[0].instanceId
+	var gift := TradeRules.proposal(third, {"gold":3, "scrollIds":[id]}, {})
+	var accept := {"type":"respondTrade", "accept":true}
+	_reject(game, A, TradeRules.proposal(B, {"gold":1}, {}), "掷骰前后的次数合并计算")
+	check.call(game.submit(A, gift) and game.submit(third, accept) and game._state.phase.kind == "turnComplete"
+		and game._state.lastMovementRoll == 4 and game._state.players[third].gold == s.players[third].gold + 3
+		and game._state.players[third].scrolls.back().instanceId == id and game._state.message.text.contains("赠送")
+		and game._state.rngSeed == s.rngSeed, "同回合可赠送给另一人，成交不触发脚下的宝箱")
+	check.call(game.submit(A, {"type":"endTurn"}) and not game._state.has("tradeTargets"), "回合交接清空报价额度")
+	var request := TradeRules.proposal(A, {}, {"gold":2})
+	var next := game.current_actor()
+	var balance: int = game._state.players[A].gold
+	check.call(game.submit(next, request) and game._state.players[A].gold == balance and game.submit(A, accept)
+		and game._state.players[A].gold == balance - 2, "主动索取赠送也必须等实际出资方接受")
+
+
+func _trade_capacity() -> void:
 	var game := Game.new(108)
 	var state := game._state
-	state.phase = {"kind":"tradeOffer", "trade":{"aPlayerId":A, "bPlayerId":B, "tileIndex":1,
-		"offerA":{"status":"pending"}, "offerB":{"status":"pending"}}}
-	var item: String = state.players[A].scrolls[0].instanceId
-	var offer := {"type":"submitTradeOffer", "side":"a", "gold":1, "scrollInstanceIds":[item], "equipmentInstanceIds":[]}
-	_reject(game, B, offer, "禁止代报价")
-	_reject(game, A, offer.merged({"scrollInstanceIds":[item, item]}, true), "禁止重复报价同一卷轴")
-	_reject(game, A, offer.merged({"gold":-1}, true), "禁止负数报价")
+	state.activePlayerId = A
 	Resources.grant_equipment(state, state.players[A], r, "sword")
 	Resources.grant_equipment(state, state.players[B], r, "militiaSabre")
-	var other := {"type":"submitTradeOffer", "side":"b", "gold":0, "scrollInstanceIds":[],
-		"equipmentInstanceIds":[state.players[B].equipment[0].instanceId]}
-	check.call(game.submit(A, offer) and game.submit(B, other) and game._state.phase.trade.has("error")
-		and game._state.phase.trade.offerA.status == "pending" and game._state.phase.trade.offerB.status == "pending"
-		and game._state.players == state.players, "满槽交易要求重新报价且双方资产不变")
+	var a := {"equipmentIds":[state.players[A].equipment[0].instanceId]}
+	var b := {"equipmentIds":[state.players[B].equipment[0].instanceId]}
+	_reject(game, A, TradeRules.proposal(B, a, {}), "对方武器槽已满")
+	_reject(game, A, TradeRules.proposal(B, {}, b), "自己武器槽已满")
+	check.call(game.submit(A, TradeRules.proposal(B, a, b)), "满槽双方可交换同类装备")
+	var before: Dictionary = game._state.players.duplicate(true)
+	game._state.players[B].equipment[0].enhanceLevel = 1
+	before[B].equipment[0].enhanceLevel = 1
+	check.call(game.submit(B, {"type":"respondTrade","accept":true}) and game._state.players == before
+		and game._state.phase.kind == "awaitingRoll" and game._state.message.text.contains("取消"), "成交时校验装备状态，失效时双方都不扣资源")
+
+
+func _trade_health() -> void:
+	for swap in [false, true]:
+		var game := Game.new(108)
+		var s := game._state
+		s.activePlayerId = A
+		var a: Dictionary = s.players[A]
+		var b: Dictionary = s.players[B]
+		var base: int = a.maxHp
+		Resources.grant_equipment(s, a, r, "charm")
+		if swap:
+			Resources.grant_equipment(s, b, r, "charm")
+		b.hp = 7
+		var give := {"equipmentIds":[a.equipment[0].instanceId]}
+		var want := {"equipmentIds":[b.equipment[0].instanceId]} if swap else {}
+		check.call(game.submit(A, TradeRules.proposal(B, give, want)) and game.submit(B, {"type":"respondTrade","accept":true}),
+			"赠出或互换生命护符")
+		var result: Dictionary = game._state.players
+		check.call(result[A].hp == result[A].maxHp and result[A].maxHp == base + (4 if swap else 0)
+			and result[B].hp == 7 and result[B].maxHp == base + 4, "成交按最终上限截断生命，同类交换不损血，获赠不回血")
 
 
 func _pvp_retreat() -> void:

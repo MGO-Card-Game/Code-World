@@ -9,6 +9,70 @@ func run() -> void:
 	await _test_many_rewards()
 	_test_reward_categories()
 	_test_restart()
+	await _test_minimize_spectator()
+
+
+func _test_minimize_spectator() -> void:
+	var processing: bool = main.is_processing()
+	main.set_process(false)
+	room.seat = "player2"
+	state.phase = {"kind":"battle", "battle":_battle()}
+	state.battleEnemy = {"name":"诡异肉块", "maxHp":100}
+	state.erase("viewerPlayableScrollIds")
+	state.lastEvents = [{"id":1, "type":"battleStarted"}]
+	actions.clear()
+	_broadcast()
+	await Pointer.settle(main)
+	var restore: Button = main.router.restore
+	check.call(panel.minimize.is_visible_in_tree() and not panel.minimize.get_global_rect().intersects(panel.log_button.get_global_rect()),
+		"联机旁观席能从战斗记录旁收起画面")
+	var remaining: float = main.playback.queue.remaining_ms()
+	Pointer.click_button(panel.minimize)
+	await Pointer.settle(main)
+	check.call(not main.overlay_host.visible and restore.is_visible_in_tree() and restore.text == "返回观战"
+		and not main.router.movement_die.visible and not main.router.end_turn.visible
+		and main.playback.queue.remaining_ms() == remaining, "收起观战只显示棋盘，不跳过开场或开放行动")
+	Pointer.click_button(main.board_controls.journal)
+	main._process(0.1)
+	_broadcast()
+	check.call(main.roster.journal.visible and main.playback.queue.remaining_ms() < remaining
+		and restore.is_visible_in_tree() and not panel.visible, "战斗在后台继续，重复广播不关闭手记")
+	Pointer.key(main.get_viewport(), KEY_ESCAPE)
+	check.call(not main.roster.journal.visible and main.playback.is_playing(), "Esc 仅收起手记，不跳过战斗")
+	Pointer.click_button(restore)
+	check.call(panel.is_visible_in_tree() and not restore.visible and panel.opening.visible, "从棋盘恢复到当前演出")
+	Pointer.click_button(panel.minimize)
+	main._skip_playback()
+	state.phase.battle.round = 2
+	state.phase.battle.attacker = "b"
+	state.lastEvents = [{"id":2, "type":"battleRoundAdvanced", "fromRound":1, "round":2, "fromAttacker":"a", "attacker":"b"}]
+	_broadcast()
+	_step()
+	check.call(not panel.visible and restore.visible and main.overlay_host.can_inspect(), "换攻守不重新弹出战斗")
+	main.overlay_host.open_resources(room.seat)
+	await Pointer.settle(main)
+	check.call(main.inspect_overlay.restore.is_visible_in_tree() and main.inspect_overlay.restore.text == "返回观战",
+		"可从档案恢复观战")
+	Pointer.click_button(main.inspect_overlay.restore)
+	check.call(panel.is_visible_in_tree() and not main.inspect_overlay.visible and panel.log_text.text.contains("第 2 回合")
+		and panel.log_text.text.contains("第 1 回合") and actions.is_empty(), "恢复保留前后回合记录，不向房主提交操作")
+	Pointer.click_button(panel.minimize)
+	state.phase = {"kind":"pveReward", "notice":{"playerId":"player1", "enemyName":"诡异肉块", "rewards":[]}}
+	state.lastEvents = [{"id":3, "type":"battleEnded"}]
+	_broadcast()
+	check.call(not panel.visible and restore.text == "返回观战" and not outcome.visible, "最后一击继续收起，不提前打开结算")
+	_step()
+	check.call(outcome.is_visible_in_tree() and not restore.visible, "战斗结束自动交给战利品弹窗")
+	state.phase = {"kind":"battle", "battle":_battle()}
+	state.lastEvents = []
+	_broadcast()
+	check.call(panel.is_visible_in_tree() and panel.minimize.visible and not restore.visible, "下一场战斗重新显示")
+	Pointer.click_button(panel.minimize)
+	room.seat = "player1"
+	_broadcast()
+	check.call(panel.visible and not panel.minimize.visible and not restore.visible, "切到参战席恢复战斗且不能隐藏")
+	main.get_node("/root/GameClient").room_closed.emit("关闭")
+	main.set_process(processing)
 
 
 func _test_reward_categories() -> void:

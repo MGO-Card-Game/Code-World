@@ -120,6 +120,11 @@ func _test_public_casts() -> void:
 		]
 		_broadcast(viewer)
 		check.call(panel.side_a.cast_name.text == "力量卷轴" and panel.side_a.cast.visible and not panel.side_b.cast.visible, "A's first public cast is visible to " + viewer)
+		if viewer == C:
+			panel.minimize.pressed.emit()
+			check.call(not main.roster._cards[C].disabled and not main.roster.cast.visible,
+				"收起观战期间，亮牌不遮盖棋盘或锁定旅者头像")
+			main.router.restore.pressed.emit()
 		main._process(main.playback.queue.remaining_ms() / 1000.0 / main._presentation_rate)
 		check.call(panel.cast.badges.get(A, []) == ["might"] and panel.cast.cards[0].card_name == "护盾卷轴",
 			"防守方亮牌时保留已公开的攻方卷轴 " + viewer)
@@ -163,6 +168,7 @@ func _test_choices() -> void:
 	for viewer: String in [B, C]:
 		_broadcast(viewer)
 		if viewer == B:
+			check.call(not panel.minimize.visible, "相遇战的防守方等待时也不能隐藏战斗")
 			check.call(main.audio.battle_music.get_stream_playback() == tune, "PvP 交接操作席不换战斗曲")
 		else:
 			main.audio.battle_music._process(0.5)
@@ -170,7 +176,12 @@ func _test_choices() -> void:
 		check.call(panel.side_a.actor_name == "青岚" and panel.side_b.actor_name == "白石" and not panel.opening.visible, "PvP seats and spectators retain the same matchup without replaying names")
 		_check_waiting_for("青岚")
 		_check_private_text()
+	check.call(panel.minimize.is_visible_in_tree(), "相遇战第三席可暂时隐藏")
+	panel.minimize.pressed.emit()
+	_broadcast(C)
+	check.call(main.router.restore.is_visible_in_tree() and not panel.visible, "相遇战重复广播保留观战者选择")
 	_broadcast(A)
+	check.call(panel.is_visible_in_tree() and not panel.minimize.visible and not main.router.restore.visible, "切回进攻方恢复出牌")
 	panel.hand.get_child(0).pressed.emit()
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": ["scroll-1"]})
 	panel.confirm.pressed.emit()

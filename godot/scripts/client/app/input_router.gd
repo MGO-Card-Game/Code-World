@@ -126,7 +126,7 @@ func handle_unhandled_key(event: InputEvent) -> bool:
 			board_controls.close_popups()
 			roster.close_info()
 			return true
-		if playback.is_playing():
+		if playback.is_playing() and not overlay_host.battle_panel.spectator_minimized:
 			skip_requested.emit()
 			return true
 		if board_controls.journal.button_pressed or board_controls.region_title.button_pressed:

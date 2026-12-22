@@ -196,7 +196,7 @@ func _show_card_detail(detail: String) -> void:
 
 ## 掷骰时只清空棋盘中央的其他内容，保留顶部信息、旅者头像和手牌。
 func _sync_map_center() -> void:
-	var playing := playback.is_playing()
+	var playing := playback.is_playing() and not battle_panel.spectator_minimized
 	var modal_open := overlay_host.visible and not inspect_overlay.visible
 	var receiving := outcome_overlay.showing_rewards() or map_event_overlay.showing_rewards() or shop_casino_overlay.showing_rewards()
 	# 领奖卡面和操作按钮下方不再重复显示刚发放的手牌。收起结果即恢复原页。

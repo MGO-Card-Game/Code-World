@@ -199,6 +199,8 @@ func sync(state: Dictionary, viewer: String, playback: Playback, can_restore: bo
 	_playback = playback
 	restore.visible = can_restore
 	restore.text = "返回战斗奖励" if state.get("phase", {}).get("kind") == "pveReward" else "返回当前决策"
+	if can_restore and not playback.lingering_battle.is_empty():
+		restore.text = "返回观战"
 	if visible:
 		_render()
 

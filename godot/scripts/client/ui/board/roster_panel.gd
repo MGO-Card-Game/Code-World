@@ -488,7 +488,9 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 		target_cast.present(_event, players)
 	else:
 		target_cast.hide()
-	var locked: bool = dealing or _event.has("castCards") or target_cast.visible or state.phase.kind == "scrollTargetChoice" \
+	# 战斗卷轴只在战场亮牌，旁观者收起战场后仍可查看棋盘上的旅者。
+	var map_cast := _event.has("castCards") and playback.lingering_battle.is_empty()
+	var locked: bool = dealing or map_cast or target_cast.visible or state.phase.kind == "scrollTargetChoice" \
 		or (_event.get("type") in Visual.MAP_ROLL_TYPES and _event.get("playerId") == viewer)
 	if not _expanded.is_empty() and (viewer != _hand_owner or _expanded not in order or locked):
 		close_info()
@@ -520,7 +522,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 
 	_sync_info()
 	hand_list.modulate.a = 1.0
-	if _event.has("castCards") and playback.lingering_battle.is_empty() and _cards.has(_event.playerId):
+	if map_cast and _cards.has(_event.playerId):
 		cast.sync(state, viewer, playback, hand_list, _buttons, {_event.playerId: _cards[_event.playerId].hp_bar})
 	else:
 		cast.clear()

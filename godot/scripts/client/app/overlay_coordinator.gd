@@ -1,6 +1,6 @@
 extends ColorRect
 
-## 只有决策弹层能最小化。检视可能覆盖战斗或商栈，保留各自的恢复上下文。
+## 决策和联机观战可以暂时收起。检视可能覆盖战斗或商栈，保留各自的恢复上下文。
 signal refresh_requested
 signal presentation_changed(is_open: bool, changed: bool)
 signal battle_hidden
@@ -53,6 +53,7 @@ func bind_game(controller: Playback, actions: Router, map_board: Board, roster: 
 	add_child(shop_casino_overlay.scenery)
 	move_child(shop_casino_overlay.scenery, 0)
 	battle_panel.inspected.connect(_inspect_combatant)
+	battle_panel.minimize.pressed.connect(_minimize_battle)
 	battle_panel.action_requested.connect(router.dispatch_action)
 	for modal: Modal in decision_modals:
 		modal.action_requested.connect(router.dispatch_action)
@@ -166,7 +167,7 @@ func present(room: Dictionary, map_view: Dictionary, local: bool, pending: bool)
 	router.set_game_state(state, viewer, playback, true)
 	if inspect_overlay.visible and router.choices.visible and not had_choices:
 		inspect_overlay.dismiss()
-	battle_panel.set_game_state(state, viewer, playback, local, pending)
+	battle_panel.set_game_state(state, viewer, playback, local, pending, _minimized_decision_key == _battle_key())
 	outcome_overlay.set_game_state(state, viewer, playback, router, local or viewer == room.get("hostSeat", ""),
 		room.get("enemyKills", {}), pending)
 	trade_overlay.set_game_state(state, viewer, playback, pending)
@@ -208,6 +209,10 @@ func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
 					restore_label = label
 				modal.hide()
 		decision_open = decision_open or modal.visible
+	# 房主可能已发来结算，但本机仍在播放最后一击，保留这场战斗的恢复入口。
+	if battle_panel.spectator_minimized:
+		pending_key = _battle_key()
+		restore_label = "返回观战"
 	if pending_key != _minimized_decision_key:
 		_minimized_decision_key = ""
 	router.restore.text = restore_label
@@ -224,6 +229,17 @@ func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
 		battle_hidden.emit()
 	inspect_overlay.sync(state, viewer, playback, router.restore.visible)
 	_set_overlay_visible(decision_open or inspect_overlay.visible)
+
+
+func _battle_key() -> String:
+	return "battle/%d" % playback.battle_instance
+
+
+func _minimize_battle() -> void:
+	if battle_panel.minimize.is_visible_in_tree() and not inspect_overlay.visible:
+		battle_panel.close_popups()
+		_minimized_decision_key = _battle_key()
+		refresh_requested.emit()
 
 
 func _minimize_decision(modal: Modal) -> void:

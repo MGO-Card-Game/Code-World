@@ -31,6 +31,7 @@ const HANDOFF_SECONDS := 2.8
 @onready var duel: BattleDuel = %Duel
 @onready var confirm: Button = %Confirm
 @onready var count_badge: Label = %Count
+@onready var minimize: Button = %Minimize
 @onready var log_button: Button = %LogHeading
 @onready var log_preview: Label = %LogPreview
 @onready var log_text: Label = %LogText
@@ -46,6 +47,7 @@ var _submission_note := ""
 var _peeked_card := ""
 var _draft_key: Array = []
 var viewer_side := ""
+var spectator_minimized := false
 var _choosing_side := ""
 var _round_attacker := ""
 var _both_standing := false
@@ -62,6 +64,8 @@ var _pvp := false
 
 func _ready() -> void:
 	set_process(false)
+	Palette.style_ghost_button(minimize)
+	minimize.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	log_button.toggled.connect(_set_journal_expanded)
 	log_text.add_theme_constant_override("line_spacing", 6)
 	%Journal.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL, Palette.BORDER_WARM, 14))
@@ -210,14 +214,24 @@ func _clear_handoff() -> void:
 	set_process(false)
 
 
-func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_screen := false, request_pending := false) -> void:
+func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_screen := false,
+		request_pending := false, minimized := false) -> void:
 	_request_pending = request_pending
 	var battle := playback.lingering_battle
-	visible = not battle.is_empty()
+	viewer_side = ""
+	if not viewer.is_empty():
+		if viewer == battle.get("aPlayerId"):
+			viewer_side = "a"
+		elif viewer == battle.get("bPlayerId"):
+			viewer_side = "b"
+	# 收起观战仍接收新回合和战斗记录。只有战斗真正结束才清空演出。
+	minimize.visible = not same_screen and not battle.is_empty() and viewer_side.is_empty() and state.get("players", {}).has(viewer)
+	spectator_minimized = minimize.visible and minimized
+	visible = not battle.is_empty() and not spectator_minimized
 	var handoff := same_screen and not _last_viewer.is_empty() and viewer != _last_viewer
-	if visible or state.get("phase", {}).get("kind") != "battle":
+	if not battle.is_empty() or state.get("phase", {}).get("kind") != "battle":
 		_last_viewer = viewer
-	if not visible:
+	if battle.is_empty():
 		_clear_handoff()
 		cast.clear()
 		close_popups()
@@ -231,7 +245,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 			fighter.cast_name.text = ""
 			fighter.set_stance("", false)
 			fighter.portrait.position = Vector2.ZERO
-		viewer_side = ""
 		_draft_key.clear()
 		journal.reset()
 		_selected.clear()
@@ -240,12 +253,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 		_render_log()
 		return
 
-	viewer_side = ""
-	if not viewer.is_empty():
-		if viewer == battle.get("aPlayerId"):
-			viewer_side = "a"
-		elif viewer == battle.get("bPlayerId"):
-			viewer_side = "b"
 	var players: Dictionary = state.get("players", {})
 	var a: Dictionary = players.get(battle.get("aPlayerId", ""), {})
 	var b: Dictionary = players.get(battle.get("bPlayerId", ""), {})

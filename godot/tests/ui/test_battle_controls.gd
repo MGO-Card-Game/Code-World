@@ -62,7 +62,8 @@ func _test_choices(resolution: String) -> void:
 	var defender := B if attacker == A else A
 	var intro := panel.opening
 	check.call(intro.is_visible_in_tree() and intro.name_a.position.x < intro.versus.position.x and intro.versus.position.x < intro.name_b.position.x
-		and not main.overlay_host.has_node("DebugSeat") and not panel.confirm.visible and not panel.hand.visible, "同屏对战开场隐藏席位行与未公开的出牌时机 " + resolution)
+		and not main.overlay_host.has_node("DebugSeat") and not panel.confirm.visible and not panel.hand.visible
+		and not panel.minimize.visible, "同屏对战开场隐藏席位行、观战按钮与未公开的出牌时机 " + resolution)
 	main._process(0.3)
 	await _shot("versus")
 	main._process(0.45)

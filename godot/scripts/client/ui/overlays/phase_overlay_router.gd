@@ -311,7 +311,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 
 func sync_info(covered := false, preview := false, picking := false) -> void:
 	var pending := not _has_turn_action and not restore.visible
-	var playing := _playback != null and _playback.is_playing()
+	var playing := _playback != null and _playback.is_playing() and (not restore.visible or _playback.lingering_battle.is_empty())
 	var show_tile := not covered and not preview
 	end_turn.visible = not end_turn.disabled and not picking
 	boss_gate.visible = _can_open_gate and show_tile

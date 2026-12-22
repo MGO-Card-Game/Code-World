@@ -559,18 +559,17 @@ func _impulse_full_slot() -> void:
 			and event.options.buttons.ack.text == "处理装备", "满槽时先完成扣款和伤害，显示待取舍的装备")
 		await _confirm()
 		var overlay = main.outcome_overlay
-		var buttons: Dictionary = overlay.options.buttons
+		var buttons: Dictionary = overlay.comparison.buttons
 		check.call(overlay.visible and overlay.title.text.contains("放弃新品不返金")
-			and buttons.decline.accessibility_description.contains("不返还金币")
-			and buttons["replace-" + shield_id].accessibility_description.contains("回收 +20 金币"), "只回收换下的旧装备")
+			and buttons.decline.text.contains("不返金") and buttons.decline.accessibility_description.contains("不返还金币")
+			and buttons[shield_id].text.contains("+10 金币"), "只回收换下的旧装备")
 		if not replace:
-			overlay.loot.finish_reveal()
 			await _shot("impulseBuy-choice")
-		Pointer.click_button(buttons["replace-" + shield_id] if replace else buttons.decline)
+		Pointer.click_button(buttons[shield_id] if replace else buttons.decline)
 		main._skip_playback()
 		await _settle()
 		buyer = client.room.state.players[seat]
-		check.call(client.room.state.phase.kind == "turnComplete" and buyer.gold == (360 if replace else 340)
+		check.call(client.room.state.phase.kind == "turnComplete" and buyer.gold == (350 if replace else 340)
 			and buyer.equipment.size() == 5 and buyer.equipment.any(func(item): return item.kind == "spikedPauldron") == replace,
 			"冲动消费满槽后替换照常回收，放弃新品不退款 " + str(replace))
 		main._on_leave_room()

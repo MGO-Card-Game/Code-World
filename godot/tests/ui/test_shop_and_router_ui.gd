@@ -29,6 +29,7 @@ func run() -> void:
 	_test_treasure()
 	_test_shop()
 	_test_camp()
+	_test_full_slots()
 	_test_casino()
 	main.get_node("/root/GameClient").room_closed.emit("房间已关闭")
 	check.call(not main.overlay_host.visible and not shop.visible, "leaving the room closes casino")
@@ -151,24 +152,29 @@ func _test_blessings(offer_kind: String) -> void:
 	_events([_narration()])
 	state.phase = {"kind": "blessingChoice", "choice": choice}
 	_broadcast()
+	var compare := outcome.comparison
 	check.call(outcome.is_visible_in_tree() and outcome.title.text.contains("远古祭坛") and outcome.title.text.contains("2/2")
-		and outcome.get_theme_stylebox("panel") is StyleBoxEmpty and outcome.options.columns == 3, "赐福格展示祭坛名称和已满的槽位")
+		and outcome.kicker.text == "赐福槽已满" and compare.buttons.size() == 3, "赐福格展示祭坛名称和已满的槽位")
 	var order := [offer_kind, "giantStrength", "dragonScale"]
 	for kind: String in order:
 		var info := Catalog.blessing_info(kind)
-		var slot := outcome.loot.get_child(order.find(kind))
-		check.call(slot.get_node("Stage/Art/CardName").text == info.name and slot.get_node("Note").text == info.description
-			and slot.get_node("Stage/Art/Icon").texture == Outcome.Sprites.reward_icon(kind), "comparison includes " + kind)
-	for button: Button in outcome.options.get_children():
+		var index := order.find(kind)
+		var slot := compare.offer if index == 0 else compare.buttons[hero.blessings[index - 1].instanceId].get_parent()
+		check.call(slot.find_child("CardName", true, false).text == info.name and slot.find_child("Note", true, false).text == info.description
+			and slot.find_child("Icon", true, false).texture == Outcome.Sprites.reward_icon(kind), "comparison includes " + kind)
+	for button: Button in compare.buttons.values():
 		_locked(button)
 	_step()
-	_press(outcome.options.get_child(0), {"type": "chooseBlessing", "replace": false})
+	_press(compare.buttons.decline, {"type": "chooseBlessing", "replace": false})
 	for i in hero.blessings.size():
-		var button: Button = outcome.options.get_child(i + 1)
-		check.call(button.text == "替换%s" % Catalog.blessing_info(hero.blessings[i].kind).name, "replacement names owned blessing")
+		var button: Button = compare.buttons[hero.blessings[i].instanceId]
+		button.grab_focus()
+		check.call(button.accessibility_name == "换下%s" % Catalog.blessing_info(hero.blessings[i].kind).name
+			and compare.hint.text.contains("攻击" if i == 0 else "防御"), "聚焦赐福显示对应换下对象和属性变化")
 		_press(button, {"type": "chooseBlessing", "replace": true, "replaceInstanceId": hero.blessings[i].instanceId})
 	_broadcast(B)
-	check.call(outcome.waiting.text == "等待青岚选择赐福……" and not outcome.options.visible, "other seat cannot choose a blessing")
+	check.call(outcome.waiting.text == "等待青岚选择赐福……" and compare.buttons.is_empty()
+		and compare.visible and not compare.footer.visible, "other seat cannot choose a blessing")
 
 	hero.blessings = [offered]
 	state.playerDerived[A].merge({"attack": 4, "defense": 2}, true)
@@ -180,6 +186,41 @@ func _test_blessings(offer_kind: String) -> void:
 		and outcome.get_theme_stylebox("panel") is StyleBoxEmpty, "blessing reward shows full definition")
 	_broadcast(B)
 	check.call(outcome.waiting.text == "等待青岚确认新赐福……" and not outcome.options.visible, "other seat waits for blessing receipt")
+
+
+func _test_full_slots() -> void:
+	var compare := outcome.comparison
+	state.activePlayerId = A
+	hero.blessings = [{"kind":"giantStrength", "instanceId":"power"}, {"kind":"dragonScale", "instanceId":"scale"},
+		{"kind":"ancientTreeHeart", "instanceId":"tree"}]
+	hero.stageProgress.mountainside.bossDefeated = true
+	hero.maxHp = 28
+	hero.hp = 25
+	state.playerDerived[A].blessingCapacity = 3
+	state.phase = {"kind":"blessingChoice", "choice":{"source":"tile", "winnerId":A, "tileLabel":"远古祭坛",
+		"offered":{"instanceId":"new-gold", "kind":"midasTouch"}}}
+	_events([])
+	_broadcast()
+	main._skip_playback()
+	var tree: Button = compare.buttons.tree
+	check.call(compare.buttons.size() == 4 and outcome.title.text.contains("3/3")
+		and tree.accessibility_description.contains("25/28 → 18/18"), "换下第三项赐福预览生命截断")
+	main._on_decision_request_pending(true)
+	_locked(tree)
+	_locked(compare.buttons.decline)
+	main._on_decision_request_pending(false)
+	_press(tree, {"type":"chooseBlessing", "replace":true, "replaceInstanceId":"tree"})
+
+	hero.blessings = [state.phase.choice.offered]
+	hero.equipment = [{"instanceId":"first", "kind":"fateCoin"}, {"instanceId":"second", "kind":"fateCoin"}]
+	state.phase = {"kind":"equipmentChoice", "choice":{"playerId":A, "source":"reward",
+		"offered":{"instanceId":"new-gear", "kind":"charm"}}}
+	_broadcast()
+	var second: Button = compare.buttons.second
+	check.call(second.text.contains("第2件") and second.text.contains("+78 金币")
+		and compare.buttons.first.text.contains("第1件") and compare.buttons.decline.text.contains("+26 金币"),
+		"同名饰品按槽位标识，两种回收额都计入点石成金")
+	_press(second, {"type":"chooseEquipment", "replaceInstanceId":"second"})
 
 
 func _reveal_reward(action_type: String, caption: String) -> void:

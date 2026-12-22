@@ -142,7 +142,9 @@ func set_request_pending(room: Dictionary, pending: bool) -> void:
 	elif not hand_overlay.phase_key.is_empty():
 		hand_overlay.set_game_state(room.state, room.seat, playback, shop_casino_overlay.phase_key, pending)
 		_sync_overlay_visibility(room.state, room.seat)
-	elif not outcome_overlay.phase_key.is_empty() and outcome_overlay.phase_key[0] in ["scrollDiscardChoice", "pvpPenalty", "statGrowthChoice", "bossGateChoice", "equipmentChoice"]:
+	elif outcome_overlay.comparison.visible:
+		outcome_overlay.comparison.set_locked(pending or playback.is_playing())
+	elif not outcome_overlay.phase_key.is_empty() and outcome_overlay.phase_key[0] in ["scrollDiscardChoice", "pvpPenalty", "statGrowthChoice", "bossGateChoice"]:
 		refresh_requested.emit()
 	elif not map_event_overlay.phase_key.is_empty():
 		map_event_overlay.set_game_state(room.state, room.seat, playback, router, pending)

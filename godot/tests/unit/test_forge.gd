@@ -182,8 +182,8 @@ func _evolution() -> void:
 		check.call(Forge.enhance_price(blade, r) == cost and Forge.inscription_price(blade, {"kind":"might"}, r) == 40 + level * 20
 			and Forge.inscription_price(blade, {"kind":"frostNail"}, r) == 100 + level * 20, "按当前档位报价 " + tier)
 		var scrap := game.snapshot()
-		check.call(Pve.Economy.salvage_equipment(scrap, scrap.players[A], blade, r) == [20, 40, 80, 120][level],
-			"回收使用实例稀有度 " + tier)
+		check.call(Pve.Economy.salvage_equipment(scrap, scrap.players[A], blade, r) == [10, 20, 40, 60][level],
+			"自动回收按实例当前品质的商栈基价打五折 " + tier)
 		if level == 3:
 			_reject(game, A, SWORD)
 			break
@@ -233,8 +233,8 @@ func _evolution_transfer() -> void:
 		and game._state.phase.kind == "equipmentChoice", "交付里·鬼切进入满槽选择")
 	var gold: int = game._state.players[A].gold
 	var declined := Game.EngineRules.game_reducer(game._state, {"type":"chooseEquipment"}, r, 0)
-	check.call(declined.players[A].gold == gold + 120 and declined.players[A].equipment == [fresh], "放弃交来的里·鬼切按 PR 回收")
-	check.call(game.submit(A, {"type":"chooseEquipment","replaceInstanceId":"other"}) and game._state.players[A].gold == gold + 20
+	check.call(declined.players[A].gold == gold + 60 and declined.players[A].equipment == [fresh], "放弃交来的里·鬼切按 PR 半价回收")
+	check.call(game.submit(A, {"type":"chooseEquipment","replaceInstanceId":"other"}) and game._state.players[A].gold == gold + 10
 		and game._state.players[A].equipment[0].inscription == "might" and game.view_for(B).playerDerived[A].attack == 8
 		and game.view_for(B).playerDerived[B].attack == 5, "接受里·鬼切只回收旧 N 武器，进化和铭刻不丢失")
 

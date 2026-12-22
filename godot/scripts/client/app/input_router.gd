@@ -97,7 +97,8 @@ func handle_input(event: InputEvent) -> bool:
 			space_fast = false
 			return true
 		if playback.is_playing() and is_instance_valid(overlay_host.battle_panel) and overlay_host.battle_panel.is_visible_in_tree() and not overlay_host.inspect_overlay.visible:
-			space_fast = event.pressed
+			# 联机战斗始终跟随房间倍速，空格也不能触发当前聚焦的按钮。
+			space_fast = event.pressed and not room.has("fastPlayback")
 			return true
 	return false
 

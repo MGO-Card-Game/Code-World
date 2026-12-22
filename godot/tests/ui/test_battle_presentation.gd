@@ -254,7 +254,7 @@ func _test_battle_art() -> void:
 		var field := fighter.get_global_rect()
 		var art := fighter.portrait.get_global_rect()
 		var hud := fighter._hud.get_global_rect()
-		check.call(art.size == fighter.portrait.texture.get_size() * fighter.summit.step and art.position.y < 0
+		check.call(art.size == fighter.portrait.texture.get_size() * fighter.summit.dragon_scale and art.position.y < 0
 			and field.encloses(fighter.inspect_button.get_global_rect()) and field.encloses(hud) and not hud.intersects(art)
 			and not hud.intersects(panel.get_node("%Cards").get_global_rect()), "龙角出画，点击范围与血条保持在场内 %s" % canvas)
 	window.size = restore_size

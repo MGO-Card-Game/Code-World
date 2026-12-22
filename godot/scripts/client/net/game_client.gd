@@ -4,6 +4,7 @@ extends Node
 
 signal status_changed(status: String)
 signal room_changed(room: Dictionary)
+signal playback_speed_changed(fast: bool)
 signal error_received(message: String)
 signal room_closed(reason: String)
 signal local_debug_edited(seat: String, command: String)
@@ -159,7 +160,16 @@ func join_room(room_code: String, player_name: String) -> void:
 
 
 func start_game() -> void:
-	_send({"type": "startGame", "requestId": _next_request_id()})
+	_send({"type": "startGame", "requestId": _next_request_id(), "fastPlayback": load_fast_playback()})
+
+
+func can_change_room_speed() -> bool:
+	return status == "online" and room.has("fastPlayback") and room.seat == room.hostSeat
+
+
+func request_playback_speed(fast: bool) -> void:
+	if can_change_room_speed() and not _send({"type":"setPlaybackSpeed", "fastPlayback":fast}):
+		_handle_socket_closed("发送演出倍速失败")
 
 
 func is_local_game() -> bool:
@@ -403,6 +413,14 @@ func _handle_message(message: Dictionary) -> void:
 			}
 			_set_status("online")
 			room_changed.emit(room)
+		"playbackSpeed":
+			# 调速与行动回执独立，保留尚未确认的请求和当前演出。
+			if status != "online" or not room.has("fastPlayback") or message.get("fastPlayback") is not bool:
+				return
+			room.fastPlayback = message.fastPlayback
+			if can_change_room_speed():
+				save_fast_playback(room.fastPlayback)
+			playback_speed_changed.emit(room.fastPlayback)
 		"error":
 			_clear_in_flight()
 			if message.has("nextRequestId") and room.has("nextRequestId"):

@@ -106,6 +106,15 @@ func _play() -> void:
 	if not await _wait("start two games", func(): return clients.all(func(p: Client): return p.room.get("state") is Dictionary)): return
 	var other := c.room.duplicate(true)
 	var original_id: String = a.room.gameId
+	b._send({"type":"setPlaybackSpeed", "fastPlayback":true})
+	if not await _wait("non-owner speed", func(): return notices.get(b, "").contains("房主")): return
+	notices.erase(b)
+	var original := b.room.duplicate(true)
+	a.request_playback_speed(true)
+	if not await _wait("room speed", func(): return a.room.fastPlayback and b.room.fastPlayback): return
+	if b.room != original.merged({"fastPlayback":true}, true) or b.load_fast_playback() or not a.load_fast_playback():
+		failure = "speed changed game state or wrong profile"
+		return
 	for client in clients:
 		var state: Dictionary = client.room.state
 		if state.has("rngSeed") or state.map.has("seed") or client.can_debug_local() or state.phase.kind != "awaitingRoll":
@@ -140,6 +149,9 @@ func _play() -> void:
 	if not await _rejoin(a, b): return
 	a.dispatch({"type":"restart"})
 	if not await _wait("owner restart", func(): return a.room.gameId != original_id and b.room.gameId == a.room.gameId): return
+	if not a.room.fastPlayback or not b.room.fastPlayback or not a.can_change_room_speed() or b.can_change_room_speed():
+		failure = "speed or control lost after reconnect and restart"
+		return
 	actor._send_frame(first_frame)
 	if not await _wait("stale roll", func(): return notices.has(actor)): return
 	notices.erase(actor)

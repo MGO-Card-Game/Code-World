@@ -8,11 +8,30 @@ const BOUNDS := {"N":[18,22,23,27], "R":[36,44,45,55], "SR":[72,88,90,110], "PR"
 
 
 func run() -> void:
+	_auto_salvage()
 	for place in ["shop", "start", "gate", "forge"]:
 		_prices(place)
 		_sell(place)
 	_forge()
 	_room()
+
+
+func _auto_salvage() -> void:
+	for replace in [false, true]:
+		var game := Game.new(108)
+		var state := game._state
+		state.activePlayerId = A
+		var hero: Dictionary = state.players[A]
+		Resources.grant_equipment(state, hero, r, "sword")
+		var first: String = hero.equipment[0].instanceId
+		Resources.grant_equipment(state, hero, r, "sword")
+		var action := {"type":"chooseEquipment"}
+		if replace:
+			action.replaceInstanceId = first
+		var before: int = hero.gold
+		check.call(game.submit(A, action) and game._state.players[A].gold == before + 10
+			and (game._state.players[A].equipment[0].instanceId != first) == replace,
+			"同名同品质装备换下或放弃的自动回收收益相同 " + str(replace))
 
 
 func _enter(game: Game, place: String, seat := A) -> void:

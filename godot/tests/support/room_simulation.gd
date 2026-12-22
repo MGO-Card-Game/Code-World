@@ -43,6 +43,8 @@ func _received(peer: String, bytes: PackedByteArray) -> void:
 			max_size = maxi(max_size, bytes.size())
 			rooms[peer] = message.room
 			errors.erase(peer)
+		"playbackSpeed":
+			rooms[peer].fastPlayback = message.fastPlayback
 		"error":
 			errors[peer] = message.message
 			if message.has("nextRequestId") and rooms.has(peer):

@@ -41,6 +41,7 @@ var _members: Array[Member] = []
 var _game: Game
 var _code := ""
 var _game_id := ""
+var _fast_playback := false
 var _revision := 0
 var _paired_action := ""
 var _closed := false
@@ -101,10 +102,11 @@ func join(peer: String, player_name: String, versions: Dictionary, resuming := f
 	return ""
 
 
-func start(peer: String) -> String:
+func start(peer: String, fast_playback: Variant = false) -> String:
 	poll()
 	if _closed or _members.is_empty() or _members[0].peer != peer: return _reject(peer, "只有房主可以开始游戏")
 	if _game != null: return _reject(peer, "对局已经开始")
+	if fast_playback is not bool: return _reject(peer, "演出倍速无效")
 	if _members.size() < 2: return _reject(peer, "至少需要两名玩家")
 	if not _all_online(): return _reject(peer, "请等待所有玩家重新连接")
 	var names := {}
@@ -114,9 +116,25 @@ func start(peer: String) -> String:
 	var game := Game.new(seed_value, names, names.keys())
 	if not game.has_seat(SEATS[0]): return _reject(peer, "无法创建对局，请检查规则数据")
 	_game = game
+	_fast_playback = fast_playback
 	_replay = {"seed": seed_value, "names": names, "seats": names.keys(), "steps": []}
 	_new_game_id()
 	_broadcast(true)
+	return ""
+
+
+## 倍速跟随房间，重开时保留。单独广播，避免改变行动版本或打断双方同时选牌。
+func set_playback_speed(peer: String, fast: Variant) -> String:
+	poll()
+	if _closed or _game == null: return _reject(peer, "对局尚未开始")
+	if _member(peer) != _members[0]: return _reject(peer, "只有房主可以调整演出倍速")
+	if fast is not bool: return _reject(peer, "演出倍速无效")
+	if _fast_playback == fast: return ""
+	_fast_playback = fast
+	var packet := Protocol.encode({"type":"playbackSpeed", "fastPlayback":_fast_playback})
+	for member in _members:
+		if member.online():
+			packet_ready.emit(member.peer, packet)
 	return ""
 
 
@@ -318,6 +336,7 @@ func _send_view(member: Member, events: bool, resumed: bool) -> void:
 		"hostSeat": SEATS[0], "seat": member.seat, "capacity": _capacity, "members": members,
 		"gameId": _game_id, "revision": _revision, "nextRequestId": member.next_request, "state": null}
 	if _game != null:
+		room.fastPlayback = _fast_playback
 		room.state = Protocol.public_state(_game, member.seat, events)
 		_game.add_final_scores(room)
 	if resumed:

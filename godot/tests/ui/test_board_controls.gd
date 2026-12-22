@@ -428,13 +428,20 @@ func _test_party(resolution: String) -> void:
 	await _shot("party-journal-" + resolution)
 	Pointer.click_button(main.board_controls.journal)
 	Pointer.click_button(main.playback_speed)
+	check.call(main.playback_speed.disabled and main.playback_speed.text == "1×"
+		and main.playback_speed.tooltip_text.contains("只有房主"), "来客只读房间倍速 " + resolution)
+	sim.host.set_playback_speed("a", true)
+	client._handle_message(JSON.parse_string(sim.packets.b.get_string_from_utf8()))
+	check.call(main.playback_speed.text == "2×" and not client.load_fast_playback(),
+		"跟随房主切速不覆盖本机偏好 " + resolution)
 	Pointer.click_button(first)
 	sim.reconnect("b", "back")
 	client._handle_message({"type":"roomState", "room":sim.rooms.back})
 	check.call(not info.visible and local.hp_bar.large and local.position.y == board.size.y - 96
 		and notes.size() == 1 and roster.journal.texts().count(notes[0]) == 1 and main.playback_speed.text == "2×"
 		and not main.playback.is_playing(), "回座后保留本席和倍速，手记不重复、演出不重播 " + resolution)
-	Pointer.click_button(main.playback_speed)
+	sim.host.set_playback_speed("a", false)
+	client._handle_message(JSON.parse_string(sim.packets.back.get_string_from_utf8()))
 	var original: Callable = main.router.dispatch_callable
 	var actions := []
 	main.router.dispatch_callable = func(action: Dictionary) -> void:

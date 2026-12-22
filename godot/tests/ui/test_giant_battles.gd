@@ -7,7 +7,7 @@ const CANVASES := [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)
 	Vector2i(960, 720), Vector2i(1280, 540), Vector2i(960, 900), Vector2i(1920, 540)]
 const EYES := {
 	"frostFang": Rect2(121, 54, 36, 10),
-	"dragon": Rect2(53, 95, 20, 15),
+	"dragon": Rect2(108, 184, 38, 32),
 }
 var double_speed := false
 
@@ -38,7 +38,9 @@ func run() -> void:
 
 
 func _test_art() -> void:
-	for sprite: Texture2D in [Giants.SUMMIT_HERO, Giants.THRUST, Giants.PORTRAITS.dragon, Giants.DRAGON_CLAW]:
+	check.call(Giants.PORTRAITS.dragon.get_size() == Vector2(598, 374)
+		and Giants.DRAGON_CLAW.get_size() == Vector2(370, 226), "巨龙与爪使用同一精细度的双倍贴图")
+	for sprite: Texture2D in [Giants.SUMMIT_HERO, Giants.THRUST]:
 		var palette := {}
 		var image := sprite.get_image()
 		for y in image.get_height():
@@ -47,7 +49,7 @@ func _test_art() -> void:
 				if c.a > 0.0:
 					palette[c.to_rgba32()] = true
 		check.call(palette.size() <= 32 and palette.has(Color("0d0914").to_rgba32()),
-			"峰顶使用有限色板和统一墨线 " + sprite.resource_path)
+			"峰顶旅者使用有限色板和统一墨线 " + sprite.resource_path)
 	for pose: Texture2D in [Giants.BACK, Giants.SUMMIT_HERO, Giants.THRUST]:
 		var seen := {}
 		var original := pose.get_image().get_data()
@@ -112,7 +114,7 @@ func _composition(enemy: String) -> void:
 		check.call(traveler.end.x < art.position.x and traveler.position.y > eyes.end.y
 			and hero.portrait.texture == Giants.traveler(Color(player.color), Giants.SUMMIT_HERO)
 			and traveler.size == Giants.SUMMIT_HERO.get_size() * unit
-			and art.size == Giants.PORTRAITS.dragon.get_size() * boss.summit.step
+			and art.size == Vector2(299, 187) * boss.summit.step
 			and arena.encloses(boss.inspect_button.get_global_rect()), "旅者立于左下，龙头在右上，点击范围留在场内")
 		check.call(rim > 0 and panel.strike.visible and not panel.strike.active
 			and panel.strike.global_position.x > eyes.end.x and panel.strike.global_position.y < rim

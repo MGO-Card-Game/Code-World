@@ -8,7 +8,7 @@ const LossPicker = preload("res://scripts/client/ui/overlays/loss_picker.gd")
 const JourneyArt = preload("res://scripts/client/ui/art/journey_art.gd")
 const FinalStandings = preload("res://scripts/client/ui/overlays/final_standings.gd")
 const GrowthCard = preload("res://scripts/client/ui/overlays/growth_card.gd")
-const Preview = preload("res://scripts/client/ui/overlays/equipment_preview.gd")
+const Replacement = preload("res://scripts/client/ui/overlays/replacement_choice.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const EMBLEMS := {
 	"bossGateChoice": "key",
@@ -24,9 +24,8 @@ var loss := LossPicker.new()
 var standings := FinalStandings.new()
 var art := JourneyArt.new()
 var boss_skills := Label.new()
-var equipment_hint := Label.new()
+var comparison := Replacement.new()
 var _decision := ""
-var _previews := {}
 var _growth_before := {}
 
 
@@ -43,12 +42,9 @@ func _ready() -> void:
 	body.move_child(boss_skills, 1)
 	body.add_child(standings)
 	body.move_child(standings, 2)
-	equipment_hint.hide()
-	equipment_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	equipment_hint.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-	equipment_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	equipment_hint.custom_minimum_size.y = 20
-	_reward_footer.add_child(equipment_hint)
+	body.add_child(comparison)
+	_reward_footer.add_child(comparison.footer)
+	comparison.chosen.connect(action_requested.emit)
 
 
 func _draw() -> void:
@@ -75,8 +71,7 @@ func _set_phase_key(key: Array) -> void:
 		add_theme_stylebox_override("panel", _decision_frame)
 		_decision = ""
 		queue_redraw()
-	equipment_hint.hide()
-	_previews.clear()
+	comparison.clear()
 	_growth_before = {}
 	super._set_phase_key(key)
 
@@ -195,8 +190,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 				loss.present(player, state.pvpPenaltyAmounts, decision, options.locked)
 		"pveReward":
 			_show_reward(decision, player.name, mine, playback, state.phase.get("handPending", false))
-		"equipmentChoice":
-			_show_equipment(decision, player, mine)
+		"equipmentChoice", "blessingChoice":
+			_show_comparison(decision, player, mine, kind == "blessingChoice", state.playerDerived[owner])
 		"scrollDiscardChoice":
 			kicker.text = decision.scrollName
 			title.text = "%s选择要弃掉的卷轴" % player.name
@@ -206,8 +201,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 				loss.present(player, {}, decision, options.locked)
 		"bossGateChoice":
 			_show_gate(decision, state, player, mine)
-		"blessingChoice":
-			_show_blessing_choice(decision, state, player, mine)
 		"blessingReward":
 			kicker.text = "获得赐福"
 			title.text = "%s在%s获得了新的赐福" % [player.name, decision.tileLabel]
@@ -330,23 +323,27 @@ func _show_gate(choice: Dictionary, state: Dictionary, player: Dictionary, mine:
 	Palette.style_ghost_button(options.buttons.decline)
 
 
-func _show_blessing_choice(choice: Dictionary, state: Dictionary, winner: Dictionary, mine: bool) -> void:
-	kicker.text = "赐福抉择"
-	title.text = "%s在%s发现新的赐福" % [winner.name, choice.tileLabel]
-	title.text += "  ·  赐福槽位 %d/%d" % [winner.blessings.size(), state.playerDerived[choice.winnerId].blessingCapacity]
-	waiting.text = "等待%s选择赐福……" % winner.name
-	var entries := [LootCards.item("blessing", choice.offered.kind, "新赐福")]
-	var keys := ["decline"]
-	if mine:
-		options.set_action("decline", "放弃新赐福", {"type": "chooseBlessing", "replace": false})
-	for current: Dictionary in winner.blessings:
-		var item := LootCards.item("blessing", current.kind, "已有赐福")
-		entries.append(item)
-		if mine:
-			keys.append(current.instanceId)
-			options.set_action(current.instanceId, "替换%s" % item.name,
-				{"type": "chooseBlessing", "replace": true, "replaceInstanceId": current.instanceId})
-	_compare(entries, keys, mine)
+func _show_comparison(choice: Dictionary, player: Dictionary, mine: bool, blessing: bool, derived: Dictionary) -> void:
+	options.hide()
+	var items: Array = []
+	if blessing:
+		items = player.blessings
+		kicker.text = "赐福槽已满"
+		title.text = "%s    ·    %s    ·    赐福 %d/%d" % [
+			player.name, choice.tileLabel, items.size(), derived.blessingCapacity]
+		waiting.text = "等待%s选择赐福……" % player.name
+	else:
+		var info := Catalog.equipment_info(choice.offered.kind)
+		for item: Dictionary in player.equipment:
+			if Catalog.equipment_info(item.kind).category == info.category:
+				items.append(item)
+		kicker.text = "装备槽已满"
+		title.text = "%s    ·    %s %d/%d" % [
+			player.name, info.categoryName, items.size(), Rules.load_rules().slots[info.category]]
+		if not choice.get("salvageOnDecline", true):
+			title.text += "    ·    放弃新品不返金"
+		waiting.text = "等待%s选择装备……" % player.name
+	comparison.present(player, choice, items, blessing, mine, options.locked)
 
 
 func _show_treasure(notice: Dictionary, player_name: String, mine: bool, playback: Playback, hand_pending: bool) -> void:
@@ -439,72 +436,3 @@ func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback:
 	if mine:
 		var label := "收下奖励并选择成长" if notice.get("statGrowth", false) else "收下奖励"
 		_claim("acknowledgePveReward", "整理手牌" if hand_pending else label)
-
-
-func _show_equipment(choice: Dictionary, player: Dictionary, mine: bool) -> void:
-	var offered := LootCards.item("equipment", choice.offered.kind, "新装备")
-	offered.info = Catalog.equipped_info(choice.offered)
-	kicker.text = "装备槽已满"
-	var salvage: bool = choice.get("salvageOnDecline", true)
-	var policy := "换下或放弃的装备将折算为金币" if salvage else "放弃新品不返金，换下的旧装备照常回收"
-	title.text = "%s获得了%s  ·  %s" % [player.name, offered.name, policy]
-	waiting.text = "等待%s选择装备……" % player.name
-	var keys := []
-	var entries := []
-	for item: Dictionary in player.get("equipment", []):
-		var owned := LootCards.item("equipment", item.kind, "已装备")
-		owned.info = Catalog.equipped_info(item)
-		if owned.info.get("category") != offered.info.category:
-			continue
-		entries.append(owned)
-		if mine:
-			var key := "replace-" + str(item.instanceId)
-			keys.append(key)
-			options.set_action(key, "替换%s" % owned.name, {"type": "chooseEquipment", "replaceInstanceId": item.instanceId},
-				false, owned.icon)
-			_equipment_preview(key, Preview.describe(player, item, choice.offered))
-	entries.append(offered)
-	keys.append("decline")
-	if mine:
-		options.set_action("decline", "放弃新装备", {"type": "chooseEquipment"})
-		_equipment_preview("decline", Preview.describe(player, {}, choice.offered) if salvage else "不返还金币    保留原装备")
-		equipment_hint.show()
-		_refresh_equipment_hint()
-	_compare(entries, keys, mine)
-
-
-func _compare(entries: Array, keys: Array, mine: bool) -> void:
-	for entry: Dictionary in entries:
-		entry.info = entry.info.merged({"description": card_description(entry.info)}, true)
-	loot.present(entries)
-	if not mine:
-		return
-	# 与上方物品同列，滚动长说明时也能看到要替换的对象。
-	options.keep_order(keys)
-	options.columns = loot.columns
-	options.add_theme_constant_override("h_separation", LootCards.GAP)
-	for button: Button in options.get_children():
-		button.custom_minimum_size = Vector2(LootCards.WIDTHS[loot.columns], 38)
-
-
-func _equipment_preview(key: String, hint: String) -> void:
-	var button := options.buttons[key]
-	if not _previews.has(key):
-		button.mouse_entered.connect(_refresh_equipment_hint.bind(key))
-		button.focus_entered.connect(_refresh_equipment_hint.bind(key))
-		button.mouse_exited.connect(_refresh_equipment_hint)
-		button.focus_exited.connect(_refresh_equipment_hint)
-	button.accessibility_description = hint
-	_previews[key] = hint
-
-
-func _refresh_equipment_hint(key := "") -> void:
-	if key.is_empty():
-		for id: String in _previews:
-			if options.buttons[id].has_focus() or options.buttons[id].is_hovered():
-				key = id
-				break
-	if _previews.has(key):
-		equipment_hint.text = options.buttons[key].text + "    ·    " + _previews[key]
-	elif _previews.has("decline"):
-		equipment_hint.text = "放弃新装备    ·    %s    ·    悬停或聚焦查看替换效果" % _previews.decline.get_slice("    ", 0)

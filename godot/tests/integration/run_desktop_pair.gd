@@ -27,6 +27,7 @@ func _run() -> void:
 	profiles = DirAccess.create_temp("dicebound_pair_")
 	client = root.get_node("GameClient")
 	client.identity_path = profiles.get_current_dir().path_join("identity.cfg")
+	client.save_fast_playback(owner)
 	client.error_received.connect(func(message: String): failure = message)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
@@ -105,10 +106,19 @@ func _play() -> void:
 	else:
 		_signal_file("joined", "ready")
 	if not await _wait("game", func(): return main.game_panel.visible): return
-	# 兼容用 --main-pack 复验旧测试包。新客户端分别以 1× 和 2× 观察同一次投骰。
-	var speed := main.get_node_or_null("PlaybackSpeed") as Button
-	if speed != null and not owner:
+	var speed: Button = main.playback_speed
+	if not speed.button_pressed or speed.disabled == owner or client.load_fast_playback() != owner:
+		failure = "opening speed, host permission or profile mismatch"
+		return
+	if owner:
+		if not await _wait("guest at 2x", func(): return FileAccess.file_exists(exchange.path_join("fast"))): return
 		if not await _click(speed): return
+	else:
+		_signal_file("fast", "ready")
+	if not await _wait("room at 1x", func(): return speed.text == "1×" and not client.room.fastPlayback): return
+	if client.load_fast_playback() or main._presentation_rate != 1.0:
+		failure = "room speed did not update"
+		return
 	var actor: bool = client.room.seat == client.room.state.activePlayerId
 	if actor:
 		var die: Button = main.router.movement_die
@@ -116,11 +126,10 @@ func _play() -> void:
 		if not await _click(die): return
 	if not await _wait("first roll", func(): return client.room.get("state", {}).get("lastEvents", []).any(
 			func(event: Dictionary): return event.type == "movementRolled")): return
-	if speed != null:
-		if speed.button_pressed != (not owner) or client.load_fast_playback() != (not owner):
-			failure = "playback speed crossed client profiles"
-			return
-		print("Local playback speed: ", speed.text)
+	if speed.button_pressed or speed.disabled == owner:
+		failure = "roll reset room speed or permission"
+		return
+	print("Room playback speed: 2× -> ", speed.text)
 	var event: Dictionary = client.room.state.lastEvents.filter(func(item: Dictionary): return item.type == "movementRolled")[0]
 	var result := JSON.stringify([client.room.gameId, client.room.revision, event]).sha256_text()
 	if owner:

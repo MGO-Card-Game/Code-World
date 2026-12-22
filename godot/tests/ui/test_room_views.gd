@@ -50,6 +50,33 @@ func _check_turn_audio(main: Node, client: Client) -> void:
 			main._on_leave_room()
 
 
+func _check_battle_speed(main: Node, client: Client) -> void:
+	var sim := _encounter()
+	var game := sim.host._game
+	game._state.lastEvents.clear()
+	Pve.start_battle(game._state, game._state.players[A], "pvp", B, game._data)
+	sim.host._broadcast(true)
+	client._handle_message(JSON.parse_string(sim.packets.b.get_string_from_utf8()))
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	main.get_viewport().push_input(space, true)
+	main._process(0.1)
+	check.call(main.battle_panel.visible and not main.inputs.space_fast and main.playback.queue.remaining_ms() == 600,
+		"联机战斗不能用空格单独加速")
+	space.pressed = false
+	main.get_viewport().push_input(space, true)
+	client._in_flight_request = str(client.room.nextRequestId)
+	sim.host.set_playback_speed("a", true)
+	client._handle_message(JSON.parse_string(sim.packets.b.get_string_from_utf8()))
+	main._process(0.1)
+	check.call(main.playback.queue.remaining_ms() == 400 and main.battle_panel.presentation_rate == 2.0
+		and client.has_pending_action(), "切速从战斗当前进度继续，保留待确认的行动")
+	client._clear_in_flight()
+	main._on_leave_room()
+	check.call(not main.playback_speed.disabled and not main.playback_speed.button_pressed, "来客离房恢复本机速度与调速权限")
+
+
 func _check_trade_prefill(main: Node, client: Client) -> void:
 	var sim := _market()
 	var game := sim.host._game
@@ -312,3 +339,4 @@ func run(main: Node, client: Client) -> void:
 	main._on_leave_room()
 	_public_transfers(main, client)
 	_check_turn_audio(main, client)
+	_check_battle_speed(main, client)

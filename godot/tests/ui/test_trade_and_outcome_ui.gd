@@ -2,6 +2,7 @@ extends "res://tests/support/action_case.gd"
 
 const Trade = preload("res://scripts/client/ui/trade/trade_overlay.gd")
 const Outcome = preload("res://scripts/client/ui/overlays/outcome_overlay.gd")
+const Preview = preload("res://scripts/client/ui/overlays/equipment_preview.gd")
 const Multi = preload("res://scripts/shared/rules/multiplayer.gd")
 const A := "player1"
 const B := "player2"
@@ -230,9 +231,9 @@ func _test_oni_preview() -> void:
 	var blade := {"kind":"oniBlade","instanceId":"blade","enhanceLevel":2}
 	var evolved := {"kind":"oniBladeAwakened","instanceId":"rare","enhanceLevel":3}
 	var holder: Dictionary = state.players[A].merged({"equipment":[blade],"blessings":[],"baseAttack":5}, true)
-	var replace := Outcome.Preview.describe(holder, blade, evolved)
-	var decline := Outcome.Preview.describe(holder, {}, evolved)
-	check.call(replace.contains("回收 +80 金币") and replace.contains("攻击 7 → 8") and decline.contains("回收 +120 金币")
+	var replace := Preview.describe(holder, blade, evolved)
+	var decline := Preview.describe(holder, {}, evolved)
+	check.call(replace.contains("回收 +40 金币") and replace.contains("攻击 7 → 8") and decline.contains("回收 +60 金币")
 		and holder.equipment == [blade], "回收预览区分已穿戴的 SR 鬼切和新收到的 PR 里·鬼切")
 
 

@@ -4,25 +4,42 @@ const RulesData = preload("res://scripts/shared/data/rules_data.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const Economy = preload("res://scripts/shared/rules/economy.gd")
+const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 
 
-## 在独立副本上沿用实际的卸装、穿戴、生命上限和金币倍率规则，不写入对局。
 static func describe(player: Dictionary, removed: Dictionary, offered := {}, changes_only := false) -> String:
+	var result := compare(player, removed, offered, false, changes_only)
+	var parts := PackedStringArray()
+	if not offered.is_empty():
+		parts.append("回收 +%d 金币" % result.gold)
+	if removed.is_empty():
+		parts.append("保留原装备")
+	elif not result.delta.is_empty():
+		parts.append(result.delta)
+	return "装备的特殊效果失效" if parts.is_empty() else "    ".join(parts)
+
+
+## 在玩家副本上按结算顺序计算。金额单独给按钮使用，不从预览文案反解析。
+static func compare(player: Dictionary, removed: Dictionary, offered: Dictionary, blessing: bool, changes_only := true) -> Dictionary:
 	var data := RulesData.load_rules()
 	var copy := player.duplicate(true)
 	var scratch := {"nextEventId": 1, "lastEvents": []}
-	var parts := PackedStringArray()
-	if not removed.is_empty():
+	var gold := 0
+	if blessing:
+		Blessings.detach_blessing(scratch, copy, data, removed.instanceId)
+		Blessings.apply_blessing(scratch, copy, offered.duplicate(true), data)
+	elif not removed.is_empty():
 		Resources.remove_equipment_stats(scratch, copy, removed.instanceId, data)
 		if not offered.is_empty():
 			Resources.apply_equipment_stats(scratch, copy, offered.duplicate(true), data)
-	if not offered.is_empty():
+	if not blessing and not offered.is_empty():
 		var salvaged := offered if removed.is_empty() else removed
-		var gold := Economy.salvage_equipment(scratch, copy, salvaged, data)
-		parts.append("回收 +%d 金币" % gold)
-	if removed.is_empty():
-		parts.append("保留原装备")
-		return "    ".join(parts)
+		gold = Economy.salvage_equipment(scratch, copy, salvaged, data)
+	return {"gold": gold, "delta": "" if removed.is_empty() else _delta(player, copy, data, changes_only)}
+
+
+static func _delta(player: Dictionary, copy: Dictionary, data: Dictionary, changes_only: bool) -> String:
+	var parts := PackedStringArray()
 	for stat: String in ["attack", "defense"]:
 		var before := Selectors.combat_stat(player, stat, data)
 		var after := Selectors.combat_stat(copy, stat, data)
@@ -43,6 +60,4 @@ static func describe(player: Dictionary, removed: Dictionary, offered := {}, cha
 		var count := Selectors.bonus(copy, "diceCount", die, data) - Selectors.bonus(player, "diceCount", die, data)
 		if count:
 			parts.append("%s骰数量 %+d" % [label, count])
-	if parts.is_empty():
-		return "装备的特殊效果失效"
 	return "    ".join(parts)

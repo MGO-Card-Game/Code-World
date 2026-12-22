@@ -272,6 +272,7 @@
       "SR": 80
     },
     "equipmentResale": {
+      "autoSalvagePercent": 50,
       "forgePremiumPercent": 25,
       "spreadPercent": 10
     },

@@ -150,11 +150,11 @@ func _lobby() -> void:
 	var sim := Sim.new()
 	var host := sim.host
 	var versions := Protocol.versions()
-	check.call(versions.content.length() == 64 and versions.protocol == 3, "内容指纹与主动报价协议版本")
+	check.call(versions.content.length() == 64 and versions.protocol == 4, "内容指纹与房间演出倍速协议版本")
 	check.call(not host.create("a", "房主", 5).is_empty() and host.create("a", "房主", 4).is_empty(), "房间只接纳两至四席")
 	check.call(not host.start("a").is_empty(), "一人不能开局")
 	check.call(host.join("x", "路人", versions).contains("成员") and not sim.rooms.has("x"), "拒绝未经验证的来客")
-	check.call(host.join("b", "客人", versions.merged({"protocol":2}, true)).contains("协议") and not sim.rooms.has("b"),
+	check.call(host.join("b", "客人", versions.merged({"protocol":3}, true)).contains("协议") and not sim.rooms.has("b"),
 		"协议版本不兼容，不发视图")
 	check.call(host.join("b", "客人", versions.merged({"content":"old"}, true)).contains("内容") and not sim.rooms.has("b"),
 		"内容版本不兼容，不发视图")
@@ -418,8 +418,13 @@ func _battle() -> void:
 	sim.act("a", {"type":"chooseEncounterIntent", "side":"a", "intent":"battle"})
 	var other := sim.request("b", {"type":"submitScrollChoice", "side":"b"})
 	sim.act("a", {"type":"submitScrollChoice", "side":"a"})
+	var revision: int = sim.rooms.b.revision
+	var replay := sim.host.replay()
+	check.call(sim.host.set_playback_speed("a", true).is_empty() and sim.rooms.b.revision == revision
+		and sim.rooms.values().all(func(view: Dictionary): return view.fastPlayback) and sim.host.replay() == replay,
+		"选牌期间全房同步倍速，保留行动版本与回放")
 	check.call(sim.host.receive("b", other).is_empty() and sim.host.snapshot().phase.battle.round == 2,
-		"双端同轮选择按同一版本提交可结算")
+		"切速不影响双端按同一版本提交的选牌")
 	var stale: Dictionary = JSON.parse_string(other.get_string_from_utf8())
 	stale.requestId = sim.rooms.b.nextRequestId
 	check.call(not sim.host.receive("b", Protocol.encode(stale)).is_empty() and sim.host.snapshot().phase.battle.choiceB.status == "pending",

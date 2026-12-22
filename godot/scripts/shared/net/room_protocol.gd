@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Transport-independent frame format. Peer handles and verified member IDs
 ## belong to the transport. They are never accepted from a game action.
-const VERSION := 3
+const VERSION := 4
 const MAX_REQUEST_BYTES := 64 * 1024
 const VIEW_FIELDS := [
 	"players", "turnOrder", "unavailablePlayerIds", "activePlayerId", "landingPlayerId", "startingPlayerId",

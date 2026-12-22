@@ -277,7 +277,7 @@ func _layout() -> void:
 			summit = Summit.new(size)
 		if portrait.texture != null:
 			if summit:
-				portrait.size = portrait.texture.get_size() * (summit.hero_scale if left else summit.step)
+				portrait.size = portrait.texture.get_size() * (summit.hero_scale if left else summit.dragon_scale)
 				_actor_slot.size = Giants.SUMMIT_HERO.get_size() * summit.hero_scale if left else portrait.size
 			else:
 				portrait.size = portrait.texture.get_size() * unit

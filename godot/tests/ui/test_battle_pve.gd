@@ -361,23 +361,26 @@ func _test_ending(equipment_first: bool) -> void:
 
 
 func _test_equipment_options() -> void:
-	var offered := outcome.loot.get_child(1)
-	check.call(outcome.title.text.contains("青岚获得了嗜血战甲") and offered.get_node("Source").text.contains("SR · 防具")
-		and offered.get_node("Note").text.contains("【额外伤害】") and offered.get_node("Note").text.contains("防御骰上限 +1"),
+	var compare := outcome.comparison
+	var offered := compare.offer
+	var note := offered.find_child("Note", true, false) as Label
+	check.call(outcome.title.text.contains("防具 1/1") and offered.find_child("CardName", true, false).text == "嗜血战甲"
+		and note.text.contains("【额外伤害】") and note.text.contains("防御骰上限 +1"),
 		"new item details from catalog")
-	check.call(outcome.loot.get_child_count() == 2 and outcome.loot.get_child(0).find_child("CardName", true, false).text == "边境皮甲"
-		and offered.get_node("Stage/Art/Icon").texture == Outcome.ShopArt.icon("bloodthirstyBattleplate")
-		and outcome.options.columns == 2, "新旧装备并排对照，仅列出同类可替换装备")
-	check.call(outcome.options.get_child_count() == 2, "only same-category equipment plus decline")
-	var replace: Button = outcome.options.get_child(0)
-	var decline: Button = outcome.options.get_child(1)
-	check.call(replace.text == "替换边境皮甲" and replace.icon == Outcome.ShopArt.icon("borderLeather")
-		and decline.text == "放弃新装备" and decline.accessibility_description.contains("+80 金币")
-		and replace.accessibility_description.contains("防御"), "装备取舍显示独立图标、回收额和属性变化")
+	check.call(compare.owned.find_child("CardName", true, false).text == "边境皮甲"
+		and offered.find_child("Icon", true, false).texture == Outcome.ShopArt.icon("bloodthirstyBattleplate")
+		and compare.owned.find_child("Icon", true, false).texture == Outcome.ShopArt.icon("borderLeather")
+		and compare.buttons.size() == 2 and not outcome.loot.visible, "独立对照仅列出同类装备")
+	var replace: Button = compare.buttons.old
+	var decline: Button = compare.buttons.decline
+	check.call(replace.text.contains("换下边境皮甲") and replace.text.contains("+10 金币")
+		and decline.text.contains("放弃新装备") and decline.text.contains("+40 金币")
+		and compare.hint.text.contains("生命") and not outcome.body_scroll.is_ancestor_of(decline),
+		"单槽默认预览属性变化，放弃与换下分别显示回收价")
 	state.lastEvents = [{"id": 26, "type": "narration", "text": "获得装备"}]
 	_broadcast()
 	_broadcast()
-	check.call(outcome.options.get_child(0) == replace and outcome.options.get_child(1) == decline and replace.disabled and decline.disabled, "equipment buttons reused and playback-locked")
+	check.call(compare.buttons.old == replace and compare.buttons.decline == decline and replace.disabled and decline.disabled, "equipment buttons reused and playback-locked")
 	actions.clear()
 	replace.pressed.emit()
 	decline.pressed.emit()
@@ -387,10 +390,11 @@ func _test_equipment_options() -> void:
 	_press(decline, {"type": "chooseEquipment"})
 	state.phase.choice.offered.instanceId = "another"
 	_broadcast()
-	check.call(outcome.options.get_child(0) != replace, "distinct offered item starts new choice instance")
+	check.call(compare.buttons.old != replace, "distinct offered item starts new choice instance")
 	room.seat = "player2"
 	_broadcast()
-	check.call(outcome.waiting.text == "等待青岚选择装备……" and outcome.waiting.is_visible_in_tree() and outcome.options.get_child_count() == 0, "other seat sees equipment decision read-only")
+	check.call(outcome.waiting.text == "等待青岚选择装备……" and outcome.waiting.is_visible_in_tree()
+		and compare.buttons.is_empty() and compare.visible and not compare.footer.visible, "other seat sees equipment decision read-only")
 	room.seat = "player1"
 
 

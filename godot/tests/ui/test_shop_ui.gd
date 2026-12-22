@@ -274,14 +274,20 @@ func _full_slots() -> void:
 	check.call(shop.counter.shop_name.is_visible_in_tree() and shop.counter.speech.get_global_rect().end.y \
 		> shop.counter.portrait.get_global_rect().end.y - 42, "从双饰品切回卷轴，店主对话收回左下角")
 	var accessory: String = client.room.state.phase.shop.offers[4].stock.kind
+	var accessories: Array = _player().equipment.filter(func(item): return Catalog.equipment_info(item.kind).category == "accessory")
 	await _click(_button(4))
 	var outcome = main.outcome_overlay
-	check.call(client.room.state.phase.kind == "equipmentChoice" and outcome.loot.get_child_count() == 3 \
-		and outcome.loot.get_child(2).get_node("Stage/Art/Icon").texture == Art.icon(accessory), "买满槽饰品进入取舍")
+	var comparison = outcome.comparison
+	check.call(client.room.state.phase.kind == "equipmentChoice" and comparison.buttons.size() == 3 \
+		and comparison.offer.find_child("Icon", true, false).texture == Art.icon(accessory), "买满槽饰品进入取舍")
+	check.call(comparison.offer.get_global_rect().end.x < comparison.owned.global_position.x
+		and comparison.footer.global_position.y >= comparison.owned.get_global_rect().end.y
+		and comparison.buttons.decline.global_position.x > comparison.owned.global_position.x
+		and not outcome.body_scroll.get_v_scroll_bar().visible, "饰品新品居左，旧物纵排，放弃固定在右下角")
 	await _shot("swap")
 	check.call(not main.game_menu.get_global_rect().intersects(outcome.minimize.get_global_rect())
 		and outcome.minimize.get_global_rect().end.x + 8 <= main.game_menu.global_position.x, "装备取舍的隐藏与菜单互不遮挡")
-	await _click(outcome.options.get_child(0))
+	await _click(comparison.buttons[accessories[0].instanceId])
 	check.call(shop.is_visible_in_tree() and _player().equipment.any(func(item): return item.kind == accessory) \
 		and _button(4).disabled and shop.options.get_child_count() == 6, "替换后重回原货架")
 	main._on_leave_room()

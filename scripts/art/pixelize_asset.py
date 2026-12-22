@@ -14,7 +14,7 @@ SPECS = json.loads(Path(__file__).with_name("enemy_art_specs.json").read_text(en
 # Close-ups have their own silhouettes. Keep the side-view enemy specs unchanged.
 GIANT_SPRITES = {
     "frostFang": (278, 108), "traveler_back": (42, 48),
-    "dragon": (299, 187), "dragon_claw": (185, 113),
+    "dragon": (598, 374), "dragon_claw": (370, 226),
     "traveler_summit": (68, 52), "traveler_thrust": (90, 56),
 }
 # Each 4×2 map atlas cell has transparent gutters. Keep a consistent footprint

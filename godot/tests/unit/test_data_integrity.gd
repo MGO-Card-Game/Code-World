@@ -173,6 +173,8 @@ func _prices_and_weights() -> void:
 	for prices in [r.shop.prices.scroll, r.shop.prices.equipment, r.economy.equipmentSalvage, r.economy.scrollResale]:
 		_same_ids(prices.keys(), c.rarities, "价格表")
 		for price in prices.values(): check.call(_integer(price), "非负整数价格 " + str(price))
+	var salvage: Variant = r.economy.equipmentResale.get("autoSalvagePercent")
+	check.call(_integer(salvage) and salvage <= 100, "自动回收比例为 0 到 100 的整数")
 	var camp: Dictionary = r.economy.shop
 	check.call(c.campShop.healingPrice == camp.healing.price and c.campShop.healingAmount == camp.healing.amount
 		and c.campShop.scrollPrice == camp.scroll.price, "营地价格和疗效一致")

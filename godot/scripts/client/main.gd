@@ -137,11 +137,9 @@ func _ready() -> void:
 	board_controls.bind(board, roster)
 	board_controls.center_changed.connect(_sync_map_center)
 	roster.card_peeked.connect(_show_card_detail)
-	playback_speed.set_pressed_no_signal(GameClient.load_fast_playback())
-	playback_speed.toggled.connect(GameClient.save_fast_playback)
-	playback_speed.toggled.connect(_set_playback_speed)
+	playback_speed.toggled.connect(_on_playback_speed_toggled)
+	GameClient.playback_speed_changed.connect(_set_playback_speed)
 	battle_panel.bind_tools(game_menu, playback_speed)
-	_set_playback_speed(playback_speed.button_pressed)
 	game_panel.visibility_changed.connect(_sync_game_tools)
 
 	GameClient.status_changed.connect(_on_status_changed)
@@ -264,12 +262,34 @@ func _on_game_menu() -> void:
 		room_leave.visible = not room_leave.visible
 
 
-## 只改变本机演出的时间，保留事件顺序、当前进度和玩家输入。
+func _on_playback_speed_toggled(fast: bool) -> void:
+	if _current_room.has("fastPlayback"):
+		# 房主也等房间服广播后再切速。
+		playback_speed.set_pressed_no_signal(_current_room.fastPlayback)
+		GameClient.request_playback_speed(fast)
+		return
+	GameClient.save_fast_playback(fast)
+	_set_playback_speed(fast)
+
+
+## 应用倍率不触发按钮回调，保留事件顺序、当前进度和玩家输入。
 func _set_playback_speed(fast: bool) -> void:
+	var shared := _current_room.has("fastPlayback")
+	playback_speed.set_pressed_no_signal(fast)
+	playback_speed.disabled = shared and not GameClient.can_change_room_speed()
+	playback_speed.mouse_default_cursor_shape = Control.CURSOR_ARROW if playback_speed.disabled else Control.CURSOR_POINTING_HAND
 	playback_speed.text = "2×" if fast else "1×"
 	speed_badge.text = playback_speed.text
-	playback_speed.accessibility_name = "演出倍速 %s" % playback_speed.text
-	playback_speed.accessibility_description = "切换至 %s，适用于发牌、掷骰、走格、战斗和领奖" % ("1×" if fast else "2×")
+	playback_speed.accessibility_name = ("房间演出倍速 " if shared else "演出倍速 ") + playback_speed.text
+	var target := "1×" if fast else "2×"
+	if not shared:
+		playback_speed.accessibility_description = "切换至 %s，适用于发牌、掷骰、走格、战斗和领奖" % target
+	elif GameClient.status != "online":
+		playback_speed.accessibility_description = "等待重新连接"
+	elif playback_speed.disabled:
+		playback_speed.accessibility_description = "只有房主可以调整演出倍速"
+	else:
+		playback_speed.accessibility_description = "将全房演出切换至 %s" % target
 	playback_speed.tooltip_text = playback_speed.accessibility_name + " · " + playback_speed.accessibility_description
 	_sync_presentation_rate()
 
@@ -358,6 +378,10 @@ func _on_leave_room() -> void:
 
 
 func _on_status_changed(next_status: String) -> void:
+	if next_status == "idle":
+		_set_playback_speed(GameClient.load_fast_playback())
+	elif _current_room.has("fastPlayback"):
+		_set_playback_speed(_current_room.fastPlayback)
 	if next_status not in ["local", "online"]:
 		inputs.cancel_movement_pick()
 	game_menu.accessibility_description = "暂停、重新开局或返回大厅" if next_status == "local" else "房间操作"
@@ -399,6 +423,8 @@ func _on_room_changed(next_room: Dictionary) -> void:
 	_current_room = next_room
 	var state = next_room.get("state")
 	if state is Dictionary:
+		if next_room.has("fastPlayback"):
+			_set_playback_speed(next_room.fastPlayback)
 		playback.sync_state(state)
 		_show_game(state as Dictionary)
 	else:

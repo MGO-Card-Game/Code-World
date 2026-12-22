@@ -59,13 +59,14 @@ func _draw() -> void:
 	var angle := 0.30 * lift + 0.14 * recover + 0.06 * reach
 	var zoom := Vector2.ONE * (1.0 + 0.18 * reach)
 	var shadow := Color(0.05, 0.02, 0.11, 0.54 * (1.0 - maxf(reach, lift)))
+	var arm := Rect2(-ELBOW, Giants.DRAGON_CLAW.get_size() / Summit.DRAGON_DENSITY)
 	draw_set_transform(joint.round() + Vector2(0, 4), angle, zoom)
-	draw_texture_rect(Giants.DRAGON_CLAW, Rect2(-ELBOW, Giants.DRAGON_CLAW.get_size()), false, shadow)
+	draw_texture_rect(Giants.DRAGON_CLAW, arm, false, shadow)
 	draw_set_transform(Vector2.ZERO)
 	if progress > 0.16 and progress < 0.68:
 		_draw_traces(Transform2D(angle, zoom, 0, joint.round()))
 	draw_set_transform(joint.round(), angle, zoom)
-	draw_texture_rect(Giants.DRAGON_CLAW, Rect2(-ELBOW, Giants.DRAGON_CLAW.get_size()), false, Color.WHITE.lerp(Color(1.13, 1.16, 1.04), reach))
+	draw_texture_rect(Giants.DRAGON_CLAW, arm, false, Color.WHITE.lerp(Color(1.13, 1.16, 1.04), reach))
 
 
 func _draw_traces(arm: Transform2D) -> void:
@@ -73,7 +74,7 @@ func _draw_traces(arm: Transform2D) -> void:
 	var tail := smoothstep(LAND + 0.05, 0.68, progress)
 	var alpha := 1.0 - tail
 	for i in range(-1, 2):
-		var start := arm * (Vector2(35 + i * 28, 108) - ELBOW)
+		var start := arm * (Vector2(34 + i * 29, 107 + i * 2) - ELBOW)
 		var end := _blade + Vector2(-3, 3) * i if _stopped else _target + Vector2(-14 + 8 * i, 6 + 10 * i)
 		var bend := Vector2(lerpf(start.x, end.x, 0.5), end.y - 25 + 12 * i)
 		var steps := ceili(start.distance_to(end))

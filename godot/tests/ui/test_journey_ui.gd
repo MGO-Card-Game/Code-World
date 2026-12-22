@@ -73,7 +73,7 @@ func _spin(cursor: int, kind: String, full: bool) -> void:
 	if full:
 		var panel = main.outcome_overlay
 		check.call(panel.is_visible_in_tree() and not wheel.is_visible_in_tree(), "跳过转动后显示满槽选择")
-		Pointer.click_button(panel.options.buttons.decline)
+		Pointer.click_button(panel.comparison.buttons.decline)
 		check.call(not main.playback.queue.current_event().has("wheelPrize"), "装备回收后不会再转一次")
 		main._skip_playback()
 		await _settle()
@@ -107,7 +107,7 @@ func _growth() -> void:
 	player.blessings = [{"kind":"midasTouch","instanceId":"bonus"}]
 	var copy := player.duplicate(true)
 	var note := Preview.describe(player, {}, {"kind":"sword", "instanceId":"test"})
-	var payout := int(20 * game._data.blessings.midasTouch.effects[0].multiplier)
+	var payout := int(10 * game._data.blessings.midasTouch.effects[0].multiplier)
 	check.call(note.contains("+%d 金币" % payout) and player == copy, "回收预览计入点石成金，不改写原玩家")
 	main._on_leave_room()
 

@@ -16,7 +16,8 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 - 停在泉水格后，点击棋盘中央的骰子，按点数加 4 恢复 5～10 点生命，最多回满。泉水骰不消耗移动骰。
 - 战斗支持 PvE/PvP 选牌或直接掷骰，显示先攻、攻守骰、伤害和生命值，并能处理战利品、战败代价、首领挑战和终局重开。点头像展开旅者信息卡，点守关门查看首领情报。
 - 底栏按本机房主或房间服发来的事件顺序播放旁白。棋子、生命、金币和新获得的手牌在相应事件播到时更新。重复广播会按事件 ID 去重。
-- 点右上角的双箭头可在 1× 和 2× 之间切换。[掷骰和走格](../docs/work-orders/reference/wo15.5/travel-960x540.png)、[战斗](../docs/work-orders/reference/wo15.5/battle/guard-960x540.png)、旁白、换手和[领奖](../docs/work-orders/reference/wo15.5/reward-speed-960x540.png)共用本机倍率，演出中途切换会从当前进度继续。首次沿用原来的战斗倍速，此后自动记住选择。联机时各自调速，选牌、决定和领奖仍需本人操作。
+- 右上角的双箭头显示 1× 或 2×。[掷骰和走格](../docs/work-orders/reference/wo15.5/travel-960x540.png)、[战斗](../docs/work-orders/reference/wo15.5/battle/guard-960x540.png)、旁白、换手和[领奖](../docs/work-orders/reference/wo15.5/reward-speed-960x540.png)共用同一倍率，中途切换会从当前进度继续。选牌、决定和领奖仍需本人操作。
+- **联机时只有房主能切换倍速。** 开局沿用房主上次的选择，其他玩家可以看到当前倍率。断线回座和重新开局都沿用房间倍率。离房后恢复各自的本机偏好。按 Esc 跳过发牌、走格等演出只影响自己的画面。
 
 轮到本席投掷时，棋盘中央的金框会显示本次移动骰的数量。装备墨竹手环后可点任意一颗，一次掷出整组。受绊索影响时仅显示一颗，绊马索只扣总步数。联机时所有玩家都能看到移动骰滚动和逐颗落定，只有行动席能投掷。
 
@@ -55,7 +56,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 [峰顶战实机录像](../docs/work-orders/reference/wo15.5/giants/summit/summit.mp4)展示了从先攻到胜利的完整交锋。防御骰落定后，进攻的旅者跃起[突刺](../docs/work-orders/reference/wo15.5/giants/summit/dragon-hit-b-960x540.png)，剑尖抵达龙的下颌时同步闪光和扣血。防守和受击都沿用待机时的举剑图。巨龙生命低于 40 时，在掷攻击骰前发动[真·巨龙打击](../docs/work-orders/reference/wo15.5/giants/summit/dragon-strike-960x540.png)。前爪从右上向左下挥击，[完全减免](../docs/work-orders/reference/wo15.5/giants/summit/dragon-blocked-960x540.png)时爪痕停在剑刃上。房间服通过伤害事件的可选字段 `abilitySource` 标识技能来源。连接旧房间服时保留普通受击反馈。
 
-[首领近景、前爪、场地与旅者贴图](assets/battle/giants/)由内置 ImageGen 生成。峰顶举剑图为 68×52，突刺图为 90×56，巨龙头颈为 299×187，前爪为 185×113。960×540 画布下，每个美术像素占 2×2 格，与霜牙战一致。其他尺寸按整数倍缩放。[巨型首领共用脚本](scripts/client/ui/battle/giant_arena.gd)为四席分别缓存背身、举剑与突刺图，只替换兜帽和披风的颜色。[峰顶布局脚本](scripts/client/ui/battle/summit_layout.gd)根据战场尺寸定位石沿、龙爪和旅者。在仓库根目录运行 `godot --headless --script scripts/art/import-giant-art.gd -- <id> <原稿路径> <输出目录>` 可处理单张原稿。素材 ID、提示词和参考图见[生成清单](../docs/work-orders/reference/wo15.5/giants/generation.json)。
+[首领近景、前爪、场地与旅者贴图](assets/battle/giants/)由内置 ImageGen 生成。峰顶旅者沿用 68×52 的举剑图与 90×56 的突刺图。巨龙头颈为 598×374，前爪为 370×226。两张龙图以双倍分辨率绘制，在 960×540 画布上按原图尺寸显示，保持与原先相同的占位。远翼藏在头颈后方，只露出一段较暗的翼膜和金色翼尖。[巨型首领共用脚本](scripts/client/ui/battle/giant_arena.gd)为四席分别缓存背身、举剑与突刺图，只替换兜帽和披风的颜色。[峰顶布局脚本](scripts/client/ui/battle/summit_layout.gd)根据战场尺寸定位石沿、龙爪和旅者。在仓库根目录运行 `godot --headless --script scripts/art/import-giant-art.gd -- <id> <原稿路径> <输出目录>` 可处理单张原稿。素材 ID、提示词和参考图见[生成清单](../docs/work-orders/reference/wo15.5/giants/generation.json)。
 
 WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为风格参考生成原创图。原图保存在项目外。仓库根目录下的后处理脚本使用 Python 3.10+ 和 Pillow，将角色按脚底居中、最近邻采样并清理透明边。背景按 16:9 居中裁切，`--horizon` 指定原图中平台起始高度的比例。以下命令分别处理单张素材、检查游戏资产和生成验收合图。[生成提示词](../docs/work-orders/reference/wo12/stage1-prompts.json) · [后处理脚本](../scripts/art/pixelize_asset.py)
 
@@ -172,7 +173,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 ### 战斗
 
-金圈标出当前攻击方，攻守交接时同步更新。点战斗立绘可查看玩家资源、敌人技能或首领详情。悬停或聚焦状态图标可读词条说明。战斗演出期间按住空格可临时加速至 2×，松开恢复右上角所选的倍率。
+金圈标出当前攻击方，攻守交接时同步更新。点战斗立绘可查看玩家资源、敌人技能或首领详情。悬停或聚焦状态图标可读词条说明。本机双人战斗时按住空格可临时加速至 2×，松开恢复右上角所选的倍率。联机战斗始终跟随房间倍率。
 
 - 右下角的骰子按钮用于[直接掷骰](../docs/work-orders/reference/wo15.5/battle/choice-960x540.png)。选择一张或多张卷轴后，同一位置显示[卷轴叠骰子和已选张数](../docs/work-orders/reference/wo15.5/battle/cards-960x540.png)，点击即可出牌并提交。再点选中的牌可取消选择。超过 10 张牌后每页显示 8 张，跨页保留选择。
 - 本机双人对战在底部[提示接手人及其攻守身份](../docs/work-orders/reference/wo15.5/battle/handoff-960x540.png)。联机对战提交后锁定本次操作。公开出牌前，对方只能看到是否已提交。

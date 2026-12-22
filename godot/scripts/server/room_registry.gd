@@ -121,7 +121,9 @@ func receive(peer: String, bytes: PackedByteArray) -> void:
 	var room: Room = _rooms[code]
 	match message.get("type"):
 		"startGame":
-			if not room.host.start(peer).is_empty(): return
+			if not room.host.start(peer, message.get("fastPlayback", false)).is_empty(): return
+		"setPlaybackSpeed":
+			if not room.host.set_playback_speed(peer, message.get("fastPlayback")).is_empty(): return
 		"leaveRoom":
 			room.host.leave(peer)
 			_peers.erase(peer)

@@ -1,6 +1,6 @@
 {
   "tool": "Built-in ImageGen",
-  "description": "WO15.5 第四步与峰顶巨龙斜向构图。路径相对仓库根目录，generation: 引用生成步骤。assets 列出游戏内素材，generations 保留参考稿的生成记录，原稿保存在项目外。旅者在待机、防守与受击时共用举剑图。峰顶四张角色贴图按 960×540 下每格 2×2 像素导入，举剑和突刺共用旅者色板，头颈与前爪共用紫金色板。",
+  "description": "WO15.5 第四步与峰顶巨龙斜向构图。路径相对仓库根目录，generation: 引用生成步骤。assets 列出游戏内素材，generations 保留参考稿的生成记录，原稿保存在项目外。旅者在待机、防守与受击时共用举剑图。峰顶旅者的举剑与突刺共用有限色板。巨龙头颈与前爪使用双倍分辨率，远翼从头颈后方露出一段暗色翼膜和金色翼尖。",
   "commands": [
     "godot --headless --script scripts/art/import-giant-art.gd -- <id> <source.png> godot/assets/battle/giants",
     "python scripts/art/pixelize_asset.py check godot/assets/battle godot/assets/icons"
@@ -18,7 +18,7 @@
     },
     {
       "id": "dragon",
-      "generation": "emberGaze",
+      "generation": "foldedWing",
       "file": "godot/assets/battle/giants/dragon.png"
     },
     {
@@ -33,7 +33,7 @@
     },
     {
       "id": "dragon_claw",
-      "generation": "coarseClaw",
+      "generation": "ledgeArm",
       "file": "godot/assets/battle/giants/dragon_claw.png"
     },
     {
@@ -271,6 +271,23 @@
       ],
       "transparent_background": true,
       "prompt": "Use case: precise-object-edit. Image 1 is the pixel sprite to edit. Image 2 is the original face and attitude reference. Make one focused change to 1: bring back the fierce, intentional stare. In the current small glowing yellow eye put a clearly defined DARK VERTICAL SLIT PUPIL looking down toward the bottom left as on 2, a clean yellow-orange iris and tiny white pixel catchlight. Keep the eye narrow under a pronounced sharp upper brow. Preserve the aggressive snarl and open jaws, uneven long ivory fangs and fiery throat. Keep the same stepped low-resolution rendering as Image 1 throughout. Clean grouped low color planes like reference 3, use around 32 colors. Slightly cooler amethyst-purple shadows and less pink. No fine steaks or noisy speckles. Preserve the pose, silhouette, size and position of all parts and details from image 1, especially the C-shaped neck, sweep of the horns and the top edge, neck, two cropped purple wing sections, and the translucent void in the center, NO new objects. The original sprite has a precise fit into the game scene. Leave the whole bounding box and angle the same as Image 1. No hands, arms, claws or body, no lettering, no effects, no background. Produce only this SAME dragon head, neck and wing sprite. Keep original landscape 1.60:1, transparent background including the hole in the neck, RGBA."
+    },
+    {
+      "id": "recedingWing",
+      "referenced_image_paths": [
+        "generation:ledgeDragon",
+        "docs/work-orders/reference/wo15.5/giants/summit/wing-before.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit. Edit ONE small region on Image 1, the original transparent game sprite of our purple dragon. Image 2 is a crop that identifies the specific awkward little bat wing to REPLACE, it is not artwork to add. Image 1 is the master. Preserve the original exact outer silhouette, position and size of its head, all scales, golden throat, horns, yellow slit pupil, snarl, teeth, neck, and the whole near wing in the top right. The dragon is already registered to a separate moving claw. Keep the exquisite fine hand-pixelled 16-bit JRPG detailing with stepped ink lines and luminous jewel tones.\nAnatomy correction ONLY in the hollow under the long neck: remove the ENTIRE miniature scalloped bat wing currently hovering below the cheek (in Image 1 near x30–63%, y61–88%). The far wing is huge like the near wing, attached at the shoulder BEHIND the neck, extending diagonally up and away to the LEFT behind the head. Show only a partial glimpse of it through the arch. A narrow, low-contrast band of the broad purple wing membrane peeks out behind the back edge of the cheek spines and the left side of the golden neck, sweeping UP AND LEFT out of sight behind the head. Its leading edge and its wrist are hidden behind the head. Its visible lower edge is ONE broad concave arc with a tapered long structural rib and a muted ochre-gold spur, echoing the scale, angular ribs and gold accent of the upper right near wing, much darker and further back in shadow. Use deep desaturated cloudy indigo and plum instead of hot pink highlights so the head and neck stand out in front. The contour of the head must be crisp and clear. Keep the large EMPTY TRANSPARENT space below the jaw and between jaw and neck at the bottom clear for gameplay. No little freestanding wing, no repeated small scallops, no extra spikes or separate objects. No other change. Maintain the exact same frame, same aspect, full original bounding box and canvas edges. Output a single clean cutout with true transparent RGBA background. No body, claws, ground, environment, glow haze, cast shadows, text or UI."
+    },
+    {
+      "id": "foldedWing",
+      "referenced_image_paths": [
+        "generation:recedingWing"
+      ],
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit. Original high detail JRPG pixel sprite game artwork. With pixel registration fix ONLY the faint far wing in the inner gap of the dragon, at x43–64% y49–71% in this image. Right now it looks like a translucent patch under the neck. Replace that patch with a visible, fully opaque, sharply articulated segment of the far wing. Its structure, purple membrane and long pointed gold-tipped finger must clearly match the near wing seen at top right. Imagine the two wings are a huge symmetrical pair sweeping back behind the head. Only a small part of this huge back wing is seen between the cheek spines and the plated golden throat. Its upper half is occluded behind the head and the upper bend of the neck. In the gap show a SINGLE long dark violet bony wing finger with small restrained lavender edge lights, running from high right behind the arch diagonally DOWN to the left, tapering into one muted gold tip finishing around x48%, y71%. Show the stretched membrane sweeping up into the golden neck in one broad curved scallop. Angle and rib proportions mirror the large near wing at upper right, in deeper shadow. Crisp shapes. Comparatively dark muted purple in cool shadow. No hot pink edging, no separate little bat-wing silhouette, no repetition of short spikes or small scallops. Lower hollow below it remains entirely empty and transparent. Keep the rest of the dragon pixel-for-pixel unchanged, preserve ALL the fine scale detail in the face, arcing horns, snarl and expression, right wing, neck and exact framing. Do not add any other part or change any other part of the sprite. No forelegs, no arms, no claw, no ground, background, mist, letters or effects. Fully opaque colored pixels inside the silhouette including the new membrane, fully transparent RGBA outside and below. Same landscape frame, same element placement."
     }
   ]
 }

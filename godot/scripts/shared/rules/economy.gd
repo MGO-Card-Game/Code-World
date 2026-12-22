@@ -53,7 +53,10 @@ static func spend_gold(state: Dictionary, player: Dictionary, amount: int, reaso
 
 
 static func salvage_equipment(state: Dictionary, player: Dictionary, item: Dictionary, data: Dictionary) -> int:
-	return grant_gold(state, player, data.economy.equipmentSalvage[Progress.rarity(item, data)], "salvage", data)
+	# 放弃新品和换下旧装备均按商栈基价折算，再由 grant_gold 计入点石成金。
+	var base: int = data.economy.equipmentSalvage[Progress.rarity(item, data)]
+	var amount := floori(base * data.economy.equipmentResale.autoSalvagePercent / 100.0)
+	return grant_gold(state, player, amount, "salvage", data)
 
 
 static func can_sell_equipment(state: Dictionary, player: Dictionary) -> bool:

@@ -42,9 +42,9 @@ func run() -> void:
 	check.call(hello.ok and hello.rooms == 0 and hello.players == 0 and not registry.is_seated("probe"),
 		"独立服健康检查不会占座")
 	var old := _seat("old")
-	old.versions.protocol = 2
+	old.versions.protocol = 3
 	check.call(hello.versions.protocol == Wire.VERSION and _request("old", old).type == "error"
-		and registry.health().rooms == 0, "不支持主动报价的旧客户端不能建房")
+		and registry.health().rooms == 0, "不支持房间倍速的旧客户端不能建房")
 	old.erase("versions")
 	check.call(_request("old", old).type == "error" and _request("old", {"type":"createSoloDebug"}).type == "error"
 		and registry.health().rooms == 0, "独立服拒绝旧客户端和联机调试入口")
@@ -72,12 +72,23 @@ func run() -> void:
 		"等待室房主超时通知来客并清理占位")
 	code = _request("a", _seat("A")).room.code
 	_request("b", _seat("B", code))
-	_request("a", {"type":"startGame"})
+	var slow := {"type":"setPlaybackSpeed", "fastPlayback":false}
+	check.call(_request("a", slow).type == "error"
+		and _request("a", {"type":"startGame", "fastPlayback":2}).type == "error", "开局前不能调速，开局只接收布尔倍速")
+	_request("a", {"type":"startGame", "fastPlayback":true})
 	var id: String = replies.b.room.gameId
+	check.call(replies.a.room.fastPlayback and replies.b.room.fastPlayback, "开局按房主选择的双倍速发牌")
+	check.call(_request("b", slow.merged({"seat":"player1"})).message.contains("房主")
+		and replies.a.room.fastPlayback, "来客声明房主席位也不能调速")
+	check.call(_request("a", {"type":"setPlaybackSpeed"}).type == "error"
+		and _request("a", {"type":"setPlaybackSpeed", "fastPlayback":"true"}).type == "error", "拒绝缺失或无效的倍率")
+	check.call(_request("a", slow) == {"type":"playbackSpeed", "fastPlayback":false}
+		and replies.a == replies.b, "房主切回原速只广播倍速")
 	registry.disconnect_peer("a")
 	_advance(30000)
 	check.call(registry.health().rooms == 1 and replies.b.room.state.unavailablePlayerIds.has("player1")
-		and _request("a2", _seat("A", code, true)).room.gameId == id, "开局后房主超时不会销毁对局")
+		and _request("a2", _seat("A", code, true)).room.gameId == id and not replies.a2.room.fastPlayback,
+		"开局后房主超时不会销毁对局或重置倍速")
 	registry.disconnect_peer("a2")
 	registry.disconnect_peer("b")
 	_advance(Registry.EMPTY_TTL_MS - 1)

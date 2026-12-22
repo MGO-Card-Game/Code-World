@@ -140,7 +140,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 [山脚](../docs/work-orders/reference/wo19/foothill-960x540.png)、[山腰](../docs/work-orders/reference/wo22/cloud-shop-960x540.png)和[峰顶](../docs/work-orders/reference/wo19/summit-960x540.png)各有自己的店主。悬停或按 Tab 查看商品、购买后余额和[同类装备对比](../docs/work-orders/reference/wo19/compare-4-960x540.png)。单击或按 Enter 直接购买。点「我的背包」查看当前物品，关闭后回到货架。点「暂时隐藏」可查看棋盘。未售卷轴只有选购者能看见，买下后向全桌亮出牌面。
 
-商栈和旅商都可[批量出售卷轴](../docs/work-orders/reference/scroll-hand/sale-960x540.png)。N、R、SR、PR 每张分别回收 1、2、5、10 金币。勾选后可预览总价、余额和剩余张数。包含 SR 或 PR 的交易会列出各自张数并要求[再次确认](../docs/work-orders/reference/scroll-hand/confirm-960x540.png)。按 Esc 返回上一步。[满手时](../docs/work-orders/reference/scroll-hand/shelf-960x540.png)须先腾出位置才能购买卷轴，出售后仍是原货架。
+商栈和旅商都可[批量出售卷轴](../docs/work-orders/reference/scroll-hand/sale-960x540.png)。N、R、SR、PR 每张分别回收 5、15、25、40 金币。勾选后可预览总价、余额和剩余张数。包含 SR 或 PR 的交易会列出各自张数并要求[再次确认](../docs/work-orders/reference/scroll-hand/confirm-960x540.png)。按 Esc 返回上一步。[满手时](../docs/work-orders/reference/scroll-hand/shelf-960x540.png)须先腾出位置才能购买卷轴，出售后仍是原货架。
 
 每层有一座[雪岭铁匠铺](../docs/work-orders/reference/wo22/inscribe-960x540.png)。每次停留可强化或铭刻一次。加工后的装备带有[金锤标记](../docs/work-orders/reference/wo22/equipment-960x540.png)。[山腰新店主](assets/shop/snow_trader.png)和[云海商栈背景](assets/shop/snow_market.png)由 ImageGen 生成，分别以 160×212 和 480×270 导入。铁匠铺沿用原山腰店主和炉火场景。[落锤动画](scripts/client/ui/shop/forge_stage.gd)和敲击音效跟随同一付款事件的进度。
 

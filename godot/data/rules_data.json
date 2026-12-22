@@ -275,10 +275,10 @@
     "goldScale": 10,
     "pvpTransferPercent": 20,
     "scrollResale": {
-      "N": 1,
-      "R": 2,
-      "SR": 5,
-      "PR": 10
+      "N": 5,
+      "R": 15,
+      "SR": 25,
+      "PR": 40
     },
     "shop": {
       "healing": {

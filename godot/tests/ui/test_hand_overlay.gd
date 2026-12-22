@@ -199,12 +199,13 @@ func _sales() -> void:
 	await _click(panel.buttons[ids[7]])
 	_refresh_same()
 	await _settle()
-	check.call(panel.summary.text.contains("18 金币") and panel._hint.text.contains("198") and panel.buttons[ids[2]].button_pressed,
+	check.call(panel.summary.text.contains("85 金币") and panel._hint.text.contains("265") and panel.buttons[ids[2]].button_pressed,
 		"四档回收合计与到账预览，刷新保留选择")
 	await _shot("sale")
 	var first_button := panel.confirm.get_global_rect()
 	await _click(panel.confirm)
 	check.call(panel._review and panel.back.has_focus() and panel.summary.text.contains("SR ×1、PR ×1")
+		and panel.confirm.text.contains("+85 金币")
 		and not first_button.intersects(panel.confirm.get_global_rect()) and game._state.players[hero.id].gold == 180,
 		"稀有牌列明张数，二次确认按钮避开原点击位置，默认聚焦返回")
 	await _shot("confirm")
@@ -218,20 +219,20 @@ func _sales() -> void:
 	Pointer.click_button(panel.confirm)
 	main._process(0.12 / main._presentation_rate)
 	await _settle()
-	check.call(shop.scenery.playing() and shop.scenery.amount.text.contains("+18 金币")
-		and shop.scenery.note.text == "180  →  198", "出售到账显示正值和原余额")
+	check.call(shop.scenery.playing() and shop.scenery.amount.text.contains("+85 金币")
+		and shop.scenery.note.text == "180  →  265", "出售到账显示正值和原余额")
 	await _shot("paid")
 	main._skip_playback()
 	await _settle()
 	var after: Dictionary = game._state.players[hero.id]
-	check.call(not panel.visible and shop.visible and after.gold == 198 and after.scrolls.size() == 16
+	check.call(not panel.visible and shop.visible and after.gold == 265 and after.scrolls.size() == 16
 		and not shop.options.buttons["offer-0"].disabled and not game._state.phase.shop.offers[0].get("sold", false),
 		"批量到账一次，货架原样恢复，空出位置后可购买")
 	await _click(shop.counter.sell)
 	await _click(panel.buttons[ids[1]])
 	_key(KEY_ESCAPE)
 	await _settle()
-	check.call(not panel.visible and shop.visible and game._state.players[hero.id].gold == 198, "取消出售不改变手牌和余额")
+	check.call(not panel.visible and shop.visible and game._state.players[hero.id].gold == 265, "取消出售不改变手牌和余额")
 	await _click(shop.leave_shop)
 	main._on_leave_room()
 
@@ -265,7 +266,7 @@ func _camp() -> void:
 		await _click(panel.buttons[hero.scrolls[0].instanceId])
 		await _click(panel.confirm)
 	var after: Dictionary = game._state.players[hero.id]
-	check.call(after.gold == 151 and after.scrolls.size() == 19 and shop.counter.sell.is_visible_in_tree()
+	check.call(after.gold == 155 and after.scrolls.size() == 19 and shop.counter.sell.is_visible_in_tree()
 		and not shop.options.buttons.scroll.disabled and not shop.showing_rewards(), "出售后回到旅商柜台，恢复购买")
 	await _shot("camp-shop")
 	after.scrolls.resize(5)
@@ -280,5 +281,5 @@ func _camp() -> void:
 			await _click(panel.buttons[after.scrolls[i].instanceId])
 		await _click(panel.confirm)
 	check.call(shop.counter.sell.disabled and shop.visible and game._state.players[hero.id].scrolls.is_empty()
-		and game._state.players[hero.id].gold == 158, "一次卖完低级牌，空手牌禁止重复出售")
+		and game._state.players[hero.id].gold == 200, "一次卖完低级牌，空手牌禁止重复出售")
 	main._on_leave_room()

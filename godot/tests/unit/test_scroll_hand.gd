@@ -251,11 +251,15 @@ func _stock(game: Game, place: String) -> void:
 
 
 func _sales() -> void:
+	var prices := [5, 15, 25, 40]
 	for place in ["shop", "start", "gate"]:
 		var game := Game.new(108)
 		_stock(game, place)
 		var s := game._state
 		var hero: Dictionary = s.players[A]
+		for i in prices.size():
+			check.call(Hand.sale_price(hero.scrolls[i], game._data) == prices[i],
+				place + " 卷轴回收单价 " + hero.scrolls[i].kind)
 		var buy := {"type":"buyShopOffer", "offerId":0} if place == "shop" else {"type":"buyShopItem", "item":"scroll"}
 		_reject(game, A, buy)
 		_reject(game, B, SALE.merged({"accept":true}))
@@ -266,13 +270,13 @@ func _sales() -> void:
 		for bad in [null, [], "old-0", ["old-1", "old-1"], ["old-2"], ["old-3"], ["temp"], ["old-0", "forged"]]:
 			_reject(game, A, {"type":"sellScrolls", "instanceIds":bad})
 		hero.scrolls.pop_back()
-		check.call(game.submit(A, SALE.merged({"accept":true})) and game._state.players[A].gold == 468
+		check.call(game.submit(A, SALE.merged({"accept":true})) and game._state.players[A].gold == 535
 			and game._state.players[A].scrolls == hero.scrolls.slice(4) and game._state.rngSeed == s.rngSeed
 			and game._state.phase == s.phase and game._state.lastEvents.filter(func(e): return e.type == "goldChanged").size() == 1,
-			place + " 原地一次性回收四档卷轴，固定 +18，无赐福、浮动或重抽")
+			place + " 原地一次性回收四档卷轴，固定 +85，无赐福、浮动或重抽")
 		_reject(game, A, SALE.merged({"accept":true}))
 		check.call(game.submit(A, {"type":"sellScrolls", "instanceIds":["old-5", "old-8"]})
-			and game._state.players[A].gold == 470 and game._state.players[A].scrolls[1].instanceId == "old-6",
+			and game._state.players[A].gold == 545 and game._state.players[A].scrolls[1].instanceId == "old-6",
 			"同名牌按实例出售，普通牌无需二次确认")
 		check.call(game.submit(A, buy) and Hand.count(game._state.players[A]) == 15, "卖牌腾位后正常购买")
 	var outside := Game.new(108)
@@ -328,10 +332,10 @@ func _room() -> void:
 	_stock(game, "shop")
 	sim.host._broadcast()
 	var request := sim.request("a", SALE.merged({"accept":true}))
-	check.call(sim.host.receive("a", request).is_empty() and sim.rooms.a.state.players[A].gold == 468, "联机批量出售")
+	check.call(sim.host.receive("a", request).is_empty() and sim.rooms.a.state.players[A].gold == 535, "联机批量出售")
 	var snapshot := game.snapshot()
 	sim.host.receive("a", request)
 	check.call(game.snapshot() == snapshot and sim.rooms.c.state.players[A].scrolls.size() == 16
 		and not JSON.stringify(sim.rooms.c.state).contains("anywhereDoor")
-		and not JSON.stringify(sim.rooms.c.state.lastEvents).contains("old-") and sim.rooms.c.state.players[A].gold == 468,
+		and not JSON.stringify(sim.rooms.c.state.lastEvents).contains("old-") and sim.rooms.c.state.players[A].gold == 535,
 		"重发只入账一次，旁观席仅见张数与金币")

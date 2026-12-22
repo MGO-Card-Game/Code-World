@@ -106,11 +106,14 @@ func _test_turn_draw() -> void:
 		Resources.grant_scroll(game._state, player, game._data, "guard")
 	game._state.phase = {"kind":"turnComplete"}
 	client.dispatch({"type":"endTurn"})
+	var sound = main.audio.event_audio
+	check.call(sound.playing and sound.stream == sound.YOUR_TURN, "本机换手时提醒接手的旅者")
 	check.call(client.room.seat == A and client.room.state.players[A].scrolls.size() == 5
 		and not client.room.state.lastEvents.any(func(e): return e.type == "scrollGranted"), "后手的第一次行动仍只有起手牌")
 	main._skip_playback()
 	game._state.phase = {"kind":"turnComplete"}
 	client.dispatch({"type":"endTurn"})
+	check.call(sound.playing and sound.stream == sound.YOUR_TURN, "换回先手席时在补牌前再次提醒")
 	await _settle()
 	var hand: Array = client.room.state.players[B].scrolls
 	var id: String = hand.back().instanceId

@@ -75,6 +75,8 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 大厅和等候室使用[《火光下的远山》A 版与《松柴轻响》B 版](../docs/work-orders/wo15.5-audio-plan.md)。木牌底部的「音乐」控制配乐，「音效」控制篝火与对局音效。两项设置保存在本机，旧档第一次沿用原静音选择。建房、入座时两条音轨继续播放，开始登山时一起淡出，回到大厅时续播。
 
+开局确定先手和之后每次交接地图回合时，轮到行动的玩家会听到一声[双音铃](assets/audio/your_turn.wav)。联机时只有该玩家能听到，本机双人每次换手都会响。可在大厅关闭「音效」。
+
 三张地图各有独立的播放列表。每局首次到达时从 A 版开始，接着播放 B 版，再回到 A 版。山脚荒径[《松针小径》](assets/audio/foothill.tres)每轮约 3 分 04 秒，云雾山腰[《雾里回声》](assets/audio/mountainside.tres)约 3 分 13 秒，雷鸣峰顶[《雷云之上》](assets/audio/summit.tres)约 3 分 24 秒。全部音频随客户端打包，离线可听。
 
 山匪头目、霜牙巨兽和峰顶巨龙共用《撼山》A、B 两版。普通怪、精英和 PvP 使用《狭路相逢》A、B 两版。每次参战时，[战斗播放器](scripts/client/audio/battle_music.gd)从对应曲库等概率随机选一首，允许连续抽到同一首。单场内循环，换回合、本机换手和同场回座都保留播放进度。选曲不消耗游戏规则的随机数。

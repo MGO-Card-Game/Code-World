@@ -25,6 +25,31 @@ func _capture(main: Node, label: String) -> void:
 		check.call(image != null and image.save_png(path.path_join(label + ".png")) == OK, "保存模拟截图 " + label)
 
 
+func _check_turn_audio(main: Node, client: Client) -> void:
+	var sim := Sim.new()
+	sim.open(3)
+	var sound = main.audio.event_audio
+	for event_type: String in ["gameStarted", "turnStarted"]:
+		if event_type == "turnStarted":
+			sim.host._game._state.phase = {"kind":"turnComplete"}
+			sim.act(sim.peer_for(sim.host.snapshot().activePlayerId), {"type":"endTurn"})
+		for peer: String in ["a", "b", "c"]:
+			var message: Dictionary = JSON.parse_string(sim.packets[peer].get_string_from_utf8())
+			client._handle_message(message)
+			var mine: bool = client.room.seat == client.room.state.activePlayerId
+			check.call(main.playback.queue.current_event().type == event_type and sound.playing == mine
+				and (not mine or sound.stream == sound.YOUR_TURN), "联机只提醒行动席 " + event_type + peer)
+			if mine:
+				var cue: AudioStreamPlayback = sound.get_stream_playback()
+				main._process(0.05)
+				client._handle_message(message)
+				check.call(cue != null and sound.get_stream_playback() == cue, "重复广播不重播回合提示")
+				main._skip_playback()
+				client._handle_message(message)
+				check.call(not sound.playing, "跳过演出后不补播回合提示")
+			main._on_leave_room()
+
+
 func _check_trade_prefill(main: Node, client: Client) -> void:
 	var sim := _market()
 	var game := sim.host._game
@@ -286,3 +311,4 @@ func run(main: Node, client: Client) -> void:
 	main.router.dispatch_callable = original
 	main._on_leave_room()
 	_public_transfers(main, client)
+	_check_turn_audio(main, client)

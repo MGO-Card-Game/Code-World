@@ -455,7 +455,7 @@ func _process(delta: float) -> void:
 			shop_casino_overlay.animate_spin(playback.queue.current_event(), progress)
 			overlay_host.forge_overlay.animate(playback.queue.current_event(), progress)
 			battle_panel.animate(playback.queue.current_event(), progress)
-			audio.present_event()
+			audio.present_event(_current_room.get("seat", ""))
 
 
 func _advance_playback(delta_ms: float) -> bool:
@@ -517,7 +517,7 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	overlay_host.present(_current_room, map_view, local, GameClient.has_pending_action())
 	_sync_map_center()
 	audio.present_music(local, state, _current_room.get("resumed", false))
-	audio.present_event()
+	audio.present_event(viewer)
 
 
 func _on_overlays_changed(is_open: bool, changed: bool) -> void:

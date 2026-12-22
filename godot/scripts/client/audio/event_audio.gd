@@ -1,6 +1,7 @@
 extends AudioStreamPlayer
 
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
+const YOUR_TURN = preload("res://assets/audio/your_turn.wav")
 const LAND = preload("res://assets/audio/dice_land.wav")
 const FORGE = preload("res://assets/audio/forge_strike.wav")
 const IMPACT = preload("res://assets/audio/impact.wav")
@@ -22,10 +23,15 @@ func reset() -> void:
 	_played_id = -1
 
 
-func present(event: Dictionary, progress: float, viewer_side: String) -> void:
+func present(event: Dictionary, progress: float, viewer: String, viewer_side: String) -> void:
 	if event.is_empty() or int(event.id) == _played_id:
 		return
 	match event.get("type"):
+		"gameStarted", "turnStarted":
+			# 第一回合由开局先攻决定，后续回合才有单独的交接事件。
+			if event.get("starterId" if event.type == "gameStarted" else "playerId") != viewer:
+				return
+			stream = YOUR_TURN
 		"goldChanged":
 			if event.get("reason") != "forge" or progress < Visual.FORGE_STRIKE_AT:
 				return

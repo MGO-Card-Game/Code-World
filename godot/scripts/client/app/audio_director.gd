@@ -63,8 +63,8 @@ func present_music(local_duo: bool, state: Dictionary, resumed: bool) -> void:
 		map_music[id].present(id == region)
 
 
-func present_event() -> void:
-	event_audio.present(_playback.queue.current_event(), _playback.queue.progress(), _battle.viewer_side)
+func present_event(viewer: String) -> void:
+	event_audio.present(_playback.queue.current_event(), _playback.queue.progress(), viewer, _battle.viewer_side)
 
 
 func reset_music(keep_board: bool, keep_event: bool) -> void:

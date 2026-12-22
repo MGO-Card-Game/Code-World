@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scripts/client/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/client/ui/board/mountain_board.gd" id="2_board"]
@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://scripts/client/ui/lobby/local_game_menu.gd" id="16_local_menu"]
 [ext_resource type="Script" path="res://scripts/client/ui/board/board_controls.gd" id="17_board_controls"]
 [ext_resource type="Script" path="res://scripts/client/app/overlay_coordinator.gd" id="18_overlays"]
+[ext_resource type="Script" path="res://scripts/client/ui/lobby/settings_panel.gd" id="19_settings"]
 
 [sub_resource type="Gradient" id="Gradient_background"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -629,16 +630,38 @@ offset_top = 12.0
 offset_right = -66.0
 offset_bottom = 44.0
 
-[node name="RoomLeave" type="Button" parent="."]
+[node name="LobbySettings" type="Button" parent="."]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -100.0
+offset_top = 12.0
+offset_right = -16.0
+offset_bottom = 48.0
+text = "设置"
+
+[node name="RoomActions" type="Control" parent="."]
 visible = false
 z_index = 22
 layout_mode = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -122.0
+offset_left = -132.0
 offset_top = 52.0
 offset_right = -12.0
-offset_bottom = 104.0
+offset_bottom = 138.0
+
+[node name="Settings" type="Button" parent="RoomActions"]
+layout_mode = 1
+anchor_right = 1.0
+offset_bottom = 40.0
+text = "游戏设置"
+
+[node name="RoomLeave" type="Button" parent="RoomActions"]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 46.0
 text = "离开房间"
 
 [node name="PlaybackSpeed" type="Button" parent="."]
@@ -663,3 +686,13 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_force_pass_scroll_events = false
 script = ExtResource("16_local_menu")
+
+[node name="SettingsPanel" type="ColorRect" parent="."]
+visible = false
+z_index = 50
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_force_pass_scroll_events = false
+script = ExtResource("19_settings")

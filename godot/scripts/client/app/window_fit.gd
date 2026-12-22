@@ -27,5 +27,11 @@ static func fit(window: Window) -> void:
 		window.position = usable.position + (usable.size - SMALL_WINDOW) / 2
 
 
-static func toggle_fullscreen(window: Window) -> void:
-	window.mode = Window.MODE_WINDOWED if window.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+static func fullscreen(window: Window) -> bool:
+	return window.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+
+
+static func set_fullscreen(window: Window, enabled: bool) -> void:
+	if fullscreen(window) != enabled:
+		window.mode = Window.MODE_FULLSCREEN if enabled else Window.MODE_WINDOWED
+		fill(window)

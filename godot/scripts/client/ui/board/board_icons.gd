@@ -102,6 +102,18 @@ const MENU := [
 	".ssssssss.",
 	"..........",
 ]
+const SETTINGS := [
+	"....gg....",
+	".gg.gg.gg.",
+	".ggwwwwgg.",
+	"..ww..ww..",
+	"ggw....wgg",
+	"ssw....wss",
+	"..ww..ww..",
+	".gswwwwsg.",
+	".ss.gg.ss.",
+	"....ss....",
+]
 const LEAVE := [
 	"wwwwww....",
 	"w....w....",
@@ -129,7 +141,7 @@ const ARROW := [
 const GLYPHS := {
 	"zoom_in": LENS, "zoom_out": LENS, "overview": MAP, "locate": PIN,
 	"focus": FOCUS, "restore": RESTORE, "menu": MENU, "leave": LEAVE,
-	"previous": ARROW, "next": ARROW, "view": VIEW, "speed": SPEED,
+	"previous": ARROW, "next": ARROW, "view": VIEW, "speed": SPEED, "settings": SETTINGS,
 }
 
 static var _icons: Dictionary[String, Texture2D] = {}

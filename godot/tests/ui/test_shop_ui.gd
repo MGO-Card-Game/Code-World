@@ -362,14 +362,14 @@ func _privacy() -> void:
 		"旁观席可打开联机菜单，保留货架")
 	await _shot("online-menu")
 	await _key(KEY_ESCAPE)
-	check.call(not main.room_leave.visible and main.game_menu.has_focus() and before == client.room,
+	check.call(not main.room_actions.visible and main.game_menu.has_focus() and before == client.room,
 		"Esc 关闭房间菜单，不退出房间也不改变选购")
 	Pointer.click_button(main.game_menu)
 	Pointer.click_button(main.game_menu)
-	check.call(not main.room_leave.visible and before == client.room, "再次点击菜单只收起离开入口")
+	check.call(not main.room_actions.visible and before == client.room, "再次点击菜单收起房间菜单")
 	Pointer.click_button(main.game_menu)
 	Pointer.click_at(window, Vector2(4, 4))
-	check.call(not main.room_leave.visible and shop.visible and before == client.room, "点击菜单外部不离开房间")
+	check.call(not main.room_actions.visible and shop.visible and before == client.room, "点击菜单外部不离开房间")
 	main._on_leave_room()
 
 

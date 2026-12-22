@@ -12,6 +12,10 @@ var _playback: Playback
 var _board: Board
 var _battle: Battle
 var event_audio := EventAudio.new()
+var preview := AudioStreamPlayer.new()
+var _focused := true
+var _mute_unfocused := false
+var _master_silent := false
 var battle_music := BattleMusic.new()
 var map_music: Dictionary[String, LoopAudio] = {
 	"foothill": LoopAudio.new(preload("res://assets/audio/foothill.tres"), &"Music", 0.22),
@@ -27,6 +31,13 @@ func attach(parent: Node, playback: Playback, board: Board, battle: Battle) -> v
 	_board = board
 	_battle = battle
 	parent.add_child(event_audio)
+	preview.stream = EventAudio.LAND
+	preview.bus = &"SFX"
+	parent.add_child(preview)
+	var window := parent.get_window()
+	_focused = window.has_focus()
+	window.focus_exited.connect(_focus_changed.bind(false))
+	window.focus_entered.connect(_focus_changed.bind(true))
 	parent.add_child(battle_music)
 	for track: LoopAudio in map_music.values():
 		parent.add_child(track)
@@ -41,6 +52,24 @@ func apply_mute(muted: bool, music_muted: bool) -> void:
 	battle_music.muted = music_muted
 	campfire.muted = muted
 	event_audio.volume_linear = 0.0 if muted else 1.0
+
+
+## 总线调节保留各播放器的混音和淡入淡出。失焦只临时静音，不覆盖玩家选择。
+func apply_settings(settings: Dictionary) -> void:
+	_mute_unfocused = settings.mute_unfocused
+	_master_silent = settings.master == 0
+	_focus_changed(_focused)
+	for bus: String in ["Master", "Music", "SFX"]:
+		var level: int = settings[bus.to_lower()]
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), linear_to_db(maxi(1, level) / 100.0))
+	if settings.muted or _master_silent:
+		preview.stop()
+	apply_mute(settings.muted, settings.music_muted)
+
+
+func _focus_changed(focused: bool) -> void:
+	_focused = focused
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), _master_silent or (_mute_unfocused and not focused))
 
 
 ## 大厅和等候室共用两条音轨，建房、入座和重复广播不重新起播。

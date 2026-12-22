@@ -31,6 +31,7 @@ const RoomViews = preload("res://tests/ui/test_room_views.gd")
 const ArtTests = preload("res://tests/ui/test_art_integrity.gd")
 const ProfileTests = preload("res://tests/integration/test_client_profile.gd")
 const SceneWiring = preload("res://tests/ui/test_scene_wiring.gd")
+const SettingsTests = preload("res://tests/ui/test_settings.gd")
 const UI_GROUPS := ["battle", "map", "shop", "session"]
 
 
@@ -110,6 +111,7 @@ func _run_client_cases(main: Node, client: Client, group: String) -> void:
 	if group in ["", "session"]:
 		await LocalDebugTests.new(_check, main, client).run()
 		await RoomViews.new(_check).run(main, client)
+		await SettingsTests.new(_check, main, client).run()
 
 
 func _run_view_cases(main: Node, client: Client, group: String) -> void:

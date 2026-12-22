@@ -25,6 +25,7 @@ const Scenery = preload("res://scripts/client/ui/lobby/lobby_scenery.gd")
 const Lobby = preload("res://scripts/client/ui/lobby/lobby_screen.gd")
 const WaitingRoom = preload("res://scripts/client/ui/lobby/waiting_room_panel.gd")
 const LocalMenu = preload("res://scripts/client/ui/lobby/local_game_menu.gd")
+const SettingsPanel = preload("res://scripts/client/ui/lobby/settings_panel.gd")
 
 @onready var lobby_scenery: Scenery = $LobbyScenery
 @onready var top_glow: ColorRect = $TopGlow
@@ -42,7 +43,11 @@ const LocalMenu = preload("res://scripts/client/ui/lobby/local_game_menu.gd")
 @onready var game_room_code: Label = $Game/Header/Status/RoomCode
 @onready var game_connection: Label = $Game/Header/Status/Connection
 @onready var game_menu: Button = $GameMenu
-@onready var room_leave: Button = $RoomLeave
+@onready var room_actions: Control = $RoomActions
+@onready var room_leave: Button = $RoomActions/RoomLeave
+@onready var room_settings: Button = $RoomActions/Settings
+@onready var lobby_settings: Button = $LobbySettings
+@onready var settings: SettingsPanel = $SettingsPanel
 @onready var roster: Roster = $Game/Roster
 @onready var board: Board = $Game/Board
 @onready var router: Router = $Game/ActionDock
@@ -66,14 +71,19 @@ var _notice_timeout := -1.0
 var playback := Playback.new()
 var audio := AudioDirector.new()
 var inputs := InputRouter.new()
+var _preferences := {}
+var _save_delay := Timer.new()
+var _settings_origin: Button
 
 
 func _input(event: InputEvent) -> void:
-	if inputs.handle_input(event):
+	if not settings.visible and inputs.handle_input(event):
 		get_viewport().set_input_as_handled()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if settings.visible and not (event is InputEventKey and event.keycode == KEY_F11):
+		return
 	if inputs.handle_unhandled_key(event):
 		get_viewport().set_input_as_handled()
 
@@ -96,7 +106,8 @@ func _ready() -> void:
 	overlay_host.refresh_requested.connect(_refresh_game)
 	overlay_host.presentation_changed.connect(_on_overlays_changed)
 	inputs.bind_game(GameClient, _room_snapshot, playback, game_panel, board, roster, router, overlay_host)
-	inputs.bind_tools(board_controls, game_menu, room_leave, local_menu)
+	inputs.bind_tools(board_controls, game_menu, room_actions, local_menu)
+	inputs.fullscreen_requested.connect(_toggle_fullscreen)
 	inputs.menu_requested.connect(_set_local_menu)
 	inputs.debug_requested.connect(_open_local_debug)
 	inputs.skip_requested.connect(_skip_playback)
@@ -108,7 +119,7 @@ func _ready() -> void:
 	_apply_surface_styles()
 
 	lobby_panel.set_player_name(GameClient.load_player_name())
-	_apply_mute(GameClient.load_muted(), GameClient.load_music_muted())
+	_setup_settings()
 	lobby_scenery.traveler_count = lobby_panel.selected_capacity()
 
 	lobby_panel.create_requested.connect(_on_create_room)
@@ -232,14 +243,101 @@ func _on_capacity_changed(selected_capacity: int) -> void:
 
 
 func _on_mute_toggled(muted: bool, music_muted: bool) -> void:
-	GameClient.save_muted(muted, music_muted)
-	_apply_mute(muted, music_muted)
+	_preferences.muted = muted
+	_preferences.music_muted = music_muted
+	_apply_settings()
+	_save_settings()
 
 
-func _apply_mute(muted: bool, music_muted: bool) -> void:
-	lobby_panel.set_muted(muted, music_muted)
-	audio.apply_mute(muted, music_muted)
-	roster.deal.muted = muted
+func _setup_settings() -> void:
+	_save_delay.one_shot = true
+	_save_delay.wait_time = 0.25
+	_save_delay.timeout.connect(_save_settings)
+	add_child(_save_delay)
+	for button: Button in [lobby_settings, room_settings, local_menu.settings]:
+		button.icon = BoardControls.Icons.get_icon("settings")
+		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		button.add_theme_constant_override("h_separation", 8)
+		button.pressed.connect(_open_settings.bind(button))
+	settings.setting_changed.connect(_on_setting_changed)
+	settings.defaults_requested.connect(_reset_settings)
+	settings.close_requested.connect(_close_settings)
+	settings.preview_requested.connect(func() -> void:
+		if not _preferences.muted and _preferences.master > 0:
+			audio.preview.play())
+	_preferences = GameClient.load_settings()
+	if _preferences.fullscreen:
+		WindowFit.set_fullscreen(get_window(), true)
+	_preferences.fullscreen = WindowFit.fullscreen(get_window())
+	_apply_settings()
+
+
+func _open_settings(origin: Button) -> void:
+	if not origin.is_visible_in_tree() or settings.visible:
+		return
+	_settings_origin = game_menu if origin == room_settings else origin
+	room_actions.hide()
+	inputs.release_fast()
+	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	settings.show()
+	settings.sliders.master.grab_focus()
+
+
+func _close_settings() -> void:
+	if not settings.visible:
+		return
+	if not _save_delay.is_stopped():
+		_save_settings()
+	audio.preview.stop()
+	settings.hide()
+	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	if is_instance_valid(_settings_origin) and _settings_origin.is_visible_in_tree():
+		_settings_origin.grab_focus()
+	_settings_origin = null
+
+
+func _on_setting_changed(key: String, value: Variant) -> void:
+	if key == "music" or key == "sfx":
+		_preferences["music_muted" if key == "music" else "muted"] = value == 0
+		if value > 0:
+			_preferences[key] = value
+	elif key == "fullscreen":
+		WindowFit.set_fullscreen(get_window(), value)
+		_preferences.fullscreen = WindowFit.fullscreen(get_window())
+	else:
+		_preferences[key] = value
+	_apply_settings()
+	if settings.sliders.has(key):
+		_save_delay.start()
+	else:
+		_save_settings()
+
+
+func _toggle_fullscreen() -> void:
+	_on_setting_changed("fullscreen", not WindowFit.fullscreen(get_window()))
+
+
+func _apply_settings() -> void:
+	settings.sync(_preferences)
+	lobby_panel.set_muted(_preferences.muted, _preferences.music_muted)
+	audio.apply_settings(_preferences)
+	roster.deal.muted = _preferences.muted
+
+
+func _reset_settings() -> void:
+	_preferences.merge({"master":100, "music":100, "sfx":100, "muted":false, "music_muted":false, "mute_unfocused":false}, true)
+	_on_setting_changed("fullscreen", false)
+
+
+func _save_settings() -> void:
+	_save_delay.stop()
+	if GameClient.save_settings(_preferences) != OK:
+		_show_notice("无法保存游戏设置，本次调整仅在本次运行中有效。")
+
+
+func _exit_tree() -> void:
+	if not _save_delay.is_stopped():
+		_save_settings()
 
 
 func _on_copy_room_code(code: String) -> void:
@@ -259,7 +357,7 @@ func _on_game_menu() -> void:
 	else:
 		board_controls.close_popups()
 		battle_panel.close_popups()
-		room_leave.visible = not room_leave.visible
+		room_actions.visible = not room_actions.visible
 
 
 func _on_playback_speed_toggled(fast: bool) -> void:
@@ -310,10 +408,11 @@ func _sync_presentation_rate() -> void:
 func _sync_game_tools() -> void:
 	# 菜单和倍速与弹层同级，换场景不再创建或移动按钮。
 	var active := game_panel.visible and not local_menu.visible and not inspect_overlay.visible
+	lobby_settings.visible = not game_panel.visible
 	game_menu.visible = active
 	playback_speed.visible = active
 	if not active:
-		room_leave.hide()
+		room_actions.hide()
 
 
 func _set_local_menu(open: bool) -> void:
@@ -384,7 +483,7 @@ func _on_status_changed(next_status: String) -> void:
 		_set_playback_speed(_current_room.fastPlayback)
 	if next_status not in ["local", "online"]:
 		inputs.cancel_movement_pick()
-	game_menu.accessibility_description = "暂停、重新开局或返回大厅" if next_status == "local" else "房间操作"
+	game_menu.accessibility_description = "暂停、设置、重新开局或返回大厅" if next_status == "local" else "游戏设置或离开房间"
 	game_menu.tooltip_text = "菜单 · " + game_menu.accessibility_description
 	if next_status != "local" and local_menu.debug_button != null:
 		_set_local_menu(false)
@@ -402,7 +501,7 @@ func _on_status_changed(next_status: String) -> void:
 func _on_room_changed(next_room: Dictionary) -> void:
 	_clear_notice()
 	if next_room.get("seat") != _current_room.get("seat"):
-		room_leave.hide()
+		room_actions.hide()
 		audio.event_audio.reset()
 		board_controls.focus_toggle.button_pressed = false
 		board_controls.close_map_tools()
@@ -520,6 +619,8 @@ func _on_decision_request_pending(pending: bool) -> void:
 
 
 func _show_game(state: Dictionary, board_region := "") -> void:
+	if not game_panel.visible:
+		_close_settings()
 	audio.present_lobby(false)
 	lobby_scenery.visible = false
 	top_glow.visible = false
@@ -548,7 +649,7 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 
 func _on_overlays_changed(is_open: bool, changed: bool) -> void:
 	if changed:
-		room_leave.hide()
+		room_actions.hide()
 	_sync_game_tools()
 	if is_open:
 		roster.close_info()
@@ -564,8 +665,9 @@ func _reset_presentation() -> void:
 
 ## 同房间、同先攻甚至同回合均可重开。事件队列识别新局时也清空上一局界面。
 func _clear_game_ui(keep_board := false, keep_event := false) -> void:
+	_close_settings()
 	inputs.cancel_movement_pick()
-	room_leave.hide()
+	room_actions.hide()
 	_set_local_menu(false)
 	local_menu.reset_debug()
 	inputs.release_fast()

@@ -86,7 +86,7 @@ func _test_header(resolution: String) -> void:
 	check.call(single_row and icons.size() == buttons.size() and center.x == board.size.x * 0.5,
 		"地区名居中，切区箭头和右侧四个图标同排且有悬停和读屏说明 " + resolution)
 	var speed: Button = main.playback_speed
-	check.call(not tools.view_tools.visible and not main.room_leave.visible and speed.is_visible_in_tree()
+	check.call(not tools.view_tools.visible and not main.room_actions.visible and speed.is_visible_in_tree()
 		and tools.locate.global_position.x >= board.size.x - 218 and main.game_menu.get_global_rect().end.x + 8 <= speed.global_position.x
 		and speed.get_global_rect().end.x <= board.size.x - 12 and speed.get_global_rect().get_center().y == center.y
 		and speed.accessibility_name.contains("1×") and speed.tooltip_text.contains("2×"),
@@ -471,7 +471,7 @@ func _test_party(resolution: String) -> void:
 	Pointer.click_button(main.game_menu)
 	check.call(main.room_leave.is_visible_in_tree() and main.game_panel.visible, "菜单展开后才能离开房间 " + resolution)
 	Pointer.click_button(main.room_leave)
-	check.call(main.lobby_panel.visible and not main.room_leave.visible, "离开后收起房间菜单 " + resolution)
+	check.call(main.lobby_panel.visible and not main.room_actions.visible, "离开后收起房间菜单 " + resolution)
 
 
 func _test_gate_action(sim: Sim, resolution: String) -> void:

@@ -8,6 +8,7 @@ signal debug_requested
 signal debug_closed
 
 var resume := Button.new()
+var settings := Palette.CenteredIconButton.new()
 var restart := Button.new()
 var leave := Button.new()
 var debug_button: Button
@@ -41,6 +42,9 @@ func _ready() -> void:
 	resume.custom_minimum_size = Vector2(260, 40)
 	Palette.style_primary_button(resume, Palette.FONT_SIZE)
 	_column.add_child(resume)
+	settings.text = "游戏设置"
+	settings.custom_minimum_size.y = 34
+	_column.add_child(settings)
 	var actions := HBoxContainer.new()
 	_column.add_child(actions)
 	actions.add_theme_constant_override("separation", 8)

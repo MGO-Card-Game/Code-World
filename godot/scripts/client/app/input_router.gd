@@ -5,10 +5,10 @@ signal menu_requested(open: bool)
 signal debug_requested
 signal skip_requested
 signal selection_cleared
+signal fullscreen_requested
 
 const Client = preload("res://scripts/client/net/game_client.gd")
 const Overlays = preload("res://scripts/client/app/overlay_coordinator.gd")
-const WindowFit = preload("res://scripts/client/app/window_fit.gd")
 const Board = preload("res://scripts/client/ui/board/mountain_board.gd")
 const BoardControls = preload("res://scripts/client/ui/board/board_controls.gd")
 const Roster = preload("res://scripts/client/ui/board/roster_panel.gd")
@@ -27,7 +27,7 @@ var router: Router
 var overlay_host: Overlays
 var board_controls: BoardControls
 var game_menu: Button
-var room_leave: Button
+var room_actions: Control
 var local_menu: LocalMenu
 var space_fast := false
 var _read_room: Callable
@@ -54,10 +54,10 @@ func bind_game(game_client: Client, read_room: Callable, controller: Playback, g
 	board.movement_picker.chosen.connect(_confirm_movement_pick)
 
 
-func bind_tools(controls: BoardControls, menu: Button, leave: Button, local: LocalMenu) -> void:
+func bind_tools(controls: BoardControls, menu: Button, actions: Control, local: LocalMenu) -> void:
 	board_controls = controls
 	game_menu = menu
-	room_leave = leave
+	room_actions = actions
 	local_menu = local
 
 
@@ -70,14 +70,14 @@ func handle_input(event: InputEvent) -> bool:
 			and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT)):
 		cancel_movement_pick()
 		return true
-	if room_leave.visible:
+	if room_actions.visible:
 		if event.is_action_pressed("ui_cancel"):
-			room_leave.hide()
+			room_actions.hide()
 			game_menu.grab_focus()
 			return true
-		if event is InputEventMouseButton and event.pressed and not room_leave.get_global_rect().has_point(event.position) \
+		if event is InputEventMouseButton and event.pressed and not room_actions.get_global_rect().has_point(event.position) \
 				and not game_menu.get_global_rect().has_point(event.position):
-			room_leave.hide()
+			room_actions.hide()
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3 and client.can_debug_local():
 		if local_menu.visible and local_menu.debug_panel != null and local_menu.debug_panel.visible:
 			menu_requested.emit(false)
@@ -105,7 +105,7 @@ func handle_input(event: InputEvent) -> bool:
 
 func handle_unhandled_key(event: InputEvent) -> bool:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
-		WindowFit.toggle_fullscreen(game_panel.get_window())
+		fullscreen_requested.emit()
 		return true
 	if not event.is_action_pressed("ui_cancel"):
 		return false

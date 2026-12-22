@@ -139,7 +139,23 @@ func _window_fit() -> void:
 		if root.mode != mode or root.content_scale_size != (root.size / factor).max(Vector2i(960, 540)):
 			failure = "F11 切换后窗口或整数缩放不匹配"
 			return
+		if main.settings.switches.fullscreen.button_pressed != (mode == Window.MODE_FULLSCREEN) \
+				or client.load_settings().fullscreen != (mode == Window.MODE_FULLSCREEN):
+			failure = "F11 没有同步到设置面板和本机偏好"
+			return
 		print("F11 mode=%d window=%s canvas=%s" % [mode, root.size, root.content_scale_size])
+	Pointer.click_button(main.lobby_settings)
+	await Pointer.settle(main)
+	Pointer.click_button(main.settings.switches.fullscreen)
+	await Pointer.settle(main)
+	if root.mode != Window.MODE_FULLSCREEN or not client.load_settings().fullscreen:
+		failure = "设置开关未进入全屏或保存偏好"
+		return
+	Pointer.key(root, KEY_F11)
+	await Pointer.settle(main)
+	if not main.settings.visible or root.mode != Window.MODE_WINDOWED or main.settings.switches.fullscreen.button_pressed:
+		failure = "设置界面内按 F11 没有还原窗口"
+	Pointer.click_button(main.settings.done)
 
 
 ## 用真实时间对照音乐游标，往返切速后保持本次回放原有的倍率。

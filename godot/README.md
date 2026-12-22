@@ -10,7 +10,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 - 从每人第二次行动开始，每次轮到自己都会按[所在阶段的概率](../docs/guides/game-rules.md#33-单个玩家的地图回合)随机抽一张卷轴。单张发牌约 0.82 秒，手牌较多时自动翻到新牌所在页。其他人会看见新卷轴在棋盘中央翻开，再飞向收牌人的头像。
 - 常驻卷轴上限为 20 张。手牌数从 18 张起显示金色，满手时显示红色。带[「临」角标](../docs/work-orders/reference/wo25/combat.png)的战斗临时牌不占位置，不能交易或出售，战斗结束时移除。超限时打开[手牌取舍](../docs/work-orders/reference/scroll-hand/four-960x540.png)，新牌排在前面。点选要弃掉的新牌或旧牌，也可以直接放弃全部新牌。暂时隐藏后可从棋盘恢复，弃牌不折金币。
 - 从大厅进入「本机双人」会随机生成棋盘并掷先攻骰。探索三个地区，击败峰顶巨龙后，两席都能点「再来一局」。[整局核验](../docs/archive/work-orders/wo14-local-game.md)
-- [棋盘](../docs/work-orders/reference/wo19/overview-960x540.png)、[战斗](../docs/work-orders/reference/wo19/cards-960x540.png)、[商栈](../docs/work-orders/reference/wo19/foothill-960x540.png)和[领奖](../docs/work-orders/reference/wo19/reward-speed-960x540.png)共用右上角的菜单按钮，位置固定在倍速左侧。本机双人可暂停演出，选择「继续游戏」「重新开局」或「返回大厅」。后两项会放弃本局进度。联机时菜单展开「离开房间」，按 Esc 可以收起。
+- [棋盘](../docs/work-orders/reference/wo19/overview-960x540.png)、[战斗](../docs/work-orders/reference/wo19/cards-960x540.png)、[商栈](../docs/work-orders/reference/wo19/foothill-960x540.png)和[领奖](../docs/work-orders/reference/wo19/reward-speed-960x540.png)共用右上角的菜单按钮，位置固定在倍速左侧。本机双人可暂停演出，选择「继续游戏」「游戏设置」「重新开局」或「返回大厅」。后两项会放弃本局进度。联机菜单提供「游戏设置」和「离开房间」，按 Esc 可以收起。
 - 房主可以创建 2–4 人房间，玩家凭房间码加入。等待页显示在线状态，断线后客户端会用原玩家身份尝试回到座位。
 - Godot 已覆盖对局的 27 种阶段。玩家可在三阶段棋盘移动，点地图节点指定步行或传送的落点，处理相遇、交易、地图事件、宝箱、赐福、商店、铁匠铺和赌场。
 - 停在泉水格后，点击棋盘中央的骰子，按点数加 4 恢复 5～10 点生命，最多回满。泉水骰不消耗移动骰。
@@ -74,7 +74,11 @@ python scripts/art/pixelize_asset.py check godot/assets/battle godot/assets/icon
 python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/travelers godot/assets/battle/enemies godot/assets/battle/backgrounds
 ```
 
-大厅和等候室使用[《火光下的远山》A 版与《松柴轻响》B 版](../docs/work-orders/wo15.5-audio-plan.md)。木牌底部的「音乐」控制配乐，「音效」控制篝火与对局音效。两项设置保存在本机，旧档第一次沿用原静音选择。建房、入座时两条音轨继续播放，开始登山时一起淡出，回到大厅时续播。
+在大厅或等候室点右上角「设置」，对局内点右上角菜单里的「游戏设置」。拖动滑条或用左右方向键分别调节总音量、音乐和音效，调整音效后可以听到掷骰声。设置即时生效并自动保存到当前本机档案，按 Esc 或点「完成」可关闭。本机双人保持暂停，联机对局继续进行。
+
+全屏开关与 F11 同步。开启「窗口失焦时静音」后，切出游戏临时静音，切回恢复原音量。「恢复默认」将三项音量还原为 100%（原始混音），切回窗口模式并关闭失焦静音，保留昵称和演出倍速。
+
+大厅和等候室使用[《火光下的远山》A 版与《松柴轻响》B 版](../docs/work-orders/wo15.5-audio-plan.md)。木牌底部的「音乐」控制配乐，「音效」控制篝火与对局音效。旧档沿用原静音选择。把音乐或音效调到 0% 会关闭对应开关，重新开启时恢复上次的非零音量。建房、入座时两条音轨继续播放，开始登山时一起淡出，回到大厅时续播。
 
 开局确定先手和之后每次交接地图回合时，轮到行动的玩家会听到一声[双音铃](assets/audio/your_turn.wav)。联机时只有该玩家能听到，本机双人每次换手都会响。可在大厅关闭「音效」。
 
@@ -270,7 +274,7 @@ godot --path godot --resolution 960x540 --script res://tests/integration/run_pre
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --giant-battles
 ```
 
-桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 108 覆盖开局与首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。`--window-fit` 单独检查 F11 全屏和返回窗口后的实际画布尺寸，需要从图形桌面窗口启动。
+桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 108 覆盖开局与首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。`--window-fit` 检查设置开关与 F11 切换、全屏偏好保存及切换前后的实际画布尺寸，需要从图形桌面窗口启动。
 
 以下命令从仓库根目录运行。多人模拟和导出测试会创建隔离工程，默认输出到 `builds/checks/`。PowerShell 脚本支持通过 `-Godot` 或环境变量 `GODOT_BIN` 指定引擎。
 

@@ -283,18 +283,11 @@ func save_player_name(value: String) -> void:
 
 
 func load_muted() -> bool:
-	var config := ConfigFile.new()
-	if config.load(identity_path) != OK:
-		return false
-	return bool(config.get_value("audio", "muted", false))
+	return load_settings().muted
 
 
 func load_music_muted() -> bool:
-	var config := ConfigFile.new()
-	if config.load(identity_path) != OK:
-		return false
-	# 首次升级时沿用老档案的静音选择，之后两个开关分别保存。
-	return bool(config.get_value("audio", "music_muted", config.get_value("audio", "muted", false)))
+	return load_settings().music_muted
 
 
 func save_muted(muted: bool, music_muted: bool) -> void:
@@ -303,6 +296,33 @@ func save_muted(muted: bool, music_muted: bool) -> void:
 	config.set_value("audio", "muted", muted)
 	config.set_value("audio", "music_muted", music_muted)
 	config.save(identity_path)
+
+
+## 音乐和音效保留上一次非零音量，沿用大厅的静音开关和旧档案。
+func load_settings() -> Dictionary:
+	var config := ConfigFile.new()
+	config.load(identity_path)
+	var muted := bool(config.get_value("audio", "muted", false))
+	var settings := {
+		"muted": muted, "music_muted": bool(config.get_value("audio", "music_muted", muted)),
+		"mute_unfocused": bool(config.get_value("audio", "mute_unfocused", false)),
+		"fullscreen": bool(config.get_value("display", "fullscreen", false)),
+	}
+	for key: String in ["master", "music", "sfx"]:
+		var value: Variant = config.get_value("audio", key, 100)
+		settings[key] = clampi(int(value), 0 if key == "master" else 1, 100) if value is int or value is float else 100
+	return settings
+
+
+func save_settings(settings: Dictionary) -> Error:
+	var config := ConfigFile.new()
+	var status_code := config.load(identity_path)
+	if status_code != OK and status_code != ERR_FILE_NOT_FOUND:
+		return status_code
+	for key: String in ["master", "music", "sfx", "muted", "music_muted", "mute_unfocused"]:
+		config.set_value("audio", key, settings[key])
+	config.set_value("display", "fullscreen", settings.fullscreen)
+	return config.save(identity_path)
 
 
 func load_fast_playback() -> bool:

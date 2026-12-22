@@ -318,7 +318,9 @@ func _test_game_over() -> void:
 	check.call(main.playback.is_playing() and outcome.is_visible_in_tree() and not main.battle_panel.visible, "victory opens immediately after battleEnded")
 	check.call(outcome.kicker.text == "登峰之冠" and outcome.title.text == "青岚获胜" and outcome.details.text == "巨龙已经倒下，山巅见证了新的冠军。", "victory copy names winner")
 	var restart: Button = outcome.options.get_child(0)
+	state.phase.rewards = [{"source":"blessing", "resourceType":"scroll", "name":"护盾卷轴"}]
 	_broadcast(B)
+	check.call(outcome.details.text.contains("战争财阀") and outcome.details.text.contains("护盾卷轴"), "巨龙结局直接展示赐福卷轴")
 	check.call(outcome.options.get_child(0) == restart and restart.text == "再来一局", "host restart button reused")
 	_press(restart, {"type": "restart"})
 	for viewer: String in [A, C]:

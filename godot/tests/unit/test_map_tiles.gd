@@ -50,7 +50,7 @@ func _treasure() -> void:
 		var before: Dictionary = game._state.players[B]
 		if midas:
 			before.blessings = [{"kind":"midasTouch","instanceId":"midas"}]
-		var amount := 360 if midas else 300
+		var amount := 390 if midas else 300
 		var coins := "%d 金币" % amount
 		var cursor := {"rngSeed":game._state.rngSeed}
 		Pve.State.next_random(cursor)
@@ -147,8 +147,8 @@ func _coin_rain() -> void:
 			and game._state.players[B].gold == after, "确认只关闭领奖界面")
 	game._state = pending
 	game._state.players[B].blessings = [{"kind":"midasTouch", "instanceId":"midas"}]
-	check.call(game.submit(B, roll) and game._state.players[B].gold == 350
-		and game._state.phase.notice.lines[0].text.contains("掷出 5 点，捡到 300 金币"), "沿用点石成金加成和实际到账旁白")
+	check.call(game.submit(B, roll) and game._state.players[B].gold == 375
+		and game._state.phase.notice.lines[0].text.contains("掷出 5 点，捡到 325 金币"), "沿用点石成金加成和实际到账旁白")
 
 	var rules := r.duplicate(true)
 	rules.pools.regions.foothill.events = [["coinRain", 1]]

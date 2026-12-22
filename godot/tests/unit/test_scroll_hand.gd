@@ -14,6 +14,7 @@ func run() -> void:
 	_batch()
 	_movement()
 	_battle()
+	_boss_hand()
 	_casino()
 	_penalty()
 	_sales()
@@ -159,6 +160,32 @@ func _battle() -> void:
 		and game._state.phase.choice.cards.size() == 2, "战利品和战争财阀同批取舍")
 	check.call(game.submit(A, _discard(["old-0"])) and game._state.phase.kind == "turnComplete"
 		and game._state.players[A].scrolls.size() == 20, "战利品取舍后继续回合")
+
+
+func _boss_hand() -> void:
+	for region: Dictionary in r.map.regions:
+		var game := Game.new(108)
+		var s := game._state
+		s.activePlayerId = A
+		var hero: Dictionary = s.players[A]
+		var final: bool = region.id == "summit"
+		_fill(hero, 20 if final else 19)
+		hero.blessings = [{"kind":"warTycoon","instanceId":"bonus"}]
+		hero.baseAttack = 100
+		hero.position = region.gateIndex
+		Pve.start_battle(s, hero, "boss", region.bossEnemyId, r, {"stageId":region.id})
+		s.phase.battle.attacker = "a"
+		s.phase.battle.hpB = 1
+		check.call(game.submit(A, {"type":"submitScrollChoice", "side":"a", "instanceIds":[]}), "战争财阀首领战胜利")
+		if final:
+			check.call(game._state.phase.kind == "gameOver" and game._state.phase.winnerId == A
+				and game._state.phase.rewards[0].source == "blessing" and not game._state.has("pendingHands")
+				and Hand.count(game._state.players[A]) == 20, "巨龙终局满手仍结算赐福奖励，不触发弃牌也不突破上限")
+		else:
+			check.call(game._state.phase.kind == "pveReward" and game._state.phase.notice.rewards.size() == 4
+				and game.submit(A, {"type":"acknowledgePveReward"}) and game._state.phase.kind == "handOverflow"
+				and game._state.phase.choice.cards.size() == 2 and game.submit(A, _discard(["old-0"]))
+				and game._state.phase.kind == "statGrowthChoice", "首领战利品和战争财阀一起取舍，之后继续成长")
 
 
 func _casino() -> void:

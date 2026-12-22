@@ -25,6 +25,9 @@ static func receive(state: Dictionary, player: Dictionary, card: Dictionary, dat
 		if state.has("_receivedScrolls"):
 			state._receivedScrolls.get_or_add(player.id, []).append(card)
 		return
+	# 巨龙战后已直接结局。满手时卷轴仍列入终局奖励，不再要求弃牌。
+	if state.phase.kind == "gameOver":
+		return
 	# 19 张时一次拿 3 张，先入手的第 1 张也应和后 2 张一起取舍。
 	var batch: Array = state.get("_receivedScrolls", {}).get(player.id, [])
 	for earlier: Dictionary in batch:

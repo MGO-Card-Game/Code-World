@@ -1,37 +1,37 @@
 {
   "blessings": {
     "ancientTreeHeart": {
-      "description": "生命上限永久 +10，获得时恢复 6 点生命",
+      "description": "生命上限 +10，获得时恢复 10 点生命。",
       "enabled": true,
       "name": "古树之心"
     },
     "dragonScale": {
-      "description": "防御永久 +2",
+      "description": "防御 +2。",
       "enabled": true,
       "name": "龙鳞护体"
     },
     "favoredByFate": {
-      "description": "每颗攻击骰和防御骰最低视为 3",
+      "description": "每颗攻击骰和防御骰最低视为 3 点。",
       "enabled": true,
       "name": "命运垂青"
     },
     "giantStrength": {
-      "description": "攻击永久 +2",
+      "description": "攻击 +2。",
       "enabled": true,
       "name": "巨人之力"
     },
     "midasTouch": {
-      "description": "通过战斗、宝箱和事件获得的金币增加 20%",
+      "description": "战斗、宝箱、事件和装备回收的金币收益 +30%。",
       "enabled": true,
       "name": "点石成金"
     },
     "scrollArsenal": {
-      "description": "战斗卷轴满 10 张，攻击骰 +1 颗。每多 5 张再 +1 颗，临时牌也计入。",
+      "description": "持有 10 张战斗卷轴时，攻击骰 +1 颗。每多 5 张再 +1 颗，临时卷轴也计入。",
       "enabled": true,
       "name": "积卷成锋"
     },
     "treasureHunter": {
-      "description": "开启宝箱时，额外获得 1 件随机装备",
+      "description": "每次开启宝箱，额外获得 1 件随机装备。",
       "enabled": true,
       "name": "宝物猎人"
     },
@@ -41,17 +41,17 @@
       "name": "无限剑制"
     },
     "unyieldingWill": {
-      "description": "战败时不退回阶段营地，改为留在原地以半血复活",
+      "description": "被怪物或首领击败后，原地满血复活。",
       "enabled": true,
       "name": "不屈意志"
     },
     "warTycoon": {
-      "description": "每次赢得非 Boss 的 PvE 战斗后，额外获得 1 张随机卷轴",
+      "description": "每次击败怪物或首领，额外获得 1 张随机卷轴。",
       "enabled": true,
       "name": "战争财阀"
     },
     "windrunner": {
-      "description": "移动骰结果 +1",
+      "description": "移动骰总点数 +1。「灵活行动」也多走 1 步。",
       "enabled": true,
       "name": "逐风者"
     }

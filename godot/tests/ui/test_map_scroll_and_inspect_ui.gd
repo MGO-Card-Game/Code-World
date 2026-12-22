@@ -223,6 +223,7 @@ func _test_resources() -> void:
 		and inspect_ui.get_node("%DetailTitle").text == Catalog.scroll_name("guard"), "指定对方卷轴实例可直接查看详情")
 	check.call(inspect_ui._movement.text == "移动 1D6" and inspect_ui._attack.text == "攻击 4"
 		and inspect_ui._gold.text == "金币 %d" % state.players[B].gold, "opponent profile uses opponent derived values")
+	await _test_blessing_detail()
 	inspect_ui.close_button.pressed.emit()
 
 	hero.hp = hero.maxHp
@@ -299,6 +300,32 @@ func _test_resources() -> void:
 	main.board._tile_buttons[0].pressed.emit()
 	check.call(not inspect_ui.visible and main.roster._cards[A].disabled and main.roster._buttons["s-1"].disabled
 		and not main.roster.info_card.visible and main.board._tile_buttons[0].disabled, "target choice keeps picker accessible")
+
+
+func _test_blessing_detail() -> void:
+	var view := state.duplicate(true)
+	var other: Dictionary = view.players[B]
+	other.blessings = [{"instanceId":"arsenal", "kind":"scrollArsenal"}]
+	var cards := [{"instanceId":"map", "kind":"anywhereDoor"}]
+	for i in 20:
+		cards.append({"instanceId":"c%d" % i, "kind":"guard", "temporary":i == 9})
+	for sample: Array in [[9, 0], [10, 1], [15, 2], [20, 3], [14, 1], [9, 0]]:
+		var extra: int = sample[1]
+		other.scrolls = cards.slice(0, 1 + sample[0])
+		inspect_ui.sync(view, A, main.playback, false)
+		var heading := "积卷成锋 · 攻击骰 +%d 颗" % extra
+		check.call(_labels(inspect_ui.get_node("%Blessings")).contains(heading)
+			and inspect_ui._attack_die.text == ("D6" if extra == 0 else "%dD6" % (extra + 1)),
+			"已打开的对手档案按其战斗卷轴刷新加骰，计入临时牌并排除地图牌 " + heading)
+		if extra == 3:
+			await _settle_layout()
+			var labels := inspect_ui.get_node("%Blessings").find_children("*", "Label", true, false)
+			check.call(labels[0].get_line_count() == 1, "积卷成锋的加骰与名称同一行")
+	inspect_ui.open_boss("foothill")
+	check.call(_labels(inspect_ui.get_node("%EnemyEntries")).contains("半血"), "无不屈意志时首领情报提示半血回营")
+	view.players[A].blessings = [{"instanceId":"will", "kind":"unyieldingWill"}]
+	inspect_ui.sync(view, A, main.playback, false)
+	check.call(_labels(inspect_ui.get_node("%EnemyEntries")).contains("原地满血复活"), "首领情报按当前查看者的赐福更新战败说明")
 
 
 func _check_reason(id: String, reason: String) -> void:

@@ -8,6 +8,8 @@ signal close_requested
 signal restore_requested
 
 const Trading = preload("res://scripts/shared/rules/trading.gd")
+const Blessings = preload("res://scripts/shared/rules/blessings.gd")
+const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Combat = preload("res://scripts/client/ui/inspect/inspect_combat.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
@@ -215,6 +217,10 @@ func _show_resources() -> void:
 	var derived: Dictionary = _state.playerDerived[_player_id]
 	var mine := _player_id == _viewer
 	var pending := _playback.queue.pending_events()
+	# 档案中的骰数与赐福加成只计入手牌区已揭晓的卷轴。
+	if not pending.is_empty():
+		player = player.duplicate()
+		player.scrolls = player.scrolls.filter(func(card): return Visual.is_revealed(card.instanceId, pending))
 	var color := Color.from_string(player.get("color", ""), Palette.ROSTER_PLAYER_FALLBACK)
 	var shown_position := Visual.visual_position(player, pending)
 	var tile := _tile_at(shown_position)
@@ -240,7 +246,7 @@ func _show_resources() -> void:
 	_show_stat(player, "attack", derived.attack, pending, _attack, _attack_die)
 	_show_stat(player, "defense", derived.defense, pending, _defense, _defense_die)
 	_movement.text = "移动 %dD%d" % [derived.movementDiceCount, derived.movementSides]
-	_show_blessings(player.blessings, derived.blessingCapacity, pending)
+	_show_blessings(player, derived.blessingCapacity, pending)
 	var selection := inventory.show_items(_state, _player_id, _viewer, pending, _selected_id, _playback.is_playing())
 	if selection.is_empty():
 		_selected_id = ""
@@ -311,15 +317,17 @@ func _draw_portrait_shadow() -> void:
 	center.draw_rect(Rect2i(x - radius + 6, y + 5, radius * 2 - 12, 2), Palette.LOBBY_SHADOW)
 
 
-func _show_blessings(blessings: Array, capacity: int, pending: Array) -> void:
+func _show_blessings(player: Dictionary, capacity: int, pending: Array) -> void:
 	var kinds := []
-	for item: Dictionary in blessings:
+	for item: Dictionary in player.blessings:
 		if Visual.is_revealed(item.instanceId, pending):
 			kinds.append(item.kind)
 	%BlessingHeading.text = "赐福 · %d/%d" % [kinds.size(), capacity]
-	if _blessing_slots == [kinds, capacity]:
+	var extra := Blessings.attack_dice_bonus(player, Rules.load_rules()) if "scrollArsenal" in kinds else 0
+	var slots := [kinds, capacity, extra]
+	if _blessing_slots == slots:
 		return
-	_blessing_slots = [kinds, capacity]
+	_blessing_slots = slots
 	_clear_entries(%Blessings)
 	for kind: String in kinds:
 		var info := Catalog.blessing_info(kind)
@@ -334,7 +342,10 @@ func _show_blessings(blessings: Array, capacity: int, pending: Array) -> void:
 		copy.alignment = BoxContainer.ALIGNMENT_CENTER
 		copy.size_flags_horizontal = SIZE_EXPAND_FILL
 		row.add_child(copy)
-		_add_label(copy, info.name, Palette.HEALING)
+		var heading: String = info.name
+		if kind == "scrollArsenal":
+			heading += " · 攻击骰 +%d 颗" % extra
+		_add_label(copy, heading, Palette.HEALING)
 		_add_label(copy, info.description, Palette.TEXT)
 	if capacity > kinds.size() or kinds.is_empty():
 		_add_label(%Blessings, "空赐福槽 · %d" % (capacity - kinds.size()) if capacity > kinds.size() else "暂无赐福槽", Palette.MUTED)
@@ -444,7 +455,8 @@ func _show_enemy() -> void:
 	_stats.present(enemy, boss, marks)
 	var gate := boss and not fighting
 	var conditions := StageProgress.new(region, _state.players[_viewer]).conditions if gate else ""
-	var key := [_page, _enemy_id, affix, enemy, conditions, hero_id, _viewer, battle.get("nextPlayerAttackPenalty", 0)]
+	var revive := gate and Blessings.respawns_in_place_on_defeat(_state.players[_viewer], Rules.load_rules())
+	var key := [_page, _enemy_id, affix, enemy, conditions, revive, hero_id, _viewer, battle.get("nextPlayerAttackPenalty", 0)]
 	if _entry_key == key:
 		return
 	_entry_key = key
@@ -468,7 +480,8 @@ func _show_enemy() -> void:
 			_add_entry(%EnemyEntries, ability.name, Catalog.detail_text(ability), Palette.TEXT)
 	if gate:
 		var victory := "胜利即赢得本局。" if region.id == "summit" else "胜利后进入下一阶段。"
-		_add_entry(%EnemyEntries, "挑战结果", victory + "战败后恢复至半血并返回本阶段检查点。", Palette.ENEMY_NAME)
+		var defeat := "战败后因「不屈意志」原地满血复活。" if revive else "战败后恢复至半血并返回本阶段营地。"
+		_add_entry(%EnemyEntries, "挑战结果", victory + defeat, Palette.ENEMY_NAME)
 
 
 func _warning(timing: String, skill: String, explanation: String, symbol: Texture2D) -> void:

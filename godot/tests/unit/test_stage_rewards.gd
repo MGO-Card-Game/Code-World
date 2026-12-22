@@ -13,6 +13,7 @@ const Random = preload("res://scripts/shared/rules/random.gd")
 func run() -> void:
 	_rarity_boundaries()
 	_impulse_buy()
+	_defeat()
 	for i in r.map.regions.size():
 		var region: Dictionary = r.map.regions[i]
 		_gate_and_boss(region, i)
@@ -132,7 +133,7 @@ func _battles(region: Dictionary, i: int) -> void:
 	hero.blessings = [{"kind":"midasTouch"}]
 	for kind: String in ["sword","shield","stormstepBoots","blackSunShard","fateCrown"]:
 		Pve.Resources.grant_equipment(full, hero, r, kind)
-	var coins: int = [30, 42, 54][i]
+	var coins: int = [32, 45, 58][i]
 	_win(full, elite, 10809, [coins, coins])
 	var choice: Dictionary = full.phase.choice
 	check.call(r.scrolls[hero.scrolls.back().kind].rarity == ["R","R","SR"][i]
@@ -141,6 +142,26 @@ func _battles(region: Dictionary, i: int) -> void:
 	var old: Dictionary = hero.equipment.filter(func(item): return r.equipment[item.kind].category == category).front()
 	check.call(Rewards.choose_equipment(full, old.instanceId, r) and full.phase.notice == choice.resume.notice,
 		region.id + " 满槽替换后恢复原战利品")
+
+
+func _defeat() -> void:
+	for kind in ["pve", "boss"]:
+		for revive in [false, true]:
+			var state := Game.new(108)._state
+			var hero: Dictionary = state.players.player1
+			hero.blessings = [{"kind":"warTycoon"}]
+			if revive:
+				hero.blessings.append({"kind":"unyieldingWill"})
+			hero.position = 32 if kind == "boss" else 37
+			var origin: int = hero.position
+			hero.maxHp = 31
+			hero.hp = 0
+			var before: int = hero.scrolls.size()
+			check.call(Pve.finish_battle(state, hero, {"kind":kind}, "b", "", r)
+				and hero.position == (origin if revive else r.map.regions[1].entryIndex)
+				and hero.hp == (31 if revive else 16) and hero.scrolls.size() == before
+				and state.history[0].text.contains("满血" if revive else "半血"),
+				"%s 战败按赐福决定复活位置和血量，战争财阀不发牌" % kind)
 
 
 func _gate_and_boss(region: Dictionary, i: int) -> void:
@@ -155,6 +176,17 @@ func _gate_and_boss(region: Dictionary, i: int) -> void:
 			region.id + " 第 %d 圈守关门拦停" % (lap + 1))
 	check.call(Pve.start_battle(state, hero, "boss", region.bossEnemyId, r, {"stageId":region.id})
 		and state.phase.battle.hpB == [32, 60, 90][i], region.id + " 首领以本关满生命值开战")
+	var blessed := state.duplicate(true)
+	var owner: Dictionary = blessed.players.player1
+	owner.blessings = [{"kind":"warTycoon"}]
+	owner.scrolls.clear()
+	_win(blessed, blessed.phase.battle, 89, [[75], [100], []][i])
+	var rewards: Array = blessed.phase.rewards if i == 2 else blessed.phase.notice.rewards
+	check.call(owner.scrolls.size() == (1 if i == 2 else 2)
+		and rewards.filter(func(item): return item.source == "blessing").size() == 1
+		and rewards.back().name == r.scrolls[owner.scrolls.back().kind].name
+		and blessed.history.any(func(entry): return entry.text.contains("战争财阀")),
+		region.id + " 首领胜利额外发一张战争财阀卷轴，奖励与手记一致")
 	_win(state, state.phase.battle, 89, [[75], [100], []][i])
 	if i == 2:
 		check.call(state.phase.kind == "gameOver" and state.rngSeed == 89, "巨龙胜利直接结局，不抽战利品")

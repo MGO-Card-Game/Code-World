@@ -136,7 +136,8 @@ func _pvp_retreat() -> void:
 		loser.position = 34
 		loser.hp = 9
 		loser.gold = 100
-		winner.blessings = [{"kind":"giantStrength", "instanceId":"win"}]
+		winner.blessings = [{"kind":"warTycoon", "instanceId":"win"}]
+		var cards: int = winner.scrolls.size()
 		loser.blessings = [{"kind":"unyieldingWill", "instanceId":"lose"}]
 		s.map.tiles[34].type = "spring"
 		s.map.tiles[61].type = "battle"
@@ -145,6 +146,7 @@ func _pvp_retreat() -> void:
 		check.call(Pve.finish_battle(s, s.players[A], s.phase.battle, winner_side, "", r)
 			and s.phase.kind == "pvpPenalty" and s.phase.penalty.retreatSteps == 5
 			and loser.blessings.front().instanceId == "lose" and winner.blessings.front().instanceId == "win"
+			and winner.scrolls.size() == cards
 			and loser.position == 61 and winner.position == 34 and loser.hp == 9 and loser.stageProgress == progress,
 			"相遇战保留双方赐福，败方在山腰环内后退五格，经过营地与关门不回血、不计圈")
 		var moves: Array = s.lastEvents.filter(func(e): return e.type == "playerMoved")

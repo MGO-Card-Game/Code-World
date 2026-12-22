@@ -224,6 +224,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			kicker.text = "登峰之冠"
 			title.text = "%s获胜" % player.name
 			details.text = "巨龙已经倒下，山巅见证了新的冠军。"
+			for reward: Dictionary in state.phase.get("rewards", []):
+				details.text += "「战争财阀」奖励「%s」。" % reward.name
 			standings.present(state, kills)
 			waiting.text = "等待房主重新开局……"
 			if can_restart:

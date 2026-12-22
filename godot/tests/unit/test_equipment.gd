@@ -50,7 +50,7 @@ func _pool() -> void:
 	check.call(Pve.Economy.salvage_equipment(state, hero, {"kind":"headwindBoots"}, r) == 40
 		and Pve.Economy.salvage_equipment(state, hero, {"kind":"houndstepBoots"}, r) == 80, "两双靴子按 R、SR 档回收")
 	hero.blessings.append({"kind":"midasTouch"})
-	check.call(Pve.Economy.salvage_equipment(state, hero, {"kind":"houndstepBoots"}, r) == 96, "猎踪靴回收受点石成金加成")
+	check.call(Pve.Economy.salvage_equipment(state, hero, {"kind":"houndstepBoots"}, r) == 104, "猎踪靴回收受点石成金加成")
 
 
 func _duel(gear: Array, other: Array = []) -> Round:

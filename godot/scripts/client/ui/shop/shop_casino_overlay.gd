@@ -97,7 +97,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 	var spinning := not _paid_spin.is_empty()
 	var battle_clear := playback.lingering_battle.is_empty()
 	if _camp_turn >= 0:
-		if kind != "turnComplete" or state.turn != _camp_turn or viewer != state.activePlayerId \
+		if kind not in ["awaitingRoll", "turnComplete"] or state.turn != _camp_turn or viewer != state.activePlayerId \
 				or not state.get("canUseCampShop", false) or not battle_clear:
 			close_camp_shop()
 		else:
@@ -170,7 +170,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 			var casino: Dictionary = state.phase.casino
 			_show_casino(casino, state.players[casino.playerId], casino.playerId == viewer, state.casinoSpinPrice,
 				state.get("lastEvents", []), state.phase.get("handPending", false))
-		"turnComplete":
+		"awaitingRoll", "turnComplete":
 			_show_camp(state.players[viewer])
 
 
@@ -231,7 +231,7 @@ func _sync_camp_purchase(player: Dictionary, playing: bool, events: Array) -> vo
 
 func _show_camp(player: Dictionary) -> void:
 	emblem.texture = Sprites.scaled("tent", 24)
-	kicker.text = "获得卷轴" if _reward_layout else "安全营地 · 旅商补给"
+	kicker.text = "获得卷轴" if _reward_layout else "旅商补给"
 	title.text = "%s持有 %d 金币  ·  生命 %d/%d" % [player.name, player.gold, player.hp, player.maxHp]
 	details.text = "%d 金币" % player.gold
 	if _reward_layout:

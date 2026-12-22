@@ -43,6 +43,8 @@ func present(event: Dictionary, players: Dictionary) -> void:
 	var target: Dictionary = players[event.targetId]
 	_source = _portrait(source, source_name, _source_role, false)
 	_target = _portrait(target, target_name, _target_role, true)
+	if event.playerId == event.targetId:
+		_target_role.text = "目标 · 自己"
 	var info := Catalog.scroll_info(event.kind)
 	_art = Sprites.scroll_art(event.kind, info.get("category", ""))
 	_edge = Palette.RARITY_LINE.get(info.get("rarity"), Palette.GOLD)

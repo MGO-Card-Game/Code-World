@@ -480,7 +480,7 @@ func _show_enemy() -> void:
 			_add_entry(%EnemyEntries, ability.name, Catalog.detail_text(ability), Palette.TEXT)
 	if gate:
 		var victory := "胜利即赢得本局。" if region.id == "summit" else "胜利后进入下一阶段。"
-		var defeat := "战败后因「不屈意志」原地满血复活。" if revive else "战败后恢复至半血并返回本阶段营地。"
+		var defeat := "战败后因「不屈意志」原地满血复活，自己的回合内可反复挑战。" if revive else "战败后恢复至半血并返回本阶段营地。"
 		_add_entry(%EnemyEntries, "挑战结果", victory + defeat, Palette.ENEMY_NAME)
 
 

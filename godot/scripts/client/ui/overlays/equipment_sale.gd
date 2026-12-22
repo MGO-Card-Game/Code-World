@@ -123,7 +123,7 @@ func clear() -> void:
 func set_game_state(state: Dictionary, viewer: String, pending: bool, available: bool) -> void:
 	if phase_key.is_empty():
 		return
-	if not available or not state.has("equipmentResale") or state.activePlayerId != viewer:
+	if not available or not state.has("equipmentResale") or state.get("landingPlayerId", state.activePlayerId) != viewer:
 		clear()
 		return
 	var player: Dictionary = state.players[viewer]
@@ -138,7 +138,7 @@ func set_game_state(state: Dictionary, viewer: String, pending: bool, available:
 	_locked = pending
 	if phase_key.size() == 1:
 		phase_key = key
-		var place := "旅商" if state.phase.kind == "turnComplete" else "商栈"
+		var place := "旅商" if state.get("canUseCampShop", false) else "商栈"
 		kicker.text = "铁匠铺 · 回收装备" if forge else place + " · 回收装备"
 		title.text = "回收基价提高 %d%%，不占用加工次数。" % _rules.economy.equipmentResale.forgePremiumPercent if forge else "本次到店的回收报价保持不变。"
 		var used := {}

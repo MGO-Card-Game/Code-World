@@ -376,6 +376,9 @@ class CenteredIconButton extends Button:
 			atr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size")).x
 		var group_width := icon.get_width() + get_theme_constant("h_separation") + caption_width
 		var x := (size.x - group_width) * 0.5
+		# 长昵称被截断时，图标仍应留在按钮内的预留位置。
+		if clip_text:
+			x = maxf(x, get_theme_stylebox("normal").get_margin(SIDE_LEFT))
 		if is_layout_rtl():
 			x = size.x - x - icon.get_width()
 		return Vector2(x, (size.y - icon.get_height()) * 0.5).floor()

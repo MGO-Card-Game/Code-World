@@ -17,7 +17,7 @@ static func settle_tile_debt(state: Dictionary, result: Variant, data: Dictionar
 
 
 static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: bool, data: Dictionary) -> bool:
-	var player: Dictionary = state.players[state.activePlayerId]
+	var player: Dictionary = state.players[State.landing_player_id(state)]
 	if check_encounter and not tile.get("safeZone", false):
 		var opponents := []
 		for other: Dictionary in state.players.values():
@@ -66,7 +66,7 @@ static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: b
 static func roll_spring(state: Dictionary, data: Dictionary) -> bool:
 	if state.phase.kind != "springRoll":
 		return false
-	var player: Dictionary = state.players[state.activePlayerId]
+	var player: Dictionary = state.players[State.landing_player_id(state)]
 	var spring: Dictionary = data.limits.springHealing
 	var face := State.roll_die(state, spring.sides)
 	var before: int = player.hp

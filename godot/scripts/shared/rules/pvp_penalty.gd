@@ -23,10 +23,11 @@ static func finish_pvp(draft: Dictionary, battle: Dictionary, winner_side: Strin
 	var winner: Dictionary = draft.players[battle[winner_side + "PlayerId"]]
 	var loser: Dictionary = draft.players[battle.bPlayerId if winner_side == "a" else battle.aPlayerId]
 	var steps: int = rules.limits.pvpRetreatSteps
+	var mover := State.landing_player_id(draft)
 	var penalty := {"winnerId": winner.id, "loserId": loser.id, "retreatSteps": steps,
-		"tileIndex": draft.players[draft.activePlayerId].position}
-	# 行动席战败时跳过原格和后退落点。决斗契约本身也没有待结算的落点。
-	if loser.id == draft.activePlayerId or battle.get("pvpResume") == "turnComplete":
+		"tileIndex": draft.players[mover].position}
+	# 落地者战败时跳过原格和后退落点。决斗契约本身也没有待结算的落点。
+	if loser.id == mover or battle.get("pvpResume") == "turnComplete":
 		penalty.resume = "turnComplete"
 	Movement.push_back(draft, loser, steps)
 	var line := "%s赢得相遇战，%s后退 %d 格至「%s」" % [winner.name, loser.name, steps, draft.map.tiles[loser.position].label]
@@ -54,7 +55,7 @@ func settle_waived_pvp_penalty() -> bool:
 	if state.phase.kind != "pvpPenalty" or not state.phase.penalty.get("waived", false):
 		return false
 	var penalty: Dictionary = state.phase.penalty
-	if state.activePlayerId == penalty.loserId and penalty.loserId in state.unavailablePlayerIds:
+	if not state.has("landingPlayerId") and state.activePlayerId == penalty.loserId and penalty.loserId in state.unavailablePlayerIds:
 		state.phase = {"kind": "turnComplete"}
 		Turns.advance_completed_turn(state, data)
 		return true

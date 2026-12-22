@@ -3,6 +3,7 @@ extends "res://tests/support/client_scene_case.gd"
 ## 走主场景、客户端和本机房主。只在准备终局、相遇和起始手牌时直接设置局面。
 const Encounters = preload("res://scripts/shared/rules/encounters.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
+const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const State = preload("res://scripts/shared/rules/state.gd")
 const A := "player1"
 const B := "player2"
@@ -25,6 +26,7 @@ func run() -> void:
 	_test_restart_as_second_seat()
 	await _test_menu()
 	await _test_greetings()
+	await _test_moonwalk()
 	await _test_trade()
 	await _test_pvp()
 	await _test_discard()
@@ -463,6 +465,70 @@ func _test_greetings() -> void:
 	await _settle()
 	check.call(client.room.state.phase.kind == "springRoll" and client.room.seat == A and not main.overlay_host.trade_overlay.visible
 		and main.router.movement_die.is_visible_in_tree(), "双方招呼后继续结算原格泉水")
+
+
+func _test_moonwalk() -> void:
+	await _deal(false)
+	var state := client._local_host._game._state
+	state.players[A].scrolls = [{"kind":"moonwalk", "instanceId":"self"}, {"kind":"moonwalk", "instanceId":"other"}]
+	state.players[A].position = 6
+	state.players[B].position = 36
+	state.players[A].hp = 1
+	state.players[B].hp = 1
+	state.map.tiles[4].type = "spring"
+	state.map.tiles[34].type = "spring"
+	client._publish_local_room()
+	await _settle()
+	for target: String in [A, B]:
+		var mine := target == A
+		Pointer.click_button(main.roster._buttons["self" if mine else "other"])
+		main._skip_playback()
+		await _settle()
+		var choices: HBoxContainer = main.router.choices
+		check.call(choices.is_visible_in_tree() and choices.get_child_count() == 2
+			and choices.get_child(client.room.state.turnOrder.find(A)).text == "自己", "太空步可明确选择自己或对手")
+		for id: String in [A, B]:
+			var button: Button = choices.get_child(client.room.state.turnOrder.find(id))
+			check.call(button.icon == Sprites.traveler(Color(state.players[id].color), 16)
+				and button.tooltip_text.contains(state.players[id].name), "太空步按目标席位显示棋子和全名 " + id)
+		Pointer.click_button(choices.get_child(client.room.state.turnOrder.find(target)))
+		var cast = main.roster.target_cast
+		check.call(cast.is_visible_in_tree() and cast.card_name.text == "太空步"
+			and cast.target_name.text == state.players[target].name and cast._target_role.text.contains("自己") == mine,
+			"太空步亮牌显示正确的受影响玩家")
+		main._skip_playback()
+		await _settle()
+		check.call(client.room.seat == target and client.room.state.activePlayerId == A and not main.board.is_preview()
+			and main.router.movement_die.is_visible_in_tree() and main.router.spring_hint.is_visible_in_tree(),
+			"落地者可操作自己的泉水骰，即使与出牌人不在同一地区")
+		Pointer.click_button(main.router.movement_die)
+		main._skip_playback()
+		await _settle()
+		check.call(client.room.seat == A and client.room.state.phase.kind == "awaitingRoll" and client.room.state.players[target].hp >= 6
+			and not main.board.is_preview() and main.router.movement_die.is_visible_in_tree() and not main.router.spring_hint.visible,
+			"泉水结算完成自动返回出牌者的地区和移动骰")
+	for skip in [true, false]:
+		var current := client._local_host._game._state
+		current.lastEvents = []
+		current.players[B].position = 35
+		current.players[B].hp = 1
+		current.players[A].scrolls = [{"kind":"moonwalk", "instanceId":"camp"}]
+		client._publish_local_room()
+		await _settle()
+		Pointer.click_button(main.roster._buttons["camp"])
+		main._skip_playback()
+		await _settle()
+		Pointer.click_button(main.router.choices.get_child(current.turnOrder.find(B)))
+		if skip:
+			main._skip_playback()
+		else:
+			main._process(1.5 / main._presentation_rate)
+			main._process(5.0 / main._presentation_rate)
+		await _settle()
+		var other: Dictionary = client.room.state.players[B]
+		check.call(other.position == 33 and other.hp == other.maxHp and client.room.seat == A
+			and not main.board.is_preview() and main.router.movement_die.is_visible_in_tree(),
+			"跨地区即时结算完成或跳过演出均回到出牌人的地区")
 
 
 func _test_trade() -> void:

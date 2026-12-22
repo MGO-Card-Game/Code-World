@@ -30,7 +30,7 @@ static func record_boss_defeat(player: Dictionary, stage_id: String) -> void:
 
 
 static func can_open_boss_gate(state: Dictionary, player: Dictionary) -> bool:
-	if state.phase.kind != "awaitingRoll" or state.activePlayerId != player.id:
+	if state.phase.kind not in ["awaitingRoll", "turnComplete"] or state.activePlayerId != player.id:
 		return false
 	var region := BoardMap.region_for_position(state.map, player.position)
 	return player.position == region.gateIndex and stage_boss_unlocked(player, region)

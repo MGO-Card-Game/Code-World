@@ -96,6 +96,11 @@ static func make_instance_id(state: Dictionary, prefix: String) -> String:
 	return id
 
 
+## 太空步可以让其他玩家结算落点。期间回合归属、掷骰记录和交易额度仍属于出牌者。
+static func landing_player_id(state: Dictionary) -> String:
+	return state.get("landingPlayerId", state.activePlayerId)
+
+
 static func next_player_id(state: Dictionary) -> String:
 	var order: Array = state.turnOrder
 	var index := order.find(state.activePlayerId)

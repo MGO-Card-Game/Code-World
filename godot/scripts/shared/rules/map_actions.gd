@@ -84,16 +84,18 @@ static func roll_movement(state: Dictionary, data: Dictionary, action: Dictionar
 	return _settle_movement_destination(state, player, travel, data)
 
 
-static func _settle_movement_destination(state: Dictionary, player: Dictionary, travel: Dictionary, data: Dictionary) -> bool:
+static func _settle_movement_destination(state: Dictionary, player: Dictionary, travel: Dictionary, data: Dictionary, check_encounter := true) -> bool:
 	if travel.interceptedAtGate:
 		_present_boss_gate(state, player, travel.region, "arrival")
 		return true
-	return Tiles.resolve_tile(state, travel.targetTile, true, data)
+	return Tiles.resolve_tile(state, travel.targetTile, check_encounter, data)
 
 
 static func _present_boss_gate(state: Dictionary, player: Dictionary, region: Dictionary, source: String) -> void:
+	# 主动查看后回到原阶段。抵达时先结算移动，卷轴保留的骰权由 ActionResult 恢复。
+	var resume: String = state.phase.kind if source == "standing" else "turnComplete"
 	state.phase = {"kind": "bossGateChoice", "choice": {"playerId": player.id, "stageId": region.id,
-		"gateTileIndex": region.gateIndex, "bossEnemyId": region.bossEnemyId, "source": source}}
+		"gateTileIndex": region.gateIndex, "bossEnemyId": region.bossEnemyId, "source": source, "resume": resume}}
 
 
 static func open_boss_gate(state: Dictionary, data: Dictionary) -> bool:
@@ -139,7 +141,7 @@ static func choose_boss_challenge(state: Dictionary, challenge: Variant, data: D
 	if region.is_empty():
 		return false
 	if not challenge:
-		state.phase = {"kind": "awaitingRoll" if choice.source == "standing" else "turnComplete"}
+		state.phase = {"kind": choice.resume}
 		State.add_history(state, "%s暂不挑战%s首领，继续整备。" % [player.name, region.name], {}, data.limits.history)
 		return true
 	if not Stages.stage_boss_unlocked(player, region) or not player.stageProgress[region.id].bossKeyPurchased:
@@ -178,7 +180,7 @@ func _play_map_card(player: Dictionary, card: Dictionary, definition: Dictionary
 			"teleport", "teleportAnywhere", "returnToCamp", "returnToPreviousPosition":
 				return _teleport(player, card, effect, action)
 			"targetPlayer":
-				return _start_target_choice(player, card, effect.apply, index)
+				return _start_target_choice(player, card, effect, index)
 	return _play_healing_card(player, card, definition)
 
 
@@ -186,11 +188,13 @@ static func _integer_between(value: Variant, lower: int, upper: int) -> bool:
 	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and value >= lower and value <= upper and value == floor(value)
 
 
-func _settle_scroll_destination(player: Dictionary, travel: Dictionary) -> bool:
+func _settle_scroll_destination(player: Dictionary, travel: Dictionary, check_encounter := true) -> bool:
 	# 落点可能先进入相遇、商栈或战斗，等全部结算完再恢复原来的掷骰机会。
 	if draft.phase.kind == "awaitingRoll":
 		draft.resumeRollAfterScroll = true
-	return _settle_movement_destination(draft, player, travel, rules)
+	if player.id != draft.activePlayerId:
+		draft.landingPlayerId = player.id
+	return _settle_movement_destination(draft, player, travel, rules, check_encounter)
 
 
 func _walk(player: Dictionary, card: Dictionary, effect: Dictionary, distance: Variant) -> bool:
@@ -307,13 +311,14 @@ func _spend_movement() -> bool:
 	return true
 
 
-func _start_target_choice(player: Dictionary, card: Dictionary, apply: Dictionary, index: int) -> bool:
+func _start_target_choice(player: Dictionary, card: Dictionary, effect: Dictionary, index: int) -> bool:
+	var apply: Dictionary = effect.apply
 	var resume: String = draft.phase.kind
 	if apply.type in ["swapPositions", "startPvpBattle"] and not _spend_movement():
 		return false
 	var candidates := []
 	for id: String in draft.turnOrder:
-		if id == player.id:
+		if id == player.id and not effect.get("allowSelf", false):
 			continue
 		var other: Dictionary = draft.players[id]
 		match apply.type:
@@ -337,7 +342,7 @@ func choose_scroll_target(target_id: Variant) -> bool:
 	if draft.phase.kind != "scrollTargetChoice":
 		return false
 	var choice: Dictionary = draft.phase.choice
-	if target_id not in choice.candidateIds or target_id == choice.playerId:
+	if target_id not in choice.candidateIds:
 		return false
 	var player: Dictionary = draft.players.get(choice.playerId, {})
 	var target: Dictionary = draft.players.get(target_id, {})
@@ -345,7 +350,7 @@ func choose_scroll_target(target_id: Variant) -> bool:
 	if player.is_empty() or target.is_empty() or not _integer_between(choice.effectIndex, 0, definition.effects.size() - 1):
 		return false
 	var effect: Dictionary = definition.effects[choice.effectIndex]
-	if effect.type != "targetPlayer":
+	if effect.type != "targetPlayer" or (target_id == player.id and not effect.get("allowSelf", false)):
 		return false
 	# 亮牌时还没有目标。选人通过校验后，先公布双方和已打出的卷轴，再结算移动、决斗或弃牌。
 	State.emit(draft, {"type": "scrollTargeted", "playerId": player.id, "targetId": target.id, "kind": choice.scrollKind})
@@ -368,8 +373,19 @@ func _apply_target_effect(player: Dictionary, target: Dictionary, apply: Diction
 			target.nextMovementRollPenalty = int(target.get("nextMovementRollPenalty", 0)) + int(apply.amount)
 			_log("%s中了%s的%s，下一次掷骰移动结果 -%d。" % [target.name, player.name, title, apply.amount])
 		"pushBack":
-			Movement.push_back(draft, target, int(apply.distance))
-			_log("%s跟着%s的%s倒退了 %d 格，退回「%s」。" % [target.name, player.name, title, apply.distance, draft.map.tiles[target.position].label])
+			# 沿环路倒退，只结算实际落点。相遇战败退仍使用不触发落点的 Movement.push_back。
+			var origin: int = target.position
+			var region := BoardMap.region_for_position(draft.map, origin)
+			var laps_before: int = target.stageProgress[region.id].laps
+			var steps := -int(apply.distance)
+			var tile := Movement.relative_position(region, origin, steps)
+			State.emit(draft, {"type": "playerMoved", "playerId": target.id, "from": origin, "to": tile, "steps": steps})
+			var travel := Movement.land_directly_at(draft, target, region, tile, rules)
+			travel.region = region
+			var who: String = "自己" if target.id == player.id else target.name
+			_log("%s使用%s，让%s后退 %d 格，抵达「%s」%s" % [player.name, title, who, apply.distance, travel.targetTile.label,
+				_movement_ending(target, region, laps_before)])
+			return _settle_scroll_destination(target, travel, false)
 		"swapPositions":
 			var origin: int = player.position
 			draft.movementOrigin = origin

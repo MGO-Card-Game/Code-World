@@ -4,11 +4,13 @@ const Economy = preload("res://scripts/shared/rules/economy.gd")
 const Casino = preload("res://scripts/shared/rules/casino.gd")
 const Stages = preload("res://scripts/shared/rules/stages.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
+const State = preload("res://scripts/shared/rules/state.gd")
 
 
 static func current_actor(state: Dictionary) -> String:
 	var phase: Dictionary = state.phase
 	match phase.kind:
+		"springRoll": return State.landing_player_id(state)
 		"encounterChoice": return phase.choice.challengerId
 		"scrollDiscardChoice": return phase.choice.targetPlayerId
 		"scrollTargetChoice", "mapEventScrollChoice", "mapEventEquipmentChoice", "mapEventTravelChoice", \
@@ -39,10 +41,10 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 	var side := "a" if action.get("side") == "a" else "b"
 	match action.get("type"):
 		"restart": return true
-		"rollMovement", "openBossGate": return active and phase.kind == "awaitingRoll"
-		"rollSpring": return active and phase.kind == "springRoll"
-		"useMapScroll": return active and phase.kind in ["awaitingRoll", "turnComplete"]
-		"endTurn", "buyShopItem": return active and phase.kind == "turnComplete"
+		"rollMovement": return active and phase.kind == "awaitingRoll"
+		"rollSpring": return phase.kind == "springRoll" and actor == State.landing_player_id(state)
+		"useMapScroll", "openBossGate", "buyShopItem": return active and phase.kind in ["awaitingRoll", "turnComplete"]
+		"endTurn": return active and phase.kind == "turnComplete"
 		"chooseEncounterOpponent": return phase.kind == "encounterChoice" and phase.choice.challengerId == actor
 		"chooseScrollTarget": return phase.kind == "scrollTargetChoice" and phase.choice.playerId == actor
 		"chooseScrollDiscard": return phase.kind == "scrollDiscardChoice" and phase.choice.targetPlayerId == actor
@@ -67,9 +69,9 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 				and phase.notice.get("exchangePending", false) == (action.type == "exchangeEventScrolls")
 		"buyShopOffer", "leaveShop": return phase.kind == "shop" and phase.shop.playerId == actor
 		"sellScrolls": return (phase.kind == "shop" and phase.shop.playerId == actor) or (active and Economy.can_use_shop(state, state.players[actor]))
-		"sellEquipment": return active and Economy.can_sell_equipment(state, state.players[actor])
+		"sellEquipment": return actor == State.landing_player_id(state) and Economy.can_sell_equipment(state, state.players[actor])
 		"forgeEquipment", "leaveForge":
-			return phase.kind == "forge" and active and phase.forge.playerId == actor \
+			return phase.kind == "forge" and phase.forge.playerId == actor and actor == State.landing_player_id(state) \
 				and (action.type == "leaveForge" or not phase.forge.has("receipt"))
 		"spinCasino", "leaveCasino": return phase.kind == "casino" and phase.casino.playerId == actor and phase.casino.get("result") == null
 		"acknowledgeCasinoResult": return phase.kind == "casino" and phase.casino.playerId == actor and phase.casino.get("result") != null

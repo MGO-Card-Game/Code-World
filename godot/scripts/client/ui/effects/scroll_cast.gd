@@ -154,6 +154,7 @@ func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: P
 			"dieSides": return "基础面数改为 %d" % rule.sides
 			"targetPlayer":
 				match rule.apply.type:
+					"pushBack": return "后退 %d 格，触发落点" % rule.apply.distance
 					"forceDiscardScroll": return "令对手弃一张牌"
 					"stealRandomScroll": return "随机抽取对手一张牌"
 					"swapPositions": return "与对手交换位置"

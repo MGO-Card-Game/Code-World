@@ -464,9 +464,11 @@ func _targeted_scrolls() -> void:
 			state.players[A].scrolls.append({"instanceId":"spare", "kind":"guard"})
 		sim.act("b", {"type":"useMapScroll", "instanceId":"cast"})
 		var before := sim.host.snapshot()
+		var invalid_target := "missing" if kind == "moonwalk" else B
 		check.call(before.phase.kind == "scrollTargetChoice"
+			and (B in before.phase.choice.candidateIds) == (kind == "moonwalk")
 			and not before.lastEvents.any(func(e): return e.type == "scrollTargeted")
-			and not sim.act("b", {"type":"chooseScrollTarget", "targetId":B}).is_empty()
+			and not sim.act("b", {"type":"chooseScrollTarget", "targetId":invalid_target}).is_empty()
 			and sim.host.snapshot() == before, "未选定或目标无效时不播放指向 " + kind)
 		check.call(sim.act("b", {"type":"chooseScrollTarget", "targetId":A}).is_empty(), "接受指定目标 " + kind)
 		for peer in sim.rooms:

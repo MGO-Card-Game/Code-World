@@ -368,7 +368,8 @@ func _test_blessing_detail() -> void:
 	check.call(_labels(inspect_ui.get_node("%EnemyEntries")).contains("半血"), "无不屈意志时首领情报提示半血回营")
 	view.players[A].blessings = [{"instanceId":"will", "kind":"unyieldingWill"}]
 	inspect_ui.sync(view, A, main.playback, false)
-	check.call(_labels(inspect_ui.get_node("%EnemyEntries")).contains("原地满血复活"), "首领情报按当前查看者的赐福更新战败说明")
+	var defeat := _labels(inspect_ui.get_node("%EnemyEntries"))
+	check.call(defeat.contains("原地满血复活") and defeat.contains("反复挑战"), "首领情报按查看者的赐福提示复活和再战")
 
 
 func _check_reason(id: String, reason: String) -> void:

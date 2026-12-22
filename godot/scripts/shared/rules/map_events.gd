@@ -24,7 +24,7 @@ func resolve_random_map_event(player: Dictionary, region: String) -> bool:
 		return Handlers.reject(state, Handlers.Registry.rejection("Empty map event pool: " + region))
 	var kind := Weighted.pick_weighted(state, pool)
 	if kind == "coinRain" or kind == "scrollCollector" or data.events[kind].has("checks"):
-		# 先揭晓事件。只有行动玩家提交选择后才能扣款、投骰或抽取替换牌。
+		# 先揭晓事件。只有落地玩家提交选择后才能扣款、投骰或抽取替换牌。
 		var pending := {"playerId": player.id, "kind": kind, "lines": []}
 		match kind:
 			"coinRain": pending.rollPending = true
@@ -106,7 +106,7 @@ func roll_coin_rain() -> bool:
 	if state.phase.kind != "mapEventNotice":
 		return false
 	var notice: Dictionary = state.phase.notice
-	if notice.kind != "coinRain" or not notice.get("rollPending", false) or notice.playerId != state.activePlayerId:
+	if notice.kind != "coinRain" or not notice.get("rollPending", false) or notice.playerId != State.landing_player_id(state):
 		return false
 	var player: Dictionary = state.players[notice.playerId]
 	var effect: Dictionary = data.events.coinRain.effects[0]
@@ -129,7 +129,7 @@ func exchange_event_scrolls(ids: Variant) -> bool:
 		return false
 	var notice: Dictionary = state.phase.notice
 	if notice.kind != "scrollCollector" or not notice.get("exchangePending", false) \
-			or notice.playerId != state.activePlayerId or ids.size() > data.events.scrollCollector.exchangeLimit:
+			or notice.playerId != State.landing_player_id(state) or ids.size() > data.events.scrollCollector.exchangeLimit:
 		return false
 	var player: Dictionary = state.players[notice.playerId]
 	if ids.is_empty():
@@ -169,7 +169,7 @@ func choose_map_event_check(option: Variant) -> bool:
 	if state.phase.kind != "mapEventNotice" or option is not String:
 		return false
 	var notice: Dictionary = state.phase.notice
-	if not notice.get("checkPending", false) or notice.playerId != state.activePlayerId:
+	if not notice.get("checkPending", false) or notice.playerId != State.landing_player_id(state):
 		return false
 	var event: Dictionary = data.events[notice.kind]
 	var choice: Dictionary = event.checks.get(option, {})

@@ -45,7 +45,7 @@ static func craft(state: Dictionary, action: Dictionary, data: Dictionary) -> bo
 	if state.phase.kind != "forge":
 		return false
 	var visit: Dictionary = state.phase.forge
-	var player: Dictionary = state.players[state.activePlayerId]
+	var player: Dictionary = state.players[State.landing_player_id(state)]
 	if visit.has("receipt") or visit.playerId != player.id or visit.tileIndex != player.position:
 		return false
 	var item := _owned(player.equipment, action.get("equipmentId"))
@@ -95,7 +95,7 @@ static func craft(state: Dictionary, action: Dictionary, data: Dictionary) -> bo
 
 
 static func leave(state: Dictionary) -> bool:
-	if state.phase.kind != "forge" or state.phase.forge.playerId != state.activePlayerId:
+	if state.phase.kind != "forge" or state.phase.forge.playerId != State.landing_player_id(state):
 		return false
 	state.phase = {"kind": "turnComplete"}
 	return true

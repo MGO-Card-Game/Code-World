@@ -425,6 +425,12 @@ func _camp(extended: bool) -> void:
 	await _click(shop.leave_camp)
 	check.call(not shop.visible and not shop.camp_shop_open and main.router.camp_shop.is_visible_in_tree() \
 		and main.router.end_turn.is_visible_in_tree(), "离开旅商不结束回合")
+	await _click(main.router.boss_gate)
+	check.call(main.outcome_overlay.is_visible_in_tree() and client.room.state.phase.kind == "bossGateChoice",
+		"掷骰过门后从旅商返回可重开首领入口")
+	await _click(main.outcome_overlay.options.buttons.decline)
+	check.call(main.router.boss_gate.is_visible_in_tree() and main.router.camp_shop.is_visible_in_tree()
+		and not main.router.movement_die.visible and main.router.end_turn.visible, "再次退出保留两项操作，不再发骰")
 	await _click(main.router.end_turn)
 	check.call(not shop.visible and shop.loot.get_child_count() == 0 and shop.options.buttons.is_empty(), "换手清除所有旅商内容")
 	main._on_leave_room()

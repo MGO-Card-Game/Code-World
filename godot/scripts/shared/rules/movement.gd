@@ -11,7 +11,7 @@ static func relative_position(region: Dictionary, origin: int, distance: int) ->
 	return start + posmod(origin - start + distance, size)
 
 
-## 强制后退只改变环内位置，不计圈、不休整，也不触发落点。
+## 相遇战败退只改变环内位置，不计圈、不休整，也不触发落点。
 static func push_back(state: Dictionary, player: Dictionary, steps: int) -> void:
 	var origin: int = player.position
 	var region := BoardMap.region_for_position(state.map, origin)

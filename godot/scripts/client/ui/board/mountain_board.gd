@@ -19,7 +19,7 @@ const Forge = preload("res://scripts/shared/rules/forge.gd")
 
 const TILE_EFFECTS := {
 	"start": "安全营地 · 经过时回满生命，停留可访问旅商。",
-	"gate": "安全区 · 经过时累计圈数，达成条件可进入首领入口。",
+	"gate": "安全区 · 经过时计圈，停留可补给，达标后可挑战首领。",
 	"battle": "普通战斗 · 停留时遭遇本区怪物。",
 	"elite": "精英战斗 · 战胜强敌可获得额外奖励。",
 	"event": "随机事件 · 停留后揭晓。",
@@ -248,8 +248,9 @@ func reset_selection() -> void:
 
 func set_game_state(state: Dictionary, region_id: String = "", playback: Playback = null, viewer := "") -> void:
 	# 从其他人的地区接手时，回到自己的环路。主动切换地区仍可查看预览。
-	var taking_turn: bool = viewer == state.get("activePlayerId") and (viewer != _viewer
-		or viewer != _state.get("activePlayerId") or state.get("turn") != _state.get("turn"))
+	var actor: String = state.get("landingPlayerId", state.get("activePlayerId", ""))
+	var taking_turn: bool = viewer == actor and (viewer != _viewer
+		or actor != _state.get("landingPlayerId", _state.get("activePlayerId")) or state.get("turn") != _state.get("turn"))
 	if viewer != _viewer:
 		camera.overview()
 	_state = state
@@ -259,8 +260,15 @@ func set_game_state(state: Dictionary, region_id: String = "", playback: Playbac
 	_positions.clear()
 	for id: String in state.get("turnOrder", []):
 		_positions[id] = Visual.visual_position(players.get(id, {}), pending)
+	var was_playing := not _motion.is_empty()
 	var last_mover: String = _motion.get("playerId", "") if _motion.get("type") in ["movementRolled", "playerMoved", "playerRetreated"] else ""
 	_motion = playback.queue.current_event() if playback != null else {}
+	# 对方退到营地、隧道等无需确认的格子时，没有换席信号。演出结束后让出牌人看回自己的移动骰。
+	if was_playing and _motion.is_empty() and actor == viewer and state.get("phase", {}).get("kind") in ["awaitingRoll", "turnComplete"]:
+		for event: Dictionary in state.get("lastEvents", []):
+			if event.type in ["playerMoved", "playerRetreated"] and event.playerId != viewer:
+				taking_turn = true
+				break
 	if playback != null and region_id.is_empty() and _motion.is_empty() and last_mover in _positions:
 		region_id = _region_of(_positions[last_mover])
 	_steps = playback.queue.movement_steps() if playback != null else 0
@@ -295,7 +303,7 @@ func set_game_state(state: Dictionary, region_id: String = "", playback: Playbac
 		region_id = _region_of(_positions[viewer])
 	_show_region(region_id)
 	if camera.zoom > 1 and (taking_turn or not region_id.is_empty()):
-		var target: String = mover if mover in _positions else state.get("activePlayerId", "")
+		var target: String = mover if mover in _positions else actor
 		_locate_tile(_positions.get(target, -1))
 	var rolling := rolling_own_die()
 	mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if rolling else Control.MOUSE_BEHAVIOR_INHERITED

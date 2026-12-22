@@ -41,7 +41,7 @@
       "name": "无限剑制"
     },
     "unyieldingWill": {
-      "description": "被怪物或首领击败后，原地满血复活。",
+      "description": "被怪物或首领击败后原地满血复活。自己的回合内可在守关门反复挑战首领。",
       "enabled": true,
       "name": "不屈意志"
     },
@@ -1878,7 +1878,7 @@
     },
     "needsTarget": {
       "label": "需选目标",
-      "rule": "选择 1 名其他玩家作为目标。卡面列出额外限制。",
+      "rule": "选择 1 名玩家作为目标。只有牌面注明时才可选择自己，其他限制见牌面。",
       "tag": true
     },
     "normalMovement": {
@@ -3141,7 +3141,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "不消耗移动，目标沿环路后退 {distance} 格，不触发落点。"
+          "text": "不消耗移动，选择自己或其他玩家，沿所在地区的环路后退 {distance} 格，触发落点格子的效果。"
         }
       ],
       "drawable": true,

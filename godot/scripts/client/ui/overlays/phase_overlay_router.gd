@@ -58,7 +58,7 @@ const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const INTENTS := {"greet": "友好招呼", "battle": "发起战斗"}
 
 @onready var info: VBoxContainer = $Info
-@onready var tile_actions: VBoxContainer = $TileActions
+@onready var tile_actions: HBoxContainer = $TileActions
 @onready var extras: VBoxContainer = $Extras
 @onready var restore: Button = $Extras/Restore
 @onready var message: Label = $Info/Message
@@ -172,6 +172,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	var phase: Dictionary = state.get("phase", {})
 	var kind: String = phase.get("kind", "")
 	var active: String = state.get("activePlayerId", "")
+	if kind == "springRoll":
+		active = state.get("landingPlayerId", active)
 	var turn: int = state.get("turn", 0)
 	var players: Dictionary = state.get("players", {})
 	var choice: Dictionary = phase.get("choice", {})
@@ -228,8 +230,9 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	spring_hint.offset_bottom = spring_hint.offset_top
 	movement_die.disabled = not can_act or kind not in ["awaitingRoll", "springRoll"] or phase.get("movementRollBlocked", false)
 	end_turn.disabled = not can_act or kind != "turnComplete"
-	_can_open_gate = can_act and kind == "awaitingRoll" and state.get("canOpenBossGate", false)
-	_can_visit_camp = not end_turn.disabled and state.get("canUseCampShop", false)
+	var can_use_tile := can_act and kind in ["awaitingRoll", "turnComplete"]
+	_can_open_gate = can_use_tile and state.get("canOpenBossGate", false)
+	_can_visit_camp = can_use_tile and state.get("canUseCampShop", false)
 	_tile_decision = kind in ["bossGateChoice", "shop", "casino", "forge"]
 
 	match kind:
@@ -266,7 +269,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 			if choice.get("playerId") == viewer:
 				for id: String in ids:
 					actions.append({"type": "chooseScrollTarget", "targetId": id})
-					labels.append("选择 %s" % players.get(id, {}).get("name", id))
+					labels.append("自己" if id == viewer else players.get(id, {}).get("name", id))
 			else:
 				guidance.text += " · 等待出牌者选择"
 		"encounterChoice":
@@ -300,7 +303,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 		_:
 			guidance.text += " · 当前版本仅展示此阶段"
 
-	_sync_choices(JSON.stringify(key), actions, labels)
+	_sync_choices(JSON.stringify(key), actions, labels, players)
 	choices.visible = not actions.is_empty() and not playing and (playback == null or playback.lingering_battle.is_empty())
 	if not defer_layout:
 		sync_info()
@@ -314,10 +317,10 @@ func sync_info(covered := false, preview := false, picking := false) -> void:
 	boss_gate.visible = _can_open_gate and show_tile
 	camp_shop.visible = _can_visit_camp and show_tile
 	# 格名下留出一行操作。骰子更高，入口下移以避开金边。
-	tile_actions.offset_top = 40 if boss_gate.visible else 28
+	tile_actions.offset_top = 40 if not movement_die.disabled else 28
 	tile_actions.offset_bottom = tile_actions.offset_top + 36
 	# 暂时隐藏的商栈、赌场和首领入口仍在原格下方打开。阅读手记时把恢复入口让到右下角。
-	var restore_parent := tile_actions if restore.visible and _tile_decision and show_tile else extras
+	var restore_parent: BoxContainer = tile_actions if restore.visible and _tile_decision and show_tile else extras
 	if restore.get_parent() != restore_parent:
 		restore.reparent(restore_parent, false)
 	tile_actions.visible = boss_gate.visible or camp_shop.visible or restore_parent == tile_actions
@@ -330,13 +333,13 @@ func sync_info(covered := false, preview := false, picking := false) -> void:
 	movement_die.visible = not movement_die.disabled and not covered and not preview and not info.visible
 
 
-func _sync_choices(key: String, actions: Array[Dictionary], labels: Array[String]) -> void:
+func _sync_choices(key: String, actions: Array[Dictionary], labels: Array[String], players: Dictionary) -> void:
 	if key != _phase_key or actions != _choice_actions:
 		_clear_choices()
 		_phase_key = key
 		_choice_actions = actions
 		for action in actions:
-			var button := Button.new()
+			var button := THEME_FACTORY.CenteredIconButton.new() if action.type == "chooseScrollTarget" else Button.new()
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.clip_text = true
 			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -350,6 +353,14 @@ func _sync_choices(key: String, actions: Array[Dictionary], labels: Array[String
 		var button: Button = choices.get_child(index)
 		button.text = labels[index]
 		button.tooltip_text = labels[index]
+		if actions[index].type == "chooseScrollTarget":
+			# 按目标 ID 取棋盘上多人同格时的小棋子，先攻顺序不代表席位。
+			var id: String = actions[index].targetId
+			var player: Dictionary = players.get(id, {})
+			var color := Color.from_string(player.get("color", ""), THEME_FACTORY.PIECE_FALLBACK)
+			button.icon = Sprites.traveler(color, 16)
+			button.tooltip_text = "选择%s · %s 席" % [player.get("name", id), id.trim_prefix("player")]
+			button.accessibility_name = button.tooltip_text
 
 
 func _clear_choices() -> void:

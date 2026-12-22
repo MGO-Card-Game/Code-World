@@ -361,15 +361,19 @@ func _test_party(resolution: String) -> void:
 	main._skip_playback()
 	await _settle()
 	check.call(board.summary.text == state.map.tiles[0].label,
-		"暂不购买后中央只留当前格名 " + resolution)
+		"暂不购买后中央恢复当前格名 " + resolution)
 	check.call(end.is_visible_in_tree() and end.get_theme_stylebox("normal") is StyleBoxTexture
 		and end.get_theme_stylebox("normal") != end.get_theme_stylebox("pressed")
 		and not end.get_global_rect().intersects(hand.next.get_global_rect()), "结束回合有独立像素底板和按压样式 " + resolution)
 	var camp: Button = main.router.camp_shop
+	var gate: Button = main.router.boss_gate
 	var camp_rect := camp.get_global_rect()
-	check.call(camp.is_visible_in_tree() and camp_rect.get_center().x == board.size.x * 0.5
+	var gate_rect := gate.get_global_rect()
+	check.call(camp.is_visible_in_tree() and gate.is_visible_in_tree() and not main.router.movement_die.visible
+		and gate_rect.merge(camp_rect).get_center().x == board.size.x * 0.5
+		and gate_rect.position.y == camp_rect.position.y and gate_rect.end.x < camp_rect.position.x
 		and camp_rect.position.y > board.summary.get_global_rect().end.y and camp_rect.end.y < board.size.y * 0.6
-		and camp.icon != null, "旅商补给居中且位于格名下方 " + resolution)
+		and camp.icon != null, "掷骰过门后首领入口与旅商并排居中，位于格名下方 " + resolution)
 	var shown := hand.get_children().filter(func(card: Button) -> bool: return card.focus_mode == Control.FOCUS_ALL)
 	var page_size: int = {960: 8, 1280: 14, 1920: 26}[int(board.size.x)]
 	var spread: bool = shown.size() == page_size and hand.previous.visible and hand.next.visible \
@@ -388,8 +392,9 @@ func _test_party(resolution: String) -> void:
 	check.call(main.shop_casino_overlay.camp_shop_open and not camp.is_visible_in_tree(), "点中央按钮打开旅商 " + resolution)
 	Pointer.click_button(main.shop_casino_overlay.leave_camp)
 	await _settle()
-	check.call(camp.is_visible_in_tree() and camp.get_global_rect() == camp_rect and end.is_visible_in_tree(),
-		"离开旅商后回到原来的格名和操作 " + resolution)
+	check.call(camp.is_visible_in_tree() and camp.get_global_rect() == camp_rect and end.is_visible_in_tree()
+		and gate.is_visible_in_tree() and gate.get_global_rect() == gate_rect,
+		"离开旅商后可原地打开首领入口 " + resolution)
 	Pointer.click_button(first)
 	await _settle()
 	check.call(info.is_visible_in_tree() and info.title.text == state.players.player1.name and info.task.text.contains("钥匙")
@@ -467,19 +472,36 @@ func _test_gate_action(sim: Sim, resolution: String) -> void:
 	var actor: Dictionary = state.players[state.activePlayerId]
 	var peer := sim.peer_for(actor.id)
 	actor.position = 0
+	actor.hp = 5
+	actor.gold = 140
 	actor.stageProgress.foothill.laps = 1
 	sim.host._broadcast()
 	client._handle_message({"type":"roomState", "room":sim.rooms[peer]})
 	await _settle()
 	var gate: Button = main.router.boss_gate
+	var camp: Button = main.router.camp_shop
 	var die: Button = main.router.movement_die
 	var restore: Button = main.router.restore
-	check.call(gate.is_visible_in_tree() and die.is_visible_in_tree() and gate.icon != null
-		and gate.get_global_rect().get_center().x == board.size.x * 0.5 and gate.global_position.y >= die.get_global_rect().end.y + 8
-		and gate.get_global_rect().end.y < board._pawn_points[22].y - 22, "首领入口居中，避开骰子与下方棋子 " + resolution)
+	var row := gate.get_global_rect().merge(camp.get_global_rect())
+	check.call(gate.is_visible_in_tree() and camp.is_visible_in_tree() and die.is_visible_in_tree() and gate.icon != null
+		and row.get_center().x == board.size.x * 0.5 and row.position.y >= die.get_global_rect().end.y + 8
+		and gate.get_global_rect().end.x < camp.global_position.x and row.end.y < board._pawn_points[22].y - 22,
+		"掷骰前首领入口与旅商并排居中，避开骰子与下方棋子 " + resolution)
 	await _shot("gate-action-" + resolution)
 	var original: Callable = main.router.dispatch_callable
 	main.router.dispatch_callable = func(action: Dictionary) -> void: sim.act(peer, action)
+	Pointer.click_button(camp)
+	await _settle()
+	check.call(main.shop_casino_overlay.camp_shop_open and not die.is_visible_in_tree(), "掷骰前可打开门口旅商 " + resolution)
+	Pointer.click_button(main.shop_casino_overlay.options.buttons.healing)
+	client._handle_message({"type":"roomState", "room":sim.rooms[peer]})
+	main._skip_playback()
+	await _settle()
+	var healed: Dictionary = client.room.state.players[actor.id]
+	check.call(healed.hp == 10 and healed.gold == 100 and main.shop_casino_overlay.camp_shop_open,
+		"门口旅商掷骰前能支付和治疗，余款可买钥匙 " + resolution)
+	Pointer.click_button(main.shop_casino_overlay.leave_camp)
+	await _settle()
 	Pointer.click_button(gate)
 	client._handle_message({"type":"roomState", "room":sim.rooms[peer]})
 	main._skip_playback()

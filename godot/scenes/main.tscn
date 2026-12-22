@@ -357,7 +357,7 @@ grow_horizontal = 2
 mouse_filter = 2
 horizontal_alignment = 1
 
-[node name="TileActions" type="VBoxContainer" parent="Game/ActionDock"]
+[node name="TileActions" type="HBoxContainer" parent="Game/ActionDock"]
 layout_mode = 1
 anchor_left = 0.5
 anchor_top = 0.46
@@ -367,18 +367,20 @@ offset_left = -56.0
 offset_top = 28.0
 offset_right = 56.0
 offset_bottom = 64.0
+grow_horizontal = 2
 mouse_filter = 2
+theme_override_constants/separation = 8
 alignment = 1
 
 [node name="BossGate" type="Button" parent="Game/ActionDock/TileActions"]
 visible = false
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(112, 36)
 layout_mode = 2
 text = "首领入口"
 
 [node name="CampShop" type="Button" parent="Game/ActionDock/TileActions"]
 visible = false
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(112, 36)
 layout_mode = 2
 text = "旅商补给"
 

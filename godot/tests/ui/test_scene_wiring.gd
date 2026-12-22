@@ -6,6 +6,7 @@ const Board = preload("res://scripts/client/ui/board/mountain_board.gd")
 const Roster = preload("res://scripts/client/ui/board/roster_panel.gd")
 const Router = preload("res://scripts/client/ui/overlays/phase_overlay_router.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
+const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const ScrollCardNode = preload("res://scripts/client/ui/common/scroll_card.gd")
 const Fixture = preload("res://tests/support/game_fixture.gd")
 var _actions: Array[Dictionary] = []
@@ -272,9 +273,18 @@ func _test_phases(router: Router, state: Dictionary) -> void:
 	router.set_game_state(state, "player1")
 	var targets := _child_ids(router.choices)
 	check.call(targets.size() == 1 and not intents.has(targets[0]), "target choice replaces encounter choices")
-	state.players.player2.name = "新名字"
+	var target: Palette.CenteredIconButton = router.choices.get_child(0)
+	check.call(target.icon == Sprites.traveler(Color(state.players.player2.color), 16)
+		and target.text == state.players.player2.name, "搜刮按钮在名字前显示目标的棋子")
+	var long_name := "山".repeat(16)
+	state.players.player2.name = long_name
+	state.players.player2.color = "#3a90bb"
 	router.set_game_state(state.duplicate(true), "player1")
-	check.call(_child_ids(router.choices) == targets and router.choices.get_child(0).text == "选择 新名字", "target IDs stable, label updated")
+	check.call(_child_ids(router.choices) == targets and target.text == long_name and target.tooltip_text.contains(long_name)
+		and target.icon == Sprites.traveler(Color("#3a90bb"), 16), "复用目标按钮时同步名称和棋子颜色")
+	target.size.x = 85 # 四个候选人并排时的按钮宽度
+	var icon_x := target.centered_icon_position().x
+	check.call(icon_x >= 0 and icon_x + target.icon.get_width() <= target.size.x, "长昵称截断时仍完整显示棋子")
 	_press(router.choices.get_child(0), {"type": "chooseScrollTarget", "targetId": "player2"})
 	state.phase.choice.scrollKind = "disarm"
 	router.set_game_state(state, "player1")
@@ -284,6 +294,7 @@ func _test_phases(router: Router, state: Dictionary) -> void:
 
 	state.phase = {"kind": "encounterChoice", "choice": {"challengerId": "player1", "opponentIds": ["player2"], "tileIndex": 1}}
 	router.set_game_state(state, "player1")
+	check.call(router.choices.get_child(0).icon == null, "离开卷轴选人阶段后不残留目标棋子")
 	_press(router.choices.get_child(0), {"type": "chooseEncounterOpponent", "opponentId": "player2"})
 	state.phase = {"kind": "battle"}
 	router.set_game_state(state, "player1")

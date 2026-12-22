@@ -14,6 +14,7 @@ func run() -> void:
 	_rarity_boundaries()
 	_impulse_buy()
 	_defeat()
+	_gate_rematch()
 	for i in r.map.regions.size():
 		var region: Dictionary = r.map.regions[i]
 		_gate_and_boss(region, i)
@@ -162,6 +163,46 @@ func _defeat() -> void:
 				and hero.hp == (31 if revive else 16) and hero.scrolls.size() == before
 				and state.history[0].text.contains("满血" if revive else "半血"),
 				"%s 战败按赐福决定复活位置和血量，战争财阀不发牌" % kind)
+
+
+func _gate_rematch() -> void:
+	var game := Game.new(108)
+	var actor := game.current_actor()
+	var other := Game.State.next_player_id(game._state)
+	var hero: Dictionary = game._state.players[actor]
+	var open := {"type":"openBossGate"}
+	var decline := {"type":"chooseBossChallenge", "challenge":false}
+	var fight := {"type":"chooseBossChallenge", "challenge":true}
+	var heal := {"type":"buyShopItem", "item":"healing"}
+	hero.hp = 1
+	hero.baseDefense = 0
+	hero.gold = 140
+	hero.blessings = [{"kind":"unyieldingWill"}]
+	check.call(not game.submit(actor, heal) and not game.submit(actor, open), "普通营地掷骰前不开放旅商或首领入口")
+	hero.position = 0
+	check.call(game.view_for(actor).get("canUseCampShop", false) and not game.submit(actor, open),
+		"未完成任务可在门前补给，不能越过挑战条件")
+	hero.position = 31
+	hero.forcedMovementRoll = 1
+	check.call(game.submit(actor, {"type":"rollMovement"}) and not game.submit(actor, heal)
+		and game.submit(actor, decline) and game.view_for(actor).get("canOpenBossGate", false)
+		and not game.submit(other, open) and not game.submit(other, heal), "掷骰抵达后暂不买钥匙，只有行动席可在门口整备")
+	check.call(game.submit(actor, heal) and game.submit(actor, open) and not game.submit(actor, fight)
+		and game.submit(actor, {"type":"buyBossKey"}) and game.submit(actor, decline)
+		and game._state.phase.kind == "turnComplete" and not game.submit(actor, {"type":"rollMovement"}),
+		"补给再购钥匙，暂不挑战不返还移动骰")
+	check.call(game.submit(actor, open) and game.submit(actor, fight) and game._state.phase.battle.hpA == 6,
+		"重开入口时保留钥匙和补给后的生命值")
+	for i in 30:
+		if game._state.phase.kind != "battle":
+			break
+		game.submit(actor, {"type":"submitScrollChoice", "side":"a", "instanceIds":[]})
+	var revived: Dictionary = game._state.players[actor]
+	check.call(revived.hp == revived.maxHp and revived.position == 0 and game._state.phase.kind == "turnComplete"
+		and game.view_for(actor).get("canUseCampShop", false), "不屈意志原地满血复活，本回合可补给")
+	check.call(game.submit(actor, open) and game.submit(actor, fight) and game._state.phase.battle.hpB == 32
+		and game._state.turn == 1 and game._state.players[actor].gold == 0
+		and game._state.players[actor].stageProgress.foothill.laps == 1, "同回合再战不重买钥匙、不重复计圈，首领满血")
 
 
 func _gate_and_boss(region: Dictionary, i: int) -> void:

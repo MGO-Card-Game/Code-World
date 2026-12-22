@@ -21,6 +21,10 @@ func run() -> void:
 	_delayed_landing()
 	_spring_reconnect()
 	_after_roll()
+	_moonwalk()
+	_moonwalk_other()
+	_moonwalk_events()
+	_moonwalk_room()
 	_houndstep_scrolls()
 	_houndstep_trade()
 	_houndstep_reconnect()
@@ -323,8 +327,133 @@ func _after_roll() -> void:
 		and game._state.phase.kind == "shop" and game.submit(A, {"type":"leaveShop"})
 		and game._state.phase.kind == "turnComplete" and not game.submit(A, ROLL), "掷骰后传送触发驿站和商栈，离开不补骰")
 	check.call(game.submit(A, push) and game.submit(A, {"type":"chooseScrollTarget", "targetId":B})
-		and game._state.players[B].position == 4 and game._state.phase.kind == "turnComplete",
-		"太空步按牌面后退两格，目标不会进店")
+		and game._state.players[B].position == 4 and game._state.phase.kind == "shop"
+		and game._state.phase.shop.playerId == B and game.current_actor() == B
+		and not game.submit(A, {"type":"leaveShop"}) and game.submit(B, {"type":"leaveShop"})
+		and game.current_actor() == A and game._state.phase.kind == "turnComplete" and not game.submit(A, ROLL),
+		"掷骰后太空步让目标进入商栈，离店交还原行动席，不补骰")
+
+
+func _cast_moonwalk(game: Game, target: String) -> bool:
+	var card := _give(game, "moonwalk")
+	return game.submit(A, card) and game.submit(A, {"type":"chooseScrollTarget", "targetId":target})
+
+
+func _moonwalk() -> void:
+	var game := _game()
+	var s := game._state
+	s.players[A].position = 6
+	s.players[A].hp = 1
+	s.players[B].position = 4
+	s.map.tiles[4].type = "spring"
+	s.map.tiles[4].safeZone = false
+	check.call(_cast_moonwalk(game, A) and game._state.players[A].scrolls.is_empty()
+		and game._state.players[A].position == 4 and game._state.players[A].previousStopPosition == 6
+		and game._state.phase.kind == "springRoll" and game._state.lastEvents[0].targetId == A
+		and game._state.lastEvents[1].steps == -2, "太空步可选择自己，后退两格只触发泉水，不额外触发相遇")
+	check.call(game.submit(A, SPRING) and game._state.players[A].hp >= 6 and game._state.phase.kind == "awaitingRoll"
+		and not game.submit(A, SPRING) and not game._state.has("landingPlayerId"), "自己只结算一次落点，保留掷骰机会")
+	game._state.players[A].position = 3
+	check.call(_cast_moonwalk(game, A) and game._state.players[A].hp == game._state.players[A].maxHp
+		and game._state.players[A].position == 1 and game._state.phase.kind == "awaitingRoll", "正好退到营地会休整")
+	game._state.players[A].hp = 1
+	game._state.map.tiles[31].type = "spring"
+	check.call(_cast_moonwalk(game, A) and game._state.players[A].position == 31 and game._state.players[A].hp == 1
+		and game._state.players[A].stageProgress.foothill.laps == 0 and game.submit(A, SPRING),
+		"跨环退到末格，经过守关门不计圈")
+	game._state.players[B].position = 2
+	game._state.players[B].hp = 1
+	check.call(_cast_moonwalk(game, B) and game._state.players[B].stageProgress.foothill.laps == 1
+		and game._state.players[B].hp == 1 and game._state.phase.kind == "bossGateChoice"
+		and game.current_actor() == B and game.submit(B, {"type":"chooseBossChallenge", "challenge":false})
+		and game.current_actor() == A and game.submit(A, ROLL), "退到守关门按落点计圈，经过营地不回血，目标处理入口后交回行动席")
+
+
+func _moonwalk_other() -> void:
+	var game := _game()
+	var s := game._state
+	s.players[B].position = 8
+	s.players[B].baseAttack = 100
+	s.map.tiles[6].type = "battle"
+	s.tradeTargets = [B]
+	var initial: Dictionary = s.players[A].duplicate(true)
+	var hit := {"type":"submitScrollChoice", "side":"a", "instanceIds":[]}
+	check.call(_cast_moonwalk(game, B) and game._state.phase.kind == "battle" and game._state.phase.battle.aPlayerId == B
+		and game._state.activePlayerId == A and not game.submit(A, hit) and not game.submit(A, ROLL), "太空步的目标进入战斗，出牌者不能代选或抢先移动")
+	game._state.phase.battle.attacker = "a"
+	game._state.phase.battle.hpB = 1
+	check.call(game.submit(B, hit) and game._state.phase.kind == "pveReward" and game.current_actor() == B
+		and game.submit(B, {"type":"acknowledgePveReward"}) and game._state.players[A] == initial
+		and game._state.phase.kind == "awaitingRoll" and game._state.tradeTargets == [B]
+		and not game._state.has("landingPlayerId"), "战斗及奖励归落地者，原回合的资源、报价次数和骰权保留")
+	game = _game()
+	s = game._state
+	s.players[B].position = 8
+	s.players[B].gold = 500
+	s.map.tiles[6].type = "forge"
+	Resources.grant_equipment(s, s.players[B], r, "sword")
+	var weapon: String = s.players[B].equipment[0].instanceId
+	var craft := {"type":"forgeEquipment", "operation":"enhance", "equipmentId":weapon}
+	check.call(_cast_moonwalk(game, B) and not game.submit(A, craft) and game.submit(B, craft)
+		and game._state.players[B].gold < 500 and game.view_for(B).has("equipmentResale")
+		and not game.view_for(A).has("equipmentResale") and game.submit(B, {"type":"leaveForge"})
+		and game.current_actor() == A and game._state.turn == 1, "目标独立使用铁匠铺，离开不切换回合")
+
+
+func _moonwalk_events() -> void:
+	for kind: String in ["coinRain", "commerceOutpost"]:
+		var rules := r.duplicate(true)
+		rules.pools.regions.foothill.events = [[kind, 1]]
+		var game := Game.new(108, {}, [A, B], rules)
+		var s := game._state
+		s.activePlayerId = A
+		s.players[B].position = 8
+		s.players[B].gold = 500
+		s.map.tiles[6].type = "event"
+		s.map.tiles[7].type = "shop"
+		check.call(_cast_moonwalk(game, B) and game._state.phase.kind == "mapEventNotice"
+			and game.current_actor() == B and not game.submit(A, {"type":"acknowledgeMapEvent"}), "事件选择归后退者 " + kind)
+		if kind == "coinRain":
+			check.call(game.submit(B, {"type":"rollCoinRain"}) and game._state.players[B].gold > 500
+				and game.submit(B, {"type":"acknowledgeMapEvent"}), "金钱雨的骰子和金币交给后退者")
+		else:
+			check.call(game.submit(B, {"type":"acknowledgeMapEvent"})
+				and game.submit(B, {"type":"chooseMapEventTravel", "accept":true})
+				and game._state.phase.shop.playerId == B and game._state.players[B].position == 7
+				and game.submit(B, {"type":"leaveShop"}), "太空步触发驿站后，后续商栈仍归实际落地者")
+		check.call(game._state.activePlayerId == A and game._state.phase.kind == "awaitingRoll"
+			and game._state.players[A].position == 1 and not game._state.has("landingPlayerId"), "事件链结束后原行动者继续 " + kind)
+
+
+func _moonwalk_room() -> void:
+	var sim := Sim.new([108])
+	sim.open(3)
+	var game := sim.host._game
+	var s := game._state
+	s.activePlayerId = A
+	s.players[B].position = 36
+	s.players[B].hp = 1
+	s.map.tiles[34].type = "spring"
+	s.map.tiles[36].type = "spring"
+	var push := _give(game, "moonwalk")
+	var target := {"type":"chooseScrollTarget", "targetId":B}
+	sim.host._broadcast()
+	check.call(sim.act("a", push).is_empty() and sim.act("a", target).is_empty()
+		and sim.rooms.c.state.activePlayerId == A and sim.rooms.c.state.landingPlayerId == B
+		and sim.rooms.c.state.players[B].position == 34 and not sim.act("a", SPRING).is_empty()
+		and not sim.act("c", SPRING).is_empty(), "跨地区退到泉水，行动席和旁观席都不能代掷")
+	check.call(sim.reconnect("b", "back").is_empty() and sim.rooms.back.state.landingPlayerId == B
+		and sim.act("back", SPRING).is_empty() and sim.rooms.a.state.phase.kind == "awaitingRoll"
+		and not sim.rooms.a.state.has("landingPlayerId") and sim.rooms.a.state.players[B].hp >= 6, "回座继续结算目标的泉水")
+	game._state.players[B].position = 38
+	push = _give(game, "moonwalk")
+	sim.host._broadcast()
+	check.call(sim.act("a", push).is_empty() and sim.act("a", target).is_empty(), "再次跨地区退到泉水")
+	sim.host.disconnect_peer("back")
+	sim.advance(Sim.Host.GRACE_MS + 1)
+	check.call(sim.rooms.a.state.phase.kind == "awaitingRoll" and sim.rooms.a.state.turn == 1
+		and game.current_actor() == A and not game._state.has("landingPlayerId") and sim.act("a", ROLL).is_empty(),
+		"落地者掉线超时自动结算泉水，不跳过原回合")
 
 
 func _houndstep_game() -> Game:

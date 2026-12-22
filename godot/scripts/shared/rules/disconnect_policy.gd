@@ -31,12 +31,11 @@ static func handle_disconnect_timeout(state: Dictionary, seat: String, data: Dic
 static func _skip(draft: Dictionary, seat: String, line: String, data: Dictionary) -> bool:
 	draft.phase = {"kind": "turnComplete"}
 	State.add_history(draft, draft.players[seat].name + "掉线超时，" + line, {}, data.limits.history)
-	Turns.advance_completed_turn(draft, data)
-	return true
+	return _finish_turn(draft, seat, data)
 
 
 static func _finish_turn(draft: Dictionary, seat: String, data: Dictionary) -> bool:
-	if draft.phase.kind == "turnComplete" and draft.activePlayerId == seat:
+	if draft.phase.kind == "turnComplete" and draft.activePlayerId == seat and not draft.has("landingPlayerId"):
 		Turns.advance_completed_turn(draft, data)
 	return true
 
@@ -113,7 +112,7 @@ static func _resolve(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 			if not MapEvents.new(draft, data).choose_map_event_harmony("decline"): return false
 		"bossGateChoice":
 			if not MapActions.choose_boss_challenge(draft, false, data): return false
-			# 站在门上主动查看入口，拒绝后会退回 awaitingRoll。
+			# 行动席超时直接结束回合，卷轴带来的其他玩家只退出入口。
 			if draft.activePlayerId == seat:
 				Turns.advance_completed_turn(draft, data)
 			return true

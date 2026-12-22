@@ -81,7 +81,7 @@ static func buy_shop_offer(state: Dictionary, offer_id: Variant, data: Dictionar
 
 
 static func sell_scrolls(state: Dictionary, action: Dictionary, data: Dictionary) -> bool:
-	var player: Dictionary = state.players[state.activePlayerId]
+	var player: Dictionary = state.players[State.landing_player_id(state)]
 	if state.phase.kind == "shop":
 		var shop: Dictionary = state.phase.shop
 		if shop.playerId != player.id or shop.tileIndex != player.position:

@@ -14,6 +14,7 @@ var winners := {}
 var saw_cunning := false
 var equipment_sales := 0
 var exchange_counts := {}
+var moonwalk_targets := {}
 var report := {"mode":"simulation", "platform":OS.get_name(), "godot":Engine.get_version_info().string,
 	"versions":Sim.Protocol.versions(), "graceMs":Sim.Host.GRACE_MS, "games":[],
 	"timeouts":{"changed":0, "unchanged":0}}
@@ -40,6 +41,7 @@ func _run() -> void:
 		_check(equipment_sales > 0, "缺少主动回收装备的联机回放")
 		report.equipmentSales = equipment_sales
 		_check(exchange_counts.size() == 4, "卷轴收藏家未覆盖 0～3 张置换 " + str(exchange_counts))
+		_check(moonwalk_targets.size() == 2, "太空步缺少自己或其他玩家作为目标的对局")
 		report.exchangeCounts = exchange_counts
 		_check(samples.size() == 27 and samples.has("tradeOffer") and samples.has("springRoll") and samples.has("forge") and samples.has("handOverflow") and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
 			"断线样本缺失 " + str(samples))
@@ -91,7 +93,11 @@ func _timeouts(state: Dictionary, data: Dictionary) -> void:
 			_check(after != before and after.unavailablePlayerIds == [seat] and after.nextEventId >= before.nextEventId,
 				"超时结算未推进或遗失离线标记 " + label)
 			if p.kind in ["awaitingRoll", "springRoll", "turnComplete", "shop", "forge", "casino", "statGrowthChoice", "bossGateChoice"]:
-				_check(after.turn > before.turn and after.activePlayerId != seat, "超时未交接回合 " + label)
+				if before.has("landingPlayerId"):
+					_check(after.turn == before.turn and after.activePlayerId == before.activePlayerId
+						and not after.has("landingPlayerId"), "太空步的落地席超时应交回原行动席 " + label)
+				else:
+					_check(after.turn > before.turn and after.activePlayerId != seat, "超时未交接回合 " + label)
 		else:
 			report.timeouts.unchanged += 1
 		_check(is_same(Timeout.handle_disconnect_timeout(state, seat, data), state), "在线席被接管 " + label)
@@ -183,6 +189,12 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 			next = choice.next
 		var before := sim.deliveries
 		var expected := not is_same(next, state)
+		if expected and kind == "scrollTargetChoice" and state.phase.choice.scrollKind == "moonwalk":
+			moonwalk_targets[action.targetId == seat] = true
+			_check(next.turn == state.turn and next.activePlayerId == seat, "太空步不转交回合 " + label)
+			var moved: bool = next.lastEvents.any(func(e: Dictionary) -> bool:
+				return e.type == "playerMoved" and e.playerId == action.targetId and e.get("steps") == -2)
+			_check(moved, "太空步目标沿环路后退两格 " + label)
 		if expected and action.type == "sellEquipment":
 			equipment_sales += 1
 			_check(next.players[seat].equipment.size() == state.players[seat].equipment.size() - 1

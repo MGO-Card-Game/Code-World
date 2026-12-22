@@ -19,6 +19,7 @@ const Inspect = preload("res://scripts/client/ui/inspect/inspect_overlay.gd")
 const ShopCasino = preload("res://scripts/client/ui/shop/shop_casino_overlay.gd")
 const Forge = preload("res://scripts/client/ui/shop/forge_overlay.gd")
 const HandOverlay = preload("res://scripts/client/ui/overlays/hand_overlay.gd")
+const EquipmentSale = preload("res://scripts/client/ui/overlays/equipment_sale.gd")
 
 @onready var battle_panel: Battle = $BattlePanel
 @onready var outcome_overlay: Outcome = $OutcomeOverlay
@@ -26,9 +27,10 @@ const HandOverlay = preload("res://scripts/client/ui/overlays/hand_overlay.gd")
 @onready var shop_casino_overlay: ShopCasino = $ShopCasinoOverlay
 @onready var forge_overlay: Forge = $ForgeOverlay
 @onready var hand_overlay: HandOverlay = $HandOverlay
+@onready var equipment_sale: EquipmentSale = $EquipmentSale
 @onready var map_event_overlay: MapEvent = $MapEventOverlay
 @onready var inspect_overlay: Inspect = $InspectOverlay
-@onready var decision_modals: Array[Modal] = [outcome_overlay, trade_overlay, shop_casino_overlay, forge_overlay, map_event_overlay, hand_overlay]
+@onready var decision_modals: Array[Modal] = [outcome_overlay, trade_overlay, shop_casino_overlay, forge_overlay, map_event_overlay, hand_overlay, equipment_sale]
 
 var _inspect_battle_instance := -1
 var _minimized_decision_key := ""
@@ -67,6 +69,16 @@ func bind_game(controller: Playback, actions: Router, map_board: Board, roster: 
 	router.camp_shop_requested.connect(_set_camp_shop_open.bind(true))
 	shop_casino_overlay.camp_exit_requested.connect(_set_camp_shop_open.bind(false))
 	shop_casino_overlay.counter.bag.pressed.connect(_inspect_shop_inventory)
+	for button: Button in [shop_casino_overlay.counter.recycle, shop_casino_overlay.receipt_recycle, forge_overlay.recycle]:
+		button.pressed.connect(func() -> void:
+			if button.is_visible_in_tree() and not button.disabled:
+				equipment_sale.open_sale()
+				refresh_requested.emit())
+	equipment_sale.closed.connect(func() -> void:
+		refresh_requested.emit()
+		for button: Button in [shop_casino_overlay.counter.recycle, shop_casino_overlay.receipt_recycle, forge_overlay.recycle]:
+			if button.is_visible_in_tree():
+				button.grab_focus())
 	shop_casino_overlay.sale_requested.connect(func() -> void:
 		hand_overlay.open_sale(shop_casino_overlay.phase_key)
 		refresh_requested.emit())
@@ -80,6 +92,7 @@ func bind_game(controller: Playback, actions: Router, map_board: Board, roster: 
 func change_viewer() -> void:
 	inspect_overlay.dismiss()
 	hand_overlay.clear()
+	equipment_sale.clear()
 	_minimized_decision_key = ""
 
 
@@ -106,12 +119,16 @@ func clear_panels(keep_event: bool) -> void:
 	shop_casino_overlay.set_game_state({}, "", playback)
 	forge_overlay.set_game_state({}, "", playback)
 	hand_overlay.clear()
+	equipment_sale.clear()
 	_set_overlay_visible(false)
 
 
 func set_request_pending(room: Dictionary, pending: bool) -> void:
 	_pending = pending
-	if not trade_overlay.phase_key.is_empty():
+	if not equipment_sale.phase_key.is_empty():
+		equipment_sale.set_game_state(room.state, room.seat, pending, true)
+		_sync_overlay_visibility(room.state, room.seat)
+	elif not trade_overlay.phase_key.is_empty():
 		trade_overlay.set_game_state(room.state, room.seat, playback, pending)
 		_sync_overlay_visibility(room.state, room.seat)
 	elif not hand_overlay.phase_key.is_empty():
@@ -149,11 +166,15 @@ func present(room: Dictionary, map_view: Dictionary, local: bool, pending: bool)
 		outcome_overlay.hide()
 	map_event_overlay.set_game_state(state, viewer, playback, router, pending)
 	hand_overlay.set_game_state(state, viewer, playback, shop_casino_overlay.phase_key, pending)
+	equipment_sale.set_game_state(state, viewer, pending, not playback.is_playing() and (shop_casino_overlay.visible or forge_overlay.visible))
 	_sync_overlay_visibility(map_view, viewer)
 
 
 func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
-	if hand_overlay.selling():
+	if equipment_sale.visible:
+		shop_casino_overlay.hide()
+		forge_overlay.hide()
+	elif hand_overlay.selling():
 		shop_casino_overlay.hide()
 	# 背包在柜台之上。重复广播保留档案，换席或离开当前商店则清除。
 	if not _inspecting_shop.is_empty():
@@ -179,7 +200,8 @@ func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
 		_minimized_decision_key = ""
 	router.restore.text = restore_label
 	router.restore.visible = not restore_label.is_empty()
-	shop_casino_overlay.sync_scenery(state, viewer, playback, outcome_overlay.visible or hand_overlay.selling(), not _inspecting_shop.is_empty())
+	shop_casino_overlay.sync_scenery(state, viewer, playback, outcome_overlay.visible or hand_overlay.selling(),
+		not _inspecting_shop.is_empty(), equipment_sale.visible)
 	decision_open = decision_open or shop_casino_overlay.scenery.playing()
 	var battle_detail := battle_panel.visible and _inspect_battle_instance == playback.battle_instance
 	if inspect_overlay.visible and ((_inspect_battle_instance >= 0 and not battle_detail) or (decision_open and not battle_detail) or state.phase.kind == "scrollTargetChoice"):

@@ -16,10 +16,11 @@ const STORES := {
 	"camp": ["篝火旅商", "烤烤火吧，山风可凉了。"],
 }
 const PANEL_MARKET := Vector2(900, 456)
-const PANEL_CAMP := Vector2(792, 352)
+const PANEL_CAMP := Vector2(844, 352)
 
 var bag := Button.new()
 var sell := Button.new()
+var recycle := Button.new()
 var portrait := TextureRect.new()
 var shop_name := Label.new()
 var speech := Label.new()
@@ -62,7 +63,7 @@ func _init() -> void:
 	_build_header()
 	_build_detail()
 	visibility_changed.connect(func() -> void: set_process(is_visible_in_tree()))
-	_footer.add_theme_constant_override("separation", 10)
+	_footer.add_theme_constant_override("separation", 6)
 	_footer.custom_minimum_size.y = 34
 	_footer.size_flags_vertical = SIZE_SHRINK_END | SIZE_EXPAND
 	status.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -70,12 +71,14 @@ func _init() -> void:
 	status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_footer.add_child(status)
 	sell.text = "出售卷轴"
-	sell.icon = Sprites.scaled("coin", 12)
-	sell.custom_minimum_size = Vector2(108, 32)
-	sell.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	Palette.style_ghost_button(sell)
-	sell.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-	_footer.add_child(sell)
+	recycle.text = "回收装备"
+	for button: Button in [sell, recycle]:
+		button.icon = Sprites.scaled("coin", 12)
+		button.custom_minimum_size = Vector2(94, 32)
+		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		Palette.style_ghost_button(button)
+		button.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+		_footer.add_child(button)
 	_right.add_child(_footer)
 
 
@@ -182,7 +185,7 @@ func mount(modal, camp: bool) -> void:
 	modal.minimize.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	var leave: Button = modal.leave_camp if camp else modal.leave_shop
 	leave.reparent(_footer, false)
-	leave.custom_minimum_size.x = 124
+	leave.custom_minimum_size.x = 98
 	leave.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	_detail.visible = not camp
 	_health_row.visible = camp
@@ -256,6 +259,9 @@ func present(id: String, player: Dictionary, mine: bool, pending: bool, region_n
 	_region.text = "" if region_name.is_empty() else "◆ " + region_name
 	status.visible = mine
 	sell.visible = mine
+	recycle.visible = mine
+	recycle.disabled = pending or _equipment.is_empty()
+	recycle.tooltip_text = "选择已穿戴的装备，查看回收报价" if not _equipment.is_empty() else "暂无可回收的装备"
 	var held := Hand.count(player)
 	var limit := int(Rules.load_rules().limits.scrollHand)
 	sell.disabled = pending or held == 0

@@ -7,7 +7,7 @@ const Economy = preload("res://scripts/shared/rules/economy.gd")
 
 
 ## 在独立副本上沿用实际的卸装、穿戴、生命上限和金币倍率规则，不写入对局。
-static func describe(player: Dictionary, removed: Dictionary, offered := {}) -> String:
+static func describe(player: Dictionary, removed: Dictionary, offered := {}, changes_only := false) -> String:
 	var data := RulesData.load_rules()
 	var copy := player.duplicate(true)
 	var scratch := {"nextEventId": 1, "lastEvents": []}
@@ -26,11 +26,23 @@ static func describe(player: Dictionary, removed: Dictionary, offered := {}) -> 
 	for stat: String in ["attack", "defense"]:
 		var before := Selectors.combat_stat(player, stat, data)
 		var after := Selectors.combat_stat(copy, stat, data)
+		if changes_only and before == after:
+			continue
 		parts.append("%s %d → %d" % ["攻击" if stat == "attack" else "防御", before, after])
 	if copy.maxHp != player.maxHp or copy.hp != player.hp:
 		parts.append("生命 %d/%d → %d/%d" % [player.hp, player.maxHp, copy.hp, copy.maxHp])
-	for die: String in ["attack", "defense", "movement"]:
+	var old_move := Selectors.movement_dice(player, data)
+	var new_move := Selectors.movement_dice(copy, data)
+	if old_move != new_move:
+		parts.append("移动 %dD%d → %dD%d" % [old_move.x, old_move.y, new_move.x, new_move.y])
+	for die: String in ["attack", "defense", "initiative"]:
+		var label: String = {"attack":"攻击", "defense":"防御", "initiative":"先攻"}[die]
 		var delta := Selectors.bonus(copy, "dieSides", die, data) - Selectors.bonus(player, "dieSides", die, data)
 		if delta:
-			parts.append("%s骰上限 %+d" % [{"attack":"攻击", "defense":"防御", "movement":"移动"}[die], delta])
+			parts.append("%s骰上限 %+d" % [label, delta])
+		var count := Selectors.bonus(copy, "diceCount", die, data) - Selectors.bonus(player, "diceCount", die, data)
+		if count:
+			parts.append("%s骰数量 %+d" % [label, count])
+	if parts.is_empty():
+		return "装备的特殊效果失效"
 	return "    ".join(parts)

@@ -17,6 +17,7 @@ const RESULT_TITLES := {"bust": "一无所获", "gold": "金币入袋", "scroll"
 var leave_camp := Button.new()
 var leave_shop := Button.new()
 var receipt_sell := Button.new()
+var receipt_recycle := Button.new()
 var counter := Counter.new()
 var scenery := Scenery.new()
 var wheel := Wheel.new()
@@ -36,13 +37,18 @@ func _ready() -> void:
 	body.move_child(wheel, 2)
 	add_child(counter)
 	receipt_sell.text = "出售卷轴"
-	receipt_sell.icon = Sprites.scaled("coin", 12)
-	receipt_sell.custom_minimum_size = Vector2(122, 32)
-	receipt_sell.size_flags_horizontal = SIZE_SHRINK_CENTER
-	receipt_sell.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	Palette.style_ghost_button(receipt_sell)
-	_reward_footer.add_child(receipt_sell)
-	receipt_sell.hide()
+	receipt_recycle.text = "回收装备"
+	var sales := HBoxContainer.new()
+	sales.alignment = BoxContainer.ALIGNMENT_CENTER
+	sales.add_theme_constant_override("separation", 10)
+	_reward_footer.add_child(sales)
+	for button: Button in [receipt_sell, receipt_recycle]:
+		button.icon = Sprites.scaled("coin", 12)
+		button.custom_minimum_size = Vector2(122, 32)
+		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		Palette.style_ghost_button(button)
+		sales.add_child(button)
+		button.hide()
 	for button: Button in [counter.sell, receipt_sell]:
 		button.pressed.connect(func() -> void:
 			if button.is_visible_in_tree() and not button.disabled:
@@ -130,6 +136,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 	options.locked = pending
 	receipt_sell.visible = receipt
 	receipt_sell.disabled = pending
+	receipt_recycle.visible = receipt and state.has("equipmentResale")
+	receipt_recycle.disabled = pending
 	leave_camp.disabled = pending
 	leave_shop.disabled = pending
 	leave_camp.visible = camp_shop_open
@@ -167,28 +175,35 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 
 
 ## 只有本席真正支付后才会出现扣款提示。领取装备或卷轴时只绘制场景，前景交给领奖弹层。
-func sync_scenery(state: Dictionary, viewer: String, playback: Playback, outcome: bool, bag: bool) -> void:
+func sync_scenery(state: Dictionary, viewer: String, playback: Playback, outcome: bool, bag: bool, recycling := false) -> void:
 	var phase: Dictionary = state.phase
 	if phase.kind == "equipmentChoice":
 		phase = phase.choice.get("resume", {})
+	# 卸下生命装备时先结算生命值，再播放入账，期间保留柜台背景。
+	if playback.is_playing():
+		recycling = state.get("lastEvents", []).any(func(e): return e.get("reason") == "equipmentSale" and e.playerId == viewer)
 	var place := ""
 	if wheel.is_visible_in_tree() or phase.get("kind") == "casino":
 		place = "casino"
 	elif phase.get("kind") == "shop":
 		place = Art.region(state.map, phase.shop.tileIndex)
+	elif phase.get("kind") == "forge" and recycling:
+		place = "forge"
 	elif _camp_turn >= 0:
 		place = "camp"
 	var change := {}
 	var now := playback.queue.current_event()
-	if not place.is_empty() and place != "casino" and playback.is_playing() and not outcome and not bag:
+	if recycling and now.get("type") in ["maxHpChanged", "playerHpChanged"]:
+		change = now
+	elif not place.is_empty() and place != "casino" and playback.is_playing() and not outcome and not bag:
 		for event: Dictionary in state.get("lastEvents", []):
-			if event.get("reason") not in ["shop", "scrollSale"] or event.get("playerId") != viewer or int(event.id) > int(now.get("id", -1)):
+			if event.get("reason") not in ["shop", "scrollSale", "equipmentSale"] or event.get("playerId") != viewer or int(event.id) > int(now.get("id", -1)):
 				continue
 			if event.type == "goldChanged" or (event.type == "playerHpChanged" and not change.is_empty()):
 				change = event
-	if not visible and not outcome and not bag and change.is_empty():
+	if not visible and not outcome and not bag and not recycling and change.is_empty():
 		place = ""
-	scenery.present(place, outcome or _reward_layout or not change.is_empty(), change, now, playback.queue.progress())
+	scenery.present(place, outcome or recycling or _reward_layout or not change.is_empty(), change, now, playback.queue.progress())
 
 
 func _sync_camp_purchase(player: Dictionary, playing: bool, events: Array) -> void:
@@ -202,7 +217,7 @@ func _sync_camp_purchase(player: Dictionary, playing: bool, events: Array) -> vo
 		# 治疗和出售后仍可继续买。只认本席旅商的结算，不接管其它旁白。
 		for event: Dictionary in events:
 			if event.get("playerId") == player.id and ((event.type == "playerHpChanged" and event.get("reason") == "shop") \
-					or event.get("reason") == "scrollSale"):
+					or event.get("reason") in ["scrollSale", "equipmentSale"]):
 				_receipt_kind = ""
 				_receipt_id = ""
 				_receipt_after_playback = true

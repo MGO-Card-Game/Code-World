@@ -51,20 +51,30 @@ func present(id: String, dim: bool, change: Dictionary, now: Dictionary, progres
 	_dim = dim
 	if place != id:
 		place = id
-		picture = preload("res://assets/events/casinoRoulette.png") if id == "casino" else Art.backdrop(id)
+		match id:
+			"casino": picture = preload("res://assets/events/casinoRoulette.png")
+			"forge": picture = preload("res://assets/shop/forge.png")
+			_: picture = Art.backdrop(id)
 	visible = not place.is_empty()
 	_cue.visible = show_cue
 	if redraw:
 		queue_redraw()
 	if not playing():
 		return
-	var heal: bool = change.type == "playerHpChanged"
+	var heal: bool = change.type in ["playerHpChanged", "maxHpChanged"]
 	var symbol := Art.icon("healing" if heal else "purse")
 	_symbol.texture = symbol if symbol != null else Sprites.reward_icon("gold")
 	amount.text = "恢复 %d 点生命" % (change.to - change.from) if heal else "支付 %d 金币" % (change.from - change.to)
-	if change.get("reason") == "scrollSale":
+	if change.type == "maxHpChanged":
+		amount.text = "生命上限  %d" % change.to
+	elif heal and change.get("reason") == "equipment":
+		amount.text = "当前生命  %d" % change.to
+	elif change.get("reason") == "scrollSale":
 		amount.text = "卖出卷轴  +%d 金币" % (change.to - change.from)
-	amount.add_theme_color_override("font_color", Palette.HEALING if heal else Palette.GOLD_BRIGHT)
+	elif change.get("reason") == "equipmentSale":
+		amount.text = "回收装备  +%d 金币" % (change.to - change.from)
+	var color := Palette.DANGER if change.to < change.from else Palette.HEALING
+	amount.add_theme_color_override("font_color", color if heal else Palette.GOLD_BRIGHT)
 	# 没有单独入包画面的成长等商品，保留房主发来的结算旁白。
 	var narration: bool = now.type == "narration" and not heal and place != "camp"
 	note.text = now.text if narration else "%d  →  %d" % [change.from, change.to]

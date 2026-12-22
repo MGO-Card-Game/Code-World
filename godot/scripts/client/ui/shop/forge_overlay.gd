@@ -24,6 +24,7 @@ var detail := Label.new()
 var balance := Label.new()
 var submit := Button.new()
 var leave := Button.new()
+var recycle := Button.new()
 var stage := Stage.new()
 var _tabs := HBoxContainer.new()
 var _description := Label.new()
@@ -142,21 +143,27 @@ func _ready() -> void:
 		copy.add_child(label)
 	preview.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	var footer := HBoxContainer.new()
-	footer.add_theme_constant_override("separation", 10)
+	footer.add_theme_constant_override("separation", 6)
 	column.add_child(footer)
 	leave.text = "离开铁匠铺"
 	Palette.style_ghost_button(leave)
 	leave.custom_minimum_size = Vector2(116, 36)
 	leave.pressed.connect(_exit_shop)
 	footer.add_child(leave)
+	recycle.text = "回收装备"
+	recycle.icon = Sprites.scaled("coin", 12)
+	Palette.style_ghost_button(recycle)
+	recycle.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+	recycle.custom_minimum_size = Vector2(96, 36)
+	footer.add_child(recycle)
 	balance.size_flags_horizontal = SIZE_EXPAND_FILL
 	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_child(balance)
 	Palette.style_primary_button(submit, 12)
-	submit.custom_minimum_size = Vector2(170, 36)
+	submit.custom_minimum_size = Vector2(154, 36)
 	submit.pressed.connect(_confirm)
 	footer.add_child(submit)
-	for button: Button in [enhance, inscribe, leave, submit]:
+	for button: Button in [enhance, inscribe, leave, recycle, submit]:
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 
 
@@ -239,10 +246,14 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 	phase_key = key
 	# 行动者开双倍速时，旁观者可能还在走格。等本机播到扣款再显示收据。
 	var waiting := done and playback.queue.pending_events().any(func(e: Dictionary) -> bool: return e.get("reason") == "forge")
-	visible = playback.lingering_battle.is_empty() and not waiting and (done or not playback.is_playing())
+	var selling: bool = playback.is_playing() and state.get("lastEvents", []).any(func(e): return e.get("reason") == "equipmentSale")
+	visible = playback.lingering_battle.is_empty() and not waiting and not selling and (done or not playback.is_playing())
 	_locked = pending or playback.is_playing() or not _mine
 	leave.visible = _mine
 	leave.disabled = _locked
+	recycle.visible = _mine
+	recycle.disabled = _locked or _player.equipment.is_empty()
+	recycle.tooltip_text = "回收基价提高 %d%%，不占用加工次数" % _rules.economy.equipmentResale.forgePremiumPercent if not _player.equipment.is_empty() else "暂无可回收的装备"
 	minimize.disabled = pending or (done and playback.is_playing())
 	_gear.clear()
 	for item: Dictionary in _player.equipment:
@@ -429,6 +440,15 @@ func _receipt(playback: Playback) -> void:
 	submit.hide()
 	materials.hide()
 	var receipt: Dictionary = _visit.receipt
+	if not _gear.values().any(func(gear): return gear.instanceId == receipt.equipmentId):
+		# 加工后也可回收，保留本次加工凭据，避免再次开炉。
+		stage.hide()
+		_panel.size_flags_vertical = SIZE_EXPAND_FILL
+		speech.text = "这把火用完了，下回再来！"
+		preview.text = "加工过的装备已回收"
+		detail.text = "本次加工已完成，仍可回收其他装备。"
+		balance.text = "已支付 %d 金币" % receipt.cost
+		return
 	for item: Dictionary in _gear.values():
 		if item.instanceId == receipt.equipmentId:
 			var info := Catalog.equipped_info(item)

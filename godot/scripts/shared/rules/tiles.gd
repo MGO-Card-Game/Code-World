@@ -44,7 +44,7 @@ static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: b
 			state.phase = {"kind": "shop", "shop": Shop.roll_shop_stock(state, player, data)}
 			State.add_history(state, "%s走进「%s」，货架已经摆好。" % [player.name, tile.label], {}, data.limits.history)
 		"forge":
-			state.phase = {"kind": "forge", "forge": {"playerId": player.id, "tileIndex": tile.id}}
+			state.phase = {"kind": "forge", "forge": {"playerId": player.id, "tileIndex": tile.id, "resaleId": state.nextEventId}}
 			State.add_history(state, "%s走进「%s」。" % [player.name, tile.label], {}, data.limits.history)
 		"start", "gate":
 			State.add_history(state, "%s来到「%s」。" % [player.name, tile.label], {}, data.limits.history)

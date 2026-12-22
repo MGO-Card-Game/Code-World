@@ -2,6 +2,7 @@ extends "res://tests/support/client_scene_case.gd"
 
 const HandPanel = preload("res://scripts/client/ui/overlays/hand_overlay.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
+const Tiles = preload("res://scripts/shared/rules/tiles.gd")
 const DECK := ["might", "guard", "breachDrum", "firstAidBandage", "precision", "leapForward", "headhuntOrder",
 	"anywhereDoor", "plunder", "dodge", "guard", "frostNail", "frenzy", "remoteDice", "lastBastion",
 	"somersault", "lightStrike", "shortRangeTeleportCharm", "battlefieldMedicine", "gameMeat"]
@@ -24,6 +25,8 @@ func run() -> void:
 		await _batch()
 		await _sales()
 		await _camp()
+		for place in ["shop", "start", "forge"]:
+			await _equipment_sale(place)
 	window.size = original
 	main._process(0.0)
 	main.set_process(processing)
@@ -234,6 +237,85 @@ func _sales() -> void:
 	await _settle()
 	check.call(not panel.visible and shop.visible and game._state.players[hero.id].gold == 265, "取消出售不改变手牌和余额")
 	await _click(shop.leave_shop)
+	main._on_leave_room()
+
+
+func _equipment_sale(place: String) -> void:
+	_start()
+	var state := game._state
+	var hero: Dictionary = state.players[client.room.seat]
+	hero.gold = 180
+	hero.blessings = [{"kind":"midasTouch", "instanceId":"gold"}]
+	for kind in ["oniBladeAwakened", "turtleShell", "headwindBoots", "charm", "charm"]:
+		var item := {"kind":kind, "instanceId":str(hero.equipment.size())}
+		if kind == "oniBladeAwakened":
+			item.inscription = "might"
+		Resources.apply_equipment_stats(state, hero, item, game._data)
+	var tile: Dictionary = state.map.tiles.filter(func(t): return t.type == place).front()
+	hero.position = tile.id
+	Tiles.resolve_tile(state, tile, false, game._data)
+	await _refresh()
+	var shop = main.shop_casino_overlay
+	var forge = main.overlay_host.forge_overlay
+	var sale = main.overlay_host.equipment_sale
+	var entry: Button = forge.recycle if place == "forge" else shop.counter.recycle
+	if place == "start":
+		await _click(main.router.camp_shop)
+	check.call(entry.is_visible_in_tree() and not entry.disabled and main.get_global_rect().encloses(entry.get_global_rect()),
+		place + " 可从柜台打开装备回收")
+	await _shot("equipment-" + place)
+	await _click(entry)
+	if not sale.is_visible_in_tree():
+		check.call(false, place + " 回收面板未打开")
+		main._on_leave_room()
+		return
+	var second: Button = sale.slots.get_child(4)
+	var price: int = second.amount
+	check.call(sale.confirm.disabled and price == sale.slots.get_child(3).amount
+		and main.get_global_rect().encloses(sale.get_global_rect()) and not sale.body_scroll.get_v_scroll_bar().visible,
+		place + " 初始不选中装备，同名饰品同价")
+	await _click(sale.slots.get_child(0))
+	check.call(sale.warning.text.contains("铭刻") and sale.wallet.text.contains("点石成金")
+		and sale.description.text.contains("里·鬼切") and not sale.body_scroll.get_v_scroll_bar().visible, "铭刻装备回收前展示提醒和实收")
+	await _shot("equipment-quote-" + place)
+	await _click(sale.slots.get_child(1))
+	check.call(sale.delta.text.contains("移动 2D4 → 2D6"), "回收龟壳后可恢复移动骰面")
+	_key(KEY_ESCAPE)
+	await _settle()
+	check.call(not sale.visible and entry.is_visible_in_tree() and hero.gold == 180 and hero.equipment.size() == 5, "取消回收不卸装备")
+	await _click(entry)
+	await _click(second)
+	_refresh_same()
+	await _settle()
+	check.call(second.amount == price and second.button_pressed and sale.delta.text.contains("28/28 → 24/24")
+		and sale.confirm.text.contains("+%d 金币" % price), "重开和重复广播保持报价，预览扣除生命上限")
+	await _shot("equipment-remove-" + place)
+	main._on_decision_request_pending(true)
+	check.call(sale.confirm.disabled and sale.back.disabled and second.disabled, "等待房主确认时锁定选择")
+	main._on_decision_request_pending(false)
+	Pointer.click_button(sale.confirm)
+	check.call(shop.scenery.is_visible_in_tree() and not sale.visible and shop.scenery.amount.text.contains("生命上限"),
+		"卸下生命装备时保留店内背景，先显示生命上限变化")
+	for step in 15:
+		if shop.scenery.playing() and shop.scenery.amount.text.contains("回收装备"):
+			break
+		main._process(0.08 / main._presentation_rate)
+	check.call(shop.scenery.playing() and shop.scenery.amount.text == "回收装备  +%d 金币" % price
+		and shop.scenery.note.text == "180  →  %d" % (180 + price), "播放回收实收金额和余额")
+	main._skip_playback()
+	await _settle()
+	var after: Dictionary = game._state.players[hero.id]
+	check.call(entry.is_visible_in_tree() and not sale.visible and after.gold == 180 + price and after.equipment.size() == 4
+		and after.hp == 24 and after.equipment.back().instanceId == "3", place + " 回收后返回原柜台，实收与预览一致")
+	if place == "forge":
+		await _click(forge.slots.get_child(1))
+		await _click(forge.submit)
+		check.call(game._state.phase.forge.has("receipt") and forge.recycle.is_visible_in_tree(), "回收后仍可加工，加工后也能回收")
+		await _click(entry)
+		await _click(sale.slots.get_child(1))
+		await _click(sale.confirm)
+		check.call(forge.preview.text.contains("已回收") and not forge.submit.visible and not forge.stage.visible,
+			"回收刚加工的装备后不再显示旧装备，不能二次加工")
 	main._on_leave_room()
 
 

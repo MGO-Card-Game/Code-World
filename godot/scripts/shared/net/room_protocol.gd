@@ -8,7 +8,7 @@ const VIEW_FIELDS := [
 	"players", "turnOrder", "unavailablePlayerIds", "activePlayerId", "startingPlayerId",
 	"turn", "tradeTargets", "phase", "lastMovementRoll", "movementOrigin", "message", "history", "lastEvents",
 	"playerDerived", "viewerPlayableScrollIds", "battleEnemy", "pvpPenaltyAmounts",
-	"canOpenBossGate", "canUseCampShop", "bossGateKeyPrice", "casinoSpinPrice",
+	"canOpenBossGate", "canUseCampShop", "bossGateKeyPrice", "casinoSpinPrice", "equipmentResale",
 ]
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")

@@ -267,9 +267,13 @@
     "commerceOutpostTravel": 100,
     "equipmentSalvage": {
       "N": 20,
-      "PR": 150,
+      "PR": 120,
       "R": 40,
       "SR": 80
+    },
+    "equipmentResale": {
+      "forgePremiumPercent": 25,
+      "spreadPercent": 10
     },
     "eventGold": 50,
     "goldScale": 10,

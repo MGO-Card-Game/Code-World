@@ -9,8 +9,8 @@ const Map = preload("res://scripts/shared/rules/map.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 # 本机 12 同时覆盖报价、还价、拒绝与成交。108 仍用于开局和首战演出检查。
 const LOCAL_SEEDS = [52, 12, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 保留 check-room.ps1 的三组回放。三人 108 覆盖两种移动赐福和手牌取舍，四人 3 覆盖多人同格和第四席获胜。
-const GAMES = [[2, 237], [2, 46], [3, 108], [3, 42], [4, 1829526068], [4, 3]]
+# 保留 check-room.ps1 的三组回放。三人 8 覆盖装备回收、手牌取舍和第三席获胜，四人 3 覆盖多人同格。
+const GAMES = [[2, 237], [2, 46], [3, 108], [3, 8], [4, 1829526068], [4, 3]]
 const LIMIT := 11000
 var rules := Game.RulesData.load_rules()
 var _cursor: int
@@ -98,6 +98,11 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 	var region := Map.region_for_position(state.map, player.position)
 	var cost := 0 if player.stageProgress[region.id].bossKeyPurchased else Multi.Economy.boss_key_price(state.map, region.id, rules)
 	var p: Dictionary = state.phase
+	# 自动旅程也尝试回收会限制移动的装备，覆盖装备从穿戴到主动卸下的完整流程。
+	if p.kind in ["shop", "forge"]:
+		for item: Dictionary in player.equipment:
+			if item.kind in ["heavyBulwark", "turtleShell", "houndstepBoots"]:
+				_offer({"type":"sellEquipment", "equipmentId":item.instanceId, "accept":true}, 5)
 	match p.kind:
 		"awaitingRoll", "turnComplete": _map_turn(state, player, region, cost, advance)
 		"springRoll": _offer({"type": "rollSpring"})

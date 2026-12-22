@@ -65,6 +65,7 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 				and phase.notice.get("rollPending", false) == (action.type == "rollCoinRain")
 		"buyShopOffer", "leaveShop": return phase.kind == "shop" and phase.shop.playerId == actor
 		"sellScrolls": return (phase.kind == "shop" and phase.shop.playerId == actor) or (active and Economy.can_use_shop(state, state.players[actor]))
+		"sellEquipment": return active and Economy.can_sell_equipment(state, state.players[actor])
 		"forgeEquipment", "leaveForge":
 			return phase.kind == "forge" and active and phase.forge.playerId == actor \
 				and (action.type == "leaveForge" or not phase.forge.has("receipt"))
@@ -136,6 +137,8 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 		view.playerDerived[player.id] = Selectors.derived(player, data)
 	var player: Dictionary = state.players[viewer]
 	var phase: Dictionary = state.phase
+	if Economy.can_sell_equipment(state, player):
+		view.equipmentResale = Economy.equipment_resale_prices(state, player, data)
 	match phase.kind:
 		"battle":
 			var battle: Dictionary = phase.battle

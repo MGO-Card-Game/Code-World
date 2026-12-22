@@ -12,6 +12,7 @@ var samples := {}
 var trades := {}
 var winners := {}
 var saw_cunning := false
+var equipment_sales := 0
 var report := {"mode":"simulation", "platform":OS.get_name(), "godot":Engine.get_version_info().string,
 	"versions":Sim.Protocol.versions(), "graceMs":Sim.Host.GRACE_MS, "games":[],
 	"timeouts":{"changed":0, "unchanged":0}}
@@ -35,6 +36,8 @@ func _run() -> void:
 	if failure.is_empty():
 		_check(winners.size() == 4 and trades.size() == 3, "缺少胜席或交易报价 " + str([winners, trades]))
 		_check(saw_cunning, "缺少狡黠免伤后的联机快照")
+		_check(equipment_sales > 0, "缺少主动回收装备的联机回放")
+		report.equipmentSales = equipment_sales
 		_check(samples.size() == 27 and samples.has("tradeOffer") and samples.has("springRoll") and samples.has("forge") and samples.has("handOverflow") and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
 			"断线样本缺失 " + str(samples))
 		report.timeouts.phases = samples.size()
@@ -177,6 +180,10 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 			next = choice.next
 		var before := sim.deliveries
 		var expected := not is_same(next, state)
+		if expected and action.type == "sellEquipment":
+			equipment_sales += 1
+			_check(next.players[seat].equipment.size() == state.players[seat].equipment.size() - 1
+				and next.players[seat].gold > state.players[seat].gold and next.rngSeed == state.rngSeed, "回收装备结算错误 " + label)
 		var error := sim.act(sim.peer_for(seat), action)
 		_check(error.is_empty() == expected and sim.deliveries - before == (count if expected else 0),
 			"操作回执或广播数不符 " + label + str(action) + error)

@@ -4,6 +4,7 @@ const Stages = preload("res://scripts/shared/rules/stages.gd")
 const State = preload("res://scripts/shared/rules/state.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const Progress = preload("res://scripts/shared/data/equipment_progress.gd")
+const Random = preload("res://scripts/shared/rules/random.gd")
 
 
 static func stage_rewards(stage_id: String, data: Dictionary) -> Dictionary:
@@ -17,7 +18,7 @@ static func round_gold(price: float, data: Dictionary) -> int:
 	return floori(price / scale + 0.5) * scale
 
 
-static func grant_gold(state: Dictionary, player: Dictionary, base_amount: float, reason: String, data: Dictionary) -> int:
+static func gold_gain(player: Dictionary, base_amount: float, data: Dictionary) -> int:
 	var multiplier := 1.0
 	for blessing: Dictionary in player.blessings:
 		var blessing_multiplier := 1.0
@@ -25,7 +26,11 @@ static func grant_gold(state: Dictionary, player: Dictionary, base_amount: float
 			if effect.type == "goldGainMultiplier":
 				blessing_multiplier *= float(effect.multiplier)
 		multiplier *= blessing_multiplier
-	var amount := maxi(0, floori(maxi(0, floori(base_amount)) * multiplier))
+	return maxi(0, floori(maxi(0, floori(base_amount)) * multiplier))
+
+
+static func grant_gold(state: Dictionary, player: Dictionary, base_amount: float, reason: String, data: Dictionary) -> int:
+	var amount := gold_gain(player, base_amount, data)
 	if amount == 0:
 		return 0
 	var before: int = player.gold
@@ -49,6 +54,48 @@ static func spend_gold(state: Dictionary, player: Dictionary, amount: int, reaso
 
 static func salvage_equipment(state: Dictionary, player: Dictionary, item: Dictionary, data: Dictionary) -> int:
 	return grant_gold(state, player, data.economy.equipmentSalvage[Progress.rarity(item, data)], "salvage", data)
+
+
+static func can_sell_equipment(state: Dictionary, player: Dictionary) -> bool:
+	if player.id != state.activePlayerId or player.equipment.is_empty():
+		return false
+	var kind: String = state.phase.kind
+	if kind not in ["shop", "forge"]:
+		return can_use_shop(state, player)
+	var visit: Dictionary = state.phase[kind]
+	return visit.playerId == player.id and visit.tileIndex == player.position
+
+
+## 商栈和铁匠铺按进店编号报价，旅商在同一回合、同一地点沿用同一份报价。
+## 使用独立随机序列，查看、回座及成交均不改变正常对局的随机数。
+static func equipment_resale_prices(state: Dictionary, player: Dictionary, data: Dictionary) -> Dictionary:
+	var kind: String = state.phase.kind
+	var visit: Dictionary = state.phase.get(kind, {})
+	var key := "resale/%d/%d/%d/%d" % [state.map.seed, state.turn, player.position, visit.get("resaleId", 0)]
+	var cursor := {"rngSeed": Random.normalize(key.hash())}
+	var config: Dictionary = data.economy.equipmentResale
+	var premium := int(config.forgePremiumPercent) if kind == "forge" else 0
+	var prices := {}
+	for tier: String in data.rarity.order:
+		var base := floori(int(data.economy.equipmentSalvage[tier]) * (100 + premium) / 100.0)
+		var spread := floori(base * int(config.spreadPercent) / 100.0)
+		prices[tier] = base + Random.index(cursor, 2 * spread + 1) - spread
+	return prices
+
+
+static func sell_equipment(state: Dictionary, action: Dictionary, data: Dictionary) -> bool:
+	var player: Dictionary = state.players[state.activePlayerId]
+	if not can_sell_equipment(state, player) or not is_same(action.get("accept"), true) \
+			or action.get("equipmentId") is not String or action.equipmentId.is_empty():
+		return false
+	var prices := equipment_resale_prices(state, player, data)
+	var item := Resources.remove_equipment_stats(state, player, action.equipmentId, data)
+	if item.is_empty():
+		return false
+	var amount := grant_gold(state, player, prices[Progress.rarity(item, data)], "equipmentSale", data)
+	State.add_history(state, "%s回收了「%s」，获得 %d 金币。" % [
+		player.name, data.equipment[item.kind].name, amount], {}, data.limits.history)
+	return true
 
 
 static func pvp_gold_transfer_amount(loser: Dictionary, data: Dictionary) -> int:

@@ -35,7 +35,7 @@ static func roll_shop_stock(state: Dictionary, player: Dictionary, data: Diction
 	var option: String = options[Random.index(state, options.size())]
 	offers.append({"id": offers.size(), "stock": {"type": "statGrowth", "option": option},
 		"price": stat_growth_shop_price(player.statPurchases, data)})
-	return {"playerId": player.id, "tileIndex": player.position, "offers": offers}
+	return {"playerId": player.id, "tileIndex": player.position, "offers": offers, "resaleId": state.nextEventId}
 
 
 static func buy_shop_offer(state: Dictionary, offer_id: Variant, data: Dictionary) -> bool:

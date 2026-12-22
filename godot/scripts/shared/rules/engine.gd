@@ -77,6 +77,8 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = Shop.buy_shop_offer(draft, action.get("offerId"), data)
 		"sellScrolls":
 			result = Shop.sell_scrolls(draft, action, data)
+		"sellEquipment":
+			result = Economy.sell_equipment(draft, action, data)
 		"leaveShop":
 			result = Shop.leave_shop(draft, data)
 		"forgeEquipment":

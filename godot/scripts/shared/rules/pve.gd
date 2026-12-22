@@ -40,30 +40,44 @@ static func start_battle(state: Dictionary, player: Dictionary, battle_kind: Str
 		return false
 	var other: Dictionary = state.players[opponent_id] if pvp else Selectors.enemy_stats(battle, data)
 	State.emit(state, opponent.merged({"type": "battleStarted", "battleKind": battle_kind, "aPlayerId": player.id}))
-	var initiative_a := 0
-	var initiative_b := 0
-	while initiative_a == initiative_b:
-		initiative_a = _player_initiative(state, player, data)
-		if pvp:
-			initiative_b = _player_initiative(state, other, data)
-		else:
-			initiative_b = _initiative(state, data.enemies[opponent_id].get("initiative", {}), data.limits.baseDie)
-	var attacker := "a" if initiative_a > initiative_b else "b"
-	var first_name: String = player.name if attacker == "a" else other.name
+	var opening := _resolve_initiative(state, player, other, battle, data)
 	battle.merge({
 		"aPlayerId": player.id,
-		"hpA": player.hp, "hpB": other.hp if pvp else other.maxHp, "attacker": attacker,
-		"initiativeA": initiative_a, "initiativeB": initiative_b, "round": 1,
-		"log": ["先攻 %d : %d，%s先攻。" % [initiative_a, initiative_b, first_name]],
+		"hpA": player.hp, "hpB": other.hp if pvp else other.maxHp, "attacker": opening.firstAttacker,
+		"round": 1,
 		"scrollsUsedA": 0, "scrollsUsedB": 0, "enemyAttacksPerformed": 0, "nextPlayerAttackPenalty": 0,
 		"choiceA": {"status": "pending"}, "choiceB": {"status": "pending" if pvp else "declined"},
 	})
 	state.phase = {"kind": "battle", "battle": battle}
-	State.emit(state, {"type": "initiativeRolled", "rollA": initiative_a, "rollB": initiative_b, "firstAttacker": attacker})
+	State.emit(state, opening)
 	if not BattleRound.new(state, data).start_battle():
 		return false
 	State.add_history(state, "%s与%s进入战斗！" % [player.name, other.name], {}, data.limits.history)
 	return true
+
+
+## 只有一方拥有先手赐福时直接决定首攻，不消耗随机数。双方都有时恢复正常比点。
+static func _resolve_initiative(state: Dictionary, player: Dictionary, other: Dictionary, battle: Dictionary, data: Dictionary) -> Dictionary:
+	var pvp: bool = battle.kind == "pvp"
+	var first_a := Blessings.guaranteed_initiative(player, data)
+	var first_b := pvp and Blessings.guaranteed_initiative(other, data)
+	if first_a != first_b:
+		var name: String = player.name if first_a else other.name
+		var note := "%s凭「逐风者」取得先攻。" % name
+		battle.log = [note]
+		return {"type": "initiativeGranted", "firstAttacker": "a" if first_a else "b", "note": note}
+	var a := 0
+	var b := 0
+	while a == b:
+		a = _player_initiative(state, player, data)
+		if pvp:
+			b = _player_initiative(state, other, data)
+		else:
+			b = _initiative(state, data.enemies[battle.enemyId].get("initiative", {}), data.limits.baseDie)
+	battle.initiativeA = a
+	battle.initiativeB = b
+	battle.log = ["先攻 %d : %d，%s先攻。" % [a, b, player.name if a > b else other.name]]
+	return {"type": "initiativeRolled", "rollA": a, "rollB": b, "firstAttacker": "a" if a > b else "b"}
 
 
 static func _supports_opponents(state: Dictionary, player: Dictionary, battle: Dictionary, data: Dictionary) -> bool:

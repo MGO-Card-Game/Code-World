@@ -47,13 +47,13 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 		_settled_log.clear()
 	_log_key = key
 	_log_names = names
-	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "rollA", "rollB", "sides", "dice", "base", "flatBonus", "total", "effectiveDefense", "amount", "hpBefore", "hpAfter", "outcome"]
+	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "note", "rollA", "rollB", "sides", "dice", "base", "flatBonus", "total", "effectiveDefense", "amount", "hpBefore", "hpAfter", "outcome"]
 	for event: Dictionary in events:
 		var id := int(event.id)
 		if id <= _last_queued_id:
 			continue
 		_last_queued_id = id
-		if event.type in ["initiativeRolled", "attackRolled", "defenseRolled", "battleDamage", "battleHealed", "battleRoundAdvanced", "battleEnded"]:
+		if event.type in ["initiativeRolled", "initiativeGranted", "attackRolled", "defenseRolled", "battleDamage", "battleHealed", "battleRoundAdvanced", "battleEnded"]:
 			var beat := {}
 			for field: String in FIELDS:
 				if event.has(field):
@@ -111,6 +111,9 @@ func _record_beat(event: Dictionary) -> bool:
 	var line := ""
 	var represented_note := ""
 	match event.get("type"):
+		"initiativeGranted":
+			line = event.note
+			represented_note = line
 		"initiativeRolled":
 			var winner: String = _log_names.get(event.firstAttacker, "旅者")
 			line = "先攻 %d : %d · %s先手" % [int(event.rollA), int(event.rollB), winner]

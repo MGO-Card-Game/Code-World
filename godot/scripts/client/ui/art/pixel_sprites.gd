@@ -18,7 +18,7 @@ const REWARD_GLYPHS := [
 	"ancientTreeHeart", "dragonScale", "favoredByFate", "giantStrength",
 	"midasTouch", "treasureHunter", "unyieldingWill", "warTycoon",
 	"windrunner", "gold", "empty", "bust",
-	"unlimitedBlades", "scrollArsenal",
+	"unlimitedBlades", "scrollArsenal", "steadyAdvance",
 ]
 const SCROLL_ICONS := {"attack": "sword", "defense": "shield", "healing": "heart"}
 ## 暗牌统一用同一图案。商栈与交易用单独采样的小图，避免缩放时丢失骰点和细边。
@@ -261,8 +261,12 @@ static func reward_icon(kind: String) -> Texture2D:
 	if index == -1:
 		return scaled("star" if kind == "statGrowth" else "quest", 48)
 	var tile := AtlasTexture.new()
-	tile.atlas = preload("res://assets/rewards/items.png")
-	tile.region = Rect2((index % 4) * 48, (index / 4) * 48, 48, 48)
+	if kind == "steadyAdvance":
+		tile.atlas = preload("res://assets/rewards/steady_advance.svg")
+		tile.region = Rect2(0, 0, 48, 48)
+	else:
+		tile.atlas = preload("res://assets/rewards/items.png")
+		tile.region = Rect2((index % 4) * 48, (index / 4) * 48, 48, 48)
 	tile.filter_clip = true
 	_cache[key] = tile
 	return tile

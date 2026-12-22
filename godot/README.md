@@ -20,7 +20,9 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 轮到本席投掷时，棋盘中央的金框会显示本次移动骰的数量。装备墨竹手环后可点任意一颗，一次掷出整组。受绊索影响时仅显示一颗，绊马索只扣总步数。联机时所有玩家都能看到移动骰滚动和逐颗落定，只有行动席能投掷。
 
-持有「逐风者」时，点击移动骰后可直接选择高亮的落点。可选步数按全部移动骰的实际范围计算，例如 2D6 可走 2～12 步。确认后消耗本回合的移动骰机会，沿途效果照常触发。按 Esc 或右键取消选点可保留移动机会。
+持有「步步为营」时，移动骰固定为 1 颗四面骰（1D4），数量和上限均无法改变。点击移动骰后可直接选择高亮的落点，默认可走 1～4 步，骰面保底和步数惩罚仍然生效。确认后消耗本回合的移动骰机会，沿途效果照常触发。按 Esc 或右键取消选点可保留移动机会。
+
+「逐风者」使每颗移动骰上限 +2，进入普通战、首领战和玩家相遇战时必定先手。双方都有「逐风者」时照常掷先攻骰。同时持有「步步为营」时仍按 1D4 自选步数，保留先手效果。
 
 移动骰落定后，棋子逐格行进。传送和撤回只展示起点与终点。落点提示结束后进入遭遇或事件。战斗双方各自展示全部骰面和合计，基础值与修正可在战斗记录中回看。命中时同步显示角色动作、伤害和血量。中央判定区分防御成功、伤害抵消、命中和击倒。[WO8 验收记录](../docs/archive/work-orders/wo8-slime-combat.md) · [WO9 路线与验收](../docs/archive/work-orders/wo9-board-movement.md)
 
@@ -47,7 +49,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 点击战斗立绘查看怪物属性、骰面和特殊能力。普通怪物使用紧凑窗口，有词条或技能时自动展开。从守关门查看首领时显示挑战条件和胜负结果。战斗中显示当前阶段、生命阈值与技能预警。峰顶巨龙的「真·巨龙打击」按查看时的防御和装备减伤试算，后续出牌或装备状态变化可能改变结果。玩家卷轴「巨龙打击」造成 10 点直接伤害，无视防御。
 
-[开场](../docs/work-orders/reference/wo15.5/battle/opening-960x540.png)先显示一组对阵名，随后双方同时掷[先攻骰](../docs/work-orders/reference/wo15.5/battle/initiative-960x540.png)。1× 时这两段分别用时 0.70 秒、0.76 秒，2× 时减半。先攻点数落定后，先行动的一方亮起金圈。先攻点数会淡出，悬停或聚焦立绘可查看姓名与攻守身份。
+[开场](../docs/work-orders/reference/wo15.5/battle/opening-960x540.png)先显示一组对阵名，随后双方通常同时掷[先攻骰](../docs/work-orders/reference/wo15.5/battle/initiative-960x540.png)。1× 时这两段分别用时 0.70 秒、0.76 秒，2× 时减半。先攻点数落定后，先行动的一方亮起金圈。若仅一方持有「逐风者」，则直接亮起金圈并显示 0.70 秒先攻提示，跳过掷骰。悬停或聚焦立绘可查看姓名与攻守身份。
 
 [霜牙巨兽](../docs/work-orders/reference/wo15.5/giants/frostFang-exchange-960x540.png)从上方探出冰崖，旅者背向镜头站在下方。[峰顶巨龙](../docs/work-orders/reference/wo15.5/giants/summit/dragon-exchange-960x540.png)从右上方俯身，前爪扣住祭坛边缘。旅者站在左下方，侧背向镜头。金圈标明攻击方，箭头指向防守方。峰顶的骰子与合计横排在剑尖和龙爪之间。右上角可展开[战斗记录](../docs/work-orders/reference/wo15.5/giants/summit/dragon-log-960x540.png)查看回合与每一颗骰子的点数。点首领可查看完整立绘。[山匪头目](../docs/work-orders/reference/wo15.5/giants/banditChief-960x540.png)、普通战、精英战和 PvP 保留左右对峙。
 
@@ -243,7 +245,7 @@ Shader 与对应的 `.uid` 放在 [shaders/](shaders/)。新增时同步更新[�
 
 正式构建会在包外读取 PCK，生成每个目标的 `.copy.json` 和 `.inventory.json`。整理目录时按[结构重构验收步骤](../docs/project-structure-refactor.md#验收步骤)复测并比较逐局基线。
 
-地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/client/ui/art/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、11 种赐福、金币、空宝箱与转盘。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json) · [WO25 新图标与提示词](../docs/work-orders/reference/wo25/generation.json)
+地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/client/ui/art/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、11 种赐福、金币、空宝箱与转盘。第 12 种赐福「步步为营」使用[独立图标](assets/rewards/steady_advance.svg)。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json) · [WO25 新图标与提示词](../docs/work-orders/reference/wo25/generation.json)
 
 Godot 的无界面测试覆盖主场景、32 格环路、公开手牌、交易报价、座位操作、事件去重、演出中途切速、Esc 快捷键和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，最后三条在桌面窗口回放本机首战、[战斗操作](../docs/work-orders/wo15.5-improvements.md#第三步验收)和[两场首领战](../docs/work-orders/wo15.5-improvements.md#第四步验收)。首战和首领挑战命令可追加 `--double-speed`，用 2× 复跑。
 

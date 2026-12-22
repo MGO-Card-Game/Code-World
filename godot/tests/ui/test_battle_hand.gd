@@ -217,6 +217,19 @@ func _test_opening_names() -> void:
 			and b.inspect_button.accessibility_description == b.status_hint.text, "键盘聚焦和读屏提示完整姓名和攻守方")
 		b.inspect_button.release_focus()
 	state.players.player1.name = original_name
+	var note := "%s凭「逐风者」取得先攻。" % original_name
+	battle.log = [note]
+	state.lastEvents = [
+		{"id": 126, "type": "battleStarted"},
+		{"id": 127, "type": "initiativeGranted", "firstAttacker": "a", "note": note},
+	]
+	_broadcast()
+	main._process(0.71)
+	check.call(panel.initiative.visible and panel.initiative.text.contains("逐风者")
+		and a.attack_ring_visible and not b.attack_ring_visible and not a._dice_stack.visible and not b._dice_stack.visible,
+		"逐风者开场直接亮起先手金圈，不展示先攻骰")
+	main._skip_playback()
+	check.call(panel.log_text.text.count(note) == 1, "跳过动画后只记录一次逐风者先手")
 	main.set_process(was_processing)
 
 

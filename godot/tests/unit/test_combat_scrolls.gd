@@ -16,6 +16,7 @@ func run() -> void:
 	_mutual_pve()
 	_attack_pool()
 	_hand_thresholds()
+	_windrunner()
 	_opening()
 	_handover()
 	_public_draw()
@@ -129,6 +130,40 @@ func _mutual_pve() -> void:
 
 func _bless(player: Dictionary, kind: String) -> void:
 	player.blessings.append({"instanceId":player.id + kind, "kind":kind})
+
+
+func _windrunner() -> void:
+	for sample in [["pve","wolf",A], ["boss","dragon",A], ["pvp",B,A], ["pvp",B,B]]:
+		var s := Game.new(108)._state
+		var hero: Dictionary = s.players[sample[2]]
+		var first := "a" if hero.id == A else "b"
+		_bless(hero, "windrunner")
+		if sample[0] == "boss":
+			_bless(hero, "steadyAdvance")
+			Pve.Resources.grant_equipment(s, hero, r, "stormstepBoots")
+		var before: int = s.rngSeed
+		s.lastEvents.clear()
+		Pve.start_battle(s, s.players[A], sample[0], sample[1], r)
+		var battle: Dictionary = s.phase.battle
+		check.call(battle.attacker == first and s.rngSeed == before and battle.log[0].contains("逐风者")
+			and not s.lastEvents.any(func(e): return e.type == "initiativeRolled")
+			and s.lastEvents.any(func(e): return e.type == "initiativeGranted" and e.firstAttacker == first),
+			"仅一方有逐风者时直接先手，不消耗先攻随机数 " + str(sample))
+		if sample[0] == "boss":
+			check.call(Pve.submit_scroll_choice(s, "a", [], r) and battle.attacker == "b"
+				and s.lastEvents.any(func(e): return e.type == "attackRolled" and e.dice.size() == 2),
+				"同时持有步步为营仍能先手，触发迅雷战靴后照常换手")
+	var normal := Game.new(108)._state
+	Pve.Resources.grant_equipment(normal, normal.players[B], r, "oldLeatherBoots")
+	var both := normal.duplicate(true)
+	_bless(both.players[A], "windrunner")
+	_bless(both.players[B], "windrunner")
+	for state: Dictionary in [normal, both]:
+		state.lastEvents.clear()
+		Pve.start_battle(state, state.players[A], "pvp", B, r)
+	check.call(both.phase.battle == normal.phase.battle and both.rngSeed == normal.rngSeed
+		and both.lastEvents == normal.lastEvents and both.lastEvents.any(func(e): return e.type == "initiativeRolled"),
+		"双方都有逐风者时照常带装备修正掷先攻骰")
 
 
 func _attack_count(player: Dictionary) -> int:

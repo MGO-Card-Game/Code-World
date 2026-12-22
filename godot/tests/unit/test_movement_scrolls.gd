@@ -3,6 +3,7 @@ extends "res://tests/support/catalog_fixture.gd"
 const Game = preload("res://scripts/shared/session/local_game.gd")
 const Sim = preload("res://tests/support/room_simulation.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
+const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const A := "player1"
 const B := "player2"
 const ROLL := {"type":"rollMovement"}
@@ -11,8 +12,10 @@ const SPRING := {"type":"rollSpring"}
 
 func run() -> void:
 	_windrunner()
-	_windrunner_route()
-	_windrunner_room()
+	_steady_advance()
+	_steady_advance_limit()
+	_steady_advance_route()
+	_steady_advance_room()
 	_chain()
 	_gate()
 	_delayed_landing()
@@ -38,12 +41,35 @@ func _give(game: Game, kind: String, args := {}) -> Dictionary:
 
 
 func _windrunner() -> void:
+	var game := _game()
+	var s := game._state
+	var hero: Dictionary = s.players[A]
+	Blessings.apply_blessing(s, hero, {"kind":"windrunner", "instanceId":"wind"}, r)
+	var view := game.view_for(A)
+	check.call(view.playerDerived[A].movementSides == 8 and not view.phase.has("movementChoice")
+		and not game.submit(A, ROLL.merged({"distance":4})), "逐风者将移动骰升至 D8，仍须正常掷骰")
+	Resources.grant_equipment(s, hero, r, "postRoadBoots")
+	Resources.grant_equipment(s, hero, r, "inkBambooBracelet")
+	hero.stageProgress.foothill.bossDefeated = true
+	Blessings.apply_blessing(s, hero, {"kind":"steadyAdvance", "instanceId":"steady"}, r)
+	view = game.view_for(A)
+	check.call(view.playerDerived[A].movementSides == 4 and view.playerDerived[A].movementDiceCount == 1
+		and view.phase.movementChoice == {"minSteps":1, "maxSteps":4},
+		"步步为营锁定 1D4，覆盖逐风者、驿路长靴和墨竹手环的移动加成")
+	Blessings.detach_blessing(s, hero, r, "steady")
+	check.call(game.submit(A, ROLL) and game._state.lastEvents.any(func(e):
+		return e.type == "movementRolled" and e.sides == 10 and e.dice.size() == 2),
+		"移除步步为营后，逐风者与驿路长靴、墨竹手环叠加为 2D10")
+
+
+func _steady_advance() -> void:
 	# 装备、减步、实际可选范围。每个整数都用相同起点逐一验证。
 	for sample: Array in [
-		[[], 0, 1, 6], [["inkBambooBracelet"], 0, 2, 12], [["inkBambooBracelet", "galeBlade"], 0, 3, 18],
-		[["turtleShell"], 0, 1, 4], [["postRoadBoots"], 0, 1, 8],
-		[["travelerBoots", "inkBambooBracelet"], 0, 4, 14],
-		[["travelerBoots", "inkBambooBracelet"], 2, 2, 12], [[], 2, 1, 4], [[], 8, 1, 1],
+		[[], 0, 1, 4], [["inkBambooBracelet"], 0, 1, 4], [["inkBambooBracelet", "galeBlade"], 0, 1, 4],
+		[["galeBlade", "headwindBoots", "inkBambooBracelet", "inkBambooBracelet"], 0, 1, 4],
+		[["heavyBulwark"], 0, 1, 4], [["turtleShell"], 0, 1, 4], [["postRoadBoots"], 0, 1, 4],
+		[["travelerBoots", "inkBambooBracelet"], 0, 2, 4],
+		[["travelerBoots", "inkBambooBracelet"], 2, 1, 2], [[], 2, 1, 2], [[], 8, 1, 1],
 	]:
 		var game := _game()
 		var initial := game._state
@@ -52,34 +78,70 @@ func _windrunner() -> void:
 		var high: int = sample[3]
 		for kind: String in sample[0]:
 			Resources.grant_equipment(initial, player, r, kind)
+		if sample[0].size() == 4:
+			check.call(game.view_for(A).playerDerived[A].movementDiceCount == 5, "武器、鞋具和两个手环原本可叠至 5 颗移动骰")
 		check.call(not game.submit(A, ROLL.merged({"distance":low})), "无赐福不能自选步数")
-		player.blessings = [{"kind":"windrunner", "instanceId":"wind"}]
+		player.blessings = [{"kind":"steadyAdvance", "instanceId":"steady"}]
 		player.nextMovementRollPenalty = sample[1]
 		var before := game.snapshot()
-		check.call(game.view_for(A).phase.movementChoice == {"minSteps":low, "maxSteps":high}
+		var view := game.view_for(A)
+		check.call(view.playerDerived[A].movementSides == 4 and view.playerDerived[A].movementDiceCount == 1
+			and view.phase.movementChoice == {"minSteps":low, "maxSteps":high}
 			and not game.view_for(B).phase.has("movementChoice") and not game.submit(A, ROLL),
-			"逐风者只向行动席开放有效范围，不能改掷随机骰 " + str(sample))
+			"步步为营只向行动席开放有效范围，不能改掷随机骰 " + str(sample))
 		for bad in [low - 1, high + 1, 1.5, "3", true, null]:
 			check.call(not game.submit(A, ROLL.merged({"distance":bad})) and game.snapshot() == before,
-				"逐风者拒绝无效步数，不提前扣减 " + str(bad))
+				"步步为营拒绝无效步数，不提前扣减 " + str(bad))
 		for distance in range(low, high + 1):
 			game._state = initial
 			initial.map.tiles[1 + distance].type = "spring"
 			var move := ROLL.merged({"distance":distance})
-			check.call(game.submit(A, move), "逐风者接受合法步数 " + str(distance))
+			check.call(game.submit(A, move), "步步为营接受合法步数 " + str(distance))
 			var s := game._state
 			check.call(s.phase.kind == "springRoll" and s.players[A].position == 1 + distance
 				and s.movementOrigin == 1 and s.lastMovementRoll == distance and s.rngSeed == before.rngSeed
 				and not s.players[A].has("nextMovementRollPenalty") and s.lastEvents[0].type == "playerMoved"
-				and s.lastEvents[0].steps == distance and s.history[0].text.contains("逐风者")
+				and s.lastEvents[0].steps == distance and s.history[0].text.contains("步步为营")
 				and game.submit(A, SPRING) and game._state.phase.kind == "turnComplete" and not game.submit(A, move),
 				"自选步数不掷骰，泉水独立结算并消费本回合骰权 " + str(sample))
 
 
-func _windrunner_route() -> void:
+func _steady_advance_limit() -> void:
 	var game := _game()
 	var hero: Dictionary = game._state.players[A]
-	hero.blessings = [{"kind":"windrunner", "instanceId":"wind"}]
+	Resources.grant_equipment(game._state, hero, r, "postRoadBoots")
+	hero.equipment[0].enhanced = true
+	var blessing := {"kind":"steadyAdvance", "instanceId":"steady"}
+	hero.blessings = [blessing]
+	var too_far := _give(game, "remoteDice", {"distance":5})
+	var before := game.snapshot()
+	check.call(game.view_for(B).playerDerived[A].movementSides == 4
+		and not game.submit(A, too_far) and before == game.snapshot(),
+		"强化驿路长靴仍为 D4，旁观视图一致，灵活行动不能越界也不消耗卡牌")
+	game._state.map.tiles[5].type = "spring"
+	check.call(game.submit(A, too_far.merged({"distance":4}, true)) and game.submit(A, SPRING)
+		and game.view_for(A).phase.movementChoice.maxSteps == 4, "灵活行动可走 4 步且保留步步为营")
+	hero = game._state.players[A]
+	Blessings.detach_blessing(game._state, hero, r, "steady")
+	check.call(game.view_for(A).playerDerived[A].movementSides == 9 and not game.view_for(A).phase.has("movementChoice")
+		and not game.submit(A, ROLL.merged({"distance":4})) and game.submit(A, ROLL),
+		"移除步步为营后立即恢复原装备上限和正常掷骰")
+	# 构造原本低于 D4 的情况，区分固定上限和只限制最大值。
+	var rules := r.duplicate(true)
+	rules.limits.movementDie = 4
+	var reduced := Game.new(108, {}, [A, B], rules)
+	hero = reduced._state.players[reduced._state.activePlayerId]
+	Resources.grant_equipment(reduced._state, hero, rules, "turtleShell")
+	check.call(reduced.view_for(hero.id).playerDerived[hero.id].movementSides == 2, "龟壳生效时移动骰可低于 D4")
+	Blessings.apply_blessing(reduced._state, hero, blessing, rules)
+	check.call(reduced.view_for(hero.id).playerDerived[hero.id].movementSides == 4
+		and reduced.view_for(hero.id).phase.movementChoice.maxSteps == 4, "步步为营也覆盖低于 4 的移动骰上限")
+
+
+func _steady_advance_route() -> void:
+	var game := _game()
+	var hero: Dictionary = game._state.players[A]
+	hero.blessings = [{"kind":"steadyAdvance", "instanceId":"steady"}]
 	hero.position = 63
 	hero.hp = 2
 	hero.forcedMovementRoll = 1
@@ -92,36 +154,40 @@ func _windrunner_route() -> void:
 	check.call(game.view_for(A).phase.movementChoice == {"minSteps":1, "maxSteps":1}
 		and not game.submit(A, ROLL.merged({"distance":2})) and game.submit(A, ROLL.merged({"distance":1}))
 		and not game._state.players[A].has("forcedMovementRoll") and not game._state.players[A].has("nextMovementRollPenalty"),
-		"绊索和绊马索只限制逐风者的此次移动，最低 1 步")
+		"绊索和绊马索只限制步步为营的此次移动，最低 1 步")
 	game = _game()
 	hero = game._state.players[A]
-	hero.blessings = [{"kind":"windrunner", "instanceId":"wind"}]
+	hero.blessings = [{"kind":"steadyAdvance", "instanceId":"steady"}]
 	Resources.grant_equipment(game._state, hero, r, "inkBambooBracelet")
 	hero.position = 31
 	check.call(game.submit(A, ROLL.merged({"distance":2})) and game._state.phase.kind == "bossGateChoice"
 		and game._state.players[A].position == 0 and game._state.lastEvents[0].steps == 1
 		and game.submit(A, {"type":"chooseBossChallenge", "challenge":false}) and game._state.phase.kind == "turnComplete",
-		"守关门拦停可少于双骰最小值，放弃挑战后不恢复骰权")
+		"选择两步后守关门可在第一步拦停，放弃挑战后不恢复骰权")
 
 
-func _windrunner_room() -> void:
+func _steady_advance_room() -> void:
 	var sim := Sim.new([108])
 	sim.open(3)
 	var game := sim.host._game
 	game._state.activePlayerId = B
 	var hero: Dictionary = game._state.players[B]
-	hero.blessings = [{"kind":"windrunner", "instanceId":"wind"}]
+	hero.blessings = [{"kind":"steadyAdvance", "instanceId":"steady"}]
 	Resources.grant_equipment(game._state, hero, r, "inkBambooBracelet")
 	hero.position = 63
 	hero.hp = 1
 	game._state.map.tiles[34].type = "spring"
 	sim.host._broadcast()
 	var move := ROLL.merged({"distance":3})
-	check.call(not sim.act("a", move).is_empty() and not sim.act("b", ROLL.merged({"distance":1})).is_empty()
-		and sim.reconnect("b", "back").is_empty() and sim.rooms.back.state.phase.movementChoice.maxSteps == 12
-		and sim.act("back", move).is_empty() and sim.rooms.c.state.players[B].position == 34
+	check.call(not sim.act("a", move).is_empty() and not sim.act("b", ROLL.merged({"distance":0})).is_empty()
+		and not sim.act("b", ROLL.merged({"distance":5})).is_empty(), "房主拒绝其他席位和超出 1～4 步的移动")
+	check.call(sim.reconnect("b", "back").is_empty(), "步步为营行动席可以重连")
+	var bounds: Dictionary = sim.rooms.back.state.phase.movementChoice
+	check.call(bounds.minSteps == 1 and bounds.maxSteps == 4 and sim.rooms.c.state.playerDerived[B].movementDiceCount == 1,
+		"重连后选点范围和旁观席档案均按 1D4 计算")
+	check.call(sim.act("back", move).is_empty() and sim.rooms.c.state.players[B].position == 34
 		and sim.rooms.c.state.players[B].hp == hero.maxHp and game._state.players[B].stageProgress.mountainside.laps == 1,
-		"逐风者重连后仍可选点，房主校验席位和范围，跨圈经过营地照常回血")
+		"步步为营重连后仍可选点，跨圈经过营地照常回血")
 
 
 func _chain() -> void:

@@ -76,7 +76,8 @@ static func roll_movement(state: Dictionary, data: Dictionary, action: Dictionar
 	State.emit(state, moved)
 	var line := "%s掷出 %d，抵达「%s」" % [player.name, roll, travel.targetTile.label]
 	if chosen:
-		line = "%s发动「逐风者」，选择 %d 步，前进 %d 格抵达「%s」" % [player.name, roll, travel.steps, travel.targetTile.label]
+		line = "%s发动「%s」，选择 %d 步，前进 %d 格抵达「%s」" % [
+			player.name, data.blessings.steadyAdvance.name, roll, travel.steps, travel.targetTile.label]
 	State.add_history(state, line + _movement_ending(player, travel.region, travel.lapsBefore), {}, data.limits.history)
 	if travel.passedCamp:
 		Stages.rest_at_stage_camp(state, player, travel.region, data)
@@ -196,7 +197,7 @@ func _walk(player: Dictionary, card: Dictionary, effect: Dictionary, distance: V
 	var chosen: bool = effect.type == "chooseMovement"
 	var steps: int
 	if chosen:
-		var sides := maxi(2, int(rules.limits.movementDie) + Selectors.bonus(player, "dieSides", "movement", rules))
+		var sides := Selectors.movement_dice(player, rules).y
 		if not _integer_between(distance, 1, sides):
 			return false
 		steps = int(distance)

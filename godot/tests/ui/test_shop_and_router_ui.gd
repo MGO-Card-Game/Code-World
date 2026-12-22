@@ -24,7 +24,8 @@ func _init(check_fn: Callable, scene: Node, fixture: Dictionary) -> void:
 func run() -> void:
 	dock.dispatch_callable = _capture
 	_test_dock_and_gate()
-	_test_blessings()
+	_test_blessings("steadyAdvance")
+	_test_blessings("favoredByFate")
 	_test_treasure()
 	_test_shop()
 	_test_camp()
@@ -141,18 +142,18 @@ func _test_dock_and_gate() -> void:
 	state.erase("bossGateKeyPrice")
 
 
-func _test_blessings() -> void:
+func _test_blessings(offer_kind: String) -> void:
 	hero.stageProgress.foothill.bossDefeated = true
 	hero.blessings = [{"instanceId": "b-1", "kind": "giantStrength"}, {"instanceId": "b-2", "kind": "dragonScale"}]
 	state.playerDerived[A].merge({"attack": 6, "defense": 4, "blessingCapacity": 2}, true)
-	var offered := {"instanceId": "b-3", "kind": "favoredByFate"}
+	var offered := {"instanceId": "b-3", "kind": offer_kind}
 	var choice := {"source": "tile", "winnerId": A, "offered": offered, "tileIndex": 0, "tileLabel": "远古祭坛"}
 	_events([_narration()])
 	state.phase = {"kind": "blessingChoice", "choice": choice}
 	_broadcast()
 	check.call(outcome.is_visible_in_tree() and outcome.title.text.contains("远古祭坛") and outcome.title.text.contains("2/2")
 		and outcome.get_theme_stylebox("panel") is StyleBoxEmpty and outcome.options.columns == 3, "赐福格展示祭坛名称和已满的槽位")
-	var order := ["favoredByFate", "giantStrength", "dragonScale"]
+	var order := [offer_kind, "giantStrength", "dragonScale"]
 	for kind: String in order:
 		var info := Catalog.blessing_info(kind)
 		var slot := outcome.loot.get_child(order.find(kind))
@@ -173,7 +174,8 @@ func _test_blessings() -> void:
 	state.playerDerived[A].merge({"attack": 4, "defense": 2}, true)
 	state.phase = {"kind": "blessingReward", "notice": {"playerId": A, "tileLabel": "远古祭坛", "blessing": offered}}
 	_reveal_reward("acknowledgeBlessingReward", "收下奖励")
-	check.call(outcome.loot.get_child_count() == 1 and outcome.loot.get_child(0).get_node("Stage/Art/CardName").text == "命运垂青"
+	check.call(outcome.loot.get_child_count() == 1 and outcome.loot.get_child(0).get_node("Stage/Art/CardName").text == Catalog.blessing_info(offer_kind).name
+		and outcome.loot.get_child(0).get_node("Stage/Art/Icon").texture == Outcome.Sprites.reward_icon(offer_kind)
 		and outcome.loot.get_child(0).get_node("Note").text == Catalog.blessing_info(offered.kind).description
 		and outcome.get_theme_stylebox("panel") is StyleBoxEmpty, "blessing reward shows full definition")
 	_broadcast(B)

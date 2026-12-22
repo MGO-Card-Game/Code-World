@@ -331,14 +331,16 @@ func _houndstep_boots() -> void:
 		var event: Dictionary = game._state.lastEvents.front()
 		check.call(event.sides == sides and event.dice == dice and event.value == value and game._state.rngSeed == cursor.rngSeed,
 			"猎踪靴逐颗取 D%d 最高面，照常消耗随机数，总步数再扣惩罚" % sides)
-		hero.blessings.append({"kind":"windrunner", "instanceId":"wind"})
+		hero.blessings.append({"kind":"steadyAdvance", "instanceId":"steady"})
 		game._state = state
+		var fixed_steps := 4 - 2
+		state.map.tiles[hero.position + fixed_steps].type = "spring"
 		var bounds: Dictionary = game.view_for(hero.id).phase.movementChoice
-		check.call(bounds.minSteps == value and bounds.maxSteps == value
-			and game.submit(hero.id, {"type":"rollMovement", "distance":value})
-			and game._state.rngSeed == 1 and game._state.lastMovementRoll == value
+		check.call(bounds.minSteps == fixed_steps and bounds.maxSteps == fixed_steps
+			and game.submit(hero.id, {"type":"rollMovement", "distance":fixed_steps})
+			and game._state.rngSeed == 1 and game._state.lastMovementRoll == fixed_steps
 			and not game._state.lastEvents.any(func(e): return e.type == "movementRolled"),
-			"逐风者配猎踪靴只能选择最高面合计扣减步数，不再掷骰")
+			"步步为营配猎踪靴固定取 4，忽略额外骰和鞋子强化，总步数仍扣惩罚")
 	var duel := _duel(["houndstepBoots"])
 	check.call(_roll(duel, "b", 1, 6).defenseRolled.sides == 6
 		and _roll(duel, "a", 1, 6).attackRolled.sides == 6, "猎踪靴不改变攻防骰面")

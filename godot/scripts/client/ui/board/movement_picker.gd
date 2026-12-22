@@ -87,7 +87,7 @@ func begin(state: Dictionary, region: Dictionary, card: Dictionary = {}) -> void
 	origin = state.players[player_id].position
 	turn = state.turn
 	instance_id = card.get("instanceId", "")
-	kind = card.get("kind", "windrunner")
+	kind = card.get("kind", "steadyAdvance")
 	roll_choice = state.phase.movementChoice if card.is_empty() else {}
 	if not roll_choice.is_empty():
 		_walking = true
@@ -95,7 +95,6 @@ func begin(state: Dictionary, region: Dictionary, card: Dictionary = {}) -> void
 		_title.text = Catalog.blessing_info(kind).name
 		_icon.texture = Sprites.reward_icon(kind)
 		_range = "前进 %d 步" % roll_choice.minSteps if roll_choice.minSteps == roll_choice.maxSteps else "%d～%d 步" % [roll_choice.minSteps, roll_choice.maxSteps]
-		_range += "  ·  沿途效果照常触发"
 		cancel.tooltip_text = "右键或 Esc 取消，保留移动机会"
 	else:
 		var info := Catalog.scroll_info(kind)
@@ -104,7 +103,7 @@ func begin(state: Dictionary, region: Dictionary, card: Dictionary = {}) -> void
 		_icon.texture = Sprites.scroll_art(kind, info.category)
 		_walking = info.mapConfig == "chooseMovement"
 		if _walking:
-			_range = "移动骰 D%d  ·  沿途效果照常触发" % state.playerDerived[player_id].movementSides
+			_range = "移动骰 D%d" % state.playerDerived[player_id].movementSides
 		elif info.mapConfig == "teleport":
 			_range = "前方 1 至 %d 格" % targets.size()
 		else:

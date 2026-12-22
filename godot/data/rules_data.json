@@ -200,13 +200,35 @@
       "name": "战争财阀",
       "weight": 1
     },
-    "windrunner": {
+    "steadyAdvance": {
       "effects": [
+        {
+          "type": "fixedMovementDice",
+          "count": 1,
+          "sides": 4
+        },
         {
           "type": "chooseMovementRoll"
         }
       ],
       "modifiers": [],
+      "name": "步步为营",
+      "weight": 1
+    },
+    "windrunner": {
+      "effects": [
+        {
+          "type": "guaranteedInitiative"
+        }
+      ],
+      "enabled": true,
+      "modifiers": [
+        {
+          "die": "movement",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
       "name": "逐风者",
       "weight": 1
     }
@@ -4017,6 +4039,7 @@
       "dragonScale",
       "ancientTreeHeart",
       "favoredByFate",
+      "steadyAdvance",
       "windrunner",
       "warTycoon",
       "treasureHunter",

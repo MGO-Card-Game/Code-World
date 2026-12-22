@@ -216,7 +216,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	_roll_action = "rollSpring" if kind == "springRoll" else "rollMovement"
 	_choose_movement = kind == "awaitingRoll" and phase.has("movementChoice")
 	spring_hint.visible = kind == "springRoll" or _choose_movement
-	# 逐风者的提示放在骰子上方，给下方的首领入口留出空间。
+	# 自选移动的提示放在骰子上方，给下方的首领入口留出空间。
 	spring_hint.anchor_top = 0.0 if _choose_movement else 1.0
 	spring_hint.anchor_bottom = spring_hint.anchor_top
 	spring_hint.grow_vertical = GROW_DIRECTION_BEGIN if _choose_movement else GROW_DIRECTION_END
@@ -249,7 +249,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 				if _choose_movement:
 					var bounds: Dictionary = phase.movementChoice
 					var steps := "%d～%d 步" % [bounds.minSteps, bounds.maxSteps] if bounds.minSteps != bounds.maxSteps else "%d 步" % bounds.minSteps
-					spring_hint.text = "逐风者 · 选择落点（%s）" % steps
+					spring_hint.text = "%s · 选择落点（%s）" % [RulesData.load_rules().blessings.steadyAdvance.name, steps]
 					movement_die.accessibility_name = spring_hint.text
 				elif forced:
 					movement_die.accessibility_name = "掷移动骰 · 固定 %d 格" % players[active].forcedMovementRoll

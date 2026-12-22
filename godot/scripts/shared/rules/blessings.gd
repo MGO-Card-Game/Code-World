@@ -53,6 +53,13 @@ static func chooses_movement_roll(player: Dictionary, data: Dictionary) -> bool:
 	return false
 
 
+static func guaranteed_initiative(player: Dictionary, data: Dictionary) -> bool:
+	for effect: Dictionary in effects(player, data):
+		if effect.type == "guaranteedInitiative":
+			return true
+	return false
+
+
 static func respawns_in_place_on_defeat(player: Dictionary, data: Dictionary) -> bool:
 	for effect: Dictionary in effects(player, data):
 		if effect.type == "respawnInPlaceOnDefeat":

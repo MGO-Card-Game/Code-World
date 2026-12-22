@@ -49,13 +49,24 @@ static func pvp_hp_transfer_amount(winner: Dictionary, loser: Dictionary, data: 
 	return maxi(0, mini(int(data.limits.hpTransfer), mini(winner.maxHp - winner.hp, loser.hp - 1)))
 
 
+## 返回骰数与面数。固定规格优先于所有增减，步数修正留给移动结算。
+static func movement_dice(player: Dictionary, data: Dictionary) -> Vector2i:
+	for effect: Dictionary in Blessings.effects(player, data):
+		if effect.type == "fixedMovementDice":
+			return Vector2i(effect.count, effect.sides)
+	var count := maxi(1, 1 + bonus(player, "diceCount", "movement", data))
+	var sides := maxi(data.limits.minimumDie, int(data.limits.movementDie) + bonus(player, "dieSides", "movement", data))
+	return Vector2i(count, sides)
+
+
 static func derived(player: Dictionary, data: Dictionary) -> Dictionary:
+	var movement := movement_dice(player, data)
 	return {
 		"attack": combat_stat(player, "attack", data),
 		"defense": combat_stat(player, "defense", data),
 		"blessingCapacity": Blessings.blessing_capacity(player),
-		"movementSides": maxi(data.limits.minimumDie, int(data.limits.movementDie) + bonus(player, "dieSides", "movement", data)),
-		"movementDiceCount": maxi(1, 1 + bonus(player, "diceCount", "movement", data)),
+		"movementSides": movement.y,
+		"movementDiceCount": movement.x,
 	}
 
 
@@ -91,7 +102,7 @@ static func enemy_stats(battle: Dictionary, data: Dictionary) -> Dictionary:
 		"defense":int(enemy.defense) + _sum(modifiers, "statBonus", "defense")}
 
 
-## 普通掷骰、逐风者落点预览与提交共用同一套保底和惩罚，不在预览时取随机数。
+## 普通掷骰、自选落点预览与提交共用同一套保底和惩罚，不在预览时取随机数。
 static func movement_roll_spec(player: Dictionary, stats: Dictionary, data: Dictionary) -> Dictionary:
 	var spec := {"ok": true, "minimumRoll": 1, "movementSides": stats.movementSides}
 	var forced := player.has("forcedMovementRoll")

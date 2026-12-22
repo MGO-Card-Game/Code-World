@@ -50,8 +50,13 @@
       "enabled": true,
       "name": "战争财阀"
     },
+    "steadyAdvance": {
+      "description": "移动骰锁定为 1 颗四面骰。无需掷骰，可自选步数。",
+      "enabled": true,
+      "name": "步步为营"
+    },
     "windrunner": {
-      "description": "无需掷移动骰，可在本次能走出的步数范围内自选落点。沿途效果照常触发。",
+      "description": "移动骰上限 +2。进入战斗时必定先手。双方都持有时，照常掷先攻骰。",
       "enabled": true,
       "name": "逐风者"
     }

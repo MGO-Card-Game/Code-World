@@ -25,6 +25,7 @@ const DEFAULT_DURATIONS := {
 	"equipmentTransferred": 620,
 	"blessingGranted": 620,
 	"battleStarted": 700,
+	"initiativeGranted": 700,
 	"initiativeRolled": 760,
 	"attackRolled": 640,
 	"defenseRolled": 640,

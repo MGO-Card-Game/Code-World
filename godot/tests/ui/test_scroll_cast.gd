@@ -26,7 +26,7 @@ func run() -> void:
 	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	window.size = Vector2i(960, 540)
 	await _map()
-	await _windrunner()
+	await _steady_advance()
 	await _inventory()
 	await _targeted()
 	await _duel()
@@ -117,27 +117,36 @@ func _map() -> void:
 	main._on_leave_room()
 
 
-func _windrunner() -> void:
+func _steady_advance() -> void:
 	client.start_local_game(52)
 	main._skip_playback()
 	var state := client._local_host._game._state
 	state.lastEvents = []
 	state.players[B].position = 2
-	state.players[B].equipment = [{"kind":"inkBambooBracelet", "instanceId":"bracelet"}]
-	state.players[B].blessings = [{"kind":"windrunner", "instanceId":"wind"}]
-	state.map.tiles[7].type = "spring"
+	state.players[B].equipment = [{"kind":"inkBambooBracelet", "instanceId":"bracelet"},
+		{"kind":"postRoadBoots", "instanceId":"boots", "enhanced":true}]
+	state.players[B].blessings = [{"kind":"steadyAdvance", "instanceId":"steady"}]
+	state.map.tiles[6].type = "spring"
 	client._publish_local_room()
+	await _settle()
+	main.overlay_host.open_resources(B)
+	await _settle()
+	var icons: Array = main.inspect_overlay.get_node("%Blessings").find_children("*", "TextureRect", true, false)
+	check.call(main.inspect_overlay._movement.text == "移动 1D4" and icons.size() == 1 and icons[0].is_visible_in_tree()
+		and icons[0].texture == main.inspect_overlay.Sprites.reward_icon("steadyAdvance"),
+		"档案显示步步为营图标和 1D4，墨竹手环与强化鞋子均无法改变骰子")
+	main.overlay_host.close_inspect()
 	await _settle()
 	var die: Button = main.router.movement_die
 	var hint: Label = main.router.spring_hint
-	check.call(hint.is_visible_in_tree() and hint.text.contains("2～12") and hint.get_global_rect().end.y <= die.get_global_rect().position.y,
-		"逐风者在移动骰上方显示双骰范围")
+	check.call(hint.is_visible_in_tree() and hint.text.contains("1～4") and hint.get_global_rect().end.y <= die.get_global_rect().position.y,
+		"步步为营在移动骰上方显示单骰范围")
 	Pointer.click_button(die)
 	await _settle()
-	Pointer.click_button(main.board._tile_buttons[7])
-	check.call(client.room.state.phase.kind == "springRoll" and client.room.state.players[B].position == 7
+	Pointer.click_button(main.board._tile_buttons[6])
+	check.call(client.room.state.phase.kind == "springRoll" and client.room.state.players[B].position == 6
 		and client.room.state.players[B].scrolls == state.players[B].scrolls and not main.roster.cast.visible
-		and main.playback.queue.current_event().type == "playerMoved", "逐风者选点直接播放步行，不亮牌、不扣牌、不播随机骰")
+		and main.playback.queue.current_event().type == "playerMoved", "步步为营选点直接播放步行，不亮牌、不扣牌、不播随机骰")
 	main._skip_playback()
 	await _settle()
 	check.call(hint.text.contains("泉水") and hint.get_global_rect().position.y >= die.get_global_rect().end.y,

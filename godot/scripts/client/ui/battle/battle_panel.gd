@@ -299,10 +299,10 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 	if battle.get("kind") == "boss":
 		region = $Stage/Scenery.BOSS_REGIONS.get(battle.get("enemyId"), region)
 	$Stage/Scenery.set_region(region, giant_id)
-	var initiative_pending := not Visual.first_of_type(pending, "initiativeRolled").is_empty()
-	_opening = initiative_pending or kind in ["battleStarted", "initiativeRolled"]
+	var initiative_pending := pending.any(func(ev): return ev.type in ["initiativeRolled", "initiativeGranted"])
+	_opening = initiative_pending or kind in ["battleStarted", "initiativeRolled", "initiativeGranted"]
 	opening.visible = kind == "battleStarted"
-	initiative.visible = kind == "initiativeRolled"
+	initiative.visible = kind in ["initiativeRolled", "initiativeGranted"]
 	side_b.boss_name.visible = giant and not opening.visible
 	_place_prompts()
 	var actors := {}
@@ -325,7 +325,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 	_both_standing = hp_a > 0 and hp_b > 0
 	if initiative_pending or kind in ["battleStarted", "battleEnded"]:
 		_round_attacker = ""
-	elif kind == "initiativeRolled":
+	elif kind in ["initiativeRolled", "initiativeGranted"]:
 		_round_attacker = current.get("firstAttacker", "")
 	var names := {"a": a.get("name", "旅者"), "b": b.get("name", "对手")}
 	if journal.sync(playback.battle_instance, viewer, names, state.get("lastEvents", []),
@@ -417,9 +417,12 @@ func animate(event: Dictionary, progress: float) -> void:
 		strike.modulate = side_b.portrait.modulate
 	elif side_b.giant:
 		$Stage/Scenery.shift_shadow(side_b.advance_y())
-	if kind == "initiativeRolled":
+	if kind in ["initiativeRolled", "initiativeGranted"]:
 		var first := side_a if event.get("firstAttacker") == "a" else side_b
-		initiative.text = "掷先攻骰" if progress < Visual.ROLL_LAND_AT else "%s先攻" % first.actor_name
+		if kind == "initiativeGranted":
+			initiative.text = "逐风者 · %s先攻" % first.actor_name
+		else:
+			initiative.text = "掷先攻骰" if progress < Visual.ROLL_LAND_AT else "%s先攻" % first.actor_name
 		initiative.add_theme_font_size_override("font_size", 12 if side_a.giant or initiative.text.length() > 14 else 24)
 		initiative.modulate.a = 1.0 - smoothstep(0.76, 1.0, progress)
 	if kind == "defenseRolled" and thrust == 0 and progress >= Visual.ROLL_LAND_AT \

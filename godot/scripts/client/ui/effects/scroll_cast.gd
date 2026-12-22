@@ -77,7 +77,7 @@ func clear() -> void:
 func sync(state: Dictionary, viewer: String, playback: Playback, hand: Control, buttons: Dictionary,
 		actors: Dictionary, battle := false, arena := "") -> void:
 	var current := playback.queue.current_event()
-	if current.is_empty() or current.type in ["battleStarted", "battleEnded", "battleRoundAdvanced", "initiativeRolled"]:
+	if current.is_empty() or current.type in ["battleStarted", "battleEnded", "battleRoundAdvanced", "initiativeRolled", "initiativeGranted"]:
 		clear()
 		return
 	if viewer != _viewer:
@@ -170,7 +170,7 @@ func _collect_badges(seen: Array, before: int) -> void:
 		var ev: Dictionary = seen[i]
 		if int(ev.id) >= before:
 			continue
-		if ev.type in ["battleStarted", "battleRoundAdvanced", "battleEnded", "initiativeRolled"]:
+		if ev.type in ["battleStarted", "battleRoundAdvanced", "battleEnded", "initiativeRolled", "initiativeGranted"]:
 			break
 		if ev.has("castCards") and _actors.has(ev.playerId):
 			if not badges.has(ev.playerId):

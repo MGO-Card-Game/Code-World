@@ -584,13 +584,13 @@
         "type": "fixed",
         "value": 1
       },
-      "maxHp": 22,
+      "maxHp": 28,
       "name": "石像守卫",
       "regions": {
         "mountainside": 1,
         "summit": 2
       },
-      "tier": "roaming"
+      "tier": "elite"
     },
     "iceShellLizard": {
       "attack": 2,
@@ -4495,6 +4495,10 @@
           [
             "frostWraith",
             1
+          ],
+          [
+            "golem",
+            1
           ]
         ],
         "events": [
@@ -4605,10 +4609,6 @@
             2
           ],
           [
-            "golem",
-            1
-          ],
-          [
             "thornbackBoar",
             1
           ],
@@ -4647,6 +4647,10 @@
           [
             "obsidianSentinel",
             1
+          ],
+          [
+            "golem",
+            2
           ]
         ],
         "events": [
@@ -4747,10 +4751,6 @@
           [
             "wolf",
             1
-          ],
-          [
-            "golem",
-            2
           ],
           [
             "mistSpider",

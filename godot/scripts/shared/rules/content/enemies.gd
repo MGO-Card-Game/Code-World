@@ -77,8 +77,9 @@ static func golem_before_damage(context: Dictionary, parameters: Dictionary) -> 
 	var threshold := int(parameters.threshold)
 	if context.incoming <= 0 or context.incoming > threshold:
 		return
-	context.capDamage.call(0)
-	context.addBattleLog.call("石像守卫的岩甲挡下了 %d 点伤害，单次伤害须超过 %d 点。" % [context.incoming, threshold])
+	var halved := ceili(context.incoming / 2.0)
+	context.capDamage.call(halved)
+	context.addBattleLog.call("石像守卫的岩甲将 %d 点伤害减半，向上取整为 %d 点。" % [context.incoming, halved])
 
 
 static func mist_spider_after_roll(context: Dictionary, parameters: Dictionary) -> void:

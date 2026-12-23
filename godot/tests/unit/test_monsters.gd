@@ -5,6 +5,7 @@ const FIXED_ONE := {"fixedRollDice":1, "fixedRollValue":1}
 
 
 func run() -> void:
+	_golem_encounter()
 	_rock_armor()
 	_cunning()
 	_flesh_attacks()
@@ -18,41 +19,60 @@ func _monster(kind: String, affix := "") -> BattleRound:
 	return BattleRound.new(state, r)
 
 
+func _golem_encounter() -> void:
+	for region in ["mountainside", "summit"]:
+		var state := Game.new(108)._state
+		var player: Dictionary = state.players[A]
+		player.scrolls.clear()
+		player.baseDefense = 8
+		state.rngSeed = 15000
+		check.call(Pve.encounter(state, player, {"type":"elite", "region":region, "id":0}, r)
+			and state.phase.battle.enemyId == "golem" and not state.phase.battle.has("enemyAffix"),
+			region + " 精英格可遇到无词条的石像守卫")
+		for i in 100:
+			if state.phase.kind != "battle" or not Pve.submit_scroll_choice(state, "a", [], r):
+				break
+		check.call(state.phase.kind == "pveReward" and state.phase.notice.elite
+			and player.stageProgress[region].eliteVictories == 1
+			and player.equipment.size() == 1 and player.scrolls.size() == 1,
+			region + " 初始攻击无卷轴可击败石像守卫，计入精英胜场并发放装备和卷轴")
+
+
 func _rock_armor() -> void:
 	var duel := _monster("golem")
-	check.call(duel.battle.hpB == 22 and duel.enemy_stats.attack == 3 and duel.enemy_stats.defense == 2, "石像守卫只提高生命")
-	for pair in [[5,22], [10,22], [11,11]]:
+	check.call(duel.battle.hpB == 28 and duel.enemy_stats.attack == 3 and duel.enemy_stats.defense == 2, "石像守卫的生命与攻防")
+	for pair in [[0,28], [1,27], [5,24], [10,19], [11,8]]:
 		duel.deal_battle_damage("a", "b", pair[0], str)
 		check.call(duel.battle.hpB == pair[1], "岩甲单次阈值，受到 %d 后剩余 %d" % pair)
+	duel = _monster("golem")
 	check.call(duel._resolve_scroll_effects(["lightStrike", "dragonStrike"], "a", "b", BattleRound.new_roll_modifiers())
-		and duel.battle.hpB == 11, "轻击和巨龙打击分别免除，不合并为 14 点")
+		and duel.battle.hpB == 21, "轻击和巨龙打击分别减半为 2、5 点，不合并为 14 点")
 	duel = _monster("golem")
 	duel.players.a.baseAttack = 8
-	check.call(duel.resolve(FIXED_ONE.merged({"extraAttacks":1}), FIXED_ONE) and duel.battle.hpB == 22
-		and duel.state.lastEvents.filter(func(e): return e.type == "battleDamage" and e.amount == 0).size() == r.limits.maxAttacksPerRound,
-		"连击每段差值 6，岩甲每次独立生效")
-	for pair in [[0, 11], [1, 22]]:
+	check.call(duel.resolve(FIXED_ONE.merged({"extraAttacks":1}), FIXED_ONE) and duel.battle.hpB == 28 - 3 * r.limits.maxAttacksPerRound
+		and duel.state.lastEvents.filter(func(e): return e.type == "battleDamage" and e.amount == 3).size() == r.limits.maxAttacksPerRound,
+		"连击每段差值 6，岩甲每次减半至 3")
+	for pair in [[0, 17], [1, 23]]:
 		duel = _monster("golem")
 		duel.players.a.baseAttack = 12
 		check.call(duel.resolve(FIXED_ONE.merged({"bonusDamage":1}), FIXED_ONE.merged({"damageReduction":pair[0]}))
 			and duel.battle.hpB == pair[1], "岩甲按攻防差值 10 加额外伤害再减伤后的数值判断")
 	duel = _monster("golem")
 	duel.players.a.baseAttack = 20
-	check.call(duel.resolve(FIXED_ONE, FIXED_ONE.merged({"damageCap":10})) and duel.battle.hpB == 22,
+	check.call(duel.resolve(FIXED_ONE, FIXED_ONE.merged({"damageCap":10})) and duel.battle.hpB == 23,
 		"岩甲在本次伤害上限之后判断")
 
 
 func _cunning() -> void:
-	var duel := _monster("golem", "cunning")
-	for amount in [0, 10]:
-		duel.deal_battle_damage("a", "b", amount, str)
-		check.call(duel.battle.hpB == 24 and not duel.battle.get("cunningUsed", false), "零伤害和岩甲免伤均保留狡黠")
+	var duel := _monster("bioSlug", "cunning")
+	duel.deal_battle_damage("a", "b", 0, str)
+	check.call(duel.battle.hpB == 14 and not duel.battle.get("cunningUsed", false), "零伤害保留狡黠")
 	duel.deal_battle_damage("a", "b", 11, str)
-	check.call(duel.battle.hpB == 24 and duel.battle.get("cunningUsed", false)
-		and duel.battle.log.any(func(line): return line.contains("狡黠的")), "首次穿透岩甲时触发狡黠并写入战斗记录")
+	check.call(duel.battle.hpB == 14 and duel.battle.get("cunningUsed", false)
+		and duel.battle.log.any(func(line): return line.contains("狡黠的")), "凝胶质结算后触发狡黠并写入战斗记录")
 	var restored := BattleRound.new(duel.state.duplicate(true), r)
 	restored.deal_battle_damage("a", "b", 11, str)
-	check.call(restored.battle.hpB == 13 and duel.battle.hpB == 24, "快照恢复后不重复免伤")
+	check.call(restored.battle.hpB == 11 and duel.battle.hpB == 14, "快照恢复后只触发凝胶质，不重复免伤")
 	check.call(Pve.start_battle(restored.state, restored.players.a, "pve", "wolf", r, {}, "cunning"),
 		"同一玩家再遇狡黠词条")
 	duel = BattleRound.new(restored.state, r)

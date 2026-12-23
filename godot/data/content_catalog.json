@@ -275,7 +275,7 @@
     "golem": {
       "abilities": [
         {
-          "description": "只有单次伤害超过 10 点时才会扣除生命，否则免除本次伤害",
+          "description": "单次伤害不超过 10 点时，伤害减半，向上取整。超过 10 点时承受全额伤害",
           "keywords": [],
           "name": "岩甲"
         }
@@ -286,10 +286,10 @@
       "defense": 2,
       "defenseDice": 1,
       "defenseSides": 6,
-      "maxHp": 22,
+      "maxHp": 28,
       "name": "石像守卫",
-      "tier": "roaming",
-      "tierName": "漫游"
+      "tier": "elite",
+      "tierName": "精英"
     },
     "iceShellLizard": {
       "abilities": [],

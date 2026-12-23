@@ -1,5 +1,6 @@
 extends RefCounted
 
+const State = preload("res://scripts/shared/rules/state.gd")
 const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
@@ -140,12 +141,35 @@ static func movement_scroll_blocked(state: Dictionary, data: Dictionary) -> bool
 	return state.has("lastMovementRoll") and exclusive_movement(state.players[state.activePlayerId], data)
 
 
+## 出牌提示和实际选人使用同一组条件，独自登山时不会消耗没有目标的卷轴。
+static func scroll_targets(state: Dictionary, player: Dictionary, effect: Dictionary) -> Array:
+	var candidates := []
+	for id: String in state.turnOrder:
+		if State.finished(state, id) or (id == player.id and not effect.get("allowSelf", false)):
+			continue
+		var other: Dictionary = state.players[id]
+		match effect.apply.type:
+			"startPvpBattle":
+				if id in state.unavailablePlayerIds: continue
+			"stealRandomScroll", "forceDiscardScroll":
+				if other.scrolls.is_empty(): continue
+			"swapPositions":
+				if state.map.tiles[other.position].region != state.map.tiles[player.position].region: continue
+		candidates.append(id)
+	return candidates
+
+
 static func playable_map_scrolls(state: Dictionary, data: Dictionary) -> Array:
 	var player: Dictionary = state.players[state.activePlayerId]
 	var ids := playable_scrolls(player, "map", {}, data)
 	if movement_scroll_blocked(state, data):
 		for card: Dictionary in player.scrolls:
 			if Catalog.is_movement_scroll(card.kind):
+				ids.erase(card.instanceId)
+	for card: Dictionary in player.scrolls:
+		if card.instanceId not in ids: continue
+		for effect: Dictionary in data.scrolls[card.kind].effects:
+			if effect.type == "targetPlayer" and scroll_targets(state, player, effect).is_empty():
 				ids.erase(card.instanceId)
 	return ids
 

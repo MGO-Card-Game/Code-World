@@ -316,19 +316,7 @@ func _start_target_choice(player: Dictionary, card: Dictionary, effect: Dictiona
 	var resume: String = draft.phase.kind
 	if apply.type in ["swapPositions", "startPvpBattle"] and not _spend_movement():
 		return false
-	var candidates := []
-	for id: String in draft.turnOrder:
-		if id == player.id and not effect.get("allowSelf", false):
-			continue
-		var other: Dictionary = draft.players[id]
-		match apply.type:
-			"startPvpBattle":
-				if id in draft.unavailablePlayerIds: continue
-			"stealRandomScroll", "forceDiscardScroll":
-				if other.scrolls.is_empty(): continue
-			"swapPositions":
-				if draft.map.tiles[other.position].region != draft.map.tiles[player.position].region: continue
-		candidates.append(id)
+	var candidates := Selectors.scroll_targets(draft, player, effect)
 	if candidates.is_empty():
 		return false
 	Resources.consume_scroll(draft, player, card.instanceId)
@@ -342,7 +330,7 @@ func choose_scroll_target(target_id: Variant) -> bool:
 	if draft.phase.kind != "scrollTargetChoice":
 		return false
 	var choice: Dictionary = draft.phase.choice
-	if target_id not in choice.candidateIds:
+	if target_id not in choice.candidateIds or State.finished(draft, target_id):
 		return false
 	var player: Dictionary = draft.players.get(choice.playerId, {})
 	var target: Dictionary = draft.players.get(target_id, {})

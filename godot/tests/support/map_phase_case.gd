@@ -127,7 +127,7 @@ func _phase_fixtures() -> Dictionary:
 		"shop": {"shop": {"playerId": A, "tileIndex": 3, "offers": []}},
 		"forge": {"forge": {"playerId": A, "tileIndex": 3}},
 		"casino": {"casino": {"playerId": A, "tileIndex": 4, "spins": 0}},
-		"gameOver": {"winnerId": A},
+		"gameOver": {"winnerId": A}, "waitingForPlayers": {},
 	}
 	for kind: String in EVENT_CHOICES:
 		phases[kind] = _event_choice(kind)

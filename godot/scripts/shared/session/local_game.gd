@@ -34,11 +34,23 @@ func is_online(seat: String) -> bool:
 	return has_seat(seat) and seat not in _state.unavailablePlayerIds
 
 
+func finished(seat: String) -> bool:
+	return State.finished(_state, seat)
+
+
+func is_over() -> bool:
+	return _state.phase.kind == "gameOver"
+
+
 func set_online(seat: String, online: bool) -> void:
 	if not has_seat(seat) or online == is_online(seat):
 		return
 	if online:
 		_state.unavailablePlayerIds.erase(seat)
+		if _state.phase.kind == "waitingForPlayers" and not finished(seat):
+			var draft := EngineRules.Result.begin_action(_state)
+			EngineRules.Turns.start_next_turn(draft, _data)
+			_accept(EngineRules.Result.settle_action_result(draft, _state, true, _data))
 	else:
 		_state.unavailablePlayerIds.append(seat)
 
@@ -65,7 +77,7 @@ func _accept(next: Dictionary) -> void:
 
 
 func add_final_scores(room: Dictionary) -> void:
-	if _state.phase.kind == "gameOver":
+	if not _state.finishOrder.is_empty() or is_over():
 		room.enemyKills = {}
 		for seat: String in _seats:
 			room.enemyKills[seat] = _enemy_kills.get(seat, 0)
@@ -78,7 +90,7 @@ func current_actor() -> String:
 func waiting_for(seat: String) -> bool:
 	var phase: Dictionary = _state.phase
 	match phase.kind:
-		"gameOver": return false
+		"gameOver", "waitingForPlayers": return false
 		"battle": return seat in [phase.battle.aPlayerId, phase.battle.get("bPlayerId")]
 		"tradeOffer": return seat in [phase.trade.fromId, phase.trade.toId]
 		"encounterDecision":

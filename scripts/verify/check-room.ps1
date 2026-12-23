@@ -24,8 +24,8 @@ function Start-RoomProcess([string]$exe, [string]$log, [string[]]$options) {
     Start-Process -FilePath $exe -ArgumentList $quoted -WindowStyle Hidden -PassThru
 }
 
-function Wait-RoomCheck($client, [string]$log, [string]$marker) {
-    if (-not $client.WaitForExit(600000)) {
+function Wait-RoomCheck($client, [string]$log, [string]$marker, [int]$timeoutMs = 600000) {
+    if (-not $client.WaitForExit($timeoutMs)) {
         $client.Kill()
         throw "Timed out. See $log"
     }
@@ -113,7 +113,8 @@ if ($ReplayDirectory) {
             $replays[$log] = Start-RoomProcess $Godot $log $options
         }
         foreach ($log in $replays.Keys) {
-            Wait-RoomCheck $replays[$log] $log '^Dedicated replay PASS'
+            # 四席需逐一登顶，每席请求仍保留至少 85 ms 间隔。
+            Wait-RoomCheck $replays[$log] $log '^Dedicated replay PASS' 1200000
         }
     } finally {
         foreach ($client in $replays.Values) {

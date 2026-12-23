@@ -66,6 +66,12 @@ func _event_game(kind: String) -> Game:
 
 
 func _requisition() -> void:
+	var watching := _event_game("requisition")
+	watching._state.finishOrder = [B]
+	watching._state.players[B].stageProgress.summit.bossDefeated = true
+	var champion: Dictionary = watching._state.players[B].duplicate(true)
+	check.call(watching.submit(A, {"type":"rollMovement"}) and watching._state.players[B] == champion
+		and watching._state.phase.notice.publicTransfers.size() == 2, "拿来主义跳过已登顶席，其他对手各交一张")
 	var game := _event_game("requisition")
 	var players: Dictionary = game._state.players
 	players[A].scrolls.clear()
@@ -182,8 +188,8 @@ func _boss_hand() -> void:
 		s.phase.battle.hpB = 1
 		check.call(game.submit(A, {"type":"submitScrollChoice", "side":"a", "instanceIds":[]}), "战争财阀首领战胜利")
 		if final:
-			check.call(game._state.phase.kind == "gameOver" and game._state.phase.winnerId == A
-				and game._state.phase.rewards[0].source == "blessing" and not game._state.has("pendingHands")
+			check.call(game._state.phase.kind == "awaitingRoll" and game._state.finishOrder == [A] and game.current_actor() == B
+				and game._state.players[A].finishRewards[0].source == "blessing" and not game._state.has("pendingHands")
 				and Hand.count(game._state.players[A]) == 20, "巨龙终局满手仍结算赐福奖励，不触发弃牌也不突破上限")
 		else:
 			var notice: Dictionary = game._state.phase.notice

@@ -219,6 +219,11 @@ func _challenge(enemy: String, lose: bool) -> void:
 	var player: Dictionary = state.players[state.activePlayerId]
 	state.lastEvents = []
 	player.position = region.gateIndex
+	if enemy == "dragon" and not lose:
+		var first: String = state.turnOrder.back()
+		state.finishOrder.append(first)
+		state.players[first].stageProgress.summit.bossDefeated = true
+		state.players[first].finishTurn = 1
 	var progress: Dictionary = player.stageProgress[region.id]
 	for goal: Dictionary in region.requirements:
 		progress[goal.type] = goal.target

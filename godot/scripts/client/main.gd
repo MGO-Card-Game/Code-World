@@ -133,6 +133,7 @@ func _ready() -> void:
 	room_panel.copy_code_requested.connect(_on_copy_room_code)
 	game_menu.pressed.connect(_on_game_menu)
 	room_leave.pressed.connect(_on_leave_room)
+	router.return_to_lobby_requested.connect(_on_leave_room)
 	GameClient.action_pending_changed.connect(battle_panel.set_request_pending)
 	GameClient.action_pending_changed.connect(_on_decision_request_pending)
 	local_menu.resume.pressed.connect(_set_local_menu.bind(false))
@@ -382,6 +383,8 @@ func _set_playback_speed(fast: bool) -> void:
 	var target := "1×" if fast else "2×"
 	if not shared:
 		playback_speed.accessibility_description = "切换至 %s，适用于发牌、掷骰、走格、战斗和领奖" % target
+	elif GameClient.status == "finished":
+		playback_speed.accessibility_description = "本局已结束"
 	elif GameClient.status != "online":
 		playback_speed.accessibility_description = "等待重新连接"
 	elif playback_speed.disabled:
@@ -632,8 +635,7 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	game_panel.visible = true
 	var viewer: String = _current_room.get("seat", "")
 	var local := GameClient.is_local_game()
-	game_room_code.visible = not local
-	game_room_code.text = "" if local else "房间 %s" % str(_current_room.get("code", "-----"))
+	_update_summit_status(state, viewer, local)
 	var map_view := playback.map_view(state)
 	inputs.revalidate_movement_pick()
 	roster.set_game_state(map_view, viewer, playback)
@@ -647,6 +649,23 @@ func _show_game(state: Dictionary, board_region := "") -> void:
 	_sync_map_center()
 	audio.present_music(local, state, _current_room.get("resumed", false))
 	audio.present_event(viewer)
+
+
+func _update_summit_status(state: Dictionary, viewer: String, local: bool) -> void:
+	var order: Array = state.get("finishOrder", [])
+	var ended: bool = state.phase.kind == "gameOver"
+	room_leave.text = "返回大厅" if ended else "离开房间"
+	var label := "" if local else "房间 %s" % _current_room.get("code", "-----")
+	if not order.is_empty():
+		var progress := "已登顶 %d/%d" % [order.size(), state.players.size()]
+		if viewer in order and not local:
+			label = "冠军观战" if viewer == order[0] else "第 %d 名观战" % (order.find(viewer) + 1)
+			if _current_room.get("hostSeat", "") == "":
+				progress = "等待旅者回座"
+		label = progress if label.is_empty() else label + "  ·  " + progress
+	game_room_code.visible = not ended and not label.is_empty()
+	game_room_code.text = label
+	game_room_code.tooltip_text = "可从右上角菜单离开，登顶名次会保留。" if viewer in order else ""
 
 
 func _on_overlays_changed(is_open: bool, changed: bool) -> void:

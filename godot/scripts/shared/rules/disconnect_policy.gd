@@ -21,7 +21,7 @@ const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
 
 
 static func handle_disconnect_timeout(state: Dictionary, seat: String, data: Dictionary) -> Dictionary:
-	if seat not in state.unavailablePlayerIds or not state.players.has(seat):
+	if seat not in state.unavailablePlayerIds or not state.players.has(seat) or State.finished(state, seat):
 		return state
 	var draft := Result.begin_action(state)
 	var resolved := _resolve(draft, seat, data)

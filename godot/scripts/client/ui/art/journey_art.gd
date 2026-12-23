@@ -26,7 +26,7 @@ func present(state: Dictionary, owner: Dictionary, decision: Dictionary) -> void
 	opponent = state.players.get(other, {})
 	region = decision.get("stageId", Art.region(state.map, int(player.position)))
 	enemy = decision.get("bossEnemyId", "")
-	turns = state.turn
+	turns = player.get("finishTurn", state.turn) if kind == "gameOver" else state.turn
 
 
 static func cloak(hero: Dictionary) -> Color:

@@ -190,7 +190,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	if not visible:
 		return
 	var player: Dictionary = state.players[owner]
-	var mine := can_restart if kind == "gameOver" else owner == viewer
+	var mine := kind == "gameOver" or owner == viewer
 	options.visible = mine
 	options.columns = 1
 	options.locked = pending or (playing and kind != "gameOver")
@@ -238,17 +238,16 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		"gameOver":
 			kicker.text = "登峰之冠"
 			title.text = "%s获胜" % player.name
-			details.text = "巨龙已经倒下，山巅见证了新的冠军。"
-			for reward: Dictionary in state.phase.get("rewards", []):
-				details.text += "「战争财阀」奖励「%s」。" % reward.name
+			details.text = "全员登顶，首位击败巨龙的旅者获得冠军。"
+			if not can_restart:
+				details.text = "全员登顶，房间已解散。你可以在此查看战绩。"
+			for reward: Dictionary in state.players[viewer].get("finishRewards", []):
+				details.text += "  你的「战争财阀」奖励「%s」。" % reward.name
 			standings.present(state, kills)
-			waiting.text = "等待房主重新开局……"
-			if can_restart:
-				var offline: bool = not state.get("unavailablePlayerIds", []).is_empty()
-				var label := "等待全员在线" if offline else "再来一局"
-				options.set_action("restart", label, {"type": "restart"}, offline)
-				Palette.style_primary_button(options.buttons.restart, 12)
-				options.buttons.restart.custom_minimum_size.y = 36
+			var action := "restart" if can_restart else "returnLobby"
+			options.set_action(action, "再来一局" if can_restart else "返回大厅", {"type":action})
+			Palette.style_primary_button(options.buttons[action], 12)
+			options.buttons[action].custom_minimum_size.y = 36
 
 
 ## 公开交牌和紧随的旁白先于落点或手牌取舍展示。卷轴入手也向全桌展示。

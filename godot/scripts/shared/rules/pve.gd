@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Turns = preload("res://scripts/shared/rules/turns.gd")
 const State = preload("res://scripts/shared/rules/state.gd")
 const Random = preload("res://scripts/shared/rules/random.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
@@ -33,6 +34,8 @@ static func encounter(state: Dictionary, player: Dictionary, tile: Dictionary, d
 static func start_battle(state: Dictionary, player: Dictionary, battle_kind: String, opponent_id: String,
 		data: Dictionary, context: Dictionary = {}, affix: String = "") -> bool:
 	var pvp := battle_kind == "pvp"
+	if State.finished(state, player.id) or (pvp and State.finished(state, opponent_id)):
+		return false
 	var opponent := {"bPlayerId": opponent_id} if pvp else {"enemyId": opponent_id}
 	if not affix.is_empty():
 		opponent.enemyAffix = affix
@@ -196,10 +199,7 @@ static func _boss_victory(state: Dictionary, player: Dictionary, battle: Diction
 	if not stage_id.is_empty():
 		Stages.record_boss_defeat(player, stage_id)
 	if following.is_empty():
-		state.phase = {"kind": "gameOver", "winnerId": player.id}
-		_final_blessing_rewards(state, player, stage_id, data)
-		State.emit(state, {"type": "gameOver", "winnerId": player.id})
-		State.add_history(state, "%s击败峰顶巨龙，夺得登峰之冠！" % player.name, {}, data.limits.history)
+		_finish_summit(state, player, stage_id, data)
 		return true
 	var region: Dictionary = state.map.regions[Stages.stage_index(state.map, stage_id)]
 	var origin: int = player.position
@@ -242,13 +242,33 @@ static func _reward(state: Dictionary, player: Dictionary, battle: Dictionary, e
 	return PveRewards.present(state, player, battle.get("stageId", "foothill"), enemy_name, tier, data)
 
 
-## 巨龙战直接结局，只在终局页展示赐福牌，不进入常规战利品流程。
+## 通关不移除座位。名次、奖励和战绩随快照保留，断线或退出也不会丢失。
+static func _finish_summit(state: Dictionary, player: Dictionary, stage_id: String, data: Dictionary) -> void:
+	var order: Array = state.finishOrder
+	order.append(player.id)
+	player.finishTurn = state.turn
+	_final_blessing_rewards(state, player, stage_id, data)
+	State.emit(state, {"type":"playerFinished", "playerId":player.id, "rank":order.size()})
+	var line := "%s击败峰顶巨龙，夺得登峰之冠！" % player.name if order.size() == 1 \
+		else "%s击败峰顶巨龙，第 %d 位登顶！" % [player.name, order.size()]
+	State.add_history(state, line, {}, data.limits.history)
+	if order.size() == state.players.size():
+		state.phase = {"kind":"gameOver", "winnerId":order.front()}
+		State.emit(state, {"type":"gameOver", "winnerId":order.front()})
+	elif player.id == state.activePlayerId:
+		Turns.start_next_turn(state, data)
+	else:
+		# 太空步让他人登顶时，ActionResult 按出牌前的骰权恢复原行动席。
+		state.phase = {"kind":"turnComplete"}
+
+
+## 巨龙不发基础战利品，赐福奖励记在本人名下。
 static func _final_blessing_rewards(state: Dictionary, player: Dictionary, stage_id: String, data: Dictionary) -> void:
 	var tier: String = Economy.stage_rewards(stage_id, data).battleScroll
 	var names := PackedStringArray()
 	for i in Blessings.bonus_pve_victory_scrolls(player, data):
 		var reward := Resources.grant_scroll(state, player, data, "", tier)
-		state.phase.get_or_add("rewards", []).append(Resources.notice_item(reward, "blessing"))
+		player.get_or_add("finishRewards", []).append(Resources.notice_item(reward, "blessing"))
 		names.append(reward.name)
 	if not names.is_empty():
 		State.add_history(state, "%s因战争财阀额外获得%s。" % [player.name, "、".join(names)], {}, data.limits.history)

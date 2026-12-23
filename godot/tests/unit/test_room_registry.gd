@@ -100,12 +100,95 @@ func run() -> void:
 	_request("b", _seat("B", code))
 	_request("a", {"type":"startGame"})
 	_request("b", {"type":"leaveRoom"})
-	check.call(replies.a.type == "roomClosed" and registry.health().players == 0 and registry.health().rooms == 0,
-		"来客在开局后主动离开会关闭对局")
-	_request("a", _seat("A"))
+	check.call(replies.a.type == "roomState" and registry.health().players == 1 and registry.health().rooms == 1
+		and _request("b2", _seat("B", code)).room.resumed, "开局后主动离开保留对局，凭原身份继续")
 	_advance(Registry.IDLE_TTL_MS - 1)
 	_request("probe", {"type":"health"})
 	_advance(1)
 	check.call(replies.a.type == "roomClosed" and registry.health().rooms == 0, "健康检查不会延长空闲房间寿命")
+	_all_finish()
 	# 测试时钟捕获了本用例，释放目录以解除循环引用。
 	registry = null
+
+
+## 经真实协议从四席开局推进到关房。仅在测试中布置站位、钥匙和巨龙血量。
+func _dragon(code: String, peer: String) -> PackedByteArray:
+	var host: Registry.Host = registry._rooms[code].host
+	var game := host._game
+	var state := game._state
+	var seat: String = replies[peer].room.seat
+	var player: Dictionary = state.players[seat]
+	player.position = state.map.regions.back().gateIndex
+	player.stageProgress.summit.bossKeyPurchased = true
+	player.baseAttack = 100
+	host._broadcast()
+	registry.receive(peer, Wire.request(replies[peer].room, {"type":"openBossGate"}))
+	registry.receive(peer, Wire.request(replies[peer].room, {"type":"chooseBossChallenge", "challenge":true}))
+	game._state.phase.battle.attacker = "a"
+	game._state.phase.battle.hpB = 1
+	var frame := Wire.request(replies[peer].room, {"type":"submitScrollChoice", "side":"a", "instanceIds":[]})
+	registry.receive(peer, frame)
+	return frame
+
+
+func _all_finish() -> void:
+	var code: String = _request("a", _seat("A").merged({"capacity":4}, true)).room.code
+	for peer in ["b", "c", "d"]:
+		_request(peer, _seat(peer, code))
+	_request("a", {"type":"startGame"})
+	var host: Registry.Host = registry._rooms[code].host
+	var game := host._game
+	game._state.activePlayerId = "player1"
+	game._state.turnOrder = ["player1", "player2", "player3", "player4"]
+	var first := _dragon(code, "a")
+	var won := game.snapshot()
+	check.call(not host.is_closed() and won.finishOrder == ["player1"] and won.activePlayerId == "player2"
+		and won.turn == 2 and replies.a.room.hostSeat == "player2", "房主首通后观战，二席接管倍速并开始下一回合")
+	registry.receive("a", first)
+	check.call(game.snapshot() == won and replies.a.room.enemyKills.player1 == 1
+		and replies.a.room.state.lastEvents.is_empty(), "重复击龙回执不重复登记名次、击杀或补牌")
+	_request("a", {"type":"leaveRoom"})
+	check.call(registry.health().players == 3 and registry.health().rooms == 1
+		and replies.b.room.state.finishOrder == ["player1"], "房主离开不解散房间")
+	_request("c", {"type":"leaveRoom"})
+	registry.disconnect_peer("d")
+	_dragon(code, "b")
+	var paused := game.snapshot()
+	check.call(paused.phase.kind == "waitingForPlayers" and paused.turn == 2
+		and paused.finishOrder == ["player1", "player2"], "最后一位在线玩家登顶，离线的两个席位不算完成")
+	_advance(60000)
+	check.call(game.snapshot() == paused and registry.health().rooms == 1, "没有可操作席时停止计时推进")
+	var observer: Dictionary = _request("a2", _seat("A", code, true)).room
+	check.call(observer.resumed and observer.state.phase.kind == "waitingForPlayers"
+		and observer.state.finishOrder == paused.finishOrder, "冠军回座只能观战")
+	var active: Dictionary = _request("d2", _seat("d", code, true)).room
+	check.call(active.state.activePlayerId == "player4" and active.state.turn == 3
+		and active.state.phase.kind == "awaitingRoll", "未通关玩家回座只启动一次回合")
+	_request("b", {"type":"leaveRoom"})
+	_dragon(code, "d2")
+	check.call(game._state.phase.kind == "waitingForPlayers" and not host.is_closed(), "最后一席离线时仍不结算")
+	_request("c2", _seat("c", code, true))
+	game._state.phase = {"kind":"turnComplete"}
+	host._broadcast()
+	var cards: int = game._state.players.player3.scrolls.size()
+	registry.receive("c2", Wire.request(replies.c2.room, {"type":"endTurn"}))
+	check.call(game._state.turn == 5 and game._state.activePlayerId == "player3"
+		and game._state.players.player3.scrolls.size() == cards + 1 and game._state.players.player1 == won.players.player1,
+		"只剩一个人时正常补牌并连续行动，冠军的牌和战绩冻结")
+	registry.disconnect_peer("c2")
+	var held := game.snapshot()
+	_advance(60000)
+	check.call(game.snapshot() == held and _request("c3", _seat("c", code, true)).room.state.turn == 5,
+		"仅观战者在线时不跳过最后一人的回合")
+	var last := _dragon(code, "c3")
+	for peer: String in ["a2", "c3", "d2"]:
+		var result: Dictionary = replies[peer].room
+		check.call(result.status == "finished" and result.state.phase.winnerId == "player1"
+			and result.state.finishOrder == ["player1", "player2", "player4", "player3"]
+			and result.enemyKills.player2 == 1 and result.enemyKills.player3 == 1,
+			"每个在线席都保留冠军、离开者和正确名次 " + peer)
+	check.call(host.is_closed() and registry.health().rooms == 0 and registry.health().players == 0
+		and _request("x", _seat("A", code, true)).type == "error", "最后一人登顶立即释放邀请码和所有连接绑定")
+	var final := game.snapshot()
+	registry.receive("c3", last)
+	check.call(game.snapshot() == final and replies.c3.type == "error", "终局重发不能复活房间")

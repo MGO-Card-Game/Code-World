@@ -251,7 +251,7 @@ func _gate_and_boss(region: Dictionary, i: int) -> void:
 	owner.blessings = [{"kind":"warTycoon"}]
 	owner.scrolls.clear()
 	_win(blessed, blessed.phase.battle, 89, [[75], [100], []][i])
-	var rewards: Array = blessed.phase.rewards if i == 2 else blessed.phase.notice.rewards
+	var rewards: Array = owner.finishRewards if i == 2 else blessed.phase.notice.rewards
 	if i < 2:
 		var notice: Dictionary = blessed.phase.notice
 		check.call(owner.scrolls.is_empty() and notice.scrollOptions.all(func(kind): return r.scrolls[kind].rarity in ["SR", "PR"])
@@ -265,7 +265,7 @@ func _gate_and_boss(region: Dictionary, i: int) -> void:
 		region.id + " 首领胜利额外发一张战争财阀卷轴，奖励与手记一致")
 	_win(state, state.phase.battle, 89, [[75], [100], []][i])
 	if i == 2:
-		check.call(state.phase.kind == "gameOver" and state.rngSeed == 89, "巨龙胜利直接结局，不抽战利品")
+		check.call(state.finishOrder == [hero.id] and state.phase.kind != "gameOver" and state.rngSeed == 89, "巨龙胜利只记录本人通关，不抽基础战利品")
 	else:
 		check.call(hero.position == r.map.regions[i + 1].entryIndex and state.phase.notice.statGrowth
 			and r.equipment[hero.equipment[0].kind].rarity in ["SR","PR"], region.id + " 跨层保留首领保底和成长")

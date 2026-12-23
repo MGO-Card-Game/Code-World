@@ -63,7 +63,7 @@ func _replay(path: String) -> String:
 	var stream := FileAccess.open(path, FileAccess.READ)
 	if stream == null: return "supply --journey=<game-count-seed.jsonl> from check-multiplayer"
 	var header: Dictionary = JSON.parse_string(stream.get_line())
-	var seeds := [int(header.seed), int(header.seed) + 1]
+	var seeds := [int(header.seed)]
 	var rooms := Server.Registry.new(Time.get_ticks_msec, func() -> int: return seeds.pop_front())
 	_server = Server.new(rooms)
 	if _server.listen(0, "127.0.0.1") != OK: return "listen failed"
@@ -88,15 +88,19 @@ func _replay(path: String) -> String:
 	if not await _wait(revision, count) or _rejected: return "start failed"
 	var winner := ""
 	var accepted := 0
-	var restarted := false
-	var first_move := false
+	var host: Journey.Game = rooms._rooms[code].host._game
 	var last_sent := {}
 	var reward_sync := {}
 	while stream.get_position() < stream.get_length():
 		var row: Dictionary = JSON.parse_string(stream.get_line())
 		if row.get("end", false):
-			if not first_move or row.steps != _step - 1 or row.accepted != accepted: return "missing victory/restart"
-			print("%d seats, %d accepted, %s won, restarted and played again" % [count, accepted, winner])
+			if winner.is_empty() or row.steps != _step - 1 or row.accepted != accepted: return "missing final standings"
+			if rooms.health().rooms != 0 or rooms.health().players != 0: return "room not released"
+			for end_client: Client in _clients.values():
+				if end_client.status != "finished" or end_client.room.state.finishOrder.size() != count \
+						or end_client.room.state.finishOrder[0] != winner or end_client.has_pending_action():
+					return "client lost final standings"
+			print("%d seats, %d accepted, %s won, everyone finished, room released" % [count, accepted, winner])
 			print("PvE reward sync (local WebSocket, milliseconds): ", JSON.stringify(reward_sync))
 			return ""
 		if _step > 0:
@@ -116,9 +120,7 @@ func _replay(path: String) -> String:
 					timing.requests += 1
 					timing.totalMs += Time.get_ticks_msec() - started
 				accepted += 1
-				if row.action.type == "restart": restarted = not winner.is_empty()
-				elif restarted: first_move = true
-		var complete: Dictionary = rooms._rooms[code].host.snapshot()
+		var complete := host.snapshot()
 		if complete.phase.kind == "gameOver": winner = complete.phase.winnerId
 		var views := {}
 		for seat: String in _clients: views[seat] = _clients[seat].room.state

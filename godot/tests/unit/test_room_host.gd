@@ -175,18 +175,18 @@ func _opening_hands() -> void:
 			and state.lastEvents[0].type == "gameStarted" and state.lastEvents[1].type == "narration", "起手牌不触发逐张领奖")
 		check.call(sim.reconnect("b", "returned").is_empty() and sim.rooms.returned.state.players[B].scrolls == state.players[B].scrolls,
 			"回座不重复发牌")
-		check.call(sim.act("a", RESTART).is_empty() and sim.host.snapshot().players == state.players, "同种子重开重新发放相同起手牌")
+		check.call(not sim.act("a", RESTART).is_empty() and sim.host.snapshot().players == state.players, "房主不能重置已开始的联机对局")
 
 
 func _lobby() -> void:
 	var sim := Sim.new()
 	var host := sim.host
 	var versions := Protocol.versions()
-	check.call(versions.content.length() == 64 and versions.protocol == 5, "内容指纹与战后选牌协议版本")
+	check.call(versions.content.length() == 64 and versions.protocol == 6, "内容指纹与全员登顶协议版本")
 	check.call(not host.create("a", "房主", 5).is_empty() and host.create("a", "房主", 4).is_empty(), "房间只接纳两至四席")
 	check.call(not host.start("a").is_empty(), "一人不能开局")
 	check.call(host.join("x", "路人", versions).contains("成员") and not sim.rooms.has("x"), "拒绝未经验证的来客")
-	check.call(host.join("b", "客人", versions.merged({"protocol":4}, true)).contains("协议") and not sim.rooms.has("b"),
+	check.call(host.join("b", "客人", versions.merged({"protocol":5}, true)).contains("协议") and not sim.rooms.has("b"),
 		"协议版本不兼容，不发视图")
 	check.call(host.join("b", "客人", versions.merged({"content":"old"}, true)).contains("内容") and not sim.rooms.has("b"),
 		"内容版本不兼容，不发视图")
@@ -220,11 +220,11 @@ func _lobby() -> void:
 	check.call(not sim.rooms.a.members[2].connected and not host.receive("c", sim.request("c", ROLL)).is_empty(),
 		"已失去成员资格的连接不能继续操作")
 	host.disconnect_peer("a")
-	check.call(sim.closed.get("b", "").contains("房主") and not host.start("a").is_empty(), "房主中断时结束房间")
+	check.call(not host.is_closed() and sim.rooms.b.hostSeat == B and not host.start("a").is_empty(), "房主掉线后保留对局并转交调速")
 	sim = Sim.new()
 	sim.open(2)
 	sim.host.leave("a")
-	check.call(sim.closed.b.contains("房主") and sim.rooms.is_empty(), "房主主动离开时通知所有连接")
+	check.call(not sim.host.is_closed() and sim.rooms.b.state.unavailablePlayerIds == [A], "房主中途离开保留座位")
 
 
 func _requests() -> void:
@@ -240,16 +240,14 @@ func _requests() -> void:
 	var wrong := Protocol.encode({"requestId":1,"gameId":sim.rooms.a.gameId,"revision":1,"action":ROLL,"actor":B})
 	check.call(not host.receive("a", wrong).is_empty() and not host.receive("b", "[]".to_utf8_buffer()).is_empty()
 		and host.snapshot() == first, "拒绝伪造操作者和无效请求")
-	var delayed := sim.request("b", ROLL)
 	var restart := sim.request("a", RESTART)
-	check.call(host.receive("a", restart).is_empty() and sim.seeds.is_empty(), "由房主选择新局种子")
-	var second := host.snapshot()
-	check.call(host.receive("a", restart).is_empty() and host.snapshot() == second, "丢失重开回执后重试只结算一次")
-	check.call(second.activePlayerId == B and not host.receive("b", delayed).is_empty()
-		and host.snapshot() == second, "新局先攻相同，拒绝上一局未送达的请求")
+	check.call(not host.receive("a", restart).is_empty() and sim.seeds == [108], "禁止联机中途重开，不消耗随机种子")
+	check.call(not host.receive("a", restart).is_empty() and host.snapshot() == first, "重发同一重开请求仍拒绝")
+	var delayed := Protocol.request(sim.rooms.b.merged({"gameId":"previous"}, true), ROLL)
+	check.call(not host.receive("b", delayed).is_empty() and host.snapshot() == first, "拒绝上一局未送达的请求")
 	var actual := sim.request("b", ROLL)
 	var conflict := sim.request("b", {"type":"endTurn"})
-	check.call(host.receive("b", actual).is_empty(), "新局相同编号正常执行")
+	check.call(host.receive("b", actual).is_empty(), "当前局相同编号正常执行")
 	var moved := host.snapshot()
 	var steps: Array = host.replay().steps
 	var count := sim.deliveries
@@ -262,7 +260,7 @@ func _requests() -> void:
 		and rejoined.state.lastEvents.is_empty(), "回座只同步现状，不重新播放移动和战斗开场")
 	check.call(host.receive("back", actual).is_empty() and host.snapshot() == moved
 		and not host.receive("b", actual).is_empty(), "同一身份重连后继续去重，原连接失效")
-	check.call(sim.replay_matches(), "房主回放包括重开、换连接与操作，结果完全一致")
+	check.call(sim.replay_matches(), "房主回放包括换连接与操作，结果完全一致")
 
 
 func _deadlines() -> void:
@@ -294,7 +292,7 @@ func _deadlines() -> void:
 	check.call(host.snapshot() == next, "反复轮询不会重复超时")
 	sim.reconnect("back", "again")
 	check.call(sim.rooms.again.seat == B and sim.rooms.again.state.turn == 2 and sim.rooms.again.state.lastEvents.is_empty()
-		and sim.act("a", RESTART).is_empty() and sim.replay_matches(), "超时回座后房主可重开，超时能重放")
+		and not sim.act("a", RESTART).is_empty() and sim.replay_matches(), "超时回座后仍禁止重开，超时能重放")
 
 
 func _overlapping_timeouts() -> void:

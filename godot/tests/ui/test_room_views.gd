@@ -239,14 +239,35 @@ func run(main: Node, client: Client) -> void:
 		and main.outcome_overlay.loot.get_child(0).get_node("Stage/Art/CardName").text == "+300 金币",
 		"回座还原大奖通知，清掉过期演出，不重复入账")
 	check.call(watermark > 0 and main.playback.queue.watermark() == watermark, "同房回座保留已收事件的编号")
-	sim.host._game._state.phase = {"kind":"gameOver", "winnerId":B}
-	sim.host.disconnect_peer("reward")
+	var summit_game := sim.host._game
+	summit_game._state.finishOrder = [B]
+	summit_game._state.turn = 25
+	summit_game._state.players[B].position = 64
+	summit_game._state.players[B].finishTurn = 12
+	summit_game._state.players[B].stageProgress.summit.bossDefeated = true
+	summit_game._state.activePlayerId = A
+	summit_game._state.phase = {"kind":"awaitingRoll"}
+	sim.host._broadcast()
+	await _deliver(main, client, sim, "reward")
+	check.call(main.game_room_code.text.contains("冠军观战") and main.router.movement_die.disabled
+		and main.roster._cards[B].rank_label.visible and not main.outcome_overlay.visible,
+		"先登顶者可旁观，不弹出终局也不允许行动")
+	await _capture(main, "summit-spectator")
+	sim.host.leave("reward")
+	summit_game._state.phase = {"kind":"gameOver", "winnerId":B}
+	summit_game._state.finishOrder.append(A)
+	summit_game._state.players[A].finishTurn = 25
+	summit_game._state.players[A].stageProgress.summit.bossDefeated = true
+	sim.host._broadcast()
 	await _deliver(main, client, sim, "a")
-	check.call(main.outcome_overlay.options.buttons.restart.disabled, "终局存在掉线席时停用重开")
-	sim.reconnect("reward", "reward2")
-	await _deliver(main, client, sim, "a")
-	check.call(not main.outcome_overlay.options.buttons.restart.disabled, "终局全员回座后恢复房主重开")
-	main._on_leave_room()
+	check.call(client.status == "finished" and client._last_join.is_empty() and main.outcome_overlay.visible
+		and main.outcome_overlay.options.buttons.has("returnLobby") and not main.outcome_overlay.options.buttons.has("restart")
+		and main.outcome_overlay.title.text.contains(summit_game._state.players[B].name),
+		"联机房间已解散，榜单保留已离开的冠军")
+	await _capture(main, "summit-final")
+	Pointer.click_button(main.outcome_overlay.options.buttons.returnLobby)
+	await main.get_tree().process_frame
+	check.call(client.status == "idle" and client.room.is_empty() and main.lobby_panel.visible, "查看榜单后返回大厅")
 
 	await _check_trade_prefill(main, client)
 	var trade := _market()
@@ -311,8 +332,12 @@ func run(main: Node, client: Client) -> void:
 	check.call(panel.is_visible_in_tree() and panel.left.items.get_child_count() == 5, "可返回同一份报价")
 	trade.host.disconnect_peer("a")
 	await _deliver(main, client, trade, "c")
-	check.call(main.lobby_panel.visible and not main.overlay_host.visible and main.notice.text.contains("房主"),
-		"房主中断后收起交易并返回大厅")
+	check.call(not main.lobby_panel.visible and panel.is_visible_in_tree() and client.room.hostSeat == B,
+		"房主中断时保留交易和其他玩家的房间")
+	trade.advance(Sim.Host.GRACE_MS)
+	await _deliver(main, client, trade, "c")
+	check.call(not panel.visible and client.status == "online", "超时取消交易后其他玩家仍可继续")
+	main._on_leave_room()
 
 	var duel := _encounter()
 	var game := duel.host._game

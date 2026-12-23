@@ -188,7 +188,7 @@ func _mutual_pve() -> void:
 				check.call(state.phase.kind == "pveReward" and hero.hp == hero.maxHp
 					and hero.position == state.map.regions[1].entryIndex, "首领战双倒后正常升层休整")
 			"dragon":
-				check.call(state.phase.kind == "gameOver" and state.phase.winnerId == A, "与巨龙同时倒下仍可登顶")
+				check.call(state.finishOrder == [A] and state.phase.kind != "gameOver", "与巨龙同时倒下仍可登顶，另一席继续")
 
 
 func _bless(player: Dictionary, kind: String) -> void:

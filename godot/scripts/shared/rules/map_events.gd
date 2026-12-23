@@ -291,7 +291,7 @@ func _take_scrolls(player: Dictionary, effect: Dictionary) -> void:
 	var collected := 0
 	for donor_id: String in state.turnOrder:
 		var donor: Dictionary = state.players[donor_id]
-		if donor_id == player.id or donor.scrolls.is_empty():
+		if donor_id == player.id or State.finished(state, donor_id) or donor.scrolls.is_empty():
 			continue
 		var item: Dictionary = donor.scrolls.pop_at(State.roll_die(state, donor.scrolls.size()) - 1)
 		Resources.Hand.receive(state, player, item, data)

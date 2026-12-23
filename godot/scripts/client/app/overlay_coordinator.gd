@@ -172,7 +172,7 @@ func present(room: Dictionary, map_view: Dictionary, local: bool, pending: bool)
 	if inspect_overlay.visible and router.choices.visible and not had_choices:
 		inspect_overlay.dismiss()
 	battle_panel.set_game_state(state, viewer, playback, local, pending, _minimized_decision_key == _battle_key())
-	outcome_overlay.set_game_state(state, viewer, playback, router, local or viewer == room.get("hostSeat", ""),
+	outcome_overlay.set_game_state(state, viewer, playback, router, local,
 		room.get("enemyKills", {}), pending)
 	trade_overlay.set_game_state(state, viewer, playback, pending)
 	shop_casino_overlay.set_game_state(state, viewer, playback, pending)

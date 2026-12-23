@@ -25,7 +25,7 @@ static func create_initial_game(seed_value: int, names: Dictionary, seats: Array
 			"color": defaults[seat].color, "position": board.regions[0].entryIndex})
 		players[seat] = player
 	var state := {
-		"players": players, "map": board, "unavailablePlayerIds": [], "turn": 1,
+		"players": players, "map": board, "unavailablePlayerIds": [], "finishOrder": [], "turn": 1,
 		"phase": {"kind": "awaitingRoll"}, "rngSeed": Random.normalize(seed_value),
 		"nextInstanceId": 1, "nextEventId": 1, "history": [], "lastEvents": [],
 	}
@@ -101,11 +101,15 @@ static func landing_player_id(state: Dictionary) -> String:
 	return state.get("landingPlayerId", state.activePlayerId)
 
 
+static func finished(state: Dictionary, seat: String) -> bool:
+	return seat in state.get("finishOrder", [])
+
+
 static func next_player_id(state: Dictionary) -> String:
 	var order: Array = state.turnOrder
 	var index := order.find(state.activePlayerId)
 	for offset in range(1, order.size() + 1):
 		var candidate: String = order[(index + offset) % order.size()]
-		if candidate not in state.get("unavailablePlayerIds", []):
+		if not finished(state, candidate) and candidate not in state.get("unavailablePlayerIds", []):
 			return candidate
-	return state.activePlayerId
+	return ""

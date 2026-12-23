@@ -1,6 +1,7 @@
 class_name PhaseOverlayRouter
 extends Control
 
+signal return_to_lobby_requested
 signal restore_requested
 signal camp_shop_requested
 signal movement_pick_requested
@@ -37,7 +38,8 @@ const PHASE_GUIDANCE := {
 	"shop": "沿途商栈",
 	"forge": "雪岭铁匠铺",
 	"casino": "赌场转盘",
-	"gameOver": "登峰决胜",
+	"gameOver": "全员登顶",
+	"waitingForPlayers": "等待未登顶的旅者回座",
 }
 
 const RESTORE_LABELS := {
@@ -297,7 +299,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 					labels.append(INTENTS[intent])
 			else:
 				guidance.text += " · 等待相遇双方决定"
-		"battle", "pveReward", "equipmentChoice", "pvpPenalty", "tradeOffer", "scrollDiscardChoice", "handOverflow", "statGrowthChoice", "gameOver", \
+		"waitingForPlayers", "battle", "pveReward", "equipmentChoice", "pvpPenalty", "tradeOffer", "scrollDiscardChoice", "handOverflow", "statGrowthChoice", "gameOver", \
 		"bossGateChoice", "blessingChoice", "blessingReward", "treasureReward", "shop", "casino", "forge", \
 		"mapEventNotice", "mapEventScrollChoice", "mapEventEquipmentChoice", "mapEventTravelChoice", "mapEventHarmonyChoice":
 			pass # The mounted modal owns these actions.
@@ -386,7 +388,10 @@ func _on_primary_pressed(button: Button, action: String) -> void:
 
 
 func dispatch_action(action: Dictionary) -> void:
-	dispatch_callable.call(action)
+	if action.type == "returnLobby":
+		return_to_lobby_requested.emit()
+	else:
+		dispatch_callable.call(action)
 
 
 ## 看某张手牌时，用它的说明顶替旁白；传空串恢复旁白。

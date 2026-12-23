@@ -121,7 +121,7 @@ func _play() -> void:
 			failure = "unsafe state"
 			return
 	b.dispatch({"type":"restart"})
-	if not await _wait("non-owner restart", func(): return notices.get(b, "").contains("房主")): return
+	if not await _wait("non-owner restart", func(): return notices.get(b, "").contains("重开")): return
 	notices.erase(b)
 	a.dispatch({"type":"restart", "seed":52})
 	if not await _wait("forged seed", func(): return notices.has(a)): return
@@ -148,28 +148,28 @@ func _play() -> void:
 	if not await _rejoin(b, a): return
 	if not await _rejoin(a, b): return
 	a.dispatch({"type":"restart"})
-	if not await _wait("owner restart", func(): return a.room.gameId != original_id and b.room.gameId == a.room.gameId): return
-	if not a.room.fastPlayback or not b.room.fastPlayback or not a.can_change_room_speed() or b.can_change_room_speed():
-		failure = "speed or control lost after reconnect and restart"
+	if not await _wait("reject owner restart", func(): return notices.get(a, "").contains("重开")): return
+	notices.erase(a)
+	if a.room.gameId != original_id or not a.room.fastPlayback or not b.room.fastPlayback or not a.can_change_room_speed() or b.can_change_room_speed():
+		failure = "game or control lost after reconnect"
 		return
-	actor._send_frame(first_frame)
+	var stale: Dictionary = JSON.parse_string(first_frame.get_string_from_utf8())
+	stale.gameId = "previous"
+	actor._send(stale)
 	if not await _wait("stale roll", func(): return notices.has(actor)): return
 	notices.erase(actor)
-	var starter := a if a.room.state.activePlayerId == a.room.seat else b
-	starter.dispatch({"type":"rollMovement"})
-	if not await _wait("new roll", func(): return a.room.state.phase.kind != "awaitingRoll" and b.room.state.phase.kind == a.room.state.phase.kind): return
 	if c.room != other:
 		failure = "second game changed"
 		return
 	if not await _trade([c, d, e]): return
 	a.leave_room()
-	if not await _wait("owner left", func(): return closed.has(b) and b.status == "idle"): return
+	if not await _wait("owner left", func(): return not b.room.members[0].connected and b.can_change_room_speed()): return
 	c.leave_room()
-	if not await _wait("3 player room closed", func(): return closed.has(d) and closed.has(e)): return
-	if not notices.is_empty() or not closed[b].contains("房主"):
+	if not await _wait("room stays open", func(): return not d.room.members[0].connected and not e.room.members[0].connected): return
+	if not notices.is_empty() or not closed.is_empty():
 		failure = "unexpected notices or room closure"
 		return
-	print("Verified: 5 clients, 2 concurrent rooms, authority, duplicate and stale requests, both reconnects, restart and first move")
+	print("Verified: 5 clients, 2 concurrent rooms, authority, duplicate and stale requests, reconnects, exit without closing")
 
 
 ## 在第二个房间使用真实起手牌。三席对照发单、回座、还价、成交和单向赠送。

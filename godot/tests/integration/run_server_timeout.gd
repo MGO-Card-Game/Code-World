@@ -9,7 +9,6 @@ var errors := Errors.new()
 var failure := ""
 var a := Client.new()
 var b := Client.new()
-var closed := false
 
 
 func _initialize() -> void:
@@ -23,7 +22,6 @@ func _run() -> void:
 		client.identity_path = profiles.get_current_dir().path_join("a.cfg" if client == a else "b.cfg")
 		root.add_child(client)
 		client.error_received.connect(func(reason: String) -> void: failure = reason)
-	b.room_closed.connect(func(reason: String) -> void: closed = reason.contains("房主"))
 	await _exercise()
 	for client: Client in [a, b]:
 		client.disconnect_from_server()
@@ -91,5 +89,5 @@ func _exercise() -> void:
 		return
 	print("Trade disconnect: offer cancelled after %d ms, original turn and resources preserved" % offer_elapsed)
 	a.leave_room()
-	if not await _wait(func(): return closed): return
-	print("Real disconnect: %s skipped after %d ms, reclaimed same seat on turn 2, owner closed room" % [seat, elapsed])
+	if not await _wait(func(): return b.status == "online" and b.room.hostSeat == b.room.seat and not b.room.members[0].connected): return
+	print("Real disconnect: %s skipped after %d ms, reclaimed same seat on turn 2, guest stayed after owner left" % [seat, elapsed])

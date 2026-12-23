@@ -46,7 +46,6 @@ var _revision := 0
 var _paired_action := ""
 var _closed := false
 var _replay := {}
-var _dedicated := false
 
 
 func _init(identity_for: Callable, clock := Time.get_ticks_msec, seed_source: Callable = Callable()) -> void:
@@ -63,10 +62,7 @@ func create(peer: String, player_name: String, capacity: int, server_code := "")
 	var error := Protocol.version_error(Protocol.versions())
 	if not error.is_empty(): return error
 	_capacity = capacity
-	# Dedicated rooms have a server-assigned unique code. Their first player
-	# controls start/restart but does not own the lifetime of the process.
-	_dedicated = not server_code.is_empty()
-	_code = server_code if _dedicated else Crypto.new().generate_random_bytes(3).hex_encode().left(5).to_upper()
+	_code = server_code if not server_code.is_empty() else Crypto.new().generate_random_bytes(3).hex_encode().left(5).to_upper()
 	_members.append(Member.new(identity, peer, SEATS[0], player_name))
 	_broadcast()
 	return ""
@@ -118,16 +114,26 @@ func start(peer: String, fast_playback: Variant = false) -> String:
 	_game = game
 	_fast_playback = fast_playback
 	_replay = {"seed": seed_value, "names": names, "seats": names.keys(), "steps": []}
-	_new_game_id()
+	_game_id = Crypto.new().generate_random_bytes(16).hex_encode()
 	_broadcast(true)
 	return ""
 
 
-## 倍速跟随房间，重开时保留。单独广播，避免改变行动版本或打断双方同时选牌。
+## 首位在线且未登顶的旅者负责调速，座位和先攻顺序保持不变。
+func _speed_owner() -> Member:
+	if _game == null: return _members[0]
+	for member in _members:
+		if member.online() and not _game.finished(member.seat):
+			return member
+	return null
+
+
+## 单独广播，避免改变行动版本或打断双方同时选牌。
 func set_playback_speed(peer: String, fast: Variant) -> String:
 	poll()
 	if _closed or _game == null: return _reject(peer, "对局尚未开始")
-	if _member(peer) != _members[0]: return _reject(peer, "只有房主可以调整演出倍速")
+	var owner := _speed_owner()
+	if owner == null or _member(peer) != owner: return _reject(peer, "只有当前房主可以调整演出倍速")
 	if fast is not bool: return _reject(peer, "演出倍速无效")
 	if _fast_playback == fast: return ""
 	_fast_playback = fast
@@ -136,14 +142,6 @@ func set_playback_speed(peer: String, fast: Variant) -> String:
 		if member.online():
 			packet_ready.emit(member.peer, packet)
 	return ""
-
-
-func _new_game_id() -> void:
-	_game_id = Crypto.new().generate_random_bytes(16).hex_encode()
-	for member in _members:
-		member.next_request = 1
-		member.last_request = {}
-		member.last_error = ""
 
 
 func _identity(peer: String) -> String:
@@ -188,7 +186,6 @@ func receive(peer: String, packet: PackedByteArray) -> String:
 	if frame.requestId != member.next_request: return _reject(peer, "请求编号已使用或不连续", member)
 	member.next_request += 1
 	member.last_error = _apply(member, frame)
-	# Cache after _apply, because a successful restart clears old receipts.
 	member.last_request = frame
 	if not member.last_error.is_empty():
 		return _reject(peer, member.last_error, member)
@@ -205,14 +202,10 @@ func _apply(member: Member, frame: Dictionary) -> String:
 			and not _paired_action.is_empty() and action.type == _paired_action):
 		return "待办已变化，请按最新画面操作"
 	if action.type == "restart":
-		if member != _members[0]: return "只有房主可以重新开局"
-		if not _all_online(): return "请等待所有玩家重新连接"
-		action = action.merged({"seed": int(_seed_source.call())})
+		return "联机对局不能中途重开"
 	if not _game.submit(member.seat, action):
 		return "当前席位不能执行这项操作"
 	_replay.steps.append({"seat": member.seat, "action": action})
-	if action.type == "restart":
-		_new_game_id()
 	return ""
 
 
@@ -225,11 +218,8 @@ func _set_online(member: Member, online: bool) -> void:
 func disconnect_peer(peer: String) -> void:
 	var member := _member(peer)
 	if member == null: return
-	if member == _members[0] and not _dedicated:
-		_close("房主连接已中断，对局已结束")
-		return
 	member.peer = ""
-	member.deadline = int(_clock.call()) + GRACE_MS
+	member.deadline = -1 if _game != null and _game.finished(member.seat) else int(_clock.call()) + GRACE_MS
 	_set_online(member, false)
 	_broadcast()
 
@@ -237,10 +227,11 @@ func disconnect_peer(peer: String) -> void:
 func leave(peer: String) -> void:
 	var member := _member(peer)
 	if member == null: return
-	if member == _members[0]:
+	if _game != null:
+		# 已登顶者可直接离开。其他人暂离仍保留原进度，不能以离房代替登顶。
+		disconnect_peer(peer)
+	elif member == _members[0]:
 		_close("房主已离开，房间已关闭")
-	elif _game != null:
-		_close("有玩家主动离开，对局已结束")
 	else:
 		_members.erase(member)
 		_broadcast()
@@ -263,9 +254,8 @@ func poll() -> void:
 	due.sort_custom(func(a: Member, b: Member) -> bool:
 		return a.deadline < b.deadline if a.deadline != b.deadline else a.seat < b.seat)
 	for member in due:
-		# An empty server room has nobody to hand the turn to. Its retention
-		# deadline belongs to the room registry, not to the game reducer.
-		if _game != null and not has_online_member():
+		# 只剩观战者时暂停，不能把最后一人的战斗判负或重复跳回合。
+		if _game != null and _speed_owner() == null:
 			return
 		member.deadline = -1
 		if _game == null:
@@ -289,6 +279,7 @@ func _timeout(member: Member) -> bool:
 ## A decision can arrive after the timer already fired, e.g. a player
 ## targets a disconnected hand for discard. Do not wait for a second timer.
 func _resolve_absent_players() -> void:
+	if _speed_owner() == null: return
 	for step in _members.size():
 		var advanced := false
 		for member in _members:
@@ -324,6 +315,9 @@ func _broadcast(events := false, resumed_peer := "", paired_action := "") -> voi
 	for member in _members:
 		if member.online():
 			_send_view(member, events, member.peer == resumed_peer)
+	# 终局快照就是最后一帧。目录立即释放房间，不再广播会清空战绩的 roomClosed。
+	if _game != null and _game.is_over():
+		_closed = true
 
 
 func _send_view(member: Member, events: bool, resumed: bool) -> void:
@@ -332,10 +326,12 @@ func _send_view(member: Member, events: bool, resumed: bool) -> void:
 	var members := []
 	for m in _members:
 		members.append({"seat": m.seat, "name": m.name, "connected": m.online()})
+	var owner := _speed_owner()
 	var room := {"code": _code, "status": "waiting" if _game == null else "playing",
-		"hostSeat": SEATS[0], "seat": member.seat, "capacity": _capacity, "members": members,
+		"hostSeat": owner.seat if owner != null else "", "seat": member.seat, "capacity": _capacity, "members": members,
 		"gameId": _game_id, "revision": _revision, "nextRequestId": member.next_request, "state": null}
 	if _game != null:
+		if _game.is_over(): room.status = "finished"
 		room.fastPlayback = _fast_playback
 		room.state = Protocol.public_state(_game, member.seat, events)
 		_game.add_final_scores(room)

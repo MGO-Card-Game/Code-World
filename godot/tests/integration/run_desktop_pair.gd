@@ -151,5 +151,7 @@ func _play() -> void:
 			return
 	else:
 		_signal_file("observation", result)
+		if not await _wait("owner leaves without ending game", func(): return client.status == "online" and not client.room.members[0].connected and not speed.disabled): return
+		main._on_leave_room()
 		if not await _wait("return to lobby", func(): return client.status == "idle" and lobby.visible): return
 	print("Verified lobby clicks, 2 seats, owner-only start, matching first roll, exit. Actor: ", actor)

@@ -21,7 +21,8 @@ static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: b
 	if check_encounter and not tile.get("safeZone", false):
 		var opponents := []
 		for other: Dictionary in state.players.values():
-			if other.id != player.id and other.position == player.position and other.id not in state.unavailablePlayerIds:
+			if other.id != player.id and other.position == player.position \
+					and not State.finished(state, other.id) and other.id not in state.unavailablePlayerIds:
 				opponents.append(other.id)
 		if opponents.size() == 1:
 			Encounters.start_encounter_decision(state, player, state.players[opponents[0]], tile.id, data)

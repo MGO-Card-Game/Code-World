@@ -93,7 +93,7 @@ func _poll_peer(peer: String, connection: Connection, now: int) -> bool:
 	if rooms.is_seated(peer):
 		connection.flush_until = now + CLOSE_FLUSH_MS
 	elif now - connection.opened > ADMISSION_MS:
-		# Removing a room queues roomClosed before releasing the seats. Let TLS
+		# Removing a room queues the standings or roomClosed before releasing seats. Let TLS
 		# flush that final frame without accepting more requests from the peer.
 		if now >= connection.flush_until: return false
 		connection.ws.poll()

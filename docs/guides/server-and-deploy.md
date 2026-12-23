@@ -7,7 +7,7 @@
 1. 两人各自解压同一个 `Dicebound-WindowsClient-x64.zip`，保留全部文件。运行 `Dicebound.exe`，它会读取同目录的 `Dicebound.pck`。
 2. 点「修改」填昵称。房主可以选 2–4 人上限，点「创建远征队」，把等待页的五位邀请码发给朋友。
 3. 朋友点「凭邀请码加入」，输入房间码，点「加入」。至少两人入座且所有已入座玩家在线，房主就能点「开始登山」，不必等到满员。
-4. 短暂掉线时保留窗口，客户端会自动重连。进程已关时，用原电脑、原配置档和房间码重新加入。主动点「离开房间」会结束进行中的对局。
+4. 短暂掉线时保留窗口，客户端会自动重连。进程已关时，用原电脑、原配置档和房间码重新加入。对局中主动离开会保留原席和进度。登顶后可以离开或观战，包括房主。
 
 同一台电脑开两份客户端时，分别运行 `.\Dicebound.exe -- --profile=p1` 和 `.\Dicebound.exe -- --profile=p2`。昵称可以更改。身份保存在各自的 `user://dicebound_identity*.cfg`，不要分享配置档。发给朋友只需客户端 ZIP。
 
@@ -20,12 +20,14 @@
 
 ## 如何维护
 
-服务入口是 [room_server.tscn](../../godot/scenes/room_server.tscn) 和 [server_main.gd](../../godot/scripts/server/server_main.gd)。[WebSocket 传输](../../godot/scripts/server/websocket_server.gd)处理 TCP、TLS、心跳、队列和速率限制。[房间目录](../../godot/scripts/server/room_registry.gd)管理五位邀请码、连接与玩家令牌摘要。[RoomHost](../../godot/scripts/server/room_host.gd) 绑定座位、检查动作、执行 [Godot 规则](../../godot/scripts/shared/session/local_game.gd)，再通过[协议](../../godot/scripts/shared/net/room_protocol.gd)分别发给每一席。当前源码使用协议版本 5，客户端和房间服需要同步更新。所有席位都能看到玩家手牌、已发出的交易报价、PvE 战后三张候选和已确认的领奖结果。未揭晓的战斗选牌、待整理的清单和未购买的商栈卷轴按席位处理。
+服务入口是 [room_server.tscn](../../godot/scenes/room_server.tscn) 和 [server_main.gd](../../godot/scripts/server/server_main.gd)。[WebSocket 传输](../../godot/scripts/server/websocket_server.gd)处理 TCP、TLS、心跳、队列和速率限制。[房间目录](../../godot/scripts/server/room_registry.gd)管理五位邀请码、连接与玩家令牌摘要。[RoomHost](../../godot/scripts/server/room_host.gd) 绑定座位、检查动作、执行 [Godot 规则](../../godot/scripts/shared/session/local_game.gd)，再通过[协议](../../godot/scripts/shared/net/room_protocol.gd)分别发给每一席。当前源码使用协议版本 6，客户端和房间服需要同步更新。所有席位都能看到玩家手牌、已发出的交易报价、PvE 战后三张候选和已确认的领奖结果。未揭晓的战斗选牌、待整理的清单和未购买的商栈卷轴按席位处理。
 
 - [战后奖励](../work-orders/wo37-pve-scroll-rewards.md)的选牌、跳过、装备取舍和继续动作都需要本场的 `rewardId`。房间服仅接受领奖席操作，回座恢复同一份奖励。断线超时会保留已选牌，跳过待选基础牌，放弃待处理的新装备，再按原规则整理手牌、处理首领成长。
-- 开局和整局重开由房主发起。随机种子、完整状态与回放只保留在服务器。游戏行动请求携带局号、版本号和连续请求号，重复发送只返回结果。协议握手会比对版本及两份 JSON 的内容指纹。
-- 房主开局时通过 `startGame.fastPlayback` 指定初始倍速。对局中只有房主能发送 `setPlaybackSpeed`。房间服单独广播 `playbackSpeed`，保持行动版本和请求号不变。每份对局快照都带有 `room.fastPlayback`，供回座和重开时恢复。
-- 等待室中来客断线 30 秒释放席位，房主断线 30 秒会关闭等待室。对局中所有席位都有 30 秒宽限期，超时按[当前阶段](../../godot/scripts/shared/rules/disconnect_policy.gd)处理。原成员仍可回座，不撤销已经结算的动作。
+- 开局由房主发起。进入对局后禁止联机重开。随机种子、完整状态与回放只保留在服务器。游戏行动请求携带局号、版本号和连续请求号，重复发送只返回结果。协议握手会比对版本及两份 JSON 的内容指纹。
+- 房主开局时通过 `startGame.fastPlayback` 指定初始倍速。对局中由入座顺序里首位在线且未登顶的玩家发送 `setPlaybackSpeed`，当前控制者记为 `hostSeat`。房间服单独广播 `playbackSpeed`，保持行动版本和请求号不变。每份对局快照都带有 `room.fastPlayback`，供回座时恢复。
+- 等待室中来客断线 30 秒释放席位，房主断线 30 秒会关闭等待室。对局中未登顶席位有 30 秒宽限期，仍有其他未登顶玩家在线时，超时按[当前阶段](../../godot/scripts/shared/rules/disconnect_policy.gd)处理。原成员仍可回座，不撤销已经结算的动作。
+- 每席快照带有 `finishOrder`，按登顶顺序保留所有已完成席位。全体未登顶者离线时暂停推进，若交接回合时无可行动席则进入 `waitingForPlayers`，回座时再启动下一回合。
+- 最后一人登顶后，服务器发送 `status=finished` 的最终 `roomState`，并释放邀请码和连接绑定。客户端保留榜单并停止重连。异常关闭和空闲回收仍使用 `roomClosed`。
 - 房间仅存在内存中，重启会清空。开局后全员断线保留 10 分钟，有人在线但 2 小时无操作会回收。服务器上限为 64 个房间、256 条连接。单条请求最大 64 KiB，每个连接每秒补充 12 次请求额度，最多积存 32 次。这些是配置上限，未做满载容量承诺。
 - 公网只开放多人房间。离线同屏独立运行，开发版的本机调试仅限本机双人。Steam 接入仍暂缓。
 

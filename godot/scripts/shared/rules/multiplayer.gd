@@ -12,6 +12,7 @@ const State = preload("res://scripts/shared/rules/state.gd")
 static func current_actor(state: Dictionary) -> String:
 	var phase: Dictionary = state.phase
 	match phase.kind:
+		"waitingForPlayers": return ""
 		"springRoll": return State.landing_player_id(state)
 		"encounterChoice": return phase.choice.challengerId
 		"scrollDiscardChoice": return phase.choice.targetPlayerId
@@ -39,6 +40,8 @@ static func current_actor(state: Dictionary) -> String:
 
 static func can_act(state: Dictionary, action: Dictionary, actor: String) -> bool:
 	var phase: Dictionary = state.phase
+	if action.get("type") != "restart" and State.finished(state, actor):
+		return false
 	var active: bool = state.activePlayerId == actor
 	var side := "a" if action.get("side") == "a" else "b"
 	match action.get("type"):

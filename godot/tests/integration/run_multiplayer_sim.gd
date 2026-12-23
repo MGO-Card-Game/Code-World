@@ -140,7 +140,7 @@ func _timeouts(state: Dictionary, data: Dictionary) -> void:
 					_check(after.turn == before.turn and after.activePlayerId == before.activePlayerId
 						and not after.has("landingPlayerId"), "太空步的落地席超时应交回原行动席 " + label)
 				else:
-					_check(after.turn > before.turn and after.activePlayerId != seat, "超时未交接回合 " + label)
+					_check((after.turn > before.turn and after.activePlayerId != seat) or (after.phase.kind == "waitingForPlayers" and after.turn == before.turn), "超时未交接或等待 " + label)
 		else:
 			report.timeouts.unchanged += 1
 		_check(is_same(Timeout.handle_disconnect_timeout(state, seat, data), state), "在线席被接管 " + label)
@@ -148,7 +148,7 @@ func _timeouts(state: Dictionary, data: Dictionary) -> void:
 
 func _game(count: int, seed_value: int, folder: String) -> void:
 	var driver := Journey.new(seed_value, count)
-	var sim := Sim.new([seed_value, seed_value + 1])
+	var sim := Sim.new([seed_value])
 	failure = sim.open(count)
 	if not failure.is_empty(): return
 	var start := sim.host.replay()
@@ -161,7 +161,6 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 			return
 		output.store_line(JSON.stringify({"seed":seed_value, "names":start.names, "seats":start.seats}))
 	var winner := ""
-	var first_move := false
 	var steps := 0
 	var accepted := 0
 	var seen := {}
@@ -195,7 +194,7 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 		if output:
 			row.hash = Journey.digest(state, views)
 			output.store_line(JSON.stringify(row))
-		if first_move or not failure.is_empty(): break
+		if not failure.is_empty(): break
 		if steps > Journey.LIMIT:
 			failure = "整局步数超限 " + label
 			return
@@ -208,17 +207,18 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 		if kind == "gameOver":
 			winner = state.phase.winnerId
 			winners[winner] = true
-			seat = "player1"
-			action = {"type":"restart"}
-			next = Sim.Game.EngineRules.game_reducer(state, action, driver.rules, seed_value + 1)
-			_check(next.lastEvents[0].id == state.nextEventId, "重开事件编号不连续 " + label)
-		elif not winner.is_empty():
-			seat = state.activePlayerId
-			action = {"type":"rollMovement"}
-			next = Sim.Game.EngineRules.game_reducer(state, action, driver.rules, 0)
-			first_move = not is_same(next, state)
-			_check(first_move, "新局投骰失败 " + label)
-		elif not seen.has(kind):
+			var order: Array = state.finishOrder
+			_check(order.size() == count and order.front() == winner and sim.host.is_closed(), "末席通关才关房 " + label)
+			for id in state.turnOrder:
+				_check(order.count(id) == 1 and state.players[id].stageProgress.summit.bossDefeated,
+					"每席仅登顶一次 " + label)
+			for room: Dictionary in sim.rooms.values():
+				_check(room.status == "finished" and room.state.finishOrder == order and room.has("enemyKills"),
+					"关房前各席收到完整战绩 " + label)
+			break
+		_check(not sim.host.is_closed() and state.activePlayerId not in state.finishOrder,
+			"仍有玩家登山时房间和当前行动席有效 " + label)
+		if not seen.has(kind):
 			seen[kind] = true
 			seat = Journey.Multi.current_actor(state)
 			action = {"type":"rollMovement" if kind == "turnComplete" else "endTurn"}
@@ -232,7 +232,10 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 			next = choice.next
 		var before := sim.deliveries
 		var expected := not is_same(next, state)
-		if expected: _track_reward(state, action, next, seat, driver.rules)
+		if expected:
+			_track_reward(state, action, next, seat, driver.rules)
+			for id in state.finishOrder:
+				_check(next.players[id] == state.players[id], "登顶后战绩冻结 " + label)
 		if expected and kind == "scrollTargetChoice" and state.phase.choice.scrollKind == "moonwalk":
 			moonwalk_targets[action.targetId == seat] = true
 			_check(next.turn == state.turn and next.activePlayerId == seat, "太空步不转交回合 " + label)
@@ -260,11 +263,11 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 		state = next
 		row = {"seat":seat, "action":action, "accepted":expected}
 	if not failure.is_empty(): return
-	_check(first_move and sim.seeds.is_empty() and sim.replay_matches(), "重放结果不一致 seed=%d" % seed_value)
+	_check(sim.host.is_closed() and sim.seeds.is_empty() and sim.replay_matches(), "重放结果不一致 seed=%d" % seed_value)
 	if output:
 		output.store_line(JSON.stringify({"end":true, "steps":steps, "accepted":accepted}))
 		output.close()
 	report.games.append({"seats":count, "seed":seed_value, "requests":steps, "accepted":accepted,
-		"winner":winner, "restartAndMove":first_move, "maxPacketBytes":sim.max_size, "replayMatches":true})
-	print("Multiplayer game: %d seats, seed %d, %d requests (%d accepted), %s won, restart + first move, max packet %d bytes" % [
+		"winner":winner, "finishOrder":state.finishOrder, "roomClosed":sim.host.is_closed(), "maxPacketBytes":sim.max_size, "replayMatches":true})
+	print("Multiplayer game: %d seats, seed %d, %d requests (%d accepted), %s won, all finished + room closed, max packet %d bytes" % [
 		count, seed_value, steps, accepted, winner, sim.max_size])

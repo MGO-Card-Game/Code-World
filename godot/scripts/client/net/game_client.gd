@@ -426,6 +426,17 @@ func _handle_message(message: Dictionary) -> void:
 				# playback of the action that granted the reward.
 				room.resumed = true
 				room.state.lastEvents = []
+			if room.get("status") == "finished":
+				# 最终快照留给演出和榜单。房间码已释放，不再重连或重发操作。
+				_last_join.clear()
+				_reconnect_remaining = -1.0
+				_clear_in_flight()
+				if _socket != null:
+					_socket.close()
+					_socket = null
+				_set_status("finished")
+				room_changed.emit(room)
+				return
 			# 只有房间服已确认的座位才可用于断线重连。
 			_last_join = {
 				"roomCode": str(room.get("code", "")),

@@ -21,6 +21,8 @@ static func start_error(snapshot: Dictionary, actor: String, target: String) -> 
 		return "只能在自己的地图回合发起交易"
 	if actor == target or not snapshot.players.has(target):
 		return "请选择其他旅者"
+	if State.finished(snapshot, target) or State.finished(snapshot, actor):
+		return "已登顶的旅者不能交易"
 	if target in snapshot.get("unavailablePlayerIds", []):
 		return "对方已离线"
 	if target in snapshot.get("tradeTargets", []):

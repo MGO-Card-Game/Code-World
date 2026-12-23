@@ -160,6 +160,7 @@ class PlayerCard extends StatButton:
 	const CARD_SIZE := Vector2(210, 88)
 	const SLOT := 68
 	var hp_bar := PortraitRing.new()
+	var rank_label := Label.new()
 	var hp_text := Label.new()
 	var name_label := Label.new()
 	var progress_icons := ProgressIcons.new()
@@ -185,6 +186,11 @@ class PlayerCard extends StatButton:
 		hp_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		Palette.apply_text_outline(hp_text, 1)
 		hp_bar.add_child(hp_text)
+		rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rank_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rank_label.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+		rank_label.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.INK, Palette.GOLD, 2))
+		add_child(rank_label)
 		_info.size = Vector2(118, 48)
 		_info.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 		_info.add_theme_constant_override("separation", 7)
@@ -233,7 +239,7 @@ class PlayerCard extends StatButton:
 		position = Vector2(10, get_parent_control().size.y - size.y - 8) if local else Vector2(12 + slot * SLOT, 4)
 		focus_hint.position = Vector2(0, -28 if local else SLOT)
 
-	func update_player(player: Dictionary, derived: Dictionary, active: bool, offline: bool, pending: Array, progress: StageProgress, playing: bool) -> void:
+	func update_player(player: Dictionary, derived: Dictionary, active: bool, offline: bool, pending: Array, progress: StageProgress, playing: bool, rank := 0) -> void:
 		var color := Color.from_string(player.get("color", ""), Palette.ROSTER_PLAYER_FALLBACK)
 		var player_name: String = player.get("name", player.id)
 		name_label.text = player_name
@@ -245,7 +251,12 @@ class PlayerCard extends StatButton:
 		focus_hint.reset_size()
 		var hp := Visual.visual_hp(player, pending)
 		var maximum := Visual.visual_max_hp(player, pending)
-		hp_bar.present(color, active, hp, maximum, offline)
+		hp_bar.present(color, active and rank == 0, hp, maximum, offline)
+		rank_label.visible = rank > 0
+		if rank > 0:
+			rank_label.text = "冠军" if rank == 1 else "第 %d 名" % rank
+			rank_label.position = Vector2(18, 0) if hp_bar.large else Vector2(8, 47)
+			rank_label.size = Vector2(52, 18)
 		hp_text.text = "%d/%d" % [hp, maximum]
 		hp_text.add_theme_color_override("font_color", Palette.DANGER if hp_bar.ratio <= 0.25 else Palette.TEXT)
 		var stats := TravelerStats.new(player, pending)
@@ -257,6 +268,8 @@ class PlayerCard extends StatButton:
 		defense_value.tooltip_text = defense.hint
 		gold_value.text = str(int(Visual.visual_gold(player, pending)))
 		var status := "掉线" if offline else ("行动中" if active else "待机")
+		if rank > 0:
+			status = rank_label.text + (" · 已离开" if offline else " · 已登顶")
 		tooltip_text = "%s · %s\n%s\nHP %s · 攻 %s · 防 %s · 金币 %s" % [
 			player_name, status, progress.hint, hp_text.text, attack_value.text, defense_value.text, gold_value.text]
 		tooltip_text += "\n" + attack.summary + "\n" + defense.summary
@@ -515,7 +528,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 				region = area
 				break
 		var derived: Dictionary = state.get("playerDerived", {}).get(id, {})
-		card.update_player(player, derived, id == active, id in unavailable, pending, StageProgress.new(region, player), playing)
+		card.update_player(player, derived, id == active, id in unavailable, pending, StageProgress.new(region, player), playing,
+			state.get("finishOrder", []).find(id) + 1)
 		card.disabled = locked
 		if card.get_index() != index:
 			players_list.move_child(card, index)

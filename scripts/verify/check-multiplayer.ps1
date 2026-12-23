@@ -26,7 +26,7 @@ function Invoke-MultiplayerSuite([string]$name, [string[]]$options, [string]$mar
     $arguments = @($display) + @('--path', $project, '--log-file', $log) + $options
     $quoted = $arguments | ForEach-Object { '"{0}"' -f $_ }
     $process = Start-Process -FilePath $Godot -WindowStyle Hidden -ArgumentList $quoted -PassThru
-    if (-not $process.WaitForExit(300000)) {
+    if (-not $process.WaitForExit(720000)) {
         $process.Kill()
         throw "Timeout. See $log"
     }
@@ -55,7 +55,7 @@ try {
         $report.runtimeErrors -ne 0 -or $report.orphanNodes -ne 0) { throw 'Incomplete Multiplayer report' }
     foreach ($game in $report.games) {
         $trace = Join-Path $output ("game-{0}-{1}.jsonl" -f $game.seats, $game.seed)
-        if (-not $game.replayMatches -or -not $game.restartAndMove -or (Get-Item -LiteralPath $trace).Length -eq 0) {
+        if (-not $game.replayMatches -or -not $game.roomClosed -or $game.finishOrder.Count -ne $game.seats -or $game.finishOrder[0] -ne $game.winner -or (Get-Item -LiteralPath $trace).Length -eq 0) {
             throw "Missing or incomplete replay: $trace"
         }
     }

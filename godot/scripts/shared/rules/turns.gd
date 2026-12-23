@@ -24,12 +24,24 @@ static func advance_completed_turn(state: Dictionary, data: Dictionary) -> void:
 			outgoing.timedStatPenalties = kept
 		if doom_expired:
 			State.add_history(state, "%s身上的厄运终于消散了。" % outgoing.name, {}, data.limits.history)
-	state.activePlayerId = State.next_player_id(state)
-	state.turn += 1
+	start_next_turn(state, data)
+
+
+## 没有可行动的玩家时，保留轮转起点，等首位未通关者回座后再计回合和补牌。
+static func start_next_turn(state: Dictionary, data: Dictionary) -> void:
+	var next := State.next_player_id(state)
+	state.erase("landingPlayerId")
+	state.erase("resumeRollAfterScroll")
 	state.erase("tradeTargets")
 	state.erase("lastMovementRoll")
 	state.erase("usedMovementScroll")
 	state.erase("movementOrigin")
+	if next.is_empty():
+		state.phase = {"kind":"waitingForPlayers"}
+		State.add_history(state, "等待未登顶的旅者回座。", {}, data.limits.history)
+		return
+	state.activePlayerId = next
+	state.turn += 1
 	var incoming: Dictionary = state.players[state.activePlayerId]
 	var line := "轮到%s行动。" % incoming.name
 	if incoming.has("skipNextMovement"):

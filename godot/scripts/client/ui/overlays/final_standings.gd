@@ -24,9 +24,11 @@ func present(state: Dictionary, kills: Dictionary) -> void:
 		return
 	show()
 	var winner: String = state.phase.winnerId
-	var seats: Array = state.turnOrder.duplicate()
-	seats.erase(winner)
-	seats.push_front(winner)
+	var seats: Array = state.get("finishOrder", []).duplicate()
+	if seats.is_empty():
+		seats.append(winner)
+		for id in state.turnOrder:
+			if id != winner: seats.append(id)
 	for seat: String in seats:
 		var player: Dictionary = state.players[seat]
 		var tint := Journey.cloak(player).lightened(0.28)
@@ -43,8 +45,13 @@ func present(state: Dictionary, kills: Dictionary) -> void:
 		info.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_child(info)
 		var who := Label.new()
-		who.text = ("冠军  ·  " if seat == winner else "") + player.name
-		who.tooltip_text = player.name
+		var rank := "冠军" if seat == winner else "第 %d 名" % (seats.find(seat) + 1)
+		who.text = rank + "  ·  " + player.name
+		if player.has("finishTurn"):
+			who.text += "  ·  第 %d 回合登顶" % player.finishTurn
+		who.tooltip_text = who.text
+		for reward: Dictionary in player.get("finishRewards", []):
+			who.tooltip_text += "\n战争财阀  ·  " + reward.name
 		who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		who.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if seat == winner else tint)
 		info.add_child(who)

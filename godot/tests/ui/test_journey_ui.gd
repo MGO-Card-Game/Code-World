@@ -130,10 +130,10 @@ func _count_kills() -> void:
 		var frame := sim.request("a", move)
 		check.call(sim.host.receive("a", frame).is_empty() and sim.host.receive("a", frame).is_empty(), "同一份胜利操作重试")
 		if not boss:
-			check.call(not sim.rooms.b.has("enemyKills"), "只在终局发送统计")
+			check.call(not sim.rooms.b.has("enemyKills"), "首位登顶前不发送统计")
 	var kills: Dictionary = sim.rooms.a.get("enemyKills", {})
 	check.call(kills.get(A) == 2 and kills.get(B) == 0 and kills.get("player3") == 0, "击杀包含普通怪和首领，重试不重复计数")
 	sim.reconnect("b", "back")
 	check.call(sim.rooms.back.get("enemyKills", {}).get(A) == 2, "重连仍能收到完整统计")
-	sim.act("a", {"type":"restart"})
-	check.call(game._enemy_kills.is_empty() and not sim.rooms.a.has("enemyKills"), "重开清空上局统计")
+	check.call(not sim.act("a", {"type":"restart"}).is_empty() and game._enemy_kills[A] == 2,
+		"首位登顶后重开请求不能清除统计")

@@ -311,24 +311,22 @@ func _test_game_over() -> void:
 	]
 	state.nextEventId += 3
 	state.phase = {"kind": "gameOver", "winnerId": A}
+	state.finishOrder = [A, C, B]
 	state.erase("battleEnemy")
 	_broadcast(B)
 	for event: String in ["battleDamage", "battleEnded"]:
 		check.call(main.playback.queue.current_event().type == event and main.battle_panel.is_visible_in_tree() and not outcome.visible, "victory waits throughout " + event)
 		_step()
 	check.call(main.playback.is_playing() and outcome.is_visible_in_tree() and not main.battle_panel.visible, "victory opens immediately after battleEnded")
-	check.call(outcome.kicker.text == "登峰之冠" and outcome.title.text == "青岚获胜" and outcome.details.text == "巨龙已经倒下，山巅见证了新的冠军。", "victory copy names winner")
-	var restart: Button = outcome.options.get_child(0)
-	state.phase.rewards = [{"source":"blessing", "resourceType":"scroll", "name":"护盾卷轴"}]
+	check.call(outcome.kicker.text == "登峰之冠" and outcome.title.text == "青岚获胜" and outcome.details.text.contains("房间已解散"), "榜单以首通者为冠军")
+	var back: Button = outcome.options.get_child(0)
+	state.players[B].finishRewards = [{"source":"blessing", "resourceType":"scroll", "name":"护盾卷轴"}]
 	_broadcast(B)
-	check.call(outcome.details.text.contains("战争财阀") and outcome.details.text.contains("护盾卷轴"), "巨龙结局直接展示赐福卷轴")
-	check.call(outcome.options.get_child(0) == restart and restart.text == "再来一局", "host restart button reused")
-	_press(restart, {"type": "restart"})
+	check.call(outcome.details.text.contains("战争财阀") and outcome.details.text.contains("护盾卷轴"), "自己的登顶奖励随战绩展示")
+	check.call(outcome.options.get_child(0) == back and back.text == "返回大厅", "联机终局复用返回大厅按钮")
 	for viewer: String in [A, C]:
 		_broadcast(viewer)
-		check.call(_buttons(outcome.body).is_empty() and outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待房主重新开局……", "non-host waits even when winner")
-	room.hostSeat = C
-	_broadcast(C)
-	_press(outcome.options.get_child(0), {"type": "restart"})
+		check.call(outcome.options.buttons.has("returnLobby") and not outcome.options.buttons.has("restart")
+			and not outcome.waiting.visible and not outcome.details.text.contains("护盾卷轴"), "所有人都可独立返回大厅，奖励按席位展示")
 	main.get_node("/root/GameClient").room_closed.emit("房间已关闭")
 	check.call(not main.overlay_host.visible and not trade.visible and not outcome.visible, "room reset closes both modals")

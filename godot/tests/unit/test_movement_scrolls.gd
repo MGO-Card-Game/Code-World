@@ -23,6 +23,7 @@ func run() -> void:
 	_after_roll()
 	_moonwalk()
 	_moonwalk_other()
+	_moonwalk_summit()
 	_moonwalk_events()
 	_moonwalk_room()
 	_houndstep_scrolls()
@@ -403,6 +404,35 @@ func _moonwalk_other() -> void:
 		and game._state.players[B].gold < 500 and game.view_for(B).has("equipmentResale")
 		and not game.view_for(A).has("equipmentResale") and game.submit(B, {"type":"leaveForge"})
 		and game.current_actor() == A and game._state.turn == 1, "目标独立使用铁匠铺，离开不切换回合")
+
+
+func _moonwalk_summit() -> void:
+	for phase: String in ["awaitingRoll", "turnComplete"]:
+		var game := _game()
+		var s := game._state
+		s.phase.kind = phase
+		s.players[B].position = s.map.regions.back().gateIndex + 2
+		s.players[B].stageProgress.summit.bossKeyPurchased = true
+		s.players[B].baseAttack = 100
+		check.call(_cast_moonwalk(game, B) and game.current_actor() == B and game._state.activePlayerId == A
+			and game.submit(B, {"type":"chooseBossChallenge", "challenge":true}), "太空步允许其他席位在原回合挑战巨龙")
+		game._state.phase.battle.attacker = "a"
+		game._state.phase.battle.hpB = 1
+		check.call(game.submit(B, {"type":"submitScrollChoice", "side":"a", "instanceIds":[]})
+			and game._state.finishOrder == [B] and game.current_actor() == A and game._state.turn == 1
+			and not game._state.has("landingPlayerId") and not game._state.has("resumeRollAfterScroll")
+			and game._state.phase.kind == phase, "登顶交还原操作，保留出牌前的骰权 " + phase)
+		var champion: Dictionary = game._state.players[B].duplicate(true)
+		check.call(not game.submit(B, ROLL) and not game.submit(A, Game.EngineRules.Trading.proposal(B, {"gold":1}, {})),
+			"冠军不能行动或成为交易对象")
+		game._state.players[A].position = champion.position
+		for kind: String in ["bodySwap", "caltrop", "disarm", "duelContract", "extortion", "plunder", "tripwire"]:
+			var action := _give(game, kind)
+			check.call(action.instanceId not in game.view_for(A).viewerPlayableScrollIds.map and not game.submit(A, action),
+				"只剩已登顶对手时不能使用 " + kind)
+		check.call(game.submit(A, _give(game, "moonwalk")) and game._state.phase.choice.candidateIds == [A]
+			and not game.submit(A, {"type":"chooseScrollTarget", "targetId":B}) and game._state.players[B] == champion,
+			"太空步只能选择自己，冠军不能再被推离峰顶")
 
 
 func _moonwalk_events() -> void:

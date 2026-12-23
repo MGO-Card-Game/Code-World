@@ -249,7 +249,8 @@ func reset_selection() -> void:
 func set_game_state(state: Dictionary, region_id: String = "", playback: Playback = null, viewer := "") -> void:
 	# 从其他人的地区接手时，回到自己的环路。主动切换地区仍可查看预览。
 	var actor: String = state.get("landingPlayerId", state.get("activePlayerId", ""))
-	var taking_turn: bool = viewer == actor and (viewer != _viewer
+	var spectating: bool = viewer in state.get("finishOrder", [])
+	var taking_turn: bool = (viewer == actor or spectating) and (viewer != _viewer
 		or actor != _state.get("landingPlayerId", _state.get("activePlayerId")) or state.get("turn") != _state.get("turn"))
 	if viewer != _viewer:
 		camera.overview()
@@ -299,8 +300,8 @@ func set_game_state(state: Dictionary, region_id: String = "", playback: Playbac
 					_jump = "teleport"
 	if mover in _positions and _motion.get("type") in ["movementRolled", "playerMoved", "playerRetreated"]:
 		region_id = _region_of(_positions[mover])
-	elif taking_turn and viewer in _positions:
-		region_id = _region_of(_positions[viewer])
+	elif taking_turn and actor in _positions:
+		region_id = _region_of(_positions[actor])
 	_show_region(region_id)
 	if camera.zoom > 1 and (taking_turn or not region_id.is_empty()):
 		var target: String = mover if mover in _positions else actor
@@ -649,9 +650,14 @@ func _update_summary(region: Dictionary) -> void:
 	if region.is_empty():
 		return
 	var owner: String = _viewer if not _viewer.is_empty() else _state.get("activePlayerId", "")
+	var spectating: bool = owner in _state.get("finishOrder", [])
+	if spectating:
+		owner = _state.get("landingPlayerId", _state.activePlayerId)
 	var tile_id := int(_positions.get(owner, -1))
 	var index := _tile_ids.find(tile_id)
 	summary.text = "地区预览" if index < 0 else _region_tiles[index].get("label", "")
+	if spectating and index >= 0:
+		summary.text = "观战中 · " + _state.players[owner].name
 
 
 func _update_occupants(button: Button, tile_id: int) -> Array[String]:
@@ -671,7 +677,7 @@ func _update_occupants(button: Button, tile_id: int) -> Array[String]:
 			button.add_child(pawn)
 		pawn.modulate = Color.WHITE
 		pawn.tint = _player_color(id)
-		pawn.active = id == _state.get("activePlayerId", "")
+		pawn.active = id == _state.get("activePlayerId", "") and id not in _state.get("finishOrder", [])
 		pawn.queue_redraw()
 	if not ids.is_empty():
 		_place_pawns(button, _tile_ids.find(tile_id))

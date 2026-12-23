@@ -63,8 +63,8 @@ if ($multi.games.Count -ne $reference.games.Count -or $multi.hostChecks -lt $ref
 foreach ($game in $reference.games) {
     $id = "game-$($game.seats)-$($game.seed)"
     $played = @($multi.games | Where-Object { $_.seed -eq $game.seed -and $_.seats -eq $game.seats })
-    if ($played.Count -ne 1 -or -not $played[0].restartAndMove -or -not $played[0].replayMatches) {
-        throw "Missing replay or restart: $id"
+    if ($played.Count -ne 1 -or -not $played[0].roomClosed -or $played[0].finishOrder.Count -ne $game.seats -or -not $played[0].replayMatches) {
+        throw "Missing replay or final standings: $id"
     }
     $trace = Join-Path $run "multiplayer/$id.jsonl"
     $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath $trace).Hash

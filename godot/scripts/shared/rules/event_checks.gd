@@ -32,7 +32,7 @@ static func roll(state: Dictionary, player: Dictionary, choice: Dictionary, data
 			return {}
 		Blessings.apply_blessing_combat_roll(player, mods, data)
 		base = Selectors.combat_stat(player, die, data)
-		spec = Round.dice_spec(player, {}, data, die, mods)
+		spec = Round.standard_dice_spec(player, {}, data, die, mods)
 	var result := Round.roll_dice(state, spec, mods)
 	context.roll = result
 	if die != "normal" and not _modify(state, player, "afterRoll", context, data):

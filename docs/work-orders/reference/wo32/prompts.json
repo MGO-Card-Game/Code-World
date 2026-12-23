@@ -1,0 +1,14 @@
+[
+  {
+    "file": "godot/assets/shop/lucky_spear.png",
+    "tool": "ImageGen",
+    "transparent_background": true,
+    "prompt": "A single 32x32 retro pixel art RPG inventory sprite, Lucky Spear. Square transparent PNG. Strong diagonal from lower left to upper right: a long straight slender dark emerald spear shaft with two polished brass grip bands, chunky gold butt and a large broad pointed pale mint and bright silver spearhead. At the throat of the spear place one small vivid four-leaf green clover charm with four clearly distinct green leaves and a gold center. One connected item only. Fill 90 percent of the frame with a little margin. Crisp solid stepped square pixels on a coarse 32 by 32 grid; dark ink outline, few colors, tiny white pixel highlights, deep saturated shadows like a 16-bit fantasy inventory icon intended for display at 32 pixels across. No framing badge, no ground or shadow, no scenery, no lettering, no effects or glow, no detached objects. Truly transparent around the silhouette."
+  },
+  {
+    "file": "godot/assets/shop/soft_armor.png",
+    "tool": "ImageGen",
+    "transparent_background": true,
+    "prompt": "A single 32x32 retro pixel art RPG inventory sprite, Soft Armor. Square transparent PNG. A front-facing symmetrical torso-only padded quilted gambeson shirt with a rounded open neck and two chunky short sleeves. Soft warm light peach and cream cloth, bold warm russet diamond stitching, rolled ivory padded collar, two dark brown leather bands with a golden square buckle at waist, small teal cloth ties on chest. Clearly fabric, thick, light and cozy. Empty armor item, no body, no head, no stand. Compact triangular silhouette fully in frame, fill 90 percent of square with a little margin. Crisp solid stepped square pixels on coarse 32 by 32 grid, dark ink outline, few colors, tiny white pixel highlights and deep shadows like a 16-bit fantasy inventory icon intended for display at 32 pixels across. No borders, background, ground shadow, lettering, effects, glow or detached objects. Truly transparent around the silhouette."
+  }
+]

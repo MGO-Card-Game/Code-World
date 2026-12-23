@@ -47,7 +47,7 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 		_settled_log.clear()
 	_log_key = key
 	_log_names = names
-	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "note", "rollA", "rollB", "sides", "dice", "base", "flatBonus", "total", "effectiveDefense", "amount", "hpBefore", "hpAfter", "outcome"]
+	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "note", "rollA", "rollB", "sides", "dice", "die", "pairMultiplier", "base", "flatBonus", "total", "effectiveDefense", "amount", "hpBefore", "hpAfter", "outcome"]
 	for event: Dictionary in events:
 		var id := int(event.id)
 		if id <= _last_queued_id:
@@ -161,6 +161,13 @@ static func _roll_breakdown(event: Dictionary) -> String:
 	if event.has("sides"):
 		role += " D%d" % int(event.sides)
 	var dice := "骰 %s" % " + ".join(faces)
+	if event.has("pairMultiplier") and faces.size() == 2:
+		role = "攻击 2D%d" % int(event.sides)
+		dice_sum = int(event.die)
+		if faces[0] == faces[1]:
+			dice = "对子 (%s + %s) × %d" % [faces[0], faces[1], int(event.pairMultiplier)]
+		else:
+			dice = "取高(%s, %s)" % [faces[0], faces[1]]
 	var bonus := int(event.get("flatBonus", 0))
 	var amount := int(event.total)
 	if not faces.is_empty() and event.has("base") and int(event.base) + dice_sum + bonus == amount:

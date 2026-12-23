@@ -226,7 +226,7 @@ func _test_equipment() -> void:
 	await _start(181)
 	await _act({"type":"rollMovement"})
 	var original: Dictionary = client.room.state.players[B].equipment.front().duplicate(true)
-	check.call(original.kind == "galeBlade", "从冒险者遗骸取得疾风之刃")
+	check.call(original.kind == "luckySpear", "从冒险者遗骸取得幸运之枪")
 	_edit(B, "fill")
 	var gear: Array = client.room.state.players[B].equipment
 	check.call(gear.size() == 5 and gear.front() == original and gear.back().instanceId != original.instanceId,

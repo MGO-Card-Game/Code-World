@@ -1,6 +1,17 @@
 extends RefCounted
 
+const State = preload("res://scripts/shared/rules/state.gd")
 const Scrolls = preload("res://scripts/shared/rules/content/scrolls.gd")
+
+
+## 只掷两次，保留原始骰面供首颗骰、双骰效果和战斗回放使用。
+static func lucky_spear_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> Dictionary:
+	var sides := int(parameters.sides)
+	var first := State.roll_die(context.state, sides)
+	var second := State.roll_die(context.state, sides)
+	var multiplier := int(parameters.pairMultiplier)
+	var value := (first + second) * multiplier if first == second else maxi(first, second)
+	return {"sides": sides, "dice": [first, second], "sum": value, "pairMultiplier": multiplier}
 
 
 static func black_iron_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

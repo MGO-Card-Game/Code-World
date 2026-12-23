@@ -14,6 +14,8 @@ func run() -> void:
 	_scroll_weapon()
 	_movement()
 	_gale_blade()
+	_lucky_spear()
+	_soft_armor()
 	_oni_blade()
 	_awakened_oni()
 	_headwind_boots()
@@ -169,6 +171,77 @@ func _gale_blade() -> void:
 	var event: Dictionary = game._state.lastEvents.front()
 	check.call(event.dice == expected and event.value == expected[0] + expected[1] + expected[2],
 		"三颗移动骰分别消耗随机数并求和")
+
+
+func _lucky_spear() -> void:
+	var duel := _duel(["luckySpear", "blackSunShard", "fateCoin", "rangerBoots"])
+	var hero: Dictionary = duel.players.a
+	hero.blessings = [{"kind":"favoredByFate","instanceId":"b"}]
+	var mods := Round.new_roll_modifiers().merged({"extraDice":3, "sidesOverride":20, "dieSidesBonus":-5,
+		"dieSidesCap":2, "rollAttempts":3, "rollSelection":"lowest", "minimumRoll":5, "fixedRollDice":2,
+		"fixedRollValue":4, "maxRollDice":1, "extremeFaces":true}, true)
+	check.call(Round.dice_spec(hero, duel.battle, r, "attack", mods) == Vector2i(2, 4), "幸运之枪锁定普攻 2D4")
+	# 16 组种子覆盖所有有序点数组合。每次只消耗两次随机数。
+	var seen := {}
+	for start in [1,16,32,48,4128,4144,4096,4112,8192,8208,8224,8240,12320,12336,12288,12304]:
+		var cursor := {"rngSeed":start}
+		var x := Game.State.roll_die(cursor, 4)
+		var y := Game.State.roll_die(cursor, 4)
+		duel.state.rngSeed = start
+		var rolled := duel.roll_for_side("a", "attack", mods)
+		seen[Vector2i(x, y)] = true
+		check.call(rolled.dice == [x, y] and rolled.sides == 4 and rolled.sum == (4 * x if x == y else maxi(x, y))
+			and duel.state.rngSeed == cursor.rngSeed, "幸运之枪保留原骰面，异点取高、对子总和翻倍 " + str([x,y]))
+	check.call(seen.size() == 16, "完整覆盖四组对子、十二组异点")
+	duel.state.rngSeed = 16
+	var hit := _roll(duel, "a", 6, 4, mods)
+	check.call(hit.attackRolled.dice == [1,2] and hit.attackRolled.die == 2 and hit.attackRolled.total == 7,
+		"装备和赐福的额外骰、改面、保底与定点不改幸运之枪")
+	duel = _duel([], ["luckySpear"])
+	Resources.grant_scroll(duel.state, duel.players.b, r, "might")
+	duel.battle.choiceB = {"status":"chosen","instanceIds":[duel.players.b.scrolls[0].instanceId]}
+	duel.state.rngSeed = 8224
+	hit = _roll(duel, "b", 1, 4, {"bonusDamage":2})
+	check.call(hit.attackRolled.dice == [3,3] and hit.attackRolled.die == 12 and hit.attackRolled.flatBonus == 3
+		and hit.attackRolled.total == 20 and hit.battleDamage.amount == 16,
+		"反击先翻倍骰点，攻击属性、力量、对方防御和额外伤害各结算一次")
+	check.call(_roll(duel, "a", 3, 6).defenseRolled.sides == 6, "幸运之枪不锁定防御骰")
+	duel = _duel(["luckySpear","softArmor"])
+	duel.state.rngSeed = 1
+	_roll(duel, "a", 6, 3, {"extraAttacks":1})
+	var rolls: Array = duel.state.lastEvents.filter(func(e): return e.type == "attackRolled")
+	var hits: Array = duel.state.lastEvents.filter(func(e): return e.type == "battleDamage")
+	check.call(rolls.map(func(e): return e.dice) == [[1,1],[1,3],[1,1],[3,3]]
+		and hits.map(func(e): return e.amount) == [3,2,3,11], "连击逐次判定对子，柔软铠甲每击只扣一点")
+	var event := preload("res://scripts/shared/rules/event_checks.gd").roll(duel.state, duel.players.a,
+		{"die":"attack","difficulty":6}, r)
+	check.call(event.sides == 6 and event.dice.size() == 1, "地图攻击检定不触发幸运之枪")
+
+
+func _soft_armor() -> void:
+	var duel := _duel(["softArmor"])
+	var hero: Dictionary = duel.players.a
+	check.call(Pve.Selectors.combat_stat(hero, "defense", r) == 3
+		and Pve.Selectors.bonus(hero, "dieSides", "initiative", r) == -2, "柔软铠甲增加防御属性，降低先攻骰面")
+	for defense in [6, 4, 3, 2, 1]:
+		var result := _roll(duel, "a", 1, defense)
+		check.call(result.attackRolled.total == 6 and result.defenseRolled.total == 2 + defense
+			and result.battleDamage.amount == maxi(0, 3 - defense), "普通攻击总值不变，输出减一并保底零")
+	var incoming := _roll(duel, "b", 6, 1)
+	check.call(incoming.defenseRolled.sides == 8 and incoming.defenseRolled.base == 3
+		and incoming.battleDamage.amount == 7, "防守时使用 D8，不额外减免承伤")
+	duel = _duel(["softArmor"], ["wickerVest"])
+	duel.battle.attacker = "a"
+	check.call(duel.resolve({"fixedRollDice":1,"fixedRollValue":1,"bonusDamage":1},
+		{"fixedRollDice":1,"fixedRollValue":3,"damageReduction":1}) and duel.battle.hpB == 18,
+		"普攻减至零后，藤编背心照常追加最终承伤")
+	for kind in ["lightStrike", "heavyStrike"]:
+		duel = _duel(["softArmor"])
+		Resources.grant_scroll(duel.state, duel.players.a, r, kind)
+		duel.battle.choiceA = {"status":"chosen","instanceIds":[duel.players.a.scrolls[0].instanceId]}
+		_roll(duel, "a", 1, 4)
+		var hits: Array = duel.state.lastEvents.filter(func(e): return e.type == "battleDamage")
+		check.call(hits.map(func(e): return e.amount) == [4,0], "直接伤害和掷骰前伤害不扣一点 " + kind)
 
 
 func _oni_blade() -> void:

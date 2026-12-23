@@ -63,6 +63,7 @@ func _broadcast(viewer: String) -> void:
 func run() -> void:
 	main.router.dispatch_callable = _capture
 	_test_oni_journal()
+	_test_spear_journal()
 	_test_choices()
 	_test_handover()
 	var before_last_hit := state.duplicate(true)
@@ -95,6 +96,16 @@ func run() -> void:
 	_broadcast(A)
 	check.call(not main.overlay_host.visible and main.router.end_turn.is_visible_in_tree(), "penalty exit restores board")
 	_test_public_casts()
+
+
+func _test_spear_journal() -> void:
+	for pair in [false, true]:
+		var journal := Battle.Journal.new()
+		var roll := {"id":1, "type":"attackRolled", "side":"a", "sides":4, "dice":[3,3] if pair else [1,4],
+			"die":12 if pair else 4, "pairMultiplier":2, "base":5, "flatBonus":3, "total":20 if pair else 12}
+		journal.sync(1, A, {"a":"甲","b":"乙"}, [roll], {}, [], [], 1.0, 1)
+		var formula := "对子 (3 + 3) × 2 + 修正 3 = 20" if pair else "取高(1, 4) + 修正 3 = 12"
+		check.call(journal.full_text().contains("攻击 2D4 · 基础 5 + " + formula), "战报按幸运之枪规则解释两颗骰点")
 
 
 func _test_oni_journal() -> void:

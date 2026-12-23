@@ -433,9 +433,11 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	# 先攻事件只有结果。按旅者已公开的装备和赐福还原上限，低点数也沿用相同骰底。
 	if event.get("type") == "initiativeRolled" and not enemy and actor.has("equipment"):
 		var rules := Rules.load_rules()
-		_sides = maxi(6, int(rules.limits.baseDie) + Selectors.bonus(actor, "dieSides", "initiative", rules))
+		_sides = maxi(int(rules.limits.minimumDie), int(rules.limits.baseDie) + Selectors.bonus(actor, "dieSides", "initiative", rules))
 	_subtotal = "—" if faces.is_empty() else str(int(dice.total))
 	_roll_text = "%s · D%d" % ["攻击" if attacking else "防御", _sides]
+	if dice.has("pairMultiplier") and faces.size() == 2:
+		_roll_text = "对子 ×%d" % int(dice.pairMultiplier) if faces[0] == faces[1] else "取高 · %d" % int(dice.die)
 
 
 func animate(side: String, event: Dictionary, progress: float, paired_hit := false, thrust := 0.0) -> void:
@@ -450,7 +452,7 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 	if not landed and not faces.is_empty():
 		roll.text = "掷骰中…"
 	elif initiative:
-		roll.text = "先攻 · D%d" % _sides if _sides > 6 else "先攻骰"
+		roll.text = "先攻 · D%d" % _sides if _sides != 6 else "先攻骰"
 	else:
 		roll.text = _roll_text
 	total.visible = landed

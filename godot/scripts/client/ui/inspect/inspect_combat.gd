@@ -15,14 +15,18 @@ static func dice(spec: Vector2i) -> String:
 static func traveler(player: Dictionary, role: String, value: int, pending: Array, battle: Dictionary = {}) -> Dictionary:
 	var rules := Rules.load_rules()
 	var stats := TravelerStats.new(player, pending, battle)
-	var result := stats.describe(role, value, true)
+	var locked := role == "attack" and not Round.attack_roll_effect(stats.visible, rules).is_empty()
+	var result := stats.describe(role, value, not locked)
 	var spec := Round.dice_spec(stats.visible, {}, rules, role, Round.new_roll_modifiers())
 	if role == "defense" and stats.visible.equipment.any(func(item): return item.kind == "slimeSuit"):
 		var handler: String = rules.equipment.slimeSuit.effects.beforeRoll.handler
 		spec.y = mini(spec.y, int(rules.handlers[handler].parameters.defenseSidesCap))
 	result.die = dice(spec)
 	var label := "攻击" if role == "attack" else "防御"
-	result.hint += "\n常驻%s骰 %s，临时效果在投骰时结算" % [label, result.die]
+	if locked:
+		result.hint += "\n普攻固定 %s，异点取高，同点总和翻倍" % result.die
+	else:
+		result.hint += "\n常驻%s骰 %s，临时效果在投骰时结算" % [label, result.die]
 	return result
 
 

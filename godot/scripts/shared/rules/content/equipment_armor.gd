@@ -101,6 +101,11 @@ static func steadfast_after_defensive_opposed_roll(context: Dictionary, _paramet
 		context.addBattleLog.call("坚毅披风比点落败，本次防御 +2。")
 
 
+static func soft_armor_before_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if context.dieKind == "attack":
+		context.modifiers.attackDamagePenalty += int(parameters.penalty)
+
+
 static func stoneheart_after_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if context.dieKind == "defense" and 1 in context.roll.dice:
 		context.modifiers.damageReduction += 3

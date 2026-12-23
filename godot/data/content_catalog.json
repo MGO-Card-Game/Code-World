@@ -1079,6 +1079,19 @@
       "name": "蓄势战锤",
       "rarity": "R"
     },
+    "luckySpear": {
+      "category": "weapon",
+      "categoryName": "武器",
+      "descriptionBlocks": [
+        {
+          "hook": "attackRoll",
+          "text": "普攻固定掷 2D{sides}。异点取较高值，同点则点数之和 ×{pairMultiplier}。"
+        }
+      ],
+      "keywords": [],
+      "name": "幸运之枪",
+      "rarity": "R"
+    },
     "monsterHunterBlade": {
       "category": "weapon",
       "categoryName": "武器",
@@ -1466,6 +1479,22 @@
       "keywords": [],
       "name": "石之戒指",
       "rarity": "SR"
+    },
+    "softArmor": {
+      "category": "armor",
+      "categoryName": "防具",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        },
+        {
+          "hook": "beforeRoll",
+          "text": "自身每次普通攻击造成的伤害 −{penalty}，最低为 0。"
+        }
+      ],
+      "keywords": [],
+      "name": "柔软铠甲",
+      "rarity": "R"
     },
     "stoneheartArmor": {
       "category": "armor",

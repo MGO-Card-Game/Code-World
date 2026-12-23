@@ -24,6 +24,11 @@ func run() -> void:
 	_same_ids(equipment, c.equipment.keys(), "装备图集和独立图标")
 	_asset("shop/oni_mask")
 	_asset("shop/oni_dusk")
+	for key in ["luckySpear","softArmor"]:
+		var icon := ShopArt.icon(key)
+		check.call(icon != null and icon.get_size() == Vector2(32, 32) and icon == ShopArt.equipment_icon(key)
+			and icon != ShopArt.icon("towerShield") and ShopArt.icon("luckySpear") != ShopArt.icon("softArmor"),
+			"商栈与战利品共用独立装备图标 " + key)
 	var awakened := ShopArt.icon("oniBladeAwakened")
 	check.call(awakened != null and awakened.get_size() == Vector2(32, 32) and awakened != ShopArt.icon("oniBlade"),
 		"里·鬼切有独立的 32 像素图标")

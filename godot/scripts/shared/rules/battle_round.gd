@@ -57,13 +57,30 @@ func _sync_pve_hp() -> void:
 static func new_roll_modifiers() -> Dictionary:
 	return {"flatBonus": 0, "dieSidesBonus": 0, "dieSidesCap": MAX_SAFE_INTEGER, "extraDice": 0,
 		"rollAttempts": 1, "rollSelection": "highest", "extremeFaces": false, "minimumRoll": 1,
-		"maxRollDice": 0, "fixedRollDice": 0, "fixedRollValue": 0, "bonusDamage": 0,
+		"maxRollDice": 0, "fixedRollDice": 0, "fixedRollValue": 0, "bonusDamage": 0, "attackDamagePenalty": 0,
 		"minimumDamage": 0, "extraAttacks": 0, "damageReduction": 0, "damageCap": MAX_SAFE_INTEGER,
 		"fullDamageOnFailedDefense": false, "halveDefenseTotal": false, "postRoundSelfHpLoss": 0}
 
 
+## 特殊攻击骰只用于战斗，地图检定仍使用常规骰子。
+static func attack_roll_effect(player: Dictionary, rules: Dictionary) -> Dictionary:
+	for item: Dictionary in player.get("equipment", []):
+		var effects: Dictionary = rules.equipment[item.kind].get("effects", {})
+		if effects.has("attackRoll"):
+			return effects.attackRoll
+	return {}
+
+
 ## 档案与实际投骰共用骰数和面数。查询规格不消耗随机数。
 static func dice_spec(player: Dictionary, encounter: Dictionary, rules: Dictionary, die_kind: String, modifiers: Dictionary) -> Vector2i:
+	if die_kind == "attack":
+		var effect := attack_roll_effect(player, rules)
+		if not effect.is_empty():
+			return Vector2i(2, int(rules.handlers[effect.handler].parameters.sides))
+	return standard_dice_spec(player, encounter, rules, die_kind, modifiers)
+
+
+static func standard_dice_spec(player: Dictionary, encounter: Dictionary, rules: Dictionary, die_kind: String, modifiers: Dictionary) -> Vector2i:
 	var sides_bonus: int
 	var count_bonus: int
 	if not player.is_empty():
@@ -79,8 +96,16 @@ static func dice_spec(player: Dictionary, encounter: Dictionary, rules: Dictiona
 
 
 func roll_for_side(side: String, die_kind: String, modifiers: Dictionary) -> Dictionary:
-	var spec := dice_spec(players.get(side, {}), battle, data, die_kind, modifiers)
-	return roll_dice(state, spec, modifiers)
+	var player: Dictionary = players.get(side, {})
+	if die_kind == "attack":
+		var effect := attack_roll_effect(player, data)
+		if not effect.is_empty():
+			var result := Handlers.dispatch_effect(effect, {"state":state}, data)
+			if not result.ok:
+				Handlers.reject(state, result)
+				return {}
+			return result.value
+	return roll_dice(state, standard_dice_spec(player, battle, data, die_kind, modifiers), modifiers)
 
 
 ## 战斗与地图检定共用逐颗投骰规则。调用方各自选择可生效的修正。
@@ -201,8 +226,11 @@ func _enemy_hooks(timing: String, extra: Dictionary) -> bool:
 func _emit_roll(kind: String, side: String, roll: Dictionary, modifiers: Dictionary) -> int:
 	var base := _stat(side, kind)
 	var total := base + int(roll.sum) + int(modifiers.flatBonus)
-	State.emit(state, {"type": kind + "Rolled", "side": side, "dice": roll.dice, "die": roll.sum,
-		"sides": roll.sides, "base": base, "flatBonus": modifiers.flatBonus, "total": total})
+	var event := {"type": kind + "Rolled", "side": side, "dice": roll.dice, "die": roll.sum,
+		"sides": roll.sides, "base": base, "flatBonus": modifiers.flatBonus, "total": total}
+	if roll.has("pairMultiplier"):
+		event.pairMultiplier = roll.pairMultiplier
+	State.emit(state, event)
 	return total
 
 
@@ -415,6 +443,8 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 		attack.flatBonus -= penalty
 		_log("霜冻侵蚀武器，本次攻击 −%d。" % penalty)
 	var attack_roll := roll_for_side(attacker, "attack", attack)
+	if attack_roll.is_empty():
+		return -1
 	var defense_roll := roll_for_side(defender, "defense", defense)
 	attack_context.roll = attack_roll
 	defense_context.roll = defense_roll
@@ -439,6 +469,11 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 		details.effectiveDefense = blocked
 		_log("里·鬼切使防御总值减半，原防御 %d 点，本次抵扣 %d 点。" % [defense_total, blocked])
 	var amount := maxi(0, maxi(0, attack_total - blocked) + int(attack.bonusDamage) - int(defense.damageReduction))
+	# 普攻输出代价不改攻防总值或比点。受击方的伤害上下限和受击装备仍在其后生效。
+	if attack.attackDamagePenalty > 0 and amount > 0:
+		var lost := mini(amount, attack.attackDamagePenalty)
+		amount -= lost
+		_log("柔软铠甲使本次普通攻击伤害 −%d。" % lost)
 	amount = mini(defense.damageCap, maxi(attack.minimumDamage, amount))
 	var hp_key := "hp" + defender.to_upper()
 	var hp_before: int = battle[hp_key]

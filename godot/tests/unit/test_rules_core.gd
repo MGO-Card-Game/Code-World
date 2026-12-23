@@ -13,6 +13,7 @@ func run() -> void:
 	_black_sun_shard()
 	_combat_equipment()
 	_knife_and_vest_shop()
+	_spear_and_armor_shop()
 	_commerce()
 
 
@@ -177,6 +178,41 @@ func _knife_and_vest_shop() -> void:
 		and offers[2].stock.kind == "wickerVest" and offers[2].price == 60, "同一商栈按 R 档出售刻刀，按 N 档出售背心")
 	check.call(Pve.Economy.salvage_equipment(s, buyer, offers[1].stock, r) == 20
 		and Pve.Economy.salvage_equipment(s, buyer, offers[2].stock, r) == 10, "自动回收按对应品质基价折半")
+
+
+func _spear_and_armor_shop() -> void:
+	var game := Game.new(108)
+	var s := game._state
+	var buyer: Dictionary = s.players[B]
+	buyer.gold = 260
+	s.rngSeed = 1523
+	s.phase = {"kind":"shop","shop":Shop.roll_shop_stock(s, buyer, r)}
+	check.call(game.submit(B, {"type":"buyShopOffer","offerId":1}) and game.submit(B, {"type":"buyShopOffer","offerId":2})
+		and game._state.players[B].gold == 0 and game.submit(B, {"type":"leaveShop"}), "在山脚商栈购买幸运之枪和柔软铠甲")
+	s = game._state
+	buyer = s.players[B]
+	check.call(buyer.equipment.map(func(item): return item.kind) == ["luckySpear","softArmor"]
+		and buyer.equipment.all(func(item): return Game.EngineRules.Forge.enhance_price(item, r) == 100),
+		"新装备按武器、防具入槽并按 R 档强化")
+	var ids: Array = buyer.equipment.map(func(item): return item.instanceId)
+	check.call(game.submit(B, Game.EngineRules.Trading.proposal(A, {"equipmentIds":ids}, {}))
+		and game.submit(A, {"type":"respondTrade","accept":true}), "交易移交两件新装备")
+	s = game._state
+	for seat in [A, B]:
+		var player: Dictionary = s.players[seat]
+		check.call(Pve.start_battle(s, player, "pve", "wolf", r), "换装后发起普通战斗")
+		var round_logic := BattleRound.new(s, r)
+		round_logic.battle.attacker = "a"
+		s.lastEvents.clear()
+		s.rngSeed = 8224
+		check.call(round_logic.resolve({}, {"fixedRollDice":1,"fixedRollValue":1}), "玩家对山狼攻击")
+		var roll: Dictionary = s.lastEvents.filter(func(e): return e.type == "attackRolled").front()
+		var damage: Dictionary = s.lastEvents.filter(func(e): return e.type == "battleDamage").front()
+		check.call(roll.sides == (4 if seat == A else 6) and roll.dice.size() == (2 if seat == A else 1)
+			and damage.amount == roll.total - int(r.enemies.wolf.defense) - 1 - int(seat == A)
+			and Pve.Selectors.combat_stat(player, "defense", r) == player.baseDefense + int(seat == A),
+			"只有新持有者掷 2D4、普攻伤害减一并获得防御属性")
+		Pve.finish_battle(s, player, s.phase.battle, "b", "山狼", r)
 
 
 func _commerce() -> void:

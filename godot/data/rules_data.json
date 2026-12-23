@@ -1611,6 +1611,17 @@
       "name": "蓄势战锤",
       "rarity": "R"
     },
+    "luckySpear": {
+      "category": "weapon",
+      "effects": {
+        "attackRoll": {
+          "handler": "equipment.luckySpear.effects.attackRoll"
+        }
+      },
+      "modifiers": [],
+      "name": "幸运之枪",
+      "rarity": "R"
+    },
     "monsterHunterBlade": {
       "category": "weapon",
       "effects": {
@@ -2037,6 +2048,33 @@
       "modifiers": [],
       "name": "石之戒指",
       "rarity": "SR"
+    },
+    "softArmor": {
+      "category": "armor",
+      "effects": {
+        "beforeRoll": {
+          "handler": "equipment.softArmor.effects.beforeRoll"
+        }
+      },
+      "modifiers": [
+        {
+          "die": "initiative",
+          "type": "dieSides",
+          "value": -2
+        },
+        {
+          "stat": "defense",
+          "type": "statBonus",
+          "value": 1
+        },
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": 2
+        }
+      ],
+      "name": "柔软铠甲",
+      "rarity": "R"
     },
     "stoneheartArmor": {
       "category": "armor",
@@ -3354,6 +3392,13 @@
       },
       "source": "content/equipment/weapons.ts#equipment.momentumHammer.effects.beforeRoll"
     },
+    "equipment.luckySpear.effects.attackRoll": {
+      "parameters": {
+        "sides": 4,
+        "pairMultiplier": 2
+      },
+      "source": "res://scripts/shared/rules/content/equipment_weapons.gd"
+    },
     "equipment.monsterHunterBlade.effects.beforeRoll": {
       "parameters": {
         "body.body[1].test.left.right": 2,
@@ -3497,6 +3542,12 @@
         "roundCap": 5
       },
       "source": "res://scripts/shared/rules/content/equipment_accessories.gd"
+    },
+    "equipment.softArmor.effects.beforeRoll": {
+      "parameters": {
+        "penalty": 1
+      },
+      "source": "res://scripts/shared/rules/content/equipment_armor.gd"
     },
     "equipment.stoneheartArmor.effects.afterRoll": {
       "parameters": {
@@ -4272,7 +4323,9 @@
       "dragonFang",
       "galeBlade",
       "luckyCloak",
-      "stoneRing"
+      "stoneRing",
+      "luckySpear",
+      "softArmor"
     ],
     "equipmentByCategory": {
       "accessory": [
@@ -4325,7 +4378,8 @@
         "wickerVest",
         "spikedPauldron",
         "riposteKiteShield",
-        "luckyCloak"
+        "luckyCloak",
+        "softArmor"
       ],
       "shoes": [
         "travelerBoots",
@@ -4366,7 +4420,8 @@
         "scoutShortbow",
         "shieldbreakerMace",
         "dragonFang",
-        "galeBlade"
+        "galeBlade",
+        "luckySpear"
       ]
     },
     "regions": {

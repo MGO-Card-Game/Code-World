@@ -9,8 +9,8 @@ const Map = preload("res://scripts/shared/rules/map.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 # 本机 12 同时覆盖报价、还价、拒绝与成交。108 仍用于开局和首战演出检查。
 const LOCAL_SEEDS = [52, 12, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 保留 check-room.ps1 的三组回放。三人 5 覆盖手牌取舍，四人 1829526068 覆盖第三席获胜，四人 1 覆盖多人同格、三张置换和第四席获胜。
-const GAMES = [[2, 37], [2, 6], [3, 108], [3, 5], [4, 1829526068], [4, 1]]
+# 保留 check-room.ps1 的三组回放。双人 37 覆盖三张置换，三人 12 覆盖手牌取舍，四人 1829526068 覆盖幸运之枪和柔软铠甲，四人 7 覆盖多人同格和第四席获胜。
+const GAMES = [[2, 37], [2, 6], [3, 108], [3, 12], [4, 1829526068], [4, 7]]
 const LIMIT := 11000
 var rules := Game.RulesData.load_rules()
 var _cursor: int

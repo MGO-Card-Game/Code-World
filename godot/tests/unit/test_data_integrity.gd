@@ -96,6 +96,13 @@ func _card_descriptions() -> void:
 			else:
 				check.call(info.replacesMovement == ("replacesMovement" in info.keywords)
 					and info.needsTarget == ("needsTarget" in info.keywords), "移动与目标限制 " + id)
+	check.call(c.equipment.luckySpear.rarity == "R" and c.equipment.luckySpear.category == "weapon"
+		and c.equipment.luckySpear.description.contains("2D4") and c.equipment.luckySpear.description.contains("之和 ×2"),
+		"幸运之枪显示固定攻击骰和对子倍率")
+	check.call(c.equipment.softArmor.rarity == "R" and c.equipment.softArmor.category == "armor"
+		and c.equipment.softArmor.description.begins_with("先攻骰上限 −2、防御 +1、防御骰上限 +2。")
+		and c.equipment.softArmor.description.contains("自身每次普通攻击造成的伤害 −1")
+		and c.equipment.towerShield.description == "防御骰上限 +2、先攻骰上限 −1。", "柔软铠甲独立于塔楼重盾")
 	check.call(c.equipment.sigilCarversKnife.rarity == "R" and c.equipment.sigilCarversKnife.description.begins_with("攻击 −1。")
 		and c.equipment.sigilCarversKnife.description.contains("不可强化") and c.equipment.sigilCarversKnife.description.contains("2 张"),
 		"符匠刻刀卡面列出攻击代价、强化限制和副本数")

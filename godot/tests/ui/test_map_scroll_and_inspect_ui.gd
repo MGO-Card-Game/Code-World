@@ -200,6 +200,12 @@ func _test_resources() -> void:
 	var wearer := hero.merged({"equipment": [{"instanceId":"suit", "kind":"slimeSuit"}]}, true)
 	check.call(InspectCombat.traveler(wearer, "defense", wearer.baseDefense, []).die == "D4",
 		"粘液服的档案防御骰显示 D4")
+	wearer = hero.merged({"equipment":[{"kind":"luckySpear","instanceId":"spear"},
+		{"kind":"blackSunShard","instanceId":"shard"}, {"kind":"softArmor","instanceId":"armor"}]}, true)
+	var fixed := InspectCombat.traveler(wearer, "attack", wearer.baseAttack, [])
+	check.call(fixed.die == "2D4" and fixed.hint.contains("异点取高") and not fixed.hint.contains("黑日碎片")
+		and InspectCombat.traveler(wearer, "defense", wearer.baseDefense + 1, []).die == "D8",
+		"档案标明普攻锁定和实际防御骰，不计入被覆盖的额外骰")
 	wearer = hero.merged({"equipment":[{"instanceId":"boots", "kind":"headwindBoots"}], "blessings":[],
 		"hp":20, "maxHp":20}, true)
 	var duel := {"kind":"pvp", "bPlayerId":A, "hpB":10}

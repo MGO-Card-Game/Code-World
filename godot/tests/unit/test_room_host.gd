@@ -19,6 +19,7 @@ func run() -> void:
 	_trade_timeout()
 	_trade()
 	_battle()
+	_spear_and_armor()
 	_pve_rewards()
 	_shop()
 	_coin_rain()
@@ -419,6 +420,29 @@ func _trade() -> void:
 	var recipient := sim.peer_for(target)
 	check.call(sim.act(sender, Trading.proposal(target, {}, {"gold":3})).is_empty() and sim.act(recipient, NO).is_empty()
 		and sim.host.snapshot().players == initial.players and sim.replay_matches(), "拒绝索赠不转移资源，整段可重放")
+
+
+func _spear_and_armor() -> void:
+	var sim := _encounter()
+	var game := sim.host._game
+	var s := game._state
+	for kind in ["luckySpear","softArmor"]:
+		Resources.grant_equipment(s, s.players[A], game._data, kind)
+	Pve.start_battle(s, s.players[A], "pvp", B, game._data, {"pvpResume":"turnComplete"})
+	s.phase.battle.attacker = "a"
+	s.rngSeed = 8224
+	sim.host._broadcast(true)
+	check.call(sim.act("a", {"type":"submitScrollChoice","side":"a","instanceIds":["scroll-1"]}).is_empty()
+		and sim.act("b", {"type":"submitScrollChoice","side":"b"}).is_empty(), "房主结算幸运之枪与力量卷轴")
+	for peer in ["a", "b", "c"]:
+		var view: Dictionary = sim.rooms[peer].state
+		var attack: Dictionary = view.lastEvents.filter(func(e): return e.type == "attackRolled").front()
+		var guard: Dictionary = view.lastEvents.filter(func(e): return e.type == "defenseRolled").front()
+		check.call(attack.dice.size() == 2 and attack.dice[0] == 3 and attack.dice[1] == 3 and attack.pairMultiplier == 2
+			and attack.die == 12 and attack.total == 20 and guard.total == 3 and view.phase.battle.hpB == 4, "联机各席看到相同原骰、倍率和扣血 " + peer)
+	var hp: int = game._state.phase.battle.hpB
+	check.call(sim.reconnect("b", "again").is_empty() and sim.rooms.again.state.lastEvents.is_empty()
+		and sim.rooms.again.state.phase.battle.hpB == hp, "回座保留普攻结算，不重复播放幸运之枪")
 
 
 func _battle() -> void:

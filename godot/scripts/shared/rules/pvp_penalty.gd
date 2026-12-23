@@ -22,15 +22,15 @@ func _init(draft: Dictionary, rules: Dictionary, tile_resolver: Callable) -> voi
 static func finish_pvp(draft: Dictionary, battle: Dictionary, winner_side: String, rules: Dictionary) -> bool:
 	var winner: Dictionary = draft.players[battle[winner_side + "PlayerId"]]
 	var loser: Dictionary = draft.players[battle.bPlayerId if winner_side == "a" else battle.aPlayerId]
-	var steps: int = rules.limits.pvpRetreatSteps
 	var mover := State.landing_player_id(draft)
-	var penalty := {"winnerId": winner.id, "loserId": loser.id, "retreatSteps": steps,
-		"tileIndex": draft.players[mover].position}
+	var penalty := {"winnerId": winner.id, "loserId": loser.id, "tileIndex": draft.players[mover].position}
 	# 落地者战败时跳过原格和后退落点。决斗契约本身也没有待结算的落点。
 	if loser.id == mover or battle.get("pvpResume") == "turnComplete":
 		penalty.resume = "turnComplete"
-	Movement.push_back(draft, loser, steps)
-	var line := "%s赢得相遇战，%s后退 %d 格至「%s」" % [winner.name, loser.name, steps, draft.map.tiles[loser.position].label]
+	var steps := Movement.push_back(draft, loser, rules.limits.pvpRetreatSteps)
+	penalty.retreatSteps = steps
+	var retreat := "后退 %d 格至" % steps if steps > 0 else "留在"
+	var line := "%s赢得相遇战，%s%s「%s」" % [winner.name, loser.name, retreat, draft.map.tiles[loser.position].label]
 	var waived: bool = (Economy.pvp_gold_transfer_amount(loser, rules) == 0 and loser.scrolls.is_empty()
 		and loser.equipment.is_empty() and Selectors.pvp_hp_transfer_amount(winner, loser, rules) == 0)
 	if waived:

@@ -8,6 +8,7 @@ func run() -> void:
 	_trade_capacity()
 	_trade_health()
 	_pvp_retreat()
+	_duel_at_camp()
 	_penalty()
 
 
@@ -140,22 +141,21 @@ func _pvp_retreat() -> void:
 		var cards: int = winner.scrolls.size()
 		loser.blessings = [{"kind":"unyieldingWill", "instanceId":"lose"}]
 		s.map.tiles[34].type = "spring"
-		s.map.tiles[61].type = "battle"
 		var progress: Dictionary = loser.stageProgress.duplicate(true)
 		Pve.start_battle(s, s.players[A], "pvp", B, r)
 		check.call(Pve.finish_battle(s, s.players[A], s.phase.battle, winner_side, "", r)
-			and s.phase.kind == "pvpPenalty" and s.phase.penalty.retreatSteps == 5
+			and s.phase.kind == "pvpPenalty" and s.phase.penalty.retreatSteps == 1
 			and loser.blessings.front().instanceId == "lose" and winner.blessings.front().instanceId == "win"
 			and winner.scrolls.size() == cards
-			and loser.position == 61 and winner.position == 34 and loser.hp == 9 and loser.stageProgress == progress,
-			"相遇战保留双方赐福，败方在山腰环内后退五格，经过营地与关门不回血、不计圈")
+			and loser.position == 33 and winner.position == 34 and loser.hp == 9 and loser.stageProgress == progress
+			and s.message.text.contains("后退 1 格"), "相遇战保留双方赐福，败方退到山腰营地即停，不回血、不计圈")
 		var moves: Array = s.lastEvents.filter(func(e): return e.type == "playerMoved")
 		check.call(moves.size() == 1 and moves[0].playerId == loser.id and moves[0].from == 34
-			and moves[0].to == 61 and moves[0].steps == -5, "仅败方播放一次逆向走格")
+			and moves[0].to == 33 and moves[0].steps == -1, "仅败方播放实际退回的一格")
 		check.call(game.submit(loser.id, {"type":"choosePvpPenalty", "choice":"gold"})
-			and game._state.players[loser.id].gold == 80 and game._state.players[loser.id].position == 61
+			and game._state.players[loser.id].gold == 80 and game._state.players[loser.id].position == 33
 			and game._state.phase.kind == ("springRoll" if winner.id == A else "turnComplete"),
-			"交付不重复后退，行动席获胜才结算原格泉水，后退落点不触发战斗")
+			"交付不重复后退，行动席获胜才结算原格泉水")
 
 	# 行动席无资源可交、胜者满血，直接跳过交付。用实际出牌路径检查胜负结算。
 	var game := Game.new(108)
@@ -176,6 +176,25 @@ func _pvp_retreat() -> void:
 		and game._state.phase.kind == "turnComplete" and game._state.players[A].position == 8
 		and game._state.players[A].blessings == s.players[A].blessings and game._state.players[B].blessings.is_empty(),
 		"无法支付时仍要后退，胜者有空槽也不夺赐福，跳过原格和后退落点")
+
+
+func _duel_at_camp() -> void:
+	var game := Game.new(108)
+	game._state.activePlayerId = A
+	game._state.players[A].scrolls = [{"kind":"duelContract", "instanceId":"duel"}]
+	game._state.players[B].position = 65
+	game._state.players[B].hp = 9
+	game._state.players[B].gold = 100
+	check.call(game.submit(A, {"type":"useMapScroll", "instanceId":"duel"})
+		and game.submit(A, {"type":"chooseScrollTarget", "targetId":B}), "可向峰顶营地中的玩家发起决斗")
+	var s := game._state
+	check.call(Pve.finish_battle(s, s.players[A], s.phase.battle, "a", "", r)
+		and s.phase.kind == "pvpPenalty" and s.phase.penalty.retreatSteps == 0
+		and s.players[B].position == 65 and s.players[B].hp == 9 and s.message.text.contains("留在")
+		and not s.lastEvents.any(func(e): return e.type == "playerMoved"), "营地战败不移动、不回血，也不产生走格动画")
+	check.call(game.submit(B, {"type":"choosePvpPenalty", "choice":"gold"})
+		and game._state.players[B].gold == 80 and game._state.players[B].position == 65
+		and game._state.phase.kind == "turnComplete", "原地战败照常交付一次代价")
 
 
 func _penalty() -> void:

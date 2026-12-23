@@ -2573,7 +2573,7 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "与可参战的目标原地决斗，败方后退 5 格并支付战败代价。"
+          "text": "与目标原地决斗。败方最多后退 5 格，退到营地即停，仍须支付代价。"
         }
       ],
       "drawable": true,

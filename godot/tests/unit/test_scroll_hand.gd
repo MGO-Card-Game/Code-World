@@ -233,7 +233,7 @@ func _penalty() -> void:
 				"行动席获胜，整理手牌后原格泉水仅结算一次")
 		else:
 			check.call(game.current_actor() == A and game._state.phase.kind == "turnComplete"
-				and game._state.players[A].position == 29, "胜者整理完毕，行动席已后退五格，不再结算原格泉水")
+				and game._state.players[A].position == 1, "胜者整理完毕，行动席已退至营地，不再结算原格泉水")
 
 
 func _stock(game: Game, place: String) -> void:

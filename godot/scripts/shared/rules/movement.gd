@@ -11,12 +11,17 @@ static func relative_position(region: Dictionary, origin: int, distance: int) ->
 	return start + posmod(origin - start + distance, size)
 
 
-## 相遇战败退只改变环内位置，不计圈、不休整，也不触发落点。
-static func push_back(state: Dictionary, player: Dictionary, steps: int) -> void:
+## PvP 败退最多到本阶段营地。返回实际步数，不计圈、不休整，也不触发落点。
+static func push_back(state: Dictionary, player: Dictionary, limit: int) -> int:
 	var origin: int = player.position
 	var region := BoardMap.region_for_position(state.map, origin)
+	var size := int(region.endIndex) - int(region.startIndex) + 1
+	var steps := mini(limit, posmod(origin - int(region.entryIndex), size))
+	if steps == 0:
+		return 0
 	player.position = relative_position(region, origin, -steps)
 	State.emit(state, {"type": "playerMoved", "playerId": player.id, "from": origin, "to": player.position, "steps": -steps})
+	return steps
 
 
 static func advance_along_loop(state: Dictionary, player: Dictionary, roll: int) -> Dictionary:

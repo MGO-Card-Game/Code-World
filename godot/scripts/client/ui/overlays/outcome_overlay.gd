@@ -183,8 +183,9 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		"pvpPenalty":
 			kicker.text = "相遇战代价"
 			title.text = "%s选择交付" % player.name
-			details.text = "%s获胜。败方已后退 %d 格，双方生命已回溯，消耗的卷轴不返还。" % [
-				state.players[decision.winnerId].name, decision.retreatSteps]
+			var retreat := "已后退 %d 格" % decision.retreatSteps if decision.retreatSteps > 0 else "留在营地"
+			details.text = "%s获胜。败方%s，双方生命已回溯，消耗的卷轴不返还。" % [
+				state.players[decision.winnerId].name, retreat]
 			waiting.text = "等待%s选择代价……" % player.name
 			if mine:
 				loss.present(player, state.pvpPenaltyAmounts, decision, options.locked)

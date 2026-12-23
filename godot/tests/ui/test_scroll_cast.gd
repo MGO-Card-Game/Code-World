@@ -30,8 +30,9 @@ func run() -> void:
 	await _inventory()
 	await _targeted()
 	await _duel()
-	await _lethal()
-	await _lethal(true)
+	await _lethal(10, 5)
+	await _lethal(3, 2)
+	await _lethal(1, 0, true)
 	await _boss()
 	_check_cast_text()
 	window.size = old_size
@@ -274,7 +275,7 @@ func _duel() -> void:
 	main._on_leave_room()
 
 
-func _lethal(mutual := false) -> void:
+func _lethal(origin: int, steps: int, mutual := false) -> void:
 	client.start_local_game(1)
 	main._skip_playback()
 	var game := client._local_host._game
@@ -282,6 +283,8 @@ func _lethal(mutual := false) -> void:
 	state.lastEvents = []
 	var kind := "mutualDestruction" if mutual else "heavyStrike"
 	var title := Catalog.scroll_name(kind)
+	state.players[A].position = origin
+	state.players[B].position = origin
 	state.players[A].scrolls = [{"kind":kind, "instanceId":"hit"}]
 	state.players[B].scrolls = [{"kind":"guard", "instanceId":"defend"}]
 	Pve.start_battle(state, state.players[A], "pvp", B, game._data)
@@ -300,21 +303,23 @@ func _lethal(mutual := false) -> void:
 			and client.room.state.phase.penalty.winnerId == A, "同归于尽亮牌只显示扣血，出牌方照常获胜")
 	var exposed := []
 	var verdict := ""
-	var saw_retreat := false
+	var moved := false
+	var retreat := "后退 %d 格" % steps if steps > 0 else "留在营地"
 	for i in 20:
 		if not main.playback.is_playing():
 			break
 		if main.playback.queue.current_event().type == "battleEnded":
 			verdict = main.battle_panel.duel.text
 		if main.playback.queue.current_event().type == "playerMoved":
-			saw_retreat = not verdict.is_empty() and not main.battle_panel.visible and not main.outcome_overlay.visible \
-				and main.board.travel.title.text.contains("后退 5 格")
+			moved = true
+			check.call(not verdict.is_empty() and not main.battle_panel.visible and not main.outcome_overlay.visible
+				and main.board.travel.title.text.contains(retreat), "战斗结束后按实际步数播放败退")
 		if cast.visible and cast.cards[0].visible:
 			exposed.append(cast.cards[0].card_name)
 		_advance(main.playback.queue.remaining_ms() + 0.01)
 	check.call(verdict == "战斗结束", "相遇战使用常规结算提示 " + title)
-	check.call(saw_retreat and main.board._positions[B] == 28 and main.outcome_overlay.visible
-		and main.outcome_overlay.details.text.contains("后退 5 格"), "先结束相遇战，再后退五格，最后显示交付界面 " + title)
+	check.call(moved == (steps > 0) and main.board._positions[B] == origin - steps and main.outcome_overlay.visible
+		and main.outcome_overlay.details.text.contains(retreat), "败退动画与交付提示一致 " + retreat)
 	check.call(exposed == [title] and not cast.visible, "提前击败时不亮出未结算的防守牌 " + title)
 	main._on_leave_room()
 

@@ -21,8 +21,9 @@ static func encounter(state: Dictionary, player: Dictionary, tile: Dictionary, d
 	var is_elite: bool = tile.type == "elite"
 	var pools: Dictionary = data.pools.regions[tile.region]
 	var kind := Weighted.pick_weighted(state, pools.elite if is_elite else pools.roaming)
+	var affix_chance: float = data.pools.eliteAffixChance if is_elite else data.pools.affixChance
 	var affix := ""
-	if not is_elite and State.next_random(state) < float(data.pools.affixChance):
+	if State.next_random(state) < affix_chance:
 		affix = Rarity.pick_by_rarity(state, data.pools.affixes, data.affixes,
 			data.rarity.order, data.rarity.tiers[data.rarity.defaultTier])
 	return start_battle(state, player, "pve", kind, data, {"stageId": tile.region, "tileIndex": tile.id}, affix)

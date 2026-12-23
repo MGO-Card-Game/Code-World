@@ -4138,7 +4138,8 @@
     "tunnelSalt": 1831565813
   },
   "pools": {
-    "affixChance": 0.2,
+    "affixChance": 0.35,
+    "eliteAffixChance": 0.2,
     "affixes": [
       "frenzied",
       "ironclad",

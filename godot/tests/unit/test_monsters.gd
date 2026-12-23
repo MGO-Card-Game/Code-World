@@ -5,7 +5,9 @@ const FIXED_ONE := {"fixedRollDice":1, "fixedRollValue":1}
 
 
 func run() -> void:
+	_affix_chances()
 	_golem_encounter()
+	_elite_affix()
 	_rock_armor()
 	_cunning()
 	_flesh_attacks()
@@ -17,6 +19,20 @@ func _monster(kind: String, affix := "") -> BattleRound:
 	check.call(Pve.start_battle(state, state.players[A], "pve", kind, r, {}, affix), "开战 " + affix + kind)
 	state.phase.battle.attacker = "a"
 	return BattleRound.new(state, r)
+
+
+func _affix_chances() -> void:
+	# 抽怪后的第二个随机数分别约为 34.62%、35.11%、19.82%、20.07%。
+	for sample: Array in [["battle", 1054, true], ["battle", 4279, false], ["elite", 2269, true], ["elite", 4591, false]]:
+		var state := Game.new(108)._state
+		state.rngSeed = sample[1]
+		var tile := {"type":sample[0], "region":"foothill", "id":2}
+		check.call(Pve.encounter(state, state.players[A], tile, r)
+			and state.phase.battle.has("enemyAffix") == sample[2], "漫游怪 35%、精英怪 20% 的词条判定 " + str(sample))
+	var boss := Game.new(108)._state
+	boss.rngSeed = 1
+	check.call(Pve.encounter(boss, boss.players[A], {"type":"boss", "region":"summit", "enemyId":"dragon"}, r)
+		and not boss.phase.battle.has("enemyAffix"), "首领仍不参与词条判定")
 
 
 func _golem_encounter() -> void:
@@ -36,6 +52,21 @@ func _golem_encounter() -> void:
 			and player.stageProgress[region].eliteVictories == 1
 			and player.equipment.size() == 1 and player.scrolls.size() == 1,
 			region + " 初始攻击无卷轴可击败石像守卫，计入精英胜场并发放装备和卷轴")
+
+
+func _elite_affix() -> void:
+	var state := Game.new(108)._state
+	var player: Dictionary = state.players[A]
+	state.rngSeed = 13871
+	check.call(Pve.encounter(state, player, {"type":"elite", "region":"summit", "id":0}, r)
+		and state.phase.battle.enemyId == "golem" and state.phase.battle.get("enemyAffix") == "cunning",
+		"精英格从本区精英池抽出石像守卫，再抽中狡黠")
+	var duel := BattleRound.new(state, r)
+	check.call(duel.battle.hpB == 30 and duel.enemy_stats.name == "狡黠的石像守卫", "词条精英增加 2 点生命并显示词条名")
+	duel.deal_battle_damage("a", "b", 10, str)
+	check.call(duel.battle.hpB == 30 and duel.battle.get("cunningUsed", false), "岩甲减伤后狡黠免除首次伤害")
+	duel.deal_battle_damage("a", "b", 10, str)
+	check.call(duel.battle.hpB == 25, "狡黠消耗后岩甲继续减伤")
 
 
 func _rock_armor() -> void:

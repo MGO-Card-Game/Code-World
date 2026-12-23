@@ -31,7 +31,7 @@ func run() -> void:
 	var strike: String = r.handlers[r.equipment.dragonFang.effects.onAttackRoundStart.handler].parameters.scroll
 	check.call(strike in r.pools.scrolls and r.scrolls[strike].rarity == "SR" and "beforeAttackRoll" in r.scrolls[strike].timings
 		and c.equipment.dragonFang.description.contains(c.scrolls[strike].name), "巨龙之牙发放现有常规 SR 卷轴，与卡面一致")
-	_same_ids(r.pools.affixes, r.affixes.keys(), "漫游怪词条池")
+	_same_ids(r.pools.affixes, r.affixes.keys(), "漫游怪和精英怪共用词条池")
 	_same_ids(r.pools.affixes.filter(func(id): return r.affixes[id].rarity == "SR"), ["cornered", "cunning"], "SR 词条平分档位权重")
 	var cunning: Dictionary = c.eliteAffixes.cunning
 	check.call(cunning.name == "狡黠的" and cunning.rarity == "SR" and cunning.keywords.is_empty()
@@ -199,7 +199,7 @@ func _prices_and_weights() -> void:
 	check.call(total == 100 and r.economy.treasureGold == 50 and r.economy.treasureJackpotGold == 300,
 		"宝箱总权重 100，普通金币与 2% 大奖金额独立")
 	_weights(r.blessings.values().map(func(item): return item.weight), "赐福")
-	for chance in [r.map.tunnelChance, r.pools.affixChance]:
+	for chance in [r.map.tunnelChance, r.pools.affixChance, r.pools.eliteAffixChance]:
 		check.call(chance >= 0 and chance <= 1, "概率范围 " + str(chance))
 
 

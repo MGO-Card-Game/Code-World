@@ -50,6 +50,8 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 点击战斗立绘查看怪物属性、骰面和特殊能力。普通怪物使用紧凑窗口，有词条或技能时自动展开。从守关门查看首领时显示挑战条件和胜负结果。战斗中显示当前阶段、生命阈值与技能预警。峰顶巨龙的「真·巨龙打击」按查看时的防御和装备减伤试算，后续出牌或装备状态变化可能改变结果。玩家卷轴「巨龙打击」造成 10 点直接伤害，无视防御。
 
+要试玩带词条的精英怪，在仓库根目录运行 `godot --path godot -- --local-seed=312`，选择「本机双人」，第一步直接掷骰即可遇到「狡黠的腐沼巫兽」。点击立绘可以同时查看「狡黠的」和「蚀骨咒」。换成种子 `6` 可遇到「锋锐的刃脊头狼」。
+
 [开场](../docs/work-orders/reference/wo15.5/battle/opening-960x540.png)先显示一组对阵名，随后双方通常同时掷[先攻骰](../docs/work-orders/reference/wo15.5/battle/initiative-960x540.png)。1× 时这两段分别用时 0.70 秒、0.76 秒，2× 时减半。先攻点数落定后，先行动的一方亮起金圈。若仅一方持有「逐风者」，则直接亮起金圈并显示 0.70 秒先攻提示，跳过掷骰。悬停或聚焦立绘可查看姓名与攻守身份。
 
 [霜牙巨兽](../docs/work-orders/reference/wo15.5/giants/frostFang-exchange-960x540.png)从上方探出冰崖，旅者背向镜头站在下方。[峰顶巨龙](../docs/work-orders/reference/wo15.5/giants/summit/dragon-exchange-960x540.png)从右上方俯身，前爪扣住祭坛边缘。旅者站在左下方，侧背向镜头。金圈标明攻击方，箭头指向防守方。峰顶的骰子与合计横排在剑尖和龙爪之间。右上角可展开[战斗记录](../docs/work-orders/reference/wo15.5/giants/summit/dragon-log-960x540.png)查看回合与每一颗骰子的点数。点首领可查看完整立绘。[山匪头目](../docs/work-orders/reference/wo15.5/giants/banditChief-960x540.png)、普通战、精英战和 PvP 保留左右对峙。

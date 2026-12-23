@@ -129,6 +129,14 @@ func _battles(region: Dictionary, i: int) -> void:
 	_win(cards, normal, 89, [base])
 	check.call(hero.scrolls.map(func(item): return r.scrolls[item.kind].rarity) == [["N","R"],["R","R"],["R","SR"]][i],
 		region.id + " 普通怪和战争财阀都用本层卷轴档")
+	var enhanced := Game.new(108)._state
+	hero = enhanced.players.player1
+	hero.scrolls.clear()
+	_win(enhanced, elite.merged({"enemyAffix":"honed"}), 10809, [base, base, bonus])
+	check.call(enhanced.phase.notice.elite and hero.stageProgress[region.id].eliteVictories == 1
+		and hero.scrolls.size() == 1 and hero.equipment.size() == 1
+		and r.equipment[hero.equipment[0].kind].rarity == ["SR","SR","PR"][i],
+		region.id + " 词条精英保留精英掉落，胜场只记一次，另发词条金币")
 	var full := Game.new(108)._state
 	hero = full.players.player1
 	hero.blessings = [{"kind":"midasTouch"}]

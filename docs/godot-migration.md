@@ -30,6 +30,7 @@
 | [WO29 · 鞋具效果调整](work-orders/wo29-boots-rework.md) | 部分完成 | 逆风长靴、猎踪靴已实施，士兵行军靴保留原效果。 | 恢复后继续处理[士兵行军靴](work-orders/wo29-boots-rework.md#32-士兵行军靴)的额外移动。 |
 | [WO32 · 武器与防具调整](work-orders/wo32-equipment-rework.md) | 部分完成 | 已重做疾风之刃、沉重壁垒、符匠刻刀和藤编背心。藤编背心保留 N。 | 按[已确认口径](work-orders/wo32-equipment-rework.md#5-已确认口径)新增幸运之枪、蛞蝓杀手和柔软铠甲。 |
 | [WO33 · 新增七张战斗卷轴](work-orders/wo33-new-battle-scrolls.md) | 待确认 | 已列出 5 张 SR、2 张 R 卷轴的候选效果。 | 确认[七项规则](work-orders/wo33-new-battle-scrolls.md#5-待确认口径)，包括回手时机、自伤结算和入池范围。 |
+| [WO37 · PvE 战后卷轴三选一](work-orders/wo37-pve-scroll-rewards.md) | 待实施 | 已列出独立装备掉落、分层卷轴权重、词条精英与首领保底。 | 接入奖励总览和选牌，验证满手取舍、回座与整局收益。 |
 
 ## 当前架构
 

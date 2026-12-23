@@ -9,8 +9,8 @@ const Map = preload("res://scripts/shared/rules/map.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 # 本机 12 同时覆盖报价、还价、拒绝与成交。108 仍用于开局和首战演出检查。
 const LOCAL_SEEDS = [52, 12, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 保留 check-room.ps1 的三组回放。三人 2 覆盖第三席获胜，四人 1829526068 覆盖手牌取舍和多人同格，四人 3 覆盖三张置换和第四席获胜。
-const GAMES = [[2, 37], [2, 6], [3, 108], [3, 2], [4, 1829526068], [4, 3]]
+# 保留 check-room.ps1 的三组回放。四人 1829526068 覆盖第三席获胜和手牌取舍，四人 1 覆盖多人同格、三张置换和第四席获胜。
+const GAMES = [[2, 37], [2, 6], [3, 108], [3, 2], [4, 1829526068], [4, 1]]
 const LIMIT := 11000
 var rules := Game.RulesData.load_rules()
 var _cursor: int
@@ -92,6 +92,28 @@ func _trade(state: Dictionary, trade: Dictionary) -> void:
 			_offer(Trading.proposal(trade.fromId, {"gold":1}, {"gold":price}, true), 3)
 
 
+func _equipment(state: Dictionary, choice: Dictionary, action: Dictionary) -> void:
+	_offer(action, 3)
+	var offered: Dictionary = rules.equipment[choice.offered.kind]
+	for item in state.players[choice.playerId].equipment:
+		var old: Dictionary = rules.equipment[item.kind]
+		if old.category == offered.category:
+			_offer(action.merged({"replaceInstanceId":item.instanceId}),
+				12 if rules.rarity.order.find(offered.rarity) >= rules.rarity.order.find(old.rarity) else 0.1)
+
+
+func _pve_reward(state: Dictionary, notice: Dictionary) -> void:
+	var id: int = notice.revealAfterEventId
+	if notice.has("equipmentChoice"):
+		_equipment(state, notice.equipmentChoice, {"type":"choosePveEquipment", "rewardId":id})
+	if not notice.has("selectedScroll"):
+		for kind: String in notice.scrollOptions:
+			_offer({"type":"choosePveScroll", "rewardId":id, "option":kind}, 1 + rules.rarity.order.find(rules.scrolls[kind].rarity))
+		_offer({"type":"skipPveScroll", "rewardId":id}, 2 if state.players[notice.playerId].scrolls.size() >= 19 else 0.35)
+	elif not notice.has("equipmentChoice"):
+		_offer({"type":"acknowledgePveReward", "rewardId":id})
+
+
 func _candidates(state: Dictionary, advance: bool) -> void:
 	_pool.clear()
 	var player: Dictionary = state.players[Game.State.landing_player_id(state)]
@@ -144,14 +166,7 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 					_offer({"type":"choosePvpPenalty", "choice":"resource", "resourceType":kind, "instanceId":item.instanceId})
 			_offer({"type":"choosePvpPenalty", "choice":"gold"})
 			_offer({"type":"choosePvpPenalty", "choice":"hp"})
-		"equipmentChoice":
-			_offer({"type":"chooseEquipment"}, 3)
-			var offered: Dictionary = rules.equipment[p.choice.offered.kind]
-			for item in state.players[p.choice.playerId].equipment:
-				var old: Dictionary = rules.equipment[item.kind]
-				if old.category == offered.category:
-					_offer({"type":"chooseEquipment", "replaceInstanceId":item.instanceId},
-						12 if rules.rarity.order.find(offered.rarity) >= rules.rarity.order.find(old.rarity) else 0.1)
+		"equipmentChoice": _equipment(state, p.choice, {"type":"chooseEquipment"})
 		"blessingChoice":
 			_offer({"type":"chooseBlessing", "replace":false})
 			for item in state.players[p.choice.winnerId].blessings:
@@ -194,7 +209,7 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 			for option in ["attackToDefense", "defenseToAttack", "decline"]: _offer({"type":"chooseMapEventHarmony", "option":option})
 		"statGrowthChoice":
 			for option in ["attack", "defense", "maxHp"]: _offer({"type":"chooseStatGrowth", "option":option}, 12 if option == "attack" else 1)
-		"pveReward": _offer({"type":"acknowledgePveReward"})
+		"pveReward": _pve_reward(state, p.notice)
 		"treasureReward": _offer({"type":"acknowledgeTreasureReward"})
 		"blessingReward": _offer({"type":"acknowledgeBlessingReward"})
 		"mapEventNotice":

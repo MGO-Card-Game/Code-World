@@ -9,6 +9,7 @@ const JourneyArt = preload("res://scripts/client/ui/art/journey_art.gd")
 const FinalStandings = preload("res://scripts/client/ui/overlays/final_standings.gd")
 const GrowthCard = preload("res://scripts/client/ui/overlays/growth_card.gd")
 const Replacement = preload("res://scripts/client/ui/overlays/replacement_choice.gd")
+const PveView = preload("res://scripts/client/ui/overlays/pve_reward_view.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const EMBLEMS := {
 	"bossGateChoice": "key",
@@ -25,6 +26,7 @@ var standings := FinalStandings.new()
 var art := JourneyArt.new()
 var boss_skills := Label.new()
 var comparison := Replacement.new()
+var victory := PveView.new()
 var _decision := ""
 var _growth_before := {}
 
@@ -45,15 +47,31 @@ func _ready() -> void:
 	body.add_child(comparison)
 	_reward_footer.add_child(comparison.footer)
 	comparison.chosen.connect(action_requested.emit)
+	body.add_child(victory)
+	_reward_footer.add_child(victory.footer)
+	header.add_child(victory.tools)
+	header.move_child(victory.tools, 0)
+	victory.action_requested.connect(action_requested.emit)
+	victory.heading_changed.connect(func(heading: String, subtitle: String) -> void:
+		kicker.text = heading
+		title.text = subtitle
+		body_scroll.scroll_vertical = 0
+		queue_redraw())
 
 
 func _draw() -> void:
-	art.draw(self)
+	if victory.visible:
+		victory.draw_backdrop(self)
+	else:
+		art.draw(self)
 
 
 func _set_phase_key(key: Array) -> void:
 	if key == phase_key:
 		return
+	if victory.visible:
+		victory.clear()
+		queue_redraw()
 	if not _decision.is_empty():
 		loss.clear()
 		standings.clear()
@@ -190,7 +208,10 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			if mine:
 				loss.present(player, state.pvpPenaltyAmounts, decision, options.locked)
 		"pveReward":
-			_show_reward(decision, player.name, mine, playback, state.phase.get("handPending", false))
+			options.hide()
+			waiting.hide()
+			victory.presentation_rate = loot.presentation_rate
+			victory.present(decision, player, mine, options.locked)
 		"equipmentChoice", "blessingChoice":
 			_show_comparison(decision, player, mine, kind == "blessingChoice", state.playerDerived[owner])
 		"scrollDiscardChoice":
@@ -240,7 +261,7 @@ func _show_pickup(state: Dictionary, viewer: String, playback: Playback) -> bool
 		elif phase_key.size() == 3 and phase_key[0] == "pickup" and phase_key[1] == viewer and phase_key[2] + 1 == int(ev.id):
 			title.text = ev.text
 			return true
-	if ev.type not in PICKUPS or not ev.has("kind") or ev.get("reason") == "trade":
+	if ev.type not in PICKUPS or not ev.has("kind") or ev.get("reason") in ["trade", "pveReward"]:
 		return false
 	var public_scroll: bool = ev.type == "scrollTransferred" and ev.has("publicSource")
 	if not public_scroll:
@@ -353,7 +374,7 @@ func _show_treasure(notice: Dictionary, player_name: String, mine: bool, playbac
 	if notice.empty:
 		loot.present([LootCards.item("empty", "", "", "箱子里空空如也。")])
 	else:
-		loot.show_loot(notice, playback.queue.seen_events(), int(playback.queue.current_event().get("id", 0)), true)
+		loot.show_treasure(notice, playback.queue.seen_events(), int(playback.queue.current_event().get("id", 0)))
 	waiting.text = "等待%s确认开箱结果……" % player_name
 	if mine:
 		var label := "继续前行" if notice.empty else "收下奖励"
@@ -421,19 +442,3 @@ func sync_growth_rate(speed: float) -> void:
 	if _decision == "statGrowthChoice":
 		for button: Button in options.get_children():
 			button.get_node("Growth").set_rate(speed)
-
-
-func _show_reward(notice: Dictionary, player_name: String, mine: bool, playback: Playback, hand_pending: bool) -> void:
-	title.text = "%s击败了%s" % [player_name, notice.enemyName]
-	kicker.text = "精英战胜利" if notice.get("elite", false) else "战斗胜利"
-	for reward: Dictionary in notice.get("rewards", []):
-		if reward.source == "boss":
-			kicker.text = "首领战胜利"
-			break
-	loot.show_loot(notice, playback.queue.seen_events(), int(playback.queue.current_event().get("id", 0)))
-	details.visible = loot.get_child_count() == 0
-	details.text = "本场没有战利品。" if details.visible else ""
-	waiting.text = "等待%s确认奖励" % player_name
-	if mine:
-		var label := "收下奖励并选择成长" if notice.get("statGrowth", false) else "收下奖励"
-		_claim("acknowledgePveReward", "整理手牌" if hand_pending else label)

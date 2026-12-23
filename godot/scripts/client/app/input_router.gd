@@ -121,6 +121,8 @@ func handle_unhandled_key(event: InputEvent) -> bool:
 	if overlay_host.can_finish_playback():
 		skip_requested.emit()
 		return true
+	if overlay_host.outcome_overlay.victory.go_back():
+		return true
 	if game_panel.visible and not overlay_host.visible:
 		if roster.info_card.visible or board_controls.view_tools.visible:
 			board_controls.close_popups()

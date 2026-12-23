@@ -5,6 +5,7 @@ const MapEvents = preload("res://scripts/shared/rules/map_events.gd")
 const Casino = preload("res://scripts/shared/rules/casino.gd")
 const Stages = preload("res://scripts/shared/rules/stages.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
+const PveRewards = preload("res://scripts/shared/rules/pve_rewards.gd")
 const State = preload("res://scripts/shared/rules/state.gd")
 
 
@@ -60,7 +61,8 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 		"withdrawTrade": return phase.kind == "tradeOffer" and actor == phase.trade.fromId
 		"buyBossKey", "chooseBossChallenge": return phase.kind == "bossGateChoice" and phase.choice.playerId == actor
 		"chooseBlessing": return phase.kind == "blessingChoice" and phase.choice.winnerId == actor
-		"acknowledgePveReward": return phase.kind == "pveReward" and phase.notice.playerId == actor
+		"choosePveScroll", "skipPveScroll", "choosePveEquipment", "acknowledgePveReward":
+			return PveRewards.can_respond(phase, action) and phase.notice.playerId == actor
 		"acknowledgeTreasureReward": return phase.kind == "treasureReward" and phase.notice.playerId == actor
 		"acknowledgeBlessingReward": return phase.kind == "blessingReward" and phase.notice.playerId == actor
 		"rollCoinRain", "chooseMapEventCheck", "exchangeEventScrolls", "chooseLakeGoddess", "acknowledgeMapEvent":

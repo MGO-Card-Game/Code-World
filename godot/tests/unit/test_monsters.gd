@@ -50,8 +50,8 @@ func _golem_encounter() -> void:
 				break
 		check.call(state.phase.kind == "pveReward" and state.phase.notice.elite
 			and player.stageProgress[region].eliteVictories == 1
-			and player.equipment.size() == 1 and player.scrolls.size() == 1,
-			region + " 初始攻击无卷轴可击败石像守卫，计入精英胜场并发放装备和卷轴")
+			and player.equipment.size() == 1 and player.scrolls.is_empty() and state.phase.notice.scrollOptions.size() == 3,
+			region + " 初始攻击无卷轴可击败石像守卫，计入精英胜场并获得装备及三选一")
 
 
 func _elite_affix() -> void:

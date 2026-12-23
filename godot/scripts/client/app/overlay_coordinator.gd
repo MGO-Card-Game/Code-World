@@ -35,6 +35,7 @@ const EquipmentSale = preload("res://scripts/client/ui/overlays/equipment_sale.g
 var _inspect_battle_instance := -1
 var _minimized_decision_key := ""
 var _inspecting_shop: Array = []
+var _inspecting_reward := false
 var playback: Playback
 var router: Router
 var board: Board
@@ -70,6 +71,7 @@ func bind_game(controller: Playback, actions: Router, map_board: Board, roster: 
 	router.camp_shop_requested.connect(_set_camp_shop_open.bind(true))
 	shop_casino_overlay.camp_exit_requested.connect(_set_camp_shop_open.bind(false))
 	shop_casino_overlay.counter.bag.pressed.connect(_inspect_shop_inventory)
+	outcome_overlay.victory.bag.pressed.connect(_inspect_reward_inventory)
 	for button: Button in [shop_casino_overlay.counter.recycle, shop_casino_overlay.receipt_recycle, forge_overlay.recycle]:
 		button.pressed.connect(func() -> void:
 			if button.is_visible_in_tree() and not button.disabled:
@@ -99,6 +101,7 @@ func bind_game(controller: Playback, actions: Router, map_board: Board, roster: 
 
 
 func change_viewer() -> void:
+	_inspecting_reward = false
 	inspect_overlay.dismiss()
 	hand_overlay.clear()
 	equipment_sale.clear()
@@ -110,6 +113,7 @@ func reset_inspection() -> void:
 
 
 func reset_decisions() -> void:
+	_inspecting_reward = false
 	_minimized_decision_key = ""
 	_inspecting_shop = []
 
@@ -145,7 +149,7 @@ func set_request_pending(room: Dictionary, pending: bool) -> void:
 		_sync_overlay_visibility(room.state, room.seat)
 	elif outcome_overlay.comparison.visible:
 		outcome_overlay.comparison.set_locked(pending or playback.is_playing())
-	elif not outcome_overlay.phase_key.is_empty() and outcome_overlay.phase_key[0] in ["scrollDiscardChoice", "pvpPenalty", "statGrowthChoice", "bossGateChoice"]:
+	elif not outcome_overlay.phase_key.is_empty() and outcome_overlay.phase_key[0] in ["scrollDiscardChoice", "pvpPenalty", "statGrowthChoice", "bossGateChoice", "pveReward"]:
 		refresh_requested.emit()
 	elif not map_event_overlay.phase_key.is_empty():
 		map_event_overlay.set_game_state(room.state, room.seat, playback, router, pending)
@@ -215,6 +219,7 @@ func _sync_overlay_visibility(state: Dictionary, viewer: String) -> void:
 		restore_label = "返回观战"
 	if pending_key != _minimized_decision_key:
 		_minimized_decision_key = ""
+		_inspecting_reward = false
 	router.restore.text = restore_label
 	router.restore.visible = not restore_label.is_empty()
 	shop_casino_overlay.sync_scenery(state, viewer, playback, outcome_overlay.visible or hand_overlay.selling(),
@@ -252,6 +257,7 @@ func _restore_decision() -> void:
 	if _minimized_decision_key.is_empty():
 		return
 	_minimized_decision_key = ""
+	_inspecting_reward = false
 	inspect_overlay.dismiss()
 	refresh_requested.emit()
 
@@ -320,6 +326,16 @@ func _inspect_shop_inventory() -> void:
 	inspect_overlay.close_button.grab_focus()
 
 
+func _inspect_reward_inventory() -> void:
+	var button := outcome_overlay.victory.bag
+	if not button.is_visible_in_tree() or button.disabled:
+		return
+	_inspecting_reward = true
+	_minimize_decision(outcome_overlay)
+	open_resources(_read_room.call().seat)
+	inspect_overlay.close_button.grab_focus()
+
+
 func _open_boss(region_id: String) -> void:
 	if can_inspect():
 		inspect_overlay.open_boss(region_id)
@@ -327,6 +343,11 @@ func _open_boss(region_id: String) -> void:
 
 
 func close_inspect() -> void:
+	if _inspecting_reward:
+		_restore_decision()
+		if outcome_overlay.victory.bag.is_visible_in_tree():
+			outcome_overlay.victory.bag.grab_focus()
+		return
 	var return_to_shop := not _inspecting_shop.is_empty()
 	_inspecting_shop = []
 	inspect_overlay.dismiss()

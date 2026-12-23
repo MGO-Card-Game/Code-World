@@ -19,6 +19,7 @@ func run() -> void:
 	_trade_timeout()
 	_trade()
 	_battle()
+	_pve_rewards()
 	_shop()
 	_coin_rain()
 	_event_checks()
@@ -180,11 +181,11 @@ func _lobby() -> void:
 	var sim := Sim.new()
 	var host := sim.host
 	var versions := Protocol.versions()
-	check.call(versions.content.length() == 64 and versions.protocol == 4, "内容指纹与房间演出倍速协议版本")
+	check.call(versions.content.length() == 64 and versions.protocol == 5, "内容指纹与战后选牌协议版本")
 	check.call(not host.create("a", "房主", 5).is_empty() and host.create("a", "房主", 4).is_empty(), "房间只接纳两至四席")
 	check.call(not host.start("a").is_empty(), "一人不能开局")
 	check.call(host.join("x", "路人", versions).contains("成员") and not sim.rooms.has("x"), "拒绝未经验证的来客")
-	check.call(host.join("b", "客人", versions.merged({"protocol":3}, true)).contains("协议") and not sim.rooms.has("b"),
+	check.call(host.join("b", "客人", versions.merged({"protocol":4}, true)).contains("协议") and not sim.rooms.has("b"),
 		"协议版本不兼容，不发视图")
 	check.call(host.join("b", "客人", versions.merged({"content":"old"}, true)).contains("内容") and not sim.rooms.has("b"),
 		"内容版本不兼容，不发视图")
@@ -459,6 +460,49 @@ func _battle() -> void:
 	stale.requestId = sim.rooms.b.nextRequestId
 	check.call(not sim.host.receive("b", Protocol.encode(stale)).is_empty() and sim.host.snapshot().phase.battle.choiceB.status == "pending",
 		"上一轮从未收到的战斗请求不能代替新一轮选择")
+
+
+func _pve_rewards() -> void:
+	# 二席首掷遇到狡黠的腐沼巫兽。走完真实战斗，回座与回放不依赖写入房主的测试数据。
+	for finish in ["claim", "timeout", "skip", "pending"]:
+		var sim := Sim.new([312])
+		check.call(sim.open(2).is_empty() and sim.act("b", ROLL).is_empty(), "开局进入词条精英战")
+		for i in 40:
+			if sim.rooms.b.state.phase.kind != "battle": break
+			check.call(sim.act("b", {"type":"submitScrollChoice","side":"a","instanceIds":[]}).is_empty(), "正常出手")
+		var phase: Dictionary = sim.rooms.b.state.phase
+		check.call(phase.kind == "pveReward" and phase == sim.rooms.a.state.phase, "所有席位看到相同的奖励总览")
+		if phase.kind != "pveReward": return
+		var id: int = phase.notice.revealAfterEventId
+		var pick := {"type":"choosePveScroll", "rewardId":id, "option":phase.notice.scrollOptions[1]}
+		var skip := {"type":"skipPveScroll", "rewardId":id}
+		var claim := {"type":"acknowledgePveReward", "rewardId":id}
+		var before: Array = sim.rooms.b.state.players[B].scrolls
+		check.call(phase.notice.rewardTier == "affixedElite" and not sim.act("a", pick).is_empty()
+			and not sim.act("b", claim).is_empty() and sim.reconnect("b", "back").is_empty()
+			and sim.rooms.back.state.phase == phase, "越权和提前继续无效，回座后三张牌和顺序不变")
+		if finish != "pending":
+			var packet := sim.request("back", skip if finish == "skip" else pick)
+			check.call(sim.host.receive("back", packet).is_empty(), "提交卷轴决定")
+			var chosen := sim.host.snapshot()
+			sim.host.receive("back", packet)
+			check.call(not sim.act("back", pick).is_empty() and not sim.act("back", skip).is_empty()
+				and chosen == sim.host.snapshot() and sim.reconnect("back", "back2").is_empty()
+				and sim.rooms.a.state.phase == sim.rooms.back2.state.phase and sim.rooms.a.state.players[B].scrolls == before
+				and sim.rooms.a.state.phase.notice.selectedScroll == ("" if finish == "skip" else pick.option),
+				"重复提交和重传不改选择，已选或已跳过结果回座后公开且尚未发牌")
+		if finish in ["pending", "timeout"]:
+			sim.host.disconnect_peer("back" if finish == "pending" else "back2")
+			sim.advance(Sim.Host.GRACE_MS)
+		else:
+			check.call(sim.act("back2", claim).is_empty() and not sim.act("back2", claim).is_empty(), "整批确认只生效一次")
+		var after := sim.host.snapshot()
+		var cards: Array = after.players[B].scrolls
+		var taken: bool = finish in ["claim","timeout"]
+		check.call(cards.size() == before.size() + int(taken) and (not taken or cards.back().kind == pick.option)
+			and after.players[B].gold == 110 and after.players[B].equipment.size() == 1
+			and after.players[B].stageProgress.foothill.eliteVictories == 1 and sim.replay_matches(),
+			"选牌、跳过及断线托管各发一次应得奖励，完整回放一致 " + finish)
 
 
 func _shop() -> void:

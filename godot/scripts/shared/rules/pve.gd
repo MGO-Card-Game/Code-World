@@ -12,6 +12,7 @@ const Stages = preload("res://scripts/shared/rules/stages.gd")
 const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Economy = preload("res://scripts/shared/rules/economy.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
+const PveRewards = preload("res://scripts/shared/rules/pve_rewards.gd")
 const PvpPenalty = preload("res://scripts/shared/rules/pvp_penalty.gd")
 
 
@@ -194,13 +195,9 @@ static func _boss_victory(state: Dictionary, player: Dictionary, battle: Diction
 	var following := Stages.next_stage(state.map, stage_id)
 	if not stage_id.is_empty():
 		Stages.record_boss_defeat(player, stage_id)
-	var stage := Economy.stage_rewards(stage_id, data)
 	if following.is_empty():
 		state.phase = {"kind": "gameOver", "winnerId": player.id}
-		var final_rewards := _blessing_rewards(state, player, stage.battleScroll, data)
-		if not final_rewards.is_empty():
-			state.phase.rewards = final_rewards
-			_announce_rewards(state, final_rewards, "%s因战争财阀额外获得" % player.name, data)
+		_final_blessing_rewards(state, player, stage_id, data)
 		State.emit(state, {"type": "gameOver", "winnerId": player.id})
 		State.add_history(state, "%s击败峰顶巨龙，夺得登峰之冠！" % player.name, {}, data.limits.history)
 		return true
@@ -210,19 +207,7 @@ static func _boss_victory(state: Dictionary, player: Dictionary, battle: Diction
 	State.emit(state, {"type": "playerMoved", "playerId": player.id, "from": origin, "to": player.position})
 	State.add_history(state, "%s击败%s，进入%s！" % [player.name, enemy_name, following.name], {}, data.limits.history)
 	Stages.rest_at_stage_camp(state, player, following, data)
-	var reveal_id: int = state.lastEvents.back().id
-	var gold := Economy.grant_gold(state, player, stage.bossGold, "pveReward", data)
-	var scroll := Resources.grant_scroll(state, player, data)
-	var kind := Resources.pick_equipment(state, data, data.rarity.sources.bossEquipment, region.get("bossEquipmentFloor", ""))
-	var gear := Resources.grant_equipment(state, player, data, kind)
-	if gear.is_empty():
-		return false
-	var rewards := [_gold_reward(gold, "boss"), Resources.notice_item(scroll, "boss"), Resources.notice_item(gear, "boss")]
-	rewards.append_array(_blessing_rewards(state, player, stage.battleScroll, data))
-	present_reward_notice(state, {"playerId": player.id, "enemyName": enemy_name, "elite": false, "rewards": rewards,
-		"statGrowth": true, "revealAfterEventId": reveal_id}, gear)
-	_announce_rewards(state, rewards, "%s在%s清点首领的战利品，获得" % [player.name, following.name], data)
-	return true
+	return PveRewards.present(state, player, stage_id, enemy_name, "boss", data, region.get("bossEquipmentFloor", ""))
 
 
 static func _recover(state: Dictionary, player: Dictionary, data: Dictionary) -> void:
@@ -241,11 +226,6 @@ static func _recover(state: Dictionary, player: Dictionary, data: Dictionary) ->
 	State.add_history(state, line % player.name, {}, data.limits.history)
 
 
-static func _gold_reward(coins: int, source: String) -> Dictionary:
-	var label := "%d 金币" % coins
-	return {"source": source, "resourceType": "gold", "name": label}
-
-
 static func _reward(state: Dictionary, player: Dictionary, battle: Dictionary, enemy_name: String, data: Dictionary) -> bool:
 	var elite := Selectors.battle_has_elite_enemy(battle, data)
 	if elite and battle.has("stageId"):
@@ -256,55 +236,19 @@ static func _reward(state: Dictionary, player: Dictionary, battle: Dictionary, e
 				if not was_unlocked and Stages.stage_boss_unlocked(player, region):
 					State.add_history(state, "%s已满足%s的首领挑战条件！" % [player.name, region.name], {}, data.limits.history)
 				break
-	var reveal_id: int = state.lastEvents.back().id
-	var stage := Economy.stage_rewards(battle.get("stageId", ""), data)
-	var bonus_scroll := {}
-	var main: Dictionary
-	if elite:
-		bonus_scroll = Resources.grant_scroll(state, player, data, "", stage.battleScroll)
-		main = Resources.grant_equipment(state, player, data, Resources.pick_equipment(state, data, stage.eliteEquipment))
-	else:
-		var tier: String = stage.affixEquipment if battle.has("enemyAffix") else stage.ordinaryEquipment
-		main = Resources.grant_random_resource_reward(state, player, data, tier, {"kind": "turnComplete"}, stage.battleScroll)
-	if main.is_empty():
-		return false
-	var base_gold := Economy.grant_gold(state, player, stage.pveGold, "pveReward", data)
-	var rewards := [Resources.notice_item(main, "battle"), _gold_reward(base_gold, "battle")]
-	if elite:
-		rewards.append(Resources.notice_item(bonus_scroll, "elite"))
-		var elite_gold := Economy.grant_gold(state, player, stage.eliteBonusGold, "pveReward", data)
-		if elite_gold > 0:
-			rewards.append(_gold_reward(elite_gold, "elite"))
+	var tier := "elite" if elite else "ordinary"
 	if battle.has("enemyAffix"):
-		var affix_gold := Economy.grant_gold(state, player, stage.affixBonusGold, "pveReward", data)
-		if affix_gold > 0:
-			rewards.append(_gold_reward(affix_gold, "affix"))
-	rewards.append_array(_blessing_rewards(state, player, stage.battleScroll, data))
-	present_reward_notice(state, {"playerId": player.id, "enemyName": enemy_name, "elite": elite,
-		"revealAfterEventId": reveal_id, "rewards": rewards}, main)
-	_announce_rewards(state, rewards, "%s击败%s，获得" % [player.name, enemy_name], data)
-	return true
+		tier = "affixedElite" if elite else "affixed"
+	return PveRewards.present(state, player, battle.get("stageId", "foothill"), enemy_name, tier, data)
 
 
-static func _blessing_rewards(state: Dictionary, player: Dictionary, tier: String, data: Dictionary) -> Array:
-	var rewards := []
+## 巨龙战直接结局，只在终局页展示赐福牌，不进入常规战利品流程。
+static func _final_blessing_rewards(state: Dictionary, player: Dictionary, stage_id: String, data: Dictionary) -> void:
+	var tier: String = Economy.stage_rewards(stage_id, data).battleScroll
+	var names := PackedStringArray()
 	for i in Blessings.bonus_pve_victory_scrolls(player, data):
-		rewards.append(Resources.notice_item(Resources.grant_scroll(state, player, data, "", tier), "blessing"))
-	return rewards
-
-
-static func present_reward_notice(state: Dictionary, notice: Dictionary, reward: Dictionary) -> void:
-	if reward.get("pendingEquipmentChoice", false):
-		state.phase.choice.resume = {"kind": "showPveReward", "notice": notice}
-	else:
-		state.phase = {"kind": "pveReward", "notice": notice}
-
-
-static func _announce_rewards(state: Dictionary, rewards: Array, prefix: String, data: Dictionary) -> void:
-	var connectors := {"battle": "并获得", "boss": "并获得", "elite": "并因击败精英额外获得",
-		"affix": "并因击败词条敌人额外获得", "blessing": "并因战争财阀额外获得"}
-	var parts := PackedStringArray()
-	for i in rewards.size():
-		var reward: Dictionary = rewards[i]
-		parts.append(reward.name if i == 0 else str(connectors[reward.source]) + reward.name)
-	State.add_history(state, prefix + "，".join(parts) + "。", {}, data.limits.history)
+		var reward := Resources.grant_scroll(state, player, data, "", tier)
+		state.phase.get_or_add("rewards", []).append(Resources.notice_item(reward, "blessing"))
+		names.append(reward.name)
+	if not names.is_empty():
+		State.add_history(state, "%s因战争财阀额外获得%s。" % [player.name, "、".join(names)], {}, data.limits.history)

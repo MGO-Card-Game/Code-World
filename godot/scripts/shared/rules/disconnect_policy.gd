@@ -139,7 +139,9 @@ static func _resolve(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 			if draft.phase.kind in ["pveReward", "treasureReward", "shop", "casino"] and Multi.current_actor(draft) == seat:
 				return _resolve(draft, seat, data)
 		"pveReward":
-			if not Rewards.acknowledge_pve_reward(draft): return false
+			if not Pve.PveRewards.timeout(draft, data): return false
+			if draft.get("pendingHands", {}).has(seat):
+				Hand.timeout(draft, seat, data)
 			if draft.phase.kind == "statGrowthChoice" and not Rewards.choose_stat_growth(draft, "maxHp", data):
 				return false
 		"treasureReward":

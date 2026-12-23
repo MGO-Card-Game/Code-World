@@ -342,12 +342,7 @@ func _preview(id: String) -> void:
 	elif id in _new_ids:
 		_type.text += "  ·  新牌"
 	_type.add_theme_color_override("font_color", Palette.RARITY_LINE[info.rarity])
-	# 用不换行连接符保留完整的【关键词】，独立效果仍按卡面分行。
-	var text: String = info.description
-	for key: String in info.keywords:
-		var term := "【%s】" % Catalog.keyword_info(key).label
-		text = text.replace(term, "\u2060".join(term.split("")))
-	description.text = text
+	description.text = wrapped_description(info)
 
 
 func _toggle(id: String) -> void:

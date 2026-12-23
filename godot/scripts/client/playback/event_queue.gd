@@ -78,6 +78,9 @@ func enqueue(events: Array, speed: float = 1.0) -> bool:
 			base = DEAL_MS
 		elif turn_draw:
 			base = TURN_DRAW_MS
+		elif event.get("reason") == "pveReward" and event.type == "scrollGranted":
+			# 已在战利品总览确认牌面，入手时不再逐张弹出。
+			base = 0
 		elif event.get("reason") == "trade" and event.type in ["scrollTransferred", "equipmentTransferred"]:
 			# 报价里已列出整批物品，成交时同时移交，避免满手交易逐张播放。
 			base = 0

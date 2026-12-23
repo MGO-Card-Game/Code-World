@@ -12,6 +12,12 @@ func run() -> void:
 	await _test_minimize_spectator()
 
 
+func _prize(enemy: String, event_id: int) -> Dictionary:
+	return {"playerId":"player1", "enemyName":enemy, "stageId":"foothill", "elite":false, "rewardTier":"ordinary",
+		"revealAfterEventId":event_id, "scrollOptions":["might", "guard", "fate"],
+		"rewards":[{"source":"battle", "name":"25 金币", "resourceType":"gold", "amount":25}]}
+
+
 func _test_minimize_spectator() -> void:
 	var processing: bool = main.is_processing()
 	main.set_process(false)
@@ -57,7 +63,7 @@ func _test_minimize_spectator() -> void:
 	check.call(panel.is_visible_in_tree() and not main.inspect_overlay.visible and panel.log_text.text.contains("第 2 回合")
 		and panel.log_text.text.contains("第 1 回合") and actions.is_empty(), "恢复保留前后回合记录，不向房主提交操作")
 	Pointer.click_button(panel.minimize)
-	state.phase = {"kind":"pveReward", "notice":{"playerId":"player1", "enemyName":"诡异肉块", "rewards":[]}}
+	state.phase = {"kind":"pveReward", "notice":_prize("诡异肉块", 3)}
 	state.lastEvents = [{"id":3, "type":"battleEnded"}]
 	_broadcast()
 	check.call(not panel.visible and restore.text == "返回观战" and not outcome.visible, "最后一击继续收起，不提前打开结算")
@@ -324,18 +330,19 @@ func _test_ending(equipment_first: bool) -> void:
 	main._skip_playback()
 	check.call(not panel.log_text.text.contains("攻击 D20") and not panel.log_text.text.contains("二席当前收到的日志"), "a fresh battle begins with its own log")
 	var old_panel_id := panel.get_instance_id()
-	var notice := {"playerId": "player1", "enemyName": "生命旺盛的诡异肉块", "elite": true,
-		"revealAfterEventId": 24, "rewards": [
-			{"source": "affix", "name": "力量卷轴", "resourceType": "scroll"},
-			{"source": "battle", "name": "12 金币", "resourceType": "gold"},
-		]}
+	var victory := outcome.victory
+	var notice := _prize("生命旺盛的诡异肉块", 24)
+	notice.elite = true
+	notice.rewardTier = "affixedElite"
+	notice.scrollOptions = ["moonwalk", "limitBreak", "might"]
+	notice.rewards.append({"source":"blessing", "name":"力量卷轴", "resourceType":"scroll", "kind":"might"})
 	if equipment_first:
 		state.players.player1.equipment = [
 			{"instanceId": "old", "kind": "borderLeather"}, {"instanceId": "sword", "kind": "blackIronGreatsword"},
 		]
 		state.phase = {"kind": "equipmentChoice", "choice": {
 			"playerId": "player1", "offered": {"instanceId": "new", "kind": "bloodthirstyBattleplate"},
-			"source": "reward", "revealAfterEventId": 21, "resume": {"kind": "showPveReward", "notice": notice},
+			"source": "reward", "revealAfterEventId": 21, "resume": {"kind": "turnComplete"},
 		}}
 	else:
 		state.phase = {"kind": "pveReward", "notice": notice}
@@ -345,7 +352,7 @@ func _test_ending(equipment_first: bool) -> void:
 		{"id": 21, "type": "attackRolled", "side": "a", "sides": 20, "dice": [19], "total": 23},
 		{"id": 22, "type": "battleDamage", "targetSide": "b", "amount": 5, "hpBefore": 5, "hpAfter": 0},
 		{"id": 23, "type": "battleEnded"},
-		{"id": 24, "type": "scrollGranted", "playerId": "player1", "instanceId": "prize"},
+		{"id": 24, "type": "narration", "text": "战斗胜利"},
 		{"id": 25, "type": "narration", "text": "领取奖励"},
 	]
 	_broadcast()
@@ -365,50 +372,48 @@ func _test_ending(equipment_first: bool) -> void:
 		_test_equipment_options()
 		equipment_frame = outcome.get_theme_stylebox("panel")
 		notice.statGrowth = true
-		notice.rewards.append({"source": "boss", "name": "铁匠围裙", "resourceType": "equipment"})
+		notice.elite = false
+		notice.rewardTier = "boss"
+		notice.rewards.append({"source":"boss", "name":"铁匠围裙", "resourceType":"equipment", "kind":"blacksmithsApron"})
 		state.phase = {"kind": "pveReward", "notice": notice}
 		state.lastEvents = []
 		_broadcast()
-		check.call(outcome.kicker.text == "首领战胜利" and outcome.options.get_child(0).text == "收下奖励并选择成长", "equipment resumes boss reward with growth")
-		check.call(outcome.loot.get_child(2).get_node("Stage/Art/Icon").texture == Outcome.ShopArt.icon("blacksmithsApron"),
+		check.call(outcome.kicker.text == "战斗胜利" and victory.confirm.text == "继续选择成长", "首领沿用胜利标题并提示后续成长")
+		check.call(victory.gear._icon == Outcome.ShopArt.icon("blacksmithsApron"),
 			"首领战利品按装备名称显示铁匠围裙原图")
 	else:
 		_step()
 		check.call(not panel.visible and not outcome.visible and not main.overlay_host.visible and main.playback.is_playing() and main.playback_speed.is_visible_in_tree(), "reward boundary still playing after battle exits")
 		_step()
-		check.call(outcome.is_visible_in_tree() and main.playback.is_playing() and outcome.options.get_child(0).disabled, "later narration runs inside revealed reward")
+		check.call(outcome.is_visible_in_tree() and main.playback.is_playing() and victory.scroll.disabled, "later narration runs inside revealed reward")
 		main._skip_playback()
-		check.call(outcome.kicker.text == "精英战胜利" and outcome.options.get_child(0).text == "收下奖励", "elite reward and ordinary acknowledgement")
+		check.call(outcome.kicker.text == "战斗胜利" and victory.confirm.text == "继续" and not victory.scroll.disabled
+			and victory.scroll.modulate.a == 1.0, "跳过胜利演出立即显示完整奖励并可开始选牌")
 	check.call(main.playback.lingering_battle_enemy.is_empty(), "enemy memory released with battle")
-	var first_card := outcome.loot.get_child(0)
 	check.call(outcome.get_theme_stylebox("panel") is StyleBoxEmpty, "victory backdrop is visible through the reward overlay")
-	check.call(outcome.loot.get_children().all(func(slot: Control) -> bool:
-		return slot is VBoxContainer and slot.find_children("*", "PanelContainer", true, false).is_empty()),
-		"战利品直接展示道具，不再套额外的面板")
-	check.call(outcome.title.text == "青岚击败了生命旺盛的诡异肉块" and outcome.loot.is_visible_in_tree()
-		and outcome.loot.get_child_count() == notice.rewards.size() and outcome.loot.columns == notice.rewards.size(), "owner sees every reward card")
-	check.call(first_card.find_child("CardName", true, false).text == "力量卷轴"
-		and outcome.loot.get_child(1).find_child("CardName", true, false).text == "+12 金币", "owner sees card and gold faces")
-	var face := first_card.get_node("Stage/Art/Scroll") as ScrollCard
-	check.call(face.art.texture == Battle.Sprites.scroll_art("might", "attack")
-		and face.category_icon.texture == Battle.Sprites.scroll_badge(ContentCatalog.scroll_info("might"))
-		and face.face.size == ScrollCard.CARD_SIZE * 2 and face.disabled and face.focus_mode == Control.FOCUS_NONE,
-		"战利品展示原生卡面与分类角标，放大两倍且不能点击使用")
+	check.call(outcome.title.text == "青岚击败了生命旺盛的诡异肉块" and victory.overview.is_visible_in_tree()
+		and victory.coins.caption.text == "+25 金币" and victory.blessing.caption.text == "力量卷轴"
+		and victory.blessing.status.text == "战争财阀" and not victory.blessing.tooltip_text.is_empty(), "确认前展示金币和赐福牌")
 	check.call(not main.router.info.is_visible_in_tree() and not main.board.summary.is_visible_in_tree() and not main.roster.hand_list.visible
-		and not outcome.body_scroll.is_ancestor_of(outcome.options), "透明领奖层收起下层的阶段提示，确认按钮在滚动区外")
-	check.call(not first_card.tooltip_text.is_empty(), "owner card contains its catalog effect")
-	var ack: Button = outcome.options.get_child(0)
+		and not outcome.body_scroll.is_ancestor_of(victory.confirm), "透明领奖层收起下层的阶段提示，确认按钮在滚动区外")
+	_locked(victory.confirm)
+	victory.scroll.pressed.emit()
+	var card := victory.cards.get_child(1)
+	card.pressed.emit()
 	_broadcast()
-	check.call(outcome.options.get_child(0) == ack and outcome.loot.get_child(0) == first_card, "reward faces and confirm survive repeat roomState")
-	_press(ack, {"type": "acknowledgePveReward"})
+	check.call(victory.cards.get_child(1) == card and card.selected and card.kind == "limitBreak"
+		and card._picture == Battle.Sprites.scroll_art("limitBreak", ContentCatalog.scroll_info("limitBreak").category)
+		and card._glyph == Battle.Sprites.scroll_badge(ContentCatalog.scroll_info("limitBreak")), "重复广播保留预选、原画与分类角标")
+	_press(victory.confirm, {"type":"choosePveScroll", "option":"limitBreak", "rewardId":24})
+	notice.selectedScroll = "limitBreak"
+	_broadcast()
+	_press(victory.confirm, {"type":"acknowledgePveReward", "rewardId":24})
 	room.seat = "player3"
 	_broadcast()
-	check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待青岚确认奖励" and outcome.options.get_child_count() == 0, "spectator reward is read-only")
-	var shown := outcome.loot.get_child(0)
-	var public_face := shown.get_node("Stage/Art/Scroll") as ScrollCard
-	check.call(public_face.card_name == "力量卷轴" and not public_face.back_mark.visible and not shown.tooltip_text.is_empty()
-		and public_face.art.texture == Battle.Sprites.scroll_art("might", "attack") and public_face.category_icon.texture != null
-		and shown.get_node("Source").text == "词条额外奖励 · N · 攻击牌", "战利品卷轴向全桌展示卡面、稀有度与效果")
+	check.call(victory.waiting.is_visible_in_tree() and victory.waiting.text == "等待青岚确认奖励" and not victory.confirm.visible,
+		"spectator reward is read-only")
+	check.call(victory.scroll.caption.text == "极限突破" and victory.scroll.status.text == "已选定"
+		and victory.scroll.note.text.contains("【自损】") and victory.scroll.badge.text.contains("SR"), "战利品向全桌展示名字、稀有度与效果")
 	room.seat = "player1"
 	state.lastEvents = []
 	if notice.get("statGrowth", false):
@@ -515,7 +520,7 @@ func _test_skip_damage() -> void:
 	check.call(panel.side_a.cast.position == cast_position and main.audio.event_audio.get_stream_playback() == cast_audio, "repeat cast broadcast preserves the animation and sound")
 	main._skip_playback()
 	check.call(not panel.side_a.cast.visible and panel.side_a.cast_icon.texture == null and not main.audio.event_audio.playing, "skip clears casting immediately")
-	var notice := {"playerId": "player1", "enemyName": "史莱姆", "elite": false, "rewards": [], "revealAfterEventId": 55}
+	var notice := _prize("史莱姆", 55)
 	state.phase = {"kind": "pveReward", "notice": notice}
 	state.lastEvents = [
 		{"id": 53, "type": "battleDamage", "targetSide": "b", "amount": 5, "hpBefore": 2, "hpAfter": 0},
@@ -532,23 +537,23 @@ func _test_skip_damage() -> void:
 	main._skip_playback()
 	_broadcast()
 	check.call(not main.audio.event_audio.playing and main.audio.event_audio.stream == main.audio.event_audio.IMPACT and not panel.visible, "skipping lethal impact stops the sound and suppresses queued victory even on duplicate")
-	check.call(outcome.visible and not outcome.options.get_child(0).disabled and outcome.details.is_visible_in_tree()
-		and outcome.details.text == "本场没有战利品。" and outcome.loot.get_child_count() == 0, "empty reward has a visible message and can be acknowledged after skip")
+	check.call(outcome.visible and outcome.victory.confirm.disabled and not outcome.victory.scroll.disabled
+		and outcome.victory.cards.get_child_count() == 3, "跳过致命一击不代替玩家跳过奖励")
 
 
 func _test_many_rewards() -> void:
 	var rewards := [
-		{"resourceType": "gold", "source": "battle", "name": "25 金币"},
-		{"resourceType": "gold", "source": "affix", "name": "5 金币"},
+		{"resourceType": "gold", "source": "treasure", "name": "25 金币"},
+		{"resourceType": "gold", "source": "blessing", "name": "5 金币"},
 	]
 	var long_name := "名字特别长的未知卷轴仍需保留在奖励卡面上"
 	for i in 6:
 		rewards.append({"resourceType": "scroll", "source": "blessing", "name": long_name})
-	state.phase = {"kind": "pveReward", "notice": {"playerId": "player1", "enemyName": "山匪",
+	state.phase = {"kind": "treasureReward", "notice": {"playerId": "player1", "tileLabel": "宝箱", "empty": false,
 		"revealAfterEventId": 55, "rewards": rewards}}
 	state.lastEvents = [
-		{"id": 56, "type": "goldChanged", "reason": "pveReward", "playerId": "player1", "from": 50, "to": 75},
-		{"id": 57, "type": "goldChanged", "reason": "pveReward", "playerId": "player1", "from": 75, "to": 80},
+		{"id": 56, "type": "goldChanged", "reason": "treasure", "playerId": "player1", "from": 50, "to": 75},
+		{"id": 57, "type": "goldChanged", "reason": "treasure", "playerId": "player1", "from": 75, "to": 80},
 	]
 	_broadcast()
 	check.call(outcome.loot.get_child(0).tooltip_text == "50 → 75" and outcome.loot.get_child(1).tooltip_text.is_empty(), "balances follow their authoritative gold events")
@@ -585,4 +590,4 @@ func _test_many_rewards() -> void:
 	check.call(not outcome.is_visible_in_tree() and main.roster.hand_list.is_visible_in_tree() and main.router.restore.is_visible_in_tree(), "minimize returns to the board without claiming rewards")
 	main.router.restore.pressed.emit()
 	check.call(outcome.is_visible_in_tree() and outcome.options.get_child(0) == ack, "restoring the haul preserves the claim action")
-	_press(ack, {"type": "acknowledgePveReward"})
+	_press(ack, {"type": "acknowledgeTreasureReward"})

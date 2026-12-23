@@ -199,8 +199,13 @@ func _prices_and_weights() -> void:
 	check.call(total == 100 and r.economy.treasureGold == 50 and r.economy.treasureJackpotGold == 300,
 		"宝箱总权重 100，普通金币与 2% 大奖金额独立")
 	_weights(r.blessings.values().map(func(item): return item.weight), "赐福")
-	for chance in [r.map.tunnelChance, r.pools.affixChance, r.pools.eliteAffixChance]:
+	for chance in [r.map.tunnelChance, r.pools.affixChance, r.pools.eliteAffixChance, r.economy.ordinaryEquipmentChance]:
 		check.call(chance >= 0 and chance <= 1, "概率范围 " + str(chance))
+	check.call(r.economy.ordinaryEquipmentChance == 0.5 and r.economy.affixedEliteScrollFloor == "SR",
+		"普通战独立判定 50% 装备，词条精英至少一张 SR")
+	for grade in r.rarity.order:
+		var eligible: Array = r.pools.scrolls.filter(func(kind): return r.scrolls[kind].rarity == grade)
+		check.call(eligible.size() >= 3, "卷轴三选一缺少三个不同的 %s 候选" % grade)
 
 
 func _map() -> void:
@@ -209,6 +214,18 @@ func _map() -> void:
 		_same_ids(ids, table.keys(), "地图区域")
 	for id: String in ids:
 		var stage: Dictionary = r.economy.stageRewards[id]
+		var tiers := ["ordinary", "affixed", "elite", "affixedElite"]
+		if id != ids.back():
+			tiers.append("boss")
+		_same_ids(stage.scrollChoices.keys(), tiers, id + " 战斗选牌档")
+		for tier: String in stage.scrollChoices:
+			var odds: Dictionary = stage.scrollChoices[tier]
+			var label := "%s %s 三选一" % [id, tier]
+			_same_ids(odds.keys(), r.rarity.order, label)
+			_weights(odds.values(), label)
+			check.call(odds.values().reduce(func(a, b): return a + b, 0) == 100, label + " 合计 100")
+			if tier == "boss":
+				check.call(odds.N == 0 and odds.R == 0, label + " 全部 SR 或 PR")
 		for key in ["pveGold", "affixBonusGold", "eliteBonusGold", "bossGold"]:
 			check.call(_integer(stage.get(key)), id + " 奖励金币 " + key)
 		for key in ["ordinaryEquipment", "affixEquipment", "eliteEquipment", "battleScroll", "shop"]:

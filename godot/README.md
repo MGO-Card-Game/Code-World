@@ -50,7 +50,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 点击战斗立绘查看怪物属性、骰面和特殊能力。普通怪物使用紧凑窗口，有词条或技能时自动展开。从守关门查看首领时显示挑战条件和胜负结果。战斗中显示当前阶段、生命阈值与技能预警。峰顶巨龙的「真·巨龙打击」按查看时的防御和装备减伤试算，后续出牌或装备状态变化可能改变结果。玩家卷轴「巨龙打击」造成 10 点直接伤害，无视防御。
 
-要试玩带词条的精英怪，在仓库根目录运行 `godot --path godot -- --local-seed=312`，选择「本机双人」，第一步直接掷骰即可遇到「狡黠的腐沼巫兽」。点击立绘可以同时查看「狡黠的」和「蚀骨咒」。换成种子 `6` 可遇到「锋锐的刃脊头狼」。
+要试玩带词条的精英怪，在仓库根目录运行 `godot --path godot -- --local-seed=312`，选择「本机双人」，第一步直接掷骰即可遇到「狡黠的腐沼巫兽」。点击立绘可以同时查看「狡黠的」和「蚀骨咒」。每轮直接掷骰即可取胜，结算时会看到 60 金币、黑日碎片和[三张候选卷轴](../docs/work-orders/reference/wo37/selected-960x540.png)。换成种子 `6` 可遇到「锋锐的刃脊头狼」。
 
 [开场](../docs/work-orders/reference/wo15.5/battle/opening-960x540.png)先显示一组对阵名，随后双方通常同时掷[先攻骰](../docs/work-orders/reference/wo15.5/battle/initiative-960x540.png)。1× 时这两段分别用时 0.70 秒、0.76 秒，2× 时减半。先攻点数落定后，先行动的一方亮起金圈。若仅一方持有「逐风者」，则直接亮起金圈并显示 0.70 秒先攻提示，跳过掷骰。悬停或聚焦立绘可查看姓名与攻守身份。
 
@@ -64,7 +64,7 @@ WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为�
 
 敌人由 `--enemy` 指定单怪规格，可加 `--preserve-accents` 保留眼睛、毒滴和雷羽等小面积亮色。看守者飞龙按完整轮廓居中，地面怪按脚部居中。[阶段二原始参数](../docs/work-orders/reference/wo12/stage2-prompts.json) · [飞龙对照](../docs/work-orders/reference/wo12/stage2-wyvern-fit.png)
 
-[高频图标](assets/icons/)中，新增的[狡黠的](assets/icons/affix_cunning.png)使用独立图标。8 种词条、霜冻与崩解使用 16×16 原图，4 类装备使用 24×24 原图。卷轴角标使用 5 种 12×12 像素图。背包空槽使用装备分类小图。装备领奖、穿戴、商栈货架、购物入包、交易、交付、装备取舍和终局战绩共用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。领奖时将装备图标按整数倍放大到 96×96，保留稀有度光晕和星芒。缺图时回退到分类图。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
+[高频图标](assets/icons/)中，新增的[狡黠的](assets/icons/affix_cunning.png)使用独立图标。8 种词条、霜冻与崩解使用 16×16 原图，4 类装备使用 24×24 原图。卷轴角标使用 5 种 12×12 像素图。背包空槽使用装备分类小图。装备领奖、穿戴、商栈货架、购物入包、交易、交付、装备取舍和终局战绩共用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。战利品总览使用原尺寸图标，单件领奖时按整数倍放大到 96×96，保留稀有度光晕和星芒。缺图时回退到分类图。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
 
 ```powershell
 python scripts/art/pixelize_asset.py sprite raw-traveler.png traveler.png --size 80 --baseline 77 --height 68 --outline --accent "#55bde8"
@@ -173,11 +173,17 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 ### 领取物品
 
-战斗胜利、[开箱](../docs/work-orders/reference/wo13/reward-chest.png)、[事件奖励](../docs/work-orders/reference/wo18/campfire-960x540.png)、赐福和转盘结果共用领奖布局。地图事件使用压暗的场景插画做背景。卷轴直接显示两倍手牌，保留原插图、牌名、分类角标和稀有度。所有席位都能查看奖励，领取和取舍由对应玩家操作。「拿来主义」向全桌展示本次拿走的卷轴及其来源，交牌者可通过「来自你」认出自己的牌，回座后也能查看。装备、赐福和金币用独立图标展示。需要替换时，[现有物品和新物品并排对照](../docs/work-orders/reference/wo13/reward-blessing-choice.png)，操作按钮对应上方的物品。
+**战后领奖**沿用刚结束的战场背景。[战利品总览](../docs/work-orders/reference/wo37/elite-960x540.png)列出金币明细、实际掉落的装备、卷轴选择和赐福赠牌。金色边框标出待处理的奖励。点「查看行囊」可查手牌和装备，关闭后回到刚才的页面。若领取会超过 20 张，左上角提前显示[需要弃掉的张数](../docs/work-orders/reference/wo37/ordinary-960x540.png)。
+
+- 点击「选择一张卷轴」，查看[三张完整卡面](../docs/work-orders/reference/wo37/selected-1280x720.png)。点卡面预选，可换选。点击「确认选择」或「跳过」才提交。带词条精英至少有一张 SR 或 PR，前两层首领三张均为 SR 或 PR。详见 [WO37](../docs/work-orders/wo37-pve-scroll-rewards.md)。
+- [装备槽已满](../docs/work-orders/reference/wo37/equipment-960x540.png)时，可先比较再决定换下或放弃。装备取舍和卷轴选择顺序不限。Esc 或「返回总览」都能退出详情。旁观席可以查看候选和最终决定。
+- 待办完成后点「继续」。选中的牌和「战争财阀」赠牌一起入手，超限时只整理一次。击败前两层首领后仍可选择成长。击败峰顶巨龙直接结局。
+
+[开箱](../docs/work-orders/reference/wo13/reward-chest.png)、[事件奖励](../docs/work-orders/reference/wo18/campfire-960x540.png)、赐福和转盘结果共用领奖布局。地图事件使用压暗的场景插画做背景。卷轴直接显示两倍手牌，保留原插图、牌名、分类角标和稀有度。所有席位都能查看奖励，领取和取舍由对应玩家操作。「拿来主义」向全桌展示本次拿走的卷轴及其来源，交牌者可通过「来自你」认出自己的牌，回座后也能查看。装备、赐福和金币用独立图标展示。需要替换时，[现有物品和新物品并排对照](../docs/work-orders/reference/wo13/reward-blessing-choice.png)，操作按钮对应上方的物品。
 
 「搜刮」和相遇战交付卷轴时，全桌都会看到本次转移的牌面、交牌人和收牌人。演出结束后自动继续，回座后可在手记查到牌名和双方。交易会一并移交报价列出的所有物品，手记记录实际成交内容。
 
-奖励多时用滚轮或 Page Up / Page Down 翻看。Esc 可跳过演出，仍需点「收下奖励」确认。点「暂时隐藏」可回到棋盘检查背包，再从棋盘或档案恢复原来的结果。商栈购买、复制卷轴等直接入包的物品只在演出期间展示，结束后自动返回。营地旅商在新卡面下方保留继续购买和离开的操作。
+奖励多时用滚轮或 Page Up / Page Down 翻看。Esc 可跳过演出，之后仍需确认领取。点「暂时隐藏」可回到棋盘检查背包，再从棋盘或档案恢复原来的结果。商栈购买、复制卷轴等直接入包的物品只在演出期间展示，结束后自动返回。营地旅商在新卡面下方保留继续购买和离开的操作。
 
 ### 战斗
 
@@ -188,7 +194,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 - 本机双人对战在底部[提示接手人及其攻守身份](../docs/work-orders/reference/wo15.5/battle/handoff-960x540.png)。联机对战提交后锁定本次操作。公开出牌前，对方只能看到是否已提交。
 - [防御骰落定](../docs/work-orders/reference/wo15.5/battle/duel-1920x1080.png)后，中央数字按双方位置排列，箭头指向防守方。防御足够时显示「防御成功」和「格挡」。攻击超过防御却没造成伤害时，显示「伤害抵消」和「0」。击倒时若伤害超过剩余生命，飘字下方会标明实际扣除的生命。
 - 手牌上方默认只显示最近一次结算。点右上角的卷轴图标，展开[战斗记录](../docs/work-orders/reference/wo15.5/battle/journal-960x540.png)查看先攻、攻防算式和装备效果。战斗回合数只在记录中显示，每场从「第 1 回合」开始，最新回合排在最上方。用滚轮或 Page Up / Page Down 翻看，按 Esc、点图标或点外部收起。悬停或聚焦手牌时，这一行临时显示卡牌说明。
-- PvE 胜利后回到地图，[战利品](../docs/work-orders/reference/wo15.5/battle/victory-960x540.png)在棋盘上弹出。点「暂时隐藏」可以查看地图和玩家资源，从「查看战斗奖励」返回原来的结果，点「收下奖励」继续对局。
+- PvE 胜利后打开[战利品总览](../docs/work-orders/reference/wo37/elite-960x540.png)。点「暂时隐藏」可查看地图和玩家资源，从「查看战斗奖励」返回，原来的候选和预选会保留。
 
 ## 启动与双人联调
 
@@ -265,7 +271,7 @@ Shader 与对应的 `.uid` 放在 [shaders/](shaders/)。新增时同步更新[�
 
 地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/client/ui/art/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、11 种赐福、金币、空宝箱与转盘。第 12 种赐福「步步为营」使用[独立图标](assets/rewards/steady_advance.svg)。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json) · [WO25 新图标与提示词](../docs/work-orders/reference/wo25/generation.json)
 
-Godot 的无界面测试覆盖主场景、32 格环路、公开手牌、交易报价、座位操作、事件去重、演出中途切速、Esc 快捷键和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，最后三条在桌面窗口回放本机首战、[战斗操作](../docs/work-orders/wo15.5-improvements.md#第三步验收)和[两场首领战](../docs/work-orders/wo15.5-improvements.md#第四步验收)。首战和首领挑战命令可追加 `--double-speed`，用 2× 复跑。
+Godot 的无界面测试覆盖主场景、32 格环路、公开手牌、交易报价、座位操作、事件去重、演出中途切速、Esc 快捷键和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，后几条在桌面窗口回放本机首战、[战后领奖](tests/ui/test_pve_rewards.gd)、[战斗操作](../docs/work-orders/wo15.5-improvements.md#第三步验收)和[两场首领战](../docs/work-orders/wo15.5-improvements.md#第四步验收)。首战和首领挑战命令可追加 `--double-speed`，用 2× 复跑。
 
 ```powershell
 python scripts/art/pixelize_asset.py check godot/assets/map godot/assets/scrolls godot/assets/rewards
@@ -275,10 +281,11 @@ godot --path godot --script res://tests/integration/run_presentation_smoke.gd --
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --window-fit
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --battle-controls
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --hands --muted
+godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --pve-rewards --muted
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --giant-battles
 ```
 
-桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 108 覆盖开局与首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。`--window-fit` 检查设置开关与 F11 切换、全屏偏好保存及切换前后的实际画布尺寸，需要从图形桌面窗口启动。
+桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 108 覆盖开局与首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。`--pve-rewards` 依次检查 960×540、1280×720 和 1920×1080 画布下的奖励总览、候选卡面、行囊与装备取舍，同时检查所有可抽卡牌和装备的说明排版。`--window-fit` 检查设置开关与 F11 切换、全屏偏好保存及切换前后的实际画布尺寸，需要从图形桌面窗口启动。
 
 以下命令从仓库根目录运行。多人模拟和导出测试会创建隔离工程，默认输出到 `builds/checks/`。PowerShell 脚本支持通过 `-Godot` 或环境变量 `GODOT_BIN` 指定引擎。
 
@@ -291,6 +298,6 @@ godot --headless --path godot --script res://tests/integration/run_local_debug_s
 ```
 
 - [本机整局](tests/integration/run_local_journey_smoke.gd)通过主场景和客户端逐手核对房主、操作者与两席视图。默认只检查棋盘，`--journeys` 追加 12 局、重开和新局移动骰。
-- [多人模拟](tests/integration/run_multiplayer_sim.gd)使用 [GDScript 决策器](tests/support/journey_policy.gd)驱动 2、3、4 席各两局，对比规则状态、各席的公开手牌和未揭晓的战斗选择，验证 27 个阶段的超时决策，以及重开和首手。给 `check-multiplayer.ps1` 加 `-Capture` 可保存交易双方与旁观者的画面。将输出目录传给 `check-room.ps1 -ReplayDirectory <目录>` 会并行回放 2、3、4 席各一局，各自使用独立端口。
+- [多人模拟](tests/integration/run_multiplayer_sim.gd)使用 [GDScript 决策器](tests/support/journey_policy.gd)驱动 2、3、4 席各两局，对比规则状态、各席的公开手牌和未揭晓的战斗选择，验证 27 个阶段的超时决策，以及重开和首手。报告 `simulation.json` 中的 `rewards` 按阶段统计选牌、跳过、品质、装备掉落、手牌整理与卖牌收入。给 `check-multiplayer.ps1` 加 `-Capture` 可保存交易双方与旁观者的画面。将输出目录传给 `check-room.ps1 -ReplayDirectory <目录>` 会并行回放 2、3、4 席各一局，各自使用独立端口。
 - [房间服检查](../scripts/verify/check-room.ps1)自动选择本机端口，验证五客户端双房间、断线重连、双进程开局和真实 30 秒超时。可指定已解压的 `-ClientPack` 和 `-ServerExe`。详见[联机复测](../docs/guides/server-and-deploy.md)。
 - [本机调试](tests/integration/run_local_debug_smoke.gd)检查 F3 调试面板。[Windows 导出检查](../scripts/verify/check-export-isolation.ps1)使用匹配引擎的导出模板，验证 Debug 功能与 Release 隔离。

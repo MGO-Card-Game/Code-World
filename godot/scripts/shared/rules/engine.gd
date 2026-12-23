@@ -113,8 +113,8 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = Rewards.acknowledge_treasure_reward(draft)
 		"acknowledgeBlessingReward":
 			result = Rewards.acknowledge_blessing_reward(draft)
-		"acknowledgePveReward":
-			result = Rewards.acknowledge_pve_reward(draft)
+		"choosePveScroll", "skipPveScroll", "choosePveEquipment", "acknowledgePveReward":
+			result = Pve.PveRewards.respond(draft, action, data)
 		"endTurn":
 			if draft.phase.kind == "turnComplete":
 				Turns.advance_completed_turn(draft, data)

@@ -91,11 +91,13 @@ func _replay(path: String) -> String:
 	var restarted := false
 	var first_move := false
 	var last_sent := {}
+	var reward_sync := {}
 	while stream.get_position() < stream.get_length():
 		var row: Dictionary = JSON.parse_string(stream.get_line())
 		if row.get("end", false):
 			if not first_move or row.steps != _step - 1 or row.accepted != accepted: return "missing victory/restart"
 			print("%d seats, %d accepted, %s won, restarted and played again" % [count, accepted, winner])
+			print("PvE reward sync (local WebSocket, milliseconds): ", JSON.stringify(reward_sync))
 			return ""
 		if _step > 0:
 			# Exercise the same limits as a public server, including in long battles.
@@ -104,9 +106,15 @@ func _replay(path: String) -> String:
 			last_sent[row.seat] = Time.get_ticks_msec()
 			_rejected = false
 			revision = int(owner.room.revision)
+			var phase: Dictionary = owner.room.state.phase
+			var started := Time.get_ticks_msec()
 			_clients[row.seat].dispatch(row.action)
 			if not await _wait(revision, count) or _rejected == row.accepted: return "wrong receipt " + row.action.type
 			if not _rejected:
+				if phase.kind == "pveReward":
+					var timing: Dictionary = reward_sync.get_or_add(phase.notice.stageId, {"requests":0,"totalMs":0})
+					timing.requests += 1
+					timing.totalMs += Time.get_ticks_msec() - started
 				accepted += 1
 				if row.action.type == "restart": restarted = not winner.is_empty()
 				elif restarted: first_move = true

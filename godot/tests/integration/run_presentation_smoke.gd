@@ -2,6 +2,7 @@ extends "res://tests/support/scene_smoke.gd"
 
 const BattleControls = preload("res://tests/ui/test_battle_controls.gd")
 const GiantBattles = preload("res://tests/ui/test_giant_battles.gd")
+const PveRewardTests = preload("res://tests/ui/test_pve_rewards.gd")
 const MapEvents = preload("res://tests/ui/test_map_events.gd")
 const ShopUI = preload("res://tests/ui/test_shop_ui.gd")
 const HandUI = preload("res://tests/ui/test_hand_overlay.gd")
@@ -24,6 +25,12 @@ func _play() -> void:
 			double_speed = true
 	if "--window-fit" in OS.get_cmdline_user_args():
 		await _window_fit()
+		return
+	if "--pve-rewards" in OS.get_cmdline_user_args():
+		var rewards := PveRewardTests.new(_check, main, client)
+		rewards.capture = _snapshot
+		await rewards.run()
+		print("PvE rewards: %d checks, %s" % [checks, "PASS" if failure.is_empty() else failure])
 		return
 	if "--scroll-casts" in OS.get_cmdline_user_args():
 		var casts := ScrollCastTests.new(_check, main, client)
@@ -343,7 +350,7 @@ func _seed_108() -> void:
 		failure = "speed did not carry over to the pending reward"
 		return
 	if not reward.visible or not _has_seed_108_loot():
-		failure = "expected 坚守卷轴 and +25 金币 on the victory cards"
+		failure = "首战应展示旅行者短靴、25 金币和三张候选卷轴"
 		return
 	await _snapshot("07-reward")
 	if not await _inspect_pending_reward():
@@ -352,11 +359,22 @@ func _seed_108() -> void:
 	var winner: Dictionary = client.room.state.players[winner_id]
 	var gold_before := int(winner.gold)
 	var scrolls_before: Array = winner.scrolls.duplicate(true)
-	if not await _update(Pointer.click_button.bind(reward.options.get_child(0)), "turnComplete"):
+	var view: PveRewardTests.View = reward.victory
+	Pointer.click_button(view.scroll)
+	await Pointer.settle(main)
+	Pointer.click_button(view.cards.get_child(1))
+	if not await _update(Pointer.click_button.bind(view.confirm), "pveReward"):
 		return
+	await Pointer.settle(main)
+	if not view.overview.visible or client.room.state.phase.notice.selectedScroll != "firstAidBandage":
+		failure = "选定急救绷带后未回到总览"
+		return
+	if not await _update(Pointer.click_button.bind(view.confirm), "turnComplete"):
+		return
+	await _idle()
 	winner = client.room.state.players[winner_id]
-	if int(winner.gold) != gold_before or winner.scrolls != scrolls_before:
-		failure = "acknowledging the restored reward changed the granted loot"
+	if int(winner.gold) != gold_before or winner.scrolls.slice(0,-1) != scrolls_before or winner.scrolls.back().kind != "firstAidBandage":
+		failure = "继续后只应增加选择的卷轴，金币不能重复发放"
 		return
 	if main.overlay_host.visible or main.router.restore.is_visible_in_tree() or main.router.end_turn.disabled:
 		failure = "acknowledgement did not restore board input"
@@ -413,12 +431,9 @@ func _capture_battle_sizes(beat: String) -> void:
 
 
 func _has_seed_108_loot() -> bool:
-	var names := PackedStringArray()
-	for card in main.outcome_overlay.loot.get_children():
-		var label := card.find_child("CardName", true, false) as Label
-		if label != null:
-			names.append(label.text)
-	return names == PackedStringArray(["坚守卷轴", "+25 金币"]) and main.outcome_overlay.loot.get_child_count() == 2
+	var view: PveRewardTests.View = main.outcome_overlay.victory
+	return view.overview.is_visible_in_tree() and view.coins.caption.text == "+25 金币" and view.gear.caption.text == "旅行者短靴" \
+		and view.cards.get_children().map(func(card): return card.kind) == ["breachDrum", "firstAidBandage", "tripwire"]
 
 
 func _inspect_pending_reward() -> bool:
@@ -446,12 +461,12 @@ func _inspect_pending_reward() -> bool:
 		failure = "winner's player card did not open their resources during the pending reward"
 		return false
 	var cards: Array = inspect_ui.inventory.scroll_buttons.values()
-	if not inspect_ui.restore.is_visible_in_tree() or inspect_ui.restore.text != "返回战斗奖励" or cards.size() != 6 or cards.back().card_name != "坚守卷轴" or not cards.back().is_visible_in_tree():
-		failure = "winner's resources did not show the granted scroll and return control"
+	if not inspect_ui.restore.is_visible_in_tree() or inspect_ui.restore.text != "返回战斗奖励" or cards.size() != 5 or not cards.back().is_visible_in_tree():
+		failure = "选择前行囊应只有原来的五张手牌，且可以返回战斗奖励"
 		return false
 	Pointer.click_button(cards.back())
 	await process_frame
-	if inspect_ui.get_node("%DetailTitle").text != "坚守卷轴" or not inspect_ui.use_card.disabled or inspect_ui.portrait.texture.get_size() != Vector2(80, 80):
+	if inspect_ui.get_node("%DetailTitle").text != cards.back().card_name or not inspect_ui.use_card.disabled or inspect_ui.portrait.texture.get_size() != Vector2(80, 80):
 		failure = "reward inspection did not present the native traveler and the selected battle scroll"
 		return false
 	await _snapshot("07b-reward-inventory")
@@ -463,9 +478,8 @@ func _inspect_pending_reward() -> bool:
 	if not _has_seed_108_loot():
 		failure = "restored reward changed its loot cards"
 		return false
-	var claim: Button = reward.options.get_child(0)
-	if not claim.is_visible_in_tree() or claim.disabled:
-		failure = "restored reward cannot be acknowledged"
+	if not reward.victory.scroll.is_visible_in_tree() or reward.victory.scroll.disabled or not reward.victory.confirm.disabled:
+		failure = "恢复奖励后必须先选择或跳过才能继续"
 		return false
 	return true
 
@@ -487,7 +501,7 @@ func _local_handoff() -> void:
 		failure = "local handoff forgot playback speed"
 		return
 	if state.players.player2.scrolls.size() != 6 or not state.players.player2.scrolls.all(
-			func(card: Dictionary): return card.has("kind")) or state.players.player2.scrolls.back().kind != "steadfast":
+			func(card: Dictionary): return card.has("kind")) or state.players.player2.scrolls.back().kind != "firstAidBandage":
 		failure = "public reward missing after handing the window to seat one"
 		return
 	await _snapshot("08-handoff")

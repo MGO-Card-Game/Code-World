@@ -99,3 +99,12 @@ static func card_description(info: Dictionary) -> String:
 	if info.has("descriptionBlocks") or not info.has("keywords"):
 		return text
 	return Catalog.CardDescription.mark_keywords(text, info.keywords, Catalog.load_catalog().keywords, true)
+
+
+## 自动换行时保留完整的【关键词】，独立效果仍按卡面分行。
+static func wrapped_description(info: Dictionary) -> String:
+	var text := card_description(info)
+	for key: String in info.get("keywords", []):
+		var term := "【%s】" % Catalog.keyword_info(key).label
+		text = text.replace(term, "\u2060".join(term.split("")))
+	return text

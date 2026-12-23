@@ -16,8 +16,9 @@ var equipment_sales := 0
 var exchange_counts := {}
 var moonwalk_targets := {}
 var lake_choices := {}
+var reward_actions := {}
 var report := {"mode":"simulation", "platform":OS.get_name(), "godot":Engine.get_version_info().string,
-	"versions":Sim.Protocol.versions(), "graceMs":Sim.Host.GRACE_MS, "games":[],
+	"versions":Sim.Protocol.versions(), "graceMs":Sim.Host.GRACE_MS, "games":[], "rewards":{},
 	"timeouts":{"changed":0, "unchanged":0}}
 
 
@@ -46,6 +47,8 @@ func _run() -> void:
 		report.exchangeCounts = exchange_counts
 		_check(lake_choices.size() == 3, "湖中女神三种选择未全部覆盖 " + str(lake_choices))
 		report.lakeChoices = lake_choices
+		_check(reward_actions.size() == 4, "战利品缺少选牌、跳过、装备或继续操作 " + str(reward_actions))
+		report.rewardActions = reward_actions
 		_check(samples.size() == 27 and samples.has("tradeOffer") and samples.has("springRoll") and samples.has("forge") and samples.has("handOverflow") and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
 			"断线样本缺失 " + str(samples))
 		report.timeouts.phases = samples.size()
@@ -69,6 +72,43 @@ func _check(ok: bool, description: String) -> void:
 	if not ok and failure.is_empty():
 		failure = description
 		printerr("FAIL: ", description)
+
+
+## 每次确认只计一组。主动出售按商栈所在层统计，包含所有来源的常驻卷轴。
+func _track_reward(state: Dictionary, action: Dictionary, next: Dictionary, seat: String, rules: Dictionary) -> void:
+	var selling: bool = action.type == "sellScrolls"
+	if not selling and state.phase.kind != "pveReward":
+		return
+	var region: String = state.map.tiles[state.players[seat].position].region if selling else state.phase.notice.stageId
+	var row: Dictionary = report.rewards.get_or_add(region, {"picked":0, "skipped":0, "offeredSR":0, "offeredPR":0,
+		"pickedSR":0, "pickedPR":0, "overflow":0, "saleGold":0, "ordinary":0, "ordinaryPicked":0, "equipmentDrops":0})
+	if selling:
+		row.saleGold += next.players[seat].gold - state.players[seat].gold
+		return
+	reward_actions[action.type] = reward_actions.get(action.type, 0) + 1
+	_check(next.rngSeed == state.rngSeed, "处理已生成的战利品不再抽取 " + str(action.type))
+	if action.type != "acknowledgePveReward": return
+	var n: Dictionary = state.phase.notice
+	var grades: Array = n.scrollOptions.map(func(kind): return rules.scrolls[kind].rarity)
+	if n.rewardTier in ["ordinary", "affixed"]:
+		row.ordinary += 1
+		row.ordinaryPicked += int(not n.selectedScroll.is_empty())
+		row.equipmentDrops += int(n.rewards.any(func(item): return item.resourceType == "equipment"))
+	if n.rewardTier == "affixedElite":
+		_check("SR" in grades or "PR" in grades, "词条精英候选必须含高品质卷轴")
+	if n.rewardTier == "boss":
+		_check(grades.all(func(grade): return grade in ["SR", "PR"]), "阶段首领三张卷轴全部高品质")
+	var selected: String = "" if n.selectedScroll.is_empty() else rules.scrolls[n.selectedScroll].rarity
+	row.skipped += int(selected.is_empty())
+	row.picked += int(not selected.is_empty())
+	for grade in ["SR", "PR"]:
+		row["offered" + grade] += int(grade in grades)
+		row["picked" + grade] += int(selected == grade)
+	row.overflow += int(next.phase.kind == "handOverflow")
+	var cards: Array = n.rewards.filter(func(item): return item.source == "blessing").map(func(item): return item.kind)
+	if not selected.is_empty(): cards.push_front(n.selectedScroll)
+	var grants: Array = next.lastEvents.filter(func(e): return e.type == "scrollGranted")
+	_check(grants.map(func(e): return e.kind) == cards, "所选牌与赐福按顺序各发一次")
 
 
 ## 逐席模拟掉线。双边操作允许任一方超时，其他阶段只能接管当前决策者。
@@ -192,6 +232,7 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 			next = choice.next
 		var before := sim.deliveries
 		var expected := not is_same(next, state)
+		if expected: _track_reward(state, action, next, seat, driver.rules)
 		if expected and kind == "scrollTargetChoice" and state.phase.choice.scrollKind == "moonwalk":
 			moonwalk_targets[action.targetId == seat] = true
 			_check(next.turn == state.turn and next.activePlayerId == seat, "太空步不转交回合 " + label)

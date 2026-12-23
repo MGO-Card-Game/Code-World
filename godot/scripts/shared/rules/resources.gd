@@ -11,12 +11,15 @@ static func pick_scroll(state: Dictionary, data: Dictionary, tier: String = "") 
 	return Rarity.pick_by_rarity(state, data.pools.scrolls, data.scrolls, data.rarity.order, weights)
 
 
-static func grant_scroll(state: Dictionary, player: Dictionary, data: Dictionary, kind: String = "", tier: String = "") -> Dictionary:
+static func grant_scroll(state: Dictionary, player: Dictionary, data: Dictionary, kind: String = "", tier: String = "", reason := "") -> Dictionary:
 	if kind.is_empty():
 		kind = pick_scroll(state, data, tier)
 	var item := {"instanceId": State.make_instance_id(state, "scroll"), "kind": kind}
 	Hand.receive(state, player, item, data)
-	State.emit(state, item.merged({"type": "scrollGranted", "playerId": player.id}))
+	var event := item.merged({"type": "scrollGranted", "playerId": player.id})
+	if not reason.is_empty():
+		event.reason = reason
+	State.emit(state, event)
 	return {"resourceType": "scroll", "name": data.scrolls[kind].name}
 
 
@@ -52,6 +55,19 @@ static func has_free_equipment_slot(player: Dictionary, kind: String, data: Dict
 
 static func grant_equipment(state: Dictionary, player: Dictionary, data: Dictionary, kind: String = "",
 		resume: Dictionary = {"kind": "turnComplete"}) -> Dictionary:
+	var reward := offer_equipment(state, player, data, kind)
+	if reward.has("offered"):
+		var choice := {"playerId": player.id, "offered": reward.offered, "source": "reward", "resume": resume}
+		if not state.lastEvents.is_empty():
+			choice.revealAfterEventId = state.lastEvents.back().id
+		state.phase = {"kind": "equipmentChoice", "choice": choice}
+		reward.erase("offered")
+		reward.pendingEquipmentChoice = true
+	return reward
+
+
+## 满槽时只生成一件待取舍的装备。战利品总览和直接进入取舍的来源各自管理后续阶段。
+static func offer_equipment(state: Dictionary, player: Dictionary, data: Dictionary, kind: String) -> Dictionary:
 	if kind.is_empty():
 		kind = pick_equipment(state, data, data.rarity.defaultTier)
 	var info: Dictionary = data.equipment[kind]
@@ -61,11 +77,7 @@ static func grant_equipment(state: Dictionary, player: Dictionary, data: Diction
 	var item := {"instanceId": State.make_instance_id(state, "equipment"), "kind": kind}
 	var reward := {"resourceType": "equipment", "name": info.name}
 	if not has_free_equipment_slot(player, kind, data):
-		var choice := {"playerId": player.id, "offered": item, "source": "reward", "resume": resume}
-		if not state.lastEvents.is_empty():
-			choice.revealAfterEventId = state.lastEvents.back().id
-		state.phase = {"kind": "equipmentChoice", "choice": choice}
-		reward.pendingEquipmentChoice = true
+		reward.offered = item
 	else:
 		State.emit(state, item.merged({"type": "equipmentGranted", "playerId": player.id}))
 		if not apply_equipment_stats(state, player, item, data):

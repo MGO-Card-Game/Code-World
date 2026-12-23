@@ -283,7 +283,9 @@ func _delayed_landing() -> void:
 	game._state.phase.battle.attacker = "a"
 	game._state.phase.battle.hpB = 1
 	check.call(sim.act("back", {"type":"submitScrollChoice", "side":"a", "instanceIds":[]}).is_empty()
-		and sim.rooms.back.state.phase.kind == "pveReward" and sim.act("back", {"type":"acknowledgePveReward"}).is_empty()
+		and sim.rooms.back.state.phase.kind == "pveReward"
+		and sim.act("back", {"type":"skipPveScroll", "rewardId":sim.rooms.back.state.phase.notice.revealAfterEventId}).is_empty()
+		and sim.act("back", {"type":"acknowledgePveReward", "rewardId":sim.rooms.back.state.phase.notice.revealAfterEventId}).is_empty()
 		and sim.rooms.c.state.phase.kind == "awaitingRoll" and sim.act("back", ROLL).is_empty(),
 		"战斗领奖后本席可掷骰，旁观席同步")
 
@@ -383,7 +385,10 @@ func _moonwalk_other() -> void:
 	game._state.phase.battle.attacker = "a"
 	game._state.phase.battle.hpB = 1
 	check.call(game.submit(B, hit) and game._state.phase.kind == "pveReward" and game.current_actor() == B
-		and game.submit(B, {"type":"acknowledgePveReward"}) and game._state.players[A] == initial
+		and game.submit(B, {"type":"choosePveScroll", "rewardId":game._state.phase.notice.revealAfterEventId,
+			"option":game._state.phase.notice.scrollOptions[0]})
+		and game.submit(B, {"type":"acknowledgePveReward", "rewardId":game._state.phase.notice.revealAfterEventId})
+		and game._state.players[A] == initial
 		and game._state.phase.kind == "awaitingRoll" and game._state.tradeTargets == [B]
 		and not game._state.has("landingPlayerId"), "战斗及奖励归落地者，原回合的资源、报价次数和骰权保留")
 	game = _game()

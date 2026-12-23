@@ -43,8 +43,6 @@ static func resume_after_equipment_choice(state: Dictionary, player: Dictionary,
 			return grant_treasure_equipment_reward(state, player, resume.remaining, resume.tier, resume.get("notice", {}), data)
 		"showTreasureReward":
 			state.phase = {"kind": "treasureReward", "notice": resume.notice}
-		"showPveReward":
-			state.phase = {"kind": "pveReward", "notice": resume.notice}
 		"shop":
 			state.phase = {"kind": "shop", "shop": resume.shop}
 		"casino":
@@ -58,6 +56,14 @@ static func choose_equipment(state: Dictionary, replace_id: Variant, data: Dicti
 	if state.phase.kind != "equipmentChoice":
 		return false
 	var choice: Dictionary = state.phase.choice
+	if not apply_equipment_choice(state, choice, replace_id, data):
+		return false
+	return resume_after_equipment_choice(state, state.players[choice.playerId], choice.resume, data)
+
+
+static func apply_equipment_choice(state: Dictionary, choice: Dictionary, replace_id: Variant, data: Dictionary) -> bool:
+	if replace_id != null and replace_id is not String:
+		return false
 	var player: Dictionary = state.players[choice.playerId]
 	var offered: Dictionary = choice.offered
 	var info: Dictionary = data.equipment[offered.kind]
@@ -81,7 +87,7 @@ static func choose_equipment(state: Dictionary, replace_id: Variant, data: Dicti
 			return false
 		var gold := Economy.salvage_equipment(state, player, existing, data)
 		State.add_history(state, "%s用%s替换了%s，旧装备折算为 %d 金币。" % [player.name, info.name, data.equipment[existing.kind].name, gold], {}, data.limits.history)
-	return resume_after_equipment_choice(state, player, choice.resume, data)
+	return true
 
 
 static func acknowledge_pve_reward(state: Dictionary) -> bool:

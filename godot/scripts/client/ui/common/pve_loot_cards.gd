@@ -1,12 +1,11 @@
 extends GridContainer
 
-## 战斗和宝箱通知给出奖励名称，其他来源提供物品 ID。所有座位使用相同的奖励卡面。
+## 宝箱通知给出奖励名称，其他来源提供物品 ID。所有座位使用相同的奖励卡面。
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Card = preload("res://scripts/client/ui/common/scroll_card.gd")
-const SOURCES := {"battle": "战斗奖励", "affix": "词条额外奖励", "elite": "精英额外奖励", "boss": "首领战利品", "blessing": "战争财阀"}
 const TREASURE_SOURCES := {"treasure": "宝箱收获", "blessing": "宝物猎人"}
 const WIDTHS := [0, 356, 256, 244, 192]
 const GAP := 16
@@ -78,21 +77,19 @@ static func coins(change: Dictionary, source: String) -> Dictionary:
 	return entry
 
 
-func show_loot(notice: Dictionary, events: Array, playing_id: int, treasure := false) -> void:
+func show_treasure(notice: Dictionary, events: Array, playing_id: int) -> void:
 	var rewards: Array = notice.get("rewards", [])
-	var sources := TREASURE_SOURCES if treasure else SOURCES
-	var reason := "treasure" if treasure else "pveReward"
 	var gold_count := rewards.filter(func(reward: Dictionary) -> bool: return reward.resourceType == "gold").size()
 	var gold_events: Array = []
 	if notice.has("revealAfterEventId"):
 		for event: Dictionary in events:
 			if int(event.id) > int(notice.revealAfterEventId) and event.type == "goldChanged" \
-					and event.get("reason") == reason and event.get("playerId") == notice.playerId:
+					and event.get("reason") == "treasure" and event.get("playerId") == notice.playerId:
 				gold_events.append(event)
 	var entries: Array = []
 	var gold_index := 0
 	for reward: Dictionary in rewards:
-		var source: String = sources.get(reward.source, reward.source)
+		var source: String = TREASURE_SOURCES.get(reward.source, reward.source)
 		if reward.resourceType != "gold":
 			entries.append(by_name(reward.resourceType, reward.name, source))
 			continue

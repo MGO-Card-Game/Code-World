@@ -4,7 +4,7 @@ const Game = preload("res://scripts/shared/session/local_game.gd")
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Shop = preload("res://scripts/shared/rules/shop.gd")
 const MapEvents = preload("res://scripts/shared/rules/map_events.gd")
-const Rewards = preload("res://scripts/shared/rules/rewards.gd")
+const PveRewards = Pve.PveRewards
 const Movement = preload("res://scripts/shared/rules/movement.gd")
 const Rarity = preload("res://scripts/shared/rules/content/rarity.gd")
 const Random = preload("res://scripts/shared/rules/random.gd")
@@ -23,7 +23,7 @@ func run() -> void:
 	# 无地区的旧战斗即使玩家已经到达峰顶，也使用原有金币和掉落档位。
 	var state := Game.new(108)._state
 	state.players.player1.position = r.map.regions[2].entryIndex
-	_win(state, {"kind":"pve", "enemyId":"wolf", "enemyAffix":"honed"}, 8253, [25, 10])
+	_win(state, {"kind":"pve", "enemyId":"wolf", "enemyAffix":"honed"}, 124, [25, 10])
 	check.call(r.equipment[state.players.player1.equipment[0].kind].rarity == "SR", "缺地区时沿用山脚档")
 
 
@@ -40,8 +40,11 @@ func _rarity_boundaries() -> void:
 		table[grade] = {"rarity":grade}
 	for id in r.economy.stageRewards:
 		var stage: Dictionary = r.economy.stageRewards[id]
+		var tables: Dictionary = stage.scrollChoices.duplicate()
 		for key in ["ordinaryEquipment", "affixEquipment", "eliteEquipment", "battleScroll", "shop"]:
-			var weights: Dictionary = r.rarity.tiers[stage[key]]
+			tables[key] = r.rarity.tiers[stage[key]]
+		for key: String in tables:
+			var weights: Dictionary = tables[key]
 			var start := 0
 			for grade in r.rarity.order:
 				var end := start + int(weights[grade])
@@ -99,7 +102,16 @@ func _win(state: Dictionary, battle: Dictionary, cursor: int, expected: Array) -
 		balance += expected[i]
 	check.call(hero.gold == balance, "战后余额 " + str(battle))
 	if expected.is_empty(): return
-	var notice: Dictionary = state.phase.choice.resume.notice if state.phase.kind == "equipmentChoice" else state.phase.notice
+	var notice: Dictionary = state.phase.notice
+	var tier := "boss" if battle.kind == "boss" else ("elite" if notice.elite else "ordinary")
+	if battle.has("enemyAffix"):
+		tier = "affixedElite" if notice.elite else "affixed"
+	var unique := {}
+	for kind: String in notice.scrollOptions:
+		check.call(kind in r.pools.scrolls and not unique.has(kind), "候选从常规池无放回抽取 " + kind)
+		unique[kind] = true
+	check.call(unique.size() == 3 and notice.rewardTier == tier and not notice.has("selectedScroll")
+		and not state.lastEvents.any(func(ev): return ev.type == "scrollGranted"), "战斗胜利只生成一次候选 " + tier)
 	var labels := []
 	for reward: Dictionary in notice.rewards:
 		if reward.resourceType == "gold":
@@ -116,8 +128,8 @@ func _battles(region: Dictionary, i: int) -> void:
 	var base: int = [25, 35, 45][i]
 	var bonus: int = [10, 15, 20][i]
 	# 同一随机序列覆盖普通与词条的装备分支、峰顶 PR 及卷轴分支。
-	for sample: Array in [[normal, 8224, ["N","N","R"]], [affix, 8224, ["N","R","R"]],
-			[normal, 8253, ["SR","SR","SR"]], [affix, 8253, ["SR","SR","PR"]]]:
+	for sample: Array in [[normal, 161, ["N","N","R"]], [affix, 161, ["N","R","R"]],
+			[normal, 124, ["SR","SR","SR"]], [affix, 124, ["SR","SR","PR"]]]:
 		var state := Game.new(108)._state
 		_win(state, sample[0], sample[1], [base, bonus] if sample[0].has("enemyAffix") else [base])
 		var gear: Array = state.players.player1.equipment
@@ -126,15 +138,21 @@ func _battles(region: Dictionary, i: int) -> void:
 	var hero: Dictionary = cards.players.player1
 	hero.blessings = [{"kind":"warTycoon"}]
 	hero.scrolls.clear()
-	_win(cards, normal, 89, [base])
-	check.call(hero.scrolls.map(func(item): return r.scrolls[item.kind].rarity) == [["N","R"],["R","R"],["R","SR"]][i],
-		region.id + " 普通怪和战争财阀都用本层卷轴档")
+	_win(cards, normal, 8944, [base])
+	var gift: Dictionary = cards.phase.notice.rewards.back()
+	check.call(hero.equipment.is_empty() and hero.scrolls.is_empty() and gift.source == "blessing"
+		and r.scrolls[gift.kind].rarity == ["R","SR","SR"][i], region.id + " 未掉装备，战争财阀按原阶段档预抽")
+	var without := Game.new(108)._state
+	_win(without, affix, 8944, [base, bonus])
+	check.call(without.players.player1.equipment.is_empty() and not without.phase.notice.elite
+		and without.players.player1.stageProgress[region.id].eliteVictories == 0, region.id + " 词条普通怪无装备也提供三选一")
 	var enhanced := Game.new(108)._state
 	hero = enhanced.players.player1
 	hero.scrolls.clear()
-	_win(enhanced, elite.merged({"enemyAffix":"honed"}), 10809, [base, base, bonus])
+	_win(enhanced, elite.merged({"enemyAffix":"honed"}), 15045, [base, base, bonus])
 	check.call(enhanced.phase.notice.elite and hero.stageProgress[region.id].eliteVictories == 1
-		and hero.scrolls.size() == 1 and hero.equipment.size() == 1
+		and hero.scrolls.is_empty() and hero.equipment.size() == 1
+		and enhanced.phase.notice.scrollOptions.any(func(kind): return r.scrolls[kind].rarity in ["SR","PR"])
 		and r.equipment[hero.equipment[0].kind].rarity == ["SR","SR","PR"][i],
 		region.id + " 词条精英保留精英掉落，胜场只记一次，另发词条金币")
 	var full := Game.new(108)._state
@@ -143,14 +161,17 @@ func _battles(region: Dictionary, i: int) -> void:
 	for kind: String in ["sword","shield","stormstepBoots","blackSunShard","fateCrown"]:
 		Pve.Resources.grant_equipment(full, hero, r, kind)
 	var coins: int = [32, 45, 58][i]
-	_win(full, elite, 10809, [coins, coins])
-	var choice: Dictionary = full.phase.choice
-	check.call(r.scrolls[hero.scrolls.back().kind].rarity == ["R","R","SR"][i]
-		and r.equipment[choice.offered.kind].rarity == ["SR","SR","PR"][i], region.id + " 精英先抽卷轴再抽装备")
+	_win(full, elite, 15045, [coins, coins])
+	var notice: Dictionary = full.phase.notice
+	var choice: Dictionary = notice.equipmentChoice
+	var options: Array = notice.scrollOptions.duplicate()
+	check.call(r.equipment[choice.offered.kind].rarity == ["SR","SR","PR"][i], region.id + " 精英装备按本层档位生成")
 	var category: String = r.equipment[choice.offered.kind].category
 	var old: Dictionary = hero.equipment.filter(func(item): return r.equipment[item.kind].category == category).front()
-	check.call(Rewards.choose_equipment(full, old.instanceId, r) and full.phase.notice == choice.resume.notice,
-		region.id + " 满槽替换后恢复原战利品")
+	check.call(PveRewards.respond(full, {"type":"choosePveEquipment", "rewardId":notice.revealAfterEventId,
+			"replaceInstanceId":old.instanceId}, r) and not full.phase.notice.has("equipmentChoice")
+		and full.phase.notice.scrollOptions == options and choice.offered in hero.equipment,
+		region.id + " 满槽替换后仍可选牌，保留原候选")
 
 
 func _defeat() -> void:
@@ -231,6 +252,12 @@ func _gate_and_boss(region: Dictionary, i: int) -> void:
 	owner.scrolls.clear()
 	_win(blessed, blessed.phase.battle, 89, [[75], [100], []][i])
 	var rewards: Array = blessed.phase.rewards if i == 2 else blessed.phase.notice.rewards
+	if i < 2:
+		var notice: Dictionary = blessed.phase.notice
+		check.call(owner.scrolls.is_empty() and notice.scrollOptions.all(func(kind): return r.scrolls[kind].rarity in ["SR", "PR"])
+			and PveRewards.respond(blessed, {"type":"choosePveScroll", "rewardId":notice.revealAfterEventId, "option":notice.scrollOptions[0]}, r)
+			and PveRewards.respond(blessed, {"type":"acknowledgePveReward", "rewardId":notice.revealAfterEventId}, r)
+			and blessed.phase.kind == "statGrowthChoice", "首领三张均为 SR 或 PR，奖励后成长")
 	check.call(owner.scrolls.size() == (1 if i == 2 else 2)
 		and rewards.filter(func(item): return item.source == "blessing").size() == 1
 		and rewards.back().name == r.scrolls[owner.scrolls.back().kind].name

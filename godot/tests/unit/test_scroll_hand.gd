@@ -153,11 +153,15 @@ func _battle() -> void:
 	s.phase.battle.attacker = "a"
 	s.phase.battle.hpB = 1
 	check.call(game.submit(A, {"type":"submitScrollChoice", "side":"a", "instanceIds":[]})
-		and game._state.phase.kind == "equipmentChoice" and game._state.players[A].scrolls.size() == 19,
-		"精英战后先结算装备并移除全部临时牌")
-	check.call(game.submit(A, {"type":"chooseEquipment"}) and game._state.phase.kind == "pveReward"
-		and game.submit(A, {"type":"acknowledgePveReward"}) and game._state.phase.kind == "handOverflow"
-		and game._state.phase.choice.cards.size() == 2, "战利品和战争财阀同批取舍")
+		and game._state.phase.kind == "pveReward" and game._state.players[A].scrolls.size() == 19,
+		"精英战后移除临时牌，先展示完整战利品")
+	var notice: Dictionary = game._state.phase.notice
+	var id: int = notice.revealAfterEventId
+	check.call(game.submit(A, {"type":"choosePveEquipment", "rewardId":id})
+		and game.submit(A, {"type":"choosePveScroll", "rewardId":id, "option":notice.scrollOptions[1]})
+		and game.submit(A, {"type":"acknowledgePveReward", "rewardId":id}) and game._state.phase.kind == "handOverflow"
+		and game._state.phase.choice.cards.map(func(card): return card.kind) == [notice.scrollOptions[1], notice.rewards.back().kind],
+		"装备取舍后按选牌、战争财阀的顺序同批整理")
 	check.call(game.submit(A, _discard(["old-0"])) and game._state.phase.kind == "turnComplete"
 		and game._state.players[A].scrolls.size() == 20, "战利品取舍后继续回合")
 
@@ -182,8 +186,10 @@ func _boss_hand() -> void:
 				and game._state.phase.rewards[0].source == "blessing" and not game._state.has("pendingHands")
 				and Hand.count(game._state.players[A]) == 20, "巨龙终局满手仍结算赐福奖励，不触发弃牌也不突破上限")
 		else:
-			check.call(game._state.phase.kind == "pveReward" and game._state.phase.notice.rewards.size() == 4
-				and game.submit(A, {"type":"acknowledgePveReward"}) and game._state.phase.kind == "handOverflow"
+			var notice: Dictionary = game._state.phase.notice
+			check.call(game._state.phase.kind == "pveReward" and notice.rewards.size() == 3
+				and game.submit(A, {"type":"choosePveScroll", "rewardId":notice.revealAfterEventId, "option":notice.scrollOptions[2]})
+				and game.submit(A, {"type":"acknowledgePveReward", "rewardId":notice.revealAfterEventId}) and game._state.phase.kind == "handOverflow"
 				and game._state.phase.choice.cards.size() == 2 and game.submit(A, _discard(["old-0"]))
 				and game._state.phase.kind == "statGrowthChoice", "首领战利品和战争财阀一起取舍，之后继续成长")
 

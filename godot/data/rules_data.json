@@ -294,6 +294,8 @@
         "price": 50
       }
     },
+    "ordinaryEquipmentChance": 0.5,
+    "affixedEliteScrollFloor": "SR",
     "stageRewards": {
       "foothill": {
         "pveGold": 25,
@@ -304,6 +306,13 @@
         "affixEquipment": "meager",
         "eliteEquipment": "standard",
         "battleScroll": "standard",
+        "scrollChoices": {
+          "ordinary": { "N": 70, "R": 25, "SR": 5, "PR": 0 },
+          "affixed": { "N": 60, "R": 32, "SR": 7, "PR": 1 },
+          "elite": { "N": 50, "R": 38, "SR": 10, "PR": 2 },
+          "affixedElite": { "N": 40, "R": 42, "SR": 15, "PR": 3 },
+          "boss": { "N": 0, "R": 0, "SR": 90, "PR": 10 }
+        },
         "shop": "standard"
       },
       "mountainside": {
@@ -315,6 +324,13 @@
         "affixEquipment": "mountainsideAffix",
         "eliteEquipment": "mountainsideElite",
         "battleScroll": "mountainsideScroll",
+        "scrollChoices": {
+          "ordinary": { "N": 55, "R": 35, "SR": 9, "PR": 1 },
+          "affixed": { "N": 45, "R": 40, "SR": 13, "PR": 2 },
+          "elite": { "N": 35, "R": 43, "SR": 18, "PR": 4 },
+          "affixedElite": { "N": 25, "R": 45, "SR": 24, "PR": 6 },
+          "boss": { "N": 0, "R": 0, "SR": 80, "PR": 20 }
+        },
         "shop": "mountainsideShop"
       },
       "summit": {
@@ -326,6 +342,12 @@
         "affixEquipment": "summitAffix",
         "eliteEquipment": "summitElite",
         "battleScroll": "summitScroll",
+        "scrollChoices": {
+          "ordinary": { "N": 40, "R": 43, "SR": 15, "PR": 2 },
+          "affixed": { "N": 30, "R": 45, "SR": 21, "PR": 4 },
+          "elite": { "N": 20, "R": 45, "SR": 28, "PR": 7 },
+          "affixedElite": { "N": 10, "R": 45, "SR": 35, "PR": 10 }
+        },
         "shop": "summitShop"
       }
     },

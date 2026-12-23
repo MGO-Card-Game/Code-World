@@ -6,6 +6,7 @@ const AnimTests = preload("res://tests/ui/test_anim_playback.gd")
 const BattlePresentation = preload("res://tests/ui/test_battle_presentation.gd")
 const BattleHand = preload("res://tests/ui/test_battle_hand.gd")
 const BattleTests = preload("res://tests/ui/test_battle_pve.gd")
+const PveRewardTests = preload("res://tests/ui/test_pve_rewards.gd")
 const PvpTests = preload("res://tests/ui/test_battle_pvp.gd")
 const TradeTests = preload("res://tests/ui/test_trade_and_outcome_ui.gd")
 const ShopRouterTests = preload("res://tests/ui/test_shop_and_router_ui.gd")
@@ -101,6 +102,7 @@ func _run_client_cases(main: Node, client: Client, group: String) -> void:
 	if group in ["", "battle"]:
 		await BattleControlsTests.new(_check, main, client).run()
 		await GiantBattleTests.new(_check, main, client).run()
+		await PveRewardTests.new(_check, main, client).run()
 	if group in ["", "map"]:
 		await MapEventTests.new(_check, main, client).run()
 	if group in ["", "shop"]:

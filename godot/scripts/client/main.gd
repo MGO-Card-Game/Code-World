@@ -402,6 +402,7 @@ func _sync_presentation_rate() -> void:
 		modal.loot.presentation_rate = _presentation_rate
 	map_event_overlay.set_presentation_rate(_presentation_rate)
 	outcome_overlay.sync_growth_rate(_presentation_rate)
+	outcome_overlay.victory.presentation_rate = _presentation_rate
 	shop_casino_overlay.counter.presentation_rate = _presentation_rate
 
 
@@ -606,6 +607,7 @@ func _skip_playback() -> void:
 		roster.finish_handoff()
 		for modal in [outcome_overlay, shop_casino_overlay]:
 			modal.loot.finish_reveal()
+		outcome_overlay.victory.finish_reveal()
 	if map_event_overlay.visible:
 		map_event_overlay.finish_reveal()
 

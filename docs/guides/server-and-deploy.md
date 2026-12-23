@@ -20,8 +20,9 @@
 
 ## 如何维护
 
-服务入口是 [room_server.tscn](../../godot/scenes/room_server.tscn) 和 [server_main.gd](../../godot/scripts/server/server_main.gd)。[WebSocket 传输](../../godot/scripts/server/websocket_server.gd)处理 TCP、TLS、心跳、队列和速率限制。[房间目录](../../godot/scripts/server/room_registry.gd)管理五位邀请码、连接与玩家令牌摘要。[RoomHost](../../godot/scripts/server/room_host.gd) 绑定座位、检查动作、执行 [Godot 规则](../../godot/scripts/shared/session/local_game.gd)，再通过[协议](../../godot/scripts/shared/net/room_protocol.gd)分别发给每一席。当前源码使用协议版本 4，客户端和房间服需要同步更新。所有席位都能看到玩家手牌与已发出的交易报价。未揭晓的战斗选牌、待整理的清单和未购买的商栈卷轴按席位处理。
+服务入口是 [room_server.tscn](../../godot/scenes/room_server.tscn) 和 [server_main.gd](../../godot/scripts/server/server_main.gd)。[WebSocket 传输](../../godot/scripts/server/websocket_server.gd)处理 TCP、TLS、心跳、队列和速率限制。[房间目录](../../godot/scripts/server/room_registry.gd)管理五位邀请码、连接与玩家令牌摘要。[RoomHost](../../godot/scripts/server/room_host.gd) 绑定座位、检查动作、执行 [Godot 规则](../../godot/scripts/shared/session/local_game.gd)，再通过[协议](../../godot/scripts/shared/net/room_protocol.gd)分别发给每一席。当前源码使用协议版本 5，客户端和房间服需要同步更新。所有席位都能看到玩家手牌、已发出的交易报价、PvE 战后三张候选和已确认的领奖结果。未揭晓的战斗选牌、待整理的清单和未购买的商栈卷轴按席位处理。
 
+- [战后奖励](../work-orders/wo37-pve-scroll-rewards.md)的选牌、跳过、装备取舍和继续动作都需要本场的 `rewardId`。房间服仅接受领奖席操作，回座恢复同一份奖励。断线超时会保留已选牌，跳过待选基础牌，放弃待处理的新装备，再按原规则整理手牌、处理首领成长。
 - 开局和整局重开由房主发起。随机种子、完整状态与回放只保留在服务器。游戏行动请求携带局号、版本号和连续请求号，重复发送只返回结果。协议握手会比对版本及两份 JSON 的内容指纹。
 - 房主开局时通过 `startGame.fastPlayback` 指定初始倍速。对局中只有房主能发送 `setPlaybackSpeed`。房间服单独广播 `playbackSpeed`，保持行动版本和请求号不变。每份对局快照都带有 `room.fastPlayback`，供回座和重开时恢复。
 - 等待室中来客断线 30 秒释放席位，房主断线 30 秒会关闭等待室。对局中所有席位都有 30 秒宽限期，超时按[当前阶段](../../godot/scripts/shared/rules/disconnect_policy.gd)处理。原成员仍可回座，不撤销已经结算的动作。

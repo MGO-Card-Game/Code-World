@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Transport-independent frame format. Peer handles and verified member IDs
 ## belong to the transport. They are never accepted from a game action.
-const VERSION := 4
+const VERSION := 5
 const MAX_REQUEST_BYTES := 64 * 1024
 const VIEW_FIELDS := [
 	"players", "turnOrder", "unavailablePlayerIds", "activePlayerId", "landingPlayerId", "startingPlayerId",
@@ -74,7 +74,7 @@ static func decode_request(bytes: PackedByteArray) -> Dictionary:
 			"type", "instanceId", "opponentId", "targetId", "side", "intent", "replaceInstanceId", \
 			"option", "choice", "resourceType", "item", "operation", "equipmentId", "scrollId":
 				if value is not String or value.length() > 128: return {}
-			"distance", "targetPosition", "gold", "requestGold", "offerId":
+			"distance", "targetPosition", "gold", "requestGold", "offerId", "rewardId":
 				if not _integer(value): return {}
 			"accept", "challenge", "replace":
 				if value is not bool: return {}

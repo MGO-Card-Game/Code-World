@@ -57,8 +57,9 @@ func _sync_pve_hp() -> void:
 static func new_roll_modifiers() -> Dictionary:
 	return {"flatBonus": 0, "dieSidesBonus": 0, "dieSidesCap": MAX_SAFE_INTEGER, "extraDice": 0,
 		"rollAttempts": 1, "rollSelection": "highest", "extremeFaces": false, "minimumRoll": 1,
-		"maxRollDice": 0, "fixedRollDice": 0, "fixedRollValue": 0, "bonusDamage": 0, "attackDamagePenalty": 0,
-		"minimumDamage": 0, "extraAttacks": 0, "damageReduction": 0, "damageCap": MAX_SAFE_INTEGER,
+		"maxRollDice": 0, "fixedRollDice": 0, "fixedRollValue": 0, "bonusDamage": 0, "bonusDamageOnMaxRoll": 0,
+		"attackDamagePenalty": 0, "minimumDamage": 0, "extraAttacks": 0,
+		"damageReduction": 0, "damageCap": MAX_SAFE_INTEGER,
 		"fullDamageOnFailedDefense": false, "halveDefenseTotal": false, "postRoundSelfHpLoss": 0}
 
 
@@ -351,6 +352,8 @@ func _apply_scroll_effect(source: String, target: String, title: String, effect:
 			modifiers.minimumRoll = maxi(modifiers.minimumRoll, effect.value)
 		"maxRoll":
 			modifiers.maxRollDice += int(effect.count)
+		"bonusDamageOnMaxRoll":
+			modifiers.bonusDamageOnMaxRoll += int(effect.amount)
 		"fixedRoll":
 			modifiers.fixedRollDice += int(effect.count)
 			modifiers.fixedRollValue = maxi(modifiers.fixedRollValue, effect.value)
@@ -452,6 +455,10 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 		return -1
 	if not _enemy_hooks("afterRoll", enemy_context):
 		return -1
+	# 逐段看实际骰面，包含定点和保底。多张卷轴的加值已合并，多颗最高面不重复触发。
+	if attack.bonusDamageOnMaxRoll > 0 and attack_roll.sides in attack_roll.dice:
+		attack.bonusDamage += attack.bonusDamageOnMaxRoll
+		_log("逆鳞触发，攻击骰掷出最高面 %d，额外伤害 +%d。" % [attack_roll.sides, attack.bonusDamageOnMaxRoll])
 	var rolls := {"attackRoll": attack_roll, "defenseRoll": defense_roll}
 	if not _equipment_hooks(attacker, "afterOpposedRoll", attack_context.merged(rolls)):
 		return -1

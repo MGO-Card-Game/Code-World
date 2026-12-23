@@ -139,6 +139,10 @@ func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: P
 		return "恢复 %d 点生命，%s" % [rules[0].amount, cost]
 	if rules.size() == 2 and rules[0].type == "dieSidesBonus" and rules[1].type == "postRoundSelfHpLoss":
 		return "本次骰子上限 +%d\n轮末若战斗继续\n自损 %d 点生命" % [rules[0].value, rules[1].amount]
+	if rules.size() == 2 and rules[0].type == "extraDice" and rules[1].type == "bonusDamageOnMaxRoll":
+		return "攻击骰 +%d 颗\n任一骰掷出最高面\n额外伤害 +%d（一次）" % [rules[0].count, rules[1].amount]
+	if rules.size() == 2 and rules[0].type == "maxRoll" and rules[1].type == "flatBonus":
+		return "攻击或防御 +%d\n首颗骰取最高面" % rules[1].value
 	if rules.size() == 1:
 		var rule: Dictionary = rules[0]
 		match rule.type:

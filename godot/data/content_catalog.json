@@ -3436,7 +3436,11 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次攻击骰数量 +{count}，首颗骰取最高面。"
+          "text": "本次攻击骰数量 +{count}。"
+        },
+        {
+          "effect": 1,
+          "text": "任一攻击骰掷出最高面时，额外伤害 +{amount}。每次攻击只触发一次。"
         }
       ],
       "drawable": true,
@@ -3444,7 +3448,8 @@
       "group": "diceBoost",
       "healsHp": false,
       "keywords": [
-        "highestFace"
+        "highestFace",
+        "ignoreDefense"
       ],
       "mapConfig": "none",
       "name": "逆鳞",
@@ -3463,8 +3468,8 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "effect": 0,
-          "text": "本次攻击骰或防御骰数量 +{count}，首颗骰取最高面。"
+          "effect": 1,
+          "text": "本次攻击或防御 +{value}，首颗骰取最高面。"
         }
       ],
       "drawable": true,

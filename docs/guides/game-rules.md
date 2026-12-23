@@ -1026,6 +1026,7 @@ interface Enemy extends Character {
 | 视为最高面 `maxRoll` | 求和 | 否 |
 | 钉死骰值 `fixedRoll` | 颗数求和、点数取最大 | 否 |
 | 追加伤害 `bonusDamage` | 求和 | 否 |
+| 最高面额外伤害 `bonusDamageOnMaxRoll` | 加值求和，每次攻击有至少一颗攻击骰达到最高面时生效一次 | 否 |
 | 最终伤害减免 `damageReduction` | 求和，最低减至 0 | 否 |
 | 最低骰值 `minimumRoll` | 取最大 | 否 |
 | 换骰面 `dieSides` | **取最大** | 否 |
@@ -1140,13 +1141,13 @@ interface Enemy extends Character {
 恢复 7 点生命，可在地图、攻击选牌或防御选牌时使用。
 ```
 
-### 天命改写
+### 满载骰池、突破与逆鳞
 
-PR 通用卷轴：
+- **满载骰池**（SR 通用）让本次攻击骰或防御骰数量 +2。
+- **突破**（PR 通用）让本次攻击或防御 +5，首颗骰取最高面。固定加值计入攻防总值，不计入骰点比点。
+- **逆鳞**（PR 攻击）让本次攻击骰数量 +2。任一攻击骰达到最高面时，额外伤害 +6。每次攻击中，每张逆鳞最多触发一次。即使攻防差为 0 也能追加伤害，仍受减伤和伤害上限影响。
 
-```text
-本次攻击或防御额外投 1 个骰子，并将第一颗骰子直接视为最高面。
-```
+逆鳞看本次攻击的实际骰面。以基础 1D6 为例，同时打出突破和逆鳞时掷 3 颗骰，首颗为 6，攻击 +5，并触发逆鳞的 6 点额外伤害。命运王冠也能触发逆鳞。幸运之枪仍按固定 2D4 的规则掷骰，只有原始骰面出现 4 才能触发逆鳞。
 
 ### D20 通用卷轴
 
@@ -1183,6 +1184,7 @@ type ScrollEffect =
   | { type: "extraDice"; count: number }
   | { type: "minimumRoll"; value: number }
   | { type: "maxRoll"; count: number }
+  | { type: "bonusDamageOnMaxRoll"; amount: number }
   | { type: "directDamage"; amount: number }
   | { type: "preRollDamage"; amount: number }
   | { type: "custom"; resolve: ScrollEffectResolver };
@@ -1200,7 +1202,7 @@ interface ScrollCard {
 }
 ```
 
-`minimumRoll` 抬高**每一颗**骰子的下限，`maxRoll` 只把指定数量的骰子视为最高面——前者配上满载骰池会把三颗一起拉满，后者不会。
+`minimumRoll` 抬高每一颗骰子的下限，`maxRoll` 只把指定数量的骰子视为最高面。例如基础 1D6 搭配满载骰池和精准卷轴时，3 颗骰都至少为 4。将精准卷轴换成突破时，首颗为 6，其余两颗照常掷骰。
 
 战斗限定的临时卷轴在实例上标记 `temporary: true`。例如「巨龙打击」仍可常规抽取，巨龙之牙生成的同名副本只在本场有效。两者可同时持有，使用时根据实例 ID 消耗所选的那张。
 

@@ -60,6 +60,11 @@ func _check_cast_text() -> void:
 			check.call(label.text == expected[id], "亮牌区分直接伤害和掷骰前伤害 " + id)
 		elif id == "limitBreak":
 			check.call(label.text.contains("轮末若战斗继续") and label.text.contains("自损 2 点生命"), "亮牌保留极限突破的条件和代价")
+		elif id == "rewriteFate":
+			check.call(label.text.contains("攻击或防御 +5") and label.text.contains("首颗骰取最高面"), "突破亮牌显示固定加值和首颗最高面")
+		elif id == "reverseScale":
+			check.call(label.text.contains("攻击骰 +2 颗") and label.text.contains("任一骰掷出最高面")
+				and label.text.contains("额外伤害 +6（一次）"), "逆鳞亮牌显示触发条件和次数限制")
 	label.text = ""
 
 

@@ -5691,12 +5691,13 @@
           "type": "extraDice"
         },
         {
-          "count": 1,
-          "type": "maxRoll"
+          "amount": 6,
+          "type": "bonusDamageOnMaxRoll"
         }
       ],
       "keywords": [
-        "highestFace"
+        "highestFace",
+        "ignoreDefense"
       ],
       "name": "逆鳞",
       "rarity": "PR",
@@ -5708,11 +5709,11 @@
       "effects": [
         {
           "count": 1,
-          "type": "extraDice"
+          "type": "maxRoll"
         },
         {
-          "count": 1,
-          "type": "maxRoll"
+          "type": "flatBonus",
+          "value": 5
         }
       ],
       "keywords": [

@@ -11,6 +11,7 @@ const C := "player3"
 
 
 func run() -> void:
+	_dice_scrolls()
 	_direct_damage()
 	_mutual_pvp()
 	_mutual_pve()
@@ -21,6 +22,68 @@ func run() -> void:
 	_handover()
 	_public_draw()
 	_rejected_actions()
+
+
+## 高防御抵消全部攻防差，便于单独核对最高面触发的额外伤害。
+func _dice_duel(attack: Array, defense: Array, seed: int, weapon := "") -> Dictionary:
+	var state := Game.new(108)._state
+	var hero: Dictionary = state.players[A]
+	var rival: Dictionary = state.players[B]
+	rival.baseDefense = 200
+	hero.scrolls.clear()
+	rival.scrolls.clear()
+	if not weapon.is_empty():
+		Pve.Resources.grant_equipment(state, hero, r, weapon)
+	for kind: String in attack:
+		Pve.Resources.grant_scroll(state, hero, r, kind)
+	for kind: String in defense:
+		Pve.Resources.grant_scroll(state, rival, r, kind)
+	Pve.start_battle(state, hero, "pvp", B, r)
+	state.phase.battle.attacker = "a"
+	state.rngSeed = seed
+	state.lastEvents.clear()
+	var ids := func(card: Dictionary) -> String: return card.instanceId
+	check.call(Pve.submit_scroll_choice(state, "a", hero.scrolls.map(ids), r)
+		and Pve.submit_scroll_choice(state, "b", rival.scrolls.map(ids), r), "攻防卷轴结算 " + str([attack, defense]))
+	var result := {"log": "\n".join(state.phase.battle.log)}
+	for event: Dictionary in state.lastEvents:
+		result[event.type] = event
+	return result
+
+
+func _dice_scrolls() -> void:
+	check.call(c.scrolls.rewriteFate.description == "本次攻击或防御 +5，首颗骰取【最高面】。"
+		and c.scrolls.reverseScale.description.contains("【额外伤害】 +6")
+		and r.scrolls.reverseScale.timings == ["beforeAttackRoll"], "突破与逆鳞的卡面、关键词和出牌时机")
+	var pool := _dice_duel(["loadedDicePool"], ["loadedDicePool"], 1)
+	check.call(pool.attackRolled.dice == [1, 1, 4] and pool.defenseRolled.dice == [1, 4, 2]
+		and pool.attackRolled.flatBonus == 0 and pool.defenseRolled.flatBonus == 0, "满载骰池攻防仍各多掷两颗")
+	var stable := _dice_duel(["rewriteFate"], ["rewriteFate", "fate"], 1)
+	check.call(stable.attackRolled.dice == [6] and stable.attackRolled.flatBonus == 5
+		and stable.defenseRolled.dice == [20] and stable.defenseRolled.flatBonus == 5,
+		"突破不加骰数，按最终面数锁定首骰，并为当前攻防加 5")
+	var miss := _dice_duel(["reverseScale"], [], 1)
+	check.call(miss.attackRolled.dice == [1, 1, 4] and miss.battleDamage.amount == 0
+		and not miss.log.contains("逆鳞触发"), "逆鳞不再自带最高面，合计为 6 不算触发")
+	var hit := _dice_duel(["reverseScale"], [], 7)
+	check.call(hit.attackRolled.dice == [1, 1, 6] and hit.battleDamage.amount == 6
+		and hit.attackRolled.flatBonus == 0, "末颗最高面也触发逆鳞，额外伤害不加到攻击总值")
+	var multiple := _dice_duel(["reverseScale"], ["dodge"], 56)
+	check.call(multiple.attackRolled.dice == [1, 6, 6] and multiple.battleDamage.amount == 3
+		and multiple.log.count("逆鳞触发") == 1, "多颗最高面只加一次，仍被闪避减免")
+	for pair in [["reverseScale", "rewriteFate"], ["rewriteFate", "reverseScale"]]:
+		var combo := _dice_duel(pair + ["fate"], [], 1)
+		check.call(combo.attackRolled.dice == [20, 1, 13] and combo.attackRolled.flatBonus == 5
+			and combo.battleDamage.amount == 6, "突破锁定 D20 触发逆鳞，与出牌顺序无关")
+	var crown := _dice_duel(["reverseScale"], ["lastBastion"], 1, "fateCrown")
+	check.call(crown.attackRolled.dice == [6, 1, 4] and crown.log.contains("逆鳞触发")
+		and crown.battleDamage.amount == 1, "命运王冠可触发逆鳞，最后壁垒仍限制伤害")
+	var stacked := _dice_duel(["reverseScale", "reverseScale"], [], 56)
+	check.call(stacked.attackRolled.dice.size() == 5 and stacked.battleDamage.amount == 12,
+		"两张逆鳞的骰数和伤害分别叠加，每张只触发一次")
+	var spear := _dice_duel(["rewriteFate", "reverseScale"], [], 8224, "luckySpear")
+	check.call(spear.attackRolled.dice == [3, 3] and spear.attackRolled.flatBonus == 5 and spear.battleDamage.amount == 0,
+		"幸运之枪仍锁定原始 2D4，保留突破的固定加值，双骰翻倍不算掷出最高面")
 
 
 func _direct_damage() -> void:

@@ -159,7 +159,7 @@ func _build_grid() -> void:
 	label.text = "回收价"
 	label.add_theme_color_override("font_color", Palette.MUTED)
 	prices.add_child(label)
-	for rarity: String in _rules.rarity.order:
+	for rarity: String in Catalog.load_catalog().rarities:
 		var cell := HBoxContainer.new()
 		prices.add_child(cell)
 		var rank := Label.new()
@@ -402,16 +402,16 @@ func _sync() -> void:
 func _sync_exchange(n: int) -> void:
 	emblem.texture = Sprites.scaled("scroll", 24)
 	kicker.text = "卷轴收藏家"
-	_hint.text = "每张随机换回同稀有度卷轴，可能同名"
+	_hint.text = Catalog.scroll_exchange_hint()
 	back.text = "返回选择数量"
 	confirm.text = "确认置换 %d 张" % _exchange_count
 	confirm.disabled = _locked or n != _exchange_count
 	var ranks := PackedStringArray()
 	for card: Dictionary in _selected.values():
-		ranks.append(_rules.scrolls[card.kind].rarity)
+		ranks.append(Hand.exchange_rarity(card.kind, _rules))
 	summary.text = "已选 %d / %d 张" % [n, _exchange_count]
 	if not ranks.is_empty():
-		summary.text += "    ·    " + " + ".join(ranks)
+		summary.text += "    ·    换回 " + " + ".join(ranks)
 
 
 func _sync_sale(n: int, left: int) -> void:

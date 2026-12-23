@@ -283,7 +283,8 @@
       "N": 5,
       "R": 15,
       "SR": 25,
-      "PR": 40
+      "PR": 40,
+      "鬼牌": 1
     },
     "shop": {
       "healing": {
@@ -4908,7 +4909,14 @@
       "tripwire",
       "extortion",
       "moonwalk",
-      "bodySwap"
+      "bodySwap",
+      "pitfallTrap",
+      "plague",
+      "strengthPotion",
+      "steelHeartPotion",
+      "bruteThrow",
+      "explosiveTrap",
+      "paralysisTrap"
     ]
   },
   "rarity": {
@@ -4919,6 +4927,9 @@
       "SR",
       "PR"
     ],
+    "specialScrolls": {
+      "鬼牌": { "exchangeRarity": "N" }
+    },
     "sources": {
       "bossEquipment": "premium",
       "casino": "standard",
@@ -5034,6 +5045,25 @@
       ],
       "keywords": [],
       "name": "破阵战鼓",
+      "rarity": "R",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
+    "bruteThrow": {
+      "effects": [
+        {
+          "type": "weaponThrow",
+          "N": 3,
+          "R": 5,
+          "SR": 7,
+          "PR": 9
+        }
+      ],
+      "keywords": [
+        "directDamage"
+      ],
+      "name": "蛮力投掷",
       "rarity": "R",
       "timings": [
         "beforeAttackRoll"
@@ -5219,6 +5249,22 @@
         "map"
       ]
     },
+    "explosiveTrap": {
+      "effects": [
+        {
+          "type": "placeTrap",
+          "hpLoss": 6
+        }
+      ],
+      "keywords": [
+        "trap"
+      ],
+      "name": "爆裂陷阱",
+      "rarity": "SR",
+      "timings": [
+        "map"
+      ]
+    },
     "fate": {
       "effects": [
         {
@@ -5364,11 +5410,11 @@
       "effects": [
         {
           "amount": 6,
-          "type": "preRollDamage"
+          "type": "directDamage"
         }
       ],
       "keywords": [
-        "preRollDamage"
+        "directDamage"
       ],
       "name": "痛击",
       "rarity": "R",
@@ -5577,6 +5623,55 @@
       "timings": [
         "beforeAttackRoll",
         "beforeDefenseRoll"
+      ]
+    },
+    "paralysisTrap": {
+      "effects": [
+        {
+          "type": "placeTrap",
+          "skipMovement": true
+        }
+      ],
+      "keywords": [
+        "trap"
+      ],
+      "name": "麻痹陷阱",
+      "rarity": "SR",
+      "timings": [
+        "map"
+      ]
+    },
+    "pitfallTrap": {
+      "effects": [
+        {
+          "type": "placeTrap",
+          "hpLoss": 2,
+          "movementPenalty": 2
+        }
+      ],
+      "keywords": [
+        "trap"
+      ],
+      "name": "落穴陷阱",
+      "rarity": "N",
+      "timings": [
+        "map"
+      ]
+    },
+    "plague": {
+      "effects": [
+        {
+          "type": "placeTrap",
+          "grantScroll": "weakness"
+        }
+      ],
+      "keywords": [
+        "trap"
+      ],
+      "name": "瘟疫",
+      "rarity": "R",
+      "timings": [
+        "map"
       ]
     },
     "plunder": {
@@ -5807,6 +5902,42 @@
         "beforeDefenseRoll"
       ]
     },
+    "steelHeartPotion": {
+      "effects": [
+        {
+          "type": "heal",
+          "amount": 5
+        },
+        {
+          "type": "dieSidesBonus",
+          "value": 2
+        }
+      ],
+      "keywords": [],
+      "name": "钢心药剂",
+      "rarity": "R",
+      "timings": [
+        "beforeDefenseRoll"
+      ]
+    },
+    "strengthPotion": {
+      "effects": [
+        {
+          "type": "heal",
+          "amount": 5
+        },
+        {
+          "type": "dieSidesBonus",
+          "value": 2
+        }
+      ],
+      "keywords": [],
+      "name": "力量药剂",
+      "rarity": "R",
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
     "throneBreakerStrike": {
       "drawable": false,
       "effects": [
@@ -5859,6 +5990,14 @@
       "timings": [
         "map"
       ]
+    },
+    "weakness": {
+      "effects": [],
+      "keywords": [],
+      "name": "虚弱",
+      "rarity": "鬼牌",
+      "timings": [],
+      "heldAttackPenalty": 1
     },
     "withinReach": {
       "effects": [

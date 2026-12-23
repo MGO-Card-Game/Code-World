@@ -2,6 +2,7 @@ extends RefCounted
 
 ## 只缓存已公开的攻防事件。当前席位的规则说明单独保存，交接时整批替换。
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 
 var _log_key: Array = []
 var _last_queued_id := -1
@@ -47,7 +48,9 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 		_settled_log.clear()
 	_log_key = key
 	_log_names = names
-	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "note", "rollA", "rollB", "sides", "dice", "die", "pairMultiplier", "base", "flatBonus", "total", "effectiveDefense", "amount", "hpBefore", "hpAfter", "outcome"]
+	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "note", "rollA", "rollB",
+		"sides", "dice", "die", "pairMultiplier", "base", "flatBonus", "total", "effectiveDefense", "amount",
+		"hpBefore", "hpAfter", "outcome", "weaponThrow", "retreated"]
 	for event: Dictionary in events:
 		var id := int(event.id)
 		if id <= _last_queued_id:
@@ -142,7 +145,10 @@ func _record_beat(event: Dictionary) -> bool:
 			_start_round(int(event.get("round", _round + 1)))
 			return true
 		"battleEnded":
-			line = "战斗胜利" if event.get("outcome") == "playerWon" else "战斗结束"
+			if event.get("retreated", false):
+				line = "主动撤退 · 按战败结算"
+			else:
+				line = "战斗胜利" if event.get("outcome") == "playerWon" else "战斗结束"
 	if not represented_note.is_empty():
 		_represented_notes[represented_note] = _represented_notes.get(represented_note, 0) + 1
 	if not line.is_empty():
@@ -218,4 +224,7 @@ static func damage_result(event: Dictionary, offense: Dictionary, guard: Diction
 			detail = "攻 %d 对 防 %d · %s" % [atk, def, detail]
 		if event.has("effectiveDefense"):
 			detail = "里·鬼切 · " + detail
+	if event.has("weaponThrow"):
+		var weapon: Dictionary = event.weaponThrow
+		detail = "蛮力投掷 · 收回%s (%s) · %s" % [Catalog.equipment_info(weapon.kind).name, weapon.rarity, detail]
 	return {"id": int(event.get("id", -1)), "paired": paired, "verdict": verdict, "floating": floating, "detail": detail}

@@ -67,6 +67,8 @@ func _arrange() -> void:
 				break
 	_half_height = 42 if _stacked else 44
 	versus.add_theme_font_size_override("font_size", 12 if _stacked else (24 if _summit else 36))
+	# 撤退后直接进入另一场巨型首领战时，场地尺寸可能不变，先刷新旧字体的最小高度。
+	versus.update_minimum_size()
 	for label: Label in [name_a, name_b]:
 		label.add_theme_font_size_override("font_size", font_size)
 		var wrap := Palette.FONT.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width

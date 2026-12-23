@@ -11,10 +11,14 @@ static func prepare(catalog: Dictionary, rules: Dictionary) -> void:
 		for id: String in catalog[table]:
 			var info: Dictionary = catalog[table][id]
 			if info.has("descriptionBlocks"):
-				info.description = compose(info, rules[table][id], catalog, rules.handlers)
+				info.description = compose(info, rules[table][id], catalog, rules)
+			if table == "scrolls" and rules.rarity.specialScrolls.has(info.rarity):
+				var special: Dictionary = rules.rarity.specialScrolls[info.rarity]
+				info.description = info.description.trim_suffix("。") + "。可卖 %d 金币或找收藏家换 %s 牌" % [
+					rules.economy.scrollResale[info.rarity], special.exchangeRarity]
 
 
-static func compose(info: Dictionary, rule: Dictionary, catalog: Dictionary, handlers: Dictionary) -> String:
+static func compose(info: Dictionary, rule: Dictionary, catalog: Dictionary, rules: Dictionary) -> String:
 	var lines := PackedStringArray()
 	for block: Dictionary in info.descriptionBlocks:
 		if block.has("modifiers"):
@@ -26,16 +30,21 @@ static func compose(info: Dictionary, rule: Dictionary, catalog: Dictionary, han
 			lines.append("开战时获得 1 张本场限定的同名%s。打出时，%s" % [
 				card.categoryName, card.description.trim_prefix(tag)])
 			continue
+		var line: String = block.text
 		var values := rule
 		if block.has("hook"):
-			values = handlers[rule.effects[block.hook].handler].parameters
+			values = rules.handlers[rule.effects[block.hook].handler].parameters
 		elif block.has("effect"):
 			var effect: Dictionary = rule.effects[int(block.effect)]
 			if effect.has("resolve"):
-				values = handlers[effect.resolve.handler].parameters
+				values = rules.handlers[effect.resolve.handler].parameters
+			elif effect.has("grantScroll"):
+				# 直接引用所发卷轴的名称和持有数值，保留陷阱自身的数值字段。
+				var granted: Dictionary = rules.scrolls[effect.grantScroll]
+				line = line.replace("{grantName}", granted.name)
+				values = effect.merged(granted)
 			else:
 				values = effect.get("apply", effect)
-		var line: String = block.text
 		for key: String in values:
 			if values[key] is float or values[key] is int:
 				line = line.replace("{%s}" % key, String.num(values[key]).trim_suffix(".0"))

@@ -90,8 +90,7 @@ func _direct_damage() -> void:
 	for kind: String in ["lightStrike", "dragonStrike", "heavyStrike"]:
 		var info: Dictionary = c.scrolls[kind]
 		var amount: int = {"lightStrike":4, "dragonStrike":10, "heavyStrike":6}[kind]
-		var label := "掷骰前伤害" if kind == "heavyStrike" else "直接伤害"
-		check.call(info.description == "向对方造成 %d 点【%s】。" % [amount, label], "伤害关键词与卡面数值 " + kind)
+		check.call(info.description == "向对方造成 %d 点【直接伤害】。" % amount, "伤害关键词与卡面数值 " + kind)
 		for timing: String in r.scrolls[kind].timings:
 			var state := Game.new(108)._state
 			var hero: Dictionary = state.players[A]
@@ -104,8 +103,8 @@ func _direct_damage() -> void:
 			check.call(Pve.submit_scroll_choice(state, "a", ["hit"], r) and Pve.submit_scroll_choice(state, "b", [], r),
 				"按允许的时机打出 " + kind + timing)
 			var hits: Array = state.lastEvents.filter(func(e): return e.type == "battleDamage")
-			check.call(hits.size() == 2 and hits[0].targetSide == "b" and hits[0].amount == (0 if kind == "heavyStrike" else amount),
-				"高防御只抵消掷骰前伤害，双方存活继续攻防 " + kind + timing)
+			check.call(hits.size() == 2 and hits[0].targetSide == "b" and hits[0].amount == amount,
+				"直接伤害无视高防御，双方存活继续攻防 " + kind + timing)
 	var state := Game.new(108)._state
 	var hero: Dictionary = state.players[A]
 	hero.scrolls = [{"kind":"dragonStrike", "instanceId":"fang", "temporary":true}]

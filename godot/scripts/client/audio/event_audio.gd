@@ -44,7 +44,7 @@ func present(event: Dictionary, progress: float, viewer: String, viewer_side: St
 			if Visual.claw_approaching(event, progress):
 				return
 			stream = IMPACT if int(event.get("amount", 0)) > 0 else BLOCK
-		"scrollConsumed":
+		"scrollConsumed", "trapTriggered":
 			if not event.has("castCards"):
 				return
 			stream = CAST

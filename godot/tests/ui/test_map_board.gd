@@ -42,6 +42,7 @@ func run() -> void:
 	await main.get_tree().process_frame
 	_test_path()
 	_test_pawn_sizes()
+	_test_trap_markers()
 	_test_hints()
 	await _test_region_controls()
 	await _test_stage_progress()
@@ -91,6 +92,34 @@ func _test_pawn_sizes() -> void:
 			correct = correct and pawn.texture == Sprites.traveler(pawn.tint, side) and pawn.size == Vector2.ONE * side
 		check.call(correct, "营地 %d 人时，分开和会合都按本格人数显示同款斗篷小人" % count)
 	board.set_game_state(state, "foothill", null, A)
+
+
+func _test_trap_markers() -> void:
+	var fixture := state.duplicate(true)
+	fixture.traps = {}
+	for id in range(2, 32):
+		var kind: String = ["plague","pitfallTrap","paralysisTrap","explosiveTrap"][id % 4]
+		fixture.traps[str(id)] = {"kind":kind, "ownerId":fixture.turnOrder[id % 4]}
+	for id in range(2, 32):
+		for seat in fixture.turnOrder:
+			fixture.players[seat].position = id
+		board.set_game_state(fixture, "foothill", null, A)
+		var tile := board._tile_buttons[id]
+		var marker: Control = tile.get_node("Trap")
+		var rect := marker.get_global_rect()
+		var owner: String = fixture.traps[str(id)].ownerId
+		var clear := board.get_global_rect().encloses(rect) and marker.tooltip_text.contains(fixture.players[owner].name)
+		for seat: String in fixture.turnOrder:
+			clear = clear and not rect.intersects(tile.get_node(seat).get_global_rect())
+		for neighbor in [wrapi(id-1, 0, 32), wrapi(id+1, 0, 32)]:
+			var other := board._tile_buttons[neighbor].get_node_or_null("Trap") as Control
+			if other:
+				clear = clear and not rect.intersects(other.get_global_rect())
+		Pointer.hover_at(main.get_viewport(), rect.get_center())
+		check.call(clear and main.get_viewport().gui_get_hovered_control() == marker
+			and not rect.has_point(tile.get_global_rect().get_center()), "四人同格保留地格中心，标记可读且与棋子和相邻陷阱分开 " + str(id))
+	board.set_game_state(state, "foothill", null, A)
+	check.call(not board._tile_buttons.any(func(button): return button.has_node("Trap")), "切回无陷阱快照清空全部标记")
 
 
 func _test_hints() -> void:

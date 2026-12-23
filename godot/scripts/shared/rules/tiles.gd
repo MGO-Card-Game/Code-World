@@ -8,6 +8,7 @@ const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Encounters = preload("res://scripts/shared/rules/encounters.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
+const Traps = preload("res://scripts/shared/rules/traps.gd")
 
 
 static func settle_tile_debt(state: Dictionary, result: Variant, data: Dictionary) -> bool:
@@ -18,6 +19,10 @@ static func settle_tile_debt(state: Dictionary, result: Variant, data: Dictionar
 
 static func resolve_tile(state: Dictionary, tile: Dictionary, check_encounter: bool, data: Dictionary) -> bool:
 	var player: Dictionary = state.players[State.landing_player_id(state)]
+	if Traps.trigger(state, player, tile, data) and state.get("pendingHands", {}).has(player.id):
+		# 超限取舍先于相遇和原格。保留太空步等移动原本的相遇规则。
+		state.phase = {"kind":"resolveTile", "tileIndex":tile.id, "checkEncounter":check_encounter}
+		return true
 	if check_encounter and not tile.get("safeZone", false):
 		var opponents := []
 		for other: Dictionary in state.players.values():

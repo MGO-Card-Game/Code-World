@@ -76,8 +76,8 @@ func _rock_armor() -> void:
 		duel.deal_battle_damage("a", "b", pair[0], str)
 		check.call(duel.battle.hpB == pair[1], "岩甲单次阈值，受到 %d 后剩余 %d" % pair)
 	duel = _monster("golem")
-	check.call(duel._resolve_scroll_effects(["lightStrike", "dragonStrike"], "a", "b", BattleRound.new_roll_modifiers())
-		and duel.battle.hpB == 21, "轻击和巨龙打击分别减半为 2、5 点，不合并为 14 点")
+	check.call(duel._resolve_scroll_effects(["lightStrike", "heavyStrike", "dragonStrike"], "a", "b", BattleRound.new_roll_modifiers())
+		and duel.battle.hpB == 18, "轻击、痛击和巨龙打击无视防御，岩甲分别减半为 2、3、5 点")
 	duel = _monster("golem")
 	duel.players.a.baseAttack = 8
 	check.call(duel.resolve(FIXED_ONE.merged({"extraAttacks":1}), FIXED_ONE) and duel.battle.hpB == 28 - 3 * r.limits.maxAttacksPerRound

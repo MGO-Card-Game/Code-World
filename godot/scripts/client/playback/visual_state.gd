@@ -115,6 +115,19 @@ static func battle_with_damage(battle: Dictionary, events: Array) -> Dictionary:
 	return battle.merged({"hpA": hp_a, "hpB": hp_b}, true)
 
 
+## 快照已结算到最后一步。仅在演出中还原尚未发生的放置与触发。
+static func visible_traps(state: Dictionary, pending: Array) -> Dictionary:
+	var traps: Dictionary = state.get("traps", {}).duplicate()
+	for i in range(pending.size() - 1, -1, -1):
+		var event: Dictionary = pending[i]
+		match event.get("type"):
+			"trapPlaced":
+				traps.erase(str(int(event.tileIndex)))
+			"trapTriggered":
+				traps[str(int(event.tileIndex))] = {"kind":event.kind, "ownerId":event.ownerId}
+	return traps
+
+
 static func is_revealed(instance_id: String, pending: Array) -> bool:
 	for event: Dictionary in pending:
 		if event.get("type") in REVEAL_EVENTS and event.get("instanceId") == instance_id:

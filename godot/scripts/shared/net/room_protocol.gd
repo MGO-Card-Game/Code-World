@@ -6,7 +6,7 @@ const VERSION := 6
 const MAX_REQUEST_BYTES := 64 * 1024
 const VIEW_FIELDS := [
 	"players", "turnOrder", "finishOrder", "unavailablePlayerIds", "activePlayerId", "landingPlayerId", "startingPlayerId",
-	"turn", "tradeTargets", "phase", "lastMovementRoll", "movementOrigin", "message", "history", "lastEvents",
+	"turn", "tradeTargets", "phase", "lastMovementRoll", "movementOrigin", "traps", "message", "history", "lastEvents",
 	"playerDerived", "viewerPlayableScrollIds", "battleEnemy", "pvpPenaltyAmounts",
 	"canOpenBossGate", "canUseCampShop", "bossGateKeyPrice", "casinoSpinPrice", "equipmentResale",
 ]

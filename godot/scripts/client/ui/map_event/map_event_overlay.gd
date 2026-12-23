@@ -341,7 +341,7 @@ func _show_collector(player: Dictionary, story: String, mine: bool) -> void:
 	if held == 0:
 		details.text += "\n你手中没有可置换的卷轴。"
 	else:
-		details.text += "\n免费置换，可能换回同名卷轴。请选择数量。"
+		details.text += "\n" + Catalog.scroll_exchange_hint() + "。请选择数量。"
 	if exchange_amounts.get_child_count() == 0:
 		var limit := int(RulesData.load_rules().events.scrollCollector.exchangeLimit)
 		for count in range(1, limit + 1):

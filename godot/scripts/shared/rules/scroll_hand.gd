@@ -102,7 +102,7 @@ static func discard(state: Dictionary, ids: Variant, data: Dictionary) -> Varian
 	State.add_history(state, "%s整理手牌，弃掉了 %d 张卷轴。" % [player.name, picked.size()], {}, data.limits.history)
 	state.phase = choice.resume
 	if state.phase.kind == "resolveTile":
-		return {"resolveTile":state.phase.tileIndex}
+		return {"resolveTile":state.phase.tileIndex, "checkEncounter":state.phase.get("checkEncounter", false)}
 	return true
 
 
@@ -110,6 +110,12 @@ static func sale_price(card: Dictionary, data: Dictionary) -> int:
 	if card.get("temporary", false) or not data.scrolls.has(card.kind):
 		return 0
 	return int(data.economy.scrollResale.get(data.scrolls[card.kind].rarity, 0))
+
+
+## 收藏家只从常规牌池抽取。特殊稀有度按配置换牌，与具体牌名和持有效果无关。
+static func exchange_rarity(kind: String, data: Dictionary) -> String:
+	var grade: String = data.scrolls[kind].rarity
+	return data.rarity.specialScrolls.get(grade, {}).get("exchangeRarity", grade)
 
 
 static func needs_confirmation(card: Dictionary, data: Dictionary) -> bool:

@@ -7,6 +7,7 @@ signal inspected(side: String)
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Modal = preload("res://scripts/client/ui/common/phase_modal.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
+const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Combatant = preload("res://scripts/client/ui/battle/battle_combatant.gd")
 const BattleDuel = preload("res://scripts/client/ui/battle/battle_duel.gd")
 
@@ -30,6 +31,8 @@ const HANDOFF_SECONDS := 2.8
 @onready var beat_text: Label = %BeatText
 @onready var duel: BattleDuel = %Duel
 @onready var confirm: Button = %Confirm
+@onready var retreat: Button = %Retreat
+@onready var retreat_review: CenterContainer = %RetreatReview
 @onready var count_badge: Label = %Count
 @onready var minimize: Button = %Minimize
 @onready var log_button: Button = %LogHeading
@@ -98,6 +101,18 @@ func _ready() -> void:
 	confirm.pressed.connect(_submit)
 	confirm.focus_entered.connect(_update_hand_hint)
 	confirm.focus_exited.connect(_update_hand_hint)
+	Palette.style_ghost_button(retreat)
+	retreat.icon = Sprites.scaled("tent", 24)
+	retreat.accessibility_description = retreat.tooltip_text
+	Palette.style_primary_button(%KeepFighting, Palette.FONT_SIZE)
+	Palette.style_ghost_button(%ConfirmRetreat)
+	%ConfirmRetreat.add_theme_color_override("font_color", Palette.DANGER)
+	%RetreatReview/Panel.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL, Palette.BORDER_WARM, 16))
+	for button: Button in [retreat, %KeepFighting, %ConfirmRetreat]:
+		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	retreat.pressed.connect(_review_retreat)
+	%KeepFighting.pressed.connect(_cancel_retreat)
+	%ConfirmRetreat.pressed.connect(_retreat)
 	visibility_changed.connect(_hide_tool_hint)
 
 
@@ -172,8 +187,32 @@ func _place_prompts() -> void:
 	initiative.offset_bottom = baseline + half_height
 
 
+func _review_retreat() -> void:
+	if not retreat.is_visible_in_tree() or retreat.disabled:
+		return
+	close_popups()
+	%Actions.hide()
+	retreat_review.show()
+	%KeepFighting.grab_focus()
+
+
+func _cancel_retreat() -> void:
+	retreat_review.hide()
+	%Actions.show()
+	if retreat.is_visible_in_tree() and not retreat.disabled:
+		retreat.grab_focus()
+
+
+func _retreat() -> void:
+	if retreat_review.is_visible_in_tree() and not _request_pending and not _playing:
+		set_request_pending(true)
+		action_requested.emit({"type":"retreatPve"})
+
+
 func close_popups() -> bool:
-	var was_open := log_button.button_pressed
+	var was_open := log_button.button_pressed or retreat_review.visible
+	if retreat_review.visible:
+		_cancel_retreat()
 	log_button.button_pressed = false
 	_hide_tool_hint()
 	return was_open
@@ -357,6 +396,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 		battle.get("bPlayerId"), battle.get("enemyId"), battle.get("round"), choosing_side, viewer,
 	]
 	if _draft_key != key:
+		if retreat_review.visible:
+			_cancel_retreat()
 		_selected.clear()
 		hand.page = 0
 		hand.queue_sort()
@@ -477,29 +518,50 @@ func _show_choice(state: Dictionary, battle: Dictionary, viewer: String) -> void
 	if mine:
 		var timing := "beforeAttackRoll" if _choosing_side == battle.attacker else "beforeDefenseRoll"
 		var allowed: Array = state.get("viewerPlayableScrollIds", {}).get(timing, [])
+		var rules := Catalog.Rules.load_rules()
 		for scroll: Dictionary in state.players[viewer].scrolls:
-			if not scroll.get("hidden", false) and scroll.instanceId in allowed:
+			if scroll.get("hidden", false):
+				continue
+			if scroll.instanceId in allowed:
 				cards[scroll.instanceId] = scroll
+			elif timing == "beforeAttackRoll" and Selectors.requires_weapon(rules.scrolls[scroll.kind]):
+				var effect: Dictionary = rules.scrolls[scroll.kind].effects[0]
+				if Catalog.Progress.weapon_throw(state.players[viewer], effect, rules).is_empty():
+					_submission_note = "%s需要装备武器" % Catalog.scroll_name(scroll.kind)
 		if cards.is_empty():
 			var equipment: Array = state.players[viewer].get("equipment", [])
 			if timing == "beforeAttackRoll" and equipment.any(func(item: Dictionary) -> bool: return item.kind == "warcasterPauldron"):
 				beat_text.text = "受魔战肩影响，攻击时无法使用卷轴"
+			elif not _submission_note.is_empty():
+				beat_text.text = _submission_note
+				_submission_note = ""
 			else:
 				beat_text.text = "本轮没有可用卷轴"
 			%BeatIcon.texture = Sprites.scaled("scroll", 24)
 		var other := "choiceB" if _choosing_side == "a" else "choiceA"
 		if battle.get("kind") == "pvp" and battle.get(other, {}).get("status", "pending") != "pending":
-			_submission_note = "对方已提交"
+			_submission_note = "对方已提交" if _submission_note.is_empty() else "对方已提交 · " + _submission_note
 	elif not _choosing_side.is_empty() and not _playing:
 		var who: String = state.players.get(owner, {}).get("name", "旅者")
 		beat_text.text = "等待%s选牌" % who
 		if _pvp and not viewer_side.is_empty() and battle["choice" + viewer_side.to_upper()].status != "pending":
 			beat_text.text = "已提交 · 等待%s选牌" % who
 	var locked := _playing or _request_pending
-	_sync_cards(cards, locked)
+	_sync_cards(cards, locked, state.players.get(viewer, {}))
 	hand.visible = mine and not cards.is_empty() and not _opening
 	confirm.visible = mine and not _opening
 	confirm.disabled = locked or not mine
+	retreat.visible = mine and not _opening and Selectors.can_retreat(battle)
+	retreat.disabled = locked
+	if retreat.visible:
+		var player: Dictionary = state.players[viewer]
+		var recovery := Selectors.defeat_recovery(player, Catalog.Rules.load_rules())
+		var destination := "不屈意志生效，原地复活" if recovery.inPlace else "退回本阶段营地"
+		%RetreatNote.text = "撤退按战败结算，本场没有战利品。\n%s，生命变为 %d/%d。" % [
+			destination, recovery.hp, player.maxHp]
+		%ConfirmRetreat.accessibility_description = %RetreatNote.text
+	%ConfirmRetreat.disabled = locked
+	%KeepFighting.disabled = _request_pending
 	if _playing:
 		beat_text.text = ""
 	_update_confirm()
@@ -508,6 +570,9 @@ func _show_choice(state: Dictionary, battle: Dictionary, viewer: String) -> void
 
 func set_request_pending(pending: bool) -> void:
 	_request_pending = pending
+	retreat.disabled = pending or _playing
+	%ConfirmRetreat.disabled = pending or _playing
+	%KeepFighting.disabled = pending
 	if not is_visible_in_tree() or not confirm.visible:
 		return
 	confirm.disabled = pending or _playing
@@ -516,7 +581,7 @@ func set_request_pending(pending: bool) -> void:
 	_update_hand_hint()
 
 
-func _sync_cards(cards: Dictionary, playing: bool) -> void:
+func _sync_cards(cards: Dictionary, playing: bool, player: Dictionary = {}) -> void:
 	for id: String in _buttons.keys():
 		if not cards.has(id):
 			var old := _buttons[id]
@@ -527,6 +592,7 @@ func _sync_cards(cards: Dictionary, playing: bool) -> void:
 			old.queue_free()
 			_selected.erase(id)
 	var index := 0
+	var rules := Catalog.Rules.load_rules()
 	for id: String in cards:
 		if not _buttons.has(id):
 			var button := ScrollCardNode.new()
@@ -542,6 +608,11 @@ func _sync_cards(cards: Dictionary, playing: bool) -> void:
 		var info := Catalog.held_scroll_info(cards[id])
 		button.show_card(info, not playing, cards[id].kind)
 		var caption := "%s · %s · %s\n" % [info.name, info.rarity, info.categoryName]
+		var definition: Dictionary = rules.scrolls[cards[id].kind]
+		if Selectors.requires_weapon(definition):
+			var hit := Catalog.Progress.weapon_throw(player, definition.effects[0], rules)
+			if not hit.is_empty():
+				caption = "%s · %s (%s) · 直接伤害 %d\n" % [info.name, rules.equipment[hit.kind].name, hit.rarity, hit.amount]
 		button.tooltip_text = caption + Catalog.detail_text(info)
 		button.accessibility_name = info.name
 		button.accessibility_description = caption + info.description.replace("\n", " ")

@@ -17,6 +17,7 @@ var exchange_counts := {}
 var moonwalk_targets := {}
 var lake_choices := {}
 var reward_actions := {}
+var trap_counts := {"trapPlaced":{}, "trapTriggered":{}}
 var report := {"mode":"simulation", "platform":OS.get_name(), "godot":Engine.get_version_info().string,
 	"versions":Sim.Protocol.versions(), "graceMs":Sim.Host.GRACE_MS, "games":[], "rewards":{},
 	"timeouts":{"changed":0, "unchanged":0}}
@@ -49,6 +50,9 @@ func _run() -> void:
 		report.lakeChoices = lake_choices
 		_check(reward_actions.size() == 4, "战利品缺少选牌、跳过、装备或继续操作 " + str(reward_actions))
 		report.rewardActions = reward_actions
+		for kind in ["pitfallTrap", "plague", "explosiveTrap", "paralysisTrap"]:
+			_check(trap_counts.trapPlaced.has(kind) and trap_counts.trapTriggered.has(kind), "缺少放置和触发陷阱的联机回放 " + kind)
+		report.traps = trap_counts
 		_check(samples.size() == 27 and samples.has("tradeOffer") and samples.has("springRoll") and samples.has("forge") and samples.has("handOverflow") and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
 			"断线样本缺失 " + str(samples))
 		report.timeouts.phases = samples.size()
@@ -171,6 +175,7 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 		var views := {}
 		for room: Dictionary in sim.rooms.values():
 			views[room.seat] = room.state
+			_check(room.state.get("traps", {}) == state.get("traps", {}), "公开陷阱与房主状态不同 " + label)
 			if state.phase.kind == "battle" and state.phase.battle.get("enemyAffix") == "cunning":
 				var used: bool = state.phase.battle.get("cunningUsed", false)
 				saw_cunning = saw_cunning or used
@@ -236,6 +241,10 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 			_track_reward(state, action, next, seat, driver.rules)
 			for id in state.finishOrder:
 				_check(next.players[id] == state.players[id], "登顶后战绩冻结 " + label)
+			for event: Dictionary in next.lastEvents:
+				if trap_counts.has(event.type):
+					var counts: Dictionary = trap_counts[event.type]
+					counts[event.kind] = counts.get(event.kind, 0) + 1
 		if expected and kind == "scrollTargetChoice" and state.phase.choice.scrollKind == "moonwalk":
 			moonwalk_targets[action.targetId == seat] = true
 			_check(next.turn == state.turn and next.activePlayerId == seat, "太空步不转交回合 " + label)

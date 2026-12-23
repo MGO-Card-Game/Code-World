@@ -28,6 +28,7 @@ func run() -> void:
 		window.size = canvas
 		await _settle()
 		await _test_choices(str(canvas))
+		await _test_retreat(str(canvas))
 		if canvas.x == 960:
 			await _test_damage()
 		await _test_boss("frostFang", str(canvas))
@@ -77,6 +78,7 @@ func _test_choices(resolution: String) -> void:
 	await _settle()
 	var hand := panel.hand
 	var action := panel.confirm
+	check.call(not panel.retreat.visible, "PvP 隐藏撤退 " + resolution)
 	var area := action.get_global_rect()
 	var icon := action.icon
 	var action_row: Array[Control] = [main.playback_speed, main.game_menu, panel.log_button]
@@ -156,6 +158,37 @@ func _test_choices(resolution: String) -> void:
 	check.call(panel.log_text.text.begins_with("第 2 回合\n第 1 回合\n") and panel.log_preview.visible and panel.log_preview.text.contains("生命")
 		and not panel.log_preview.text.contains("\n") and panel.log_text.text.contains("基础"), "正常提交后仅预览最近结算 " + resolution)
 	await _test_scrolling(resolution)
+	main._on_leave_room()
+	await _settle()
+
+
+func _test_retreat(resolution: String) -> void:
+	await _start("dragon", true)
+	main._skip_playback()
+	await _settle()
+	check.call(panel.retreat.is_visible_in_tree() and not panel.retreat.disabled
+		and not panel.retreat.get_global_rect().intersects(panel.hand.get_global_rect()), "首领战首轮可撤退，不遮挡手牌 " + resolution)
+	Pointer.click_button(panel.hand.get_child(0))
+	var draft := panel._selected.duplicate()
+	var cards: Array = client.room.state.players[A].scrolls.duplicate(true)
+	Pointer.click_button(panel.retreat)
+	await _settle()
+	check.call(panel.retreat_review.is_visible_in_tree() and not panel.confirm.is_visible_in_tree()
+		and panel.get_node("%KeepFighting").has_focus() and panel.get_node("%RetreatNote").text.contains("10/20"),
+		"撤退先说明战败结果，默认聚焦继续战斗 " + resolution)
+	await _shot("retreat")
+	_key(KEY_ESCAPE)
+	await _settle()
+	check.call(not panel.retreat_review.visible and draft.size() == 1 and draft == panel._selected
+		and panel.hand.get_child(0).button_pressed, "取消撤退保留选牌 " + resolution)
+	Pointer.click_button(panel.retreat)
+	await _settle()
+	Pointer.click_button(panel.get_node("%ConfirmRetreat"))
+	main._skip_playback()
+	await _settle()
+	check.call(client.room.state.phase.kind == "turnComplete" and client.room.state.players[A].hp == 10
+		and client.room.state.players[A].scrolls == cards and not panel.is_visible_in_tree(),
+		"确认后只结算一次战败，不消费预选手牌 " + resolution)
 	main._on_leave_room()
 	await _settle()
 

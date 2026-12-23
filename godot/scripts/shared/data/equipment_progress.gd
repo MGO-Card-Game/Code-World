@@ -18,6 +18,16 @@ static func rarity(item: Dictionary, data: Dictionary) -> String:
 	return order[order.find(info.rarity) + level(item, data)]
 
 
+## 选牌、预览和结算都看当前实例。鬼切的两个中间品质没有单独的目录条目。
+static func weapon_throw(player: Dictionary, effect: Dictionary, data: Dictionary) -> Dictionary:
+	for item: Dictionary in player.get("equipment", []):
+		var info: Dictionary = data.equipment[item.kind]
+		if info.category == "weapon":
+			var grade := rarity(item, data)
+			return {"kind": item.kind, "rarity": grade, "amount": int(effect[grade])}
+	return {}
+
+
 static func inscription_copies(item: Dictionary, data: Dictionary) -> int:
 	return data.equipment[item.kind].get("inscriptionCopies", 1)
 

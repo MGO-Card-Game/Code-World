@@ -157,11 +157,9 @@ func exchange_event_scrolls(ids: Variant) -> bool:
 	var picked := Resources.Hand.selection(player.scrolls, ids)
 	if picked.is_empty():
 		return false
-	var pools := {}
-	for kind: String in data.pools.scrolls:
-		pools.get_or_add(data.scrolls[kind].rarity, []).append(kind)
+	var pools := Resources.Rarity.group_by_rarity(data.pools.scrolls, data.scrolls)
 	for card: Dictionary in picked.values():
-		if not pools.has(data.scrolls[card.kind].rarity):
+		if not pools.has(Resources.Hand.exchange_rarity(card.kind, data)):
 			return Handlers.reject(state, Handlers.Registry.rejection("Missing exchange pool for " + card.kind))
 	# 交付不算施放。先移出全部旧牌，满手时等量补回也不会触发弃牌。
 	player.scrolls = player.scrolls.filter(func(card): return not picked.has(card.instanceId))
@@ -170,7 +168,7 @@ func exchange_event_scrolls(ids: Variant) -> bool:
 	for id: String in ids:
 		var offered: String = picked[id].kind
 		var info: Dictionary = data.scrolls[offered]
-		var pool: Array = pools[info.rarity]
+		var pool: Array = pools[Resources.Hand.exchange_rarity(offered, data)]
 		var received: String = pool[State.roll_die(state, pool.size()) - 1]
 		Resources.grant_scroll(state, player, data, received)
 		exchanges.append({"offered": offered, "received": received})

@@ -26,6 +26,8 @@ func run() -> void:
 	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	window.size = Vector2i(960, 540)
 	await _map()
+	await _traps()
+	await _weapon_throw()
 	await _steady_advance()
 	await _inventory()
 	await _targeted()
@@ -48,16 +50,23 @@ func _check_cast_text() -> void:
 	var scrolls: Dictionary = Catalog.load_catalog().scrolls
 	for id: String in scrolls:
 		var info: Dictionary = scrolls[id]
-		if info.timings == ["map"]: continue
+		if "beforeAttackRoll" not in info.timings and "beforeDefenseRoll" not in info.timings: continue
 		label.size = Vector2(126, 58)
 		label.add_theme_font_size_override("font_size", 12)
 		label.text = cast._effect_text(id, info, {}, main.playback)
 		check.call(label.get_line_count() == label.get_visible_line_count(), "战斗亮牌效果不截断 " + id)
 		if id == "battlefieldMedicine":
 			check.call(label.text.contains("跳过下次移动骰"), "战斗亮牌保留跨阶段代价")
+		elif id in ["steelHeartPotion", "strengthPotion"]:
+			check.call(label.text.contains("恢复 5 点生命") and label.text.contains("骰上限 +2"), "药剂亮牌显示两项效果 " + id)
+		elif id == "bruteThrow":
+			var wielder := {"equipment":[{"kind":"oniBlade", "enhanceLevel":2}]}
+			label.text = cast._effect_text(id, info, {"players":{A:wielder}}, main.playback, {"playerId":A})
+			check.call(label.text.contains("鬼切") and label.text.contains("直接伤害 7") and label.text.contains("保留武器")
+				and label.get_line_count() == label.get_visible_line_count(), "投掷亮牌按当前品质显示武器与直接伤害")
 		elif id in ["lightStrike", "dragonStrike", "heavyStrike"]:
-			var expected := {"lightStrike":"直接伤害 4", "dragonStrike":"直接伤害 10", "heavyStrike":"掷骰前伤害 6"}
-			check.call(label.text == expected[id], "亮牌区分直接伤害和掷骰前伤害 " + id)
+			var expected := {"lightStrike":"直接伤害 4", "dragonStrike":"直接伤害 10", "heavyStrike":"直接伤害 6"}
+			check.call(label.text == expected[id], "亮牌显示直接伤害点数 " + id)
 		elif id == "limitBreak":
 			check.call(label.text.contains("轮末若战斗继续") and label.text.contains("自损 2 点生命"), "亮牌保留极限突破的条件和代价")
 		elif id == "rewriteFate":
@@ -121,6 +130,114 @@ func _map() -> void:
 		"亮牌结束才播放传送")
 	main._skip_playback()
 	main._on_leave_room()
+
+
+func _traps() -> void:
+	client.start_local_game(52)
+	main._skip_playback()
+	var game := client._local_host._game
+	var state := game._state
+	var board = main.board
+	var picker = board.movement_picker
+	var cast = main.roster.cast
+	var spots := {"pitfallTrap":3, "plague":9, "explosiveTrap":14, "paralysisTrap":23}
+	state.lastEvents.clear()
+	state.players[B].scrolls.clear()
+	state.players[A].position = 9
+	state.map.tiles[3].type = "spring"
+	for kind in ["steelHeartPotion","strengthPotion","bruteThrow","weakness","pitfallTrap","plague","explosiveTrap","paralysisTrap"]:
+		state.players[B].scrolls.append({"kind":kind,"instanceId":kind})
+	client._publish_local_room()
+	await _settle()
+	check.call(main.roster._buttons.weakness.tooltip_text.contains("无法打出")
+		and main.roster._buttons.weakness.tooltip_text.contains("鬼牌")
+		and main.roster._buttons.weakness.category_icon.texture == main.roster.Sprites.scaled("skull", 12)
+		and main.roster._cards[B].attack_value.text == "4" and main.roster._cards[B].attack_value.tooltip_text.contains("虚弱"),
+		"虚弱手牌正确提示无法打出，面板显示攻击减值")
+	await _shot("utility-cards")
+	Pointer.click_button(main.roster._buttons.pitfallTrap)
+	_key(KEY_ESCAPE)
+	check.call(not picker.visible and game._state.players[B].scrolls.size() == 8 and not game._state.has("traps"),
+		"取消放置不耗牌、不留陷阱")
+	for kind: String in spots:
+		var id: int = spots[kind]
+		Pointer.click_button(main.roster._buttons[kind])
+		await _settle()
+		check.call(picker.visible and picker._prompt.text.contains("放置陷阱")
+			and not picker.targets.has(0) and not picker.targets.has(1) and picker.targets.has(id)
+			and (id == 3 or not picker.targets.has(3)), "只高亮本区可放陷阱的格子 " + kind)
+		if id == 23:
+			await _shot("trap-placement")
+		var tile: Button = board._tile_buttons[id]
+		Pointer.click_button(tile)
+		check.call(not picker.visible and cast.is_visible_in_tree() and cast.effects[0].text.contains("第 %d 格" % id)
+			and not tile.has_node("Trap"), "放置亮牌显示格号，演出前不抢先出现标记 " + kind)
+		main._skip_playback()
+		await _settle()
+		var marker: Control = tile.get_node_or_null("Trap")
+		check.call(marker != null and marker.is_visible_in_tree() and tile.tooltip_text.contains(Catalog.scroll_name(kind))
+			and tile.accessibility_name.contains(state.players[B].name) and marker.tooltip_text.contains("踩中后")
+			and game._state.players[B].position == 1 and game._state.phase.kind == "awaitingRoll", "地图明示种类、放置者和效果 " + kind)
+	board.cycle_region(1)
+	check.call(not board._tile_buttons[3].has_node("Trap"), "预览其他区域不串标记")
+	board.locate_actor()
+	board.camera.overview()
+	await _settle()
+	check.call(board._tile_buttons[3].has_node("Trap") and board._tile_buttons[9].has_node(A), "切回地图保留陷阱和驻留小人")
+	await _shot("traps")
+	game._state.players[B].forcedMovementRoll = 2
+	client.dispatch({"type":"rollMovement"})
+	await _settle()
+	check.call(board._tile_buttons[3].has_node("Trap") and not game._state.traps.has("3"), "移动演出抵达前继续显示陷阱")
+	for i in 8:
+		if not main.playback.is_playing() or main.playback.queue.current_event().type == "trapTriggered":
+			break
+		_advance(main.playback.queue.remaining_ms() + 0.01)
+	check.call(cast.is_visible_in_tree() and cast.caster.text.contains("踩中") and cast.cards[0].card_name == "落穴陷阱"
+		and cast.effects[0].text.contains("失去 2 点生命") and not board._tile_buttons[3].has_node("Trap"),
+		"踩中时移除标记并展示陷阱种类和效果")
+	_advance(405)
+	await _settle()
+	await _shot("trap-triggered")
+	main._skip_playback()
+	check.call(not cast.visible and client.room.state.phase.kind == "springRoll" and game._state.players[B].hp == 18
+		and game._state.players[B].scrolls.size() == 4, "踩中不额外扣手牌，继续结算原格")
+	main._on_leave_room()
+	await _settle()
+
+
+func _weapon_throw() -> void:
+	client.start_local_game(52)
+	main._skip_playback()
+	var game := client._local_host._game
+	var state := game._state
+	var hero: Dictionary = state.players[B]
+	var panel = main.battle_panel
+	state.lastEvents.clear()
+	hero.scrolls = [{"instanceId":"throw","kind":"bruteThrow"},{"instanceId":"heal","kind":"strengthPotion"}]
+	hero.hp = 14
+	Pve.Resources.apply_equipment_stats(state, hero, {"kind":"oniBlade","enhanceLevel":2,"instanceId":"oni"}, game._data)
+	Pve.start_battle(state, hero, "pve", "golem", game._data)
+	state.phase.battle.attacker = "a"
+	client._publish_local_room()
+	main._skip_playback()
+	await _settle()
+	var card: Button = panel._buttons["throw"]
+	check.call(card.tooltip_text.contains("鬼切 (SR)") and card.tooltip_text.contains("直接伤害 7"), "出牌前预览武器品级与伤害")
+	Pointer.click_button(card)
+	Pointer.click_button(panel._buttons["heal"])
+	Pointer.click_button(panel.confirm)
+	_advance(440)
+	await _settle()
+	check.call(panel.cast.visible and panel.cast.effects[0].text.contains("鬼切") and panel.cast.effects[1].text.contains("恢复 5"),
+		"投掷与药剂共同亮牌")
+	await _shot("weapon-throw")
+	main._skip_playback()
+	await _settle()
+	check.call(panel.log_text.text.contains("收回鬼切") and game._state.players[B].hp == 19
+		and game._state.players[B].equipment[0].instanceId == "oni", "战报记录武器收回，药剂只治疗一次")
+	main._on_leave_room()
+	await _settle()
 
 
 func _steady_advance() -> void:

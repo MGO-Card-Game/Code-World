@@ -110,7 +110,8 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 - 顶部地区名两侧的箭头切换地区。点地区名可查看各区玩家并跳转。联机时显示房间号，断线时提示重连。
 - 右上角依次为定位、冒险手记、视角、菜单和演出倍速。红色图钉定位并跟随行动者，联机离开操作在菜单内。[视角菜单](../docs/work-orders/reference/wo15.5/foothill-zoom-960x540.png)提供缩放、总览和专注。也可以滚轮缩放，放大后按住左键拖动。专注模式隐藏头像，保留掷骰、手牌和待办。
 - 按 Tab 聚焦门格、头像、顶部工具、移动骰和手牌等控件，按 Enter 操作。按 Esc 可收起信息卡、详情、手记、地区列表和视角菜单，或退出专注。
-- 地图、战斗和背包共用 72×92 的卷轴卡面。[52 种卷轴](../docs/work-orders/reference/wo13/scroll-gallery.png)各有一张 64×64 插图。剑、盾、骰子、卷轴和爱心分别表示攻击、防守、攻防通用、地图专用和治疗。角标平时为 12×12 像素，悬停、键盘聚焦、战斗亮牌和领奖时原样放大至 24×24 像素。底色和边框表示稀有度，选中时右上角显示金色勾。
+- 地图、战斗和背包共用 72×92 的卷轴卡面。[60 种卷轴](../docs/guides/equipment-and-scrolls.md#卷轴)各有一张 64×64 插图，含 [WO36 新增的 8 张](assets/scrolls/utility.png)。剑、盾、骰子、卷轴和爱心分别表示攻击、防守、攻防通用、地图专用和治疗。角标平时为 12×12 像素，悬停、键盘聚焦、战斗亮牌和领奖时原样放大至 24×24 像素。底色和边框表示稀有度，选中时右上角显示金色勾。
+- [鬼牌](../docs/work-orders/reference/wo36/collector.png)带有玫红色边框和左上角的骷髅头图标，每张可在收藏家处换一张随机 N 牌。踩中瘟疫会获得鬼牌「虚弱」。每持有一张攻击 −1，最低为 0，无法主动打出。
 - [地图出牌](../docs/work-orders/reference/wo23/map.png)时卷轴从手牌或背包飞出，放大显示出牌人、牌名和效果。战斗双方按结算顺序亮牌，连打时每组三张，掷骰时各自保留最近三张小卡至本轮结束。演出跟随当前倍速。[WO23 通用出牌动画](../docs/work-orders/wo23-scroll-cast.md)
 - 相遇时只有「友好招呼」和「发起战斗」。任一方选择战斗立即开战，双方打招呼则继续结算原格。
 - 在自己的地图回合，掷骰前或落点处理完毕后，点其他在线旅者的头像即可[发起交易](../docs/guides/game-rules.md#1112-交易流程)，不限距离。也可以在对方档案中先点选卷轴或装备，它会自动填进「我希望获得」一栏。每回合可向每人报价一次，取消未发送的草稿不占次数。
@@ -122,6 +123,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 - 固定移动牌点击即用。可选落点的牌会高亮可达节点，悬停可预览，点节点立即使用。选点期间守关门也可作为落点。点「取消」、按 Esc 或点鼠标右键都可取消，不消耗卷轴。
 - [冒险手记](../docs/work-orders/reference/wo15.5/party-journal-960x540.png)读取本机房主或房间服按席位裁剪过的 `history`，在开局、换手和跳过移动的记录前标注回合数。绕场任务推进时，行动记录会写明旅者、地区和进度。演出期间保留上一份记录，出现待办时自动收起，重开、换房或换席时清空。
 - 普通掷骰前不标可能落点。位置和绕场进度跟随移动演出更新，查看旅者档案也遵循这一顺序。
+- 选中落穴陷阱、爆裂陷阱、麻痹陷阱或瘟疫后，点击本区高亮格放置。营地、守关门及已有陷阱的格子禁放。[陷阱标记](../docs/work-orders/reference/wo36/traps.png)显示卡图和放置者的颜色，悬停查看效果。下一位在这里结算落点的玩家会[触发陷阱](../docs/work-orders/reference/wo36/trap-triggered.png)，包括放置者。
 
 ### 移动卷轴分类
 
@@ -150,7 +152,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 [山脚](../docs/work-orders/reference/wo19/foothill-960x540.png)、[山腰](../docs/work-orders/reference/wo22/cloud-shop-960x540.png)和[峰顶](../docs/work-orders/reference/wo19/summit-960x540.png)各有自己的店主。悬停或按 Tab 查看商品、购买后余额和[同类装备对比](../docs/work-orders/reference/wo19/compare-4-960x540.png)。单击或按 Enter 直接购买。点「我的背包」查看当前物品，关闭后回到货架。点「暂时隐藏」可查看棋盘。未售卷轴只有选购者能看见，买下后向全桌亮出牌面。
 
-商栈和旅商都可[批量出售卷轴](../docs/work-orders/reference/scroll-hand/sale-960x540.png)。N、R、SR、PR 每张分别回收 5、15、25、40 金币。勾选后可预览总价、余额和剩余张数。包含 SR 或 PR 的交易会列出各自张数并要求[再次确认](../docs/work-orders/reference/scroll-hand/confirm-960x540.png)。按 Esc 返回上一步。[满手时](../docs/work-orders/reference/scroll-hand/shelf-960x540.png)须先腾出位置才能购买卷轴，出售后仍是原货架。
+商栈和旅商都可[批量出售卷轴](../docs/work-orders/reference/scroll-hand/sale-960x540.png)。N、R、SR、PR 每张分别回收 5、15、25、40 金币，鬼牌每张 1 金币。勾选后可预览总价、余额和剩余张数。包含 SR 或 PR 的交易会列出各自张数并要求[再次确认](../docs/work-orders/reference/scroll-hand/confirm-960x540.png)。按 Esc 返回上一步。[满手时](../docs/work-orders/reference/scroll-hand/shelf-960x540.png)须先腾出位置才能购买卷轴，出售后仍是原货架。
 
 每层有一座[雪岭铁匠铺](../docs/work-orders/reference/wo22/inscribe-960x540.png)。每次停留可强化或铭刻一次。加工后的装备带有[金锤标记](../docs/work-orders/reference/wo22/equipment-960x540.png)。[山腰新店主](assets/shop/snow_trader.png)和[云海商栈背景](assets/shop/snow_market.png)由 ImageGen 生成，分别以 160×212 和 480×270 导入。铁匠铺沿用原山腰店主和炉火场景。[落锤动画](scripts/client/ui/shop/forge_stage.gd)和敲击音效跟随同一付款事件的进度。
 
@@ -190,6 +192,8 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 金圈标出当前攻击方，攻守交接时同步更新。点战斗立绘可查看玩家资源、敌人技能或首领详情。悬停或聚焦状态图标可读词条说明。本机双人战斗时按住空格可临时加速至 2×，松开恢复右上角所选的倍率。联机战斗始终跟随房间倍率。
 
+- 对战怪物或首领时，从第一轮起就可以在攻防选牌时点左下角的[撤退](../docs/work-orders/reference/wo36/retreat.png)。确认前会显示战败后的落点和生命，取消会保留勾选。主动撤退没有战利品。玩家对战没有撤退选项。
+- 攻击时使用[蛮力投掷](../docs/work-orders/reference/wo36/weapon-throw.png)会按武器当前品质造成直接伤害，保留武器并继续普攻。力量药剂和钢心药剂分别适用于攻击和防守，满血也能使用。
 - 联机旁观其他玩家战斗时，点右上角「暂时隐藏」可在本机查看棋盘、手记和旅者档案。战斗继续进行，点棋盘右下角或档案里的「返回观战」回到当前进度。本场结束后正常显示结算，下一场默认展开。参战双方和本机同屏模式没有这个按钮。
 - 右下角的骰子按钮用于[直接掷骰](../docs/work-orders/reference/wo15.5/battle/choice-960x540.png)。选择一张或多张卷轴后，同一位置显示[卷轴叠骰子和已选张数](../docs/work-orders/reference/wo15.5/battle/cards-960x540.png)，点击即可出牌并提交。再点选中的牌可取消选择。超过 10 张牌后每页显示 8 张，跨页保留选择。
 - 本机双人对战在底部[提示接手人及其攻守身份](../docs/work-orders/reference/wo15.5/battle/handoff-960x540.png)。联机对战提交后锁定本次操作。公开出牌前，对方只能看到是否已提交。

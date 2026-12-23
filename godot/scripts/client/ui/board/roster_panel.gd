@@ -276,7 +276,7 @@ class PlayerCard extends StatButton:
 		for number: Label in [attack_value, defense_value, gold_value, hp_text, effect_line]:
 			number.modulate = Color.WHITE
 		# 这些状态没有单独的生效事件，等本次结算播完再展示，避免透露落点。
-		var effects := PackedStringArray() if playing else _conditions(player)
+		var effects := PackedStringArray() if playing else _conditions(player, stats.held_attack_penalty)
 		effect_line.visible = hp_bar.large and not effects.is_empty()
 		effect_line.text = ""
 		if not effects.is_empty():
@@ -288,10 +288,12 @@ class PlayerCard extends StatButton:
 		accessibility_name = ("本席 · " if hp_bar.large else "") + tooltip_text
 		accessibility_description = "展开旅者信息"
 
-	func _conditions(player: Dictionary) -> PackedStringArray:
+	func _conditions(player: Dictionary, weakness: int) -> PackedStringArray:
 		var hints := PackedStringArray()
 		if player.has("skipNextMovement"):
 			hints.append("跳过下次移动骰")
+		if weakness:
+			hints.append("虚弱 · 攻击 −%d" % weakness)
 		if player.has("forcedMovementRoll"):
 			hints.append("下次移动骰固定")
 		if player.get("nextMovementRollPenalty", 0) > 0:
@@ -614,6 +616,8 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 			var hint := reason
 			if hint.is_empty():
 				hint = "点击后在地图选择落点" if use.mode == MapUse.Mode.PICK_TILE else "立即使用"
+				if info.mapConfig == "placeTrap":
+					hint = "点击选格放置 · 不消耗移动"
 			button.tooltip_text = hint
 			button.show_card(info, reason.is_empty(), kind)
 			if dealing and (not single or id == _event.instanceId):

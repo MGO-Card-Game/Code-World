@@ -14,6 +14,7 @@ func run() -> void:
 	_rarity_boundaries()
 	_impulse_buy()
 	_defeat()
+	_retreat()
 	_gate_rematch()
 	for i in r.map.regions.size():
 		var region: Dictionary = r.map.regions[i]
@@ -192,6 +193,44 @@ func _defeat() -> void:
 				and hero.hp == (31 if revive else 16) and hero.scrolls.size() == before
 				and state.history[0].text.contains("满血" if revive else "半血"),
 				"%s 战败按赐福决定复活位置和血量，战争财阀不发牌" % kind)
+
+
+func _retreat() -> void:
+	const RETREAT := {"type":"retreatPve"}
+	for kind in ["wolf", "golem", "dragon"]:
+		for revive in [true, false]:
+			var game := Game.new(108)
+			var state := game._state
+			var p: Dictionary = state.players.player1
+			p.position = 64 if kind == "dragon" else 72
+			p.maxHp = 21
+			p.hp = 17
+			p.stageProgress.summit.bossKeyPurchased = true
+			if revive:
+				p.blessings = [{"kind":"unyieldingWill", "instanceId":"will"}]
+			var before := p.duplicate(true)
+			var mode := "boss" if kind == "dragon" else "pve"
+			Pve.start_battle(state, p, mode, kind, r, {"stageId":"summit"})
+			state.phase.battle.attacker = "b" if revive else "a"
+			p.scrolls.append({"kind":"might", "instanceId":"temp", "temporary":true})
+			var seed_before: int = state.rngSeed
+			check.call(not game.submit("player2", RETREAT) and game.submit("player1", RETREAT),
+				"从首轮攻防起仅参战玩家可主动撤退 " + kind)
+			var after: Dictionary = game._state.players.player1
+			check.call(game._state.phase.kind == "turnComplete" and game._state.rngSeed == seed_before
+				and after.hp == (21 if revive else 11) and after.position == (before.position if revive else 65)
+				and after.stageProgress == before.stageProgress and after.scrolls == before.scrolls
+				and after.gold == before.gold and after.equipment == before.equipment,
+				"撤退按战败结算，保留钥匙和常驻牌，清临时牌且无奖励 " + kind)
+			check.call(game._state.lastEvents[0].outcome == "playerLost" and game._state.lastEvents[0].retreated
+				and game._state.history[0].text.contains("主动撤退") and not game.submit("player1", RETREAT),
+				"撤退可回放且不能重复提交")
+	var game := Game.new(108)
+	var s := game._state
+	Pve.start_battle(s, s.players.player1, "pvp", "player2", r)
+	var before := game.snapshot()
+	check.call(not game.submit("player1", RETREAT) and not game.submit("player2", RETREAT)
+		and not Pve.retreat(s, r) and before == game.snapshot(), "相遇战双方都不可撤退")
 
 
 func _gate_rematch() -> void:

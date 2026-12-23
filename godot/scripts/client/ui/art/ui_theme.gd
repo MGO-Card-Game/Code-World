@@ -126,8 +126,8 @@ const PARCHMENT_TEXT := Color("5e4630")
 const PARCHMENT_LATEST := Color("8f221b")
 
 # 手牌。稀有度只用底色和边框区分，卡面不写文字。
-const RARITY_GROUND := {"N": Color("565c6b"), "R": Color("1d6aa3"), "SR": Color("6a329c"), "PR": Color("9a6e10")}
-const RARITY_LINE := {"N": Color("cdd5e0"), "R": Color("6cc8ff"), "SR": Color("cfa0ff"), "PR": Color("ffd257")}
+const RARITY_GROUND := {"N": Color("565c6b"), "R": Color("1d6aa3"), "SR": Color("6a329c"), "PR": Color("9a6e10"), "鬼牌": Color("541530")}
+const RARITY_LINE := {"N": Color("cdd5e0"), "R": Color("6cc8ff"), "SR": Color("cfa0ff"), "PR": Color("ffd257"), "鬼牌": Color("ff6388")}
 const CARD_BACK_GROUND := Color("2c2419")
 const CARD_BACK_LINE := Color("6a5a44")
 const CARD_NAME_TINT := 0.22

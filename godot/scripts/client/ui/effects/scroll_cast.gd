@@ -100,7 +100,7 @@ func sync(state: Dictionary, viewer: String, playback: Playback, hand: Control, 
 			var kind: String = batch[i].kind
 			var info := Catalog.scroll_info(kind)
 			cards[i].show_card(info, true, kind)
-			var text := _effect_text(kind, info, state, playback)
+			var text := _effect_text(kind, info, state, playback, batch[i])
 			effects[i].text = text
 			var width := 126 if current.castCount == 3 else (158 if battle else 246)
 			var large := Palette.FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x <= width
@@ -109,6 +109,12 @@ func sync(state: Dictionary, viewer: String, playback: Playback, hand: Control, 
 	if not batch.is_empty():
 		var player: Dictionary = state.players.get(current.playerId, {})
 		caster.text = player.get("name", "旅者")
+		if current.type == "trapTriggered":
+			caster.text = "踩中 · " + caster.text
+		var font_size := 24
+		if not battle and Palette.FONT.get_string_size(caster.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 228:
+			font_size = 12
+		caster.add_theme_font_size_override("font_size", font_size)
 		_accent = Color.from_string(player.get("color", ""), Palette.GOLD).lightened(0.22)
 		caster.add_theme_color_override("font_color", _accent)
 
@@ -125,7 +131,13 @@ func remember_origins(state: Dictionary, hand: Control, buttons: Dictionary) -> 
 			_origins[id] = (button.face.get_global_rect().get_center() - global_position) / size.max(Vector2.ONE)
 
 
-func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: Playback) -> String:
+func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: Playback, cast: Dictionary = {}) -> String:
+	if info.get("mapConfig") == "placeTrap":
+		if cast.get("type") == "trapTriggered":
+			return Catalog.trap_effect(info).replace("。", "\n")
+		for ev: Dictionary in playback.queue.pending_events():
+			if ev.type == "trapPlaced" and ev.kind == kind:
+				return "放在第 %d 格 · %s" % [ev.tileIndex, state.map.tiles[ev.tileIndex].label]
 	if not _battle and info.get("group") == "movement":
 		for ev: Dictionary in playback.queue.pending_events():
 			if ev.type == "playerMoved" and ev.playerId == _event.playerId:
@@ -137,6 +149,9 @@ func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: P
 	if info.get("forfeitsMovement", false):
 		var cost := "跳过下次移动骰" if _battle else "放弃本回合的移动骰"
 		return "恢复 %d 点生命，%s" % [rules[0].amount, cost]
+	if rules.size() == 2 and rules[0].type == "heal" and rules[1].type == "dieSidesBonus":
+		var role := "攻击" if info.category == "attack" else "防御"
+		return "恢复 %d 点生命\n本回合%s骰上限 +%d" % [rules[0].amount, role, rules[1].value]
 	if rules.size() == 2 and rules[0].type == "dieSidesBonus" and rules[1].type == "postRoundSelfHpLoss":
 		return "本次骰子上限 +%d\n轮末若战斗继续\n自损 %d 点生命" % [rules[0].value, rules[1].amount]
 	if rules.size() == 2 and rules[0].type == "extraDice" and rules[1].type == "bonusDamageOnMaxRoll":
@@ -154,6 +169,12 @@ func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: P
 			"maxRoll": return "首颗骰取最高面"
 			"damageReduction": return "攻防伤害 −%d" % rule.amount
 			"directDamage", "preRollDamage": return "%s %d" % [Catalog.keyword_info(rule.type).label, rule.amount]
+			"weaponThrow":
+				var player: Dictionary = state.get("players", {}).get(cast.get("playerId", ""), {})
+				var hit := Catalog.Progress.weapon_throw(player, rule, Rules.load_rules())
+				if hit.is_empty():
+					return "需装备武器"
+				return "%s · %s\n直接伤害 %d，保留武器" % [Catalog.equipment_info(hit.kind).name, hit.rarity, hit.amount]
 			"mutualHpLoss": return "双方各扣 %d 点生命" % rule.amount
 			"dieSides": return "基础面数改为 %d" % rule.sides
 			"targetPlayer":
@@ -233,8 +254,8 @@ func _layout() -> void:
 		center.x = roundf(size.x * (0.28 if count == 1 else 0.22))
 		if compact:
 			center.y -= 16
-	caster.size = Vector2(320 if _battle else 178, 38)
-	caster.position = center + (Vector2(-160, -125 if compact else -148) if _battle else Vector2(-2, -47))
+	caster.size = Vector2(320 if _battle else 228, 38)
+	caster.position = center + (Vector2(-160, -125 if compact else -148) if _battle else Vector2(-27, -47))
 	caster.modulate.a = smoothstep(95.0, 230.0, _elapsed) * (1.0 - leaving)
 	for i: int in _event.castCards.size():
 		var ev: Dictionary = _event.castCards[i]
@@ -242,7 +263,7 @@ func _layout() -> void:
 		var flight := 1.0 - pow(1.0 - clampf(age / 235.0, 0, 1), 3)
 		var local: bool = ev.playerId == _viewer
 		var start := _actor_center(ev.playerId)
-		if local:
+		if local and ev.type != "trapTriggered":
 			start = _origins.get(ev.get("instanceId", ""), Vector2(0.5, 0.9)) * size
 		var offset := i - (count - 1) * 0.5
 		var spacing := 136.0 if compact else SPACING

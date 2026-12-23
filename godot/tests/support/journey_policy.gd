@@ -7,10 +7,11 @@ const Trading = Game.EngineRules.Trading
 const Selectors = Multi.Selectors
 const Map = preload("res://scripts/shared/rules/map.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
+const Traps = preload("res://scripts/shared/rules/traps.gd")
 # 本机 12 同时覆盖报价、还价、拒绝与成交。108 仍用于开局和首战演出检查。
 const LOCAL_SEEDS = [52, 12, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 保留 2、3、4 人的 WebSocket 回放种子。每局需要等所有旅者登顶。
-const GAMES = [[2, 37], [2, 6], [3, 108], [3, 12], [4, 1829526068], [4, 7]]
+# 保留 2、3、4 人的 WebSocket 回放种子。额外三局覆盖陷阱、多人相遇、置换和满手整理。
+const GAMES = [[2, 11], [2, 6], [3, 108], [3, 61], [4, 1829526068], [4, 7]]
 const LIMIT := 22000
 var rules := Game.RulesData.load_rules()
 var _cursor: int
@@ -71,6 +72,11 @@ func _map_turn(state: Dictionary, player: Dictionary, region: Dictionary, cost: 
 		if card.instanceId not in playable: continue
 		var use := {"type":"useMapScroll", "instanceId":card.instanceId}
 		var effects: Array = rules.scrolls[card.kind].effects
+		if effects[0].type == "placeTrap":
+			var targets := Traps.targets(state, player)
+			for tile: int in targets:
+				_offer(use.merged({"targetPosition":tile}), 6.0 / targets.size())
+			continue
 		var moves := effects.filter(func(e): return e.type in ["chooseMovement", "teleport", "teleportAnywhere"])
 		if moves.is_empty():
 			_offer(use, 8 if effects.any(func(e): return e.type == "targetPlayer") else 2)
@@ -120,6 +126,15 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 	var region := Map.region_for_position(state.map, player.position)
 	var cost := 0 if player.stageProgress[region.id].bossKeyPurchased else Multi.Economy.boss_key_price(state.map, region.id, rules)
 	var p: Dictionary = state.phase
+	# 原策略只在接近满手时卖 N 牌，会无限囤积无法打出的虚弱。走正式出售流程。
+	if p.kind == "shop" or Multi.Economy.can_use_shop(state, player):
+		var impaired := []
+		for card: Dictionary in player.scrolls:
+			if rules.scrolls[card.kind].get("heldAttackPenalty", 0) > 0 and not card.get("temporary", false):
+				impaired.append(card.instanceId)
+		if not impaired.is_empty():
+			_offer({"type":"sellScrolls", "instanceIds":impaired})
+			return
 	# 自动旅程也尝试回收会限制移动的装备，覆盖装备从穿戴到主动卸下的完整流程。
 	if p.kind in ["shop", "forge"]:
 		for item: Dictionary in player.equipment:
@@ -141,6 +156,10 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 						if price > 0 and player.gold >= price:
 							_offer(action.merged({"operation": "inscribe", "scrollId": card.instanceId}), 4)
 		"battle":
+			# 自动旅程在过长的 PvE 中选择撤退。真实玩家从第一回合起就能撤退。
+			if p.battle.round >= 100 and Selectors.can_retreat(p.battle):
+				_offer({"type":"retreatPve"})
+				return
 			for side: String in ["a", "b"]:
 				var id: String = p.battle.get(side + "PlayerId", "")
 				if id.is_empty(): continue

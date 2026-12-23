@@ -82,6 +82,7 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 		"choosePvpPenalty": return phase.kind == "pvpPenalty" and not phase.penalty.get("waived", false) and phase.penalty.loserId == actor
 		"chooseEquipment": return phase.kind == "equipmentChoice" and phase.choice.playerId == actor
 		"chooseStatGrowth": return phase.kind == "statGrowthChoice" and phase.choice.playerId == actor
+		"retreatPve": return phase.kind == "battle" and phase.battle.aPlayerId == actor and Selectors.can_retreat(phase.battle)
 		"submitScrollChoice": return phase.kind == "battle" and _pending(phase.battle, side, actor, "choice")
 		_: return false
 

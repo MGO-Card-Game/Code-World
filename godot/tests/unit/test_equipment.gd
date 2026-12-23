@@ -241,7 +241,8 @@ func _soft_armor() -> void:
 		duel.battle.choiceA = {"status":"chosen","instanceIds":[duel.players.a.scrolls[0].instanceId]}
 		_roll(duel, "a", 1, 4)
 		var hits: Array = duel.state.lastEvents.filter(func(e): return e.type == "battleDamage")
-		check.call(hits.map(func(e): return e.amount) == [4,0], "直接伤害和掷骰前伤害不扣一点 " + kind)
+		var direct := 6 if kind == "heavyStrike" else 4
+		check.call(hits.map(func(e): return e.amount) == [direct, 0], "柔软铠甲不降低直接伤害 " + kind)
 
 
 func _oni_blade() -> void:
@@ -320,8 +321,8 @@ func _awakened_oni() -> void:
 	duel.battle.choiceA = {"status":"chosen", "instanceIds":duel.players.a.scrolls.map(func(card): return card.instanceId)}
 	_roll(duel, "a", 3, 3)
 	hits = duel.state.lastEvents.filter(func(e): return e.type == "battleDamage")
-	check.call(hits.map(func(e): return e.amount) == [1, 4, 7] and not hits[0].has("effectiveDefense")
-		and not hits[1].has("effectiveDefense"), "痛击按原防御扣除，轻击直接伤害，只有普通攻击减半防御")
+	check.call(hits.map(func(e): return e.amount) == [6, 4, 7] and not hits[0].has("effectiveDefense")
+		and not hits[1].has("effectiveDefense"), "痛击与轻击无视防御，只有普通攻击减半防御")
 	duel = _awakened_duel(["stoneRing"])
 	check.call(_roll(duel, "a", 6, 1, {"bonusDamage":3}).battleDamage.amount == 5, "减防和额外伤害仍受石之戒指上限限制")
 	duel = _awakened_duel(["undyingKingPlate"])
@@ -522,6 +523,10 @@ func _damage() -> void:
 		duel.deal_battle_damage("a", "b", amount, func(n): return str(n))
 		check.call(a - duel.battle.hpA == amount - int(amount in [1, 3])
 			and b - duel.battle.hpB == amount - int(amount >= 4), "磨损铁甲挡小伤，铁匠围裙挡重击 %d" % amount)
+	duel = _duel([], ["undyingKingPlate"])
+	duel.battle.hpB = 6
+	check.call(duel._resolve_scroll_effects(["heavyStrike"], "a", "b", Round.new_roll_modifiers())
+		and duel.battle.hpB == 10 and duel.winner.is_empty(), "痛击造成致命伤时不灭王铠仍可救回目标")
 
 
 func _wicker_vest() -> void:
@@ -540,8 +545,9 @@ func _wicker_vest() -> void:
 		duel.battle.choiceB = {"status":"chosen", "instanceIds":[duel.players.b.scrolls[0].instanceId]}
 		_roll(duel, "b", 6, 1)
 		var hits: Array = duel.state.lastEvents.filter(func(e): return e.type == "battleDamage")
-		check.call(hits.map(func(e): return e.amount) == [6, 2] and duel.battle.hpA == 12,
-			"直接或掷骰前伤害先从 4 加到 6，后续普攻被石之戒指挡住后仍加 2 " + kind)
+		var first_hit := 7 if kind == "heavyStrike" else 6
+		check.call(hits.map(func(e): return e.amount) == [first_hit, 2] and duel.battle.hpA == 20 - first_hit - 2,
+			"石之戒指先限制直接伤害，藤编背心再对卷轴和普攻各加 2 " + kind)
 	duel = _duel(["wickerVest"])
 	for kind in ["recklessGamble", "limitBreak"]:
 		Resources.grant_scroll(duel.state, duel.players.a, r, kind)

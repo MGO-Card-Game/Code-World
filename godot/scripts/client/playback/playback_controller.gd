@@ -57,6 +57,13 @@ func _with_casts(events: Array, state: Dictionary) -> Array:
 	var index := 0
 	while index < events.size():
 		var event: Dictionary = events[index]
+		# 踩中时单独展示地上的陷阱，不消耗落地者的手牌，也不与移动卷轴并组。
+		if event.type == "trapTriggered":
+			if is_same(result, events):
+				result = events.duplicate()
+			result[index] = event.merged({"castCards":[event], "castCount":1})
+			index += 1
+			continue
 		# 地图上的缴械也会消耗目标的牌。只有当前行动者能主动使用地图卷轴。
 		if event.type != "scrollConsumed" or not event.has("kind") or not event.has("playerId") \
 				or (not in_battle and event.playerId != state.get("activePlayerId")):

@@ -87,6 +87,7 @@ func _test_scroll_art() -> void:
 			card.mouse_exited.emit()
 			check.call(card.category_icon.texture == small and card.category_icon.size == Vector2(12, 12), "移开后恢复角标 " + kind)
 			reward.show_card(info, true, kind)
+			check.call((icon == "skull") == (info.rarity == "鬼牌"), "只有鬼牌的左上角显示骷髅头 " + kind)
 			check.call(reward.art.texture == art and reward.category_icon.texture == Sprites.scroll_badge(info)
 				and reward.category_icon.texture == large
 				and reward.category_icon.texture.get_size() == Vector2(24, 24)
@@ -94,8 +95,10 @@ func _test_scroll_art() -> void:
 				and reward.name_label.text == info.name and reward.face.get_theme_stylebox("panel").border_color == card.Palette.RARITY_LINE[info.rarity],
 				"双倍领奖卡面复用手牌插图、稀有度和悬停角标 " + kind)
 			pictures[signature] = true
-	check.call(kinds.size() == 52 and kinds.size() == Catalog.load_catalog().scrolls.size()
-		and icons.size() == 5 and rarities.size() == 4, "卷轴图集覆盖完整内容目录、五种角标和四档稀有度")
+	check.call(kinds.size() == 60 and kinds.size() == Catalog.load_catalog().scrolls.size()
+		and icons.size() == 6 and rarities.size() == 5 and rarities.has("鬼牌"), "卷轴图集覆盖六种角标、常规四档和鬼牌")
+	check.call(Sprites.scroll_icon({"category":"attack", "rarity":"鬼牌"}) == "skull", "新鬼牌优先使用骷髅角标")
+	card.show_card(Catalog.scroll_info("weakness"), false, "weakness")
 	card.set_chosen(true)
 	card.tooltip_text = card.card_name
 	card.accessibility_description = card.card_name

@@ -29,6 +29,7 @@
 | [WO25 · 新增卡牌](work-orders/wo25-new-cards.md) | 待试玩 | 2 张赐福、4 件装备和[临时牌角标](work-orders/reference/wo25/combat.png)已接入。完整回归、整局回放和多人验证均通过。 | 真人试玩时记录玩家的留牌与换装选择，重点观察幸运披风搭配石之戒指。 |
 | [WO29 · 鞋具效果调整](work-orders/wo29-boots-rework.md) | 部分完成 | 逆风长靴、猎踪靴已实施，士兵行军靴保留原效果。 | 恢复后继续处理[士兵行军靴](work-orders/wo29-boots-rework.md#32-士兵行军靴)的额外移动。 |
 | [WO33 · 新增七张战斗卷轴](work-orders/wo33-new-battle-scrolls.md) | 待确认 | 已列出 5 张 SR、2 张 R 卷轴的候选效果。 | 确认[七项规则](work-orders/wo33-new-battle-scrolls.md#5-待确认口径)，包括回手时机、自伤结算和入池范围。 |
+| [WO36 · 八张卷轴与 PvE 撤退](work-orders/wo36-new-utility-scrolls.md) | 待试玩 | 已接入两张药剂、蛮力投掷、[四种地图陷阱](work-orders/reference/wo36/traps.png)、[鬼牌](work-orders/reference/wo36/collector.png)和[主动撤退](work-orders/reference/wo36/retreat.png)。 | 观察玩家是否看清陷阱、何时处理虚弱和选择撤退。 |
 | [WO37 · PvE 战后卷轴三选一](work-orders/wo37-pve-scroll-rewards.md) | 待试玩 | [战利品总览](work-orders/reference/wo37/elite-960x540.png)、[三选一](work-orders/reference/wo37/selected-960x540.png)、独立装备和高品质保底已接入。本机整局和多人回放已通过。 | 对照首轮模拟，观察真人选牌耗时、满手整理和卖牌收入。 |
 | [WO38 · PvE 胜利场景插画](work-orders/wo38-victory-scenery.md) | 暂缓 | 保留方案 A 的山脚、山腰和峰顶场景设计。当前使用[方案 B 的居中布局](work-orders/reference/wo37/elite-960x540.png)。 | 恢复后先用山脚构图稿对照两行和四行奖励。 |
 

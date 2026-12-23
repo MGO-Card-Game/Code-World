@@ -362,6 +362,15 @@ func _apply_scroll_effect(source: String, target: String, title: String, effect:
 			var amount: int = effect.amount if effect.type == "directDamage" else _pre_roll_damage(target, effect.amount)
 			if _scroll_damage(source, target, amount, title):
 				winner = source
+		"weaponThrow":
+			var hit := Progress.weapon_throw(players[source], effect, data)
+			if hit.is_empty():
+				return Handlers.reject(state, Handlers.Registry.rejection("投掷需要装备武器"))
+			var line := func(dealt: int) -> String:
+				return "%s使用%s，投出并收回「%s」(%s)，%s受到 %d 点伤害。" % [
+					names[source], title, data.equipment[hit.kind].name, hit.rarity, names[target], dealt]
+			if deal_battle_damage(source, target, hit.amount, line, {"weaponThrow":hit}):
+				winner = source
 		"damageReduction":
 			modifiers.damageReduction += maxi(0, effect.amount)
 		"damageCap":

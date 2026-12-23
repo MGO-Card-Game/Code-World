@@ -38,6 +38,7 @@ const SCROLL_SHEETS := {
 	"journey": ["leapForward", "moonwalk", "remoteDice", "retrace", "shortRangeTeleportCharm", "somersault", "townPortal", "withinReach"],
 	"trickery": ["bodySwap", "caltrop", "disarm", "duelContract", "extortion", "lureHornTaunt", "plunder", "tripwire"],
 	"legends": ["battlefieldMedicine", "dragonStrike", "gameMeat", "regenerativeTonic", "reverseScale", "throneBreakerStrike"],
+	"utility": ["steelHeartPotion", "strengthPotion", "bruteThrow", "explosiveTrap", "pitfallTrap", "plague", "weakness", "paralysisTrap"],
 }
 # 占位旅者图里代表斗篷的两种颜色，换玩家识别色时替换它们
 const CLOAK := Color("55bde8")
@@ -95,15 +96,17 @@ static func landmark(kind: String) -> Texture2D:
 	return _cache[key]
 
 
-## 通用牌中，地图专用画卷轴，攻防都能打的画骰子。疗牌始终画爱心。
+## 鬼牌统一用骷髅头，其余卷轴按类别和使用时机选角标。
 static func scroll_icon(info: Dictionary) -> String:
+	if info.get("rarity") == "鬼牌":
+		return "skull"
 	var category: String = info.get("category", "")
 	if category == "universal" and "beforeAttackRoll" in info.get("timings", []):
 		return "d6"
 	return SCROLL_ICONS.get(category, "scroll")
 
 
-## 手牌、悬停、战斗亮牌与领奖使用同一套五种角标，大图按原像素放大两倍。
+## 手牌、悬停、战斗亮牌与领奖共用角标，大图按原像素放大两倍。
 static func scroll_badge(info: Dictionary, compact := false) -> Texture2D:
 	return scaled(scroll_icon(info), 12 if compact else 24)
 

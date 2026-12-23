@@ -3,6 +3,7 @@ extends "res://tests/support/client_scene_case.gd"
 ## 同一组用例供主场景回归和带截图的独立验收运行。
 const Trading = preload("res://scripts/shared/rules/trading.gd")
 const Encounters = preload("res://scripts/shared/rules/encounters.gd")
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const A := "player1"
 const B := "player2"
 
@@ -106,7 +107,7 @@ func _test_panel() -> void:
 		and client._local_host._game.snapshot() == state, "开发局也不接受伪造的正式调试动作")
 	Pointer.click_button(panel.scroll_select)
 	await _settle()
-	check.call(panel.picker.results.item_count == 52 and panel.picker.search.has_focus(), "可搜索全部卷轴")
+	check.call(panel.picker.results.item_count == Catalog.load_catalog().scrolls.size() and panel.picker.search.has_focus(), "可搜索全部卷轴")
 	await _shot("scrolls")
 	_filter(panel, "不存在的名称")
 	check.call(panel.picker.results.item_count == 0, "无匹配不选择")
@@ -156,25 +157,27 @@ func _test_full_hand() -> void:
 	for card: Dictionary in hand:
 		kinds[card.kind] = kinds.get(card.kind, 0) + 1
 		ids[card.instanceId] = true
-	check.call(hand.size() == 156 and ids.size() == 156 and kinds.size() == 52
-		and kinds.values().all(func(n: int) -> bool: return n == 3), "空手一次获得 52 种各三张，156 个不同实例")
+	check.call(hand.size() == kinds.size() * 3 and ids.size() == hand.size() and kinds.size() == Catalog.load_catalog().scrolls.size()
+		and kinds.values().all(func(n: int) -> bool: return n == 3), "空手一次获得全部卷轴各三张，实例编号不同")
 	await _shot("panel")
 	_key(KEY_ESCAPE)
 	await _settle()
 	var rail = main.roster.hand_list
+	var last_page := floori((hand.size() - 1) / 8.0)
 	check.call(rail.page == 0 and rail.next.is_visible_in_tree() and rail.previous.disabled
-		and main.roster._buttons.size() == 156, "地图手牌第一页显示 8 张，剩余 148 张")
-	for page in 19:
+		and main.roster._buttons.size() == hand.size(), "地图手牌第一页显示 8 张，全部卷轴都有按钮")
+	for page in last_page:
 		Pointer.click_button(rail.next)
-	check.call(rail.page == 19 and rail.next.disabled and not rail.previous.disabled
-		and rail.get_child(152).focus_mode == Control.FOCUS_ALL, "156 张可翻到第 20 页末尾四张")
+	check.call(rail.page == last_page and rail.next.disabled and not rail.previous.disabled
+		and rail.get_child(last_page * 8).focus_mode == Control.FOCUS_ALL, "大手牌可翻到末页并聚焦第一张")
 	Pointer.click_button(rail.previous)
-	check.call(rail.page == 18, "可回到上一页")
+	check.call(rail.page == last_page - 1, "可回到上一页")
 	await _shot("hand")
 	await _act({"type":"rollMovement"})
 	var battle = main.battle_panel
-	check.call(client.room.state.phase.kind == "battle" and battle._buttons.size() == 75
-		and battle.hand.next.is_visible_in_tree(), "种子 108 史莱姆首战筛出 75 张可用卷轴")
+	check.call(client.room.state.phase.kind == "battle" and battle._buttons.size() == 78
+		and battle.hand.next.is_visible_in_tree() and battle._submission_note.contains("需要装备武器"),
+		"种子 108 史莱姆首战筛出 78 张可用卷轴，空手提示无法投掷")
 	Pointer.click_button(battle.hand.next)
 	var card: Button = battle.hand.get_child(8)
 	var point := card.global_position + Vector2(8, 46)
@@ -199,7 +202,8 @@ func _test_full_hand() -> void:
 	check.call(battle.side_a.bar.value == 26 and client.room.state.phase.battle.hpA == 26
 		and client.room.state.players[B].hp == 26 and battle._selected == draft and battle.hand.page == 1
 		and card.button_pressed, "回血和发牌保留战斗页码及未提交选择")
-	Pointer.click_at(window, point)
+	# 补齐武器后，三张蛮力投掷加入可用手牌，原选牌的位置会变。
+	Pointer.click_at(window, card.global_position + Vector2(8, 46))
 	_key(KEY_F3)
 	await _settle()
 	check.call(not panel.commands.clear.disabled, "取消选牌后允许清空")
@@ -323,10 +327,11 @@ func _test_choices() -> void:
 	check.call(not main.local_menu.visible and main.outcome_overlay.is_visible_in_tree(),
 		"在选择器中按 F3 收起后，隐藏的列表不拦截普通菜单的 Esc")
 	await _act({"type":"acknowledgeTreasureReward"})
-	check.call(client.room.state.phase.kind == "handOverflow" and main.overlay_host.hand_overlay.buttons.size() == 157,
-		"调试 156 张加正式宝箱 1 张，全部可参与取舍")
+	var total: int = Catalog.load_catalog().scrolls.size() * 3 + 1
+	check.call(client.room.state.phase.kind == "handOverflow" and main.overlay_host.hand_overlay.buttons.size() == total,
+		"全套调试手牌加正式宝箱 1 张，全部可参与取舍")
 	_reject(B, "clear")
-	var drop: Array = client.room.state.players[B].scrolls.slice(0, 137).map(func(card): return card.instanceId)
+	var drop: Array = client.room.state.players[B].scrolls.slice(0, total - 20).map(func(card): return card.instanceId)
 	await _act({"type":"chooseHandDiscard", "instanceIds":drop})
 	await _act({"type":"endTurn"})
 	check.call(client.room.seat == A and client.room.state.players[B].scrolls.size() == 20

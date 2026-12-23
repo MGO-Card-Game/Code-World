@@ -27,6 +27,7 @@ var _preview := Label.new()
 var _icon := TextureRect.new()
 var _range := ""
 var _walking := false
+var _placing := false
 var _hover := -1
 var _clock := 0.0
 
@@ -83,6 +84,7 @@ func _center(node: Control, y: float, width: float, height: float) -> void:
 
 
 func begin(state: Dictionary, region: Dictionary, card: Dictionary = {}) -> void:
+	_placing = false
 	player_id = state.activePlayerId
 	origin = state.players[player_id].position
 	turn = state.turn
@@ -102,7 +104,10 @@ func begin(state: Dictionary, region: Dictionary, card: Dictionary = {}) -> void
 		_title.text = info.name
 		_icon.texture = Sprites.scroll_art(kind, info.category)
 		_walking = info.mapConfig == "chooseMovement"
-		if _walking:
+		_placing = info.mapConfig == "placeTrap"
+		if _placing:
+			_range = "本区域每格限一个，营地和守关门禁放"
+		elif _walking:
 			_range = "移动骰 D%d" % state.playerDerived[player_id].movementSides
 		elif info.mapConfig == "teleport":
 			_range = "前方 1 至 %d 格" % targets.size()
@@ -110,6 +115,8 @@ func begin(state: Dictionary, region: Dictionary, card: Dictionary = {}) -> void
 			_range = "本阶段任意一格"
 		cancel.tooltip_text = "右键或 Esc 取消，不消耗卷轴"
 	_prompt.text = "点击高亮节点前进" if _walking else "点击高亮节点传送"
+	if _placing:
+		_prompt.text = "点击高亮格放置陷阱 · 不消耗移动"
 	_preview.text = _range
 	_hover = -1
 	_clock = 0.0
@@ -168,14 +175,15 @@ func mark(button: Button, tile: Dictionary) -> void:
 		button.focus_mode = FOCUS_NONE
 		button.mouse_default_cursor_shape = CURSOR_ARROW
 		button.modulate = Color(0.53, 0.53, 0.6)
-		button.tooltip_text += "\n本次移动无法抵达"
+		button.tooltip_text += "\n此格不能放置陷阱" if _placing else "\n本次移动无法抵达"
 	else:
 		_buttons[id] = button
 		_labels[id] = tile.get("label", "落点")
 		button.disabled = false
 		button.focus_mode = FOCUS_ALL
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-		button.tooltip_text += "\n点击前进至此" if _walking else "\n点击传送至此"
+		if not _placing:
+			button.tooltip_text += "\n点击前进至此" if _walking else "\n点击传送至此"
 		if not targets[id].hint.is_empty():
 			button.tooltip_text += "  ·  " + targets[id].hint
 	button.accessibility_name = button.tooltip_text
@@ -206,7 +214,7 @@ func _draw() -> void:
 	for id: int in _buttons:
 		var point := _buttons[id].get_global_rect().get_center() - global_position
 		var selected := id == _hover
-		var color := Palette.GOLD_BRIGHT if selected else MINT
+		var color := Palette.GOLD_BRIGHT if selected else (Color("ff9860") if _placing else MINT)
 		var radius := 24 if selected else 21
 		var length := 10 if selected else 7
 		if selected or targets.size() <= 3:

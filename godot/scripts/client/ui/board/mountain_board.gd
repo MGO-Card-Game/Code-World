@@ -14,6 +14,7 @@ const MapTrail = preload("res://scripts/client/ui/board/map_trail.gd")
 const MapScenery = preload("res://scripts/client/ui/board/map_scenery.gd")
 const BoardCamera = preload("res://scripts/client/ui/board/board_camera.gd")
 const MovementPicker = preload("res://scripts/client/ui/board/movement_picker.gd")
+const TrapMarker = preload("res://scripts/client/ui/board/trap_marker.gd")
 const RulesData = preload("res://scripts/shared/data/rules_data.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 
@@ -49,6 +50,7 @@ const ROAD: Array[Vector4] = [
 var region_tabs: HBoxContainer
 
 var _state: Dictionary = {}
+var _traps := {}
 var _positions: Dictionary[String, int] = {}
 var _region_id := ""
 var _tile_ids: Array[int] = []
@@ -257,6 +259,7 @@ func set_game_state(state: Dictionary, region_id: String = "", playback: Playbac
 	_state = state
 	_viewer = viewer
 	var pending: Array = playback.queue.pending_events() if playback != null else []
+	_traps = Visual.visible_traps(state, pending)
 	var players: Dictionary = state.get("players", {})
 	_positions.clear()
 	for id: String in state.get("turnOrder", []):
@@ -570,6 +573,7 @@ func _update_tile(button: Button, tile: Dictionary) -> void:
 	var effect := _tile_effect(tile)
 	if not effect.is_empty():
 		button.tooltip_text += "\n" + effect
+	_update_trap(button, tile_id)
 	if not occupants.is_empty():
 		var names := occupants.map(func(id: String) -> String: return _state.players[id].get("name", id))
 		var line := "、".join(names)
@@ -604,6 +608,20 @@ func _update_tile(button: Button, tile: Dictionary) -> void:
 	button.add_theme_stylebox_override("disabled", normal)
 	button.add_theme_stylebox_override("hover", _tile_style(base.lightened(0.1), Palette.GOLD, landmark))
 	button.add_theme_stylebox_override("pressed", _tile_style(base.lightened(0.16), Palette.GOLD_BRIGHT, landmark))
+
+
+func _update_trap(button: Button, tile_id: int) -> void:
+	var marker := button.get_node_or_null("Trap") as TrapMarker
+	var trap: Dictionary = _traps.get(str(tile_id), {})
+	if trap.is_empty():
+		if marker:
+			_retire(marker)
+		return
+	if not marker:
+		marker = TrapMarker.new()
+		button.add_child(marker)
+	marker.present(trap, _state.players[trap.ownerId], _player_color(trap.ownerId), ROAD[_tile_ids.find(tile_id)])
+	button.tooltip_text += "\n" + marker.tooltip_text
 
 
 func _tile_effect(tile: Dictionary) -> String:

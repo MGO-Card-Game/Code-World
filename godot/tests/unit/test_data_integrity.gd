@@ -17,8 +17,10 @@ func run() -> void:
 				if item.has(field):
 					check.call(info.get(field) == item[field], "%s.%s.%s 与目录一致" % [key, id, field])
 			if item.has("rarity"):
-				check.call(item.rarity in c.rarities, "稀有度 " + id)
+				var special: bool = key == "scrolls" and not info.drawable and item.rarity in r.rarity.specialScrolls
+				check.call(item.rarity in r.rarity.order or special, "特殊稀有度仅限非随机卷轴 " + id)
 	_same_ids(r.pools.scrolls, c.scrolls.keys().filter(func(id): return c.scrolls[id].drawable), "常规卷轴")
+	_utility_scrolls()
 	var drawable: Array = r.equipment.keys().filter(func(id): return r.equipment[id].get("drawable", true))
 	_same_ids(r.pools.equipment, drawable, "装备池")
 	_same_ids(drawable, c.equipment.keys().filter(func(id): return c.equipment[id].get("drawable", true)), "目录可抽取装备")
@@ -62,6 +64,46 @@ func run() -> void:
 	_map()
 	_test_catalog()
 	_card_descriptions()
+
+
+func _utility_scrolls() -> void:
+	var grades := {"N":0, "R":0, "SR":0, "PR":0}
+	for id: String in r.pools.scrolls:
+		grades[r.scrolls[id].rarity] += 1
+	check.call(r.scrolls.size() == 60 and grades == {"N":15,"R":21,"SR":14,"PR":3}, "60 种卷轴，53 种可抽取")
+	var traps := []
+	for kind: String in r.scrolls:
+		var rule: Dictionary = r.scrolls[kind]
+		var info: Dictionary = c.scrolls[kind]
+		var places: bool = rule.effects.any(func(e): return e.type == "placeTrap")
+		check.call(places == (info.mapConfig == "placeTrap"), "放置选格与规则一致 " + kind)
+		if not places:
+			continue
+		traps.append(kind)
+		var effect: Dictionary = rule.effects[0]
+		check.call(rule.effects.size() == 1 and rule.timings == ["map"] and info.drawable
+			and info.group == "trap" and "trap" in info.keywords and not info.replacesMovement,
+			"陷阱只放置一次，保留移动骰 " + kind)
+		check.call(effect.size() > 1 and effect.keys().all(func(k): return k in [
+			"type","hpLoss","movementPenalty","skipMovement","grantScroll"]), "陷阱仅使用已支持的效果 " + kind)
+		for key: String in ["hpLoss", "movementPenalty"]:
+			if effect.has(key):
+				check.call(_integer(effect[key]) and effect[key] > 0, "有效陷阱数值 " + kind + key)
+		if effect.has("grantScroll"):
+			check.call(r.scrolls.has(effect.grantScroll), "陷阱发放的卷轴存在 " + kind)
+		if effect.has("skipMovement"):
+			check.call(is_same(effect.skipMovement, true), "跳过移动骰标记有效 " + kind)
+	_same_ids(traps, ["pitfallTrap","plague","explosiveTrap","paralysisTrap"], "放置类卷轴")
+	check.call(r.scrolls.weakness.rarity == "鬼牌" and r.scrolls.weakness.timings.is_empty()
+		and not c.scrolls.weakness.drawable and r.scrolls.weakness.heldAttackPenalty == 1
+		and r.economy.scrollResale["鬼牌"] == 1 and r.rarity.specialScrolls["鬼牌"].exchangeRarity == "N"
+		and c.scrolls.weakness.description.contains("卖 1 金币或找收藏家换 N 牌"), "虚弱为鬼牌，回收与置换按稀有度结算")
+	var damage: Dictionary = r.scrolls.bruteThrow.effects[0]
+	check.call(damage.type == "weaponThrow" and r.rarity.order.all(func(grade): return _integer(damage.get(grade))),
+		"蛮力投掷按每档武器当前品质取值")
+	for kind in traps + ["steelHeartPotion","strengthPotion","bruteThrow","weakness"]:
+		check.call(kind not in r.forge.inscriptions.weapon and kind not in r.forge.inscriptions.armor
+			and not c.scrolls[kind].description.ends_with("。"), "新增卷轴不进铭刻，卡面无句末句号 " + kind)
 
 
 func _card_descriptions() -> void:
@@ -136,12 +178,17 @@ func _card_descriptions() -> void:
 		and not c.equipment.warDrumEarring.description.contains("骰点总值"), "固定加值不改变比点")
 	var changed: Dictionary = r.scrolls.might.duplicate(true)
 	changed.effects[0].value = 7
-	check.call(Catalog.CardDescription.compose(c.scrolls.might, changed, c, r.handlers) == "本次攻击 +7。", "卷轴取实际效果值")
+	check.call(Catalog.CardDescription.compose(c.scrolls.might, changed, c, r) == "本次攻击 +7。", "卷轴取实际效果值")
+	var adjusted := r.duplicate(true)
+	adjusted.scrolls.weakness.heldAttackPenalty = 3
+	check.call(Catalog.CardDescription.compose(c.scrolls.plague, r.scrolls.plague, c, adjusted).contains("「虚弱」，持有时攻击 −3"),
+		"瘟疫引用所发鬼牌的实际持有数值")
 	changed = r.equipment.sword.duplicate(true)
 	changed.modifiers[0].value = -2
-	check.call(Catalog.CardDescription.compose(c.equipment.sword, changed, c, r.handlers) == "攻击 −2。", "属性按实际符号变化")
+	check.call(Catalog.CardDescription.compose(c.equipment.sword, changed, c, r) == "攻击 −2。", "属性按实际符号变化")
 	var hooks := {r.equipment.shadowlessSword.effects.afterOpposedRoll.handler: {"parameters": {"bonusDamage": 8}}}
-	check.call(Catalog.CardDescription.compose(c.equipment.shadowlessSword, r.equipment.shadowlessSword, c, hooks).contains("【额外伤害】 +8"),
+	check.call(Catalog.CardDescription.compose(c.equipment.shadowlessSword, r.equipment.shadowlessSword, c,
+		r.merged({"handlers":hooks}, true)).contains("【额外伤害】 +8"),
 		"处理器数值随规则自动同步")
 
 
@@ -179,14 +226,20 @@ func _weights(values: Array, label: String) -> void:
 
 
 func _prices_and_weights() -> void:
-	check.call(c.rarities == r.rarity.order and r.rarity.defaultTier in r.rarity.tiers, "稀有度顺序和默认档位")
+	check.call(c.rarities == r.rarity.order + r.rarity.specialScrolls.keys()
+		and r.rarity.defaultTier in r.rarity.tiers, "常规稀有度顺序、额外卷轴稀有度和默认档位")
+	for grade: String in r.rarity.specialScrolls:
+		check.call(grade not in r.rarity.order and r.rarity.specialScrolls[grade].exchangeRarity in r.rarity.order,
+			"特殊稀有度只能换回常规卷轴 " + grade)
 	for tier in r.rarity.sources.values(): check.call(tier in r.rarity.tiers, "掉落品质 " + tier)
 	for weights in r.rarity.tiers.values() + r.initial.turnDraw.values() + [r.initial.openingHand.weights]:
-		_same_ids(weights.keys(), c.rarities, "品质分布")
+		_same_ids(weights.keys(), r.rarity.order, "品质分布")
 		_weights(weights.values(), str(weights))
 	check.call(_integer(r.limits.scrollHand) and r.limits.scrollHand >= r.initial.openingHand.count, "常驻手牌上限足够容纳起手牌")
+	_same_ids(r.economy.scrollResale.keys(), c.rarities, "回收价涵盖全部卷轴稀有度")
+	for prices in [r.shop.prices.scroll, r.shop.prices.equipment, r.economy.equipmentSalvage]:
+		_same_ids(prices.keys(), r.rarity.order, "常规价格表")
 	for prices in [r.shop.prices.scroll, r.shop.prices.equipment, r.economy.equipmentSalvage, r.economy.scrollResale]:
-		_same_ids(prices.keys(), c.rarities, "价格表")
 		for price in prices.values(): check.call(_integer(price), "非负整数价格 " + str(price))
 	var salvage: Variant = r.economy.equipmentResale.get("autoSalvagePercent")
 	check.call(_integer(salvage) and salvage <= 100, "自动回收比例为 0 到 100 的整数")

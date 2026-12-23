@@ -300,6 +300,8 @@ func _meet_collector(held := 5) -> void:
 	await _start("scrollCollector")
 	var game := client._local_host._game
 	var hero: Dictionary = game._state.players[client.room.seat]
+	if held >= 5:
+		hero.scrolls[2].kind = "weakness"
 	if held < 5:
 		hero.scrolls.resize(held)
 	elif held > 5:
@@ -311,6 +313,7 @@ func _meet_collector(held := 5) -> void:
 	main._skip_playback()
 	await _settle()
 	check.call(event.visible and event.art.id == "scrollCollector" and event.options.buttons.keys() == ["leave"]
+		and (held == 0 or event.details.text.contains("鬼牌换 N 牌"))
 		and event.exchange_amounts.visible and not event.showing_rewards(), "卷轴收藏家直接选择数量")
 
 
@@ -353,14 +356,15 @@ func _collector() -> void:
 	Pointer.click_button(panel.buttons[ids[2]])
 	Pointer.click_button(panel.buttons[ids[1]])
 	check.call(panel.buttons[ids[2]].button_pressed and panel.buttons[ids[1]].button_pressed and panel.confirm.disabled,
-		"两张同名卷轴单独勾选，选不足不能提交")
+		"鬼牌与普通卷轴可一起勾选，选不足不能提交")
 	Pointer.click_button(panel.reset)
 	check.call(panel.confirm.disabled and not panel.buttons[ids[2]].button_pressed, "清空选择保留目标数量")
 	for i in [0,1,2]:
 		Pointer.click_button(panel.buttons[ids[i]])
 	await _settle()
-	check.call(not panel.confirm.disabled and panel.buttons[ids[3]].disabled and panel.summary.text.contains("R + N + N"),
-		"选够三张后限制超选，显示每张将换回的稀有度")
+	check.call(not panel.confirm.disabled and panel.buttons[ids[3]].disabled and panel.summary.text.contains("换回 R + N + N")
+		and panel._hint.text.contains("鬼牌换 N 牌") and panel.preview.category_icon.texture == Event.Sprites.scaled("skull", 24),
+		"选够三张后限制超选，鬼牌与常规牌均按换回稀有度预览")
 	await _shot("collector-hand")
 	Pointer.click_button(panel.minimize)
 	await _settle()
@@ -377,6 +381,7 @@ func _collector() -> void:
 	main._skip_playback()
 	await _settle()
 	check.call(not panel.visible and event.showing_rewards() and event.loot.get_child_count() == 3
+		and game._data.scrolls[game._state.phase.notice.exchanges[2].received].rarity == "N"
 		and game._state.players[client.room.seat].scrolls.size() == held and not game._state.has("pendingHands"),
 		"等量置换并显示三张换回的卡面，满手不触发弃牌")
 	for i in 3:

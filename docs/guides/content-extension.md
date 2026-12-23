@@ -21,6 +21,7 @@
 | `{"effect":0,"text":"本次攻击 +{value}。"}` | 从卷轴第 1 个效果取数值，编号从 0 开始。目标类取 `apply`，自定义效果取 `resolve` 引用的处理器参数 |
 | `{"hook":"afterOpposedRoll","text":"攻击时，若比点胜出，额外伤害 +{bonusDamage}。"}` | 用装备钩子找到处理器，读取 `parameters.bonusDamage` |
 | `{"grant":"throneBreakerStrike"}` | 复用同名临时卷轴的类别及正文。先登记卷轴，再从装备引用 |
+| `{"effect":0,"text":"踩中后获得一张「{grantName}」，持有时攻击 −{heldAttackPenalty}"}` | 含 `grantScroll` 的陷阱可引用所发卷轴的名称和数值。调整虚弱时会同步更新瘟疫的卡面与地图提示 |
 | `{"title":"攻守转换","hook":"modifiers","text":"按当前所在阶段提高防御。山脚 +{foothill}，山腰 +{mountainside}，峰顶 +{summit}。"}` | 独有标题也可以引用处理器参数。终极壁垒按穿戴者当前所在区域取值 |
 
 常驻属性默认沿用目录术语。需要注明属性范围时，可在 `modifiers` 描述块中用 `"labels":{"attack":"基础攻击"}` 指定显示名，数值和正负号仍来自规则。
@@ -35,6 +36,25 @@
 2. 常规卷轴设置 `drawable: true`，加入 `pools.scrolls`。事件或装备专属卷轴设置为 `false`，只从对应效果发放。地图出牌由 [map_actions.gd](../../godot/scripts/shared/rules/map_actions.gd) 结算，战斗时机见 [selectors.gd](../../godot/scripts/shared/rules/selectors.gd) 和 [battle_round.gd](../../godot/scripts/shared/rules/battle_round.gd)。
 3. 在 [scrolls](../../godot/assets/scrolls/) 补齐图集，按实际格子顺序更新 [PixelSprites.SCROLL_SHEETS](../../godot/scripts/client/ui/art/pixel_sprites.gd)。检查各席手牌、出牌演出、交易清单、未购商品的牌背和背包详情。
 4. [PvE 三选一](../../godot/scripts/shared/rules/pve_rewards.gd)只从 `pools.scrolls` 取牌，每个可连续抽中的品质至少保留 3 个不同 ID。`economy.stageRewards` 下的 `scrollChoices` 配置每个位置的品质权重，每行合计 100。`battleScroll` 保留给「战争财阀」等原有单抽。调整后运行[数据检查](../../godot/tests/unit/test_data_integrity.gd)与[战利品界面测试](../../godot/tests/ui/test_pve_rewards.gd)。
+
+#### 放置类卷轴
+
+参考 `pitfallTrap`。目录填 `group: "trap"` 和 `mapConfig: "placeTrap"`，时机为 `["map"]`，两份数据都带 `trap` 关键词。规则的 `effects` 只放一条 `placeTrap`，在同一条里组合需要的字段。
+
+| 字段 | 结算 |
+|---|---|
+| `hpLoss` | 正整数，扣地图生命，至少留 1 点 |
+| `movementPenalty` | 正整数，加到下一次移动骰的总步数惩罚上 |
+| `grantScroll` | 按 ID 发牌，满手先整理，再恢复相遇和原格结算 |
+| `skipMovement` | 设为 `true` 后，下个地图回合跳过移动骰，重复触发不延期 |
+
+[陷阱规则](../../godot/scripts/shared/rules/traps.gd)统一处理选格、放置和触发。地图和自动对局复用 `targets`，提交时复查 `can_place`。每次操作共享静态地形，只把放置者和牌种记在 `state.traps`，用字符串格号作键。放置和踩中分别发出 `trapPlaced` 和 `trapTriggered`，由[演出状态](../../godot/scripts/client/playback/visual_state.gd)和[地图标记](../../godot/scripts/client/ui/board/trap_marker.gd)还原时序。沿用这些效果时，只需配置新牌、卡图和覆盖用例。新增效果类型时同时扩展触发逻辑和[配置校验](../../godot/tests/unit/test_data_integrity.gd)。
+
+#### 鬼牌与持有效果
+
+在两份数据中把 `rarity` 设为 `"鬼牌"`。设 `drawable: false`，由指定来源按 ID 发放，保持常规牌池和 `rarity.order` 不变。所有鬼牌共用 `rarity.specialScrolls.鬼牌.exchangeRarity` 与 `economy.scrollResale.鬼牌`，分别决定收藏家换回的常规稀有度与商店回收价。选牌预览和房主结算都调用 [Hand.exchange_rarity](../../godot/scripts/shared/rules/scroll_hand.gd)。
+
+鬼牌的具体效果由牌本身定义。以虚弱为例，空的 `timings` 使其无法打出，`heldAttackPenalty` 决定每张占用手牌时的攻击减值。[属性计算](../../godot/scripts/shared/rules/selectors.gd)读取当前已入手的实例。不要在交易、交付、超限和卖牌时再维护另一份层数。复测时覆盖[手牌流转](../../godot/tests/unit/test_utility_scrolls.gd)、[满手与落点衔接](../../godot/tests/unit/test_map_traps.gd)、混合置换和暗牌复用。
 
 ### 装备与赐福
 

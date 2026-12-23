@@ -5,6 +5,7 @@ const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Progress = preload("res://scripts/shared/data/equipment_progress.gd")
+const Traps = preload("res://scripts/shared/rules/traps.gd")
 
 
 static func bonus(player: Dictionary, type: String, target: String, data: Dictionary, battle_hp := -1) -> int:
@@ -43,13 +44,34 @@ static func _sum(modifiers: Array, type: String, target: String) -> int:
 	return value
 
 
+## 只统计已经入手的牌。交易、交付和超限弃牌都无需维护另一份状态。
+static func held_attack_penalty(player: Dictionary, data: Dictionary) -> int:
+	var loss := 0
+	for card: Dictionary in player.get("scrolls", []):
+		if not card.get("hidden", false):
+			loss += int(data.scrolls.get(card.get("kind", ""), {}).get("heldAttackPenalty", 0))
+	return loss
+
+
 static func combat_stat(player: Dictionary, stat: String, data: Dictionary, battle_hp := -1) -> int:
 	var base: int = player.baseAttack if stat == "attack" else player.baseDefense
-	return maxi(0, base + bonus(player, "statBonus", stat, data, battle_hp))
+	var loss := held_attack_penalty(player, data) if stat == "attack" else 0
+	return maxi(0, base + bonus(player, "statBonus", stat, data, battle_hp) - loss)
 
 
 static func pvp_hp_transfer_amount(winner: Dictionary, loser: Dictionary, data: Dictionary) -> int:
 	return maxi(0, mini(int(data.limits.hpTransfer), mini(winner.maxHp - winner.hp, loser.hp - 1)))
+
+
+static func can_retreat(battle: Dictionary) -> bool:
+	return battle.get("kind") in ["pve", "boss"] and battle.get("choiceA", {}).get("status") == "pending"
+
+
+## 撤退确认和实际战败使用同一份复生结果。
+static func defeat_recovery(player: Dictionary, data: Dictionary) -> Dictionary:
+	var in_place := Blessings.respawns_in_place_on_defeat(player, data)
+	var hp: int = player.maxHp if in_place else ceili(float(player.maxHp) / float(data.limits.defeatDivisor))
+	return {"inPlace":in_place, "hp":hp}
 
 
 ## 返回骰数与面数。固定规格优先于所有增减，步数修正留给移动结算。
@@ -162,15 +184,22 @@ static func scroll_targets(state: Dictionary, player: Dictionary, effect: Dictio
 static func playable_map_scrolls(state: Dictionary, data: Dictionary) -> Array:
 	var player: Dictionary = state.players[state.activePlayerId]
 	var ids := playable_scrolls(player, "map", {}, data)
-	if movement_scroll_blocked(state, data):
-		for card: Dictionary in player.scrolls:
-			if Catalog.is_movement_scroll(card.kind):
-				ids.erase(card.instanceId)
+	var blocked := movement_scroll_blocked(state, data)
+	var trap_slots := -1
 	for card: Dictionary in player.scrolls:
 		if card.instanceId not in ids: continue
+		if blocked and Catalog.is_movement_scroll(card.kind):
+			ids.erase(card.instanceId)
+			continue
 		for effect: Dictionary in data.scrolls[card.kind].effects:
 			if effect.type == "targetPlayer" and scroll_targets(state, player, effect).is_empty():
 				ids.erase(card.instanceId)
+			if effect.type == "placeTrap":
+				# 所有放置牌共享本区的空格，一次刷新只检查一次。
+				if trap_slots < 0:
+					trap_slots = Traps.targets(state, player).size()
+				if trap_slots == 0:
+					ids.erase(card.instanceId)
 	return ids
 
 
@@ -184,6 +213,8 @@ static func playable_scrolls(player: Dictionary, timing: String, battle: Diction
 		var definition: Dictionary = data.scrolls[card.kind]
 		if timing not in definition.timings:
 			continue
+		if requires_weapon(definition) and Progress.weapon_throw(player, definition.effects[0], data).is_empty():
+			continue
 		if definition.has("usableAgainst") and not battle.is_empty():
 			var id: String = definition.usableAgainst.handler
 			var result := Handlers.registry.dispatch(id, [battle, data], data)
@@ -194,3 +225,7 @@ static func playable_scrolls(player: Dictionary, timing: String, battle: Diction
 				continue
 		playable.append(card.instanceId)
 	return playable
+
+
+static func requires_weapon(definition: Dictionary) -> bool:
+	return not definition.effects.is_empty() and definition.effects[0].type == "weaponThrow"

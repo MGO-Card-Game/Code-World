@@ -97,6 +97,8 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = Casino.acknowledge_casino_result(draft)
 		"leaveCasino":
 			result = Casino.leave_casino(draft, data)
+		"retreatPve":
+			result = Pve.retreat(draft, data)
 		"submitScrollChoice":
 			result = Pve.submit_scroll_choice(draft, action.get("side"), action.get("instanceIds", []), data)
 			if result and draft.phase.kind == "pvpPenalty" and draft.phase.penalty.get("waived", false):

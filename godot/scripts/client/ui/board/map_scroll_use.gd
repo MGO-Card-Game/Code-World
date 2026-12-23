@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Movement = preload("res://scripts/shared/rules/movement.gd")
+const Traps = preload("res://scripts/shared/rules/traps.gd")
 
 ## 交互只分两类。按效果参数推导，固定步数或固定目的地都不需要玩家选点。
 ## 逐格走和直接传送的区别由原有规则结算，不能用来判断是否要选点。
@@ -15,7 +16,7 @@ func _init(id: String, info: Dictionary) -> void:
 	is_movement = info.get("group") == "movement"
 	action = {"type": "useMapScroll", "instanceId": id}
 	match info.mapConfig:
-		"chooseMovement", "teleportAnywhere":
+		"chooseMovement", "teleportAnywhere", "placeTrap":
 			mode = Mode.PICK_TILE
 		"teleport":
 			if int(info.teleportMaxDistance) == 1:
@@ -54,6 +55,9 @@ static func destinations(state: Dictionary, info: Dictionary, region: Dictionary
 	var start := int(region.startIndex)
 	var end := int(region.endIndex) + 1
 	match info.mapConfig:
+		"placeTrap":
+			for tile: int in Traps.targets(state, player):
+				targets[tile] = {"args":{"targetPosition":tile}, "hint":"脚下放置，下次落地才触发" if tile == origin else "放置陷阱"}
 		"chooseMovement":
 			return walking_destinations(state, 1, int(state.playerDerived[player.id].movementSides))
 		"teleport":
@@ -68,6 +72,8 @@ static func destinations(state: Dictionary, info: Dictionary, region: Dictionary
 
 ## Callers pass only a revealed card owned by the viewer.
 static func disabled_reason(state: Dictionary, viewer: String, id: String, info: Dictionary, playing: bool) -> String:
+	if info.timings.is_empty():
+		return "%s · 持有生效，无法打出" % info.rarity
 	if "map" not in info.timings:
 		return "只能在战斗中使用"
 	var phase: String = state.phase.kind
@@ -76,6 +82,8 @@ static func disabled_reason(state: Dictionary, viewer: String, id: String, info:
 	if playing:
 		return "等待演出结束"
 	var player: Dictionary = state.players[viewer]
+	if info.get("mapConfig") == "placeTrap" and id not in state.viewerPlayableScrollIds.map:
+		return "本区域没有可放置陷阱的格子"
 	if info.healsHp and player.hp >= player.maxHp:
 		return "生命已满"
 	var spent: bool = phase == "turnComplete" and not state.phase.get("movementRollBlocked", false)

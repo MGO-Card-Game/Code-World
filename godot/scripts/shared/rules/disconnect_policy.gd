@@ -86,7 +86,7 @@ static func _resolve(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 		"handOverflow":
 			Hand.timeout(draft, seat, data)
 			if draft.phase.kind == "resolveTile":
-				return Tiles.resolve_tile(draft, draft.map.tiles[draft.phase.tileIndex], false, data)
+				return Tiles.resolve_tile(draft, draft.map.tiles[draft.phase.tileIndex], draft.phase.get("checkEncounter", false), data)
 			if Multi.current_actor(draft) != seat:
 				return true
 			return _resolve(draft, seat, data)

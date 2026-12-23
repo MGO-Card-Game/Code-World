@@ -9,6 +9,7 @@ const Stages = preload("res://scripts/shared/rules/stages.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Tiles = preload("res://scripts/shared/rules/tiles.gd")
+const Traps = preload("res://scripts/shared/rules/traps.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
 const Random = preload("res://scripts/shared/rules/random.gd")
@@ -175,6 +176,8 @@ func _play_map_card(player: Dictionary, card: Dictionary, definition: Dictionary
 	for index in definition.effects.size():
 		var effect: Dictionary = definition.effects[index]
 		match effect.type:
+			"placeTrap":
+				return Traps.place(draft, player, card, action.get("targetPosition"), rules)
 			"chooseMovement", "advanceTiles":
 				return _walk(player, card, effect, action.get("distance"))
 			"teleport", "teleportAnywhere", "returnToCamp", "returnToPreviousPosition":

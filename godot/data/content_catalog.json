@@ -1857,6 +1857,7 @@
     "battleOnly",
     "eliteOnly",
     "needsTarget",
+    "trap",
     "replacesMovement",
     "freeMovement",
     "skipsPath",
@@ -1913,6 +1914,11 @@
       "rule": "选择 1 名玩家作为目标。只有牌面注明时才可选择自己，其他限制见牌面。",
       "tag": true
     },
+    "trap": {
+      "label": "陷阱",
+      "rule": "在本区域选格，不消耗移动。营地、守关门禁放，每格限一个。全桌可见，下一名落在该格的玩家触发一次，自己也会踩中。",
+      "tag": true
+    },
     "normalMovement": {
       "label": "正常移动",
       "rule": "沿所在环路前进，照常结算沿途和落点。"
@@ -1951,7 +1957,7 @@
     },
     "scrollCollector": {
       "category": "reward",
-      "description": "山道旁，戴单片眼镜的老者把一箱卷轴推到你面前。“不合心意？交给我，每张都换一张同稀有度的卷轴。”",
+      "description": "戴单片眼镜的老者打开木箱。“手里的卷轴不合心意？挑几张吧，我免费给你换。”",
       "name": "卷轴收藏家"
     },
     "banditRaid": {
@@ -2074,7 +2080,8 @@
     "N",
     "R",
     "SR",
-    "PR"
+    "PR",
+    "鬼牌"
   ],
   "ruleTerms": {
     "attack": {
@@ -2375,6 +2382,34 @@
         "beforeAttackRoll"
       ]
     },
+    "bruteThrow": {
+      "category": "attack",
+      "categoryName": "攻击牌",
+      "categorySigil": "攻",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "需武器。按当前品质 N/R/SR/PR 造成 {N}/{R}/{SR}/{PR} 点直接伤害。保留武器，继续普攻"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "combatSwing",
+      "healsHp": false,
+      "keywords": [
+        "directDamage"
+      ],
+      "mapConfig": "none",
+      "name": "蛮力投掷",
+      "needsTarget": false,
+      "rarity": "R",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
     "caltrop": {
       "category": "universal",
       "categoryName": "通用牌",
@@ -2656,6 +2691,34 @@
         "map"
       ]
     },
+    "explosiveTrap": {
+      "category": "universal",
+      "categoryName": "通用牌",
+      "categorySigil": "通",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "踩中后失去 {hpLoss} 点生命，最低留 1 点"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "trap",
+      "healsHp": false,
+      "keywords": [
+        "trap"
+      ],
+      "mapConfig": "placeTrap",
+      "name": "爆裂陷阱",
+      "needsTarget": false,
+      "rarity": "SR",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "map"
+      ]
+    },
     "fate": {
       "category": "universal",
       "categoryName": "通用牌",
@@ -2892,7 +2955,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "向对方造成 {amount} 点掷骰前伤害。"
+          "text": "向对方造成 {amount} 点直接伤害。"
         }
       ],
       "drawable": true,
@@ -2900,7 +2963,7 @@
       "group": "combatSwing",
       "healsHp": false,
       "keywords": [
-        "preRollDamage"
+        "directDamage"
       ],
       "mapConfig": "none",
       "name": "痛击",
@@ -3253,6 +3316,90 @@
       "timings": [
         "beforeAttackRoll",
         "beforeDefenseRoll"
+      ]
+    },
+    "paralysisTrap": {
+      "category": "universal",
+      "categoryName": "通用牌",
+      "categorySigil": "通",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "踩中后下回合跳过移动骰。仍可抽牌、出牌和交易"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "trap",
+      "healsHp": false,
+      "keywords": [
+        "trap"
+      ],
+      "mapConfig": "placeTrap",
+      "name": "麻痹陷阱",
+      "needsTarget": false,
+      "rarity": "SR",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "map"
+      ]
+    },
+    "pitfallTrap": {
+      "category": "universal",
+      "categoryName": "通用牌",
+      "categorySigil": "通",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "踩中后失去 {hpLoss} 点生命，最低留 1 点。下次移动骰总步数 −{movementPenalty}，最低 1 步"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "trap",
+      "healsHp": false,
+      "keywords": [
+        "trap"
+      ],
+      "mapConfig": "placeTrap",
+      "name": "落穴陷阱",
+      "needsTarget": false,
+      "rarity": "N",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "map"
+      ]
+    },
+    "plague": {
+      "category": "universal",
+      "categoryName": "通用牌",
+      "categorySigil": "通",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "踩中后获得一张「{grantName}」，持有时攻击 −{heldAttackPenalty}"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "trap",
+      "healsHp": false,
+      "keywords": [
+        "trap"
+      ],
+      "mapConfig": "placeTrap",
+      "name": "瘟疫",
+      "needsTarget": false,
+      "rarity": "R",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "map"
       ]
     },
     "plunder": {
@@ -3631,6 +3778,66 @@
         "beforeDefenseRoll"
       ]
     },
+    "steelHeartPotion": {
+      "category": "defense",
+      "categoryName": "防守牌",
+      "categorySigil": "防",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "恢复 {amount} 点生命。"
+        },
+        {
+          "effect": 1,
+          "text": "当前攻击回合，防御骰上限 +{value}"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "combatSwing",
+      "healsHp": true,
+      "keywords": [],
+      "mapConfig": "none",
+      "name": "钢心药剂",
+      "needsTarget": false,
+      "rarity": "R",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "beforeDefenseRoll"
+      ]
+    },
+    "strengthPotion": {
+      "category": "attack",
+      "categoryName": "攻击牌",
+      "categorySigil": "攻",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "恢复 {amount} 点生命。"
+        },
+        {
+          "effect": 1,
+          "text": "当前攻击回合，攻击骰上限 +{value}"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "combatSwing",
+      "healsHp": true,
+      "keywords": [],
+      "mapConfig": "none",
+      "name": "力量药剂",
+      "needsTarget": false,
+      "rarity": "R",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "beforeAttackRoll"
+      ]
+    },
     "throneBreakerStrike": {
       "category": "attack",
       "categoryName": "攻击牌",
@@ -3715,6 +3922,29 @@
       "timings": [
         "map"
       ]
+    },
+    "weakness": {
+      "category": "universal",
+      "categoryName": "通用牌",
+      "categorySigil": "通",
+      "descriptionBlocks": [
+        {
+          "text": "每持有一张，攻击 −{heldAttackPenalty}。无法打出，可在 PvP 战败后交付"
+        }
+      ],
+      "drawable": false,
+      "forfeitsMovement": false,
+      "group": "passive",
+      "healsHp": false,
+      "keywords": [],
+      "mapConfig": "none",
+      "name": "虚弱",
+      "needsTarget": false,
+      "rarity": "鬼牌",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": []
     },
     "withinReach": {
       "category": "universal",

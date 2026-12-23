@@ -132,6 +132,18 @@ static func keyword_info(kind: String) -> Dictionary:
 	return _info("keywords", kind)
 
 
+static func trap_effect(info: Dictionary) -> String:
+	return info.description.trim_prefix("【%s】" % keyword_info("trap").label)
+
+
+static func scroll_exchange_hint() -> String:
+	var special: Dictionary = Rules.load_rules().rarity.specialScrolls
+	var parts := PackedStringArray(["同稀有度随机换，可能同名"])
+	for grade: String in special:
+		parts.append("%s换 %s 牌" % [grade, special[grade].exchangeRarity])
+	return "。".join(parts)
+
+
 static func detail_text(info: Dictionary) -> String:
 	var lines := PackedStringArray([info.description])
 	for key: String in info.get("keywords", []):

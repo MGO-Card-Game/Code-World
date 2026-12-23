@@ -352,16 +352,20 @@ func _camp() -> void:
 		and not shop.options.buttons.scroll.disabled and not shop.showing_rewards(), "出售后回到旅商柜台，恢复购买")
 	await _shot("camp-shop")
 	after.scrolls.resize(5)
+	after.scrolls[1].kind = "weakness"
 	await _refresh()
 	await _click(shop.counter.sell)
 	check.call(panel.visible and panel.buttons.size() == 5, "少量手牌仍可按实例多选")
 	if panel.visible:
 		await _click(panel.buttons[after.scrolls[1].instanceId])
+		check.call(panel.preview.category_icon.texture == HandPanel.Sprites.scaled("skull", 24) and panel._type.text.contains("鬼牌")
+			and panel._type.text.contains("1 金币") and panel._price_strip.visible and panel.summary.text.contains("共 1 金币"),
+			"鬼牌回收价、勾选金额与预览一致")
 		_fits(5)
 		await _shot("few")
 		for i in [0, 2, 3, 4]:
 			await _click(panel.buttons[after.scrolls[i].instanceId])
 		await _click(panel.confirm)
 	check.call(shop.counter.sell.disabled and shop.visible and game._state.players[hero.id].scrolls.is_empty()
-		and game._state.players[hero.id].gold == 200, "一次卖完低级牌，空手牌禁止重复出售")
+		and game._state.players[hero.id].gold == 186, "鬼牌与低级牌一起售出，空手牌禁止重复出售")
 	main._on_leave_room()

@@ -6,6 +6,7 @@ const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 
 var visible: Dictionary
+var held_attack_penalty: int
 var _replaying := false
 var _rules := Rules.load_rules()
 
@@ -21,6 +22,11 @@ func _init(player: Dictionary, pending: Array, battle: Dictionary = {}) -> void:
 	_replaying = player.get("pendingStatPenalty", false) or visible.baseAttack != player.baseAttack or visible.baseDefense != player.baseDefense
 	_replaying = _replaying or visible.position != player.get("position", -1)
 	_replaying = _replaying or visible.hp != player.get("hp", 0) or visible.maxHp != player.get("maxHp", 0)
+	if not pending.is_empty():
+		visible.scrolls = player.get("scrolls", []).filter(func(card: Dictionary) -> bool:
+			return Visual.is_revealed(card.get("instanceId", ""), pending))
+		_replaying = _replaying or visible.scrolls.size() != player.get("scrolls", []).size()
+	held_attack_penalty = Selectors.held_attack_penalty(visible, _rules)
 	for group: String in ["equipment", "blessings"]:
 		visible[group] = []
 		for item: Dictionary in player.get(group, []):
@@ -50,6 +56,9 @@ func describe(role: String, value: int, with_dice := false) -> Dictionary:
 					changes.append("%s %+d" % [name, delta])
 			if not changes.is_empty():
 				parts.append("%s  %s" % [_rules[group][item.kind].name, " · ".join(changes)])
+	if role == "attack" and held_attack_penalty > 0:
+		total -= held_attack_penalty
+		parts.append("虚弱  攻击 -%d" % held_attack_penalty)
 	for penalty: Dictionary in visible.get("timedStatPenalties", []):
 		var loss := maxi(0, int(penalty.get(role, 0)))
 		if loss > 0:

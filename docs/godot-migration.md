@@ -27,7 +27,6 @@
 | [WO22 · 丰富地图格子功能](work-orders/wo22-map-tiles.md) | 部分完成 | 泉水掷骰恢复 5～10 点生命。每层一座铁匠铺，可强化、铭刻装备。山腰商栈已有独立店主和场景。 | 试玩时记录加工花费与首次购买钥匙的回合。 |
 | [WO23 · 地图与战斗出牌演出](work-orders/wo23-scroll-cast.md) | 进行中 | [通用亮牌](work-orders/wo23-scroll-cast.md#实机验收)和指定玩家的卷轴演出已完成，见[四人房绊马索示例](work-orders/reference/wo23/target.png)。 | 补齐[分类与稀有度效果](work-orders/wo23-scroll-cast.md#后续效果)，再评估单卡专属演出。 |
 | [WO25 · 新增卡牌](work-orders/wo25-new-cards.md) | 待试玩 | 2 张赐福、4 件装备和[临时牌角标](work-orders/reference/wo25/combat.png)已接入。完整回归、整局回放和多人验证均通过。 | 真人试玩时记录玩家的留牌与换装选择，重点观察幸运披风搭配石之戒指。 |
-| [WO27 · 新地图事件](work-orders/wo27-bandit-raid-event.md) | 待试玩 | 山贼入侵、古祠赌局、卷轴收藏家和湖中女神均已接入，本机与联机回归通过。 | 试玩四个事件，关注女神的重复成长和不同装备下的取舍。 |
 | [WO29 · 鞋具效果调整](work-orders/wo29-boots-rework.md) | 部分完成 | 逆风长靴、猎踪靴已实施，士兵行军靴保留原效果。 | 恢复后继续处理[士兵行军靴](work-orders/wo29-boots-rework.md#32-士兵行军靴)的额外移动。 |
 | [WO32 · 武器与防具调整](work-orders/wo32-equipment-rework.md) | 待实施 | 已确认新增 3 件、重做 4 件装备的方案。 | 按[已确认口径](work-orders/wo32-equipment-rework.md#5-已确认口径)实施，核对装备效果与卡面。 |
 | [WO33 · 新增七张战斗卷轴](work-orders/wo33-new-battle-scrolls.md) | 待确认 | 已列出 5 张 SR、2 张 R 卷轴的候选效果。 | 确认[七项规则](work-orders/wo33-new-battle-scrolls.md#5-待确认口径)，包括回手时机、自伤结算和入池范围。 |
@@ -68,6 +67,8 @@ Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/
 - **[WO30 · 怪物数值调整](archive/work-orders/wo30-monster-tuning.md)**。愤怒的熊提高生命和攻击，石像守卫新增岩甲，诡异肉块按自身攻击次数膨胀。新增 SR 词条「狡黠的」。详见[怪物图鉴](guides/monster-bestiary.md)。
 
 - **[WO28 · 宝箱奖励调整](archive/work-orders/wo28-treasure-rewards.md)**。每次开箱必得奖励，新增 2% 概率的 300 金币大奖。已验证赐福加成、重复开箱降档、联机领奖与回座。详见[宝箱格](guides/game-rules.md#53-宝箱格)。
+
+- **[WO27 · 新地图事件](archive/work-orders/wo27-bandit-raid-event.md)**。山贼入侵、古祠赌局、卷轴收藏家和湖中女神均已接入，本机与联机回归通过。
 
 - **[WO24 · Web 独立归档与仓库纯化](archive/work-orders/wo24-archive-web-and-pure-godot.md)**。原型已独立归档。主仓已清理前端、旧房间服和对照工具，后续规则扩展只需维护 Godot 工程。
 

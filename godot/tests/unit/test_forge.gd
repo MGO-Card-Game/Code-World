@@ -14,6 +14,7 @@ func run() -> void:
 	_layout()
 	_recipes()
 	_price_tiers()
+	_carvers_knife()
 	_costs()
 	_evolution()
 	_evolution_transfer()
@@ -64,7 +65,7 @@ func _price_tiers() -> void:
 		var info: Dictionary = r.equipment[kind]
 		var item := {"kind":kind}
 		var row: Array = prices[info.rarity]
-		check.call(Forge.enhance_price(item, r) == (0 if info.category == "accessory" else row[0]), "强化报价 " + kind)
+		check.call(Forge.enhance_price(item, r) == (0 if info.category == "accessory" or kind == "sigilCarversKnife" else row[0]), "强化报价 " + kind)
 		for scroll: String in r.forge.inscriptions.get(info.category, []):
 			var expected: int = row[1 if r.scrolls[scroll].rarity == "N" else 2]
 			check.call(Forge.inscription_price(item, {"kind":scroll}, r) == expected, "铭刻报价 " + kind + " " + scroll)
@@ -304,6 +305,38 @@ func _evolution_network() -> void:
 			"所有席位收到同一把进化武器与收据 " + peer)
 	check.call(sim.rooms.c.state.players[B].scrolls == game._state.players[B].scrolls
 		and sim.rooms.back.state.lastEvents.is_empty(), "旁观者看见完整手牌，回座不重播落锤")
+
+
+func _carvers_knife() -> void:
+	var sim := Sim.new([108])
+	sim.open(3)
+	var game := sim.host._game
+	_setup(game, B)
+	var hero: Dictionary = game._state.players[B]
+	hero.equipment[0].kind = "sigilCarversKnife"
+	hero.scrolls = hero.scrolls.slice(0, 3)
+	_visit(game)
+	sim.host._broadcast()
+	var before := game.snapshot()
+	check.call(not sim.act("b", SWORD).is_empty() and game.snapshot() == before, "房主拒绝强化符匠刻刀，不扣费或消耗加工机会")
+	check.call(sim.act("b", MARK).is_empty() and sim.rooms.a.state.phase.forge.receipt.cost == 60
+		and game._state.players[B].scrolls.size() == 2 and sim.act("b", LEAVE).is_empty(), "R 刻刀铭刻 N 卷轴只消耗一张材料")
+	_visit(game)
+	check.call(game.submit(B, MARK.merged({"scrollId":"f"}, true)) and game._state.phase.forge.receipt.replaced == "precision"
+		and game._state.players[B].gold == 320 and game.submit(B, LEAVE), "刻刀覆盖 R 卷轴按 R 档扣 120 金币")
+	var s := game._state
+	hero = s.players[B]
+	for kind in ["pve", "pvp"]:
+		check.call(Pve.start_battle(s, hero, kind, "wolf" if kind == "pve" else A, r), "携带铭刻刻刀开战")
+		var copies: Array = hero.scrolls.filter(func(card): return card.get("temporary", false))
+		check.call(copies.size() == 2 and copies[0].instanceId != copies[1].instanceId
+			and copies.all(func(card): return card.kind == "frostNail")
+			and game.view_for(A).players[B].scrolls == hero.scrolls, "每场获得两个独立的新铭刻副本，双方可见 " + kind)
+		Pve.finish_battle(s, hero, s.phase.battle, "b", "山狼", r)
+		check.call(hero.scrolls.size() == 1 and hero.scrolls[0].instanceId == "p2", "战斗结束只保留常驻牌 " + kind)
+	hero.equipment[0].enhanced = true
+	check.call(Selectors.derived(hero, r).attack == hero.baseAttack and Forge.enhance_price(hero.equipment[0], r) == 0,
+		"旧刻刀原有强化属性仍有效，禁止再次强化")
 
 
 func _combat() -> void:

@@ -96,6 +96,14 @@ func _card_descriptions() -> void:
 			else:
 				check.call(info.replacesMovement == ("replacesMovement" in info.keywords)
 					and info.needsTarget == ("needsTarget" in info.keywords), "移动与目标限制 " + id)
+	check.call(c.equipment.sigilCarversKnife.rarity == "R" and c.equipment.sigilCarversKnife.description.begins_with("攻击 −1。")
+		and c.equipment.sigilCarversKnife.description.contains("不可强化") and c.equipment.sigilCarversKnife.description.contains("2 张"),
+		"符匠刻刀卡面列出攻击代价、强化限制和副本数")
+	check.call(c.equipment.wickerVest.rarity == "N" and c.equipment.wickerVest.description.begins_with("防御骰上限 +5。")
+		and c.equipment.wickerVest.description.contains("最终受到的伤害 +2") and not c.equipment.wickerVest.description.contains("偶数"),
+		"藤编背心保留 N，显示最终承伤代价")
+	check.call(c.equipment.galeBlade.description == "攻击骰上限 +2、移动骰数量 +1。"
+		and c.equipment.heavyBulwark.description == "防御骰上限 +3、移动骰上限 −1。", "疾风之刃与沉重壁垒的骰面和骰数")
 	check.call(c.equipment.shadowlessSword.description.contains("【比点胜出】")
 		and c.equipment.steadfastCloak.description.contains("【比点落败】"), "比点从佩戴者视角描述")
 	check.call(c.equipment.twinRapier.description.contains("首颗") and c.equipment.twinRapier.description.contains("首次攻击不触发")

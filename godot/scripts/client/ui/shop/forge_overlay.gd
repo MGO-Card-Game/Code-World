@@ -344,7 +344,7 @@ func _refresh() -> void:
 			_cards.append(card)
 	enhance.set_pressed_no_signal(not _engraving)
 	inscribe.set_pressed_no_signal(_engraving)
-	enhance.disabled = _locked
+	enhance.disabled = _locked or not _rules.equipment[item.kind].get("canEnhance", true)
 	inscribe.disabled = _locked or _selected not in _rules.forge.inscriptions
 	inscribe.text = "铭刻 · %d 张可用" % _cards.size() if _selected in _rules.forge.inscriptions else "鞋具无法铭刻"
 	_action = {"type": "forgeEquipment", "equipmentId": item.instanceId}
@@ -360,7 +360,8 @@ func _refresh() -> void:
 	var card := _cards[_index]
 	var info := Catalog.scroll_info(card.kind)
 	var old: String = Catalog.scroll_name(item.inscription) if item.has("inscription") else "空槽"
-	preview.text = "%s → %s    消耗 1 张，每场开战时获得 1 张临时副本。" % [old, info.name]
+	preview.text = "%s → %s    消耗 1 张，每场开战时获得 %d 张临时副本。" % [
+		old, info.name, Forge.Progress.inscription_copies(item, _rules)]
 	detail.text = info.description
 	var rarity := Forge.Progress.rarity(item, _rules)
 	var cost := Forge.inscription_price(item, card, _rules)
@@ -383,7 +384,10 @@ func _preview_enhancement(item: Dictionary) -> void:
 	preview.add_theme_font_size_override("font_size", 24)
 	preview.text = Catalog.enhancement_text(_selected)
 	if offer.is_empty():
-		if info.has("evolvedFrom"):
+		if not info.get("canEnhance", true):
+			preview.text = "%s · 不可强化" % info.name
+			detail.text = "此武器只能铭刻。可选择一张 N 或 R 级攻击卷轴。"
+		elif info.has("evolvedFrom"):
 			preview.text = "%s · 已满级" % info.name
 			detail.text = "已完成进化，仍可铭刻 N 或 R 级卷轴。"
 		else:
@@ -461,7 +465,8 @@ func _receipt(playback: Playback) -> void:
 			preview.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 			preview.text = "%s · %s" % [info.name, "铭刻完成" if engraved else "强化完成"]
 			if engraved:
-				detail.text = "每场开战时获得一张本场限定的「%s」。" % Catalog.scroll_name(item.inscription)
+				detail.text = "每场开战时获得 %d 张本场限定的「%s」。" % [
+					Forge.Progress.inscription_copies(item, _rules), Catalog.scroll_name(item.inscription)]
 				if receipt.has("replaced"):
 					detail.text += "已覆盖「%s」。" % Catalog.scroll_name(receipt.replaced)
 			elif receipt.has("enhanceLevel"):

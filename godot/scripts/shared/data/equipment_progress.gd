@@ -18,12 +18,16 @@ static func rarity(item: Dictionary, data: Dictionary) -> String:
 	return order[order.find(info.rarity) + level(item, data)]
 
 
+static func inscription_copies(item: Dictionary, data: Dictionary) -> int:
+	return data.equipment[item.kind].get("inscriptionCopies", 1)
+
+
 ## 报价、预览和落锤共用同一份结果。只改副本，保留原实例 ID 和铭刻。
 static func enhanced_item(item: Dictionary, data: Dictionary) -> Dictionary:
 	if item.is_empty():
 		return {}
 	var info: Dictionary = data.equipment[item.kind]
-	if info.category not in data.forge.enhancements or info.has("evolvedFrom"):
+	if not info.get("canEnhance", true) or info.category not in data.forge.enhancements or info.has("evolvedFrom"):
 		return {}
 	var current := level(item, data)
 	if not info.has("evolvesTo"):

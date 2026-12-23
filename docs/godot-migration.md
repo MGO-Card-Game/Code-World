@@ -28,7 +28,7 @@
 | [WO23 · 地图与战斗出牌演出](work-orders/wo23-scroll-cast.md) | 进行中 | [通用亮牌](work-orders/wo23-scroll-cast.md#实机验收)和指定玩家的卷轴演出已完成，见[四人房绊马索示例](work-orders/reference/wo23/target.png)。 | 补齐[分类与稀有度效果](work-orders/wo23-scroll-cast.md#后续效果)，再评估单卡专属演出。 |
 | [WO25 · 新增卡牌](work-orders/wo25-new-cards.md) | 待试玩 | 2 张赐福、4 件装备和[临时牌角标](work-orders/reference/wo25/combat.png)已接入。完整回归、整局回放和多人验证均通过。 | 真人试玩时记录玩家的留牌与换装选择，重点观察幸运披风搭配石之戒指。 |
 | [WO29 · 鞋具效果调整](work-orders/wo29-boots-rework.md) | 部分完成 | 逆风长靴、猎踪靴已实施，士兵行军靴保留原效果。 | 恢复后继续处理[士兵行军靴](work-orders/wo29-boots-rework.md#32-士兵行军靴)的额外移动。 |
-| [WO32 · 武器与防具调整](work-orders/wo32-equipment-rework.md) | 待实施 | 已确认新增 3 件、重做 4 件装备的方案。 | 按[已确认口径](work-orders/wo32-equipment-rework.md#5-已确认口径)实施，核对装备效果与卡面。 |
+| [WO32 · 武器与防具调整](work-orders/wo32-equipment-rework.md) | 部分完成 | 已重做疾风之刃、沉重壁垒、符匠刻刀和藤编背心。藤编背心保留 N。 | 按[已确认口径](work-orders/wo32-equipment-rework.md#5-已确认口径)新增幸运之枪、蛞蝓杀手和柔软铠甲。 |
 | [WO33 · 新增七张战斗卷轴](work-orders/wo33-new-battle-scrolls.md) | 待确认 | 已列出 5 张 SR、2 张 R 卷轴的候选效果。 | 确认[七项规则](work-orders/wo33-new-battle-scrolls.md#5-待确认口径)，包括回手时机、自伤结算和入池范围。 |
 
 ## 当前架构

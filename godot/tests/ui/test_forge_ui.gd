@@ -139,11 +139,42 @@ func run() -> void:
 	check.call(slot.info.get("forged", false) and slot.tooltip_text.contains("精准卷轴") and slot.tooltip_text.contains("强化 · 攻击 +1")
 		and not Catalog.equipment_info("echoBlade").has("forged"), "装备档案同时保留强化、铭刻和基础效果")
 	main._on_leave_room()
+	await _carvers_knife()
 	await _evolution()
 	main.playback_speed.set_pressed_no_signal(fast)
 	main._set_playback_speed(fast)
 	main.set_process(running)
 	await _settle()
+
+
+func _carvers_knife() -> void:
+	client.start_local_game(59)
+	var game := client._local_host._game
+	var s := game._state
+	var hero: Dictionary = s.players[client.room.seat]
+	hero.gold = 120
+	hero.scrolls.clear()
+	Resources.grant_equipment(s, hero, game._data, "sigilCarversKnife")
+	Resources.grant_scroll(s, hero, game._data, "frostNail")
+	hero.position = 3
+	Tiles.resolve_tile(s, s.map.tiles[3], true, game._data)
+	client._publish_local_room()
+	main._skip_playback()
+	await _settle()
+	var forge = main.overlay_host.forge_overlay
+	check.call(forge.enhance.disabled and not forge.submit.visible and forge.preview.text.contains("不可强化")
+		and not forge.inscribe.disabled, "符匠刻刀禁用强化，仍能选择铭刻")
+	Pointer.click_button(forge.inscribe)
+	await _settle()
+	check.call(forge.preview.text.contains("消耗 1 张") and forge.preview.text.contains("2 张临时副本")
+		and forge.submit.text.contains("120") and not forge.submit.disabled, "刻刀铭刻预览显示材料、数量和工费")
+	Pointer.click_button(forge.submit)
+	main._skip_playback()
+	await _settle()
+	var item: Dictionary = game._state.players[hero.id].equipment.front()
+	check.call(forge.detail.text.contains("2 张") and forge.detail.text.contains("寒霜钉")
+		and Catalog.equipped_info(item).description.contains("2 张本场限定的「寒霜钉」"), "收据与装备详情显示相同的铭刻副本")
+	main._on_leave_room()
 
 
 func _evolution() -> void:

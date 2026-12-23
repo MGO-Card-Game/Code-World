@@ -6,7 +6,7 @@ const Simulation = preload("res://tests/support/room_simulation.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const SEEDS := {
 	"hotSpring": 1794, "roadsideRespite": 79, "fallingRocks": 14, "mire": 163,
-	"doomPossession": 197, "impulseBuy": 82, "lostPurse": 4, "coinRain": 24,
+	"doomPossession": 197, "impulseBuy": 5401, "lostPurse": 4, "coinRain": 24,
 	"travelerGift": 9, "campfire": 41, "weaponInStone": 132, "fallenAdventurer": 154,
 	"requisition": 441, "twinSlayer": 277, "weaponCollector": 103, "commerceOutpost": 128,
 	"eliteHunter": 100, "guardianInscription": 123, "veteranGuidance": 151, "scrollCollector": 120,

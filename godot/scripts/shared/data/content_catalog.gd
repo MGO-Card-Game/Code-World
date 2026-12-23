@@ -101,7 +101,8 @@ static func equipped_info(item: Dictionary) -> Dictionary:
 		var prefix := "强化 %d 次" % level if item.has("enhanceLevel") or level > 1 else "强化"
 		extra.append(prefix + " · " + enhancement_text(base.category, level))
 	if item.has("inscription"):
-		extra.append("铭刻 · 开战时获得一张本场限定的「%s」。" % scroll_name(item.inscription))
+		extra.append("铭刻 · 开战时获得 %d 张本场限定的「%s」。" % [
+			Progress.inscription_copies(item, rules), scroll_name(item.inscription)])
 	var forged := not extra.is_empty()
 	if base.category == "weapon" and item.get("lakeAttackBonus", 0) > 0:
 		extra.append("湖中女神 · 武器攻击 +%d" % item.lakeAttackBonus)

@@ -124,7 +124,7 @@ class Registry:
 		"equipment.ultimateWall.effects.modifiers": Armor.ultimate_wall_modifiers,
 		"equipment.undyingKingPlate.effects.beforeLethalDamage": Armor.undying_king_before_lethal_damage,
 		"equipment.waningMoonCuirass.effects.beforeDamage": Armor.waning_moon_before_damage,
-		"equipment.wickerVest.effects.afterRoll": Armor.wicker_vest_after_roll,
+		"equipment.wickerVest.effects.beforeDamage": Armor.wicker_vest_before_damage,
 		"equipment.wornIronArmor.effects.beforeDamage": Armor.worn_iron_before_damage,
 		"equipment.blackSunShard.effects.onScrollUsed": Accessories.black_sun_on_scroll_used,
 		"equipment.blankTalisman.effects.onBattleStart": Accessories.blank_talisman_battle_start,

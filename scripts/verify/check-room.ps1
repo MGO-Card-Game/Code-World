@@ -106,7 +106,7 @@ if ($ReplayDirectory) {
     # Each replay owns its port, temporary profiles and log. Keep the per-seat timing intact.
     $replays = [ordered]@{}
     try {
-        foreach ($item in 'game-2-46','game-3-108','game-4-1829526068') {
+        foreach ($item in 'game-2-6','game-3-108','game-4-1829526068') {
             $path = (Resolve-Path -LiteralPath (Join-Path $ReplayDirectory "$item.jsonl")).Path
             $log = Join-Path $folder "$item.log"
             $options = @('--path',$project,'--script','res://tests/integration/run_room_replay.gd','--',"--journey=$path")

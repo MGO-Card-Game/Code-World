@@ -1346,8 +1346,8 @@
       "category": "weapon",
       "modifiers": [
         {
-          "stat": "attack",
-          "type": "statBonus",
+          "die": "attack",
+          "type": "dieSides",
           "value": 2
         },
         {
@@ -1399,7 +1399,7 @@
         {
           "die": "defense",
           "type": "dieSides",
-          "value": 2
+          "value": 3
         },
         {
           "die": "movement",
@@ -1912,18 +1912,15 @@
       "category": "weapon",
       "modifiers": [
         {
-          "die": "attack",
-          "type": "dieSides",
-          "value": 2
-        },
-        {
-          "die": "initiative",
-          "type": "dieSides",
+          "stat": "attack",
+          "type": "statBonus",
           "value": -1
         }
       ],
       "name": "符匠刻刀",
-      "rarity": "N"
+      "rarity": "R",
+      "canEnhance": false,
+      "inscriptionCopies": 2
     },
     "slimeSuit": {
       "category": "armor",
@@ -2365,15 +2362,15 @@
     "wickerVest": {
       "category": "armor",
       "effects": {
-        "afterRoll": {
-          "handler": "equipment.wickerVest.effects.afterRoll"
+        "beforeDamage": {
+          "handler": "equipment.wickerVest.effects.beforeDamage"
         }
       },
       "modifiers": [
         {
           "die": "defense",
           "type": "dieSides",
-          "value": 1
+          "value": 5
         }
       ],
       "name": "藤编背心",
@@ -3590,9 +3587,9 @@
       },
       "source": "content/equipment/weapons.ts#equipment.whetstoneDagger.effects.beforeRoll"
     },
-    "equipment.wickerVest.effects.afterRoll": {
+    "equipment.wickerVest.effects.beforeDamage": {
       "parameters": {
-        "bonus": 1
+        "bonus": 2
       },
       "source": "res://scripts/shared/rules/content/equipment_armor.gd"
     },

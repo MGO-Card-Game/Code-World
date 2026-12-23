@@ -26,7 +26,7 @@ static func compose(info: Dictionary, rule: Dictionary, catalog: Dictionary, han
 			lines.append("开战时获得 1 张本场限定的同名%s。打出时，%s" % [
 				card.categoryName, card.description.trim_prefix(tag)])
 			continue
-		var values := {}
+		var values := rule
 		if block.has("hook"):
 			values = handlers[rule.effects[block.hook].handler].parameters
 		elif block.has("effect"):

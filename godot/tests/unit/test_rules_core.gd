@@ -12,6 +12,7 @@ func run() -> void:
 	_ultimate_wall()
 	_black_sun_shard()
 	_combat_equipment()
+	_knife_and_vest_shop()
 	_commerce()
 
 
@@ -164,6 +165,18 @@ func _combat_equipment() -> void:
 		round_logic.resolve({"fixedRollDice": 1, "fixedRollValue": face, "flatBonus": offset},
 			{"fixedRollDice": 1, "fixedRollValue": 5})
 		check.call(hp - battle.hpB == (6 if face == 6 else 0), "无影剑能掷出 6，严格胜出才追加 5 伤害")
+
+
+func _knife_and_vest_shop() -> void:
+	var game := Game.new(108)
+	var s := game._state
+	var buyer: Dictionary = s.players[s.activePlayerId]
+	s.rngSeed = 1263
+	var offers: Array = Shop.roll_shop_stock(s, buyer, r).offers
+	check.call(offers[1].stock.kind == "sigilCarversKnife" and offers[1].price == 140
+		and offers[2].stock.kind == "wickerVest" and offers[2].price == 60, "同一商栈按 R 档出售刻刀，按 N 档出售背心")
+	check.call(Pve.Economy.salvage_equipment(s, buyer, offers[1].stock, r) == 20
+		and Pve.Economy.salvage_equipment(s, buyer, offers[2].stock, r) == 10, "自动回收按对应品质基价折半")
 
 
 func _commerce() -> void:

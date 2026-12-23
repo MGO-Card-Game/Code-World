@@ -1377,11 +1377,14 @@
       "descriptionBlocks": [
         {
           "modifiers": true
+        },
+        {
+          "text": "不可强化。铭刻后，每场开战时获得 {inscriptionCopies} 张铭刻卷轴的临时副本。"
         }
       ],
       "keywords": [],
       "name": "符匠刻刀",
-      "rarity": "N"
+      "rarity": "R"
     },
     "slimeSuit": {
       "category": "armor",
@@ -1746,8 +1749,8 @@
           "modifiers": true
         },
         {
-          "hook": "afterRoll",
-          "text": "首颗防御骰为偶数时，本次防御 +{bonus}。"
+          "hook": "beforeDamage",
+          "text": "最终受到的伤害 +{bonus}，即使完全格挡也生效。"
         }
       ],
       "keywords": [],

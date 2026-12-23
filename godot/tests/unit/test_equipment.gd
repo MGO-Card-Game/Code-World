@@ -23,6 +23,8 @@ func run() -> void:
 	_faces()
 	_scrolls()
 	_damage()
+	_wicker_vest()
+	_reworked_gear_trade()
 	_lucky_cloak()
 	_stone_ring()
 	_rejection()
@@ -102,13 +104,17 @@ func _scroll_weapon() -> void:
 	var axe: Dictionary = duel.players.a
 	var knife: Dictionary = duel.players.b
 	check.call(Pve.Selectors.bonus(axe, "dieSides", "initiative", r) == 0
-		and Pve.Selectors.bonus(knife, "dieSides", "initiative", r) == -1, "只有符匠刻刀降低先攻骰上限")
+		and Pve.Selectors.bonus(knife, "dieSides", "initiative", r) == 0 and knife.scrolls.is_empty(),
+		"符匠刻刀不再降低先攻骰上限，未铭刻不发临时牌")
 	var first := _roll(duel, "a", 1, 6)
 	check.call(first.attackRolled.sides == 7 and first.attackRolled.flatBonus == 0, "破阵长柄斧未用卷轴时只加一面攻击骰")
 	Resources.grant_scroll(duel.state, knife, r, "might")
 	duel.battle.choiceB = {"status":"chosen", "instanceIds":[knife.scrolls[0].instanceId]}
 	var reply := _roll(duel, "b", 1, 6)
-	check.call(reply.attackRolled.sides == 8 and reply.attackRolled.flatBonus == 3, "符匠刻刀使用力量卷轴只获得卷轴自身加值")
+	check.call(reply.attackRolled.sides == 6 and reply.attackRolled.base == knife.baseAttack - 1
+		and reply.attackRolled.flatBonus == 3, "符匠刻刀攻击减一，力量卷轴加值不变")
+	knife.baseAttack = 0
+	check.call(Pve.Selectors.combat_stat(knife, "attack", r) == 0, "符匠刻刀不能让攻击变负")
 	Resources.grant_scroll(duel.state, axe, r, "might")
 	duel.battle.choiceA = {"status":"chosen", "instanceIds":[axe.scrolls[0].instanceId]}
 	check.call(_roll(duel, "a", 1, 6).attackRolled.flatBonus == 4
@@ -145,7 +151,15 @@ func _gale_blade() -> void:
 	var hero: Dictionary = state.players[state.activePlayerId]
 	Resources.grant_equipment(state, hero, r, "galeBlade")
 	var stats := Pve.Selectors.derived(hero, r)
-	check.call(stats.attack == hero.baseAttack + 2 and stats.movementDiceCount == 2, "疾风之刃增加攻击和移动骰数")
+	check.call(stats.attack == hero.baseAttack and stats.movementDiceCount == 2, "疾风之刃只增加攻击骰面数和移动骰数")
+	var duel := _duel(["galeBlade"], ["heavyBulwark"])
+	var hit := _roll(duel, "a", 8, 9)
+	check.call(hit.attackRolled.sides == 8 and hit.attackRolled.die == 8 and hit.defenseRolled.sides == 9
+		and hit.defenseRolled.die == 9 and Pve.Selectors.movement_dice(duel.players.b, r) == Vector2i(1, 5),
+		"疾风之刃用 D8 攻击，沉重壁垒用 D9 防御、D5 移动")
+	var low := r.duplicate(true)
+	low.limits.movementDie = 2
+	check.call(Pve.Selectors.movement_dice(duel.players.b, low).y == 2, "沉重壁垒仍受移动骰最低 D2 限制")
 	Resources.grant_equipment(state, hero, r, "inkBambooBracelet")
 	var cursor := {"rngSeed": state.rngSeed}
 	var expected := []
@@ -393,7 +407,8 @@ func _opposed() -> void:
 func _faces() -> void:
 	var duel := _duel(["wolfFangPendant", "twinJadePendant"], ["wickerVest"])
 	var odd := _roll(duel, "a", 3, 4)
-	check.call(odd.attackRolled.flatBonus == 1 and odd.defenseRolled.flatBonus == 1, "狼牙坠看奇数，藤编背心看偶数")
+	check.call(odd.attackRolled.flatBonus == 1 and odd.defenseRolled.flatBonus == 0
+		and odd.defenseRolled.sides == 11, "狼牙坠看奇数，藤编背心使用 D11，偶数不再增加防御")
 	var multi := _roll(duel, "a", 2, 5, {"extraDice":2})
 	check.call(multi.attackRolled.flatBonus == 2 and multi.defenseRolled.flatBonus == 0,
 		"首颗攻击骰为偶数时狼牙坠不生效，三骰只触发一次双环玉佩")
@@ -434,6 +449,69 @@ func _damage() -> void:
 		duel.deal_battle_damage("a", "b", amount, func(n): return str(n))
 		check.call(a - duel.battle.hpA == amount - int(amount in [1, 3])
 			and b - duel.battle.hpB == amount - int(amount >= 4), "磨损铁甲挡小伤，铁匠围裙挡重击 %d" % amount)
+
+
+func _wicker_vest() -> void:
+	var duel := _duel(["wickerVest"])
+	check.call(_roll(duel, "b", 1, 11).battleDamage.amount == 2, "D11 完全挡住攻击仍承受 2 点")
+	check.call(_roll(duel, "a", 6, 1).battleDamage.amount == 8, "藤编背心不提高自己的输出")
+	duel.battle.attacker = "b"
+	check.call(duel.resolve({"flatBonus":20}, {"damageCap":1}) and duel.battle.hpA == 15,
+		"单次伤害上限先压到 1，背心再加 2")
+	duel.battle.attacker = "b"
+	check.call(duel.resolve({}, {"damageReduction":30}) and duel.battle.hpA == 13,
+		"本次减伤抵消全部普攻伤害后，背心仍生效")
+	for kind in ["lightStrike", "heavyStrike"]:
+		duel = _duel(["stoneRing", "wickerVest"])
+		Resources.grant_scroll(duel.state, duel.players.b, r, kind)
+		duel.battle.choiceB = {"status":"chosen", "instanceIds":[duel.players.b.scrolls[0].instanceId]}
+		_roll(duel, "b", 6, 1)
+		var hits: Array = duel.state.lastEvents.filter(func(e): return e.type == "battleDamage")
+		check.call(hits.map(func(e): return e.amount) == [6, 2] and duel.battle.hpA == 12,
+			"直接或掷骰前伤害先从 4 加到 6，后续普攻被石之戒指挡住后仍加 2 " + kind)
+	duel = _duel(["wickerVest"])
+	for kind in ["recklessGamble", "limitBreak"]:
+		Resources.grant_scroll(duel.state, duel.players.a, r, kind)
+	duel.battle.choiceA = {"status":"chosen", "instanceIds":duel.players.a.scrolls.map(func(card): return card.instanceId)}
+	_roll(duel, "a", 1, 6)
+	check.call(duel.battle.hpA == 16, "背心不增加卷轴自损或回合结束时的代价")
+	# 两件防具无法同时穿戴，用同一件测试防具组合受击与保命钩子。
+	duel = _duel(["wickerVest"])
+	duel.data = r.duplicate(true)
+	duel.data.equipment.wickerVest.effects.beforeLethalDamage = r.equipment.undyingKingPlate.effects.beforeLethalDamage
+	duel.battle.hpA = 2
+	_roll(duel, "b", 1, 11)
+	check.call(duel.battle.hpA == 10 and duel.winner.is_empty(), "背心追加的致命伤仍会触发保命效果")
+
+
+func _reworked_gear_trade() -> void:
+	var game := Game.new(108)
+	var s := game._state
+	s.activePlayerId = A
+	s.players[A].equipment = [{"kind":"galeBlade","instanceId":"g"}, {"kind":"heavyBulwark","instanceId":"h"}]
+	s.players[B].equipment = [{"kind":"sigilCarversKnife","instanceId":"k","inscription":"might"},
+		{"kind":"wickerVest","instanceId":"v"}]
+	var trade := Game.EngineRules.Trading.proposal(B, {"equipmentIds":["g","h"]}, {"equipmentIds":["k","v"]})
+	check.call(game.submit(A, trade) and game.submit(B, {"type":"respondTrade","accept":true}), "交换两套武器和防具")
+	s = game._state
+	var a: Dictionary = s.players[A]
+	var b: Dictionary = s.players[B]
+	check.call(Pve.Selectors.movement_dice(a, r) == Vector2i(1, 6) and Pve.Selectors.movement_dice(b, r) == Vector2i(2, 5),
+		"交易后只有疾风之刃与沉重壁垒的新持有者移动时掷 2D5")
+	for hero: Dictionary in [a, b]:
+		hero.scrolls.clear()
+		Pve.start_battle(s, hero, "pve", "wolf", r)
+		var fight := Round.new(s, r)
+		var marked: bool = hero.id == A
+		check.call(hero.scrolls.size() == (2 if marked else 0) and hero.scrolls.all(func(card): return card.kind == "might"),
+			"铭刻副本随交易转移 " + hero.id)
+		var strike := _roll(fight, "a", 1, 6)
+		check.call(strike.attackRolled.base == hero.baseAttack - int(marked)
+			and strike.attackRolled.sides == (6 if marked else 8), "交易后 PvE 攻击使用新武器")
+		var guard := _roll(fight, "b", 1, 11)
+		check.call(guard.defenseRolled.sides == (11 if marked else 9) and guard.battleDamage.amount == (2 if marked else 0),
+			"交易后 PvE 受击使用新防具")
+		Pve.finish_battle(s, hero, s.phase.battle, "b", "山狼", r)
 
 
 func _lucky_cloak() -> void:

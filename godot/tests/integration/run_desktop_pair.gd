@@ -142,7 +142,7 @@ func _play() -> void:
 		# 对照旧发行包时没有全局菜单，仍使用其主场景的离房入口。
 		if main.has_node("GameMenu"):
 			if not await _click(main.get_node("GameMenu")): return
-			if not await _click(main.get_node("RoomLeave")): return
+			if not await _click(main.room_leave): return
 		else:
 			main._on_leave_room()
 		if not await _wait("owner returns to lobby", func(): return client.status == "idle" and lobby.visible): return

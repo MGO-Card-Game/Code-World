@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Progress = preload("res://scripts/shared/data/equipment_progress.gd")
 const State = preload("res://scripts/shared/rules/state.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
@@ -145,7 +146,8 @@ func start_battle() -> bool:
 			return false
 		for item: Dictionary in players[side].equipment:
 			if item.has("inscription"):
-				_grant_battle_scroll(item.inscription, players[side])
+				for i in Progress.inscription_copies(item, data):
+					_grant_battle_scroll(item.inscription, players[side])
 	return _start_attack_round()
 
 
@@ -233,7 +235,7 @@ func _ability_damage(raw: int, ability: String) -> bool:
 func deal_battle_damage(source: String, target: String, amount: int, line: Callable, details: Dictionary = {}) -> bool:
 	var incoming := maxi(0, amount)
 	# 单次减免与伤害上限分开收集，结算结果不依赖装备穿戴顺序。
-	var remaining := {"damage": incoming, "cap": incoming, "minimumHpAfter": 0}
+	var remaining := {"damage": incoming, "cap": incoming, "finalBonus": 0, "minimumHpAfter": 0}
 	var cap := func(limit: int) -> void: remaining.cap = mini(remaining.cap, maxi(0, limit))
 	var reduce := func(by: int) -> void: remaining.damage = maxi(0, int(remaining.damage) - maxi(0, by))
 	var damage_context := {"sourceSide": source, "incoming": incoming, "capDamage": cap, "reduceDamage": reduce}
@@ -245,9 +247,11 @@ func deal_battle_damage(source: String, target: String, amount: int, line: Calla
 			return false
 	else:
 		damage_context.defenseDamageTaken = _defense_damage_taken
+		damage_context.addFinalDamage = func(by: int) -> void: remaining.finalBonus += by
 		if not _equipment_hooks(target, "beforeDamage", damage_context):
 			return false
-	remaining.damage = mini(remaining.damage, remaining.cap)
+	# 即使格挡或累计上限把本次伤害降到零，也先加最终承伤，再判断是否致命。
+	remaining.damage = mini(remaining.damage, remaining.cap) + int(remaining.finalBonus)
 	var own_hp: int = battle[hp_key]
 	if players.has(target) and remaining.damage >= own_hp:
 		var keep_at_least := func(hp: int) -> void:

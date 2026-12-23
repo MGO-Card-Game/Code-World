@@ -132,11 +132,10 @@ static func waning_moon_before_damage(context: Dictionary, _parameters: Dictiona
 		context.addBattleLog.call("残月胸甲吸收了这一击的余势，伤害减半至 %d。" % halved)
 
 
-static func wicker_vest_after_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
-	if context.dieKind == "defense" and context.roll.dice[0] % 2 == 0:
-		var bonus := int(parameters.bonus)
-		context.modifiers.flatBonus += bonus
-		context.addBattleLog.call("首颗防御骰为偶数，藤编背心使本次防御 +%d。" % bonus)
+static func wicker_vest_before_damage(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	var bonus := int(parameters.bonus)
+	context.addFinalDamage.call(bonus)
+	context.addBattleLog.call("藤编背心使最终受到的伤害 +%d。" % bonus)
 
 
 static func worn_iron_before_damage(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:

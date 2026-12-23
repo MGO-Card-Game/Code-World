@@ -1912,6 +1912,11 @@
     }
   },
   "mapEvents": {
+    "lakeGoddess": {
+      "category": "boon",
+      "description": "「%s」滑入湖中，女神托起一金一银两把武器。\n“旅人，哪一把是你掉的？”",
+      "name": "湖中女神"
+    },
     "scrollCollector": {
       "category": "reward",
       "description": "山道旁，戴单片眼镜的老者把一箱卷轴推到你面前。“不合心意？交给我，每张都换一张同稀有度的卷轴。”",

@@ -65,6 +65,8 @@ static func game_reducer(state: Dictionary, action: Dictionary, data: Dictionary
 			result = MapEvents.new(draft, data).choose_map_event_check(action.get("option"))
 		"exchangeEventScrolls":
 			result = MapEvents.new(draft, data).exchange_event_scrolls(action.get("instanceIds"))
+		"chooseLakeGoddess":
+			result = MapEvents.new(draft, data).choose_lake_goddess(action.get("option"))
 		"acknowledgeMapEvent":
 			result = MapEvents.new(draft, data).acknowledge_map_event()
 		"chooseMapEventScroll":

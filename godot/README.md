@@ -167,6 +167,8 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 用 `godot --path godot -- --local-seed=120` 启动本机双人，首掷触发[卷轴收藏家](../docs/work-orders/reference/wo27/scrollCollector-960x540.png)。选「换 3 张」，依次勾选[前三张手牌](../docs/work-orders/reference/wo27/collector-hand-960x540.png)，确认后可在[结果页](../docs/work-orders/reference/wo27/collector-result-960x540.png)看到每张交出与换回的卷轴。按 Esc 可在确认前返回数量选择。
 
+用 `godot --path godot -- --local-seed=117597` 启动「本机双人」。首掷触发石中武器，收下破盾钉锤后，留在当前回合用短程传送符前进 2 格，即可遇到[湖中女神](../docs/work-orders/reference/wo27/lakeGoddess-960x540.png)。选[金色](../docs/work-orders/reference/wo27/lake-gold-960x540.png)失去原武器，选[银色](../docs/work-orders/reference/wo27/lake-silver-960x540.png)给原武器增加攻击，选[都不是](../docs/work-orders/reference/wo27/lake-honest-960x540.png)增加生命上限并回复生命。截图用种子 362 预置铁剑，空手时会补抽其他事件。
+
 ### 领取物品
 
 战斗胜利、[开箱](../docs/work-orders/reference/wo13/reward-chest.png)、[事件奖励](../docs/work-orders/reference/wo18/campfire-960x540.png)、赐福和转盘结果共用领奖布局。地图事件使用压暗的场景插画做背景。卷轴直接显示两倍手牌，保留原插图、牌名、分类角标和稀有度。所有席位都能查看奖励，领取和取舍由对应玩家操作。「拿来主义」向全桌展示本次拿走的卷轴及其来源，交牌者可通过「来自你」认出自己的牌，回座后也能查看。装备、赐福和金币用独立图标展示。需要替换时，[现有物品和新物品并排对照](../docs/work-orders/reference/wo13/reward-blessing-choice.png)，操作按钮对应上方的物品。

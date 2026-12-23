@@ -5,12 +5,12 @@ const Event = preload("res://scripts/client/ui/map_event/map_event_overlay.gd")
 const Simulation = preload("res://tests/support/room_simulation.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const SEEDS := {
-	"hotSpring": 1794, "roadsideRespite": 79, "fallingRocks": 14, "mire": 125,
+	"hotSpring": 1794, "roadsideRespite": 79, "fallingRocks": 14, "mire": 163,
 	"doomPossession": 197, "impulseBuy": 82, "lostPurse": 4, "coinRain": 24,
-	"travelerGift": 9, "campfire": 41, "weaponInStone": 55, "fallenAdventurer": 132,
-	"requisition": 139, "twinSlayer": 277, "weaponCollector": 103, "commerceOutpost": 128,
+	"travelerGift": 9, "campfire": 41, "weaponInStone": 132, "fallenAdventurer": 154,
+	"requisition": 441, "twinSlayer": 277, "weaponCollector": 103, "commerceOutpost": 128,
 	"eliteHunter": 100, "guardianInscription": 123, "veteranGuidance": 151, "scrollCollector": 120,
-	"harmony": 36, "casinoRoulette": 232, "banditRaid": 111, "shrineWager": 879,
+	"harmony": 36, "casinoRoulette": 232, "banditRaid": 111, "shrineWager": 879, "lakeGoddess": 362,
 }
 const NEXT := {"casinoRoulette":"casino", "eliteHunter":"battle", "commerceOutpost":"mapEventTravelChoice",
 	"harmony":"mapEventHarmonyChoice"}
@@ -40,7 +40,7 @@ func run() -> void:
 		check.call(Vector2i(main.size) == canvas, "实际画布与窗口整数倍相符 " + str(size))
 		if size.x == 960:
 			for id: String in SEEDS:
-				if id not in ["banditRaid", "shrineWager", "scrollCollector"]:
+				if id not in ["banditRaid", "shrineWager", "scrollCollector", "lakeGoddess"]:
 					await _notice(id)
 			await _edges()
 			await _impulse_full_slot()
@@ -48,6 +48,11 @@ func run() -> void:
 			await _coin_rain_rejoin()
 			await _check_rejoin()
 			await _collector_leave()
+			await _start("lakeGoddess")
+			await _roll()
+			check.call(event.art.id == "guardianInscription" and not event.options.buttons.has("gold"),
+				"没有武器时只展示补抽的事件")
+			main._on_leave_room()
 		else:
 			for id: String in ["fallingRocks", "impulseBuy", "campfire", "commerceOutpost", "coinRain"]:
 				await _notice(id)
@@ -55,6 +60,8 @@ func run() -> void:
 		await _check_event("banditRaid", "strike")
 		await _check_event("shrineWager", "bet")
 		await _collector()
+		for answer in ["gold", "silver", "honest"]:
+			await _lake_goddess(answer)
 		await _lists()
 	main._on_leave_room()
 	window.size = old_size
@@ -83,7 +90,7 @@ func _check_art() -> void:
 
 func _start(id: String, full_kit := false) -> void:
 	# 疾风绑腿和墨竹手环将移动改为 2d7，满槽用例另选能到达同一事件的种子。
-	var equipped := {"weaponInStone":155, "weaponCollector":27, "impulseBuy":26}
+	var equipped := {"weaponInStone":110, "weaponCollector":27, "impulseBuy":26}
 	client.start_local_game(equipped[id] if full_kit else SEEDS[id])
 	main._skip_playback()
 	if full_kit:
@@ -236,6 +243,56 @@ func _harmony() -> void:
 	_key(KEY_ENTER)
 	var player: Dictionary = client.room.state.players[client.room.seat]
 	check.call(client.room.state.phase.kind == "turnComplete" and player.baseAttack == 6 and player.baseDefense == 1, "键盘确认只转换一次")
+	main._on_leave_room()
+
+
+func _lake_goddess(answer: String) -> void:
+	await _start("lakeGoddess")
+	var seat: String = client.room.seat
+	check.call(client.edit_local_game(seat, "fill", "weapon").is_empty(), "预置铁剑")
+	if answer == "honest":
+		client.edit_local_game(seat, "one")
+	Pointer.click_button(main.router.movement_die)
+	main._skip_playback()
+	await _settle()
+	_fit("lakeGoddess")
+	check.call(event.art.id == "lakeGoddess" and event.details.text.contains("铁剑")
+		and event.options.buttons.keys() == ["gold","silver","honest"], "女神展示原武器和三种回答")
+	for option: String in Event.LAKE_OPTIONS:
+		var button := event.options.buttons[option]
+		check.call(event.get_global_rect().encloses(button.get_global_rect()) and button.text == Event.LAKE_OPTIONS[option]
+			and button.tooltip_text.is_empty() and not button.has_node("Caption"), "选择前只显示回答 " + button.text)
+	if answer == "silver":
+		await _shot("lakeGoddess")
+		Pointer.click_button(event.minimize)
+		await _settle()
+		check.call(main.router.restore.text == "回到湖中女神", "隐藏不代选")
+		Pointer.click_button(main.router.restore)
+		await _settle()
+		main._on_decision_request_pending(true)
+		check.call(event.options.buttons.values().all(func(b): return b.disabled), "提交时锁定全部选项")
+		main._on_decision_request_pending(false)
+	Pointer.click_button(event.options.buttons[answer])
+	main._skip_playback()
+	await _settle()
+	_fit("lake-" + answer)
+	check.call(event.options.buttons.keys() == ["ack"] and event.visible and not event.body_scroll.visible,
+		"回答后只保留确认入口")
+	var player: Dictionary = client.room.state.players[seat]
+	match answer:
+		"gold":
+			check.call(player.equipment.is_empty() and _text().contains("失去「铁剑」") and _text().contains("50 → 130"),
+				"金色显示失去的武器和实际余额")
+		"silver":
+			check.call(Event.Catalog.equipped_info(player.equipment[0]).description.contains("湖中女神 · 武器攻击 +1")
+				and client.room.state.playerDerived[seat].attack == 7 and _text().contains("女神加成累计 +1"),
+				"武器卡面、面板攻击和女神加成一致")
+		"honest":
+			check.call(_text().contains("1 / 20 → 6 / 23") and _text().contains("生命上限 +3")
+				and player.hp == 6 and player.maxHp == 23, "诚实增加 3 点上限并回复 5 点生命")
+	await _shot("lake-" + answer)
+	await _confirm()
+	check.call(client.room.state.phase.kind == "turnComplete" and client.room.state.players[seat] == player, "确认不重复授予")
 	main._on_leave_room()
 
 
@@ -434,7 +491,7 @@ func _coin_rain_rejoin() -> void:
 
 
 func _transfers() -> void:
-	var sim := Simulation.new([58])
+	var sim := Simulation.new([1546])
 	var names := {"player1":"沿着山脚荒径追寻远古宝藏的赤焰旅者",
 		"player2":"走过云雾山腰的苍潮旅者", "player3":"岚风", "player4":"星辉旅者"}
 	check.call(sim.open(4, names).is_empty(), "四人房间使用长昵称")

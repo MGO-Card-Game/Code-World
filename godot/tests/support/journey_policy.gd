@@ -9,8 +9,8 @@ const Map = preload("res://scripts/shared/rules/map.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 # 本机 12 同时覆盖报价、还价、拒绝与成交。108 仍用于开局和首战演出检查。
 const LOCAL_SEEDS = [52, 12, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 保留 check-room.ps1 的三组回放。三人 26 覆盖多人同格和三张置换，四人 5 覆盖手牌取舍和第四席获胜。
-const GAMES = [[2, 5], [2, 46], [3, 108], [3, 26], [4, 1829526068], [4, 5]]
+# 保留 check-room.ps1 的三组回放。三人 22 覆盖手牌取舍，四人 10 覆盖多人同格和第四席获胜。
+const GAMES = [[2, 5], [2, 46], [3, 108], [3, 22], [4, 1829526068], [4, 10]]
 const LIMIT := 11000
 var rules := Game.RulesData.load_rules()
 var _cursor: int
@@ -198,7 +198,10 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 		"treasureReward": _offer({"type":"acknowledgeTreasureReward"})
 		"blessingReward": _offer({"type":"acknowledgeBlessingReward"})
 		"mapEventNotice":
-			if p.notice.get("exchangePending", false):
+			if p.notice.has("lakeWeaponId"):
+				for option: String in ["gold", "silver", "honest"]:
+					_offer({"type":"chooseLakeGoddess", "option":option})
+			elif p.notice.get("exchangePending", false):
 				var ids := []
 				_offer({"type":"exchangeEventScrolls", "instanceIds":[]})
 				for card: Dictionary in player.scrolls:

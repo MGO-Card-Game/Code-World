@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Economy = preload("res://scripts/shared/rules/economy.gd")
+const MapEvents = preload("res://scripts/shared/rules/map_events.gd")
 const Casino = preload("res://scripts/shared/rules/casino.gd")
 const Stages = preload("res://scripts/shared/rules/stages.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
@@ -62,11 +63,9 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 		"acknowledgePveReward": return phase.kind == "pveReward" and phase.notice.playerId == actor
 		"acknowledgeTreasureReward": return phase.kind == "treasureReward" and phase.notice.playerId == actor
 		"acknowledgeBlessingReward": return phase.kind == "blessingReward" and phase.notice.playerId == actor
-		"rollCoinRain", "chooseMapEventCheck", "exchangeEventScrolls", "acknowledgeMapEvent":
+		"rollCoinRain", "chooseMapEventCheck", "exchangeEventScrolls", "chooseLakeGoddess", "acknowledgeMapEvent":
 			return phase.kind == "mapEventNotice" and phase.notice.playerId == actor \
-				and phase.notice.get("rollPending", false) == (action.type == "rollCoinRain") \
-				and phase.notice.get("checkPending", false) == (action.type == "chooseMapEventCheck") \
-				and phase.notice.get("exchangePending", false) == (action.type == "exchangeEventScrolls")
+				and MapEvents.notice_action(phase.notice) == action.type
 		"buyShopOffer", "leaveShop": return phase.kind == "shop" and phase.shop.playerId == actor
 		"sellScrolls": return (phase.kind == "shop" and phase.shop.playerId == actor) or (active and Economy.can_use_shop(state, state.players[actor]))
 		"sellEquipment": return actor == State.landing_player_id(state) and Economy.can_sell_equipment(state, state.players[actor])

@@ -1,6 +1,6 @@
 extends "res://tests/support/scene_smoke.gd"
 
-## 独立的 GameClient 通过回环 WebSocket 进入真实房间。二席首掷分别触发奖励、检定与置换。
+## 独立的 GameClient 通过回环 WebSocket 进入真实房间。二席首掷触发事件，湖中女神用新获得的武器继续触发。
 ## 主场景分别以领奖席和旁观席启动，测试断线回座时的空 lastEvents 快照。
 const Server = preload("res://scripts/server/websocket_server.gd")
 const SEEDS := {2: 9, 3: 294, 4: 433}
@@ -10,9 +10,11 @@ var peers: Array[Client] = []
 func _play() -> void:
 	await _play_rooms(SEEDS)
 	if failure.is_empty():
-		await _play_rooms({2: 879, 3: 163, 4: 722})
+		await _play_rooms({2: 879, 3: 163, 4: 4943})
 	if failure.is_empty():
-		await _play_rooms({2: 120, 3: 499, 4: 199})
+		await _play_rooms({2: 120, 3: 499, 4: 364})
+	if failure.is_empty():
+		await _play_rooms({2: 117597, 3: 342881, 4: 169301})
 
 
 func _play_rooms(seeds: Dictionary) -> void:
@@ -84,6 +86,9 @@ func _round(observing: bool) -> void:
 	for i in 4:
 		await process_frame
 	var modal: MapEventOverlay = main.map_event_overlay
+	if actor.room.state.phase.notice.kind == "weaponInStone":
+		await _lake_round(observing, modal)
+		return
 	if actor.room.state.phase.notice.get("exchangePending", false):
 		await _collector_round(observing, modal)
 		return
@@ -141,6 +146,49 @@ func _round(observing: bool) -> void:
 		failure = "重复提交或重复发奖"
 		return
 	print("Event WebSocket PASS ", peers.size(), " seats / ", "observer" if observing else "recipient")
+
+
+func _lake_round(observing: bool, modal: MapEventOverlay) -> void:
+	var actor := peers[1]
+	var weapon: Dictionary = actor.room.state.players.player2.equipment.front()
+	var hand: Array = actor.room.state.players.player2.scrolls
+	var charm: Dictionary = hand.filter(func(card): return card.kind == "shortRangeTeleportCharm").front()
+	actor.dispatch({"type":"acknowledgeMapEvent"})
+	if not await _until("取出石中武器", func(): return peers.all(func(p: Client): return p.room.state.phase.kind == "turnComplete")): return
+	actor.dispatch({"type":"useMapScroll","instanceId":charm.instanceId,"distance":3 if peers.size() == 4 else 2})
+	if not await _until("女神出现", func(): return peers.all(func(p: Client):
+		return p.room.state.phase.get("notice", {}).get("lakeWeaponId") == weapon.instanceId)): return
+	main._skip_playback()
+	for i in 4:
+		await process_frame
+	_check(modal.visible and modal.waiting.visible == observing and modal.options.buttons.is_empty() == observing,
+		"女神只等待实际落地者回答")
+	var option: String = {2:"gold", 3:"silver", 4:"honest"}[peers.size()]
+	if observing:
+		actor.dispatch({"type":"chooseLakeGoddess","option":option})
+	else:
+		var button := modal.options.buttons[option]
+		Pointer.click_button(button)
+		_check(actor.has_pending_action() and button.disabled, "女神选择提交时锁定")
+	if not await _until("女神结算", func(): return peers.all(func(p: Client): return p.room.state.phase.notice.has("lakeResult"))): return
+	main._skip_playback()
+	var result: Dictionary = actor.room.state.phase.notice.lakeResult
+	var player: Dictionary = actor.room.state.players.player2
+	for peer in peers:
+		_check(peer.room.state.players.player2 == player and peer.room.state.phase.notice.lakeResult == result,
+			"各席看到相同武器与收支")
+	var witness := actor if observing else peers[0]
+	client._socket.close()
+	if not await _until("女神掉线", func(): return not witness.room.state.unavailablePlayerIds.is_empty()): return
+	if not await _until("女神回座", func(): return client.status == "online" and client.room.get("resumed", false) \
+			and witness.room.state.unavailablePlayerIds.is_empty()): return
+	_check(client.room.state.lastEvents.is_empty() and client.room.state.phase.notice.lakeResult == result
+		and modal.visible and modal.options.buttons.is_empty() == observing and not main.playback.is_playing(),
+		"女神回座显示原结果和对应确认权限")
+	actor.dispatch({"type":"acknowledgeMapEvent"})
+	if not await _until("女神确认", func(): return peers.all(func(p: Client): return p.room.state.phase.kind == "turnComplete")): return
+	_check(actor.room.state.players.player2 == player, "女神确认不重复结算")
+	print("Lake WebSocket PASS ", peers.size(), " seats / ", "observer" if observing else option)
 
 
 func _collector_round(observing: bool, modal: MapEventOverlay) -> void:

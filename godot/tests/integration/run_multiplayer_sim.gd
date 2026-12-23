@@ -15,6 +15,7 @@ var saw_cunning := false
 var equipment_sales := 0
 var exchange_counts := {}
 var moonwalk_targets := {}
+var lake_choices := {}
 var report := {"mode":"simulation", "platform":OS.get_name(), "godot":Engine.get_version_info().string,
 	"versions":Sim.Protocol.versions(), "graceMs":Sim.Host.GRACE_MS, "games":[],
 	"timeouts":{"changed":0, "unchanged":0}}
@@ -43,6 +44,8 @@ func _run() -> void:
 		_check(exchange_counts.size() == 4, "卷轴收藏家未覆盖 0～3 张置换 " + str(exchange_counts))
 		_check(moonwalk_targets.size() == 2, "太空步缺少自己或其他玩家作为目标的对局")
 		report.exchangeCounts = exchange_counts
+		_check(lake_choices.size() == 3, "湖中女神三种选择未全部覆盖 " + str(lake_choices))
+		report.lakeChoices = lake_choices
 		_check(samples.size() == 27 and samples.has("tradeOffer") and samples.has("springRoll") and samples.has("forge") and samples.has("handOverflow") and report.timeouts.changed > 0 and report.timeouts.unchanged > 0,
 			"断线样本缺失 " + str(samples))
 		report.timeouts.phases = samples.size()
@@ -195,6 +198,10 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 			var moved: bool = next.lastEvents.any(func(e: Dictionary) -> bool:
 				return e.type == "playerMoved" and e.playerId == action.targetId and e.get("steps") == -2)
 			_check(moved, "太空步目标沿环路后退两格 " + label)
+		if expected and action.type == "chooseLakeGoddess":
+			lake_choices[action.option] = lake_choices.get(action.option, 0) + 1
+			_check(next.rngSeed == state.rngSeed and next.phase.notice.lakeResult.option == action.option,
+				"湖中女神不检定，结果与选择一致 " + label)
 		if expected and action.type == "sellEquipment":
 			equipment_sales += 1
 			_check(next.players[seat].equipment.size() == state.players[seat].equipment.size() - 1

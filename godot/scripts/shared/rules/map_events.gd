@@ -3,6 +3,7 @@ extends RefCounted
 const BoardMap = preload("res://scripts/shared/rules/map.gd")
 const Economy = preload("res://scripts/shared/rules/economy.gd")
 const Checks = preload("res://scripts/shared/rules/event_checks.gd")
+const Growth = preload("res://scripts/shared/rules/growth.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
 const Movement = preload("res://scripts/shared/rules/movement.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
@@ -18,17 +19,34 @@ func _init(draft: Dictionary, rules: Dictionary) -> void:
 	data = rules
 
 
+func _weapon(player: Dictionary) -> Dictionary:
+	for item: Dictionary in player.equipment:
+		if data.equipment[item.kind].category == "weapon":
+			return item
+	return {}
+
+
 func resolve_random_map_event(player: Dictionary, region: String) -> bool:
 	var pool: Array = data.pools.regions[region].events
 	if pool.is_empty():
 		return Handlers.reject(state, Handlers.Registry.rejection("Empty map event pool: " + region))
 	var kind := Weighted.pick_weighted(state, pool)
-	if kind == "coinRain" or kind == "scrollCollector" or data.events[kind].has("checks"):
+	var weapon := {}
+	if kind == "lakeGoddess":
+		weapon = _weapon(player)
+		if weapon.is_empty():
+			# 只在实际抽中女神后补抽一次，保留原地区池的顺序与相对权重。
+			var alternatives := pool.filter(func(row): return row[0] != "lakeGoddess" and row[1] > 0)
+			if alternatives.is_empty():
+				return Handlers.reject(state, Handlers.Registry.rejection("No alternative lake event: " + region))
+			kind = Weighted.pick_weighted(state, alternatives)
+	if kind in ["coinRain", "scrollCollector", "lakeGoddess"] or data.events[kind].has("checks"):
 		# 先揭晓事件。只有落地玩家提交选择后才能扣款、投骰或抽取替换牌。
 		var pending := {"playerId": player.id, "kind": kind, "lines": []}
 		match kind:
 			"coinRain": pending.rollPending = true
 			"scrollCollector": pending.exchangePending = true
+			"lakeGoddess": pending.lakeWeaponId = weapon.instanceId
 			_: pending.checkPending = true
 		if not state.lastEvents.is_empty():
 			pending.revealAfterEventId = state.lastEvents.back().id
@@ -162,6 +180,45 @@ func exchange_event_scrolls(ids: Variant) -> bool:
 	notice.exchanges = exchanges
 	notice.lines = [{"text": "收藏家从木箱里摸出 %d 张卷轴推过来。“是赚是赔，全看你的手气。”" % exchanges.size()}]
 	State.add_history(state, "%s在卷轴收藏家处用%s。" % [player.name, "、".join(summary)], {}, data.limits.history)
+	return true
+
+
+## 银色和诚实路线原地保留武器，避免重复触发穿脱效果。金色只发一笔事件金币。
+func choose_lake_goddess(option: Variant) -> bool:
+	if state.phase.kind != "mapEventNotice" or option not in ["gold", "silver", "honest"]:
+		return false
+	var notice: Dictionary = state.phase.notice
+	if notice.kind != "lakeGoddess" or not notice.has("lakeWeaponId") or notice.playerId != State.landing_player_id(state):
+		return false
+	var player: Dictionary = state.players[notice.playerId]
+	var weapon := _weapon(player)
+	if weapon.is_empty() or weapon.instanceId != notice.lakeWeaponId:
+		return false
+	var event: Dictionary = data.events.lakeGoddess
+	var result := {"option": option, "weaponKind": weapon.kind}
+	var title: String = data.equipment[weapon.kind].name
+	var summary: String
+	match option:
+		"gold":
+			if Resources.remove_equipment_stats(state, player, weapon.instanceId, data).is_empty():
+				return false
+			result.goldBefore = player.gold
+			result.gold = Economy.grant_gold(state, player, event.gold, "event", data)
+			summary = "选择金色武器，失去「%s」，获得 %d 金币" % [title, result.gold]
+		"silver":
+			weapon.lakeAttackBonus = int(weapon.get("lakeAttackBonus", 0)) + int(event.weaponAttack)
+			result.bonus = weapon.lakeAttackBonus
+			summary = "选择银色武器，取回「%s」，武器攻击 +%d" % [title, event.weaponAttack]
+		"honest":
+			result.hpBefore = player.hp
+			result.maxHpBefore = player.maxHp
+			Growth.increase_max_hp(state, player, event.maxHp, event.heal, "event")
+			result.hpAfter = player.hp
+			summary = "诚实回答，取回「%s」，生命上限 +%d，回复 %d 点生命" % [title, event.maxHp, player.hp - result.hpBefore]
+	notice.erase("lakeWeaponId")
+	notice.lakeResult = result
+	notice.lines = [{"text": event.outcomes[option]}]
+	State.add_history(state, "%s遇见湖中女神，%s。" % [player.name, summary], {}, data.limits.history)
 	return true
 
 
@@ -345,9 +402,17 @@ func apply_map_event_effect(player: Dictionary, effect: Dictionary, source: Dict
 	return false
 
 
+## 权限校验和确认入口共用同一份待办判断，不能在选择前直接关闭事件。
+static func notice_action(notice: Dictionary) -> String:
+	if notice.get("rollPending", false): return "rollCoinRain"
+	if notice.get("checkPending", false): return "chooseMapEventCheck"
+	if notice.get("exchangePending", false): return "exchangeEventScrolls"
+	if notice.has("lakeWeaponId"): return "chooseLakeGoddess"
+	return "acknowledgeMapEvent"
+
+
 func acknowledge_map_event() -> Variant:
-	if state.phase.kind != "mapEventNotice" or state.phase.notice.get("rollPending", false) \
-			or state.phase.notice.get("checkPending", false) or state.phase.notice.get("exchangePending", false):
+	if state.phase.kind != "mapEventNotice" or notice_action(state.phase.notice) != "acknowledgeMapEvent":
 		return false
 	var resume: Dictionary = state.phase.notice.get("resume", {"kind": "turnComplete"})
 	match resume.kind:

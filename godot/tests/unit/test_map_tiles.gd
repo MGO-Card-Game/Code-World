@@ -7,6 +7,8 @@ func run() -> void:
 	_check_modifiers()
 	_scroll_collector()
 	_collector_reuse()
+	_lake_draw()
+	_lake_choices()
 	_treasure()
 	_treasure_hunter()
 	_coin_rain()
@@ -33,6 +35,103 @@ func _event() -> void:
 	_reject(game, A, ack, "只有当事席能确认事件")
 	check.call(game.submit(B, ack) and game._state.phase.kind == "turnComplete", "事件确认恢复到回合结束")
 	_reject(game, B, ack, "重复确认不再次发牌")
+
+
+func _lake_draw() -> void:
+	var game := Game.new(362)
+	var pool: Array = r.pools.regions.foothill.events
+	var original := pool.duplicate(true)
+	var cursor := {"rngSeed":game._state.rngSeed}
+	Game.State.roll_die(cursor, 6)
+	var first := Game.EngineRules.MapEvents.Weighted.pick_weighted(cursor, pool)
+	var armed_seed: int = cursor.rngSeed
+	var alternatives := pool.filter(func(row): return row[0] != "lakeGoddess")
+	var fallback := Game.EngineRules.MapEvents.Weighted.pick_weighted(cursor, alternatives)
+	game._state.players[B].equipment = [{"kind":"shield","instanceId":"shield"}]
+	check.call(first == "lakeGoddess" and game.submit(B, {"type":"rollMovement"})
+		and game._state.phase.notice.kind == fallback and not game._state.phase.notice.has("lakeWeaponId")
+		and game._state.rngSeed == cursor.rngSeed and pool == original and game._state.turn == 1
+		and game._state.players[B].position == 7 and not str(game._state.lastEvents).contains("女神"),
+		"空武器槽只补抽一次，按原权重选取其他事件，不揭晓女神、不改变原池或回合")
+	game = Game.new(362)
+	game._state.players[B].equipment = [{"kind":"sword","instanceId":"w"}]
+	check.call(game.submit(B, {"type":"rollMovement"}) and game._state.phase.notice.lakeWeaponId == "w"
+		and game._state.rngSeed == armed_seed, "相同种子有武器正常揭晓，不再消耗随机数")
+	var rules := r.duplicate(true)
+	rules.pools.regions.foothill.events = [["lakeGoddess", 1], ["coinRain", 0]]
+	var empty := Game.new(362, {}, [A, B], rules)
+	_reject(empty, B, {"type":"rollMovement"}, "全部替代事件权重为零时整步回滚")
+	rules.pools.regions.foothill.events = [["lakeGoddess", 1], ["coinRain", 0.01]]
+	check.call(empty.submit(B, {"type":"rollMovement"}) and empty._state.phase.notice.rollPending
+		and empty.submit(B, {"type":"rollCoinRain"}), "补抽到互动事件时可继续原流程")
+
+
+func _lake_choices() -> void:
+	var game := Game.new(362)
+	var ack := {"type":"acknowledgeMapEvent"}
+	var silver := {"type":"chooseLakeGoddess","option":"silver"}
+	var sword := {"kind":"sword","instanceId":"w","enhanced":true,"inscription":"might"}
+	game._state.players[B].equipment = [{"kind":"shield","instanceId":"shield"}, sword]
+	game._state.players[B].baseAttack = 31
+	game._state.players[B].hp = 1
+	_reject(game, B, silver)
+	check.call(game.submit(B, {"type":"rollMovement"}) and game._state.phase.notice.lakeWeaponId == "w",
+		"按槽位识别原武器，满强化和高攻击也能触发")
+	var before := game.snapshot()
+	_reject(game, A, silver, "旁观者不能代选")
+	_reject(game, B, ack, "未回答不能关闭")
+	_reject(game, B, {"type":"chooseLakeGoddess","option":"decline"})
+	_reject(game, B, {"type":"chooseLakeGoddess"})
+	game._state.players[B].equipment[1].instanceId = "other"
+	_reject(game, B, silver, "不能把加成转给另一把同名武器")
+	for option: String in ["gold","silver","honest"]:
+		game._state = before.duplicate(true)
+		var action := {"type":"chooseLakeGoddess","option":option}
+		check.call(game.submit(B, action), "女神回答 " + option)
+		var state := game._state
+		var player: Dictionary = state.players[B]
+		check.call(state.rngSeed == before.rngSeed and state.nextInstanceId == before.nextInstanceId
+			and state.phase.notice.lakeResult.option == option and not state.phase.notice.has("lakeWeaponId")
+			and state.phase.notice.lines[0].text == r.events.lakeGoddess.outcomes[option]
+			and player.baseAttack == 31 and player.equipment[0] == before.players[B].equipment[0],
+			"不检定，不重新创建武器，不影响基础属性和其他装备 " + option)
+		match option:
+			"gold":
+				check.call(player.equipment.size() == 1 and player.gold == 130 and game.view_for(A).playerDerived[B].attack == 31
+					and state.lastEvents.filter(func(e): return e.type == "goldChanged").size() == 1,
+					"金色移除原武器所有效果，只发 80 金币")
+			"silver":
+				check.call(player.equipment[1] == sword.merged({"lakeAttackBonus":1}) and player.gold == 50
+					and game.view_for(A).playerDerived[B].attack == 34, "银色叠加在强化之上并保留铭刻")
+			"honest":
+				check.call(player.equipment[1] == sword and player.hp == 6 and player.maxHp == 23
+					and player.statPurchases == 0 and player.gold == 50, "诚实加上限并补血，不增加商栈成长次数")
+		_reject(game, B, silver, "女神结算后禁止重选")
+		check.call(game.submit(B, ack) and game._state.players[B] == player, "确认不重复发奖")
+		if option == "gold":
+			continue
+		var repeat_rules := r.duplicate(true)
+		repeat_rules.pools.regions.foothill.events = [["lakeGoddess", 1]]
+		var again := Game.EngineRules.MapEvents.new(game._state, repeat_rules)
+		check.call(again.resolve_random_map_event(game._state.players[B], "foothill") and game.submit(B, action),
+			"同一玩家可以再次遇到女神")
+		var after: Dictionary = game._state.players[B]
+		if option == "silver":
+			check.call(after.equipment[1].lakeAttackBonus == 2 and game.view_for(A).playerDerived[B].attack == 35,
+				"同一武器再次选择银色叠加攻击")
+		else:
+			check.call(after.maxHp == 26 and after.hp == 11, "每次诚实回答增加 3 点上限并回复 5 点生命")
+	for hp in [19, 20]:
+		game._state = before.duplicate(true)
+		game._state.players[B].hp = hp
+		check.call(game.submit(B, {"type":"chooseLakeGoddess","option":"honest"})
+			and game._state.players[B].hp == 23 and game._state.phase.notice.lakeResult.hpAfter == 23
+			and game._state.message.text.contains("回复 %d 点生命" % (23 - hp)), "按新上限封顶并记录实际回复量")
+	game._state = before.duplicate(true)
+	game._state.players[B].blessings = [{"kind":"midasTouch","instanceId":"gold"}]
+	check.call(game.submit(B, {"type":"chooseLakeGoddess","option":"gold"})
+		and game._state.players[B].gold == 154 and game._state.phase.notice.lakeResult.gold == 104,
+		"点石成金只对女神的 80 基础金币加成一次")
 
 
 func _exchange(ids: Array) -> Dictionary:

@@ -125,6 +125,7 @@ static func _resolve(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 			if phase.notice.get("exchangePending", false):
 				return events.exchange_event_scrolls([]) and _finish_turn(draft, seat, data)
 			if phase.notice.get("rollPending", false) and not events.roll_coin_rain(): return false
+			if phase.notice.has("lakeWeaponId") and not events.choose_lake_goddess("honest"): return false
 			if phase.notice.get("checkPending", false):
 				var option: String = data.events[phase.notice.kind].defaultOption
 				if not events.choose_map_event_check(option): return false

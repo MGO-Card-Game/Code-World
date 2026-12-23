@@ -23,9 +23,39 @@ func run() -> void:
 	_coin_rain()
 	_event_checks()
 	_scroll_collector()
+	_lake_goddess()
 	_targeted_scrolls()
 	_pvp_scroll_payment()
 	_discard_after_timeout()
+
+
+func _lake_goddess() -> void:
+	for answered in [false, true]:
+		var sim := Sim.new([117597])
+		sim.open(2)
+		sim.act("b", ROLL)
+		sim.act("b", {"type":"acknowledgeMapEvent"})
+		var cards: Array = sim.rooms.b.state.players[B].scrolls
+		var charm: Dictionary = cards.filter(func(card): return card.kind == "shortRangeTeleportCharm").front()
+		var silver := {"type":"chooseLakeGoddess","option":"silver"}
+		check.call(sim.act("b", {"type":"useMapScroll","instanceId":charm.instanceId,"distance":2}).is_empty()
+			and sim.rooms.b.state.phase.notice.has("lakeWeaponId") and not sim.act("a", silver).is_empty()
+			and sim.reconnect("b","back").is_empty() and sim.rooms.back.state.phase.notice.has("lakeWeaponId"),
+			"女神待选择时旁观者不能代选，回座仍有选择权")
+		if answered:
+			var packet := sim.request("back", silver)
+			check.call(sim.host.receive("back", packet).is_empty(), "银色武器提交")
+			var paid := sim.host.snapshot()
+			sim.host.receive("back", packet)
+			check.call(sim.host.snapshot() == paid and not sim.act("back", silver).is_empty(), "重传不能重复增加武器攻击")
+		sim.host.disconnect_peer("back")
+		sim.advance(Sim.Host.GRACE_MS)
+		var state := sim.host.snapshot()
+		var player: Dictionary = state.players[B]
+		var hp := 20 if answered else 23
+		check.call(state.activePlayerId == A and player.maxHp == hp and player.hp == hp and player.gold == 50
+			and player.equipment[0].get("lakeAttackBonus", 0) == int(answered) and sim.replay_matches(),
+			"未回答超时默认诚实，已选银色超时只确认，整局可重放")
 
 
 func _scroll_collector() -> void:

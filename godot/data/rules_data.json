@@ -2426,6 +2426,24 @@
     }
   },
   "events": {
+    "lakeGoddess": {
+      "name": "湖中女神",
+      "category": "boon",
+      "gold": 80,
+      "weaponAttack": 1,
+      "maxHp": 3,
+      "heal": 5,
+      "outcomes": {
+        "gold": "女神叹了口气。金色武器沉甸甸的，却连一片树叶也割不断。你把它卖给了路过的行商。",
+        "silver": "女神笑着递回你的武器。银光沿刃口一闪，锋芒更胜从前。",
+        "honest": "“诚实的旅人，这是你的。”女神将武器还给你。几滴湖水落在你掌心，化作一股暖流。"
+      },
+      "regions": {
+        "foothill": 0.25,
+        "mountainside": 0.25,
+        "summit": 0.25
+      }
+    },
     "scrollCollector": {
       "name": "卷轴收藏家",
       "category": "reward",
@@ -4392,6 +4410,10 @@
             0.25
           ],
           [
+            "lakeGoddess",
+            0.25
+          ],
+          [
             "coinRain",
             0.5
           ],
@@ -4525,6 +4547,10 @@
           ],
           [
             "scrollCollector",
+            0.25
+          ],
+          [
+            "lakeGoddess",
             0.25
           ],
           [
@@ -4669,6 +4695,10 @@
           ],
           [
             "scrollCollector",
+            0.25
+          ],
+          [
+            "lakeGoddess",
             0.25
           ],
           [

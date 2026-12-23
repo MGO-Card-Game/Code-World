@@ -11,6 +11,8 @@ static func bonus(player: Dictionary, type: String, target: String, data: Dictio
 	for item: Dictionary in player.equipment:
 		var definition: Dictionary = data.equipment[item.kind]
 		total += _sum(definition.get("modifiers", []), type, target)
+		if type == "statBonus" and target == "attack" and definition.category == "weapon":
+			total += int(item.get("lakeAttackBonus", 0))
 		var level := Progress.level(item, data)
 		if level > 0:
 			total += level * _sum([data.forge.enhancements[definition.category]], type, target)

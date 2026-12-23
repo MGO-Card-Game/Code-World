@@ -17,6 +17,7 @@ func run() -> void:
 	_costs()
 	_evolution()
 	_evolution_transfer()
+	_lake_transfer()
 	_evolution_network()
 	_combat()
 	_transfer()
@@ -208,6 +209,46 @@ func _evolution() -> void:
 	var fresh := Game.new(39)._state
 	check.call(Pve.Resources.grant_equipment(fresh, fresh.players[A], r, "oniBladeAwakened").is_empty()
 		and fresh.players[A].equipment.is_empty(), "不能直接发放进化形态")
+
+
+func _lake_transfer() -> void:
+	var game := Game.new(362)
+	var blade := {"kind":"oniBlade","instanceId":"w","enhanceLevel":2,"inscription":"might"}
+	var other := {"kind":"oniBlade","instanceId":"other"}
+	game._state.players[B].equipment = [blade]
+	game._state.players[A].equipment = [other]
+	check.call(game.submit(B, {"type":"rollMovement"}) and game.submit(B, {"type":"chooseLakeGoddess","option":"silver"})
+		and game.submit(B, {"type":"acknowledgeMapEvent"}), "一把鬼切获得湖中女神加成")
+	var trade := Game.EngineRules.Trading.proposal(A, {"equipmentIds":["w"]}, {"equipmentIds":["other"]})
+	check.call(game.submit(B, trade) and game.submit(A, {"type":"respondTrade","accept":true})
+		and game.view_for(B).playerDerived[A].attack == 8 and game.view_for(B).playerDerived[B].attack == 5,
+		"交易同名武器时女神加成和强化一起转移")
+	var tile: Dictionary = game._state.map.tiles.filter(func(t): return t.type == "forge").front()
+	game._state.players[A].gold = 140
+	game._state.players[A].position = tile.id
+	game._state.activePlayerId = A
+	_visit(game)
+	check.call(game.submit(A, SWORD) and game.submit(A, LEAVE), "银色加成不改变强化价格或上限")
+	var evolved: Dictionary = game._state.players[A].equipment[0]
+	var info := Catalog.equipped_info(evolved)
+	check.call(evolved.kind == "oniBladeAwakened" and evolved.instanceId == "w" and evolved.inscription == "might"
+		and evolved.lakeAttackBonus == 1 and game.view_for(B).playerDerived[A].attack == 9
+		and info.description.contains("湖中女神 · 武器攻击 +1") and info.description.contains("强化 3 次")
+		and not Catalog.equipment_info(evolved.kind).description.contains("湖中女神"), "进化后加成与铭刻保留，目录不变")
+	game._state.phase = {"kind":"pvpPenalty","penalty":{"winnerId":B,"loserId":A,"tileIndex":1,"resume":"turnComplete"}}
+	check.call(game.submit(A, {"type":"choosePvpPenalty","choice":"resource","resourceType":"equipment","instanceId":"w"})
+		and game.submit(B, {"type":"chooseEquipment","replaceInstanceId":"other"})
+		and game.view_for(A).playerDerived[A].attack == 5 and game.view_for(A).playerDerived[B].attack == 9,
+		"战败交付并替换后只有新持有者获得女神加成")
+	game._state.activePlayerId = B
+	game._state.players[B].position = tile.id
+	_visit(game)
+	check.call(game.submit(B, {"type":"sellEquipment","equipmentId":"w","accept":true})
+		and game._state.players[B].equipment.is_empty() and game.view_for(A).playerDerived[B].attack == 5,
+		"回收后武器的全部攻击修正失效")
+	var plain := {"kind":"sword","instanceId":"plain","lakeAttackBonus":1}
+	check.call(not Catalog.equipped_info(plain).forged and not Forge.enhancement_offer(plain, r).is_empty(),
+		"单独的湖中女神加成不算锻造，仍可强化")
 
 
 func _evolution_transfer() -> void:

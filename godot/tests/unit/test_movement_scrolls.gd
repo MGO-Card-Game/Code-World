@@ -401,7 +401,7 @@ func _moonwalk_other() -> void:
 
 
 func _moonwalk_events() -> void:
-	for kind: String in ["coinRain", "commerceOutpost"]:
+	for kind: String in ["coinRain", "commerceOutpost", "lakeGoddess"]:
 		var rules := r.duplicate(true)
 		rules.pools.regions.foothill.events = [[kind, 1]]
 		var game := Game.new(108, {}, [A, B], rules)
@@ -411,11 +411,18 @@ func _moonwalk_events() -> void:
 		s.players[B].gold = 500
 		s.map.tiles[6].type = "event"
 		s.map.tiles[7].type = "shop"
+		if kind == "lakeGoddess":
+			s.players[B].equipment = [{"kind":"sword","instanceId":"sword-b"}]
 		check.call(_cast_moonwalk(game, B) and game._state.phase.kind == "mapEventNotice"
 			and game.current_actor() == B and not game.submit(A, {"type":"acknowledgeMapEvent"}), "事件选择归后退者 " + kind)
 		if kind == "coinRain":
 			check.call(game.submit(B, {"type":"rollCoinRain"}) and game._state.players[B].gold > 500
 				and game.submit(B, {"type":"acknowledgeMapEvent"}), "金钱雨的骰子和金币交给后退者")
+		elif kind == "lakeGoddess":
+			var answer := {"type":"chooseLakeGoddess","option":"silver"}
+			check.call(not game.submit(A, answer) and game.submit(B, answer)
+				and game._state.players[B].equipment[0].lakeAttackBonus == 1 and game._state.players[A].equipment.is_empty()
+				and game.submit(B, {"type":"acknowledgeMapEvent"}), "太空步按落地者判断武器、选择并获得加成")
 		else:
 			check.call(game.submit(B, {"type":"acknowledgeMapEvent"})
 				and game.submit(B, {"type":"chooseMapEventTravel", "accept":true})

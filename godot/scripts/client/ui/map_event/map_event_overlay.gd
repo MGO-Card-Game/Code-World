@@ -13,6 +13,7 @@ const Checks = preload("res://scripts/shared/rules/event_checks.gd")
 const Economy = preload("res://scripts/shared/rules/economy.gd")
 const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
 const CHECK_ICONS := {"attack": "sword", "defense": "shield", "normal": "d6"}
+const LAKE_OPTIONS := {"gold": "金色武器", "silver": "银色武器", "honest": "都不是"}
 const CATEGORIES := {"recovery": "休整", "hazard": "险情", "reward": "机遇", "boon": "际遇", "casino": "赌局"}
 const CONTINUE_LABELS := {
 	"casino": "走进赌场", "equipmentChoice": "处理装备", "mapEventScrollChoice": "选择卷轴",
@@ -210,6 +211,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 				screen = "mapEventCheck"
 			elif decision.get("exchangePending", false):
 				screen = "scrollCollector"
+			elif decision.has("lakeWeaponId"):
+				screen = "lakeGoddess"
 			key = [screen, state.turn, viewer, decision.playerId, decision.kind, decision.get("revealAfterEventId")]
 			ready_to_show = router.presentation_ready(decision.get("revealAfterEventId"))
 		"mapEventScrollChoice", "mapEventEquipmentChoice", "mapEventTravelChoice", "mapEventHarmonyChoice":
@@ -248,6 +251,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	kicker.text = CATEGORIES[event.category]
 	title.text = event.name
 	match key[0]:
+		"lakeGoddess":
+			_show_lake(player, decision.lakeWeaponId, event.description, mine)
 		"scrollCollector":
 			_show_collector(player, event.description, mine)
 		"mapEventCheck":
@@ -263,7 +268,9 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 					options.buttons.roll.custom_minimum_size.y = 54
 		"mapEventNotice":
 			var playing_id := int(playback.queue.current_event().get("id", 0))
-			if decision.has("check"):
+			if decision.has("lakeResult"):
+				_show_lake_result(decision)
+			elif decision.has("check"):
 				_show_check_result(decision)
 			else:
 				details.text = results.describe(decision, event, player, mine, _changes, playing_id, _received_events)
@@ -283,6 +290,46 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 			_show_harmony(player, decision.amount, mine)
 	for button: Button in options.buttons.values():
 		button.mouse_default_cursor_shape = Control.CURSOR_ARROW if button.disabled else Control.CURSOR_POINTING_HAND
+
+
+func _show_lake(player: Dictionary, weapon_id: String, story: String, mine: bool) -> void:
+	var weapon_name := "武器"
+	for item: Dictionary in player.equipment:
+		if item.instanceId == weapon_id:
+			weapon_name = Catalog.equipment_info(item.kind).name
+			break
+	details.text = story % weapon_name
+	waiting.text = "等待%s回答女神……" % player.name
+	if not mine:
+		return
+	for option: String in LAKE_OPTIONS:
+		options.set_action(option, LAKE_OPTIONS[option], {"type":"chooseLakeGoddess", "option":option})
+		var button := options.buttons[option]
+		button.custom_minimum_size.y = 46
+		button.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
+
+
+func _show_lake_result(notice: Dictionary) -> void:
+	var result: Dictionary = notice.lakeResult
+	var weapon: String = Catalog.equipment_info(result.weaponKind).name
+	var event: Dictionary = RulesData.load_rules().events.lakeGoddess
+	kicker.text = "湖畔的回答 · " + LAKE_OPTIONS[result.option]
+	details.text = notice.lines[0].text
+	var rows := []
+	match result.option:
+		"gold":
+			rows.append(Results.row("sword", "失去「%s」" % weapon, Palette.DANGER))
+			rows.append(Results.row("coin", "金币", Palette.HEALING, "%d → %d" % [
+				result.goldBefore, result.goldBefore + result.gold], "+%d" % result.gold))
+		"silver":
+			rows.append(Results.row("sword", "取回「%s」" % weapon, Palette.TEXT))
+			rows.append(Results.row("star", "武器攻击", Palette.HEALING,
+				"女神加成累计 +%d" % result.bonus, "+%d" % event.weaponAttack))
+		"honest":
+			rows.append(Results.row("sword", "取回「%s」" % weapon, Palette.TEXT))
+			rows.append(Results.row("heart", "生命上限", Palette.HEALING, "%d / %d → %d / %d" % [result.hpBefore,
+				result.maxHpBefore, result.hpAfter, result.maxHpBefore + event.maxHp], "+%d" % event.maxHp))
+	results.present(rows)
 
 
 func _show_collector(player: Dictionary, story: String, mine: bool) -> void:

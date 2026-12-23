@@ -45,6 +45,7 @@ const RESTORE_LABELS := {
 	"treasureReward": "查看宝箱收获", "blessingReward": "查看新赐福", "mapEventNotice": "查看事件结果",
 	"coinRainRoll": "回到金钱雨",
 	"mapEventCheck": "继续选择路线",
+	"lakeGoddess": "回到湖中女神",
 	"scrollCollector": "回到卷轴收藏家", "exchangeHand": "继续置换卷轴",
 	"mapEventScrollChoice": "继续选择卷轴", "mapEventEquipmentChoice": "继续收藏家交易",
 	"mapEventTravelChoice": "继续商会驿站行程", "mapEventHarmonyChoice": "继续调和攻防",

@@ -244,6 +244,15 @@ func _map() -> void:
 					check.call(r.enemies.get(key, {}).get("tier") == kind, id + " 敌人 " + key)
 					enemies[key] = true
 	_same_ids(events.keys(), r.events.keys(), "区域事件")
+	var lake: Dictionary = r.events.lakeGoddess
+	check.call(lake.gold == 80 and lake.weaponAttack == 1 and lake.maxHp == 3 and lake.heal == 5 and lake.regions.size() == ids.size(),
+		"湖中女神三个地区均可触发，金币、武器攻击和生命成长与工单一致")
+	for region: String in ids:
+		var pool: Array = r.pools.regions[region].events
+		check.call(lake.regions.get(region) == 0.25 and pool.has(["lakeGoddess", 0.25])
+			and pool.any(func(row): return row[0] != "lakeGoddess" and row[1] > 0), "无武器时有可补抽的事件 " + region)
+	for option in ["gold", "silver", "honest"]:
+		check.call(not lake.outcomes.get(option, "").is_empty(), "女神回答旁白 " + option)
 	var collector: Dictionary = r.events.scrollCollector
 	check.call(collector.exchangeLimit == 3 and collector.regions == {"foothill":0.25, "mountainside":0.25, "summit":0.25},
 		"卷轴收藏家三地均可遇到，每次最多换三张")

@@ -89,7 +89,7 @@ static func enhancement_text(category: String, level := 1) -> String:
 	return "%s +%d" % [stat, int(modifier.value) * level]
 
 
-## 同种装备可有不同的锻造记录。详情只扩展当前实例，保留目录原文。
+## 详情只扩展当前实例。湖中女神的加成独立于强化和铭刻，不点亮锻造标记。
 static func equipped_info(item: Dictionary) -> Dictionary:
 	var base := equipment_info(item.kind)
 	if base.is_empty():
@@ -102,9 +102,12 @@ static func equipped_info(item: Dictionary) -> Dictionary:
 		extra.append(prefix + " · " + enhancement_text(base.category, level))
 	if item.has("inscription"):
 		extra.append("铭刻 · 开战时获得一张本场限定的「%s」。" % scroll_name(item.inscription))
+	var forged := not extra.is_empty()
+	if base.category == "weapon" and item.get("lakeAttackBonus", 0) > 0:
+		extra.append("湖中女神 · 武器攻击 +%d" % item.lakeAttackBonus)
 	if extra.is_empty():
 		return base
-	return base.merged({"forged": true, "rarity": Progress.rarity(item, rules),
+	return base.merged({"forged": forged, "rarity": Progress.rarity(item, rules),
 		"description": base.description + "\n" + "\n".join(extra)}, true)
 
 

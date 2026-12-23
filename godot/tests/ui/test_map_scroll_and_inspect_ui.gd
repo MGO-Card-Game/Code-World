@@ -371,7 +371,8 @@ func _test_blessing_detail() -> void:
 			var labels := inspect_ui.get_node("%Blessings").find_children("*", "Label", true, false)
 			check.call(labels[0].get_line_count() == 1, "积卷成锋的加骰与名称同一行")
 	inspect_ui.open_boss("foothill")
-	check.call(_labels(inspect_ui.get_node("%EnemyEntries")).contains("半血"), "无不屈意志时首领情报提示半血回营")
+	var outcome := _labels(inspect_ui.get_node("%EnemyEntries"))
+	check.call(outcome.contains("半血") and outcome.contains("主动撤退时留在原格"), "首领情报区分战败与主动撤退")
 	view.players[A].blessings = [{"instanceId":"will", "kind":"unyieldingWill"}]
 	inspect_ui.sync(view, A, main.playback, false)
 	var defeat := _labels(inspect_ui.get_node("%EnemyEntries"))

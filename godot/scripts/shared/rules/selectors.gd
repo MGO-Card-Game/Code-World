@@ -67,13 +67,6 @@ static func can_retreat(battle: Dictionary) -> bool:
 	return battle.get("kind") in ["pve", "boss"] and battle.get("choiceA", {}).get("status") == "pending"
 
 
-## 撤退确认和实际战败使用同一份复生结果。
-static func defeat_recovery(player: Dictionary, data: Dictionary) -> Dictionary:
-	var in_place := Blessings.respawns_in_place_on_defeat(player, data)
-	var hp: int = player.maxHp if in_place else ceili(float(player.maxHp) / float(data.limits.defeatDivisor))
-	return {"inPlace":in_place, "hp":hp}
-
-
 ## 返回骰数与面数。固定规格优先于所有增减，步数修正留给移动结算。
 static func movement_dice(player: Dictionary, data: Dictionary) -> Vector2i:
 	for effect: Dictionary in Blessings.effects(player, data):

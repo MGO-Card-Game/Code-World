@@ -172,7 +172,7 @@ offset_top = -72.0
 offset_right = 80.0
 offset_bottom = -32.0
 text = "撤退"
-tooltip_text = "主动撤退，按战败结算"
+tooltip_text = "结束战斗，留在原格并保留当前生命"
 
 [node name="Confirm" type="Button" parent="Stage/Margin/Layout/Actions"]
 unique_name_in_owner = true

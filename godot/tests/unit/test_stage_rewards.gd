@@ -15,6 +15,8 @@ func run() -> void:
 	_impulse_buy()
 	_defeat()
 	_retreat()
+	_retreat_after_round()
+	_gate_retreat()
 	_gate_rematch()
 	for i in r.map.regions.size():
 		var region: Dictionary = r.map.regions[i]
@@ -204,7 +206,7 @@ func _retreat() -> void:
 			var p: Dictionary = state.players.player1
 			p.position = 64 if kind == "dragon" else 72
 			p.maxHp = 21
-			p.hp = 17
+			p.hp = 1 if revive else 17
 			p.stageProgress.summit.bossKeyPurchased = true
 			if revive:
 				p.blessings = [{"kind":"unyieldingWill", "instanceId":"will"}]
@@ -218,19 +220,60 @@ func _retreat() -> void:
 				"从首轮攻防起仅参战玩家可主动撤退 " + kind)
 			var after: Dictionary = game._state.players.player1
 			check.call(game._state.phase.kind == "turnComplete" and game._state.rngSeed == seed_before
-				and after.hp == (21 if revive else 11) and after.position == (before.position if revive else 65)
-				and after.stageProgress == before.stageProgress and after.scrolls == before.scrolls
-				and after.gold == before.gold and after.equipment == before.equipment,
-				"撤退按战败结算，保留钥匙和常驻牌，清临时牌且无奖励 " + kind)
-			check.call(game._state.lastEvents[0].outcome == "playerLost" and game._state.lastEvents[0].retreated
+				and after == before and game._state.finishOrder.is_empty(),
+				"原地保留生命、钥匙和常驻牌，清临时牌，无战利品和复活 " + kind)
+			var ended: Dictionary = game._state.lastEvents[0]
+			check.call(game._state.lastEvents.map(func(e): return e.type) == ["battleEnded", "narration"]
+				and ended.outcome == "playerRetreated" and not ended.has("winnerSide")
 				and game._state.history[0].text.contains("主动撤退") and not game.submit("player1", RETREAT),
-				"撤退可回放且不能重复提交")
+				"撤退不判胜负，不产生移动或生命变化，不能重复提交")
 	var game := Game.new(108)
 	var s := game._state
 	Pve.start_battle(s, s.players.player1, "pvp", "player2", r)
 	var before := game.snapshot()
 	check.call(not game.submit("player1", RETREAT) and not game.submit("player2", RETREAT)
 		and not Pve.retreat(s, r) and before == game.snapshot(), "相遇战双方都不可撤退")
+
+
+func _retreat_after_round() -> void:
+	for attacking in [true, false]:
+		var game := Game.new(108)
+		var actor := game.current_actor()
+		var hero: Dictionary = game._state.players[actor]
+		hero.position = 5
+		hero.hp = 12 if attacking else 20
+		hero.baseDefense = 0
+		hero.scrolls = [{"kind":"battlefieldMedicine" if attacking else "guard", "instanceId":"spent"},
+			{"kind":"weakness","instanceId":"held"}]
+		Pve.start_battle(game._state, hero, "boss", "dragon", r)
+		game._state.phase.battle.attacker = "a" if attacking else "b"
+		check.call(game.submit(actor, {"type":"submitScrollChoice","side":"a","instanceIds":["spent"]})
+			and game._state.phase.kind == "battle", "先完成一轮真实攻防再撤退")
+		var current: Dictionary = game._state.players[actor].duplicate(true)
+		check.call(current.hp == game._state.phase.battle.hpA and current.scrolls.size() == 1
+			and current.scrolls[0].instanceId == "held" and (current.hp == 17 if attacking else current.hp < 20)
+			and current.has("skipNextMovement") == attacking, "战地药剂的治疗和代价、受到的伤害已生效")
+		check.call(game.submit(actor, {"type":"retreatPve"}) and game._state.players[actor] == current
+			and game._state.phase.kind == "turnComplete", "撤退保留当下的伤害、治疗、手牌和移动状态")
+
+
+func _gate_retreat() -> void:
+	for phase in ["awaitingRoll", "turnComplete"]:
+		var game := Game.new(108)
+		var actor := game.current_actor()
+		var hero: Dictionary = game._state.players[actor]
+		hero.position = 0
+		hero.hp = 7
+		hero.stageProgress.foothill.laps = 1
+		hero.stageProgress.foothill.bossKeyPurchased = true
+		game._state.phase = {"kind":phase}
+		var open := {"type":"openBossGate"}
+		var fight := {"type":"chooseBossChallenge", "challenge":true}
+		check.call(game.submit(actor, open) and game.submit(actor, fight)
+			and game.submit(actor, {"type":"retreatPve"}) and game._state.phase.kind == phase
+			and game._state.players[actor] == hero, "守关门撤退保留原有移动骰机会和钥匙 " + phase)
+		check.call(game.submit(actor, open) and game.submit(actor, fight) and game._state.phase.battle.hpA == 7
+			and game._state.phase.battle.hpB == 32, "门前可直接重试，玩家保持原血量，首领重新开战")
 
 
 func _gate_rematch() -> void:

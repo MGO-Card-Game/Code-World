@@ -482,7 +482,7 @@ func animate(event: Dictionary, progress: float) -> void:
 	elif hit:
 		duel.show_result(journal.hit.verdict)
 	elif kind == "battleEnded":
-		duel.show_result("战斗胜利" if event.get("outcome") == "playerWon" else "战斗结束")
+		duel.show_result(Journal.outcome_text(event))
 	else:
 		duel.show_result("")
 
@@ -555,10 +555,8 @@ func _show_choice(state: Dictionary, battle: Dictionary, viewer: String) -> void
 	retreat.disabled = locked
 	if retreat.visible:
 		var player: Dictionary = state.players[viewer]
-		var recovery := Selectors.defeat_recovery(player, Catalog.Rules.load_rules())
-		var destination := "不屈意志生效，原地复活" if recovery.inPlace else "退回本阶段营地"
-		%RetreatNote.text = "撤退按战败结算，本场没有战利品。\n%s，生命变为 %d/%d。" % [
-			destination, recovery.hp, player.maxHp]
+		%RetreatNote.text = "撤退后留在原格，生命保持 %d/%d。\n已用卷轴不返还，本场没有战利品。" % [
+			player.hp, player.maxHp]
 		%ConfirmRetreat.accessibility_description = %RetreatNote.text
 	%ConfirmRetreat.disabled = locked
 	%KeepFighting.disabled = _request_pending

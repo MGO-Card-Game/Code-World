@@ -147,8 +147,11 @@ static func choose_boss_challenge(state: Dictionary, challenge: Variant, data: D
 		return true
 	if not Stages.stage_boss_unlocked(player, region) or not player.stageProgress[region.id].bossKeyPurchased:
 		return false
-	return Pve.start_battle(state, player, "boss", choice.bossEnemyId, data,
-		{"stageId": region.id, "tileIndex": choice.gateTileIndex})
+	var context := {"stageId": region.id, "tileIndex": choice.gateTileIndex}
+	# 站在守关门上主动挑战，撤退时保留本回合尚未使用的移动骰。
+	if choice.resume == "awaitingRoll":
+		context.retreatResume = choice.resume
+	return Pve.start_battle(state, player, "boss", choice.bossEnemyId, data, context)
 
 
 func _log(line: String) -> void:

@@ -174,23 +174,30 @@ static func retreat(state: Dictionary, data: Dictionary) -> bool:
 	if state.phase.kind != "battle" or not Selectors.can_retreat(state.phase.battle):
 		return false
 	var battle: Dictionary = state.phase.battle
-	return finish_battle(state, state.players[battle.aPlayerId], battle, "b", "", data, true)
+	var player: Dictionary = state.players[battle.aPlayerId]
+	# PvE 伤害和治疗已同步到角色。撤退保留现场，不触发胜负结算或再次处理落点。
+	_clear_battle_effects(state)
+	State.emit(state, {"type":"battleEnded", "battleKind":battle.kind, "outcome":"playerRetreated"})
+	state.phase = {"kind":battle.get("retreatResume", "turnComplete")}
+	State.add_history(state, "%s主动撤退，留在原格，生命 %d/%d。" % [
+		player.name, player.hp, player.maxHp], {}, data.limits.history)
+	return true
 
 
-static func finish_battle(state: Dictionary, player: Dictionary, battle: Dictionary, winner: String, enemy_name: String,
-		data: Dictionary, voluntary := false) -> bool:
+static func _clear_battle_effects(state: Dictionary) -> void:
 	for participant: Dictionary in state.players.values():
 		participant.scrolls = participant.scrolls.filter(func(card: Dictionary) -> bool: return not card.get("temporary", false))
 		for item: Dictionary in participant.equipment:
 			item.erase("battleMemo")
+
+
+static func finish_battle(state: Dictionary, player: Dictionary, battle: Dictionary, winner: String, enemy_name: String, data: Dictionary) -> bool:
+	_clear_battle_effects(state)
 	if battle.kind == "pvp":
 		State.emit(state, {"type": "battleEnded", "battleKind": "pvp", "winnerSide": winner, "outcome": "pvpDecided"})
 		return PvpPenalty.finish_pvp(state, battle, winner, data)
-	var ending := {"type": "battleEnded", "battleKind": battle.kind, "winnerSide": winner,
-		"outcome": "playerWon" if winner == "a" else "playerLost"}
-	if voluntary:
-		ending.retreated = true
-	State.emit(state, ending)
+	State.emit(state, {"type": "battleEnded", "battleKind": battle.kind, "winnerSide": winner,
+		"outcome": "playerWon" if winner == "a" else "playerLost"})
 	if winner == "a":
 		if battle.kind == "boss":
 			return _boss_victory(state, player, battle, enemy_name, data)
@@ -200,7 +207,7 @@ static func finish_battle(state: Dictionary, player: Dictionary, battle: Diction
 			State.emit(state, {"type": "playerHpChanged", "playerId": player.id, "from": 0, "to": player.hp,
 				"maxHp": player.maxHp, "reason": "mutualVictory"})
 		return _reward(state, player, battle, enemy_name, data)
-	_recover(state, player, data, voluntary)
+	_recover(state, player, data)
 	return true
 
 
@@ -221,21 +228,20 @@ static func _boss_victory(state: Dictionary, player: Dictionary, battle: Diction
 	return PveRewards.present(state, player, stage_id, enemy_name, "boss", data, region.get("bossEquipmentFloor", ""))
 
 
-static func _recover(state: Dictionary, player: Dictionary, data: Dictionary, voluntary: bool) -> void:
+static func _recover(state: Dictionary, player: Dictionary, data: Dictionary) -> void:
 	var from: int = player.position
 	var before: int = player.hp
-	var recovery := Selectors.defeat_recovery(player, data)
-	player.hp = recovery.hp
-	if not recovery.inPlace:
+	var in_place := Blessings.respawns_in_place_on_defeat(player, data)
+	player.hp = player.maxHp if in_place else ceili(float(player.maxHp) / float(data.limits.defeatDivisor))
+	if not in_place:
 		player.position = BoardMap.region_for_position(state.map, from).entryIndex
 	State.emit(state, {"type": "playerHpChanged", "playerId": player.id, "from": before, "to": player.hp,
 		"maxHp": player.maxHp, "reason": "defeatRecovery"})
-	if not recovery.inPlace:
+	if not in_place:
 		State.emit(state, {"type": "playerRetreated", "playerId": player.id, "from": from, "to": player.position})
 	state.phase = {"kind": "turnComplete"}
-	var result := "主动撤退，按战败结算" if voluntary else "战败"
-	var recovery_text := "不屈意志生效，原地满血复活。" if recovery.inPlace else "恢复至半血并退回阶段营地。"
-	State.add_history(state, player.name + result + "，" + recovery_text, {}, data.limits.history)
+	var line := "%s战败，不屈意志生效，原地满血复活。" if in_place else "%s战败，恢复至半血并退回阶段营地。"
+	State.add_history(state, line % player.name, {}, data.limits.history)
 
 
 static func _reward(state: Dictionary, player: Dictionary, battle: Dictionary, enemy_name: String, data: Dictionary) -> bool:

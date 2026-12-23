@@ -39,13 +39,16 @@ func run() -> void:
 	await _settle()
 
 
-func _start(opponent: String, deal := false) -> void:
+func _start(opponent: String, deal := false, wounded := false) -> void:
 	client.start_local_game(1)
 	main._skip_playback()
 	var game := client._local_host._game
 	var state := game._state
 	state.lastEvents = []
 	state.turn = 39
+	if wounded:
+		state.players[A].position = 64
+		state.players[A].hp = 7
 	if deal:
 		for player: Dictionary in state.players.values():
 			player.scrolls.clear()
@@ -163,7 +166,7 @@ func _test_choices(resolution: String) -> void:
 
 
 func _test_retreat(resolution: String) -> void:
-	await _start("dragon", true)
+	await _start("dragon", true, true)
 	main._skip_playback()
 	await _settle()
 	check.call(panel.retreat.is_visible_in_tree() and not panel.retreat.disabled
@@ -174,8 +177,8 @@ func _test_retreat(resolution: String) -> void:
 	Pointer.click_button(panel.retreat)
 	await _settle()
 	check.call(panel.retreat_review.is_visible_in_tree() and not panel.confirm.is_visible_in_tree()
-		and panel.get_node("%KeepFighting").has_focus() and panel.get_node("%RetreatNote").text.contains("10/20"),
-		"撤退先说明战败结果，默认聚焦继续战斗 " + resolution)
+		and panel.get_node("%KeepFighting").has_focus() and panel.get_node("%RetreatNote").text.contains("留在原格，生命保持 7/20"),
+		"撤退提示原格与当前生命，默认聚焦继续战斗 " + resolution)
 	await _shot("retreat")
 	_key(KEY_ESCAPE)
 	await _settle()
@@ -184,11 +187,15 @@ func _test_retreat(resolution: String) -> void:
 	Pointer.click_button(panel.retreat)
 	await _settle()
 	Pointer.click_button(panel.get_node("%ConfirmRetreat"))
+	main._process(0.05)
+	check.call(panel.duel.text == "主动撤退" and panel.log_text.text.contains("主动撤退"),
+		"主动撤退使用独立的战斗提示与记录 " + resolution)
 	main._skip_playback()
 	await _settle()
-	check.call(client.room.state.phase.kind == "turnComplete" and client.room.state.players[A].hp == 10
+	check.call(client.room.state.phase.kind == "turnComplete" and client.room.state.players[A].hp == 7
+		and client.room.state.players[A].position == 64
 		and client.room.state.players[A].scrolls == cards and not panel.is_visible_in_tree(),
-		"确认后只结算一次战败，不消费预选手牌 " + resolution)
+		"确认后原地保持 7 点生命，不消费预选手牌 " + resolution)
 	main._on_leave_room()
 	await _settle()
 

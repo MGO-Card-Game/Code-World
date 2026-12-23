@@ -50,7 +50,7 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 	_log_names = names
 	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "note", "rollA", "rollB",
 		"sides", "dice", "die", "pairMultiplier", "base", "flatBonus", "total", "effectiveDefense", "amount",
-		"hpBefore", "hpAfter", "outcome", "weaponThrow", "retreated"]
+		"hpBefore", "hpAfter", "outcome", "weaponThrow"]
 	for event: Dictionary in events:
 		var id := int(event.id)
 		if id <= _last_queued_id:
@@ -145,16 +145,20 @@ func _record_beat(event: Dictionary) -> bool:
 			_start_round(int(event.get("round", _round + 1)))
 			return true
 		"battleEnded":
-			if event.get("retreated", false):
-				line = "主动撤退 · 按战败结算"
-			else:
-				line = "战斗胜利" if event.get("outcome") == "playerWon" else "战斗结束"
+			line = outcome_text(event)
 	if not represented_note.is_empty():
 		_represented_notes[represented_note] = _represented_notes.get(represented_note, 0) + 1
 	if not line.is_empty():
 		# 首行始终是当前回合，回合内的记录按时间倒序排列。
 		_event_lines.insert(1, line)
 	return not line.is_empty()
+
+
+static func outcome_text(event: Dictionary) -> String:
+	match event.get("outcome"):
+		"playerWon": return "战斗胜利"
+		"playerRetreated": return "主动撤退"
+		_: return "战斗结束"
 
 
 static func _roll_breakdown(event: Dictionary) -> String:

@@ -303,6 +303,7 @@ func _moonwalk_retreat() -> void:
 	var game := sim.host._game
 	game._state.activePlayerId = A
 	game._state.players[B].position = 5
+	game._state.players[B].hp = 7
 	game._state.map.tiles[3].type = "battle"
 	var push := _card(game, "moonwalk")
 	var trap := _card(game, "paralysisTrap", {"targetPosition":3})
@@ -315,9 +316,12 @@ func _moonwalk_retreat() -> void:
 		and sim.reconnect("b","back").is_empty() and sim.act("back", retreat).is_empty(),
 		"出牌席和旁观者不能代撤退，参战者重连后可以")
 	check.call(sim.rooms.c.state.activePlayerId == A and sim.rooms.c.state.phase.kind == "awaitingRoll"
-		and sim.rooms.c.state.players[B].hp == 10 and sim.rooms.c.state.players[B].position == 1
+		and sim.rooms.c.state.players[B].hp == 7 and sim.rooms.c.state.players[B].position == 3
 		and not sim.rooms.c.state.has("traps") and sim.rooms.c.state.players[B].has("skipNextMovement"),
-		"撤退归还出牌者回合和骰权，麻痹仍在，被踩的陷阱不恢复")
+		"撤退者留在落点，保留生命和麻痹，归还出牌者回合和骰权")
+	check.call(sim.reconnect("back", "again").is_empty() and sim.rooms.again.state.players[B].hp == 7
+		and sim.rooms.again.state.players[B].position == 3 and sim.rooms.again.state.phase.kind == "awaitingRoll",
+		"撤退后重连不回营，也不重新触发落点战斗")
 
 
 func _room() -> void:

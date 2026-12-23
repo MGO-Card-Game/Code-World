@@ -41,7 +41,7 @@
       "name": "无限剑制"
     },
     "unyieldingWill": {
-      "description": "被怪物或首领击败后原地满血复活。自己的回合内可在守关门反复挑战首领。",
+      "description": "被怪物或首领击败后原地满血复活。主动撤退时不触发。",
       "enabled": true,
       "name": "不屈意志"
     },

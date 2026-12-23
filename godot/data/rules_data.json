@@ -628,6 +628,7 @@
       "maxHp": 18,
       "name": "冰壳蜥",
       "regions": {
+        "mountainside": 1,
         "summit": 1
       },
       "tier": "roaming"
@@ -4641,6 +4642,10 @@
           ],
           [
             "thunderEagle",
+            1
+          ],
+          [
+            "iceShellLizard",
             1
           ],
           [

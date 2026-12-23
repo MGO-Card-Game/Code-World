@@ -24,6 +24,7 @@
 | WO28 | [宝箱奖励调整与 300 金币大奖](work-orders/wo28-treasure-rewards.md) |
 | WO30 | [怪物数值调整与「狡黠的」词条](work-orders/wo30-monster-tuning.md) · [怪物图鉴](../guides/monster-bestiary.md) |
 | WO31 | [鬼切动态稀有度与三次强化进化「里·鬼切」](work-orders/wo31-oni-evolution.md) |
+| WO32 | [武器与防具调整（新增两件、重做四件）](work-orders/wo32-equipment-rework.md) |
 
 ## 设计资料
 

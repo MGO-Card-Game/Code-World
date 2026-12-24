@@ -3,6 +3,7 @@ extends VBoxContainer
 ## 只呈现这一席收到的结算。短句描述场景，变化量取自事件，不用规则描述推算。
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
+const LootCards = preload("res://scripts/client/ui/common/pve_loot_cards.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const SCENES := {
 	"fallingRocks": "头顶传来一声脆响，碎石顺着山坡滚了下来。",
@@ -31,6 +32,47 @@ func clear() -> void:
 		child.queue_free()
 	_rows = []
 	hide()
+
+
+## 优先读取通知上保留的公开结果。其他奖励只使用事件边界后的发放记录。
+static func rewards(notice: Dictionary, state: Dictionary, viewer: String) -> Array:
+	if notice.has("goldChange"):
+		return [LootCards.coins(notice.goldChange, "事件奖励")]
+	var entries := []
+	var owner: String = notice.playerId
+	var boundary := int(notice.get("revealAfterEventId", 0))
+	if notice.has("exchanges"):
+		for pair: Dictionary in notice.exchanges:
+			var source := "用「%s」换得" % Catalog.scroll_name(pair.offered)
+			var entry := LootCards.item("scroll", pair.received, source)
+			entry.separateSource = true
+			entries.append(entry)
+		return entries
+	if notice.kind == "requisition":
+		for transfer: Dictionary in notice.get("publicTransfers", []):
+			var from_viewer: bool = transfer.fromId == viewer
+			var source := "来自你" if from_viewer else "来自" + str(state.players[transfer.fromId].name)
+			var entry := LootCards.item("scroll", transfer.kind, source)
+			entry.fromViewer = from_viewer
+			entry.separateSource = true
+			entries.append(entry)
+		return entries
+	for ev: Dictionary in state.get("lastEvents", []):
+		if int(ev.id) <= boundary:
+			continue
+		if ev.get("playerId") == owner:
+			match ev.type:
+				"scrollGranted":
+					entries.append(LootCards.item("scroll", ev.get("kind", ""), "事件奖励", "一张卷轴"))
+				"equipmentGranted":
+					entries.append(LootCards.item("equipment", ev.kind, "事件奖励"))
+				"goldChanged":
+					if ev.get("reason") == "event" and ev.to > ev.from:
+						entries.append(LootCards.coins(ev, "事件奖励"))
+	var resume: Dictionary = notice.get("resume", {})
+	if resume.get("kind") == "equipmentChoice" and resume.choice.playerId == owner:
+		entries.append(LootCards.item("equipment", resume.choice.offered.kind, "待选择"))
+	return entries
 
 
 static func narration(notice: Dictionary, mine: bool) -> PackedStringArray:

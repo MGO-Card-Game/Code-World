@@ -10,7 +10,7 @@ const Results = preload("res://scripts/client/ui/map_event/map_event_results.gd"
 const RulesData = preload("res://scripts/shared/data/rules_data.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Checks = preload("res://scripts/shared/rules/event_checks.gd")
-const Economy = preload("res://scripts/shared/rules/economy.gd")
+const EventView = preload("res://scripts/client/ui/map_event/map_event_view.gd")
 const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
 const CHECK_ICONS := {"attack": "sword", "defense": "shield", "normal": "d6"}
 const LAKE_OPTIONS := {"gold": "金色武器", "silver": "银色武器", "honest": "都不是"}
@@ -178,11 +178,9 @@ func _arrange(mode: String) -> void:
 		options.reparent(parent, false)
 
 
-func _change_phase(key: Array) -> void:
+func _change_phase(view: EventView) -> void:
 	# 通知与紧接着的选择共用插画。换席、换局或离开本次事件时清空所有私有内容。
-	var continuing: bool = not key.is_empty() and not phase_key.is_empty() and phase_key[0] == "mapEventNotice" \
-		and key[0] != "mapEventNotice" and key.slice(1, 5) == phase_key.slice(1, 5)
-	if not continuing:
+	if not view.continues(phase_key):
 		finish_reveal()
 		art.clear()
 		emblem.texture = null
@@ -195,41 +193,23 @@ func _change_phase(key: Array) -> void:
 	refuse.hide()
 	_preview.clear()
 	_ordinary_text = ""
-	_set_phase_key(key)
+	_set_phase_key(view.key)
 
 
 func set_game_state(state: Dictionary, viewer: String, playback: Playback, router: Router, pending := false) -> void:
-	var phase: Dictionary = state.get("phase", {})
-	var kind: String = phase.get("kind", "")
-	var key := []
-	var decision: Dictionary
-	var ready_to_show := not playback.is_playing()
-	match kind:
-		"mapEventNotice":
-			decision = phase.notice
-			var screen := "coinRainRoll" if decision.get("rollPending", false) else kind
-			if decision.get("checkPending", false):
-				screen = "mapEventCheck"
-			elif decision.get("exchangePending", false):
-				screen = "scrollCollector"
-			elif decision.has("lakeWeaponId"):
-				screen = "lakeGoddess"
-			key = [screen, state.turn, viewer, decision.playerId, decision.kind, decision.get("revealAfterEventId")]
-			ready_to_show = router.presentation_ready(decision.get("revealAfterEventId"))
-		"mapEventScrollChoice", "mapEventEquipmentChoice", "mapEventTravelChoice", "mapEventHarmonyChoice":
-			decision = phase.choice
-			key = [kind, state.turn, viewer, decision.playerId, decision.eventKind, decision.effectIndex,
-				decision.get("targetTileIndex")]
-	if key != phase_key:
-		_change_phase(key)
-	if key.is_empty():
+	var view := EventView.new(state, viewer)
+	if view.key != phase_key:
+		_change_phase(view)
+	if view.key.is_empty():
 		hide()
 		return
-	var mine: bool = decision.playerId == viewer
-	var event := Catalog.map_event_info(key[4])
-	if key[0] == "mapEventNotice":
+	var mine := view.mine
+	var decision := view.decision
+	var ready_to_show := router.presentation_ready(decision.get("revealAfterEventId")) if view.notice else not playback.is_playing()
+	var event := Catalog.map_event_info(view.event_id)
+	if view.screen == "mapEventNotice":
 		if _event_items.is_empty() and event.category == "reward":
-			_event_items = _collect_rewards(decision, state, viewer)
+			_event_items = Results.rewards(decision, state, viewer)
 		if not _received_events:
 			var events: Array = state.get("lastEvents", [])
 			_received_events = not events.is_empty() and events.back().id > decision.get("revealAfterEventId", 0)
@@ -238,9 +218,9 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	if not visible:
 		return
 	var player: Dictionary = state.players[decision.playerId]
-	var listing := mine and kind in ["mapEventScrollChoice", "mapEventEquipmentChoice"]
+	var listing := mine and view.screen in ["mapEventScrollChoice", "mapEventEquipmentChoice"]
 	_arrange("receipt" if not _event_items.is_empty() else ("list" if listing else "story"))
-	_enter(key[4], event.category)
+	_enter(view.event_id, event.category)
 	waiting.visible = not mine
 	options.visible = mine
 	options.locked = playback.is_playing() or pending
@@ -249,15 +229,23 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 	if _reward_layout:
 		_show_receipt(decision, event, mine, player.name, state.phase.get("handPending", false))
 		return
+	_present_story(view, state, event, player, int(playback.queue.current_event().get("id", 0)), pending)
+	for button: Button in options.buttons.values():
+		button.mouse_default_cursor_shape = Control.CURSOR_ARROW if button.disabled else Control.CURSOR_POINTING_HAND
+
+
+func _present_story(view: EventView, state: Dictionary, event: Dictionary, player: Dictionary, playing_id: int, pending: bool) -> void:
+	var decision := view.decision
+	var mine := view.mine
 	kicker.text = CATEGORIES[event.category]
 	title.text = event.name
-	match key[0]:
+	match view.screen:
 		"lakeGoddess":
 			_show_lake(player, decision.lakeWeaponId, event.description, mine)
 		"scrollCollector":
 			_show_collector(player, event.description, mine)
 		"mapEventCheck":
-			_show_checks(decision.kind, event.description, player, mine)
+			_show_checks(view, event.description, player)
 		"coinRainRoll":
 			details.text = event.description
 			waiting.text = "等待%s掷骰……" % player.name
@@ -268,7 +256,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 					Palette.style_primary_button(options.buttons.roll)
 					options.buttons.roll.custom_minimum_size.y = 54
 		"mapEventNotice":
-			var playing_id := int(playback.queue.current_event().get("id", 0))
 			if decision.has("lakeResult"):
 				_show_lake_result(decision)
 			elif decision.has("check"):
@@ -284,13 +271,11 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 				_claim("acknowledgeMapEvent", label, "ack")
 				options.buttons.ack.custom_minimum_size.y = 44
 		"mapEventScrollChoice", "mapEventEquipmentChoice":
-			_show_cards(kind == "mapEventScrollChoice", player, decision, mine)
+			_show_cards(view.screen == "mapEventScrollChoice", player, decision, mine)
 		"mapEventTravelChoice":
 			_show_travel(player, decision, state.map.tiles[int(decision.targetTileIndex)].label, mine)
 		"mapEventHarmonyChoice":
 			_show_harmony(player, decision.amount, mine)
-	for button: Button in options.buttons.values():
-		button.mouse_default_cursor_shape = Control.CURSOR_ARROW if button.disabled else Control.CURSOR_POINTING_HAND
 
 
 func _show_lake(player: Dictionary, weapon_id: String, story: String, mine: bool) -> void:
@@ -366,41 +351,19 @@ func _choose_amount(button: Button, count: int) -> void:
 		exchange_requested.emit(count)
 
 
-func _show_checks(kind: String, story: String, player: Dictionary, mine: bool) -> void:
+func _show_checks(view: EventView, story: String, player: Dictionary) -> void:
 	details.text = story
 	waiting.text = "等待%s选择路线并掷骰……" % player.name
-	if not mine:
-		return
-	var rules := RulesData.load_rules()
-	var choices: Dictionary = rules.events[kind].checks
-	for id: String in choices:
-		var choice: Dictionary = choices[id]
-		var price := int(choice.get("price", 0))
-		var shortfall := price - int(player.gold)
-		var requirement := "普通骰 1D6"
-		if choice.die != "normal":
-			requirement = "%s %d + 骰点" % [Checks.LABELS[choice.die], Selectors.combat_stat(player, choice.die, rules)]
-		requirement += " ≥ %d" % choice.difficulty
-		if price:
-			requirement = "先付 %d 金币　%s" % [price, requirement]
-		var benefits := PackedStringArray()
-		if choice.success.has("hp"):
-			benefits.append("生命 +%d" % choice.success.hp)
-		if choice.success.has("gold"):
-			benefits.append("金币 +%d" % Economy.gold_gain(player, choice.success.gold, rules))
-		var gain := "成功  " + "、".join(benefits)
-		var risk := "失败  生命 %d" % choice.failure.hp if choice.failure.has("hp") else "失败  不退赌注"
-		if shortfall > 0:
-			risk = "还差 %d 金币" % shortfall
-		var label := "%s　%s\n%s　%s" % [choice.name, requirement, gain, risk]
-		options.set_action(id, label, {"type": "chooseMapEventCheck", "option": id}, shortfall > 0,
-			Sprites.scaled(CHECK_ICONS[choice.die], 24))
+	for entry: Dictionary in view.check_options(player):
+		var id: String = entry.id
+		options.set_action(id, entry.label, {"type": "chooseMapEventCheck", "option": id}, entry.disabled,
+			Sprites.scaled(CHECK_ICONS[entry.die], 24))
 		var button := options.buttons[id]
 		var caption := button.get_node_or_null("Caption") as OptionText
 		if caption == null:
 			caption = OptionText.new(button, true)
-		caption.requirement.text = requirement
-		caption.show_option(choice.name, gain, risk, button.disabled)
+		caption.requirement.text = entry.requirement
+		caption.show_option(entry.name, entry.gain, entry.risk, button.disabled)
 
 
 func _show_check_result(notice: Dictionary) -> void:
@@ -413,47 +376,6 @@ func _show_check_result(notice: Dictionary) -> void:
 	results.present([Results.row(CHECK_ICONS[result.die], Checks.formula(result), tint),
 		Results.row("coin" if choice.has("price") or (result.passed and choice.success.has("gold")) else "heart",
 			result.changes, Palette.TEXT)])
-
-
-## 优先读取通知上保留的公开结果。其他奖励只使用事件边界后的发放记录。
-func _collect_rewards(notice: Dictionary, state: Dictionary, viewer: String) -> Array:
-	if notice.has("goldChange"):
-		return [LootCards.coins(notice.goldChange, "事件奖励")]
-	var entries := []
-	var owner: String = notice.playerId
-	var boundary := int(notice.get("revealAfterEventId", 0))
-	if notice.has("exchanges"):
-		for pair: Dictionary in notice.exchanges:
-			var source := "用「%s」换得" % Catalog.scroll_name(pair.offered)
-			var entry := LootCards.item("scroll", pair.received, source)
-			entry.separateSource = true
-			entries.append(entry)
-		return entries
-	if notice.kind == "requisition":
-		for transfer: Dictionary in notice.get("publicTransfers", []):
-			var from_viewer: bool = transfer.fromId == viewer
-			var source := "来自你" if from_viewer else "来自" + str(state.players[transfer.fromId].name)
-			var entry := LootCards.item("scroll", transfer.kind, source)
-			entry.fromViewer = from_viewer
-			entry.separateSource = true
-			entries.append(entry)
-		return entries
-	for ev: Dictionary in state.get("lastEvents", []):
-		if int(ev.id) <= boundary:
-			continue
-		if ev.get("playerId") == owner:
-			match ev.type:
-				"scrollGranted":
-					entries.append(LootCards.item("scroll", ev.get("kind", ""), "事件奖励", "一张卷轴"))
-				"equipmentGranted":
-					entries.append(LootCards.item("equipment", ev.kind, "事件奖励"))
-				"goldChanged":
-					if ev.get("reason") == "event" and ev.to > ev.from:
-						entries.append(LootCards.coins(ev, "事件奖励"))
-	var resume: Dictionary = notice.get("resume", {})
-	if resume.get("kind") == "equipmentChoice" and resume.choice.playerId == owner:
-		entries.append(LootCards.item("equipment", resume.choice.offered.kind, "待选择"))
-	return entries
 
 
 func _show_receipt(notice: Dictionary, event: Dictionary, mine: bool, recipient: String, hand_pending: bool) -> void:

@@ -1,6 +1,11 @@
 extends "res://tests/support/map_phase_case.gd"
 
+const EventView = preload("res://scripts/client/ui/map_event/map_event_view.gd")
+const Results = preload("res://scripts/client/ui/map_event/map_event_results.gd")
+
+
 func run() -> void:
+	_test_event_identity()
 	state.map.regions.append({"id": "summit", "name": "山巅", "startIndex": 64, "endIndex": 95,
 		"entryIndex": 65, "gateIndex": 64, "bossEnemyId": "dragon", "requirements": []})
 	state.map.tiles = []
@@ -18,6 +23,35 @@ func run() -> void:
 	_test_events()
 	await _test_event_items()
 	_test_pickups()
+
+
+func _test_event_identity() -> void:
+	var snapshot := {"phase":_notice(), "turn":7}
+	var notice: Dictionary = snapshot.phase.notice
+	notice.kind = "commerceOutpost"
+	notice.revealAfterEventId = 6
+	var start := EventView.new(snapshot, A)
+	check.call(start.key == ["mapEventNotice", 7, A, A, "commerceOutpost", 6], "同一事件按回合、本席、玩家和揭晓边界绑定")
+	snapshot.phase = _event_choice("mapEventTravelChoice")
+	var choice := EventView.new(snapshot, A)
+	check.call(choice.continues(start.key) and choice.key == ["mapEventTravelChoice", 7, A, A, "commerceOutpost", 0, 3],
+		"同一事件进入选择复用插画，保留效果序号与落点")
+	check.call(not EventView.new(snapshot, B).continues(start.key), "换席不能复用上席的事件进度")
+	snapshot.turn += 1
+	check.call(not EventView.new(snapshot, A).continues(start.key), "跨回合相同事件重新揭晓")
+	snapshot.phase = {"kind":"mapEventNotice", "notice":notice}
+	for flag: String in ["rollPending", "checkPending", "exchangePending", "lakeWeaponId"]:
+		notice[flag] = true
+		var subview := EventView.new(snapshot, B)
+		check.call(subview.notice and not subview.mine and subview.check_options({}).is_empty()
+			and subview.key[0] == {"rollPending":"coinRainRoll", "checkPending":"mapEventCheck",
+				"exchangePending":"scrollCollector", "lakeWeaponId":"lakeGoddess"}[flag], "子画面沿用通知揭晓权限 " + flag)
+		notice.erase(flag)
+	snapshot.lastEvents = [{"id":6, "type":"scrollGranted", "playerId":A, "kind":"guard"},
+		{"id":7, "type":"scrollGranted", "playerId":B, "kind":"guard"},
+		{"id":8, "type":"scrollGranted", "playerId":A, "kind":"might"}]
+	var items := Results.rewards(notice, snapshot, A)
+	check.call(items.size() == 1 and items[0].name == Catalog.scroll_name("might"), "只收集揭晓边界后的本事件受领人奖励")
 
 
 func _test_events() -> void:

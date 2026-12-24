@@ -31,6 +31,7 @@ func attach(parent: Node, playback: Playback, board: Board, battle: Battle) -> v
 	_board = board
 	_battle = battle
 	parent.add_child(event_audio)
+	playback.queue.event_completed.connect(event_audio.beats.completed)
 	preview.stream = EventAudio.LAND
 	preview.bus = &"SFX"
 	parent.add_child(preview)
@@ -51,7 +52,7 @@ func apply_mute(muted: bool, music_muted: bool) -> void:
 	lobby_music.muted = music_muted
 	battle_music.muted = music_muted
 	campfire.muted = muted
-	event_audio.volume_linear = 0.0 if muted else 1.0
+	event_audio.muted = muted
 
 
 ## 总线调节保留各播放器的混音和淡入淡出。失焦只临时静音，不覆盖玩家选择。
@@ -93,7 +94,7 @@ func present_music(local_duo: bool, state: Dictionary, resumed: bool) -> void:
 
 
 func present_event(viewer: String) -> void:
-	event_audio.present(_playback.queue.current_event(), _playback.queue.progress(), viewer, _battle.viewer_side)
+	event_audio.beats.present(_playback.queue, viewer, _battle.viewer_side, _board.movement_steps())
 
 
 func reset_music(keep_board: bool, keep_event: bool) -> void:

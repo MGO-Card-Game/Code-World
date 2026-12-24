@@ -37,16 +37,16 @@ func _check_turn_audio(main: Node, client: Client) -> void:
 			var message: Dictionary = JSON.parse_string(sim.packets[peer].get_string_from_utf8())
 			client._handle_message(message)
 			var mine: bool = client.room.seat == client.room.state.activePlayerId
-			check.call(main.playback.queue.current_event().type == event_type and sound.playing == mine
-				and (not mine or sound.stream == sound.YOUR_TURN), "联机只提醒行动席 " + event_type + peer)
+			check.call(main.playback.queue.current_event().type == event_type and sound.playing() == mine
+				and (not mine or sound.latest.stream == sound.YOUR_TURN), "联机只提醒行动席 " + event_type + peer)
 			if mine:
-				var cue: AudioStreamPlayback = sound.get_stream_playback()
+				var cue: AudioStreamPlayback = sound.latest.get_stream_playback()
 				main._process(0.05)
 				client._handle_message(message)
-				check.call(cue != null and sound.get_stream_playback() == cue, "重复广播不重播回合提示")
+				check.call(cue != null and sound.latest.get_stream_playback() == cue, "重复广播不重播回合提示")
 				main._skip_playback()
 				client._handle_message(message)
-				check.call(not sound.playing, "跳过演出后不补播回合提示")
+				check.call(not sound.playing(), "跳过演出后不补播回合提示")
 			main._on_leave_room()
 
 

@@ -120,7 +120,7 @@ func run() -> void:
 	check.call(forge.stage.is_visible_in_tree() and forge.wallet.text.contains("240") and forge.leave.disabled
 		and not forge.submit.visible and not main.roster.cast.visible, "落锤前不提前显示扣费，材料不会播放出牌演出")
 	main._process(0.36)
-	check.call(main.audio.event_audio.stream == main.audio.event_audio.FORGE and forge.wallet.text.contains("160"),
+	check.call(main.audio.event_audio.latest.stream == main.audio.event_audio.FORGE and forge.wallet.text.contains("160"),
 		"落锤时同步声音与扣费")
 	client._publish_local_room()
 	main._process(1.60)

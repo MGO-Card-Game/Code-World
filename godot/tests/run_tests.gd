@@ -96,7 +96,12 @@ func _run() -> void:
 
 ## 先走实际客户端，再让界面测试接管派发回调。
 func _run_client_cases(main: Node, client: Client, group: String) -> void:
+	var previous := client.load_settings()
 	if group in ["", "session"]:
+		_check(main.audio.event_audio.muted and not main.audio.event_audio.playing()
+			and not main.audio.lobby_music.playing and not main.audio.campfire.playing, "旧静音档案加载时尚未播放任何声音")
+		# 旧档初始静音。真正启用音效后核对实际声部，最后恢复设置页需要的旧偏好。
+		main._on_mute_toggled(false, previous.music_muted)
 		await LocalGameTests.new(_check, main, client).run()
 	if group in ["", "battle"]:
 		await ScrollCastTests.new(_check, main, client).run()
@@ -116,6 +121,7 @@ func _run_client_cases(main: Node, client: Client, group: String) -> void:
 	if group in ["", "session"]:
 		await LocalDebugTests.new(_check, main, client).run()
 		await RoomViews.new(_check).run(main, client)
+		main._on_mute_toggled(previous.muted, previous.music_muted)
 		await SettingsTests.new(_check, main, client).run()
 
 

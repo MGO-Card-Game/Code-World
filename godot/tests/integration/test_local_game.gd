@@ -124,13 +124,13 @@ func _test_turn_draw() -> void:
 	game._state.phase = {"kind":"turnComplete"}
 	client.dispatch({"type":"endTurn"})
 	var sound = main.audio.event_audio
-	check.call(sound.playing and sound.stream == sound.YOUR_TURN, "本机换手时提醒接手的旅者")
+	check.call(sound.playing() and sound.latest.stream == sound.YOUR_TURN, "本机换手时提醒接手的旅者")
 	check.call(client.room.seat == A and client.room.state.players[A].scrolls.size() == 5
 		and not client.room.state.lastEvents.any(func(e): return e.type == "scrollGranted"), "后手的第一次行动仍只有起手牌")
 	main._skip_playback()
 	game._state.phase = {"kind":"turnComplete"}
 	client.dispatch({"type":"endTurn"})
-	check.call(sound.playing and sound.stream == sound.YOUR_TURN, "换回先手席时在补牌前再次提醒")
+	check.call(sound.playing() and sound.latest.stream == sound.YOUR_TURN, "换回先手席时在补牌前再次提醒")
 	await _settle()
 	var hand: Array = client.room.state.players[B].scrolls
 	var id: String = hand.back().instanceId
@@ -289,8 +289,8 @@ func _test_spring() -> void:
 		and not main.router.info.visible, "泉水复用中央骰子翻滚，掷骰时保留原生命")
 	main._process(0.17 / main._presentation_rate)
 	check.call(travel.dice.get_child(0)._face == 4 and not travel.dice.get_child(0).uses_d20
-		and main.audio.event_audio.stream == main.audio.event_audio.LAND
-		and main.audio.event_audio.playing and card.hp_text.text == "7/20", "泉水 D6 落定与音效同步")
+		and main.audio.event_audio.latest.stream == main.audio.event_audio.LAND
+		and main.audio.event_audio.playing() and card.hp_text.text == "7/20", "泉水 D6 落定与音效同步")
 	main._process(0.44 / main._presentation_rate)
 	check.call(not travel.visible and card.hp_text.text == "15/20" and main.router.guidance.text.contains("+8")
 		and not main.router.end_turn.visible, "掷骰动画结束后再更新血条并显示实际恢复量")

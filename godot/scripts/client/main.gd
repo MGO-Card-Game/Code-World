@@ -131,6 +131,7 @@ func _bind_presentation() -> void:
 	inputs.skip_requested.connect(_skip_playback)
 	inputs.selection_cleared.connect(_sync_map_center)
 	playback.queue.restarted.connect(_clear_game_ui)
+	presentation_rate_changed.connect(func(rate: float) -> void: audio.event_audio.paused = rate == 0.0)
 	presentation_rate_changed.connect(func(rate: float) -> void: roster.presentation_rate = rate)
 	presentation_rate_changed.connect(func(rate: float) -> void: battle_panel.presentation_rate = rate)
 	presentation_rate_changed.connect(outcome_overlay.set_presentation_rate)

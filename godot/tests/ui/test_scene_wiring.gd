@@ -20,10 +20,10 @@ func _init(check_fn: Callable) -> void:
 func run(main: Node, client: Client) -> void:
 	check.call(main.lobby_panel.is_visible_in_tree(), "lobby initially visible")
 	check.call(not main.status_chip.visible, "空闲大厅隐藏连接状态")
-	check.call(main.lobby_panel.mute_button.text == "关" and is_zero_approx(main.audio.event_audio.volume_linear), "启动时恢复静音并同步音量")
+	check.call(main.lobby_panel.mute_button.text == "关" and main.audio.event_audio.muted and not main.audio.event_audio.playing(), "启动时恢复静音并同步音量")
 	check.call(not main.audio.lobby_music.playing and not main.audio.campfire.playing, "旧静音档案不提前播放大厅音乐和篝火")
 	main.lobby_panel.mute_button.pressed.emit()
-	check.call(main.lobby_panel.mute_button.text == "开" and is_equal_approx(main.audio.event_audio.volume_linear, 1.0)
+	check.call(main.lobby_panel.mute_button.text == "开" and not main.audio.event_audio.muted
 		and not client.load_muted() and client.load_player_name() == "青岚", "开启音效后保存偏好并保留身份")
 	check.call(main.lobby_panel.music_button.text == "关" and main.audio.map_music.values().all(func(track): return track.muted) and client.load_music_muted(),
 		"只开启音效时，音乐保持静音")
@@ -82,7 +82,7 @@ func _test_map_music(main: Node, room: Dictionary) -> void:
 				"%s 从 A 开始，单曲不独立循环" % region)
 	var player: AudioStreamPlayer = main.audio.map_music.foothill
 	var mist: AudioStreamPlayer = main.audio.map_music.mountainside
-	check.call(player.bus == &"Music" and main.audio.event_audio.bus == &"SFX" and player.playing
+	check.call(player.bus == &"Music" and main.audio.event_audio.voices.all(func(v): return v.bus == &"SFX") and player.playing
 		and player.stream.loop and player.stream.get_length() > 90.0, "山脚曲循环播放且与事件音效分流")
 	check.call(mist.bus == &"Music" and mist.stream.loop and mist.stream.get_length() > 90.0 and not mist.playing,
 		"山腰曲独立循环，山脚开局时不提前响")
@@ -121,7 +121,7 @@ func _test_map_music(main: Node, room: Dictionary) -> void:
 	var playing := peak.get_stream_playback()
 	main.lobby_panel.mute_toggled.emit(false, true)
 	check.call(peak.muted and main.audio.battle_music.muted and not main.audio.campfire.muted
-		and is_equal_approx(main.audio.event_audio.volume_linear, 1.0), "切换音乐静音独立于事件和篝火音效")
+		and not main.audio.event_audio.muted, "切换音乐静音独立于事件和篝火音效")
 	main.lobby_panel.mute_toggled.emit(false, false)
 	check.call(not peak.muted and peak.get_stream_playback() == playing, "恢复音乐不重启峰顶曲单")
 	main._on_room_changed(summit.merged({"resumed": true}))

@@ -124,7 +124,7 @@ func _map() -> void:
 	Pointer.click_button(button)
 	main.board.movement_picker.choose_tile(14)
 	check.call(cast.is_visible_in_tree() and cast.cards[0].card_name == "任意门" and cast.caster.text == state.players[B].name
-		and cast.effects[0].text.contains(state.map.tiles[14].label) and main.audio.event_audio.stream == main.audio.event_audio.CAST
+		and cast.effects[0].text.contains(state.map.tiles[14].label) and main.audio.event_audio.latest.stream == main.audio.event_audio.CAST
 		and not main.router.info.visible and not main.board.summary.visible, "地图亮牌显示出牌人和落点，隐藏中央旁白")
 	check.call(not client.room.state.lastEvents[0].has("castCards") and cast._origins.has("anywhereDoor"),
 		"保留手牌起点，房主事件没有演出字段")

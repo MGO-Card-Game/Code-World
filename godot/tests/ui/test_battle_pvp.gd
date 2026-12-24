@@ -144,10 +144,10 @@ func _test_public_casts() -> void:
 		main._process(main.playback.queue.remaining_ms() / 1000.0 / main._presentation_rate)
 		check.call(not panel.cast.visible and panel.cast.badges.is_empty(), "战斗结束清理出牌 " + viewer)
 		if viewer == C:
-			check.call(main.audio.event_audio._played_id == 2, "spectator hears neither winner nor loser cue")
+			check.call(main.audio.event_audio.latest.event_id == 2, "spectator hears neither winner nor loser cue")
 		else:
 			var sound = main.audio.event_audio.VICTORY if viewer == B else main.audio.event_audio.DEFEAT
-			check.call(main.audio.event_audio.stream == sound, "PvP outcome matches the receiving seat")
+			check.call(main.audio.event_audio.latest.stream == sound, "PvP outcome matches the receiving seat")
 	main._skip_playback()
 
 
@@ -281,7 +281,7 @@ func _play_to_battle_end() -> void:
 	main._process(main.playback.queue.remaining_ms() / 1000.0)
 	check.call(main.playback.queue.current_event().type == "battleEnded" and panel.visible and not outcome.visible, "battleEnded owns full slot")
 	check.call(not panel.side_a.attack_ring_visible and not panel.side_b.attack_ring_visible and not panel.side_a.is_attacking and not panel.side_b.is_attacking, "battleEnded clears the attack stance for both PvP seats")
-	check.call(main.audio.event_audio.stream == main.audio.event_audio.DEFEAT, "losing PvP seat hears defeat")
+	check.call(main.audio.event_audio.latest.stream == main.audio.event_audio.DEFEAT, "losing PvP seat hears defeat")
 
 
 func _test_ending(skip: bool) -> void:

@@ -215,11 +215,11 @@ func test_travel(main: Node, state: Dictionary) -> void:
 	_check.call(not main.inspect_overlay.visible and main.board._tile_buttons[0].is_visible_in_tree(),
 		"the gate stays visible without intel interrupting the roll")
 	main._process(0.27)
-	var sound: AudioStreamPlayback = main.audio.event_audio.get_stream_playback()
-	_check.call(sound != null and main.audio.event_audio.stream == main.audio.event_audio.LAND, "map die lands with one sound")
+	var sound: AudioStreamPlayback = main.audio.event_audio.latest.get_stream_playback()
+	_check.call(sound != null and main.audio.event_audio.latest.stream == main.audio.event_audio.LAND, "map die lands with one sound")
 	_check.call(travel.dice.get_child(0)._face == 2 and not travel.lines.visible, "landed roll shows its face without a caption")
 	_broadcast(client, room)
-	_check.call(main.audio.event_audio.get_stream_playback() == sound, "repeat broadcast preserves the same playing sound")
+	_check.call(main.audio.event_audio.latest.get_stream_playback() == sound, "repeat broadcast preserves the same playing sound")
 	main._process(0.43)
 	_check.call(not travel.dice.visible and travel.lines.is_visible_in_tree() and main.roster.visible
 		and main.router.visible and main.board_controls.region_title.is_visible_in_tree() and not main.router.movement_die.visible,
@@ -231,7 +231,7 @@ func test_travel(main: Node, state: Dictionary) -> void:
 	_broadcast(client, room)
 	_check.call(main.board._positions.player1 == 0 and main.board._tile_buttons[0].get_node("player1").position == mid, "refresh restores current tile and in-flight offset")
 	main._skip_playback()
-	_check.call(main.board._positions.player1 == 1 and not main.board.travel.visible and not main.audio.event_audio.playing, "skip releases final pawn and stops cue")
+	_check.call(main.board._positions.player1 == 1 and not main.board.travel.visible and not main.audio.event_audio.playing(), "skip releases final pawn and stops cue")
 	_check.call(main.outcome_overlay.visible, "skipping travel reveals the waiting decision immediately")
 
 	state.phase = {"kind": "awaitingRoll"}
@@ -264,7 +264,7 @@ func test_travel(main: Node, state: Dictionary) -> void:
 		and shown.all(func(die): return die.uses_d20), "两颗 D8 分别落在 8 和 3，使用相同的多面骰")
 	room.seat = "player2"
 	_broadcast(client, room)
-	_check.call(not main.audio.event_audio.playing and not main.board.travel.visible and not main.playback.is_playing(), "seat change cancels the old cue and does not replay its broadcast")
+	_check.call(not main.audio.event_audio.playing() and not main.board.travel.visible and not main.playback.is_playing(), "seat change cancels the old cue and does not replay its broadcast")
 	_check.call(main.router.visible and main.roster.visible and main.board_controls.region_title.is_visible_in_tree()
 		and not main.router.movement_die.visible and main.board.summary.visible, "seat change restores the waiting view")
 	state.lastEvents = [rolled.merged({"id": 7}, true)]
@@ -275,7 +275,7 @@ func test_travel(main: Node, state: Dictionary) -> void:
 		"其他席投掷时只展示本次骰面，不显示可操作的掷骰按钮或格名")
 	state.lastEvents = [{"id": 8, "type": "gameStarted"}]
 	_broadcast(client, room)
-	_check.call(not main.audio.event_audio.playing and main.playback.queue.current_event().id == 8 and not main.board.travel.visible, "restart with increasing event IDs interrupts old movement")
+	_check.call(not main.audio.event_audio.playing() and main.playback.queue.current_event().id == 8 and not main.board.travel.visible, "restart with increasing event IDs interrupts old movement")
 	main._skip_playback()
 	state.activePlayerId = room.seat
 	state.players.player2.position = 32

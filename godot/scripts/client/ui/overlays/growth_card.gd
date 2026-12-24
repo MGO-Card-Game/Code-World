@@ -49,7 +49,7 @@ func set_rate(speed: float) -> void:
 
 func _draw() -> void:
 	var tone: Color = TONES[_kind]
-	var active := (_button.is_hovered() or _button.has_focus()) and not _button.disabled
+	var active := (_button.is_hovered() or _button.has_focus(true)) and not _button.disabled
 	var fill := Palette.FIELD_BG.lerp(tone, 0.19 if active else 0.07)
 	draw_style_box(Palette.pixel_box(fill, Palette.GOLD_BRIGHT if active else tone.darkened(0.25), 0), Rect2(Vector2.ZERO, size))
 	var center := Vector2(floorf(size.x / 2), 0)

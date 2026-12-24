@@ -1,6 +1,6 @@
-extends RefCounted
+extends Node
 
-## 主场景保留两个引擎回调，只有返回 true 的事件才会被消费。
+## _input 只观察输入方式。快捷键仍由主场景按原顺序交给本节点处理。
 signal menu_requested(open: bool)
 signal debug_requested
 signal skip_requested
@@ -30,6 +30,7 @@ var game_menu: Button
 var room_actions: Control
 var local_menu: LocalMenu
 var space_fast := false
+var _using_pointer := false
 var _read_room: Callable
 var room: Dictionary:
 	get: return _read_room.call()
@@ -63,6 +64,41 @@ func bind_tools(controls: BoardControls, menu: Button, actions: Control, local: 
 
 func release_fast() -> void:
 	space_fast = false
+
+
+func _ready() -> void:
+	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		if not event.relative.is_zero_approx():
+			_set_pointer_mode(true)
+	elif event.is_pressed():
+		if event is InputEventMouseButton or event is InputEventScreenTouch:
+			_set_pointer_mode(true)
+		elif event is InputEventKey or event is InputEventJoypadButton:
+			_set_pointer_mode(false)
+
+
+func _set_pointer_mode(pointer: bool) -> void:
+	if _using_pointer == pointer:
+		return
+	_using_pointer = pointer
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused != null:
+		# 在同一控件上切换只改变焦点框，保留 Tab 顺序，也不会再次触发 focus_entered。
+		focused.grab_focus(pointer)
+		if focused is Roster.PlayerCard:
+			focused.sync_focus_hint()
+		elif focused is Board.BoardTile:
+			board.sync_gate_hint()
+
+
+func _on_focus_changed(control: Control) -> void:
+	# 弹窗打开和返回时的 grab_focus() 默认显示焦点框。
+	if _using_pointer and control.has_focus(true):
+		control.grab_focus(true)
 
 
 func handle_input(event: InputEvent) -> bool:

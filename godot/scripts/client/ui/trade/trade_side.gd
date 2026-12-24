@@ -247,7 +247,7 @@ func _add_row(caption: String, effect: String, texture: Texture2D, tint: Color) 
 	frame.accessibility_name = caption
 	frame.accessibility_description = effect
 	frame.draw.connect(func() -> void:
-		if frame.has_focus():
+		if frame.has_focus(true):
 			frame.draw_rect(Rect2(Vector2.ONE, frame.size - Vector2.ONE * 2), Palette.GOLD_BRIGHT, false, 2))
 	items.add_child(frame)
 	var row := HBoxContainer.new()

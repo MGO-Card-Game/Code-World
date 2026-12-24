@@ -456,14 +456,17 @@ func _rebuild_nodes() -> void:
 	if _gate_index >= 0:
 		var gate := _tile_buttons[_gate_index]
 		gate.focus_mode = Control.FOCUS_ALL
-		gate.focus_entered.connect(_focus_gate)
+		gate.focus_entered.connect(sync_gate_hint)
 		gate.focus_exited.connect(_gate_hint.hide)
 		gate.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
-func _focus_gate() -> void:
+func sync_gate_hint() -> void:
+	_gate_hint.hide()
+	if _gate_index < 0:
+		return
 	var gate := _tile_buttons[_gate_index]
-	if movement_picker.visible or gate.disabled or gate.is_hovered():
+	if not gate.has_focus(true) or movement_picker.visible or gate.disabled or gate.is_hovered():
 		return
 	if not get_global_rect().encloses(gate.get_global_rect()):
 		camera.overview()

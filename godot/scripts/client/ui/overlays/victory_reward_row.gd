@@ -88,7 +88,7 @@ func _layout() -> void:
 
 
 func _draw() -> void:
-	var hot := actionable and not disabled and (is_hovered() or has_focus())
+	var hot := actionable and not disabled and (is_hovered() or has_focus(true))
 	var line := Palette.GOLD_BRIGHT if hot else (Palette.GOLD if _pending else Palette.BORDER_WARM.darkened(0.3))
 	var fill := Palette.PANEL.lerp(Palette.WOOD, 0.65 if _pending else 0.12)
 	if hot:

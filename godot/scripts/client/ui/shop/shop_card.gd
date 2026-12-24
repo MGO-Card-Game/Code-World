@@ -128,7 +128,7 @@ func _set_button(label: String, height: int, unavailable: bool) -> void:
 
 
 func _draw() -> void:
-	var active := button.is_hovered() or button.has_focus()
+	var active := button.is_hovered() or button.has_focus(true)
 	var pressed := button.button_pressed and not button.disabled
 	var line := tint.darkened(0.3 if not active else 0.0)
 	var fill := Palette.FIELD_BG.lerp(tint, 0.07 if not active else 0.18)

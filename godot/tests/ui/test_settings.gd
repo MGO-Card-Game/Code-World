@@ -19,6 +19,8 @@ func run() -> void:
 	check.call(confirmations.is_empty(), "悬停不预告操作生效")
 	Pointer.click_button(main.lobby_settings)
 	await _settle()
+	check.call(panel.sliders.master.has_focus() and not panel.sliders.master.has_focus(true),
+		"鼠标打开设置时可直接调节音量，不显示焦点框")
 	main._open_settings(main.lobby_settings)
 	check.call(panel.is_visible_in_tree() and panel.sliders.master.has_focus()
 		and main.get_global_rect().encloses(panel.frame.get_global_rect()), "大厅设置居中且可键盘操作")
@@ -76,7 +78,7 @@ func run() -> void:
 	Pointer.click_button(main.lobby_panel.local_button)
 	check.call(panel.visible and not main.game_panel.visible, "设置遮挡下层点击")
 	_key(KEY_ESCAPE)
-	check.call(not panel.visible and main.lobby_settings.has_focus() and client.load_settings().master == 80
+	check.call(not panel.visible and main.lobby_settings.has_focus(true) and client.load_settings().master == 80
 		and client.load_music_muted(), "Esc 收起后立即保存并还原焦点")
 	Pointer.click_button(main.lobby_panel.music_button)
 	check.call(panel.sliders.music.value == 50 and _gain("Music", 0.5), "快捷开关恢复上次非零音量")
@@ -88,7 +90,8 @@ func run() -> void:
 		and client.load_fast_playback() == old_speed and client.load_player_name() == player_name,
 		"恢复默认不变更昵称和倍速")
 	Pointer.click_button(panel.done)
-	check.call(not panel.visible, "完成返回大厅")
+	check.call(not panel.visible and main.lobby_settings.has_focus() and not main.lobby_settings.has_focus(true),
+		"鼠标点完成返回大厅，设置入口不显示焦点框")
 
 	client.start_local_game(108)
 	await _settle()

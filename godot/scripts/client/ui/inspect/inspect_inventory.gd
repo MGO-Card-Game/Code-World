@@ -68,7 +68,7 @@ class Slot extends Button:
 				draw_texture(Sprites.FORGED, Vector2(size.x - 18, 33))
 		draw_string(Palette.FONT, Vector2(0, size.y - 7), info.get("name", "未装备"), HORIZONTAL_ALIGNMENT_CENTER,
 			size.x, 12, Palette.MUTED if disabled else Palette.TEXT)
-		if button_pressed or has_focus():
+		if button_pressed or has_focus(true):
 			draw_rect(rect.grow(-1), Palette.GOLD_BRIGHT, false, 2)
 
 

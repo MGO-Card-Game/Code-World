@@ -177,9 +177,12 @@ class PlayerCard extends StatButton:
 		focus_hint.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.TOOLTIP_BG, Palette.BORDER_WARM, 6))
 		focus_hint.hide()
 		add_child(focus_hint)
-		focus_entered.connect(func() -> void: focus_hint.visible = not is_hovered() and not focus_hint.text.is_empty())
+		focus_entered.connect(sync_focus_hint)
 		focus_exited.connect(focus_hint.hide)
 		pressed.connect(focus_hint.hide)
+
+	func sync_focus_hint() -> void:
+		focus_hint.visible = has_focus(true) and not is_hovered() and not focus_hint.text.is_empty()
 
 	func place_at(local: bool, slot: int) -> void:
 		hp_bar.large = local

@@ -267,8 +267,12 @@ func _test_stage_progress() -> void:
 			check.call(viewport.gui_get_hovered_control() == card and card.tooltip_text.contains(
 				"%s · 已绕场 %d/%d 圈" % [region.name, goal - 1, goal]), "悬停进度图标可读本席实际进度 " + region.id)
 		Pointer.hover_at(viewport, Vector2(4, 4))
-		card.grab_focus()
-		check.call(card.focus_hint.is_visible_in_tree() and card.focus_hint.text.contains(region.name), "键盘聚焦提示进度 " + region.id)
+		for step in 40:
+			if card.has_focus(true):
+				break
+			Pointer.key(viewport, KEY_TAB)
+		check.call(card.has_focus(true) and card.focus_hint.is_visible_in_tree()
+			and card.focus_hint.text.contains(region.name), "键盘聚焦提示进度 " + region.id)
 		var gate := board._tile_buttons[0]
 		gate.grab_focus()
 		check.call(not card.focus_hint.visible and board._gate_hint.is_visible_in_tree()

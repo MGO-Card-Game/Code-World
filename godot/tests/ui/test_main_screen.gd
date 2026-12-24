@@ -341,6 +341,37 @@ func _activate_by_tab(button: Button) -> void:
 	check.call(false, "Tab 无法到达 %s" % button.get_path())
 
 
+func _test_traveler_focus() -> void:
+	var card = main.roster._cards[A]
+	var viewport := main.get_viewport()
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(250, 265)
+	motion.relative = Vector2(10, 5)
+	viewport.push_input(motion, true)
+	check.call(card.has_focus() and not card.has_focus(true) and not card.focus_hint.visible,
+		"切到鼠标时隐藏旅者焦点框与进度提示，保留键盘当前位置")
+	Pointer.key(viewport, KEY_ENTER)
+	check.call(card.has_focus(true) and main.roster.info_card.visible, "回车从原位置继续操作并恢复焦点框")
+	# 展开时信息卡覆盖右半区。点左侧头像才能命中原按钮。
+	Pointer.click_at(viewport, card.hp_bar.get_global_rect().get_center())
+	check.call(not main.roster.info_card.visible and card.has_focus() and not card.has_focus(true),
+		"鼠标点击同一个旅者时不保留键盘框")
+	Pointer.click_button(card)
+	await Pointer.settle(main)
+	Pointer.click_button(main.roster.info_card)
+	await Pointer.settle(main)
+	var close: Button = main.inspect_overlay.close_button
+	check.call(close.is_visible_in_tree() and close.has_focus() and not close.has_focus(true),
+		"鼠标打开档案不显示关闭按钮的焦点框")
+	Pointer.click_button(close)
+	await Pointer.settle(main)
+	check.call(not main.inspect_overlay.visible and card.has_focus() and not card.has_focus(true)
+		and not card.focus_hint.visible and card.hp_bar.active, "鼠标关闭档案只保留行动席圆环")
+	Pointer.key(viewport, KEY_TAB)
+	var next := viewport.gui_get_focus_owner()
+	check.call(next != null and next != card and next.has_focus(true), "切回 Tab 导航时下一控件恢复焦点框")
+
+
 func _test_map_input(actions: Array[Dictionary]) -> void:
 	Pointer.hover_at(main.get_viewport(), Vector2(240, 260))
 	# 预览灵活行动会走实际环路，补全原本只展示门与营地的山脚地图。
@@ -372,7 +403,9 @@ func _test_map_input(actions: Array[Dictionary]) -> void:
 	check.call(main.inspect_overlay.visible and main.inspect_overlay.title.text == state.players[A].name
 		and main.inspect_overlay.close_button.has_focus(), "键盘查看旅者档案，焦点进入档案")
 	Pointer.key(main.get_viewport(), KEY_ESCAPE)
-	check.call(main.roster._cards[A].has_focus() and not main.local_menu.visible, "Esc 从档案回到旅者，不打开菜单")
+	check.call(main.roster._cards[A].has_focus(true) and main.roster._cards[A].focus_hint.visible
+		and not main.local_menu.visible, "Esc 从档案回到旅者，显示焦点与进度，不打开菜单")
+	await _test_traveler_focus()
 	actions.clear()
 	_activate_by_tab(main.router.movement_die)
 	check.call(actions == [{"type": "rollMovement"}], "十张手牌时 Tab 仍可掷骰")

@@ -66,13 +66,13 @@ const SettingsPanel = preload("res://scripts/client/ui/lobby/settings_panel.gd")
 @onready var shop_casino_overlay := overlay_host.shop_casino_overlay
 @onready var map_event_overlay := overlay_host.map_event_overlay
 @onready var inspect_overlay := overlay_host.inspect_overlay
+@onready var inputs := InputRouter.new()
 
 var _presentation_rate := 1.0
 var _current_room: Dictionary = {}
 var _notice_timeout := -1.0
 var playback := Playback.new()
 var audio := AudioDirector.new()
-var inputs := InputRouter.new()
 var _preferences := {}
 var _save_delay := Timer.new()
 var _settings_origin: Button
@@ -125,6 +125,8 @@ func _bind_presentation() -> void:
 	overlay_host.presentation_changed.connect(_on_overlays_changed)
 	inputs.bind_game(GameClient, _room_snapshot, playback, game_panel, board, roster, router, overlay_host)
 	inputs.bind_tools(board_controls, game_menu, room_actions, local_menu)
+	# 最后加入的子节点先看见输入，弹窗消费 Esc 前也能切回键盘提示。
+	add_child(inputs)
 	inputs.fullscreen_requested.connect(_toggle_fullscreen)
 	inputs.menu_requested.connect(_set_local_menu)
 	inputs.debug_requested.connect(_open_local_debug)

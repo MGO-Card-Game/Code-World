@@ -19,7 +19,7 @@ var _tone: Color
 var _picture: Texture2D
 var _glyph: Texture2D
 var _slide: Tween
-var _over := false
+var _highlighted := false
 
 
 func _init(id: String) -> void:
@@ -49,10 +49,8 @@ func _init(id: String) -> void:
 	accessibility_name = "%s · %s · %s" % [info.name, rarity, info.categoryName]
 	accessibility_description = Catalog.detail_text(info)
 	tooltip_text = accessibility_description if accessibility_description != info.description else ""
-	mouse_entered.connect(_hover.bind(true))
-	mouse_exited.connect(_hover.bind(false))
-	focus_entered.connect(_refresh)
-	focus_exited.connect(_refresh)
+	# 焦点留在同一张牌上时，切换输入方式也会重绘按钮。
+	draw.connect(_sync_highlight)
 
 
 func _label(label: Label, caption: String, rect: Rect2, tint: Color, pixels := 12) -> void:
@@ -73,27 +71,28 @@ func set_selected(active: bool) -> void:
 		_refresh()
 
 
-func _hover(active: bool) -> void:
-	_over = active
-	_refresh()
+func _sync_highlight() -> void:
+	var active := not disabled and (is_hovered() or has_focus(true))
+	if _highlighted != active:
+		_highlighted = active
+		_refresh()
 
 
 func _refresh() -> void:
 	face.queue_redraw()
 	if _slide != null:
 		_slide.kill()
-	var rise := 10 if selected else (5 if not disabled and (_over or has_focus()) else 0)
+	var rise := 10 if selected else (5 if _highlighted else 0)
 	_slide = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_slide.tween_property(face, "position:y", 10 - rise, 0.12)
 
 
 func _draw_face() -> void:
-	var bright := not disabled and (_over or has_focus())
-	var border := Palette.GOLD_BRIGHT if selected else (_tone.lightened(0.24) if bright else _tone)
+	var border := Palette.GOLD_BRIGHT if selected else (_tone.lightened(0.24) if _highlighted else _tone)
 	var ground: Color = Palette.RARITY_GROUND[rarity]
 	var rect := Rect2(Vector2.ZERO, face.size)
 	face.draw_rect(Rect2(3, 6, WIDTH - 6, HEIGHT - 2), Color(Palette.INK, 0.86))
-	var fill := Palette.INK.lerp(ground, 0.34 if bright or selected else 0.19)
+	var fill := Palette.INK.lerp(ground, 0.34 if _highlighted or selected else 0.19)
 	face.draw_style_box(Palette.pixel_box(fill, border, 0, ground.darkened(0.35)), rect)
 	face.draw_rect(rect.grow(-9), Color(border, 0.27), false, 1)
 	Art.halo(face, PICTURE.get_center(), 104, ground)

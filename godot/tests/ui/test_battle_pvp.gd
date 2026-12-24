@@ -172,6 +172,10 @@ func _check_waiting_for(player_name: String) -> void:
 
 func _test_choices() -> void:
 	_broadcast(A)
+	var clock = main.audio.event_audio.beats
+	var cues := []
+	var observe := func(id: int, key: StringName, index: int) -> void: cues.append([id, key, index])
+	clock.reached.connect(observe)
 	var snapshot: Dictionary = main._current_room.state
 	var before := snapshot.duplicate(true)
 	var active := Battle.BattleView.new(snapshot, A, main.playback, false)
@@ -224,6 +228,8 @@ func _test_choices() -> void:
 	_broadcast(B)
 	check.call(panel.count_badge.visible and panel.count_badge.text == "2" and panel.confirm.accessibility_name == "出牌并提交" and panel.hand.get_child(0).button_pressed and panel.hand.get_child(1).button_pressed, "B keeps multi-select draft on rebroadcast")
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "b", "instanceIds": ["scroll-4", "scroll-3"]})
+	clock.reached.disconnect(observe)
+	check.call(cues.is_empty() and not main.audio.event_audio.playing(), "攻防秘密提交、切席和重复状态均无类型或数量提示")
 
 
 func _test_handover() -> void:

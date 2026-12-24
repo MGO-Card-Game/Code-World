@@ -256,6 +256,10 @@ func _evolution() -> void:
 			if level == 2:
 				check.call(forge.stage.evolving and not forge.submit.visible and forge.leave.disabled
 					and forge.wallet.text == "140 金币" and not forge.preview.text.contains("里·鬼切"), "落锤前保留原刀与余额")
+				var strikes := []
+				var clock = main.audio.event_audio.beats
+				var observe := func(_id: int, key: StringName, _index: int) -> void: strikes.append(key)
+				clock.reached.connect(observe)
 				main._process(1.26)
 				await _settle()
 				var elapsed: float = forge.stage.progress
@@ -266,6 +270,8 @@ func _evolution() -> void:
 				check.call(is_equal_approx(forge.stage.progress, elapsed), "重复快照不重新播放进化")
 				main._process(0.80)
 				await _settle()
+				clock.reached.disconnect(observe)
+				check.call(strikes == [&"forge", &"awaken"], "同一次进化先落锤再揭晓，重复广播不补拍")
 				check.call(forge.preview.text.contains("里·鬼切") and forge.detail.text.contains("按对方防御总值的一半抵扣，向下取整"), "斩开鬼面后显示进化效果")
 				await _shot("oni-awakened")
 			else:

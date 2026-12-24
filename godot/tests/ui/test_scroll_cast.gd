@@ -203,6 +203,10 @@ func _traps() -> void:
 	await _settle()
 	check.call(board._tile_buttons[3].has_node("Trap") and board._tile_buttons[9].has_node(A), "切回地图保留陷阱和驻留小人")
 	await _shot("traps")
+	var beats := []
+	var sound = main.audio.event_audio
+	var observe := func(_id: int, key: StringName, step: int) -> void: beats.append([key, step])
+	sound.beats.reached.connect(observe)
 	game._state.players[B].forcedMovementRoll = 2
 	client.dispatch({"type":"rollMovement"})
 	await _settle()
@@ -216,6 +220,9 @@ func _traps() -> void:
 		"踩中时移除标记并展示陷阱种类和效果")
 	_advance(405)
 	await _settle()
+	sound.beats.reached.disconnect(observe)
+	check.call(beats == [[&"roll",0], [&"land",0], [&"step",2], [&"trapSnap",0]]
+		and sound.latest.cue == &"land", "实走两格的长帧保留终点，踩中陷阱没有展卷声")
 	await _shot("trap-triggered")
 	main._skip_playback()
 	check.call(not cast.visible and client.room.state.phase.kind == "springRoll" and game._state.players[B].hp == 18

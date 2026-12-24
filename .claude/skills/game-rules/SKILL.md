@@ -35,15 +35,15 @@ user-invocable: true
 
 查 `godot/data/content_catalog.json` 的 `keywords`、`keywordOrder` 和 `ruleTerms`。效果对应 `godot/data/rules_data.json` 和 `godot/scripts/shared/rules/` 中的处理器。
 
-收词判据和措辞标准见 [references/keywords.md](references/keywords.md)。其中的 TypeScript 推导逻辑和测试清单仅记录旧 Web 原型，当前 Godot 用例见 `godot/tests/`。
+写卡、改词或评审时，先读[项目共用的卡面与规则术语](../../../.agents/skills/dicebound-card-rules/SKILL.md)。关键词、攻防总值、伤害和卷轴时机都按这份规范核对。
 
 ## 三、加一张卡
 
 1. 按 `docs/guides/content-extension.md` 在 `content_catalog.json` 与 `rules_data.json` 使用同一 ID，核对抽取池、分类和使用条件。
 2. **能用声明式 `effects` 就别写函数**。写不了才用 `custom` / 装备钩子；只有两个以上效果共享同一种稳定语义时，才把它提升成新的通用效果类型。
-3. **想清楚多张叠加怎么合并**。一回合可以打任意张卷轴（GameRule §8.5），累加类求和、`dieSides`/`minimumRoll`/`fixedRoll` 取最大、`rollTwice` 只启用一次——这几种换顺序结果不变，所以不需要优先级。带副作用的 `directDamage` 和 `custom` 按提交顺序结算。
-4. 按 [references/keywords.md](references/keywords.md) 写描述，核对目录中的关键字与实际效果。
-5. 从仓库根目录跑 `godot --headless --path godot --script res://tests/run_tests.gd`。首次导入、单元测试和整局验证见 `godot/README.md` 的「内容同步与测试」。
+3. **核对多张叠加**。一轮可以打多张卷轴，按 `docs/guides/game-rules.md` §8.5 和 `battle_round.gd` 核对取值和顺序。先结算攻击方，再结算防守方。同一方按提交顺序处理，战斗提前结束时不再结算后续效果。
+4. 按[共用规范](references/keywords.md)写描述，核对目录中的关键字与实际效果。
+5. 从仓库根目录按 [Godot 测试入口](../../../godot/README.md#按改动选择测试)选择与改动相关的检查。
 
 ### 新增卡会打乱随机流
 
@@ -51,10 +51,8 @@ user-invocable: true
 
 ## 四、两条容易踩的语义
 
-这两条在引擎里是不同管线，写卡和读卡都不能混：
-
-- **「损失生命」不是「受到伤害」**。损失走 `battle_round.gd` 的 `_lose_hp`，不触发 `beforeDamage`，减伤装备接不住；伤害走 `deal_battle_damage`。走错管线的话，灰铁胸甲会拿自损白吃掉一次充能，不灭王铠还会替你挡住自己的代价。
-- **「攻击 +2」不是「本次攻击 +3」**。前者是 `statBonus`（永久属性），后者是 `flatBonus`（单次投骰）。牌面上只差两个字，量纲完全不同。
+- **生命代价与伤害**。「失去 N 点生命」直接走 `_lose_hp`，跳过受击与保命。普通伤害走 `deal_battle_damage`，预留的真实伤害走 `deal_true_damage`，两者共用致命判定。
+- **属性与总值**。永久成长写「基础攻击 +1」。装备或赐福改变当前属性写「攻击 +2」。战斗中的 `flatBonus` 写「本次攻击总值 +3」。防御同理。
 
 血量一律读上下文的 `ownHp` / `opponentHp`，不要读 `player.hp`——PvP 期间战斗血量在 `battle.hpA` / `hpB` 上，`player.hp` 不动。
 

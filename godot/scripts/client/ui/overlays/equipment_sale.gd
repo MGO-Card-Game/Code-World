@@ -220,10 +220,11 @@ func _refresh() -> void:
 
 
 func cancel_sale() -> bool:
-	if not is_visible_in_tree() or _locked:
+	if not is_visible_in_tree():
 		return false
-	clear()
-	closed.emit()
+	if not _locked:
+		clear()
+		closed.emit()
 	return true
 
 

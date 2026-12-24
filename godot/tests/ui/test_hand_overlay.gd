@@ -324,6 +324,9 @@ func _equipment_sale(place: String) -> void:
 	await _shot("equipment-remove-" + place)
 	main._on_decision_request_pending(true)
 	check.call(sale.confirm.disabled and sale.back.disabled and second.disabled, "等待房主确认时锁定选择")
+	_key(KEY_ESCAPE)
+	check.call(sale.is_visible_in_tree() and second.button_pressed and not main.local_menu.visible
+		and hero.gold == 180 and hero.equipment.size() == 5, "回收等待期间 Esc 不撤单也不打开下层菜单")
 	main._on_decision_request_pending(false)
 	Pointer.click_button(sale.confirm)
 	check.call(shop.scenery.is_visible_in_tree() and not sale.visible and shop.scenery.amount.text.contains("生命上限"),

@@ -1,6 +1,8 @@
 # 《骰境登峰》结构优化与规范治理方案
 
-**Stage 0 · 只读审计，待确认**　2026-12-24　基线 [4c7248e](https://github.com/MGO-Card-Game/Code-World/tree/4c7248eff51e0bf8835152f986997a9c1ca88566)
+**Stage 0 · 只读审计**　2026-12-24　基线 [4c7248e](https://github.com/MGO-Card-Game/Code-World/tree/4c7248eff51e0bf8835152f986997a9c1ca88566)
+
+> **后续进度**　D1–D9 已采纳推荐方案。[Phase 1 本机验收通过](governance-phase-1.md)，首战与像素检查已修复。Phase 2 待确认。以下保留审计时的结果与建议。
 
 [待确认事项](#待确认事项) · [六维诊断](#六维诊断) · [分阶段交付](#分阶段交付) · [逐局基线与命令](reference/governance-stage-0/verification.md) · [214 项文案清单](reference/governance-stage-0/content.md) · [界面与视听清单](reference/governance-stage-0/experience.md)
 

@@ -20,6 +20,7 @@
 
 | 工单 | 状态 | 当前进展 | 下一步 |
 |---|---|---|---|
+| [结构优化与规范治理](work-orders/governance-stage-0.md) | Phase 1 已完成 | [首战样例、冗余代码、文档与像素素材清理通过本机验收](work-orders/governance-phase-1.md)。 | 确认后进入 Phase 2，先核对主题与玩家识别色。 |
 | [WO15.5 · 游戏改进](work-orders/wo15.5-improvements.md) | 部分完成 | [棋盘布局](work-orders/wo15.5-improvements.md#第一步验收)、[演出倍速](work-orders/wo15.5-improvements.md#第二步验收)、[战斗界面](work-orders/wo15.5-improvements.md#第三步验收)和[首领战场](work-orders/wo15.5-improvements.md#第四步验收)已验收。[配乐和篝火声](work-orders/wo15.5-audio-plan.md)已接入。 | 对比格挡、卷轴和战败的候选音效，完成[试听验收](work-orders/wo15.5-audio-plan.md#试听验收)。 |
 | [WO16 · Steam 好友联机](work-orders/wo16-steam-multiplayer.md) | 暂缓 | 独立房主与断线回座已通过[本地模拟](work-orders/wo16-steam-multiplayer.md#本地模拟验收)。 | 恢复后接入好友邀请、身份验证和传输，验证双机整局、3–4 人房间及暗牌保护。 |
 | [WO17 · 桌面导出与发行](work-orders/wo17-desktop-release.md) | 待验收 | Windows x64 联机测试包已通过[公网开局验证](guides/server-and-deploy.md)。 | 在干净系统用发行包复验离线启动、设置、日志和完整对局。Steam 好友局随 WO16 复验。 |
@@ -28,7 +29,8 @@
 | [WO23 · 地图与战斗出牌演出](work-orders/wo23-scroll-cast.md) | 进行中 | [通用亮牌](work-orders/wo23-scroll-cast.md#实机验收)和指定玩家的卷轴演出已完成，见[四人房绊马索示例](work-orders/reference/wo23/target.png)。 | 补齐[分类与稀有度效果](work-orders/wo23-scroll-cast.md#后续效果)，再评估单卡专属演出。 |
 | [WO25 · 新增卡牌](work-orders/wo25-new-cards.md) | 待试玩 | 2 张赐福、4 件装备和[临时牌角标](work-orders/reference/wo25/combat.png)已接入。完整回归、整局回放和多人验证均通过。 | 真人试玩时记录玩家的留牌与换装选择，重点观察幸运披风搭配石之戒指。 |
 | [WO29 · 鞋具效果调整](work-orders/wo29-boots-rework.md) | 部分完成 | 逆风长靴、猎踪靴已实施，士兵行军靴保留原效果。 | 恢复后继续处理[士兵行军靴](work-orders/wo29-boots-rework.md#32-士兵行军靴)的额外移动。 |
-| [WO33 · 新增七张战斗卷轴](work-orders/wo33-new-battle-scrolls.md) | 待确认 | 已列出 5 张 SR、2 张 R 卷轴的候选效果。 | 确认[七项规则](work-orders/wo33-new-battle-scrolls.md#5-待确认口径)，包括回手时机、自伤结算和入池范围。 |
+| [WO33 · 新增七张战斗卷轴](work-orders/wo33-new-battle-scrolls.md) | 待确认 | 已确认五组规则。以 WO36 后的 60 种卷轴、53 种常规抽取为评审基数。 | 确认 [SR 卷轴铭刻基础价](work-orders/wo33-new-battle-scrolls.md#5-已确认口径与剩余细节)。 |
+| [WO34 · 新增宝箱怪](work-orders/wo34-treasure-mimic.md) | 待确认 | 已按 WO28 实施后的普通宝箱奖励表核对伏击方案。 | 确认[先攻、重复开箱、金币、赐福及目标判定](work-orders/wo34-treasure-mimic.md#6-实施前待确认)。 |
 | [WO36 · 八张卷轴与 PvE 撤退](work-orders/wo36-new-utility-scrolls.md) | 待试玩 | 已接入两张药剂、蛮力投掷、[四种地图陷阱](work-orders/reference/wo36/traps.png)、[鬼牌](work-orders/reference/wo36/collector.png)和[主动撤退](work-orders/reference/wo36/retreat.png)。 | 观察玩家是否看清陷阱、何时处理虚弱和选择撤退。 |
 | [WO37 · PvE 战后卷轴三选一](work-orders/wo37-pve-scroll-rewards.md) | 待试玩 | [战利品总览](work-orders/reference/wo37/elite-960x540.png)、[三选一](work-orders/reference/wo37/selected-960x540.png)、独立装备和高品质保底已接入。本机整局和多人回放已通过。 | 对照首轮模拟，观察真人选牌耗时、满手整理和卖牌收入。 |
 | [WO38 · PvE 胜利场景插画](work-orders/wo38-victory-scenery.md) | 暂缓 | 保留方案 A 的山脚、山腰和峰顶场景设计。当前使用[方案 B 的居中布局](work-orders/reference/wo37/elite-960x540.png)。 | 恢复后先用山脚构图稿对照两行和四行奖励。 |

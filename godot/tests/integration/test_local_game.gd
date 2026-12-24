@@ -35,6 +35,12 @@ func run() -> void:
 	await _settle()
 
 
+func _check_presentation_rate(expected: float) -> void:
+	for view in [main.roster, main.battle_panel, main.outcome_overlay.loot, main.outcome_overlay.victory,
+			main.map_event_overlay.loot, main.shop_casino_overlay.loot, main.shop_casino_overlay.counter]:
+		check.call(view.presentation_rate == expected, "%s 同步演出倍率 %s" % [view.name, expected])
+
+
 func _test_opening_deal() -> void:
 	var running := main.is_processing()
 	var fast: bool = main.playback_speed.button_pressed
@@ -43,6 +49,10 @@ func _test_opening_deal() -> void:
 	main._set_playback_speed(false)
 	client.start_local_game(108)
 	await _settle()
+	var rates: Array[float] = []
+	var record := func(rate: float) -> void: rates.append(rate)
+	main.presentation_rate_changed.connect(record)
+	_check_presentation_rate(1.0)
 	var deal = main.roster.deal
 	var cards: Array = main.roster._buttons.values()
 	var original := client._local_host._game.snapshot()
@@ -57,11 +67,16 @@ func _test_opening_deal() -> void:
 	client._publish_local_room()
 	check.call(is_equal_approx(deal._time, 800.0) and cards[0].face.visible, "重复快照不重发起手牌")
 	main._set_local_menu(true)
+	_check_presentation_rate(0.0)
 	main._process(0.5)
 	check.call(is_equal_approx(deal._time, 800.0), "本机菜单暂停发牌")
 	main._set_local_menu(false)
 	main.playback_speed.set_pressed_no_signal(true)
 	main._set_playback_speed(true)
+	main._set_playback_speed(true)
+	_check_presentation_rate(2.0)
+	main.presentation_rate_changed.disconnect(record)
+	check.call(rates == [0.0, 1.0, 2.0], "暂停、恢复、变速各通知一次，重复广播不重复派发")
 	main._process(0.1)
 	check.call(is_equal_approx(deal._time, 1000.0) and cards[1].face.visible and not cards[2].face.visible,
 		"发牌途中切到双倍速，翻面顺序不变")

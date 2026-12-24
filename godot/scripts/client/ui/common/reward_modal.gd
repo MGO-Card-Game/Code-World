@@ -36,6 +36,10 @@ func _ready() -> void:
 	kicker.draw.connect(_draw_accents)
 
 
+func set_presentation_rate(rate: float) -> void:
+	loot.presentation_rate = rate
+
+
 func showing_rewards() -> bool:
 	return visible and _reward_layout
 

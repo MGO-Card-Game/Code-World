@@ -114,6 +114,7 @@ func _draw_rule() -> void:
 
 
 func set_presentation_rate(rate: float) -> void:
+	super.set_presentation_rate(rate)
 	if _arrival != null and _arrival.is_valid():
 		_arrival.set_speed_scale(rate)
 

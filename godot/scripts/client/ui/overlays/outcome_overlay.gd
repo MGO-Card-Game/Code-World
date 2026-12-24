@@ -210,7 +210,6 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		"pveReward":
 			options.hide()
 			waiting.hide()
-			victory.presentation_rate = loot.presentation_rate
 			victory.present(decision, player, mine, options.locked)
 		"equipmentChoice", "blessingChoice":
 			_show_comparison(decision, player, mine, kind == "blessingChoice", state.playerDerived[owner])
@@ -437,7 +436,9 @@ func _show_growth(choice: Dictionary, regions: Array, player: Dictionary, mine: 
 		card.show_gain(info.name, after, effect, loot.presentation_rate)
 
 
-func sync_growth_rate(speed: float) -> void:
+func set_presentation_rate(rate: float) -> void:
+	super.set_presentation_rate(rate)
+	victory.presentation_rate = rate
 	if _decision == "statGrowthChoice":
 		for button: Button in options.get_children():
-			button.get_node("Growth").set_rate(speed)
+			button.get_node("Growth").set_rate(rate)

@@ -2,6 +2,8 @@ extends Control
 
 ## Renders the active seat's RoomView and sends GameActions to its host.
 
+signal presentation_rate_changed(rate: float)
+
 const Overlays = preload("res://scripts/client/app/overlay_coordinator.gd")
 const InputRouter = preload("res://scripts/client/app/input_router.gd")
 const AudioDirector = preload("res://scripts/client/app/audio_director.gd")
@@ -97,6 +99,22 @@ func _refresh_game() -> void:
 
 
 func _ready() -> void:
+	_bind_presentation()
+	WindowFit.fit(get_window())
+	WindowFit.fill(get_window())
+	theme = THEME_FACTORY.build()
+	_apply_surface_styles()
+	lobby_panel.set_player_name(GameClient.load_player_name())
+	_setup_settings()
+	lobby_scenery.traveler_count = lobby_panel.selected_capacity()
+	_bind_lobby_and_menu()
+	_bind_board_tools()
+	_bind_room()
+	_on_status_changed(GameClient.status)
+	_show_lobby()
+
+
+func _bind_presentation() -> void:
 	if not router.dispatch_callable.is_valid():
 		router.dispatch_callable = GameClient.dispatch
 	if not roster.dispatch_callable.is_valid():
@@ -113,15 +131,14 @@ func _ready() -> void:
 	inputs.skip_requested.connect(_skip_playback)
 	inputs.selection_cleared.connect(_sync_map_center)
 	playback.queue.restarted.connect(_clear_game_ui)
-	WindowFit.fit(get_window())
-	WindowFit.fill(get_window())
-	theme = THEME_FACTORY.build()
-	_apply_surface_styles()
+	presentation_rate_changed.connect(func(rate: float) -> void: roster.presentation_rate = rate)
+	presentation_rate_changed.connect(func(rate: float) -> void: battle_panel.presentation_rate = rate)
+	presentation_rate_changed.connect(outcome_overlay.set_presentation_rate)
+	presentation_rate_changed.connect(map_event_overlay.set_presentation_rate)
+	presentation_rate_changed.connect(shop_casino_overlay.set_presentation_rate)
 
-	lobby_panel.set_player_name(GameClient.load_player_name())
-	_setup_settings()
-	lobby_scenery.traveler_count = lobby_panel.selected_capacity()
 
+func _bind_lobby_and_menu() -> void:
 	lobby_panel.create_requested.connect(_on_create_room)
 	lobby_panel.player_name_saved.connect(GameClient.save_player_name)
 	lobby_panel.join_requested.connect(_on_join_room)
@@ -134,14 +151,14 @@ func _ready() -> void:
 	game_menu.pressed.connect(_on_game_menu)
 	room_leave.pressed.connect(_on_leave_room)
 	router.return_to_lobby_requested.connect(_on_leave_room)
-	GameClient.action_pending_changed.connect(battle_panel.set_request_pending)
-	GameClient.action_pending_changed.connect(_on_decision_request_pending)
 	local_menu.resume.pressed.connect(_set_local_menu.bind(false))
 	local_menu.restart.pressed.connect(_restart_local_game)
 	local_menu.leave.pressed.connect(_on_leave_room)
 	local_menu.debug_requested.connect(_open_local_debug)
 	local_menu.debug_closed.connect(_set_local_menu.bind(false))
 
+
+func _bind_board_tools() -> void:
 	board.region_tabs = $Game/RegionTabs
 	board.camera.movement_die = router.movement_die
 	board.camera.tile_actions = router.tile_actions
@@ -154,13 +171,15 @@ func _ready() -> void:
 	battle_panel.bind_tools(game_menu, playback_speed)
 	game_panel.visibility_changed.connect(_sync_game_tools)
 
+
+func _bind_room() -> void:
+	GameClient.action_pending_changed.connect(battle_panel.set_request_pending)
+	GameClient.action_pending_changed.connect(_on_decision_request_pending)
 	GameClient.status_changed.connect(_on_status_changed)
 	GameClient.local_debug_edited.connect(_on_debug_edited)
 	GameClient.room_changed.connect(_on_room_changed)
 	GameClient.error_received.connect(_show_notice)
 	GameClient.room_closed.connect(_on_room_closed)
-	_on_status_changed(GameClient.status)
-	_show_lobby()
 
 
 func _apply_surface_styles() -> void:
@@ -395,18 +414,14 @@ func _set_playback_speed(fast: bool) -> void:
 	_sync_presentation_rate()
 
 
+## 暂停时只保留按钮的选择，恢复时一次性通知各视图。
 func _sync_presentation_rate() -> void:
-	_presentation_rate = 2.0 if playback_speed.button_pressed else 1.0
+	var rate := 2.0 if playback_speed.button_pressed else 1.0
 	if local_menu.visible:
-		_presentation_rate = 0.0
-	roster.presentation_rate = _presentation_rate
-	battle_panel.presentation_rate = _presentation_rate
-	for modal in [outcome_overlay, map_event_overlay, shop_casino_overlay]:
-		modal.loot.presentation_rate = _presentation_rate
-	map_event_overlay.set_presentation_rate(_presentation_rate)
-	outcome_overlay.sync_growth_rate(_presentation_rate)
-	outcome_overlay.victory.presentation_rate = _presentation_rate
-	shop_casino_overlay.counter.presentation_rate = _presentation_rate
+		rate = 0.0
+	if rate != _presentation_rate:
+		_presentation_rate = rate
+		presentation_rate_changed.emit(rate)
 
 
 func _sync_game_tools() -> void:

@@ -30,6 +30,11 @@ var _receipt_id := ""
 var _receipt_after_playback := false
 
 
+func set_presentation_rate(rate: float) -> void:
+	super.set_presentation_rate(rate)
+	counter.presentation_rate = rate
+
+
 func _ready() -> void:
 	super._ready()
 	texture_filter = TEXTURE_FILTER_NEAREST

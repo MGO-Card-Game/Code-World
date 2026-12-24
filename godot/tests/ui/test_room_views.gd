@@ -182,6 +182,24 @@ func _public_transfers(main: Node, client: Client) -> void:
 
 ## Use the real room UI and its action callback. Only the path from a peer
 ## to the authoritative room is simulated, with no WebSocket or platform.
+## 从巨龙最后一击开始，名次和击杀都由真实请求结算，不能只改登顶标记。
+func _defeat_dragon(sim: Sim, seat: String, turn: int) -> void:
+	var game := sim.host._game
+	var state := game._state
+	var hero: Dictionary = state.players[seat]
+	state.activePlayerId = seat
+	state.turn = turn
+	hero.position = 64
+	hero.baseAttack = 200
+	Pve.start_battle(state, hero, "boss", "dragon", game._data, {"stageId":"summit", "tileIndex":hero.position})
+	state.phase.battle.attacker = "a"
+	state.phase.battle.hpB = 1
+	sim.host._broadcast()
+	check.call(sim.act(sim.peer_for(seat), {"type":"submitScrollChoice","side":"a","instanceIds":[]}).is_empty()
+		and game._state.players[seat].stageProgress.summit.bossDefeated
+		and game._state.players[seat].finishTurn == turn, "击败巨龙后登顶 " + seat)
+
+
 func run(main: Node, client: Client) -> void:
 	var original: Callable = main.router.dispatch_callable
 	# 二席从营地走到 6 号宝箱，自然抽中 300 金币。
@@ -240,30 +258,25 @@ func run(main: Node, client: Client) -> void:
 		"回座还原大奖通知，清掉过期演出，不重复入账")
 	check.call(watermark > 0 and main.playback.queue.watermark() == watermark, "同房回座保留已收事件的编号")
 	var summit_game := sim.host._game
-	summit_game._state.finishOrder = [B]
-	summit_game._state.turn = 25
-	summit_game._state.players[B].position = 64
-	summit_game._state.players[B].finishTurn = 12
-	summit_game._state.players[B].stageProgress.summit.bossDefeated = true
-	summit_game._state.activePlayerId = A
-	summit_game._state.phase = {"kind":"awaitingRoll"}
-	sim.host._broadcast()
+	_defeat_dragon(sim, B, 12)
 	await _deliver(main, client, sim, "reward")
 	check.call(main.game_room_code.text.contains("冠军观战") and main.router.movement_die.disabled
 		and main.roster._cards[B].rank_label.visible and not main.outcome_overlay.visible,
 		"先登顶者可旁观，不弹出终局也不允许行动")
 	await _capture(main, "summit-spectator")
 	sim.host.leave("reward")
-	summit_game._state.phase = {"kind":"gameOver", "winnerId":B}
-	summit_game._state.finishOrder.append(A)
-	summit_game._state.players[A].finishTurn = 25
-	summit_game._state.players[A].stageProgress.summit.bossDefeated = true
-	sim.host._broadcast()
+	_defeat_dragon(sim, A, 25)
 	await _deliver(main, client, sim, "a")
 	check.call(client.status == "finished" and client._last_join.is_empty() and main.outcome_overlay.visible
 		and main.outcome_overlay.options.buttons.has("returnLobby") and not main.outcome_overlay.options.buttons.has("restart")
 		and main.outcome_overlay.title.text.contains(summit_game._state.players[B].name),
 		"联机房间已解散，榜单保留已离开的冠军")
+	var records: Array = main.outcome_overlay.standings.find_children("*", "Label", true, false).filter(
+		func(label: Label): return label.is_visible_in_tree() and label.text.begins_with("击败怪物"))
+	check.call(client.room.state.finishOrder == [B, A] and client.room.enemyKills.size() == 2
+		and client.room.enemyKills.get(A) == 1 and client.room.enemyKills.get(B) == 1
+		and records.size() == 2 and records.all(func(label: Label): return label.text.begins_with("击败怪物 1（含首领 1）")),
+		"离开的冠军和最后登顶的旅者各有一次真实首领击杀，榜单与房间一致")
 	await _capture(main, "summit-final")
 	Pointer.click_button(main.outcome_overlay.options.buttons.returnLobby)
 	await main.get_tree().process_frame

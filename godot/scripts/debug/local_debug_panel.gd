@@ -250,7 +250,7 @@ func _refresh(message := "") -> void:
 		var button := seats[id]
 		var name_text := "一席" if id == "player1" else "二席"
 		button.text = "%s  %s%s" % [name_text, state.players[id].name, "  ·  操作中" if id == _client.room.seat else ""]
-		button.icon = Sprites.traveler(Color.from_string(state.players[id].color, Palette.PIECE_FALLBACK), 32)
+		button.icon = Sprites.traveler(Palette.player_color(state.players[id], Palette.PIECE_FALLBACK), 32)
 		button.set_pressed_no_signal(id == target)
 	var tile: Dictionary = state.map.tiles[player.position]
 	var hp := Visual.visual_hp(player, [], state.phase.get("battle", {}))

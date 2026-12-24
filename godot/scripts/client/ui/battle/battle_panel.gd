@@ -327,12 +327,12 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 	_preparing_thrust = duel.inline_dice and kind == "defenseRolled" and current.get("side") == "b" \
 		and following.get("type") == "battleDamage" and following.get("targetSide") == "b"
 	side_b.get_parent_control().clip_contents = not duel.inline_dice
-	var color := Color.from_string(a.get("color", ""), Palette.PIECE_FALLBACK)
+	var color := Palette.player_color(a, Palette.PIECE_FALLBACK)
 	side_a.set_portrait(Giants.traveler(color, Giants.SUMMIT_HERO if duel.inline_dice else Giants.BACK) if giant else Sprites.battle_traveler(color), giant_id)
 	if giant:
 		side_b.set_portrait(Giants.PORTRAITS[giant_id], giant_id)
 	elif not battle.has("enemyId"):
-		side_b.set_portrait(Sprites.battle_traveler(Color.from_string(b.get("color", ""), Palette.PIECE_FALLBACK), true))
+		side_b.set_portrait(Sprites.battle_traveler(Palette.player_color(b, Palette.PIECE_FALLBACK), true))
 	else:
 		var is_boss: bool = battle.get("kind") == "boss"
 		side_b.set_portrait(Sprites.battle_enemy(battle.enemyId, is_boss))

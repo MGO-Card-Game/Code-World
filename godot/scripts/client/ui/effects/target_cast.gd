@@ -56,7 +56,7 @@ func present(event: Dictionary, players: Dictionary) -> void:
 
 
 func _portrait(player: Dictionary, nickname: Label, role: Label, target: bool) -> Texture2D:
-	var tint := Color.from_string(player.color, Palette.ROSTER_PLAYER_FALLBACK)
+	var tint := Palette.player_color(player, Palette.ROSTER_PLAYER_FALLBACK)
 	var text: String = player.name
 	var wide := Palette.FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x > 200
 	nickname.add_theme_font_size_override("font_size", 12 if wide else 24)

@@ -1,5 +1,6 @@
 extends "res://tests/support/catalog_fixture.gd"
 
+const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
 const ScrollCardNode = preload("res://scripts/client/ui/common/scroll_card.gd")
@@ -10,7 +11,17 @@ func _asset(path: String) -> void:
 	check.call(FileAccess.file_exists(file) and ResourceLoader.exists(file), "缺少素材 " + file)
 
 
+func _test_player_colors() -> void:
+	for fallback: Color in [Palette.PIECE_FALLBACK, Palette.ROSTER_PLAYER_FALLBACK, Palette.GOLD,
+			Palette.SEAT_COLORS[1], Palette.SEAT_COLORS[2]]:
+		check.call(Palette.player_color({}, fallback) == fallback
+			and Palette.player_color({"color": "invalid"}, fallback) == fallback
+			and Palette.player_color({"color": "#ab4209"}, fallback) == Color("ab4209"),
+			"玩家色优先，缺失或错误时保留各视图传入的颜色 " + fallback.to_html())
+
+
 func run() -> void:
+	_test_player_colors()
 	_test_scroll_art()
 	_test_reward_art()
 	check.call(Sprites.FORGED.get_size() == Vector2(12, 12)

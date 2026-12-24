@@ -240,12 +240,12 @@ class PlayerCard extends StatButton:
 		focus_hint.position = Vector2(0, -28 if local else SLOT)
 
 	func update_player(player: Dictionary, derived: Dictionary, active: bool, offline: bool, pending: Array, progress: StageProgress, playing: bool, rank := 0) -> void:
-		var color := Color.from_string(player.get("color", ""), Palette.ROSTER_PLAYER_FALLBACK)
+		var color := Palette.player_color(player, Palette.ROSTER_PLAYER_FALLBACK)
 		var player_name: String = player.get("name", player.id)
 		name_label.text = player_name
 		name_label.add_theme_color_override("font_color", color.lightened(0.25))
 		progress_icons.present(progress)
-		var width := name_label.get_theme_font("font").get_string_size(player_name, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE).x
+		var width := Palette.player_name_width(name_label)
 		name_label.custom_minimum_size.x = minf(width, _info.size.x - progress_icons.custom_minimum_size.x - 2)
 		focus_hint.text = progress.hint
 		focus_hint.reset_size()

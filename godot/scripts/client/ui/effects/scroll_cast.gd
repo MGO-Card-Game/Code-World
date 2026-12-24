@@ -115,7 +115,7 @@ func sync(state: Dictionary, viewer: String, playback: Playback, hand: Control, 
 		if not battle and Palette.FONT.get_string_size(caster.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 228:
 			font_size = 12
 		caster.add_theme_font_size_override("font_size", font_size)
-		_accent = Color.from_string(player.get("color", ""), Palette.GOLD).lightened(0.22)
+		_accent = Palette.player_color(player, Palette.GOLD).lightened(0.22)
 		caster.add_theme_color_override("font_color", _accent)
 
 

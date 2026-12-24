@@ -360,7 +360,7 @@ func _sync_choices(key: String, actions: Array[Dictionary], labels: Array[String
 			# 按目标 ID 取棋盘上多人同格时的小棋子，先攻顺序不代表席位。
 			var id: String = actions[index].targetId
 			var player: Dictionary = players.get(id, {})
-			var color := Color.from_string(player.get("color", ""), THEME_FACTORY.PIECE_FALLBACK)
+			var color := THEME_FACTORY.player_color(player, THEME_FACTORY.PIECE_FALLBACK)
 			button.icon = Sprites.traveler(color, 16)
 			button.tooltip_text = "选择%s · %s 席" % [player.get("name", id), id.trim_prefix("player")]
 			button.accessibility_name = button.tooltip_text

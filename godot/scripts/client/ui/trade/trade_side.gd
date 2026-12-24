@@ -121,7 +121,7 @@ func _build_editor() -> void:
 
 
 func set_player(player: Dictionary, role: String, mine: bool) -> void:
-	var color := Color.from_string(player.get("color", ""), Palette.ROSTER_PLAYER_FALLBACK)
+	var color := Palette.player_color(player, Palette.ROSTER_PLAYER_FALLBACK)
 	add_theme_stylebox_override("panel", Palette.pixel_box(Palette.FIELD_BG, color.darkened(0.26), 12))
 	portrait.texture = Sprites.map_portrait(color, _right)
 	player_name.text = "%s  ·  %s 席" % [player.name, player.id.trim_prefix("player")]

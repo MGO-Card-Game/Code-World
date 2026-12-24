@@ -4,7 +4,6 @@ extends Control
 const P = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Combat = preload("res://scripts/client/ui/inspect/inspect_combat.gd")
-const BLUE := Color("8bceff")
 var info: Dictionary
 var boss := false
 var thresholds: Array[int] = []
@@ -66,7 +65,7 @@ func _draw() -> void:
 	for i in 2:
 		var role := "attack" if i == 0 else "defense"
 		var label := "攻击" if i == 0 else "防御"
-		var tint := P.DANGER if i == 0 else BLUE
+		var tint := P.DANGER if i == 0 else P.INSPECT_ACCENT
 		var x := floorf(size.x * (0.25 + i * 0.5)) - 52
 		draw_texture(Sprites.scaled("sword" if i == 0 else "shield", 24), Vector2(x, y))
 		_text(label, x + 28, y + 6, P.MUTED)

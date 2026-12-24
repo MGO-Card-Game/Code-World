@@ -30,7 +30,7 @@ func present(state: Dictionary, owner: Dictionary, decision: Dictionary) -> void
 
 
 static func cloak(hero: Dictionary) -> Color:
-	return Color.from_string(hero.get("color", ""), Palette.ROSTER_PLAYER_FALLBACK)
+	return Palette.player_color(hero, Palette.ROSTER_PLAYER_FALLBACK)
 
 
 static func text(canvas: Control, value: String, mid: Vector2, tint: Color, pixels := 12, limit := 250) -> void:

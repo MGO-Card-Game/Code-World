@@ -398,7 +398,7 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 		setup_side(side)
 	var attacking := side == attacker
 	var fallback: Color = Palette.SEAT_COLORS[1 if side == "a" else 2]
-	var color := Palette.ENEMY_NAME if enemy else Color.from_string(actor.get("color", ""), fallback)
+	var color := Palette.ENEMY_NAME if enemy else Palette.player_color(actor, fallback)
 	if accent != color:
 		accent = color
 		roll.add_theme_color_override("font_color", accent.lightened(0.6))

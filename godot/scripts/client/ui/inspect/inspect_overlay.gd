@@ -58,7 +58,7 @@ var _defense_die := Label.new()
 func _ready() -> void:
 	add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL, Color("bd8853"), 18))
 	for frame: PanelContainer in [%Shelf, %Cards, %ProfileStats, %BlessingPanel, %IntelPanel]:
-		var box := Palette.flat_box(Palette.FIELD_BG, Color("473954"), 2, 14)
+		var box := Palette.flat_box(Palette.FIELD_BG, Palette.INSPECT_DIVIDER, 2, 14)
 		box.content_margin_top = 6 if frame == %Cards else 10
 		box.content_margin_bottom = box.content_margin_top
 		frame.add_theme_stylebox_override("panel", box)
@@ -82,7 +82,7 @@ func _ready() -> void:
 			die.custom_minimum_size = Vector2(38, 20)
 			die.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			die.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			die.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if die == _attack_die else Color("8bceff"))
+			die.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if die == _attack_die else Palette.INSPECT_ACCENT)
 			die.add_theme_stylebox_override("normal", Palette.flat_box(Palette.PANEL_RAISED, Palette.PANEL_RAISED, 0, 0))
 			row.add_child(die)
 	_gold.add_theme_color_override("font_color", Palette.GOLD)
@@ -105,7 +105,7 @@ func _draw_rule() -> void:
 	var rule: Control = %Rule
 	if rule.size.x > 10:
 		var y := floorf(rule.size.y * 0.5)
-		rule.draw_rect(Rect2(0, y, rule.size.x - 4, 1), Color("473954"))
+		rule.draw_rect(Rect2(0, y, rule.size.x - 4, 1), Palette.INSPECT_DIVIDER)
 		rule.draw_rect(Rect2(rule.size.x - 5, y - 2, 5, 5), Palette.BORDER_WARM)
 
 
@@ -223,7 +223,7 @@ func _show_resources() -> void:
 	if not pending.is_empty():
 		player = player.duplicate()
 		player.scrolls = player.scrolls.filter(func(card): return Visual.is_revealed(card.instanceId, pending))
-	var color := Color.from_string(player.get("color", ""), Palette.ROSTER_PLAYER_FALLBACK)
+	var color := Palette.player_color(player, Palette.ROSTER_PLAYER_FALLBACK)
 	var shown_position := Visual.visual_position(player, pending)
 	var tile := _tile_at(shown_position)
 	_region_id = tile.get("region", "")
@@ -231,7 +231,7 @@ func _show_resources() -> void:
 	_region_id = region.get("id", _region_id)
 	title.text = player.name
 	kicker.text = "旅者档案"
-	kicker.add_theme_color_override("font_color", Color("8bceff"))
+	kicker.add_theme_color_override("font_color", Palette.INSPECT_ACCENT)
 	var context := "战斗中" if not _playback.lingering_battle.is_empty() else "地图阶段"
 	%Context.text = ("我的背包" if mine else "对手") + "    ·    " + context
 	%Context.tooltip_text = region.get("name", "")

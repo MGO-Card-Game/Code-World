@@ -33,6 +33,8 @@ const HEALING := Color("8fe6a8")
 
 # 窗口背景与遮罩。project.godot 里的清屏色只在启动瞬间可见，进入主场景后以这里为准。
 const ENEMY_NAME := Color("ff997e")
+const INSPECT_ACCENT := Color("8bceff")
+const INSPECT_DIVIDER := Color("473954")
 const CLEAR_BACKGROUND := Color("1b1528")
 const BACKGROUND_GRADIENT: Array[Color] = [Color("1f182d"), Color("1b1528"), Color("140f1d")]
 const TOP_GLOW := Color("f7c948ad")
@@ -304,6 +306,16 @@ static func apply_text_outline(label: Label, pixels: int) -> void:
 	label.add_theme_constant_override("outline_size", pixels)
 	label.add_theme_color_override("font_outline_color", INK)
 	label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+
+
+## 同一席在棋盘、名册和演出里的兜底色由各视图决定。
+static func player_color(player: Dictionary, fallback: Color) -> Color:
+	return Color.from_string(player.get("color", ""), fallback)
+
+
+## 名册与大厅都由 Label 裁切，保留原文供悬停和读屏使用。
+static func player_name_width(label: Label) -> float:
+	return label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 
 
 ## 只截短昵称，保留两侧的回合、席位与行进信息。

@@ -726,7 +726,7 @@ func _place_pawns(button: Button, index: int) -> void:
 
 func _player_color(id: String) -> Color:
 	var player: Dictionary = _state.get("players", {}).get(id, {})
-	return Color.from_string(player.get("color", ""), Palette.PIECE_FALLBACK)
+	return Palette.player_color(player, Palette.PIECE_FALLBACK)
 
 
 func _layout_board() -> void:

@@ -194,9 +194,16 @@ func _apply_surface_styles() -> void:
 	battle_panel.theme = plain_body
 	board_controls.style_tool(battle_panel.log_button, "journal", "战斗记录", "查看完整战斗记录")
 	board_controls.style_tool(game_menu, "menu", "菜单", "房间操作")
+	for pair: Array in [[room_settings, room_leave], [room_leave, room_settings]]:
+		var button: Button = pair[0]
+		var other := button.get_path_to(pair[1])
+		button.focus_previous = other
+		button.focus_next = other
+		button.focus_neighbor_top = other
+		button.focus_neighbor_bottom = other
 	room_leave.icon = BoardControls.Icons.get_icon("leave")
 	room_leave.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	room_leave.add_theme_stylebox_override("normal", THEME_FACTORY.pixel_box(THEME_FACTORY.FIELD_BG, THEME_FACTORY.BORDER_WARM, 8))
+	room_leave.add_theme_stylebox_override("normal", THEME_FACTORY.pixel_box(THEME_FACTORY.FIELD_BG, THEME_FACTORY.DANGER, 8))
 	room_leave.add_theme_stylebox_override("hover", THEME_FACTORY.pixel_box(THEME_FACTORY.TOAST_ERR_BG, THEME_FACTORY.DANGER, 8))
 	room_leave.add_theme_color_override("font_color", THEME_FACTORY.DANGER)
 	playback_speed.icon = BoardControls.Icons.get_icon("speed")
@@ -378,6 +385,8 @@ func _on_game_menu() -> void:
 		board_controls.close_popups()
 		battle_panel.close_popups()
 		room_actions.visible = not room_actions.visible
+		if room_actions.visible:
+			room_settings.grab_focus()
 
 
 func _on_playback_speed_toggled(fast: bool) -> void:
@@ -669,6 +678,8 @@ func _update_summit_status(state: Dictionary, viewer: String, local: bool) -> vo
 	var order: Array = state.get("finishOrder", [])
 	var ended: bool = state.phase.kind == "gameOver"
 	room_leave.text = "返回大厅" if ended else "离开房间"
+	room_leave.tooltip_text = "本局已结束" if ended else "离开当前对局，其他旅者可继续游戏"
+	room_leave.accessibility_description = room_leave.tooltip_text
 	var label := "" if local else "房间 %s" % _current_room.get("code", "-----")
 	if not order.is_empty():
 		var progress := "已登顶 %d/%d" % [order.size(), state.players.size()]

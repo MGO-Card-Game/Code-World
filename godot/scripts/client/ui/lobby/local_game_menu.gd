@@ -53,12 +53,13 @@ func _ready() -> void:
 	for button: Button in [restart, leave]:
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		button.custom_minimum_size.y = 32
-		Palette.style_ghost_button(button)
+		Palette.style_ghost_button(button, true)
+		button.accessibility_description = "将丢失本局进度"
 		actions.add_child(button)
 	var hint := Label.new()
 	hint.text = "重新开局或返回大厅将丢失本局进度"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_color_override("font_color", Palette.MUTED)
+	hint.add_theme_color_override("font_color", Palette.DANGER)
 	_column.add_child(hint)
 
 

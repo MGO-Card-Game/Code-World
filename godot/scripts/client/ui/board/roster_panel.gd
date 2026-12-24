@@ -105,6 +105,8 @@ func _inspect_expanded() -> void:
 	if info_card.is_visible_in_tree() and _cards.has(_expanded):
 		var id := _expanded
 		close_info()
+		# 展开卡会隐藏，关闭档案时应返回仍在棋盘上的旅者。
+		_cards[id].grab_focus()
 		player_inspected.emit(id)
 
 

@@ -38,6 +38,7 @@ const EquipmentSale = preload("res://scripts/client/ui/overlays/equipment_sale.g
 ]
 
 var _inspect_battle_instance := -1
+var _inspect_origin: Button
 var _minimized_decision_key := ""
 var _inspecting_shop: Array = []
 var _inspecting_reward := false
@@ -117,6 +118,7 @@ static func _focus_visible(button: Button) -> void:
 
 
 func change_viewer() -> void:
+	_inspect_origin = null
 	_inspecting_reward = false
 	inspect_overlay.dismiss()
 	hand_overlay.clear()
@@ -125,6 +127,7 @@ func change_viewer() -> void:
 
 
 func reset_inspection() -> void:
+	_inspect_origin = null
 	_inspect_battle_instance = -1
 
 
@@ -327,8 +330,7 @@ func _inspect_combatant(side: String) -> void:
 	else:
 		inspect_overlay.open_enemy(Catalog.enemy_info(battle.enemyId), battle.enemyId)
 	_inspect_battle_instance = playback.battle_instance
-	_set_overlay_visible(true)
-	inspect_overlay.close_button.grab_focus()
+	_focus_inspect()
 
 
 func animate(event: Dictionary, progress: float) -> void:
@@ -374,7 +376,7 @@ func _open_trade(player_id: String, selected_id := "") -> void:
 func open_resources(player_id: String, selected_id := "") -> void:
 	if can_inspect():
 		inspect_overlay.open_resources(player_id, selected_id)
-		_set_overlay_visible(true)
+		_focus_inspect()
 
 
 func _inspect_shop_inventory() -> void:
@@ -384,8 +386,7 @@ func _inspect_shop_inventory() -> void:
 	_inspecting_shop = shop_casino_overlay.phase_key
 	shop_casino_overlay.hide()
 	inspect_overlay.open_resources(_read_room.call().seat)
-	_set_overlay_visible(true)
-	inspect_overlay.close_button.grab_focus()
+	_focus_inspect()
 
 
 func _inspect_reward_inventory() -> void:
@@ -395,16 +396,23 @@ func _inspect_reward_inventory() -> void:
 	_inspecting_reward = true
 	_minimize_decision(outcome_overlay)
 	open_resources(_read_room.call().seat)
-	inspect_overlay.close_button.grab_focus()
 
 
 func _open_boss(region_id: String) -> void:
 	if can_inspect():
 		inspect_overlay.open_boss(region_id)
-		_set_overlay_visible(true)
+		_focus_inspect()
+
+
+func _focus_inspect() -> void:
+	_inspect_origin = get_viewport().gui_get_focus_owner() as Button
+	_set_overlay_visible(true)
+	_focus_visible(inspect_overlay.close_button)
 
 
 func close_inspect() -> void:
+	var origin := _inspect_origin
+	_inspect_origin = null
 	if _inspecting_reward:
 		_restore_decision()
 		_focus_visible(outcome_overlay.victory.bag)
@@ -415,6 +423,8 @@ func close_inspect() -> void:
 	refresh_requested.emit()
 	if return_to_shop:
 		_focus_visible(shop_casino_overlay.counter.bag)
+	elif is_instance_valid(origin):
+		_focus_visible(origin)
 
 
 func _set_camp_shop_open(open: bool) -> void:

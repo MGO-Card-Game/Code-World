@@ -397,6 +397,8 @@ func _check_reason(id: String, reason: String) -> void:
 
 func _test_inventory_sizes() -> void:
 	var original_gear: Array = hero.equipment.duplicate()
+	var old_name: String = hero.name
+	hero.name = "雪岭远征队在风暴山脊等待最后一人"
 	for kind: String in ["oldKnightSword", "oldLeatherBoots", "fateCrown", "huntersPointer"]:
 		hero.equipment.append({"instanceId": kind, "kind": kind})
 	hero.scrolls.append({"instanceId": "hunt", "kind": "headhuntOrder"})
@@ -412,6 +414,9 @@ func _test_inventory_sizes() -> void:
 	for canvas: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		window.size = canvas
 		await _settle_layout()
+		check.call(inspect_ui.title.accessibility_name == hero.name and inspect_ui.title.tooltip_text == hero.name
+			and not inspect_ui.title.get_global_rect().intersects(inspect_ui.close_button.get_global_rect()),
+			"长昵称完整可读且不遮住关闭按钮 %s" % canvas)
 		var upper := hand.get_global_rect()
 		var lower := frame.get_global_rect()
 		var face := bag.scroll_buttons.anywhereDoor.face.get_global_rect()
@@ -476,6 +481,7 @@ func _test_inventory_sizes() -> void:
 	check.call(bag.page == 0 and bag.scroll_buttons.anywhereDoor.visible and not inspect_ui.use_card.visible,
 		"键盘翻页后不保留上一页的用牌入口")
 	hero.equipment = original_gear
+	hero.name = old_name
 	hero.scrolls.pop_back()
 	_broadcast()
 	await _settle_layout()
@@ -493,13 +499,15 @@ func _test_combatant_profiles() -> void:
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == hero.name and inspect_ui.inventory.visible
 		and inspect_ui.portrait.texture.get_size() == Vector2(80, 80), "left combatant opens the traveler profile")
 	await _click(inspect_ui.close_button)
+	check.call(main.battle_panel.side_a.inspect_button.has_focus(), "关闭档案回到参战旅者")
 	await _click(main.battle_panel.side_b.inspect_button)
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "看守者飞龙" and inspect_ui.kicker.text == "精英敌人"
 		and inspect_ui.get_node("%Location").text == "山巅" and inspect_ui.get_node("%EnemyStats").accessibility_name.contains("20/30")
 		and _labels(inspect_ui.get_node("%EnemyEntries")).contains("负伤狂怒"), "right combatant opens this elite's terrain, live HP, and ability")
 	await _test_enemy_sizes("watcherWyvern")
 	await _click(inspect_ui.close_button)
-	check.call(not inspect_ui.visible and main.battle_panel.is_visible_in_tree() and main._current_room.state.phase == before, "both portrait inspections preserve the battle decision")
+	check.call(not inspect_ui.visible and main.battle_panel.is_visible_in_tree() and main._current_room.state.phase == before
+		and main.battle_panel.side_b.inspect_button.has_focus(), "关闭情报回到原敌人，两次查看都保留战斗选择")
 	state.erase("battleEnemy")
 
 

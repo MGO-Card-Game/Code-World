@@ -365,12 +365,14 @@ func _test_map_input(actions: Array[Dictionary]) -> void:
 	check.call(main.inspect_overlay.visible and main.inspect_overlay.title.text == "山匪头目"
 		and not main.playback_speed.visible, "键盘聚焦守关门查看情报，详情页不留外层倍速焦点")
 	Pointer.key(main.get_viewport(), KEY_ESCAPE)
-	check.call(not main.overlay_host.visible, "Esc 关闭情报")
+	check.call(not main.overlay_host.visible and main.board._tile_buttons[0].has_focus(), "Esc 关闭情报并回到守关门")
 	_activate_by_tab(main.roster._cards[A])
 	check.call(main.roster.info_card.visible and not main.inspect_overlay.visible, "第一次按回车展开旅者信息")
 	_activate_by_tab(main.roster.info_card)
-	check.call(main.inspect_overlay.visible and main.inspect_overlay.title.text == state.players[A].name, "键盘查看旅者档案")
+	check.call(main.inspect_overlay.visible and main.inspect_overlay.title.text == state.players[A].name
+		and main.inspect_overlay.close_button.has_focus(), "键盘查看旅者档案，焦点进入档案")
 	Pointer.key(main.get_viewport(), KEY_ESCAPE)
+	check.call(main.roster._cards[A].has_focus() and not main.local_menu.visible, "Esc 从档案回到旅者，不打开菜单")
 	actions.clear()
 	_activate_by_tab(main.router.movement_die)
 	check.call(actions == [{"type": "rollMovement"}], "十张手牌时 Tab 仍可掷骰")

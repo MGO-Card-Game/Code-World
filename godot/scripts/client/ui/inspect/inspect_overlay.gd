@@ -211,6 +211,7 @@ func _render() -> void:
 		_show_enemy()
 	title.custom_minimum_size.x = minf(384.0, Palette.FONT.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 4)
 	title.tooltip_text = title.text
+	title.accessibility_name = title.text
 
 
 func _show_resources() -> void:

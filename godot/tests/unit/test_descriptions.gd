@@ -5,6 +5,33 @@ const Text = Catalog.CardDescription
 const Values = Text.Values
 const COUNTS := {"scrolls":60, "equipment":88, "blessings":12, "eliteAffixes":8, "enemies":21, "mapEvents":25}
 
+# 从 0 计块序号，保留同块数字的顺序与重复次数。逐项语义、实际处理器与用例见 Phase 3 文案清单。
+const LITERALS := {
+	"anywhereDoor#0":"1", "caltrop#0":"1", "disarm#0":"1",
+	"dodge#0":"0", "explosiveTrap#0":"1", "pitfallTrap#0":"1",
+	"pitfallTrap#1":"1", "plunder#0":"1", "remoteDice#0":"1",
+	"shortRangeTeleportCharm#0":"1", "thickArmor#0":"0", "townPortal#0":"1",
+	"ashenIronCuirass#1":"1", "blackSunShard#1":"1,1", "blankTalisman#0":"2,50",
+	"bloodOathRing#0":"50", "bloodthirstyBattleplate#1":"1,2,50", "coldIronSpear#1":"3",
+	"crackedBulwark#1":"1", "dawnHalberd#1":"4", "dragonFang#1":"50,1",
+	"duskBellPlate#1":"4,2", "echoBlade#1":"50", "fateCoin#1":"1,50",
+	"formationBreakerAxe#1":"1", "frayedBracers#1":"1,1", "gamekeepersBoots#1":"1",
+	"lynxBoots#1":"2", "momentumHammer#1":"1,2,2", "luckySpear#0":"2",
+	"monsterHunterBlade#1":"50,1", "namelessKnightArmor#1":"30,1", "oldKnightSword#1":"1",
+	"parryShield#0":"0,4", "resonanceBell#0":"1", "reverseHourglass#0":"1",
+	"runnersBoots#1":"1", "starbreakerSword#1":"1", "steadfastCloak#1":"2",
+	"softArmor#1":"0", "stoneheartArmor#1":"1,3", "stormstepBoots#1":"1,1",
+	"sunchaserBoots#1":"3,3,50", "twinRapier#1":"1", "undyingKingPlate#1":"50",
+	"vanguardBoots#1":"1", "warDrumEarring#1":"1,3", "warDrumEarring#2":"1,3",
+	"whetstoneDagger#1":"2", "wornIronArmor#1":"1", "scrollArsenal#0":"1",
+	"scrollArsenal#1":"1", "unlimitedBlades#0":"1", "dragon/真·巨龙打击#1":"0",
+	"ragingBear/激怒#0":"1", "uncannyFlesh/崩解#0":"0", "uncannyFlesh/膨胀#0":"2,3",
+	"requisition#0":"1",
+}
+var _digits := RegEx.create_from_string("[0-9]+")
+var _bad_format := RegEx.create_from_string(r"-[0-9]|[0-9]d[0-9]|\b1D[0-9]|×\S|\S×|\d\s+%")
+var _literals := {}
+
 
 func run() -> void:
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.CATALOG_PATH))
@@ -26,7 +53,7 @@ func run() -> void:
 				var abilities: Array = rule.get("abilities", [])
 				check.call(item.abilities.size() == abilities.size(), "敌人技能数量 " + id)
 				for i in abilities.size():
-					_entry(id, item.abilities[i], info.abilities[i], abilities[i])
+					_entry(id + "/" + item.abilities[i].name, item.abilities[i], info.abilities[i], abilities[i])
 					descriptions += 1
 			else:
 				_entry(id, item, info, rule)
@@ -34,6 +61,8 @@ func run() -> void:
 	check.call(total == 214 and descriptions == 213, "全部目录 ID 与技能正文均已覆盖")
 	check.call(raw.keywords.size() == 19 and raw.ruleTerms.size() == 24 and raw.statGrowth.size() == 3
 		and raw.statGrowth == r.growth.stats, "关键词、规则术语和成长选项齐全")
+	check.call(_literals == LITERALS, "无遗漏或过期的直写数值登记")
+	_wording()
 	_substitutions()
 	_invalid(raw)
 	check.call(r == rules_before and c == result, "改值和反例都在独立副本执行")
@@ -43,13 +72,71 @@ func _entry(id: String, item: Dictionary, info: Dictionary, rule: Dictionary) ->
 	var key: String = id + "/" + info.name
 	check.call(item.name == rule.name and item.has("description") != item.has("descriptionBlocks"), "名称与正文来源唯一 " + key)
 	check.call(info.get("keywords", []) == rule.get("keywords", []), "关键词及顺序与规则一致 " + key)
+	var blocks: Array = item.get("descriptionBlocks", [{"text":item.get("description", "")}])
+	for i in blocks.size():
+		var digits := PackedStringArray()
+		for hit: RegExMatch in _digits.search_all(blocks[i].get("text", "")):
+			digits.append(hit.get_string())
+		if not digits.is_empty():
+			var path := "%s#%d" % [id, i]
+			_literals[path] = ",".join(digits)
+			check.call(LITERALS.get(path) == _literals[path], "块内直写数字有行为依据 " + path)
 	var text: String = info.description
+	var ending: String = {"lakeGoddess":"？”", "scrollCollector":"。”"}.get(id, "。")
+	check.call(text.ends_with(ending) and "。。" not in text and not _bad_format.search(text), "句末、骰子与数值格式 " + key)
+	check.call(text.count("【") == rule.get("keywords", []).size() + int(id == "ultimateWall")
+		and text.count("【") == text.count("】"), "只标注已声明的关键词与独立标题 " + key)
 	check.call(not text.is_empty() and "{" not in text and "}" not in text and ".0" not in text, "正文展开 " + key)
 	var detail := Catalog.detail_text(info)
 	check.call(detail.begins_with(text), "详情保留原正文 " + key)
 	for tag: String in rule.get("keywords", []):
 		var keyword := Catalog.keyword_info(tag)
+		var marked := 0
+		for word: String in keyword.get("forms", [keyword.label]):
+			marked += text.count("【%s】" % word)
+		check.call(marked == 1 and Text.mark_keywords(text, [tag], c.keywords) == text, "关键词只标记一次 " + key + "/" + tag)
 		check.call(detail.count("【%s】%s" % [keyword.label, keyword.rule]) == 1, "详情只解释一次 " + key + "/" + tag)
+
+
+func _wording() -> void:
+	var expected := {
+		"explosiveTrap":"【陷阱】踩中后失去 6 点生命，至少保留 1 点生命。",
+		"paralysisTrap":"【陷阱】踩中后，下个地图回合跳过移动骰。重复中招不延长，仍可抽牌、出牌和交易。",
+		"pitfallTrap":"【陷阱】踩中后失去 2 点生命，至少保留 1 点生命。\n下次移动骰总步数 −2，至少走 1 步。",
+		"plague":"【陷阱】踩中后获得一张「虚弱」，持有时攻击 −1。",
+		"steelHeartPotion":"防守时恢复 5 点生命。\n本轮防御骰上限 +2。",
+		"strengthPotion":"攻击时恢复 5 点生命。\n本轮攻击骰上限 +2。",
+		"bruteThrow":"需武器。按当前品质 N/R/SR/PR 造成 3/5/7/9 点【直接伤害】。\n保留武器。若战斗继续，再进行普通攻击。",
+		"weakness":"每持有一张，攻击 −1。\n无法打出，可在 PvP 战败后交付。可卖 1 金币或找收藏家换 N 牌。",
+	}
+	for id: String in expected:
+		check.call(c.scrolls[id].description == expected[id], "WO36 生效对象、时机、代价和句末 " + id)
+	for id: String in ["coldIronSpear", "gamekeepersBoots"]:
+		check.call("\n对精英怪、带词条的漫游怪或阶段首领，" in c.equipment[id].description
+			and "eliteOnly" not in c.equipment[id].keywords, "装备补全目标并保留原有关键词 " + id)
+	for id: String in ["bloodOathRing", "monsterHunterBlade", "dragonFang"]:
+		check.call("生命低于上限的 50%" in c.equipment[id].description, "严格半血 " + id)
+	check.call("己方攻击选牌前" in c.equipment.dragonFang.description and "本场限定的「巨龙打击」" in c.equipment.dragonFang.description
+		and "自身生命低于上限的 30%" in c.equipment.namelessKnightArmor.description, "发牌条件与遗甲的独立门槛")
+	check.call(c.equipment.luckySpear.description == "普攻固定掷 2D4。异点取较高值，同点则点数之和 × 2。",
+		"固定骰数量、异点和同点计算顺序")
+	check.call(c.equipment.fateCoin.keywords == ["highestFace"] and "随后应用保底或定点。" in c.equipment.fateCoin.description,
+		"命运硬币只解释保底与定点，不增加规则标签")
+	check.call(c.eliteAffixes.venomous.description == "攻击时，【额外伤害】 +1。"
+		and c.eliteAffixes.cornered.description == "自身生命低于上限的 50% 时，攻击 +3。", "淬毒和濒死反扑")
+	check.call(c.enemies.frostFang.abilities[0].description == "自身生命高于上限的 50% 时，攻击 +2。"
+		and c.enemies.frostFang.abilities[1].description == "每次对玩家造成伤害时，玩家下一次攻击 −2。", "霜锋与霜冻对象")
+	var dragon: Array = c.enemies.dragon.abilities
+	check.call(dragon[1].description == "生命低于 70 点时，攻击 +2，攻击骰改为 D8。防御 −2，防御骰恢复为 D6。"
+		and dragon[2].description == "生命低于 40 点时，攻击再 +2。\n每次攻击掷骰前造成 10 点【掷骰前伤害】，扣除目标当前防御，最低为 0，再结算受击装备。",
+		"暴怒与真·巨龙打击按点数判断，伤害类型独立于卷轴")
+	check.call(c.mapEvents.lakeGoddess.description.count("%s") == 1 and c.mapEvents.coinRain.description == "掷 D6，获得点数 × 50 金币。"
+		and c.mapEvents.hotSpring.description == "掷 D10，恢复等量生命。", "保留武器名引用，事件骰统一省略单颗数量")
+	check.call(c.blessings.steadyAdvance.description == "移动骰固定为 D4，无需投掷，可自选可达步数。"
+		and "金币收益 +30%，向下取整。" in c.blessings.midasTouch.description, "移动骰规格与金币增幅")
+	for id: String in ["fate", "mithrilDieSeal", "octahedralDieSeal"]:
+		check.call(c.scrolls[id].description == "本次攻击骰或防御骰的基础面数改为 %d。" % r.scrolls[id].effects[0].sides
+			and c.scrolls[id].name == r.scrolls[id].name, "保留正式名称及基础面数 " + id)
 
 
 func _substitutions() -> void:

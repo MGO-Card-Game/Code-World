@@ -1,37 +1,80 @@
 {
   "blessings": {
     "ancientTreeHeart": {
-      "description": "生命上限 +10，获得时恢复 10 点生命。",
+      "descriptionBlocks": [
+        {
+          "modifier": 0,
+          "text": "{statLabel} +{value}。"
+        },
+        {
+          "modifier": 0,
+          "text": "获得时恢复 {value} 点生命。"
+        }
+      ],
       "enabled": true,
       "name": "古树之心"
     },
     "dragonScale": {
-      "description": "防御 +2。",
+      "descriptionBlocks": [
+        {
+          "modifier": 0,
+          "text": "{statLabel} +{value}。"
+        }
+      ],
       "enabled": true,
       "name": "龙鳞护体"
     },
     "favoredByFate": {
-      "description": "每颗攻击骰和防御骰最低视为 3 点。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "每颗攻击骰和防御骰保底 {value}。"
+        }
+      ],
       "enabled": true,
       "name": "命运垂青"
     },
     "giantStrength": {
-      "description": "攻击 +2。",
+      "descriptionBlocks": [
+        {
+          "modifier": 0,
+          "text": "{statLabel} +{value}。"
+        }
+      ],
       "enabled": true,
       "name": "巨人之力"
     },
     "midasTouch": {
-      "description": "战斗、宝箱、事件和装备回收的金币收益 +30%。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "击败怪物或首领、开宝箱、触发事件和回收装备时，金币收益 +{gainPercent}%，向下取整。"
+        }
+      ],
       "enabled": true,
       "name": "点石成金"
     },
     "scrollArsenal": {
-      "description": "持有 10 张战斗卷轴时，攻击骰 +1 颗。每多 5 张再 +1 颗，临时卷轴也计入。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "持有至少 {threshold} 张战斗卷轴时，攻击骰数量 +1。"
+        },
+        {
+          "effect": 0,
+          "text": "每多 {step} 张再 +1，临时战斗卷轴也计入。"
+        }
+      ],
       "enabled": true,
       "name": "积卷成锋"
     },
     "treasureHunter": {
-      "description": "每次开启宝箱，额外获得 1 件随机装备。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "每次开启宝箱，额外获得 {count} 件随机装备。"
+        }
+      ],
       "enabled": true,
       "name": "宝物猎人"
     },
@@ -46,17 +89,35 @@
       "name": "不屈意志"
     },
     "warTycoon": {
-      "description": "每次击败怪物或首领，额外获得 1 张随机卷轴。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "每次击败怪物或首领，额外获得 {count} 张随机卷轴。"
+        }
+      ],
       "enabled": true,
       "name": "战争财阀"
     },
     "steadyAdvance": {
-      "description": "移动骰锁定为 1 颗四面骰。无需掷骰，可自选步数。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "移动骰固定为 {dice}，无需投掷，可自选可达步数。"
+        }
+      ],
       "enabled": true,
       "name": "步步为营"
     },
     "windrunner": {
-      "description": "移动骰上限 +2。进入战斗时必定先手。双方都持有时，照常掷先攻骰。",
+      "descriptionBlocks": [
+        {
+          "modifier": 0,
+          "text": "{statLabel} +{value}。"
+        },
+        {
+          "text": "进入战斗时必定先手。双方都持有时，照常掷先攻骰。"
+        }
+      ],
       "enabled": true,
       "name": "逐风者"
     }
@@ -68,43 +129,77 @@
   },
   "eliteAffixes": {
     "agile": {
-      "description": "防御骰上限 +2",
+      "descriptionBlocks": [
+        {
+          "modifier": 0,
+          "text": "{statLabel} +{value}。"
+        }
+      ],
       "keywords": [],
       "name": "敏捷的",
       "rarity": "N"
     },
     "cornered": {
-      "description": "自身生命低于一半时，攻击 +3",
+      "descriptionBlocks": [
+        {
+          "hook": "beforeRoll",
+          "text": "自身生命低于上限的 {hpPercent}% 时，攻击 +{bonus}。"
+        }
+      ],
       "keywords": [],
       "name": "濒死反扑",
       "rarity": "SR"
     },
     "cunning": {
-      "description": "免除首次受到的伤害",
+      "descriptionBlocks": [
+        {
+          "text": "免除首次受到的伤害。"
+        }
+      ],
       "keywords": [],
       "name": "狡黠的",
       "rarity": "SR"
     },
     "frenzied": {
-      "description": "攻击 +2",
+      "descriptionBlocks": [
+        {
+          "modifier": 0,
+          "text": "{statLabel} +{value}。"
+        }
+      ],
       "keywords": [],
       "name": "狂暴的",
       "rarity": "R"
     },
     "honed": {
-      "description": "攻击骰上限 +2",
+      "descriptionBlocks": [
+        {
+          "modifier": 0,
+          "text": "{statLabel} +{value}。"
+        }
+      ],
       "keywords": [],
       "name": "锋锐的",
       "rarity": "N"
     },
     "ironclad": {
-      "description": "防御 +2",
+      "descriptionBlocks": [
+        {
+          "modifier": 0,
+          "text": "{statLabel} +{value}。"
+        }
+      ],
       "keywords": [],
       "name": "坚甲的",
       "rarity": "R"
     },
     "venomous": {
-      "description": "攻击时，额外伤害 +1。",
+      "descriptionBlocks": [
+        {
+          "hook": "afterRoll",
+          "text": "攻击时，额外伤害 +{bonusDamage}。"
+        }
+      ],
       "keywords": [
         "ignoreDefense"
       ],
@@ -112,7 +207,12 @@
       "rarity": "R"
     },
     "vigorous": {
-      "description": "生命上限 +5",
+      "descriptionBlocks": [
+        {
+          "modifier": 0,
+          "text": "{statLabel} +{value}。"
+        }
+      ],
       "keywords": [],
       "name": "生命旺盛的",
       "rarity": "N"
@@ -122,14 +222,24 @@
     "banditChief": {
       "abilities": [
         {
-          "description": "攻击骰掷出最高面时，额外伤害 +2",
+          "descriptionBlocks": [
+            {
+              "hook": "afterRoll",
+              "text": "任一攻击骰掷出最高面时，额外伤害 +{bonusDamage}。"
+            }
+          ],
           "keywords": [
             "ignoreDefense"
           ],
           "name": "重斧"
         },
         {
-          "description": "本场战斗中的第一次攻击结算两次：重新投骰、重新判定伤害",
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "本场首次攻击时，额外攻击 {extraAttacks} 次。每次重新掷骰并结算伤害。"
+            }
+          ],
           "keywords": [],
           "name": "动作如潮"
         }
@@ -148,7 +258,12 @@
     "bioSlug": {
       "abilities": [
         {
-          "description": "受到的每一次伤害至多为 3 点",
+          "descriptionBlocks": [
+            {
+              "hook": "beforeDamage",
+              "text": "单次受到的伤害上限为 {cap} 点。"
+            }
+          ],
           "keywords": [
             "damageCap"
           ],
@@ -182,7 +297,12 @@
     "cliffOgre": {
       "abilities": [
         {
-          "description": "攻击骰上限 +2",
+          "descriptionBlocks": [
+            {
+              "modifier": 0,
+              "text": "{statLabel} +{value}。"
+            }
+          ],
           "keywords": [],
           "name": "巨力"
         }
@@ -201,17 +321,36 @@
     "dragon": {
       "abilities": [
         {
-          "description": "防御骰上限 +2",
+          "descriptionBlocks": [
+            {
+              "modifier": 0,
+              "text": "{statLabel} +{value}。"
+            }
+          ],
           "keywords": [],
           "name": "龙鳞"
         },
         {
-          "description": "生命低于 70 点时，攻击 +2、攻击骰改为 D8、防御 -2，防御骰恢复为 D6",
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "生命低于 {rageHp} 点时，攻击 +{attack}，攻击骰改为 D{attackSides}。防御 −{defenseLoss}，防御骰恢复为 D{defenseSides}。"
+            }
+          ],
           "keywords": [],
           "name": "暴怒"
         },
         {
-          "description": "生命低于 40 点时，攻击再 +2；每次攻击对玩家造成 10 点伤害，减去其当前防御",
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "生命低于 {strikeHp} 点时，攻击再 +{strikeAttack}。"
+            },
+            {
+              "hook": "beforeRoll",
+              "text": "每次攻击掷骰前造成 {strikeDamage} 点掷骰前伤害，扣除目标当前防御，最低为 0，再结算受击装备。"
+            }
+          ],
           "keywords": [
             "preRollDamage"
           ],
@@ -232,12 +371,22 @@
     "frostFang": {
       "abilities": [
         {
-          "description": "自身生命高于一半时，攻击 +2",
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "自身生命高于上限的 {hpPercent}% 时，攻击 +{bonus}。"
+            }
+          ],
           "keywords": [],
           "name": "霜锋之牙"
         },
         {
-          "description": "每当对玩家造成伤害，玩家下一次攻击 -2",
+          "descriptionBlocks": [
+            {
+              "hook": "afterAttack",
+              "text": "每次对玩家造成伤害时，玩家下一次攻击 −{penalty}。"
+            }
+          ],
           "keywords": [],
           "name": "霜冻之铠"
         }
@@ -256,7 +405,12 @@
     "frostWraith": {
       "abilities": [
         {
-          "description": "自身生命低于一半时，防御 +2",
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "自身生命低于上限的 {hpPercent}% 时，防御 +{bonus}。"
+            }
+          ],
           "keywords": [],
           "name": "霜幕"
         }
@@ -275,7 +429,12 @@
     "golem": {
       "abilities": [
         {
-          "description": "单次伤害不超过 10 点时，伤害减半，向上取整。超过 10 点时承受全额伤害",
+          "descriptionBlocks": [
+            {
+              "hook": "beforeDamage",
+              "text": "单次伤害不超过 {threshold} 点时，伤害减半，向上取整。超过 {threshold} 点时承受全额伤害。"
+            }
+          ],
           "keywords": [],
           "name": "岩甲"
         }
@@ -307,7 +466,12 @@
     "mireHexer": {
       "abilities": [
         {
-          "description": "攻击骰掷出最高面时，额外伤害 +2",
+          "descriptionBlocks": [
+            {
+              "hook": "afterRoll",
+              "text": "任一攻击骰掷出最高面时，额外伤害 +{bonusDamage}。"
+            }
+          ],
           "keywords": [
             "ignoreDefense"
           ],
@@ -328,7 +492,12 @@
     "mistSpider": {
       "abilities": [
         {
-          "description": "攻击骰掷出最高面时，额外伤害 +1",
+          "descriptionBlocks": [
+            {
+              "hook": "afterRoll",
+              "text": "任一攻击骰掷出最高面时，额外伤害 +{bonusDamage}。"
+            }
+          ],
           "keywords": [
             "ignoreDefense"
           ],
@@ -349,7 +518,12 @@
     "obsidianSentinel": {
       "abilities": [
         {
-          "description": "受到的每一次伤害至多为 5 点",
+          "descriptionBlocks": [
+            {
+              "hook": "beforeDamage",
+              "text": "单次受到的伤害上限为 {cap} 点。"
+            }
+          ],
           "keywords": [
             "damageCap"
           ],
@@ -370,7 +544,11 @@
     "ragingBear": {
       "abilities": [
         {
-          "description": "玩家本场每使用一张卷轴，它的攻击 +1",
+          "descriptionBlocks": [
+            {
+              "text": "玩家本场每使用一张卷轴，熊的攻击 +1。"
+            }
+          ],
           "keywords": [],
           "name": "激怒"
         }
@@ -389,7 +567,12 @@
     "razorbackAlpha": {
       "abilities": [
         {
-          "description": "自身生命全满时，攻击 +2",
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "自身生命全满时，攻击 +{bonus}。"
+            }
+          ],
           "keywords": [],
           "name": "扑杀"
         }
@@ -447,7 +630,12 @@
     "thunderRoc": {
       "abilities": [
         {
-          "description": "攻击骰掷出最高面时，额外伤害 +2",
+          "descriptionBlocks": [
+            {
+              "hook": "afterRoll",
+              "text": "任一攻击骰掷出最高面时，额外伤害 +{bonusDamage}。"
+            }
+          ],
           "keywords": [
             "ignoreDefense"
           ],
@@ -468,12 +656,22 @@
     "uncannyFlesh": {
       "abilities": [
         {
-          "description": "完成第 3 次攻击后，生命降为 0",
+          "descriptionBlocks": [
+            {
+              "hook": "afterAttack",
+              "text": "第 {collapseAt} 次攻击后，若战斗仍在继续，生命降为 0。"
+            }
+          ],
           "keywords": [],
           "name": "崩解"
         },
         {
-          "description": "第 2 次攻击时攻击力提高到 9，第 3 次攻击时提高到 10",
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "第 2 次攻击时基础攻击提高到 {secondAttack}，第 3 次攻击时提高到 {thirdAttack}。"
+            }
+          ],
           "keywords": [],
           "name": "膨胀"
         }
@@ -492,7 +690,12 @@
     "watcherWyvern": {
       "abilities": [
         {
-          "description": "自身生命低于一半时，攻击 +2",
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "自身生命低于上限的 {hpPercent}% 时，攻击 +{bonus}。"
+            }
+          ],
           "keywords": [],
           "name": "负伤狂怒"
         }
@@ -610,7 +813,7 @@
       "descriptionBlocks": [
         {
           "hook": "beforeRoll",
-          "text": "自身生命低于 50% 时，攻击骰和防御骰上限各 +{bonus}。"
+          "text": "自身生命低于上限的 50% 时，攻击骰和防御骰上限各 +{bonus}。"
         }
       ],
       "keywords": [],
@@ -679,7 +882,7 @@
           "modifiers": true
         },
         {
-          "text": "对精英或首领，额外伤害 +3。"
+          "text": "对精英怪、带词条的漫游怪或阶段首领，额外伤害 +3。"
         }
       ],
       "keywords": [
@@ -743,7 +946,7 @@
         },
         {
           "hook": "onAttackRoundStart",
-          "text": "己方攻击回合选牌前，若生命低于一半，获得 1 张本场限定的「巨龙打击」。"
+          "text": "己方攻击选牌前，若自身生命低于上限的 50%，获得 1 张本场限定的「{grantName}」。"
         }
       ],
       "keywords": [],
@@ -888,7 +1091,7 @@
           "modifiers": true
         },
         {
-          "text": "对精英或首领，防御骰上限 +1。"
+          "text": "对精英怪、带词条的漫游怪或阶段首领，防御骰上限 +1。"
         }
       ],
       "keywords": [],
@@ -1085,7 +1288,7 @@
       "descriptionBlocks": [
         {
           "hook": "attackRoll",
-          "text": "普攻固定掷 2D{sides}。异点取较高值，同点则点数之和 ×{pairMultiplier}。"
+          "text": "普攻固定掷 2D{sides}。异点取较高值，同点则点数之和 × {pairMultiplier}。"
         }
       ],
       "keywords": [],
@@ -1100,7 +1303,7 @@
           "modifiers": true
         },
         {
-          "text": "目标生命低于 50% 时，本次攻击 +1。"
+          "text": "目标生命低于上限的 50% 时，本次攻击 +1。"
         }
       ],
       "keywords": [],
@@ -1115,7 +1318,7 @@
           "modifiers": true
         },
         {
-          "text": "自身生命低于 30% 时，防御骰上限再 +1。"
+          "text": "自身生命低于上限的 30% 时，防御骰上限再 +1。"
         }
       ],
       "keywords": [],
@@ -1176,7 +1379,7 @@
           "modifiers": true
         },
         {
-          "text": "每次强化升一档，第三次进化为里·鬼切。"
+          "text": "每次强化升一档，第{evolutionStep}次进化为{evolutionName}。"
         }
       ],
       "keywords": [],
@@ -1473,7 +1676,7 @@
       "descriptionBlocks": [
         {
           "hook": "beforeDamage",
-          "text": "每个防御回合合计至多受到 {roundCap} 点伤害。对方卷轴和多段攻击共用此上限。"
+          "text": "每轮防守时合计至多受到 {roundCap} 点伤害。对方卷轴和多段攻击共用此上限。"
         }
       ],
       "keywords": [],
@@ -1972,32 +2175,52 @@
     },
     "campfire": {
       "category": "reward",
-      "description": "获得 2 张野味，每张可恢复 5 点生命。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "获得 {count} 张「{grantName}」，每张可恢复 {heal} 点生命。"
+        }
+      ],
       "name": "旅人篝火"
     },
     "casinoRoulette": {
       "category": "casino",
-      "description": "支付金币转动轮盘，可能空手而归、赢回金币、获得卷轴或装备，也可能转出永久属性头奖；可以反复游玩，费用逐次上涨。",
+      "description": "支付金币转动轮盘，可能空手而归、赢回金币、获得卷轴或装备，也可能转出永久属性头奖。可以反复游玩，费用逐次上涨。",
       "name": "赌场转盘"
     },
     "coinRain": {
       "category": "reward",
-      "description": "掷一颗六面骰，获得点数 × 50 金币。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "掷 {dice}，获得点数 × {multiplier} 金币。"
+        }
+      ],
       "name": "金钱雨"
     },
     "commerceOutpost": {
       "category": "reward",
-      "description": "你可以花费 100 金币，移动到当前区域最近的下一个商店格。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "你可以花费 {price} 金币，前往当前区域的下一个商栈。"
+        }
+      ],
       "name": "商会驿站"
     },
     "doomPossession": {
       "category": "hazard",
-      "description": "接下来 5 个回合，攻击和防御各 -1。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "接下来 {turns} 个地图回合，攻击 −{attack}、防御 −{defense}。"
+        }
+      ],
       "name": "厄运附体"
     },
     "eliteHunter": {
       "category": "reward",
-      "description": "传送到最近的下一个精英格。",
+      "description": "传送到下一个精英格。没有目标时留在原地。",
       "name": "精英猎手"
     },
     "fallenAdventurer": {
@@ -2007,37 +2230,74 @@
     },
     "fallingRocks": {
       "category": "hazard",
-      "description": "损失 2 点生命，至少保留 1 点生命。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "失去 {amount} 点生命，至少保留 {minimumHp} 点生命。"
+        }
+      ],
       "name": "山路落石"
     },
     "guardianInscription": {
       "category": "boon",
-      "description": "基础防御永久增加 1 点。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "基础{statLabel}永久增加 {amount} 点。"
+        }
+      ],
       "name": "守护碑铭"
     },
     "harmony": {
       "category": "boon",
-      "description": "你可以将 1 点基础攻击转化为基础防御，或将 1 点基础防御转化为基础攻击。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "可将 {amount} 点基础攻击转为基础防御，或将 {amount} 点基础防御转为基础攻击。"
+        }
+      ],
       "name": "调和"
     },
     "hotSpring": {
       "category": "recovery",
-      "description": "掷 1d10，恢复等量生命。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "掷 {dice}，恢复等量生命。"
+        }
+      ],
       "name": "山涧温泉"
     },
     "impulseBuy": {
       "category": "hazard",
-      "description": "花掉当前金币的 30%（最多 60 金币），损失 2 点生命（至少保留 1 点），随机买到一件本层普通战斗可掉落的装备。放弃新装备不返还金币。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "花掉当前金币的 {percent}%（最多 {maxAmount} 金币）。"
+        },
+        {
+          "effect": 1,
+          "text": "失去 {amount} 点生命，至少保留 {minimumHp} 点生命。"
+        },
+        {
+          "text": "随机买到一件本层普通战斗可掉落的装备。放弃新装备不返还金币。"
+        }
+      ],
       "name": "冲动消费"
     },
     "lostPurse": {
       "category": "reward",
-      "description": "获得 50 金币。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "拾得钱袋，基础奖励为 {amount} 金币。"
+        }
+      ],
       "name": "遗失的钱袋"
     },
     "mire": {
       "category": "hazard",
-      "description": "陷入沼泽，下一回合跳过移动骰，仍可使用移动卷轴。",
+      "description": "陷入沼泽，下个地图回合跳过移动骰，仍可使用移动卷轴。",
       "name": "泥泞沼泽"
     },
     "requisition": {
@@ -2047,7 +2307,12 @@
     },
     "roadsideRespite": {
       "category": "recovery",
-      "description": "恢复 3 点生命。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "恢复 {amount} 点生命，不超过生命上限。"
+        }
+      ],
       "name": "山路喘息"
     },
     "travelerGift": {
@@ -2057,17 +2322,27 @@
     },
     "twinSlayer": {
       "category": "reward",
-      "description": "选择你的一张卷轴，将它的复制品加入你的手牌。",
+      "description": "选择一张自己的卷轴，将复制品加入手牌。没有卷轴时无法复制。",
       "name": "双子杀手"
     },
     "veteranGuidance": {
       "category": "boon",
-      "description": "基础攻击永久增加 1 点。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "基础{statLabel}永久增加 {amount} 点。"
+        }
+      ],
       "name": "武者指点"
     },
     "weaponCollector": {
       "category": "reward",
-      "description": "你可以将一件装备交给收藏家，使基础防御 +1。",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "你可以交给收藏家一件装备，使基础防御 +{defenseBonus}。"
+        }
+      ],
       "name": "武器收藏家"
     },
     "weaponInStone": {
@@ -2307,7 +2582,10 @@
           "text": "恢复 {amount} 点生命。"
         },
         {
-          "text": "地图上仅限掷移动骰前使用，放弃本回合的移动骰。战斗中使用则跳过下次移动骰。"
+          "text": "地图上仅限掷移动骰前使用，放弃本回合的移动骰。"
+        },
+        {
+          "text": "战斗中使用则跳过下次移动骰。"
         }
       ],
       "drawable": true,
@@ -2389,7 +2667,10 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "需武器。按当前品质 N/R/SR/PR 造成 {N}/{R}/{SR}/{PR} 点直接伤害。保留武器，继续普攻"
+          "text": "需武器。按当前品质 N/R/SR/PR 造成 {N}/{R}/{SR}/{PR} 点直接伤害。"
+        },
+        {
+          "text": "保留武器。若战斗继续，再进行普通攻击。"
         }
       ],
       "drawable": true,
@@ -2417,7 +2698,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "不消耗移动，目标下次掷骰移动的总步数 −{amount}，最低为 1，可叠加。"
+          "text": "不消耗移动，目标下次移动骰总步数 −{amount}，可叠加，至少走 1 步。"
         }
       ],
       "drawable": true,
@@ -2473,7 +2754,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次攻防首颗骰定点 {value}。"
+          "text": "本次攻防{firstDice}定点 {value}。"
         }
       ],
       "drawable": false,
@@ -2640,7 +2921,11 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "与目标原地决斗。败方最多后退 5 格，退到营地即停，仍须支付代价。"
+          "text": "与目标原地决斗。"
+        },
+        {
+          "effect": 0,
+          "text": "败方最多后退 {pvpRetreatSteps} 格，退到营地即停，仍须支付代价。"
         }
       ],
       "drawable": true,
@@ -2698,7 +2983,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "踩中后失去 {hpLoss} 点生命，最低留 1 点"
+          "text": "踩中后失去 {hpLoss} 点生命，至少保留 1 点生命。"
         }
       ],
       "drawable": true,
@@ -2752,7 +3037,8 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "本次攻防首颗骰取最高面。"
+          "effect": 0,
+          "text": "本次攻防{firstDice}取最高面。"
         }
       ],
       "drawable": false,
@@ -3325,7 +3611,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "踩中后下回合跳过移动骰。仍可抽牌、出牌和交易"
+          "text": "踩中后，下个地图回合跳过移动骰。重复中招不延长，仍可抽牌、出牌和交易。"
         }
       ],
       "drawable": true,
@@ -3353,7 +3639,11 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "踩中后失去 {hpLoss} 点生命，最低留 1 点。下次移动骰总步数 −{movementPenalty}，最低 1 步"
+          "text": "踩中后失去 {hpLoss} 点生命，至少保留 1 点生命。"
+        },
+        {
+          "effect": 0,
+          "text": "下次移动骰总步数 −{movementPenalty}，至少走 1 步。"
         }
       ],
       "drawable": true,
@@ -3381,7 +3671,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "踩中后获得一张「{grantName}」，持有时攻击 −{heldAttackPenalty}"
+          "text": "踩中后获得一张「{grantName}」，持有时攻击 −{heldAttackPenalty}。"
         }
       ],
       "drawable": true,
@@ -3526,7 +3816,7 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "不消耗移动，自选 1 至当前单颗移动骰上限的步数。正常移动，结算沿途和落点。"
+          "text": "不消耗移动，自选步数，范围为 1～当前单颗移动骰上限。正常移动，结算沿途和落点。"
         }
       ],
       "drawable": true,
@@ -3616,7 +3906,7 @@
       "descriptionBlocks": [
         {
           "effect": 1,
-          "text": "本次攻击或防御 +{value}，首颗骰取最高面。"
+          "text": "本次攻击或防御 +{value}，{firstDice}取最高面。"
         }
       ],
       "drawable": true,
@@ -3785,11 +4075,11 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "恢复 {amount} 点生命。"
+          "text": "防守时恢复 {amount} 点生命。"
         },
         {
           "effect": 1,
-          "text": "当前攻击回合，防御骰上限 +{value}"
+          "text": "本轮防御骰上限 +{value}。"
         }
       ],
       "drawable": true,
@@ -3815,11 +4105,11 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "恢复 {amount} 点生命。"
+          "text": "攻击时恢复 {amount} 点生命。"
         },
         {
           "effect": 1,
-          "text": "当前攻击回合，攻击骰上限 +{value}"
+          "text": "本轮攻击骰上限 +{value}。"
         }
       ],
       "drawable": true,
@@ -3929,7 +4219,10 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "每持有一张，攻击 −{heldAttackPenalty}。无法打出，可在 PvP 战败后交付"
+          "text": "每持有一张，攻击 −{heldAttackPenalty}。"
+        },
+        {
+          "text": "无法打出，可在 PvP 战败后交付。"
         }
       ],
       "drawable": false,

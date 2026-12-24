@@ -38,7 +38,7 @@ func run() -> void:
 	_same_ids(r.pools.affixes.filter(func(id): return r.affixes[id].rarity == "SR"), ["cornered", "cunning"], "SR 词条平分档位权重")
 	var cunning: Dictionary = c.eliteAffixes.cunning
 	check.call(cunning.name == "狡黠的" and cunning.rarity == "SR" and cunning.keywords.is_empty()
-		and cunning.description == "免除首次受到的伤害" and r.affixes.cunning.modifiers.is_empty()
+		and cunning.description == "免除首次受到的伤害。" and r.affixes.cunning.modifiers.is_empty()
 		and r.affixes.cunning.effects.beforeDamage.handler == "affixes.cunning.effects.beforeDamage",
 		"狡黠的只提供一次免伤，无附加属性与关键词")
 	_same_ids(r.shop.categories, r.slots.keys(), "商栈槽位")
@@ -104,7 +104,7 @@ func _utility_scrolls() -> void:
 		"蛮力投掷按每档武器当前品质取值")
 	for kind in traps + ["steelHeartPotion","strengthPotion","bruteThrow","weakness"]:
 		check.call(kind not in r.forge.inscriptions.weapon and kind not in r.forge.inscriptions.armor
-			and not c.scrolls[kind].description.ends_with("。"), "新增卷轴不进铭刻，卡面无句末句号 " + kind)
+			and c.scrolls[kind].description.ends_with("。"), "新增卷轴不进铭刻，卡面以句号结尾 " + kind)
 
 
 func _card_descriptions() -> void:
@@ -140,7 +140,7 @@ func _card_descriptions() -> void:
 				check.call(info.replacesMovement == ("replacesMovement" in info.keywords)
 					and info.needsTarget == ("needsTarget" in info.keywords), "移动与目标限制 " + id)
 	check.call(c.equipment.luckySpear.rarity == "R" and c.equipment.luckySpear.category == "weapon"
-		and c.equipment.luckySpear.description.contains("2D4") and c.equipment.luckySpear.description.contains("之和 ×2"),
+		and c.equipment.luckySpear.description.contains("2D4") and c.equipment.luckySpear.description.contains("之和 × 2"),
 		"幸运之枪显示固定攻击骰和对子倍率")
 	check.call(c.equipment.softArmor.rarity == "R" and c.equipment.softArmor.category == "armor"
 		and c.equipment.softArmor.description.begins_with("先攻骰上限 −2、防御 +1、防御骰上限 +2。")

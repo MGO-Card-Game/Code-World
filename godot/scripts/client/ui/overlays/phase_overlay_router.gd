@@ -58,7 +58,7 @@ const RESTORE_LABELS := {
 }
 
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
-const INTENTS := {"greet": "友好招呼", "battle": "发起战斗"}
+const DockState = preload("res://scripts/client/ui/overlays/dock_state.gd")
 
 @onready var info: VBoxContainer = $Info
 @onready var tile_actions: HBoxContainer = $TileActions
@@ -171,27 +171,26 @@ func presentation_ready(reveal_after_event_id: Variant) -> bool:
 
 func set_game_state(state: Dictionary, viewer: String, playback: Playback = null, defer_layout := false) -> void:
 	_playback = playback
-	var playing := playback != null and playback.is_playing()
-	var phase: Dictionary = state.get("phase", {})
-	var kind: String = phase.get("kind", "")
-	var active: String = state.get("activePlayerId", "")
-	if kind == "springRoll":
-		active = state.get("landingPlayerId", active)
-	var turn: int = state.get("turn", 0)
-	var players: Dictionary = state.get("players", {})
-	var choice: Dictionary = phase.get("choice", {})
-	var key: Array = [kind]
-	var actions: Array[Dictionary] = []
-	var labels: Array[String] = []
-	message.text = playback.dock_message(state) if playback != null else state.get("message", {}).get("text", "")
-	guidance.text = PHASE_GUIDANCE.get(kind, kind)
-	if phase.get("movementRollBlocked", false):
+	var dock := DockState.new(state, viewer, playback != null and playback.is_playing())
+	_sync_guidance(state, dock)
+	_sync_actions(dock)
+	_sync_roll_hint(state, dock)
+	_sync_choices(dock.key, dock.actions, dock.labels, dock.players)
+	choices.visible = not dock.actions.is_empty() and not dock.playing and (playback == null or playback.lingering_battle.is_empty())
+	if not defer_layout:
+		sync_info()
+
+
+func _sync_guidance(state: Dictionary, dock: DockState) -> void:
+	message.text = _playback.dock_message(state) if _playback != null else state.get("message", {}).get("text", "")
+	guidance.text = PHASE_GUIDANCE.get(dock.kind, dock.kind)
+	if dock.phase.get("movementRollBlocked", false):
 		guidance.text = "猎踪靴 · 继续出牌或结束回合"
-	if playing:
-		var event := playback.queue.current_event()
+	if dock.playing:
+		var event := _playback.queue.current_event()
 		# 泉水旁白期间保留实际恢复量。满血时掷骰后直接播旁白。
 		if event.get("type") == "narration":
-			var preceding := playback.queue.previous_event()
+			var preceding := _playback.queue.previous_event()
 			if preceding.get("reason") == "spring":
 				event = preceding
 			elif preceding.get("type") == "springRolled":
@@ -219,97 +218,57 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 				guidance.text = "获得金币" if event.get("to", 0) > event.get("from", 0) else "扣除金币"
 			"maxHpChanged", "baseStatChanged":
 				guidance.text = "属性变化"
+	guidance.text += dock.suffix
+	if not PHASE_GUIDANCE.has(dock.kind):
+		guidance.text += " · 当前版本仅展示此阶段"
 	guidance.tooltip_text = ""
-	_has_turn_action = kind in ["awaitingRoll", "turnComplete"] or (kind == "springRoll" and viewer == active)
-	var can_act := not playing and viewer == active
-	_roll_action = "rollSpring" if kind == "springRoll" else "rollMovement"
-	_choose_movement = kind == "awaitingRoll" and phase.has("movementChoice")
-	spring_hint.visible = kind == "springRoll" or _choose_movement
+
+
+func _sync_actions(dock: DockState) -> void:
+	_has_turn_action = dock.kind in ["awaitingRoll", "turnComplete"] or (dock.kind == "springRoll" and dock.own_turn)
+	_roll_action = "rollSpring" if dock.kind == "springRoll" else "rollMovement"
+	_choose_movement = dock.kind == "awaitingRoll" and dock.phase.has("movementChoice")
+	spring_hint.visible = dock.kind == "springRoll" or _choose_movement
 	# 自选移动的提示放在骰子上方，给下方的首领入口留出空间。
 	spring_hint.anchor_top = 0.0 if _choose_movement else 1.0
 	spring_hint.anchor_bottom = spring_hint.anchor_top
 	spring_hint.grow_vertical = GROW_DIRECTION_BEGIN if _choose_movement else GROW_DIRECTION_END
 	spring_hint.offset_top = -10 if _choose_movement else 10
 	spring_hint.offset_bottom = spring_hint.offset_top
-	movement_die.disabled = not can_act or kind not in ["awaitingRoll", "springRoll"] or phase.get("movementRollBlocked", false)
-	end_turn.disabled = not can_act or kind != "turnComplete"
-	var can_use_tile := can_act and kind in ["awaitingRoll", "turnComplete"]
-	_can_open_gate = can_use_tile and state.get("canOpenBossGate", false)
-	_can_visit_camp = can_use_tile and state.get("canUseCampShop", false)
-	_tile_decision = kind in ["bossGateChoice", "shop", "casino", "forge"]
+	movement_die.disabled = not dock.can_roll
+	end_turn.disabled = not dock.can_end
+	_can_open_gate = dock.can_open_gate
+	_can_visit_camp = dock.can_visit_camp
+	_tile_decision = dock.kind in ["bossGateChoice", "shop", "casino", "forge"]
 
-	match kind:
+
+func _sync_roll_hint(state: Dictionary, dock: DockState) -> void:
+	match dock.kind:
 		"springRoll":
 			_set_dice_count(1)
 			var spring: Dictionary = RulesData.load_rules().limits.springHealing
-			var player: Dictionary = players[active]
+			var player: Dictionary = dock.players[dock.active]
 			spring_hint.text = "泉水 · 掷骰恢复 %d～%d 点生命" % [1 + spring.bonus, spring.sides + spring.bonus]
 			if player.hp >= player.maxHp:
 				spring_hint.text = "泉水 · 生命已满，掷骰继续"
 			movement_die.accessibility_name = "掷泉水骰 · D%d + %d" % [spring.sides, spring.bonus]
-			if viewer != active and not playing:
+			if not dock.own_turn and not dock.playing:
 				message.text = "等待%s掷泉水骰。" % player.name
-		"awaitingRoll", "turnComplete":
-			key.append_array([turn, active])
-			if kind == "awaitingRoll":
-				var dice: Dictionary = state.playerDerived[active]
-				var forced: bool = players[active].has("forcedMovementRoll")
-				var count := 1 if forced else int(dice.movementDiceCount)
-				_set_dice_count(count)
-				if _choose_movement:
-					var bounds: Dictionary = phase.movementChoice
-					var steps := "%d～%d 步" % [bounds.minSteps, bounds.maxSteps] if bounds.minSteps != bounds.maxSteps else "%d 步" % bounds.minSteps
-					spring_hint.text = "%s · 选择落点（%s）" % [RulesData.load_rules().blessings.steadyAdvance.name, steps]
-					movement_die.accessibility_name = spring_hint.text
-				elif forced:
-					movement_die.accessibility_name = "掷移动骰 · 固定 %d 格" % players[active].forcedMovementRoll
-				else:
-					var count_text := str(count) if count > 1 else ""
-					movement_die.accessibility_name = "掷移动骰 · %sD%d" % [count_text, dice.movementSides]
-		"scrollTargetChoice":
-			var ids: Array = choice.get("candidateIds", [])
-			key.append_array([turn, choice.get("playerId"), choice.get("scrollKind"), choice.get("effectIndex"), choice.get("resume"), ids])
-			if choice.get("playerId") == viewer:
-				for id: String in ids:
-					actions.append({"type": "chooseScrollTarget", "targetId": id})
-					labels.append("自己" if id == viewer else players.get(id, {}).get("name", id))
+		"awaitingRoll":
+			var dice: Dictionary = state.playerDerived[dock.active]
+			var forced: bool = dock.players[dock.active].has("forcedMovementRoll")
+			var count := 1 if forced else int(dice.movementDiceCount)
+			_set_dice_count(count)
+			if _choose_movement:
+				var bounds: Dictionary = dock.phase.movementChoice
+				var steps := "%d～%d 步" % [bounds.minSteps, bounds.maxSteps] if bounds.minSteps != bounds.maxSteps else "%d 步" % bounds.minSteps
+				spring_hint.text = "%s · 选择落点（%s）" % [RulesData.load_rules().blessings.steadyAdvance.name, steps]
+				movement_die.accessibility_name = spring_hint.text
+			elif forced:
+				movement_die.accessibility_name = "掷移动骰 · 固定 %d 格" % dock.players[dock.active].forcedMovementRoll
 			else:
-				guidance.text += " · 等待出牌者选择"
-		"encounterChoice":
-			var ids: Array = choice.get("opponentIds", [])
-			key.append_array([turn, choice.get("tileIndex"), choice.get("challengerId"), ids])
-			if choice.get("challengerId") == viewer:
-				for id: String in ids:
-					actions.append({"type": "chooseEncounterOpponent", "opponentId": id})
-					labels.append("接近 %s" % players.get(id, {}).get("name", id))
-			else:
-				guidance.text += " · 等待行动者选择"
-		"encounterDecision":
-			var encounter: Dictionary = phase.get("encounter", {})
-			key.append_array([turn, encounter.get("tileIndex"), encounter.get("aPlayerId"), encounter.get("bPlayerId")])
-			var side := ""
-			if encounter.get("aPlayerId") == viewer:
-				side = "a"
-			elif encounter.get("bPlayerId") == viewer:
-				side = "b"
-			var own_choice: Dictionary = encounter.get("choice" + side.to_upper(), {})
-			if not side.is_empty() and own_choice.get("status") == "pending":
-				for intent: String in INTENTS:
-					actions.append({"type": "chooseEncounterIntent", "side": side, "intent": intent})
-					labels.append(INTENTS[intent])
-			else:
-				guidance.text += " · 等待相遇双方决定"
-		"waitingForPlayers", "battle", "pveReward", "equipmentChoice", "pvpPenalty", "tradeOffer", "scrollDiscardChoice", "handOverflow", "statGrowthChoice", "gameOver", \
-		"bossGateChoice", "blessingChoice", "blessingReward", "treasureReward", "shop", "casino", "forge", \
-		"mapEventNotice", "mapEventScrollChoice", "mapEventEquipmentChoice", "mapEventTravelChoice", "mapEventHarmonyChoice":
-			pass # The mounted modal owns these actions.
-		_:
-			guidance.text += " · 当前版本仅展示此阶段"
-
-	_sync_choices(JSON.stringify(key), actions, labels, players)
-	choices.visible = not actions.is_empty() and not playing and (playback == null or playback.lingering_battle.is_empty())
-	if not defer_layout:
-		sync_info()
+				var count_text := str(count) if count > 1 else ""
+				movement_die.accessibility_name = "掷移动骰 · %sD%d" % [count_text, dice.movementSides]
 
 
 func sync_info(covered := false, preview := false, picking := false) -> void:

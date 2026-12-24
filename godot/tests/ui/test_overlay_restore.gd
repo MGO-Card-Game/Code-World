@@ -1,11 +1,32 @@
 extends "res://tests/support/map_phase_case.gd"
 
+const Dock = preload("res://scripts/client/ui/overlays/dock_state.gd")
+
+
 func run() -> void:
+	_test_dock_permissions()
 	_test_phases()
 	_test_request_lock()
 	await _test_tile_restore()
 	await _test_restore_input()
 	main.get_node("/root/GameClient").room_closed.emit("已关闭")
+
+
+func _test_dock_permissions() -> void:
+	var view := state.duplicate(true)
+	view.phase = {"kind": "springRoll"}
+	view.activePlayerId = A
+	view.landingPlayerId = B
+	check.call(Dock.new(view, B, false).can_roll and not Dock.new(view, A, false).can_roll
+		and not Dock.new(view, B, true).can_roll, "泉水由落点席掷骰，演出期间不可操作")
+	view.phase = {"kind": "scrollTargetChoice", "choice": {"playerId": A, "candidateIds": [B, A]}}
+	var before := view.duplicate(true)
+	var mine := Dock.new(view, A, false)
+	var other := Dock.new(view, B, false)
+	check.call(mine.actions == [{"type": "chooseScrollTarget", "targetId": B}, {"type": "chooseScrollTarget", "targetId": A}]
+		and mine.labels == [view.players[B].name, "自己"] and other.actions.is_empty() and other.labels.is_empty(),
+		"按候选顺序生成本席操作，旁观不提供目标")
+	check.call(mine.key == other.key and view == before, "待办身份与本席权限分开，派生选择不改快照")
 
 
 func _test_phases() -> void:

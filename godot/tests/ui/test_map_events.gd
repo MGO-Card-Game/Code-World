@@ -603,7 +603,8 @@ func _edges() -> void:
 	client._publish_local_room()
 	await _roll()
 	check.call(_text().contains("0 金币") and _text().contains("及时收手") and _text().contains("寒铁长枪 R 已装备")
-		and not _text().contains("生命 −") and client.room.state.players[client.room.seat].hp == 1,
+		and not _text().contains("生命 -") and not _text().contains("生命 −")
+		and client.room.state.players[client.room.seat].hp == 1,
 		"零金币且只剩一点生命时不虚报扣费或伤害，仍能拿到装备")
 	main._on_leave_room()
 

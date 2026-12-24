@@ -94,9 +94,9 @@ func _init(pixel_scale := 1) -> void:
 	_ignore_mouse(face)
 	_arrange()
 
-	mouse_entered.connect(_set_raised.bind(true))
+	mouse_entered.connect(_preview.bind(true))
 	mouse_exited.connect(_set_raised.bind(false))
-	focus_entered.connect(_set_raised.bind(true))
+	focus_entered.connect(_preview.bind(false))
 	focus_exited.connect(_set_raised.bind(false))
 
 
@@ -185,6 +185,21 @@ static func _wrap(text: String, per_line: int) -> String:
 	for start in range(0, text.length(), per_line):
 		parts.append(text.substr(start, per_line))
 	return "\n".join(parts)
+
+
+## 仅在同一手牌区内跟随输入切换，避免预览相邻牌时回车仍操作上一张。
+func _preview(pointer: bool) -> void:
+	if is_inside_tree():
+		var viewport := get_viewport()
+		var other := viewport.gui_get_focus_owner() if pointer else viewport.gui_get_hovered_control()
+		if other is ScrollCard and other != self and other.get_parent() == get_parent():
+			if not pointer:
+				other._set_raised(false)
+			elif disabled or focus_mode == FOCUS_NONE:
+				other.release_focus()
+			else:
+				grab_focus()
+	_set_raised(true)
 
 
 func _set_raised(value: bool) -> void:

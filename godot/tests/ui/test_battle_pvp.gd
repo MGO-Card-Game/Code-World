@@ -155,6 +155,8 @@ func _check_private_text() -> void:
 	for control in main.find_children("*", "Control", true, false):
 		if control.is_visible_in_tree():
 			visible_text.append(control.tooltip_text)
+			visible_text.append(control.accessibility_name)
+			visible_text.append(control.accessibility_description)
 			if control is Label or control is Button:
 				visible_text.append(control.text)
 	var shown := "\n".join(visible_text)

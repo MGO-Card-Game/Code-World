@@ -157,6 +157,21 @@ func _test_hand_layouts() -> void:
 	await Pointer.settle(main)
 	check.call(rail.page == 1 and shown.back().has_focus() and _on_page().has(shown.back()),
 		"缩窄后自动显示聚焦牌所在页")
+	# 第三页只剩一张。移除后不能继续聚焦页外牌，也不能显示已离手的说明。
+	for i in range(14, 17):
+		state.players[A].scrolls.append({"instanceId":"h%d" % i, "kind":"might"})
+	_broadcast()
+	await Pointer.settle(main)
+	Pointer.click_button(rail.next)
+	await Pointer.settle(main)
+	check.call(rail.page == 2 and _on_page().size() == 1 and _on_page()[0].has_focus()
+		and _cards().filter(func(card): return card.focus_mode == Control.FOCUS_ALL) == _on_page(),
+		"第三页只有末张手牌可聚焦")
+	state.players[A].scrolls.pop_back()
+	_broadcast()
+	await Pointer.settle(main)
+	check.call(rail.page == 1 and _on_page().size() == 8 and rail.next.disabled
+		and not main.router.card_detail.text.contains("力量卷轴"), "删除末页最后一张，回到有效页且不残留说明")
 	for i in 11:
 		state.players[B].scrolls.append({"instanceId": "b%d" % i, "kind": "guard"})
 	_broadcast(B)
@@ -213,6 +228,21 @@ func _test_card_detail() -> void:
 	check.call(card.face.position.y < 0 and card.z_index > 0 and card.get_global_rect() == rest, "face lifts while the click area stays put")
 	card.mouse_exited.emit()
 	check.call(not main.router.card_detail.visible and main.router.message.visible and card.face.position.y == 0, "leaving restores the narration")
+	var adjacent: Button = _cards()[3]
+	var viewport := card.get_viewport()
+	Pointer.hover_at(viewport, Vector2(4, 4))
+	card.grab_focus()
+	Pointer.hover_at(viewport, adjacent.get_global_rect().get_center())
+	check.call(adjacent.has_focus() and card.face.position.y == 0 and adjacent.face.position.y < 0
+		and main.router.card_detail.text.begins_with("护盾卷轴"), "从键盘切到相邻牌时只有当前预览可响应回车")
+	card.grab_focus()
+	check.call(card.face.position.y < 0 and adjacent.face.position.y == 0 and main.router.card_detail.text.begins_with("力量卷轴"),
+		"鼠标不动时切回键盘，只抬起聚焦牌")
+	for button: Button in [adjacent, card, adjacent, card]:
+		Pointer.hover_at(viewport, button.get_global_rect().get_center())
+	Pointer.hover_at(viewport, Vector2(4, 4))
+	check.call(not main.router.card_detail.visible and main.router.message.visible and card.face.position.y == 0
+		and adjacent.face.position.y == 0, "连续悬停后移开，恢复旁白且不闪回旧牌")
 	card.mouse_entered.emit()
 	_deal(2)
 	check.call(not main.router.card_detail.visible and main.router.message.visible, "detail clears when the hovered card leaves the hand")

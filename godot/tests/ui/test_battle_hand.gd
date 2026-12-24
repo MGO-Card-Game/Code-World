@@ -81,6 +81,13 @@ func _test_paged_hand() -> void:
 	# Under this visible edge, the next card also owns the same horizontal coordinates.
 	Pointer.hover_at(viewport, second_strip)
 	check.call(viewport.gui_get_hovered_control() == second and not second.button_pressed, "neighbor's exposed strip takes hover without changing the draft")
+	check.call(second.has_focus() and first.button_pressed and first.face.position.y == -10 and second.face.position.y == -5
+		and first.get_global_rect() == hit_rect, "战斗连续悬停与键盘同指一张牌，不改变已选与点击区")
+	_press_space()
+	check.call(first.button_pressed and second.button_pressed and not third.button_pressed,
+		"鼠标移到第二张后，空格只切换第二张")
+	_press_space()
+	check.call(first.button_pressed and not second.button_pressed, "再次空格恢复原草稿")
 	var raised_top := Vector2(lerpf(overlap.position.x, overlap.end.x, 0.75), first.face.global_position.y + 4)
 	check.call(raised_top.x > hit_rect.get_center().x and first.face.get_global_rect().has_point(raised_top)
 		and second.get_global_rect().has_point(Vector2(raised_top.x, hit_rect.get_center().y)), "raised-edge click is over the next card's column")

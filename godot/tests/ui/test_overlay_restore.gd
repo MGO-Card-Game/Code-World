@@ -162,6 +162,15 @@ func _test_restore_input() -> void:
 	check.call(not event.visible, "unchanged broadcast preserves minimized decision")
 	await _click(main.router.restore)
 	check.call(event.is_visible_in_tree() and not main.router.restore.visible, "dock pointer restores decision")
+	var before := state.duplicate(true)
+	for i in 2:
+		Pointer.key(main.get_viewport(), KEY_ENTER)
+		await _settle_layout()
+		check.call(main.router.restore.has_focus() and not event.visible, "键盘收起后可直接返回")
+		Pointer.key(main.get_viewport(), KEY_ENTER)
+		await _settle_layout()
+		check.call(event.minimize.has_focus() and event.is_visible_in_tree() and state == before and actions.is_empty(),
+			"连续键盘收起与恢复只切换同一待办，不代为结算")
 	await _click(event.minimize)
 	await _click(main.roster._cards[A])
 	await _click(main.roster.info_card)

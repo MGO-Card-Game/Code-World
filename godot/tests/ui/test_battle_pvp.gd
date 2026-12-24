@@ -133,9 +133,10 @@ func _test_public_casts() -> void:
 		check.call(panel.side_a.cast_name.text == "力量卷轴" and panel.side_a.cast.visible and not panel.side_b.cast.visible, "A's first public cast is visible to " + viewer)
 		if viewer == C:
 			panel.minimize.pressed.emit()
-			check.call(not main.roster._cards[C].disabled and not main.roster.cast.visible,
+			check.call(main.router.restore.has_focus() and not main.roster._cards[C].disabled and not main.roster.cast.visible,
 				"收起观战期间，亮牌不遮盖棋盘或锁定旅者头像")
 			main.router.restore.pressed.emit()
+			check.call(panel.minimize.has_focus(), "观战恢复后聚焦收起入口，不聚焦战斗操作")
 		main._process(main.playback.queue.remaining_ms() / 1000.0 / main._presentation_rate)
 		check.call(panel.cast.badges.get(A, []) == ["might"] and panel.cast.cards[0].card_name == "护盾卷轴",
 			"防守方亮牌时保留已公开的攻方卷轴 " + viewer)

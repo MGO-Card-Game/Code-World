@@ -111,7 +111,8 @@ func _open_equipment_sale(button: Button) -> void:
 
 
 static func _focus_visible(button: Button) -> void:
-	if button.is_visible_in_tree():
+	if is_instance_valid(button) and button.is_visible_in_tree() and not button.disabled \
+			and button.get_focus_mode_with_override() != Control.FOCUS_NONE:
 		button.grab_focus()
 
 
@@ -279,21 +280,32 @@ func _minimize_battle() -> void:
 		battle_panel.close_popups()
 		_minimized_decision_key = _battle_key()
 		refresh_requested.emit()
+		_focus_visible(router.restore)
 
 
 func _minimize_decision(modal: Modal) -> void:
 	if modal.minimize.is_visible_in_tree():
 		_minimized_decision_key = JSON.stringify(modal.phase_key)
 		refresh_requested.emit()
+		_focus_visible(router.restore)
 
 
 func _restore_decision() -> void:
 	if _minimized_decision_key.is_empty():
 		return
+	var restored := _minimized_decision_key
 	_minimized_decision_key = ""
 	_inspecting_reward = false
 	inspect_overlay.dismiss()
 	refresh_requested.emit()
+	# 只聚焦同一个待办的收起按钮，避免连续回车触发提交、弃置等操作。
+	if restored == _battle_key():
+		_focus_visible(battle_panel.minimize)
+		return
+	for modal: Modal in decision_modals:
+		if modal.visible and JSON.stringify(modal.phase_key) == restored:
+			_focus_visible(modal.minimize)
+			return
 
 
 func _inspect_combatant(side: String) -> void:

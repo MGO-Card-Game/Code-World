@@ -118,10 +118,10 @@ func _restore_notice(panel: PanelContainer, screen: String, label: String) -> vo
 	Pointer.click_button(panel.minimize)
 	await _settle()
 	check.call(not panel.visible and not event.visible and main.router.restore.is_visible_in_tree()
-		and main.router.restore.text == label and not main.router.movement_die.visible, "只显示对应恢复入口 " + screen)
+		and main.router.restore.text == label and main.router.restore.has_focus() and not main.router.movement_die.visible, "只显示对应恢复入口 " + screen)
 	Pointer.click_button(main.router.restore)
 	await _settle()
-	check.call(panel.is_visible_in_tree() and panel.phase_key == key and not main.router.restore.visible
+	check.call(panel.is_visible_in_tree() and panel.phase_key == key and panel.minimize.has_focus() and not main.router.restore.visible
 		and client.room.state.phase == phase, "恢复原待办，不代为选择或结算 " + screen)
 
 

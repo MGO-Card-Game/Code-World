@@ -209,6 +209,16 @@ func _many_dice(state: Dictionary) -> void:
 			and panel.log_text.text.contains("6 + ".repeat(count - 1) + "6"), "多骰不换行且记录逐颗保留 " + str(count))
 		await _shot("dice-" + str(count))
 		main._process(1.0)
+	state.lastEvents = []
+	State.emit(state, {"type":"attackRolled", "side":"a", "dice":[23], "die":23, "sides":24, "total":23})
+	client._publish_local_room()
+	main._process(0.34)
+	await _settle()
+	var face = hero.dice_grid.get_child(0)
+	check.call(face.art_size == 24 and face.uses_d20 and face._face == 23
+		and hero.total.text == "23", "峰顶最小骰面仍能显示超过 20 的点数")
+	await _shot("dice-high")
+	main._process(1.0)
 
 
 func _challenge(enemy: String, lose: bool) -> void:
@@ -285,6 +295,18 @@ func _challenge(enemy: String, lose: bool) -> void:
 			if not main.playback.is_playing():
 				break
 			var event: Dictionary = main.playback.queue.current_event()
+			if event.type == "gameOver":
+				main._process(0.24 / rate)
+				await _settle()
+				var outcome = main.outcome_overlay
+				check.call(outcome.visible and outcome._receipt == &"crown" and outcome._reveal < 1.0, "登顶后王冠随终局事件落定")
+				await _shot("dragon-crown")
+			if main.outcome_overlay.visible and main.outcome_overlay._receipt == &"victory":
+				main._process(0.18 / rate)
+				await _settle()
+				var view = main.outcome_overlay.victory
+				check.call(view.coins.reveal > 0 and view.coins.reveal < 1, "战利品色光与首次入账同步")
+				await _shot(sample + "-loot")
 			if event.type == "scrollConsumed":
 				await _settle()
 				var cast := panel.side_a.cast

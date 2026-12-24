@@ -27,6 +27,7 @@ const JourneyTests = preload("res://tests/ui/test_journey_ui.gd")
 const LocalGameTests = preload("res://tests/integration/test_local_game.gd")
 const LocalDebugTests = preload("res://tests/ui/test_local_debug.gd")
 const ScrollCastTests = preload("res://tests/ui/test_scroll_cast.gd")
+const EventFeedback = preload("res://tests/ui/test_event_feedback.gd")
 const Fixture = preload("res://tests/support/game_fixture.gd")
 const RoomViews = preload("res://tests/ui/test_room_views.gd")
 const CatalogTextTests = preload("res://tests/ui/test_catalog_text.gd")
@@ -107,6 +108,7 @@ func _run_client_cases(main: Node, client: Client, group: String) -> void:
 		await ScrollCastTests.new(_check, main, client).run()
 	if group in ["", "map"]:
 		await BoardControlsTests.new(_check, main, client).run()
+		await EventFeedback.new(_check, main, client).run()
 	if group in ["", "battle"]:
 		await BattleControlsTests.new(_check, main, client).run()
 		await GiantBattleTests.new(_check, main, client).run()

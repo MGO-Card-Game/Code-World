@@ -123,6 +123,9 @@ func run() -> void:
 	check.call(main.audio.event_audio.latest.stream == main.audio.event_audio.FORGE and forge.wallet.text.contains("160"),
 		"落锤时同步声音与扣费")
 	client._publish_local_room()
+	if capture.is_valid():
+		main._process(0.46)
+		await _shot("inscribed")
 	main._process(1.60)
 	await _settle()
 	check.call(forge.stage.get_global_rect() == anvil and not forge.leave.disabled and forge.detail.text.contains("精准卷轴")
@@ -152,6 +155,9 @@ func run() -> void:
 	check.call(forge.stage.progress > 0.45 and forge.stage.progress < 0.50 and forge.wallet.text == "20 金币"
 		and game._state.players[hero.id].gold == 20 and game._state.phase.forge.receipt.cost == 140,
 		"双倍速强化时余额与 SR 装备工费一致")
+	if capture.is_valid():
+		main._process(0.16)
+		await _shot("enhanced")
 	main._skip_playback()
 	Pointer.click_button(forge.leave)
 	await _settle()

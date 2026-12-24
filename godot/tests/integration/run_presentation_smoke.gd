@@ -7,6 +7,8 @@ const MapEvents = preload("res://tests/ui/test_map_events.gd")
 const ShopUI = preload("res://tests/ui/test_shop_ui.gd")
 const HandUI = preload("res://tests/ui/test_hand_overlay.gd")
 const ScrollCastTests = preload("res://tests/ui/test_scroll_cast.gd")
+const EventFeedback = preload("res://tests/ui/test_event_feedback.gd")
+const ForgeTests = preload("res://tests/ui/test_forge_ui.gd")
 
 ## Real RoomView + main scene, input, event clock and audio mixer. --muted silences the
 ## music and cues. --captures=<directory> writes rendered checkpoints.
@@ -25,6 +27,13 @@ func _play() -> void:
 			double_speed = true
 	if "--window-fit" in OS.get_cmdline_user_args():
 		await _window_fit()
+		return
+	if "--feedback" in OS.get_cmdline_user_args() or "--forge" in OS.get_cmdline_user_args():
+		var forge := "--forge" in OS.get_cmdline_user_args()
+		var suite = ForgeTests.new(_check, main, client) if forge else EventFeedback.new(_check, main, client)
+		suite.capture = _snapshot
+		await suite.run()
+		print("%s: %d checks, %s" % ["Forge" if forge else "Event feedback", checks, "PASS" if failure.is_empty() else failure])
 		return
 	if "--pve-rewards" in OS.get_cmdline_user_args():
 		var rewards := PveRewardTests.new(_check, main, client)

@@ -224,6 +224,10 @@ func _traps() -> void:
 			check.call(played == ([] if muted else [[&"cast", 0, sound.CAST]]), "亮牌时没有提前响起布置声")
 			_advance(main.playback.queue.remaining_ms() + 0.01)
 			client._publish_local_room()
+			check.call(board.trail._trap and board._motion.type == "trapPlaced", "标记生效后播放放置回执")
+			if capture.is_valid():
+				_advance(180)
+				await _shot("trap-set")
 			check.call(placed.type == "trapPlaced" and _cue_matches(placed.id, &"trapSet", sound.TRAP_SET)
 				and played == ([] if muted else [[&"cast", 0, sound.CAST], [&"trapSet", 0, sound.TRAP_SET]]),
 				"公开放置并重发后只响一次布置声")
@@ -258,6 +262,7 @@ func _traps() -> void:
 	_advance(405)
 	await _settle()
 	check.call(cast._ornaments.size() == 1 and cast._ornaments[0].kind == "snap", "触发与放置使用不同纹章")
+	check.call(board.trail._trap and board._motion.type == "trapTriggered", "触发亮牌时地格同步播放齿纹")
 	sound.beats.reached.disconnect(observe)
 	sound.started.disconnect(listen)
 	var expected := [[&"roll", 0, sound.ROLL], [&"land", 0, sound.LAND], [&"step", 2, sound.STEP]]

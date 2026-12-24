@@ -1143,7 +1143,7 @@
         }
       ],
       "keywords": [],
-      "name": "沉重壁垒",
+      "name": "沉重钢盾",
       "rarity": "R"
     },
     "herbPouch": {
@@ -3332,9 +3332,6 @@
         {
           "effect": 0,
           "text": "本轮每次受到攻击时，最多受到 {amount} 点伤害。"
-        },
-        {
-          "text": "跳过下次主动攻击。"
         }
       ],
       "drawable": true,
@@ -3343,9 +3340,9 @@
       "healsHp": false,
       "keywords": [],
       "mapConfig": "none",
-      "name": "最后壁垒",
+      "name": "自适应护盾",
       "needsTarget": false,
-      "rarity": "SR",
+      "rarity": "PR",
       "replacesMovement": false,
       "retracesPosition": false,
       "teleportMaxDistance": null,

@@ -406,8 +406,6 @@ func _apply_scroll_effect(source: String, target: String, title: String, effect:
 				winner = source
 			elif source_fell:
 				winner = target
-		"skipNextAttack":
-			battle["skipNextAttack" + source.to_upper()] = true
 		"penalizeNextAttackDieSides", "penalizeNextAttackRoll":
 			var stem := "nextAttackDieSidesPenalty" if effect.type == "penalizeNextAttackDieSides" else "nextAttackRollPenalty"
 			var key := stem + target.to_upper()
@@ -580,20 +578,13 @@ func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) 
 		winner = defender if attacker_fell else attacker
 		return true
 	var previous_round: int = battle.round
-	var next_attacker := defender
 	battle.round += 1
-	var skip_key := "skipNextAttack" + defender.to_upper()
-	if battle.get(skip_key, false):
-		_log("%s受最后壁垒影响，跳过下一次主动攻击。" % names[defender])
-		next_attacker = attacker
-		battle.round += 1
-	battle.erase(skip_key)
-	battle.attacker = next_attacker
+	battle.attacker = defender
 	battle.choiceA = {"status": "pending"}
 	battle.choiceB = {"status": "pending" if players.has("b") else "declined"}
-	State.emit(state, {"type": "battleRoundAdvanced", "round": battle.round, "attacker": next_attacker,
+	State.emit(state, {"type": "battleRoundAdvanced", "round": battle.round, "attacker": defender,
 		"fromRound": previous_round, "fromAttacker": attacker})
-	state.message = {"text": "战斗第 %d 轮：轮到%s攻击。" % [battle.round, names[next_attacker]]}
+	state.message = {"text": "战斗第 %d 轮：轮到%s攻击。" % [battle.round, names[defender]]}
 	return _start_attack_round()
 
 

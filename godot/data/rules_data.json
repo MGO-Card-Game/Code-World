@@ -1404,7 +1404,7 @@
           "value": -1
         }
       ],
-      "name": "沉重壁垒",
+      "name": "沉重钢盾",
       "rarity": "R"
     },
     "herbPouch": {
@@ -5372,14 +5372,11 @@
         {
           "amount": 1,
           "type": "damageCap"
-        },
-        {
-          "type": "skipNextAttack"
         }
       ],
       "keywords": [],
-      "name": "最后壁垒",
-      "rarity": "SR",
+      "name": "自适应护盾",
+      "rarity": "PR",
       "timings": [
         "beforeDefenseRoll"
       ]

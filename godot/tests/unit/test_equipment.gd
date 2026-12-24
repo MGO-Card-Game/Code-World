@@ -159,10 +159,10 @@ func _gale_blade() -> void:
 	var hit := _roll(duel, "a", 8, 9)
 	check.call(hit.attackRolled.sides == 8 and hit.attackRolled.die == 8 and hit.defenseRolled.sides == 9
 		and hit.defenseRolled.die == 9 and Pve.Selectors.movement_dice(duel.players.b, r) == Vector2i(1, 5),
-		"疾风之刃用 D8 攻击，沉重壁垒用 D9 防御、D5 移动")
+		"疾风之刃用 D8 攻击，沉重钢盾用 D9 防御、D5 移动")
 	var low := r.duplicate(true)
 	low.limits.movementDie = 2
-	check.call(Pve.Selectors.movement_dice(duel.players.b, low).y == 2, "沉重壁垒仍受移动骰最低 D2 限制")
+	check.call(Pve.Selectors.movement_dice(duel.players.b, low).y == 2, "沉重钢盾仍受移动骰最低 D2 限制")
 	Resources.grant_equipment(state, hero, r, "inkBambooBracelet")
 	var cursor := {"rngSeed": state.rngSeed}
 	var expected := []
@@ -640,7 +640,7 @@ func _reworked_gear_trade() -> void:
 	var a: Dictionary = s.players[A]
 	var b: Dictionary = s.players[B]
 	check.call(Pve.Selectors.movement_dice(a, r) == Vector2i(1, 6) and Pve.Selectors.movement_dice(b, r) == Vector2i(2, 5),
-		"交易后只有疾风之刃与沉重壁垒的新持有者移动时掷 2D5")
+		"交易后只有疾风之刃与沉重钢盾的新持有者移动时掷 2D5")
 	for hero: Dictionary in [a, b]:
 		hero.scrolls.clear()
 		Pve.start_battle(s, hero, "pve", "wolf", r)

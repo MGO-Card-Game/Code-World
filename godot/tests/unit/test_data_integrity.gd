@@ -71,7 +71,7 @@ func _utility_scrolls() -> void:
 	var grades := {"N":0, "R":0, "SR":0, "PR":0}
 	for id: String in r.pools.scrolls:
 		grades[r.scrolls[id].rarity] += 1
-	check.call(r.scrolls.size() == 60 and grades == {"N":15,"R":21,"SR":14,"PR":3}, "60 种卷轴，53 种可抽取")
+	check.call(r.scrolls.size() == 60 and grades == {"N":15,"R":21,"SR":13,"PR":4}, "60 种卷轴，53 种可抽取")
 	var traps := []
 	for kind: String in r.scrolls:
 		var rule: Dictionary = r.scrolls[kind]
@@ -155,7 +155,7 @@ func _card_descriptions() -> void:
 		and c.equipment.wickerVest.description.contains("最终受到的伤害 +2") and not c.equipment.wickerVest.description.contains("偶数"),
 		"藤编背心保留 N，显示最终承伤代价")
 	check.call(c.equipment.galeBlade.description == "攻击骰上限 +2、移动骰数量 +1。"
-		and c.equipment.heavyBulwark.description == "防御骰上限 +3、移动骰上限 −1。", "疾风之刃与沉重壁垒的骰面和骰数")
+		and c.equipment.heavyBulwark.description == "防御骰上限 +3、移动骰上限 −1。", "疾风之刃与沉重钢盾的骰面和骰数")
 	check.call(c.equipment.steadfastCloak.description.begins_with("防御骰上限 +1。\n")
 		and "damage" in c.equipment.steadfastCloak.terms, "坚毅披风保留防御骰上限和伤害术语")
 	var comparisons := {

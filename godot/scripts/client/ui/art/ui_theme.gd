@@ -429,14 +429,15 @@ static func panel_style(accent := BORDER, raised := false) -> StyleBoxTexture:
 	return pixel_box(color, accent, 0)
 
 
-static func primary_button_style(background := PRIMARY_BG, shade := PRIMARY_SHADE) -> StyleBoxTexture:
-	return pixel_box(background, GOLD, 6, shade)
+static func primary_button_style(background := PRIMARY_BG, shade := PRIMARY_SHADE, rim := GOLD) -> StyleBoxTexture:
+	return pixel_box(background, rim, 6, shade)
 
 
-static func style_primary_button(button: Button, font_size := FONT_SIZE_TITLE) -> void:
-	button.add_theme_stylebox_override("normal", primary_button_style())
-	button.add_theme_stylebox_override("hover", primary_button_style(PRIMARY_HOVER_BG))
-	button.add_theme_stylebox_override("pressed", primary_button_style(PRIMARY_PRESSED_BG, PRIMARY_PRESSED_BG))
+static func style_primary_button(button: Button, font_size := FONT_SIZE_TITLE, destructive := false) -> void:
+	var rim := DANGER if destructive else GOLD
+	button.add_theme_stylebox_override("normal", primary_button_style(PRIMARY_SHADE if destructive else PRIMARY_BG, PRIMARY_SHADE, rim))
+	button.add_theme_stylebox_override("hover", primary_button_style(PRIMARY_HOVER_BG, PRIMARY_SHADE, rim))
+	button.add_theme_stylebox_override("pressed", primary_button_style(PRIMARY_PRESSED_BG, PRIMARY_PRESSED_BG, rim))
 	button.add_theme_stylebox_override("disabled", pixel_box(BUTTON_DISABLED_BG, BUTTON_DISABLED_BORDER, 6, WOOD_DARK))
 	button.add_theme_color_override("font_color", PRIMARY_TEXT)
 	button.add_theme_color_override("font_hover_color", GOLD_BRIGHT)

@@ -34,6 +34,15 @@ func run() -> void:
 				check.call(Modal.card_description(entry) == entry.description
 					and Modal.wrapped_description(entry).replace("\u2060", "") == entry.description,
 					"界面不二次添加标签 " + id + "/" + entry.name)
+	var blade := {"kind":"oniBladeAwakened", "inscription":"precision", "enhanceLevel":3, "lakeAttackBonus":1}
+	var gear := Catalog.equipped_info(blade)
+	var notes: PackedStringArray = gear.description.trim_prefix(c.equipment[blade.kind].description).split("\n", false)
+	var summary := Modal.equipment_summary(blade.kind, gear)
+	check.call(notes.size() == 3 and summary.replace("\u2060", "") ==
+		c.equipment[blade.kind].description.replace("\n", "  ") + "\n" + "    ".join(notes),
+		"紧凑排版分开基础效果和实例附注，保留原值与顺序")
+	for note: String in notes:
+		check.call(summary.contains("\u2060".join(note.split(""))), "强化、铭刻与女神加成分别整行换行 " + note)
 	var slot := Inventory.Slot.new("weapon")
 	var sword := {"kind":"sword", "instanceId":"sword", "inscription":"might", "lakeAttackBonus":1}
 	slot.bind_item(sword, false)

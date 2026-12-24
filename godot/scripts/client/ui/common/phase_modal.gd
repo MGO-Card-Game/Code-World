@@ -107,3 +107,15 @@ static func wrapped_description(info: Dictionary) -> String:
 			var term := "【%s】" % form
 			text = text.replace(term, "\u2060".join(term.split("")))
 	return text
+
+
+## 炉台和回收页共用紧凑排版。原效果独占首段，每条加工附注整体换行。
+static func equipment_summary(kind: String, info: Dictionary) -> String:
+	var base := Catalog.equipment_info(kind)
+	var text := wrapped_description(base).replace("\n", "  ")
+	var notes: PackedStringArray = info.description.trim_prefix(base.description).split("\n", false)
+	if notes.is_empty():
+		return text
+	for i in notes.size():
+		notes[i] = "\u2060".join(notes[i].split(""))
+	return text + "\n" + "    ".join(notes)

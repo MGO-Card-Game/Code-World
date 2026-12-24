@@ -200,7 +200,7 @@ func _test_visuals() -> void:
 	check.call(not panel.initiative.visible and not panel.has_node("Stage/Round") and not panel.confirm.visible,
 		"入场不显示常驻标题、未来回合或预选操作")
 	check.call(panel.side_a.bar.value == 14 and panel.side_b.bar.value == 9 and panel.side_b.bar.max_value == 102, "pending HP on both sides, affixed maximum")
-	check.call(panel.side_a.status.get_node("frost").tooltip_text == "霜冻侵蚀 · 下一次攻击 -2" and panel.side_b.status.get_node("disintegrate").tooltip_text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
+	check.call(panel.side_a.status.get_node("frost").tooltip_text == "霜冻侵蚀 · 下一次攻击 −2" and panel.side_b.status.get_node("disintegrate").tooltip_text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
 	var affix_button: Button = panel.side_b.status.get_node("affix")
 	check.call(affix_button.tooltip_text.contains("R · 怪物词条 · 淬毒的") and affix_button.tooltip_text.contains("【额外伤害】 +1") and affix_button.tooltip_text.count("额外伤害") == 1, "affix rarity, name, keyword, description")
 	check.call(panel.log_text.text == "第 1 回合" and panel.log_text.get_parent() is ScrollContainer, "入场日志只写当前回合，不提前显示结算或下一回合")
@@ -267,8 +267,8 @@ func _test_visuals() -> void:
 	space.pressed = false
 	main.get_viewport().push_input(space, true)
 	check.call(is_equal_approx(main.playback.queue.progress(), 250.0 / 640.0) and not main.playback_speed.button_pressed and not main.inputs.space_fast, "holding space temporarily doubles battle speed")
-	check.call(panel.side_a.roll.text == "攻击 · D20" and panel.side_a.total.text == "22" and panel.side_b.total.text == "—", "arena shows the attack role and total before the defense")
-	check.call(panel.log_text.text.contains("攻击 D20 · 基础 5 + 骰 17 + 2 − 修正 2 = 22") and not panel.log_text.text.contains("防御 D6"), "revealed roll arithmetic stays in the log without revealing the defense")
+	check.call(panel.side_a.roll.text == "攻击 · 2D20" and panel.side_a.total.text == "22" and panel.side_b.total.text == "—", "arena shows the attack role and total before the defense")
+	check.call(panel.log_text.text.contains("攻击 2D20 · 基础 5 + 骰 17 + 2 − 修正 2 = 22") and not panel.log_text.text.contains("防御 D6"), "revealed roll arithmetic stays in the log without revealing the defense")
 	_step()
 	main._process(0.25)
 	check.call(panel.side_b.roll.text == "防御 · D6" and panel.side_b.total.text == "7" and panel.log_text.text.contains("防御 D6 · 骰 3 · 合计 7"), "legacy rolls show only supplied terms and total")
@@ -311,7 +311,7 @@ func _test_visuals() -> void:
 	room.seat = "player2"
 	battle.log = ["二席当前收到的日志"]
 	_broadcast()
-	check.call(panel.log_text.text.contains("攻击 D20 · 基础 5 + 骰 17 + 2 − 修正 2 = 22")
+	check.call(panel.log_text.text.contains("攻击 2D20 · 基础 5 + 骰 17 + 2 − 修正 2 = 22")
 		and panel.log_text.text.contains("基础 4 + 骰 4 + 修正 1 = 9") and panel.log_text.text.ends_with("补充记录\n二席当前收到的日志")
 		and not panel.log_text.text.contains("一席先前收到的日志"), "empty-event seat handoff drains only public beats and replaces the previous seat's notes")
 	room.seat = "player1"
@@ -328,7 +328,8 @@ func _test_ending(equipment_first: bool) -> void:
 	state.lastEvents = [{"id": 20, "type": "battleStarted"}]
 	_broadcast()
 	main._skip_playback()
-	check.call(not panel.log_text.text.contains("攻击 D20") and not panel.log_text.text.contains("二席当前收到的日志"), "a fresh battle begins with its own log")
+	check.call(not panel.log_text.text.contains("攻击 D20") and not panel.log_text.text.contains("攻击 2D20")
+		and not panel.log_text.text.contains("二席当前收到的日志"), "a fresh battle begins with its own log")
 	var old_panel_id := panel.get_instance_id()
 	var victory := outcome.victory
 	var notice := _prize("生命旺盛的诡异肉块", 24)

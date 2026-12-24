@@ -119,9 +119,10 @@ static func enemy_page(page: String, id: String, info: Dictionary, players: Dict
 			view.affix = Catalog.affix_info(battle.enemyAffix)
 			view.affix_icon = battle.enemyAffix
 	if id == "dragon":
-		view.marks.assign([40, 70])
+		var dragon := Values.Encounter.enemy(Rules.load_rules(), id, "beforeRoll")
+		view.marks.assign([dragon.strikeHp, dragon.rageHp])
 	elif id == "frostFang":
-		view.marks.append(floori(view.stats.maxHp * 0.5))
+		view.marks.append(BossSkills.frost_threshold(view.stats.maxHp))
 	view.gate = view.boss and not view.fighting
 	if view.gate:
 		view.conditions = StageProgress.new(region, players[viewer]).conditions
@@ -136,29 +137,40 @@ class BossSkills:
 	var warning := {}
 	var phases: Array[Dictionary] = []
 
+	static func frost_threshold(max_hp: int) -> int:
+		var frost := Values.Encounter.enemy(Rules.load_rules(), "frostFang", "beforeRoll")
+		return floori(float(max_hp) / frost.divisor)
+
 	func _init(id: String, enemy: Dictionary, mine: bool, frost: int) -> void:
 		var hp := int(enemy.hp)
 		var skills: Array = enemy.abilities
 		match id:
 			"dragon":
+				var dragon := Values.Encounter.enemy(Rules.load_rules(), id, "beforeRoll")
+				var initial: bool = hp >= dragon.rageHp
 				if hp > 0 and enemy.has("strike"):
 					var target := "你" if mine else "参战旅者"
 					_warning("巨龙下次攻击    ·    掷骰前触发", skills[2].name,
-						"先结算 10 点伤害，可用防御和减伤抵消。\n%s的防御为 %d，预计在掷骰前受到 %d 点伤害。" % [target, enemy.target_defense, enemy.strike],
-						"dragonStrike")
+						"先从 %d 点伤害中扣除防御，再结算受击装备。\n%s的防御为 %d，预计在掷骰前受到 %d 点伤害。" % [
+							dragon.strikeDamage, target, enemy.target_defense, enemy.strike], "dragonStrike")
 				elif hp > 0:
-					var next := 70 if hp >= 70 else 40
-					_warning("下一阶段    ·    生命低于 %d" % next, skills[1 if next == 70 else 2].name,
-						"再失去 %d 点生命就会触发。\n%s" % [hp - next + 1, "攻击骰提升至 D8，防御骰降至 D6。" if next == 70 else "每次攻击掷骰前，先造成一次伤害。"],
-						"dragonStrike")
-				_phase("初始", "龙鳞", "防御骰从 D6 提升至 D8。", hp >= 70, "已被替代")
-				_phase("低于 70", "暴怒", "攻击 +2，攻击骰改为 D8。防御 -2，防御骰恢复为 D6。", hp < 70)
-				_phase("低于 40", "真·巨龙打击", "攻击再 +2。每次攻击前先造成 10 点伤害，可用防御和减伤抵消。", hp < 40, "未触发", true)
+					var next: int = dragon.rageHp if initial else dragon.strikeHp
+					var hint := "攻击骰提升至 D%d，防御骰降至 D%d。" % [dragon.attackSides, dragon.defenseSides] if initial \
+						else "每次攻击掷骰前，先结算 %d 点掷骰前伤害。" % dragon.strikeDamage
+					_warning("下一阶段    ·    生命低于 %d" % next, skills[1 if initial else 2].name,
+						"再失去 %d 点生命就会触发。\n%s" % [hp - next + 1, hint], "dragonStrike")
+				_phase("初始", skills[0].name, "防御骰从 D%d 提升至 D%d。" % [dragon.baseSides, dragon.initialSides],
+					initial, "已进入暴怒")
+				_phase("低于 %d" % dragon.rageHp, skills[1].name, "攻击 +%d，攻击骰改为 D%d。防御 −%d，防御骰恢复为 D%d。" % [
+					dragon.attack, dragon.attackSides, dragon.defenseLoss, dragon.defenseSides], not initial)
+				_phase("低于 %d" % dragon.strikeHp, skills[2].name,
+					"攻击再 +%d。每次攻击造成 %d 点【掷骰前伤害】。" % [dragon.strikeAttack, dragon.strikeDamage],
+					hp < dragon.strikeHp, "未触发", true)
 			"frostFang":
-				var message := "参战旅者下次攻击 -%d。" % frost if frost > 0 else "巨兽造成伤害时，参战旅者下次攻击 -2。"
+				var message: String = "参战旅者下次攻击 −%d。" % frost if frost > 0 else skills[1].description
 				_warning("霜冻生效中" if frost > 0 else "巨兽命中预警", skills[1].name, message, "frostNail")
-				var half_hp := floori(enemy.maxHp * 0.5)
-				_phase("高于 %d" % half_hp, skills[0].name, skills[0].description, hp > half_hp, "已失效")
+				var threshold := frost_threshold(enemy.maxHp)
+				_phase("高于 %d" % threshold, skills[0].name, skills[0].description, hp > threshold, "已失效")
 				_phase("命中后", skills[1].name, skills[1].description, true)
 			"banditChief":
 				var first: bool = enemy.attacks == 0

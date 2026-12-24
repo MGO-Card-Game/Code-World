@@ -17,6 +17,10 @@ static func dice(count: int, sides: int) -> String:
 	return ("D%d" % sides) if count == 1 else "%dD%d" % [count, sides]
 
 
+static func number(value: float) -> String:
+	return String.num(value).trim_suffix(".0").replace("-", "−")
+
+
 static func signed(value: int) -> String:
 	return ("−" if value < 0 else "+") + str(absi(value))
 
@@ -167,7 +171,7 @@ static func render(block: Dictionary, rule: Dictionary, rules: Dictionary, terms
 			continue
 		var value: Variant = values[key]
 		if value is int or value is float:
-			text = text.replace(token, String.num(value).trim_suffix(".0").replace("-", "−"))
+			text = text.replace(token, number(value))
 		elif value is String and not value.is_empty() and "{" not in value and "}" not in value:
 			text = text.replace(token, value)
 		else:

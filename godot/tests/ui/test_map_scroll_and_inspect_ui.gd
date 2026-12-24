@@ -381,7 +381,7 @@ func _test_blessing_detail() -> void:
 			check.call(labels[0].get_line_count() == 1, "积卷成锋的加骰与名称同一行")
 	inspect_ui.open_boss("foothill")
 	var outcome := _labels(inspect_ui.get_node("%EnemyEntries"))
-	check.call(outcome.contains("半血") and outcome.contains("主动撤退时留在原格"), "首领情报区分战败与主动撤退")
+	check.call(outcome.contains("战败后恢复至生命上限的 50%（向上取整），返回本阶段营地。") and outcome.contains("主动撤退时留在原格"), "首领情报区分战败与主动撤退")
 	view.players[A].blessings = [{"instanceId":"will", "kind":"unyieldingWill"}]
 	inspect_ui.sync(view, A, main.playback, false)
 	var defeat := _labels(inspect_ui.get_node("%EnemyEntries"))
@@ -529,6 +529,7 @@ func _test_enemy_readouts() -> void:
 	await _click(main.battle_panel.side_b.inspect_button)
 	await _settle_layout()
 	check.call(inspect_ui._stats.info.attack == 10 and inspect_ui._stats.thresholds == [30]
+		and inspect_ui.get_node("%Warning").text == "每次对玩家造成伤害时，玩家下一次攻击 −2。"
 		and _labels(inspect_ui.get_node("%EnemyEntries")).contains("高于 30") and not inspect_ui.get_node("%Estimate").visible,
 		"霜牙巨兽在 31 血时享受攻击加成，显示半血标记和单行命中预警")
 	battle.hpB = 30
@@ -544,7 +545,9 @@ func _test_enemy_readouts() -> void:
 		var stats := Inspect.Combat.enemy(info, battle, player, [])
 		var skills := Inspect.Combat.BossSkills.new("dragon", stats, false, 0)
 		check.call(skills.phases[0].active == (battle.hpB >= 70) and skills.phases[1].active == (battle.hpB < 70)
-			and skills.phases[2].active == (battle.hpB < 40) and skills.warning.explanation.contains("参战旅者") == (battle.hpB < 40),
+			and skills.phases[2].active == (battle.hpB < 40) and skills.warning.explanation.contains("参战旅者") == (battle.hpB < 40)
+			and skills.phases[1].effect == "攻击 +2，攻击骰改为 D8。防御 −2，防御骰恢复为 D6。"
+			and skills.phases[2].effect == "攻击再 +2。每次攻击造成 10 点【掷骰前伤害】。",
 			"巨龙阶段行及旁观预警使用同一展示血量 " + str(battle.hpB))
 		check.call([stats.hp, stats.attack, stats.defense, stats.attackSides, stats.defenseSides] == expected
 			and stats.has("strike") == (battle.hpB < 40), "巨龙按严格血量阈值显示攻防、骰面和预警 " + str(battle.hpB))

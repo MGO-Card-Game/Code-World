@@ -155,7 +155,8 @@ func _test_restore_input() -> void:
 	var intel := _labels(inspect_ui.get_node("%IntelFrame"))
 	check.call(inspect_ui._stats.info.attackSides == 6 and inspect_ui._stats.info.defenseSides == 6 and inspect_ui._stats.info.maxHp == 32
 		and intel.contains("重斧") and intel.contains(rule)
-		and intel.find("挑战条件") < intel.find("特殊能力") and intel.contains("山脚环数") and intel.contains("半血") and intel.contains("钥匙"), "boss stats, ability rules, requirements and defeat rules")
+		and intel.find("挑战条件") < intel.find("特殊能力") and intel.contains("山脚环数")
+		and intel.contains("战败后恢复至生命上限的 50%（向上取整），返回本阶段营地。") and intel.contains("钥匙"), "boss stats, ability rules, requirements and defeat rules")
 	await _click(inspect_ui.close_button)
 	main.board.region_tabs.get_child(1).pressed.emit()
 	await _click(main.board._tile_buttons[0])

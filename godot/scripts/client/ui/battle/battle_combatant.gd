@@ -1,5 +1,6 @@
 extends Control
 
+const Values = preload("res://scripts/shared/data/description_values.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
@@ -462,9 +463,9 @@ func _bind_roll(actor: Dictionary, event: Dictionary, dice: Dictionary, attackin
 		var rules := Rules.load_rules()
 		_sides = maxi(int(rules.limits.minimumDie), int(rules.limits.baseDie) + Selectors.bonus(actor, "dieSides", "initiative", rules))
 	_subtotal = "—" if faces.is_empty() else str(int(dice.total))
-	_roll_text = "%s · D%d" % ["攻击" if attacking else "防御", _sides]
+	_roll_text = "%s · %s" % ["攻击" if attacking else "防御", Values.dice(maxi(1, faces.size()), _sides)]
 	if dice.has("pairMultiplier") and faces.size() == 2:
-		_roll_text = "对子 ×%d" % int(dice.pairMultiplier) if faces[0] == faces[1] else "取高 · %d" % int(dice.die)
+		_roll_text = "对子 × %d" % int(dice.pairMultiplier) if faces[0] == faces[1] else "取高 · %d" % int(dice.die)
 
 
 func animate(side: String, event: Dictionary, progress: float, paired_hit := false, thrust := 0.0) -> void:

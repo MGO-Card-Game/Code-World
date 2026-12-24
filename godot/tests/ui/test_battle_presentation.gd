@@ -69,7 +69,11 @@ func _test_dice_faces() -> void:
 	actor.animate("a", roll, Battle.Visual.ROLL_LAND_AT)
 	check.call(actor.dice_grid.get_child(0)._face == 23 and actor.dice_grid.get_child(1)._face == 3
 		and actor.dice_grid.get_children().all(func(die): return die.uses_d20)
-		and actor.roll.text == "攻击 · D24" and actor.total.text == "31", "D24 高低点共用骰底，保留真实结果与合计")
+		and actor.roll.text == "攻击 · 2D24" and actor.total.text == "31", "D24 高低点共用骰底，保留真实结果与合计")
+	var pair := {"type":"attackRolled", "side":"a", "sides":4, "dice":[3, 3], "die":12, "pairMultiplier":2, "total":17}
+	actor.show_stats({}, 1, "a", "a", pair, pair)
+	actor.animate("a", pair, Battle.Visual.ROLL_LAND_AT)
+	check.call(actor.roll.text == "对子 × 2" and actor.total.text == "17", "对子倍率与合计分开显示")
 	var initiative := {"type":"initiativeRolled", "rollA":2, "rollB":1}
 	var traveler := {"equipment":[{"kind":"oldLeatherBoots"}], "blessings":[]}
 	actor.show_stats(traveler, 1, "a", "a", initiative, {})

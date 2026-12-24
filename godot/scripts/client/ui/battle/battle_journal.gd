@@ -1,6 +1,7 @@
 extends RefCounted
 
 ## 只缓存已公开的攻防事件。当前席位的规则说明单独保存，交接时整批替换。
+const Values = preload("res://scripts/shared/data/description_values.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 
@@ -169,10 +170,9 @@ static func _roll_breakdown(event: Dictionary) -> String:
 		dice_sum += int(face)
 	var role := "攻击" if event.type == "attackRolled" else "防御"
 	if event.has("sides"):
-		role += " D%d" % int(event.sides)
+		role += " " + Values.dice(maxi(1, faces.size()), int(event.sides))
 	var dice := "骰 %s" % " + ".join(faces)
 	if event.has("pairMultiplier") and faces.size() == 2:
-		role = "攻击 2D%d" % int(event.sides)
 		dice_sum = int(event.die)
 		if faces[0] == faces[1]:
 			dice = "对子 (%s + %s) × %d" % [faces[0], faces[1], int(event.pairMultiplier)]
@@ -191,7 +191,7 @@ static func _roll_breakdown(event: Dictionary) -> String:
 	if not faces.is_empty():
 		parts.append(dice)
 	if bonus != 0:
-		parts.append("修正 %+d" % bonus)
+		parts.append("修正 " + Values.signed(bonus))
 	parts.append("合计 %d" % amount)
 	return " · ".join(parts)
 

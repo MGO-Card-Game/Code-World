@@ -6,6 +6,7 @@ signal inspected(side: String)
 
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Modal = preload("res://scripts/client/ui/common/phase_modal.gd")
+const Encounter = preload("res://scripts/shared/data/encounter_values.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const BattleView = preload("res://scripts/client/ui/battle/battle_view.gd")
@@ -475,10 +476,14 @@ func animate(event: Dictionary, progress: float) -> void:
 
 func _show_status(battle: Dictionary) -> void:
 	var penalty := int(battle.get("nextPlayerAttackPenalty", 0))
-	var frost := "霜冻侵蚀 · 下一次攻击 -%d" % penalty if penalty > 0 else ""
+	var frost := "霜冻侵蚀 · 下一次攻击 −%d" % penalty if penalty > 0 else ""
 	side_a.set_status("frost", Sprites.status_icon("frost"), frost, str(penalty))
-	var count := mini(3, int(battle.get("enemyAttacksPerformed", 0)))
-	var countdown := "崩解倒计时 %d / 3 次攻击" % count if battle.get("enemyId") == "uncannyFlesh" else ""
+	var count := 0
+	var countdown := ""
+	if battle.get("enemyId") == "uncannyFlesh":
+		var limit: int = Encounter.enemy(Catalog.Rules.load_rules(), "uncannyFlesh", "afterAttack").collapseAt
+		count = mini(limit, int(battle.get("enemyAttacksPerformed", 0)))
+		countdown = "崩解倒计时 %d / %d 次攻击" % [count, limit]
 	side_b.set_status("disintegrate", Sprites.status_icon("disintegrate"), countdown, str(count))
 	var affix_id: String = battle.get("enemyAffix", "")
 	var affix := Catalog.affix_info(affix_id)

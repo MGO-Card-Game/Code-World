@@ -20,7 +20,7 @@
 
 | 工单 | 状态 | 当前进展 | 下一步 |
 |---|---|---|---|
-| [结构优化与规范治理](work-orders/governance-stage-0.md) | Phase 1 已完成 | [首战样例、冗余代码、文档与像素素材清理通过本机验收](work-orders/governance-phase-1.md)。 | 确认后进入 Phase 2，先核对主题与玩家识别色。 |
+| [结构优化与规范治理](work-orders/governance-stage-0.md) | Phase 2 已完成 | [清理](work-orders/governance-phase-1.md)与[职责解耦](work-orders/governance-phase-2.md)均通过本机验收，协议和内容指纹不变。 | 确认后进入 Phase 3，先做文案只读解析和覆盖检查。 |
 | [WO15.5 · 游戏改进](work-orders/wo15.5-improvements.md) | 部分完成 | [棋盘布局](work-orders/wo15.5-improvements.md#第一步验收)、[演出倍速](work-orders/wo15.5-improvements.md#第二步验收)、[战斗界面](work-orders/wo15.5-improvements.md#第三步验收)和[首领战场](work-orders/wo15.5-improvements.md#第四步验收)已验收。[配乐和篝火声](work-orders/wo15.5-audio-plan.md)已接入。 | 对比格挡、卷轴和战败的候选音效，完成[试听验收](work-orders/wo15.5-audio-plan.md#试听验收)。 |
 | [WO16 · Steam 好友联机](work-orders/wo16-steam-multiplayer.md) | 暂缓 | 独立房主与断线回座已通过[本地模拟](work-orders/wo16-steam-multiplayer.md#本地模拟验收)。 | 恢复后接入好友邀请、身份验证和传输，验证双机整局、3–4 人房间及暗牌保护。 |
 | [WO17 · 桌面导出与发行](work-orders/wo17-desktop-release.md) | 待验收 | Windows x64 联机测试包已通过[公网开局验证](guides/server-and-deploy.md)。 | 在干净系统用发行包复验离线启动、设置、日志和完整对局。Steam 好友局随 WO16 复验。 |

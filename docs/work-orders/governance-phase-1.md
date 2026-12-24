@@ -2,7 +2,7 @@
 
 2026-12-24 · [Stage 0 审计与分阶段计划](governance-stage-0.md) · [基线、命令与逐局摘要](reference/governance-stage-0/verification.md) · [工单索引](../godot-migration.md)
 
-**Phase 1 的 A–D 本机验收全部通过。** D1–D9 已采纳推荐方案，本阶段落实了 D1 和 D7 中的清理与修复。产品基线为 `4c7248e`，含审计文档的起点为 `fb6a71f`。代码、素材和测试候选为 `a3dadb5`。本文、工单状态、索引和两张取证截图随后单独提交。Phase 2 尚未开始。
+**Phase 1 的 A–D 本机验收全部通过。** D1–D9 已采纳推荐方案，本阶段落实了 D1 和 D7 中的清理与修复。产品基线为 `4c7248e`，含审计文档的起点为 `fb6a71f`。代码、素材和测试候选为 `a3dadb5`。本文、工单状态、索引和两张取证截图随后单独提交。后续进度见[Phase 2 验收记录](governance-phase-2.md)。
 
 | 复核项 | 改动前 | Phase 1 |
 |---|---:|---:|
@@ -114,6 +114,6 @@ python -B scripts/art/pixelize_asset.py check
 python -B -m unittest discover -s scripts/art -v
 ```
 
-本次机器上的日志、轨迹与导出清单在 `builds/checks/gov1-1224/`，完整回放图在 `runtime/captures/`。只将两张关键帧和本记录纳入文档。游戏桌面使用 Dummy 音频驱动，未做人耳试听。Linux 只完成导出和包清单检查。未在 Godot 4.8 上复跑，未做真实跨机公网测试、签名、发布或部署。
+临时目录 `builds/checks/gov1-1224/` 及其中的运行日志、轨迹、导出物和完整回放图已清理。两张关键帧和本记录保留在文档中。游戏桌面使用 Dummy 音频驱动，未做人耳试听。Linux 只完成导出和包清单检查。未在 Godot 4.8 上复跑，未做真实跨机公网测试、签名、发布或部署。
 
-下一入口为[Phase 2 解耦](governance-stage-0.md#分阶段交付)。待确认后先处理主题与玩家识别色，逐处核对不同调用方的回退色。目录文案、交互改版、音效与视觉升级仍分别留在后续阶段。
+[Phase 2 解耦](governance-phase-2.md)已接续处理主题与玩家识别色，并核对不同调用方的回退色。目录文案、交互改版、音效与视觉升级仍分别留在后续阶段。

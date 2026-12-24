@@ -210,6 +210,16 @@ func _equipment() -> void:
 	await _capture("full")
 	await _click(view.gear)
 	check.call(view.comparison.is_visible_in_tree() and not view.overview.visible, "进入装备取舍")
+	var choices := view.comparison.buttons
+	var replace: Button = choices.values()[0]
+	var skip: Button = choices.decline
+	replace.grab_focus()
+	Pointer.hover_at(window, skip.get_global_rect().get_center())
+	check.call(skip.has_focus() and view.comparison.hint.text == skip.accessibility_description,
+		"从换装移到放弃时，回车目标与损失预览一致")
+	Pointer.hover_at(window, replace.get_global_rect().get_center())
+	check.call(replace.has_focus() and view.comparison.hint.text == replace.accessibility_description
+		and not view.comparison.hint.text.contains("放弃"), "返回已有装备时不保留放弃提示")
 	await _capture("equipment")
 	await _click(view.close_equipment)
 	check.call(view.overview.visible and not view.close_equipment.visible and view.gear.actionable, "点击返回保留装备待办")

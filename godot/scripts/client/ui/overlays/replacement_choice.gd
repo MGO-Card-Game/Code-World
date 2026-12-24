@@ -178,6 +178,7 @@ func _button(parent: Control, key: String, caption: String, action: Dictionary, 
 	button.pressed.connect(func() -> void:
 		if button.is_visible_in_tree() and not button.disabled:
 			chosen.emit(action))
+	button.mouse_entered.connect(Modal.follow_hover.bind(button, buttons))
 	button.mouse_entered.connect(_preview.bind(button))
 	button.focus_entered.connect(_preview.bind(button))
 	button.mouse_exited.connect(_preview)
@@ -237,14 +238,15 @@ func _fill(parent: BoxContainer, item: Dictionary, info: Dictionary, blessing: b
 		grade.size_flags_vertical = SIZE_SHRINK_CENTER
 		grade.add_theme_stylebox_override("normal", Palette.flat_box(Palette.INK, color, 1, 3))
 		heading.add_child(grade)
-	var note := _label(Modal.card_description(info), Palette.TEXT)
+	var effect := Modal.wrapped_description(info) if blessing or fresh else Modal.equipment_summary(item.kind, info)
+	var note := _label(effect, Palette.TEXT)
 	note.name = "Note"
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
 	note.add_theme_constant_override("line_spacing", 3)
 	copy.add_child(note)
 	parent.accessibility_name = info.name
-	parent.accessibility_description = note.text
+	parent.accessibility_description = Modal.card_description(info)
 	parent.tooltip_text = Catalog.detail_text(info)
 	copy.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 

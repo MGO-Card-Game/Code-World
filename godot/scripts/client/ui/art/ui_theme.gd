@@ -470,11 +470,11 @@ static func style_map_button(button: Button, tint := TEXT) -> void:
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
-static func style_ghost_button(button: Button) -> void:
-	button.add_theme_stylebox_override("normal", pixel_box(LOBBY_GHOST_BG, LOBBY_GHOST_LINE, 4))
+static func style_ghost_button(button: Button, destructive := false) -> void:
+	button.add_theme_stylebox_override("normal", pixel_box(LOBBY_GHOST_BG, DANGER if destructive else LOBBY_GHOST_LINE, 4))
 	button.add_theme_stylebox_override("hover", pixel_box(PANEL_RAISED, GOLD, 4))
 	button.add_theme_stylebox_override("pressed", pixel_box(WOOD, GOLD_BRIGHT, 4))
-	button.add_theme_color_override("font_color", MUTED)
+	button.add_theme_color_override("font_color", DANGER if destructive else MUTED)
 	button.add_theme_color_override("font_hover_color", GOLD_BRIGHT)
 	button.add_theme_color_override("font_pressed_color", TEXT)
 

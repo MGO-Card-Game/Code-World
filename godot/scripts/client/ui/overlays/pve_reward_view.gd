@@ -67,15 +67,13 @@ func _init() -> void:
 	for button in [back, confirm, skip]:
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		button.custom_minimum_size = Vector2(120, 40)
-		Palette.style_ghost_button(button)
+		Palette.style_ghost_button(button, button == skip)
 		_actions.add_child(button)
 	back.text = "返回总览"
 	back.pressed.connect(go_back)
 	skip.text = "跳过卷轴"
 	skip.tooltip_text = "放弃本次三选一，保留其他奖励"
 	skip.accessibility_description = skip.tooltip_text
-	skip.add_theme_color_override("font_color", Palette.DANGER)
-	skip.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.LOBBY_GHOST_BG, Palette.DANGER, 4))
 	skip.pressed.connect(_skip)
 	confirm.custom_minimum_size.x = 198
 	Palette.style_primary_button(confirm)
@@ -315,7 +313,7 @@ func _lock() -> void:
 				tasks.append("处理装备")
 			if not _notice.has("selectedScroll"):
 				tasks.append("选择或跳过卷轴")
-			confirm.accessibility_description = "先" + "，再".join(tasks)
+			confirm.accessibility_description = "先" + "、".join(tasks)
 		elif cards.visible and not _draft.is_empty():
 			confirm.accessibility_description = "已预选「%s」" % Catalog.scroll_name(_draft)
 		else:

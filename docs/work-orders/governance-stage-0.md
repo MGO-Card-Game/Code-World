@@ -2,7 +2,7 @@
 
 **Stage 0 · 只读审计**　2026-12-24　基线 [4c7248e](https://github.com/MGO-Card-Game/Code-World/tree/4c7248eff51e0bf8835152f986997a9c1ca88566)
 
-> **后续进度**　D1–D9 已采纳推荐方案。[Phase 1 本机验收通过](governance-phase-1.md)，首战与像素检查已修复。[Phase 2 解耦通过本机验收](governance-phase-2.md)，协议与内容指纹不变。[Phase 3 文案通过本机验收](governance-phase-3.md)，协议 6 不变，内容指纹更新。Phase 4 待确认。以下保留审计时的结果与建议。
+> **后续进度**　D1–D9 已采纳推荐方案。[Phase 1 本机验收通过](governance-phase-1.md)，首战与像素检查已修复。[Phase 2 解耦通过本机验收](governance-phase-2.md)，协议与内容指纹不变。[Phase 3 文案通过本机验收](governance-phase-3.md)，协议 6 不变，内容指纹更新。[Phase 4 界面通过本机验收](governance-phase-4.md)，协议和内容指纹与本轮基线一致。Phase 5 已确认。以下保留审计时的结果与建议。
 
 [待确认事项](#待确认事项) · [六维诊断](#六维诊断) · [分阶段交付](#分阶段交付) · [逐局基线与命令](reference/governance-stage-0/verification.md) · [214 项文案清单](reference/governance-stage-0/content.md) · [界面与视听清单](reference/governance-stage-0/experience.md)
 

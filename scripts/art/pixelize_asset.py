@@ -127,6 +127,8 @@ def icons(source, output, group):
     args = argparse.Namespace(canvas=(size, size), body_width=side, height=side, enemy=None,
                               align="center", baseline=None, outline=not small, accent=None, preserve_accents=True)
     for i, name in enumerate(names):
+        if name is None:
+            continue
         row, col = divmod(i, columns)
         bounds = (round(source.width * col / columns), round(source.height * row / rows),
                   round(source.width * (col + 1) / columns), round(source.height * (row + 1) / rows))

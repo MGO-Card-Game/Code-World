@@ -42,7 +42,8 @@ ICON_SHEETS = {
     "forged": (12, 1, ("forged",)),
     "categories": (24, 4, (
         "eq_weapon", "eq_armor", "eq_shoes", "eq_accessory",
-        "scroll_attack", "scroll_defense", "scroll_utility", "scroll_heal",
+        # Keep the original second row so the first row is still sampled at half height.
+        None, None, None, None,
     )),
 }
 
@@ -87,7 +88,7 @@ def asset_specs():
         add("battle/enemies", [name], tuple(spec["canvas"]), "enemy")
     add("battle/travelers", (f"seat_{n}" for n in range(4)), (80, 80), "traveler")
     for side, _, names in ICON_SHEETS.values():
-        add("icons", names, (side, side), "icon")
+        add("icons", (name for name in names if name is not None), (side, side), "icon")
     # Forge was drawn separately. Adding it to LANDMARKS would shift the 4×2 source grid.
     for name in (*LANDMARKS, *GATES, "forge"):
         add("map/landmarks", [name], (24, 32 if name.startswith("gate_") else 24), "landmark")

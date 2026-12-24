@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageColor
 
 if __package__:
     from . import pixel_specs as pixels, pixelize_asset as art
@@ -135,6 +135,22 @@ class PixelChecks(unittest.TestCase):
             with contextlib.redirect_stdout(output):
                 self.assertFalse(art.check_paths([bad, pixels.ASSETS / "icons/forged.png"]))
             self.assertIn("1/2 passed", output.getvalue())
+
+    def test_categories_only_export_original_top_row(self):
+        sheet = Image.new("RGBA", (96, 48))
+        colors = {"eq_weapon": "red", "eq_armor": "blue", "eq_shoes": "green", "eq_accessory": "yellow"}
+        for i, color in enumerate(colors.values()):
+            sheet.paste(color, (i * 24 + 4, 4, i * 24 + 20, 20))
+            sheet.paste("magenta", (i * 24 + 4, 28, i * 24 + 20, 44))
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder)
+            art.icons(sheet, target, "categories")
+            self.assertEqual({file.stem for file in target.iterdir()}, set(colors))
+            for name, color in colors.items():
+                with Image.open(target / f"{name}.png") as icon:
+                    self.assertEqual(pixels.validation_errors(f"icons/{name}.png", icon), [])
+                    self.assertEqual(icon.getpixel((12, 12)), ImageColor.getcolor(color, "RGBA"))
+                    self.assertNotIn((255, 0, 255, 255), {rgb for _, rgb in icon.getcolors()})
 
 
 if __name__ == "__main__":

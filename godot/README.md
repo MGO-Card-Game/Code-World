@@ -118,7 +118,8 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 - 按 Tab 聚焦门格、头像、顶部工具、移动骰和手牌等控件，按 Enter 操作。按 Esc 可收起信息卡、详情、手记、地区列表和视角菜单，或退出专注。
 - 地图、战斗和背包共用 72×92 的卷轴卡面。[60 种卷轴](../docs/guides/equipment-and-scrolls.md#卷轴)各有一张 64×64 插图，含 [WO36 新增的 8 张](assets/scrolls/utility.png)。剑、盾、骰子、卷轴和爱心分别表示攻击、防守、攻防通用、地图专用和治疗。角标平时为 12×12 像素，悬停、键盘聚焦、战斗亮牌和领奖时原样放大至 24×24 像素。底色和边框表示稀有度，选中时右上角显示金色勾。
 - [鬼牌](../docs/work-orders/reference/wo36/collector.png)带有玫红色边框和左上角的骷髅头图标，每张可在收藏家处换一张随机 N 牌。踩中瘟疫会获得鬼牌「虚弱」。每持有一张攻击 −1，最低为 0，无法主动打出。
-- [地图出牌](../docs/work-orders/reference/wo23/map.png)时卷轴从手牌或背包飞出，放大显示出牌人、牌名和效果。战斗双方按结算顺序亮牌，连打时每组三张，掷骰时各自保留最近三张小卡至本轮结束。演出跟随当前倍速。[WO23 通用出牌动画](../docs/work-orders/wo23-scroll-cast.md)
+- [骰子外形](../docs/work-orders/reference/governance-phase-6/dice.png)只有两种。D6 及以下用金边象牙点阵，D7 及以上用镶金紫晶多面体。面数看骰子下方或旁边的标注，例如 D4 只会掷出 1～4，D24 可以显示 23。
+- [地图出牌](../docs/work-orders/reference/governance-phase-6/map.png)时卷轴从手牌或背包飞出，放大显示出牌人、牌名和效果。战斗双方按结算顺序亮牌，连打时每组三张，掷骰时各自保留最近三张小卡至本轮结束。光纹形状对应效果类别，边框对应品质。演出跟随当前倍速。[WO23 通用出牌动画](../docs/work-orders/wo23-scroll-cast.md)
 - 相遇时只有「友好招呼」和「发起战斗」。任一方选择战斗立即开战，双方打招呼则继续结算原格。
 - 在自己的地图回合，掷骰前或落点处理完毕后，点其他在线旅者的头像即可[发起交易](../docs/guides/game-rules.md#1112-交易流程)，不限距离。也可以在对方档案中先点选卷轴或装备，它会自动填进「我希望获得」一栏。每回合可向每人报价一次，取消未发送的草稿不占次数。
 - 左栏选「我愿意支付」，右栏选「我希望获得」。输入金币或点选常驻卷轴和装备，可多选。悬停或按 Tab 查看效果，底部预览成交后的余额、攻防和生命变化。只填左栏可赠送，只填右栏可请求赠送，均需对方同意。
@@ -302,6 +303,9 @@ godot --path godot --resolution 960x540 --script res://tests/integration/run_pre
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --hands --muted
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --pve-rewards --muted
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --giant-battles
+godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --scroll-casts
+godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --feedback --double-speed
+godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --forge --muted
 ```
 
 [混音回放](tests/integration/run_audio_smoke.gd)使用临时档案和真实混音时钟，分别从正常与静音启动，再在测试内切换两路开关。用 Dummy 驱动，保持实时帧率。它检查分轨静音、轮到自己、重复广播、旁观胜负、失焦、预听和翻面时的主总线峰值。录音和听感仍需按[试听表](../docs/work-orders/wo15.5-audio-plan.md#试听验收)另行核对。

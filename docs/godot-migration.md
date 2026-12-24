@@ -20,13 +20,13 @@
 
 | 工单 | 状态 | 当前进展 | 下一步 |
 |---|---|---|---|
-| [结构优化与规范治理](work-orders/governance-stage-0.md) | Phase 5 已完成 | [清理](work-orders/governance-phase-1.md)、[职责解耦](work-orders/governance-phase-2.md)、[文案与双端联机](work-orders/governance-phase-3.md)、[界面与交互](work-orders/governance-phase-4.md)和[音频](work-orders/governance-phase-5.md)通过本机自动验收。 | [六段新音效](work-orders/reference/governance-phase-5/sound-integration.md)已接入。Phase 6 视觉待确认。 |
+| [结构优化与规范治理](work-orders/governance-stage-0.md) | Phase 1～6 已完成 | [清理](work-orders/governance-phase-1.md)、[职责解耦](work-orders/governance-phase-2.md)、[文案与双端联机](work-orders/governance-phase-3.md)、[界面与交互](work-orders/governance-phase-4.md)、[音频](work-orders/governance-phase-5.md)和[骰子与演出](work-orders/governance-phase-6.md)通过本机自动验收。 | [实拍和回归记录](work-orders/reference/governance-phase-6/verification.md)。[六段拟音](work-orders/reference/governance-phase-5/sound-integration.md)的实际听感仍按试听表核对。 |
 | [WO15.5 · 游戏改进](work-orders/wo15.5-improvements.md) | 部分完成 | [棋盘布局](work-orders/wo15.5-improvements.md#第一步验收)、[演出倍速](work-orders/wo15.5-improvements.md#第二步验收)、[战斗界面](work-orders/wo15.5-improvements.md#第三步验收)和[首领战场](work-orders/wo15.5-improvements.md#第四步验收)已验收。[配乐和篝火声](work-orders/wo15.5-audio-plan.md)已接入。 | 对比格挡、卷轴和战败的候选音效，完成[试听验收](work-orders/wo15.5-audio-plan.md#试听验收)。 |
 | [WO16 · Steam 好友联机](work-orders/wo16-steam-multiplayer.md) | 暂缓 | 独立房主与断线回座已通过[本地模拟](work-orders/wo16-steam-multiplayer.md#本地模拟验收)。 | 恢复后接入好友邀请、身份验证和传输，验证双机整局、3–4 人房间及暗牌保护。 |
 | [WO17 · 桌面导出与发行](work-orders/wo17-desktop-release.md) | 待验收 | Windows x64 联机测试包已通过[公网开局验证](guides/server-and-deploy.md)。 | 在干净系统用发行包复验离线启动、设置、日志和完整对局。Steam 好友局随 WO16 复验。 |
 | [WO21 · 卷轴与装备扩池](work-orders/wo21-pool-depth.md) | 部分完成 | [新增 5 件 N 和 7 件 R 装备](work-orders/wo21-pool-depth.md#低级装备扩池)，区分 6 件旧装备，已复测商栈同款率和单件战斗表现。 | 评审只有一种候选的高稀有度货位及防守、反击卷轴。 |
 | [WO22 · 丰富地图格子功能](work-orders/wo22-map-tiles.md) | 部分完成 | 泉水掷骰恢复 5～10 点生命。每层一座铁匠铺，可强化、铭刻装备。山腰商栈已有独立店主和场景。 | 试玩时记录加工花费与首次购买钥匙的回合。 |
-| [WO23 · 地图与战斗出牌演出](work-orders/wo23-scroll-cast.md) | 进行中 | [通用亮牌](work-orders/wo23-scroll-cast.md#实机验收)和指定玩家的卷轴演出已完成，见[四人房绊马索示例](work-orders/reference/wo23/target.png)。 | 补齐[分类与稀有度效果](work-orders/wo23-scroll-cast.md#后续效果)，再评估单卡专属演出。 |
+| [WO23 · 地图与战斗出牌演出](work-orders/wo23-scroll-cast.md) | 第二步完成 | [通用亮牌](work-orders/wo23-scroll-cast.md#实机验收)、指定玩家的指向、分类与稀有度光纹和连打上限已接入，见[三连打](work-orders/reference/governance-phase-6/batch.png)。 | [第三步单卡专属演出](work-orders/wo23-scroll-cast.md#第三步--单卡专属演出)待评估。 |
 | [WO25 · 新增卡牌](work-orders/wo25-new-cards.md) | 待试玩 | 2 张赐福、4 件装备和[临时牌角标](work-orders/reference/wo25/combat.png)已接入。完整回归、整局回放和多人验证均通过。 | 真人试玩时记录玩家的留牌与换装选择，重点观察幸运披风搭配石之戒指。 |
 | [WO29 · 鞋具效果调整](work-orders/wo29-boots-rework.md) | 部分完成 | 逆风长靴、猎踪靴已实施，士兵行军靴保留原效果。 | 恢复后继续处理[士兵行军靴](work-orders/wo29-boots-rework.md#32-士兵行军靴)的额外移动。 |
 | [WO33 · 新增七张战斗卷轴](work-orders/wo33-new-battle-scrolls.md) | 待确认 | 已确认五组规则。以 WO36 后的 60 种卷轴、53 种常规抽取为评审基数。 | 确认 [SR 卷轴铭刻基础价](work-orders/wo33-new-battle-scrolls.md#5-已确认口径与剩余细节)。 |

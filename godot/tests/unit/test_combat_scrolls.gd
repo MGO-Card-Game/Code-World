@@ -45,7 +45,7 @@ func _dice_duel(attack: Array, defense: Array, seed: int, weapon := "") -> Dicti
 	var ids := func(card: Dictionary) -> String: return card.instanceId
 	check.call(Pve.submit_scroll_choice(state, "a", hero.scrolls.map(ids), r)
 		and Pve.submit_scroll_choice(state, "b", rival.scrolls.map(ids), r), "攻防卷轴结算 " + str([attack, defense]))
-	var result := {"log": "\n".join(state.phase.battle.log)}
+	var result := {"log": "\n".join(state.phase.battle.log), "events":state.lastEvents, "rng":state.rngSeed}
 	for event: Dictionary in state.lastEvents:
 		result[event.type] = event
 	return result
@@ -58,10 +58,23 @@ func _dice_scrolls() -> void:
 	var pool := _dice_duel(["loadedDicePool"], ["loadedDicePool"], 1)
 	check.call(pool.attackRolled.dice == [1, 1, 4] and pool.defenseRolled.dice == [1, 4, 2]
 		and pool.attackRolled.flatBonus == 0 and pool.defenseRolled.flatBonus == 0, "满载骰池攻防仍各多掷两颗")
+	var order: Array = pool.events.map(func(ev): return ev.type)
+	check.call(order == ["scrollConsumed", "scrollConsumed", "attackRolled", "defenseRolled", "battleDamage", "battleRoundAdvanced"]
+		and pool.events[0].playerId == A and pool.events[1].playerId == B and pool.attackRolled.side == "a"
+		and pool.defenseRolled.side == "b" and pool.battleRoundAdvanced.attacker == "b", "先攻后守消耗，再依次掷骰、伤害与换手")
+	var cursor := {"rngSeed":1}
+	for i in 6:
+		Game.State.roll_die(cursor, 6)
+	check.call(pool.rng == cursor.rngSeed, "双方各三骰恰好推进六次随机序列")
 	var stable := _dice_duel(["rewriteFate"], ["rewriteFate", "fate"], 1)
 	check.call(stable.attackRolled.dice == [6] and stable.attackRolled.flatBonus == 5
 		and stable.defenseRolled.dice == [20] and stable.defenseRolled.flatBonus == 5,
 		"突破不加骰数，按最终面数锁定首骰，并为当前攻防加 5")
+	cursor.rngSeed = 1
+	Game.State.roll_die(cursor, 6)
+	Game.State.roll_die(cursor, 20)
+	check.call(stable.rng == cursor.rngSeed and stable.events[0].kind == "rewriteFate" and stable.events[1].kind == "rewriteFate"
+		and stable.events[2].kind == "fate", "锁定最高面仍消耗双方骰子，按提交顺序消耗防守牌")
 	var miss := _dice_duel(["reverseScale"], [], 1)
 	check.call(miss.attackRolled.dice == [1, 1, 4] and miss.battleDamage.amount == 0
 		and not miss.log.contains("逆鳞触发"), "逆鳞不再自带最高面，合计为 6 不算触发")

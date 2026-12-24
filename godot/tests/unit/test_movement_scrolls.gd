@@ -18,6 +18,7 @@ func run() -> void:
 	_steady_advance_room()
 	_chain()
 	_gate()
+	_gate_event_order()
 	_delayed_landing()
 	_spring_reconnect()
 	_after_roll()
@@ -241,6 +242,24 @@ func _chain() -> void:
 				and game.submit(A, SPRING) and game._state.phase.kind == "turnComplete", "连出八张后正常掷骰，应用固定点数和减步")
 	check.call(game._state.players[A].stageProgress.foothill.laps == 2 and game.submit(A, {"type":"endTurn"})
 		and game._state.activePlayerId == B, "两次回城各加一圈，按原顺序换手")
+
+
+func _gate_event_order() -> void:
+	var game := _game()
+	var hero: Dictionary = game._state.players[A]
+	hero.position = 30
+	hero.forcedMovementRoll = 6
+	hero.nextMovementRollPenalty = 2
+	var before: int = game._state.rngSeed
+	check.call(game.submit(A, ROLL) and game._state.phase.kind == "bossGateChoice"
+		and game._state.rngSeed == before, "固定骰遇到减步与门前拦停不消耗随机数")
+	var events: Array = game._state.lastEvents
+	check.call(events.map(func(ev): return ev.type) == ["movementRolled", "playerMoved", "narration"]
+		and events[0].dice == [6] and events[0].value == 4 and events[1].steps == 2
+		and events[1].from == 30 and events[1].to == 0, "按骰面、扣减后步数和实际行程分开发送")
+	hero = game._state.players[A]
+	check.call(not hero.has("forcedMovementRoll") and not hero.has("nextMovementRollPenalty")
+		and game._state.lastMovementRoll == 4 and game._state.movementOrigin == 30, "一次性限制只清理一次，回溯记录保留实际起点和掷骰结果")
 
 
 func _gate() -> void:

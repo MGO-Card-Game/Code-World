@@ -53,10 +53,15 @@ func _lake_draw() -> void:
 		and game._state.rngSeed == cursor.rngSeed and pool == original and game._state.turn == 1
 		and game._state.players[B].position == 7 and not str(game._state.lastEvents).contains("女神"),
 		"空武器槽只补抽一次，按原权重选取其他事件，不揭晓女神、不改变原池或回合")
+	var revealed: Array = game._state.lastEvents
+	check.call(revealed.map(func(ev): return ev.type) == ["movementRolled", "playerMoved", "narration", "baseStatChanged", "narration"]
+		and game._state.phase.notice.revealAfterEventId == revealed[2].id, "女神补抽后保留移动旁白边界，属性变更只出现一次")
 	game = Game.new(362)
 	game._state.players[B].equipment = [{"kind":"sword","instanceId":"w"}]
 	check.call(game.submit(B, {"type":"rollMovement"}) and game._state.phase.notice.lakeWeaponId == "w"
 		and game._state.rngSeed == armed_seed, "相同种子有武器正常揭晓，不再消耗随机数")
+	check.call(game._state.lastEvents.map(func(ev): return ev.type) == ["movementRolled", "playerMoved", "narration"]
+		and game._state.phase.notice.revealAfterEventId == game._state.lastEvents.back().id, "有武器时等待女神选择，不附带结果事件")
 	var rules := r.duplicate(true)
 	rules.pools.regions.foothill.events = [["lakeGoddess", 1], ["coinRain", 0]]
 	var empty := Game.new(362, {}, [A, B], rules)

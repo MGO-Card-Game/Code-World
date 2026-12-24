@@ -25,6 +25,12 @@ func _test_dice() -> void:
 	_asset("sprites/summit_d6")
 	_asset("sprites/d20")
 	var d20 := RollFace.D20.get_image()
+	var badges := {}
+	for pip in range(1, 7):
+		var badge := Sprites.scaled("d%d" % pip, 12)
+		var key := hash(badge.get_image().get_data())
+		check.call(badge.get_size() == Vector2(12, 12) and not badges.has(key), "小骰面保留六种点阵 %d" % pip)
+		badges[key] = true
 	for side in [24, 32, 36, 48, 60]:
 		var plate := d20.get_region(Rect2i(RollFace.D20_X[side], 0, side, side))
 		check.call(plate.get_used_rect().size == Vector2i(side, side)

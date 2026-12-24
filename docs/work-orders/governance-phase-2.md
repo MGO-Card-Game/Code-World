@@ -79,4 +79,4 @@
 
 [复测明细](reference/governance-phase-2/verification.md)记录命令、逐局比对、截图差异和排错过程。使用 Windows x64、Godot `4.7.2.stable.steam.ed1daf0bf` 及匹配模板。Linux 只核验导出文件和包内读取。桌面音频使用 Dummy 驱动，未做人耳试听。未在 4.8 复跑，未做跨机公网测试、签名、推送、发布或部署。临时副本、截图、轨迹与导出物已清理。
 
-下一入口为 [Phase 3 文案](governance-stage-0.md#分阶段交付)，待确认后先做只读解析和覆盖检查。本轮没有改写目录或同步玩家指南。
+Phase 2 没有改写目录或同步玩家指南。后续的只读解析、目录与指南变更见 [Phase 3 文案验收记录](governance-phase-3.md)。

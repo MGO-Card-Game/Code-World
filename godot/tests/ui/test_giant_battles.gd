@@ -250,6 +250,11 @@ func _challenge(enemy: String, lose: bool) -> void:
 	Pointer.click_button(main.router.boss_gate)
 	main._skip_playback()
 	await _settle()
+	if enemy == "dragon":
+		var skills: Label = main.outcome_overlay.boss_skills
+		check.call(skills.text.ends_with("　每次攻击掷骰前造成 10 点【掷骰前伤害】，\n　扣除目标当前防御，最低为 0，再结算受击装备。")
+			and skills.get_line_count() == skills.text.split("\n").size()
+			and skills.get_visible_line_count() == skills.get_line_count(), "巨龙挑战按语义分行，装备不拆字且完整可见")
 	if not lose:
 		await _shot(enemy + "-challenge")
 	if not main.outcome_overlay.options.buttons.has("challenge"):

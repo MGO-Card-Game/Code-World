@@ -269,7 +269,12 @@ func _show_gate(choice: Dictionary, state: Dictionary, player: Dictionary, mine:
 	var boss: String = info.name
 	var skills := PackedStringArray(["攻击骰  D%d      防御骰  D%d" % [info.attackSides, info.defenseSides]])
 	for skill: Dictionary in info.abilities:
-		skills.append("◆ %s    %s" % [skill.name, skill.description])
+		var description: String = skill.description
+		if "preRollDamage" in skill.keywords:
+			# 挑战页把伤害值和抵扣顺序各排一行，避免末尾的“装备”被拆开。
+			var damage := "【%s】，" % Catalog.keyword_info("preRollDamage").label
+			description = description.replace(damage, damage + "\n").replace("\n", "\n　")
+		skills.append("◆ %s    %s" % [skill.name, description])
 	boss_skills.text = "\n".join(skills)
 	boss_skills.show()
 	var lines := PackedStringArray()

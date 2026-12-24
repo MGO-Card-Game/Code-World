@@ -7,6 +7,8 @@ const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const Result = preload("res://scripts/client/playback/battle_result.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 
+const MAX_OVERRUN_MS := 120.0
+
 var _id := -1
 var _through := -1.0
 var _step := 0
@@ -19,11 +21,16 @@ var _local_action := 0
 static func with_receipts(events: Array, phase: Dictionary) -> Array:
 	var result := events
 	var trade := false
-	var paid := false
+	var rewarded := false
 	var final := not Visual.first_of_type(events, "gameOver").is_empty()
-	var chest := int(phase.get("notice", {}).get("revealAfterEventId", -1)) if phase.get("kind") == "treasureReward" else -1
+	var chest := -1
+	if phase.get("kind") == "treasureReward":
+		# 直接打开宝箱时可能没有前置动作。空快照仍没有可触发的事件。
+		chest = int(phase.get("notice", {}).get("revealAfterEventId", 0))
 	for i in events.size():
 		var event: Dictionary = events[i]
+		if event.get("hidden", false):
+			continue
 		var reason: String = event.get("reason", "")
 		var receipt := &""
 		if reason == "trade" and event.type in ["goldChanged", "scrollTransferred", "equipmentTransferred"]:
@@ -35,15 +42,18 @@ static func with_receipts(events: Array, phase: Dictionary) -> Array:
 		elif chest >= 0 and int(event.id) > chest:
 			receipt = &"chest"
 			chest = -1
-			paid = true
-		elif not paid and event.type == "goldChanged" and event.has("to") and event.has("from") and not event.has("wheelPrize"):
+			rewarded = true
+		elif not rewarded and event.type == "blessingGranted":
+			receipt = &"blessing"
+			rewarded = true
+		elif not rewarded and event.type == "goldChanged" and event.has("to") and event.has("from") and not event.has("wheelPrize"):
 			if reason == "shop" and event.to < event.from:
 				receipt = &"buy"
 			elif reason in ["scrollSale", "equipmentSale"] and event.to > event.from:
 				receipt = &"sell"
 			elif event.to > event.from:
 				receipt = &"coin"
-			paid = not receipt.is_empty()
+			rewarded = not receipt.is_empty()
 		if receipt.is_empty():
 			continue
 		if is_same(result, events):
@@ -69,7 +79,7 @@ func reset() -> void:
 
 ## 自然过帧最多带入一个刚刚结束的动作。跳过、重开和换席均不经过此入口。
 func completed(event: Dictionary, overrun_ms: float) -> void:
-	if overrun_ms > 120.0:
+	if overrun_ms > MAX_OVERRUN_MS:
 		return
 	if int(event.id) == _id or event.type == "trapPlaced" or event.get("publicReceipt") == &"trade":
 		_ending = event
@@ -85,7 +95,7 @@ func present(queue: Queue, viewer: String, side: String, movement := Vector2i.ZE
 
 func _sample(queue: Queue, event: Dictionary, progress: float, viewer: String, side: String, movement: Vector2i) -> void:
 	var id := int(event.id)
-	if id < _id:
+	if id < _id or event.get("hidden", false):
 		return
 	if id != _id:
 		_id = id
@@ -141,13 +151,11 @@ static func _crossed(queue: Queue, event: Dictionary, before: float, now: float,
 			if not viewer.is_empty() and event.get("starterId" if event.type == "gameStarted" else "playerId") == viewer:
 				return &"turn"
 		"scrollConsumed":
-			if not event.get("hidden", false) and not event.get("kind", "").is_empty() and event.get("castCards", []).size() == 1:
+			if not event.get("kind", "").is_empty() and event.get("castCards", []).size() == 1:
 				return &"cast"
 		"trapPlaced", "trapTriggered":
 			if event.has("kind"):
 				return &"trapSet" if event.type == "trapPlaced" else &"trapSnap"
-		"blessingGranted":
-			return &"blessing"
 		"battleHealed":
 			if event.get("hpAfter", 0) > event.get("hpBefore", 0):
 				return &"heal"

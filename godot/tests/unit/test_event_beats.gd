@@ -84,6 +84,16 @@ func _movement() -> void:
 	var tiles := []
 	for i in 10:
 		tiles.append({"id":i, "type":"empty", "region":"foothill"})
+	for rate in [1, 2]:
+		var walk := {"type":"playerMoved","id":1,"from":4,"to":1,"steps":-3}
+		var retiring := Route.new(tiles, walk, -3)
+		_begin([walk])
+		while _playback.is_playing():
+			_playback.advance(16 * rate)
+			retiring.sample(_playback.queue.progress())
+			_clock.present(_playback.queue, "a", "", Vector2i(retiring.passed, absi(retiring.steps)))
+		_check.call(_hits == [[1, &"step", 1], [1, &"step", 2], [1, &"step", 3]],
+			"%d 倍速逐格后退只在实际跨格时报告，每格一次" % rate)
 	for n in [0, 8]:
 		var move := {"type":"playerMoved","id":1,"from":0,"to":4,"steps":n}
 		var route := Route.new(tiles, move, n)
@@ -127,6 +137,12 @@ func _receipts() -> void:
 	_begin([gold, gold.merged({"id":2}, true)])
 	_tick(380)
 	_check.call(_hits == [[1, &"coin", 0]], "同一批金币合并")
+	var blessing := {"id":2,"type":"blessingGranted","kind":"gift"}
+	_begin([gold, blessing])
+	_tick(380)
+	_check.call(_hits == [[1, &"coin", 0]], "一批金币和赐福奖励不重复提示")
+	_begin([blessing], {"kind":"treasureReward","notice":{}})
+	_check.call(_hits == [[2, &"chest", 0]], "直接开箱没有前置事件也只揭晓一次")
 	_begin([gold], {"kind":"treasureReward","notice":{"revealAfterEventId":0}})
 	_check.call(_hits == [[1, &"chest", 0]], "宝箱首次揭晓合并金币")
 	_begin([{"id":1,"type":"battleEnded","outcome":"playerWon"}, {"id":2,"type":"playerFinished"}, {"id":3,"type":"gameOver"}])
@@ -155,7 +171,7 @@ func _public_effects() -> void:
 		{"type":"playerRetreated"}, {"type":"battleHealed","hpBefore":10,"hpAfter":10},
 		{"type":"playerHpChanged","from":10,"to":9}, {"type":"goldChanged","reason":"event","from":10,"to":9},
 		{"type":"scrollConsumed","playerId":"a","hidden":true,"kind":"might"},
-		{"type":"narration","text":"拒绝交易"}, {"type":"unknown"},
+		{"type":"blessingGranted","kind":"gift","hidden":true}, {"type":"narration","text":"拒绝交易"}, {"type":"unknown"},
 	]:
 		_begin([silent.merged({"id":1})])
 		_check.call(_hits.is_empty(), "不预告成交、满血治疗或隐藏牌，也不把战败位移当主动撤退 " + silent.type)

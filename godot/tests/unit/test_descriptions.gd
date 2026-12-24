@@ -63,6 +63,7 @@ func run() -> void:
 		and raw.statGrowth == r.growth.stats, "关键词、规则术语和成长选项齐全")
 	check.call(_literals == LITERALS, "无遗漏或过期的直写数值登记")
 	_wording()
+	_instances_and_casts()
 	_substitutions()
 	_invalid(raw)
 	check.call(r == rules_before and c == result, "改值和反例都在独立副本执行")
@@ -137,6 +138,40 @@ func _wording() -> void:
 	for id: String in ["fate", "mithrilDieSeal", "octahedralDieSeal"]:
 		check.call(c.scrolls[id].description == "本次攻击骰或防御骰的基础面数改为 %d。" % r.scrolls[id].effects[0].sides
 			and c.scrolls[id].name == r.scrolls[id].name, "保留正式名称及基础面数 " + id)
+
+
+func _instances_and_casts() -> void:
+	var base := Catalog.equipment_info("sword").duplicate(true)
+	var item := {"kind":"sword", "enhanced":true, "inscription":"might", "lakeAttackBonus":1}
+	var before := item.duplicate(true)
+	var actual := Catalog.equipped_info(item)
+	check.call(actual.forged and actual.description == base.description
+		+ "\n强化 · 攻击 +1\n铭刻 · 开战时获得 1 张本场限定的「力量卷轴」\n湖中女神 · 武器攻击 +1"
+		and item == before and Catalog.equipment_info("sword") == base, "加工和女神加成各占一行，不改原件")
+	var lake := Catalog.equipped_info({"kind":"sword", "lakeAttackBonus":2})
+	check.call(not lake.forged and lake.description == base.description + "\n湖中女神 · 武器攻击 +2", "女神单独加成不点亮锻造标记")
+	var knife := Catalog.equipped_info({"kind":"sigilCarversKnife", "inscription":"might"})
+	check.call(knife.description.ends_with("\n铭刻 · 开战时获得 2 张本场限定的「力量卷轴」"), "铭刻读取实际副本数")
+	var traps := {
+		"explosiveTrap":"踩中后失去 6 点生命，至少保留 1 点生命",
+		"paralysisTrap":"踩中后，下个地图回合跳过移动骰\n重复中招不延长，仍可抽牌、出牌和交易",
+		"pitfallTrap":"踩中后失去 2 点生命，至少保留 1 点生命\n下次移动骰总步数 −2，至少走 1 步",
+		"plague":"踩中后获得一张「虚弱」，持有时攻击 −1",
+	}
+	for id: String in c.scrolls:
+		var card := Catalog.held_scroll_info({"kind":id, "temporary":true})
+		check.call(card.description.count("【本场战斗限定】") == 1 and card.keywords.count("battleOnly") == 1
+			and Catalog.detail_text(card).count(c.keywords.battleOnly.rule) == 1, "临时卷轴只加一次限定说明 " + id)
+		var info: Dictionary = c.scrolls[id]
+		if info.mapConfig == "placeTrap":
+			var text := Catalog.cast_summary(id, info, {"trapEffect":Catalog.trap_effect(info)})
+			check.call(text == traps[id], "陷阱短句完整且无额外空行 " + id)
+	check.call(Catalog.cast_summary("steelHeartPotion", c.scrolls.steelHeartPotion, {}) == "防守时恢复 5 点生命\n本轮防御骰上限 +2"
+		and Catalog.cast_summary("strengthPotion", c.scrolls.strengthPotion, {}) == "攻击时恢复 5 点生命\n本轮攻击骰上限 +2",
+		"药剂摘要区分攻防时机与本轮加面")
+	check.call(Catalog.cast_summary("moonwalk", c.scrolls.moonwalk, {}) == "自己或对手后退 2 格，触发落点"
+		and Catalog.cast_summary("duelContract", c.scrolls.duelContract, {}).ends_with("败方最多后退 5 格，退到营地即停，仍须支付代价"),
+		"指向卷轴保留自选边界和战败代价")
 
 
 func _substitutions() -> void:

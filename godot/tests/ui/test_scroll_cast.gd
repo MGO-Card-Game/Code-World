@@ -63,7 +63,7 @@ func _check_cast_text() -> void:
 		elif id == "bruteThrow":
 			var wielder := {"equipment":[{"kind":"oniBlade", "enhanceLevel":2}]}
 			label.text = cast._effect_text(id, info, {"players":{A:wielder}}, main.playback, {"playerId":A})
-			check.call(label.text.contains("鬼切") and label.text.contains("直接伤害 7") and label.text.contains("保留武器")
+			check.call(label.text.contains("鬼切") and label.text.contains("直接伤害 7") and label.text.contains("保留武器") and label.text.contains("战斗继续才普攻")
 				and label.get_line_count() == label.get_visible_line_count(), "投掷亮牌按当前品质显示武器与直接伤害")
 		elif id in ["lightStrike", "dragonStrike", "heavyStrike"]:
 			var expected := {"lightStrike":"直接伤害 4", "dragonStrike":"直接伤害 10", "heavyStrike":"直接伤害 6"}
@@ -75,6 +75,21 @@ func _check_cast_text() -> void:
 		elif id == "reverseScale":
 			check.call(label.text.contains("攻击骰 +2 颗") and label.text.contains("任一骰掷出最高面")
 				and label.text.contains("额外伤害 +6（一次）"), "逆鳞亮牌显示触发条件和次数限制")
+	for id: String in Catalog.load_catalog().equipment:
+		if Catalog.equipment_info(id).category != "weapon":
+			continue
+		label.text = Catalog.cast_summary("bruteThrow", scrolls.bruteThrow, {"battle":true}, [{"kind":id}])
+		check.call(label.get_line_count() == label.get_visible_line_count() and label.text.ends_with("战斗继续才普攻"),
+			"三张同出时投掷说明完整 " + id)
+	label.size = Vector2(246, 58)
+	for id: String in scrolls:
+		var card: Dictionary = scrolls[id]
+		if "map" not in card.timings:
+			continue
+		var context := {"trapEffect":Catalog.trap_effect(card)} if card.mapConfig == "placeTrap" else {}
+		label.text = Catalog.cast_summary(id, card, context)
+		check.call(label.get_line_count() == label.get_visible_line_count()
+			and not label.text.ends_with("\n") and "\n\n" not in label.text, "地图亮牌无空行和截断 " + id)
 	label.text = ""
 
 

@@ -1,9 +1,11 @@
 extends RefCounted
 
+const Values = preload("res://scripts/shared/data/description_values.gd")
+
 ## 只读已展开的卡面、规则效果和已公开的上下文。这里不访问对局、事件队列或节点。
 static func compose(info: Dictionary, effects: Array, context: Dictionary, catalog: Dictionary) -> String:
 	if context.has("trapEffect"):
-		return context.trapEffect.replace("。", "\n")
+		return context.trapEffect.trim_suffix("。").replace("。\n", "\n").replace("。", "\n")
 	if context.has("trapIndex"):
 		return "放在第 %d 格 · %s" % [context.trapIndex, context.landing]
 	if context.has("landing"):
@@ -15,13 +17,14 @@ static func compose(info: Dictionary, effects: Array, context: Dictionary, catal
 		return "恢复 %d 点生命，%s" % [effects[0].amount, cost]
 	if effects.size() == 2 and effects[0].type == "heal" and effects[1].type == "dieSidesBonus":
 		var role := "攻击" if info.category == "attack" else "防御"
-		return "恢复 %d 点生命\n本回合%s骰上限 +%d" % [effects[0].amount, role, effects[1].value]
+		return "%s时恢复 %d 点生命\n本轮%s骰上限 +%d" % [
+			"攻击" if info.category == "attack" else "防守", effects[0].amount, role, effects[1].value]
 	if effects.size() == 2 and effects[0].type == "dieSidesBonus" and effects[1].type == "postRoundSelfHpLoss":
 		return "本次骰子上限 +%d\n轮末若战斗继续\n自损 %d 点生命" % [effects[0].value, effects[1].amount]
 	if effects.size() == 2 and effects[0].type == "extraDice" and effects[1].type == "bonusDamageOnMaxRoll":
 		return "攻击骰 +%d 颗\n任一骰掷出最高面\n额外伤害 +%d（一次）" % [effects[0].count, effects[1].amount]
 	if effects.size() == 2 and effects[0].type == "maxRoll" and effects[1].type == "flatBonus":
-		return "攻击或防御 +%d\n首颗骰取最高面" % effects[1].value
+		return "攻击或防御 +%d\n%s取最高面" % [effects[1].value, Values.first_dice(effects[0].count)]
 	if effects.size() == 1:
 		var label := _single(effects[0], info, context, catalog)
 		if not label.is_empty():
@@ -35,25 +38,25 @@ static func _single(rule: Dictionary, info: Dictionary, context: Dictionary, cat
 		"rollTwice": return "每颗骰取高，黑铁巨剑仍取低" if "takeLow" in info.keywords else "每颗骰取高"
 		"extraDice": return "多掷 %d 颗骰" % rule.count
 		"minimumRoll": return "每颗骰保底 %d" % rule.value
-		"fixedRoll": return "首颗骰定点 %d" % rule.value
-		"maxRoll": return "首颗骰取最高面"
+		"fixedRoll": return "%s定点 %d" % [Values.first_dice(rule.count), rule.value]
+		"maxRoll": return "%s取最高面" % Values.first_dice(rule.count)
 		"damageReduction": return "攻防伤害 −%d" % rule.amount
 		"directDamage", "preRollDamage": return "%s %d" % [catalog.keywords[rule.type].label, rule.amount]
 		"weaponThrow":
 			var hit: Dictionary = context.get("weapon", {})
 			if hit.is_empty():
 				return "需装备武器"
-			return "%s · %s\n直接伤害 %d，保留武器" % [catalog.equipment[hit.kind].name, hit.rarity, hit.amount]
+			return "%s · %s\n直接伤害 %d，保留武器\n战斗继续才普攻" % [catalog.equipment[hit.kind].name, hit.rarity, hit.amount]
 		"mutualHpLoss": return "双方各扣 %d 点生命" % rule.amount
 		"dieSides": return "基础面数改为 %d" % rule.sides
 		"targetPlayer":
 			match rule.apply.type:
-				"pushBack": return "后退 %d 格，触发落点" % rule.apply.distance
-				"forceDiscardScroll": return "令对手弃一张牌"
-				"stealRandomScroll": return "随机抽取对手一张牌"
-				"swapPositions": return "与对手交换位置"
-				"startPvpBattle": return "向对手发起决斗"
-				"stealGold": return "抢走对手 %d 金币" % rule.apply.amount
+				"pushBack": return "自己或对手后退 %d 格，触发落点" % rule.apply.distance
+				"forceDiscardScroll": return "对手自行选择并弃掉一张卷轴"
+				"stealRandomScroll": return "随机拿走对手一张卷轴并公开展示"
+				"swapPositions": return "与同区对手换位，仅自己结算落点"
+				"startPvpBattle": return _fallback(info.description)
+				"stealGold": return "最多拿走对手 %d 金币" % rule.apply.amount
 	return ""
 
 

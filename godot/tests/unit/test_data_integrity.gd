@@ -210,7 +210,7 @@ func _cast_summaries() -> void:
 		and Catalog.cast_summary("leapForward", c.scrolls.leapForward, {"landing":"营地"}) == "前往营地", "传送和沿途移动显示各自落点")
 	var weapon := [{"kind":"oniBlade", "enhanceLevel":2}]
 	var context := {"battle":true}
-	check.call(Catalog.cast_summary("bruteThrow", c.scrolls.bruteThrow, context, weapon) == "鬼切 · SR\n直接伤害 7，保留武器"
+	check.call(Catalog.cast_summary("bruteThrow", c.scrolls.bruteThrow, context, weapon) == "鬼切 · SR\n直接伤害 7，保留武器\n战斗继续才普攻"
 		and Catalog.cast_summary("bruteThrow", c.scrolls.bruteThrow, context) == "需装备武器"
 		and context == {"battle":true} and weapon == [{"kind":"oniBlade", "enhanceLevel":2}], "投掷读取当下品质，不缓存上一位的武器")
 	check.call(Catalog.cast_summary("frostNail", c.scrolls.frostNail, {}) == "攻击 +2。对方下次攻击骰上限 −2",

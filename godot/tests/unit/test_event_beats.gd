@@ -25,6 +25,7 @@ func run() -> void:
 	_dice_and_claw()
 	_movement()
 	_receipts()
+	_public_effects()
 	_privacy()
 
 
@@ -134,6 +135,39 @@ func _receipts() -> void:
 	_check.call(_hits == [[3, &"finale", 0]], "终局与普通胜利互斥")
 	_begin([{"id":1,"type":"playerFinished"}])
 	_check.call(_hits.is_empty(), "单席登顶没有终局声")
+
+
+func _public_effects() -> void:
+	for reason: String in ["scrollSale", "equipmentSale"]:
+		_begin([{"id":1,"type":"goldChanged","reason":reason,"from":10,"to":12}])
+		_check.call(_hits == [[1, &"sell", 0]], "回收或售牌优先于金币入袋 " + reason)
+	for sample: Array in [
+		[{"type":"battleHealed", "hpBefore":1, "hpAfter":5}, &"heal"],
+		[{"type":"playerHpChanged", "from":10, "to":12}, &"heal"],
+		[{"type":"battleEnded", "outcome":"playerRetreated"}, &"retreat"],
+		[{"type":"blessingGranted", "kind":"gift"}, &"blessing"],
+		[{"type":"battleEnded", "outcome":"playerWon"}, &"victory"],
+		[{"type":"battleEnded", "outcome":"playerLost"}, &"defeat"],
+	]:
+		_begin([sample[0].merged({"id":1})])
+		_check.call(_hits == [[1, sample[1], 0]], "公开结算拍点 " + str(sample[1]))
+	for silent: Dictionary in [
+		{"type":"playerRetreated"}, {"type":"battleHealed","hpBefore":10,"hpAfter":10},
+		{"type":"playerHpChanged","from":10,"to":9}, {"type":"goldChanged","reason":"event","from":10,"to":9},
+		{"type":"scrollConsumed","playerId":"a","hidden":true,"kind":"might"},
+		{"type":"narration","text":"拒绝交易"}, {"type":"unknown"},
+	]:
+		_begin([silent.merged({"id":1})])
+		_check.call(_hits.is_empty(), "不预告成交、满血治疗或隐藏牌，也不把战败位移当主动撤退 " + silent.type)
+	_begin([{"id":1,"type":"narration","text":"公开报价"},
+		{"id":2,"type":"scrollTransferred","reason":"trade"}, {"id":3,"type":"equipmentTransferred","reason":"trade"}])
+	_tick(420)
+	_check.call(_hits == [[2, &"trade", 0]], "零时长交易在自然越过时保留一次回执")
+	_begin([{"id":1,"type":"trapPlaced","kind":"pitfallTrap"}])
+	_clock.reset()
+	_playback.resume_from_snapshot()
+	_tick(500)
+	_check.call(_hits == [[1, &"trapSet", 0]] and _playback.queue.watermark() == 1, "回座不清除队列水位或补播旧拍")
 
 
 func _privacy() -> void:

@@ -307,6 +307,7 @@ func _open_settings(origin: Button) -> void:
 	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	settings.show()
 	settings.sliders.master.grab_focus()
+	audio.confirm_local()
 
 
 func _close_settings() -> void:
@@ -393,8 +394,11 @@ func _on_playback_speed_toggled(fast: bool) -> void:
 		playback_speed.set_pressed_no_signal(_current_room.fastPlayback)
 		GameClient.request_playback_speed(fast)
 		return
+	var previous := _presentation_rate
 	GameClient.save_fast_playback(fast)
 	_set_playback_speed(fast)
+	if _presentation_rate != previous:
+		audio.confirm_local()
 
 
 ## 应用倍率不触发按钮回调，保留事件顺序、当前进度和玩家输入。

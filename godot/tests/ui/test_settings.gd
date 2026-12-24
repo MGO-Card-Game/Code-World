@@ -12,8 +12,14 @@ func run() -> void:
 	var processing: bool = main.is_processing()
 	main.set_process(false)
 	await _settle()
+	var confirmations := []
+	var watch := func(id: int, cue: StringName, step: int) -> void: confirmations.append([id, cue, step])
+	main.audio.event_audio.beats.reached.connect(watch)
+	Pointer.hover_at(window, main.lobby_settings.get_global_rect().get_center())
+	check.call(confirmations.is_empty(), "悬停不预告操作生效")
 	Pointer.click_button(main.lobby_settings)
 	await _settle()
+	main._open_settings(main.lobby_settings)
 	check.call(panel.is_visible_in_tree() and panel.sliders.master.has_focus()
 		and main.get_global_rect().encloses(panel.frame.get_global_rect()), "大厅设置居中且可键盘操作")
 	check.call(panel.sliders.master.value == 100 and panel.sliders.music.value == 0 and panel.sliders.sfx.value == 0,
@@ -23,6 +29,9 @@ func run() -> void:
 	check.call(AudioServer.is_bus_mute(music) and AudioServer.is_bus_mute(effects)
 		and main.audio.event_audio.muted, "旧档静音在两条总线上生效")
 	_key(KEY_LEFT)
+	main.audio.event_audio.beats.reached.disconnect(watch)
+	check.call(confirmations.size() == 1 and confirmations[0].slice(0, 2) == [0, &"confirm"]
+		and not main.audio.event_audio.playing(), "只为真正打开设置报告一次本地确认，重复打开和调节不提示")
 	check.call(panel.sliders.master.value == 99 and _gain("Master", 0.99), "方向键调整总音量")
 	Pointer.click_at(window, panel.sliders.music.get_global_rect().get_center())
 	var previews := []

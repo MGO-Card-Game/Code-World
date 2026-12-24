@@ -102,6 +102,10 @@ func reset_events() -> void:
 	battle_music.clear_duck()
 
 
+func confirm_local() -> void:
+	event_audio.beats.confirm_local()
+
+
 func play_preview() -> void:
 	if not event_audio.muted:
 		preview.play()

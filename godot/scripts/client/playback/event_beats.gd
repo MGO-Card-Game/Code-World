@@ -12,6 +12,7 @@ var _through := -1.0
 var _step := 0
 var _steps := 0
 var _ending := {}
+var _local_action := 0
 
 
 ## 每份动作回执只标记首次公开的成交或奖励。快照和网络事件保持原样。
@@ -51,7 +52,14 @@ static func with_receipts(events: Array, phase: Dictionary) -> Array:
 	return result
 
 
+## 本地确认不占用房间的正事件编号。只从已经生效的本地操作进入。
+func confirm_local() -> void:
+	_local_action += 1
+	reached.emit(0, &"confirm", _local_action)
+
+
 func reset() -> void:
+	_local_action = 0
 	_id = -1
 	_through = -1.0
 	_step = 0
@@ -133,7 +141,7 @@ static func _crossed(queue: Queue, event: Dictionary, before: float, now: float,
 			if not viewer.is_empty() and event.get("starterId" if event.type == "gameStarted" else "playerId") == viewer:
 				return &"turn"
 		"scrollConsumed":
-			if event.has("kind") and event.get("castCards", []).size() == 1:
+			if not event.get("hidden", false) and not event.get("kind", "").is_empty() and event.get("castCards", []).size() == 1:
 				return &"cast"
 		"trapPlaced", "trapTriggered":
 			if event.has("kind"):
@@ -152,7 +160,7 @@ static func _crossed(queue: Queue, event: Dictionary, before: float, now: float,
 				"playerLost": return &"defeat"
 				"playerRetreated": return &"retreat"
 				"pvpDecided":
-					if side in ["a", "b"] and event.get("winnerSide") in ["a", "b"]:
+					if not viewer.is_empty() and side in ["a", "b"] and event.get("winnerSide") in ["a", "b"]:
 						return &"victory" if side == event.winnerSide else &"defeat"
 		"gameOver":
 			return &"finale"

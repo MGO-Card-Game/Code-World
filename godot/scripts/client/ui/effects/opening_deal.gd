@@ -2,6 +2,10 @@ extends Control
 
 ## 开局发五张，每回合补一张。翻到侧面后交给手牌栏里的真卡面，
 ## 不移动按钮，不更改手牌数据。时间完全跟随事件回放，窗口缩放时重新取落点。
+signal launched(index: int)
+signal revealed(index: int, rarity: String)
+signal finished
+
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const Card = preload("res://scripts/client/ui/common/scroll_card.gd")
@@ -21,14 +25,6 @@ var _cards: Array[Card] = []
 var _recipient: Control
 var _drawn := Card.new()
 var _time := 0.0
-var _slide := AudioStreamPlayer.new()
-var _chime := AudioStreamPlayer.new()
-var muted := false:
-	set(value):
-		muted = value
-		if muted:
-			_slide.stop()
-			_chime.stop()
 
 
 func _ready() -> void:
@@ -43,18 +39,6 @@ func _ready() -> void:
 	_drawn.disabled = true
 	_drawn.hide()
 	add_child(_drawn)
-	_slide.stream = preload("res://assets/audio/deal_slide.wav")
-	_chime.stream = preload("res://assets/audio/deal_chime.wav")
-	for sound: AudioStreamPlayer in [_slide, _chime]:
-		sound.bus = &"SFX"
-		sound.max_polyphony = 4
-		sound.volume_db = -12 if sound == _slide else -17
-		add_child(sound)
-
-
-func set_paused(paused: bool) -> void:
-	_slide.stream_paused = paused
-	_chime.stream_paused = paused
 
 
 func prepare(rail: Control, cards: Array[Card], recipient: Control = null, kind := "") -> void:
@@ -79,8 +63,7 @@ func finish() -> void:
 	if not visible:
 		return
 	hide()
-	_slide.stop()
-	_chime.stop()
+	finished.emit()
 	_time = 0.0
 	_recipient = null
 	_drawn.hide()
@@ -102,10 +85,9 @@ func animate(progress: float) -> void:
 	for i in count:
 		var launch := LAUNCH + INTERVAL * i
 		var age := _time - launch
-		# 只有跨过对应时刻才发声，重复快照、跳过或长帧不补放一串旧音效。
-		if not muted and previous < launch and age >= 0 and age < INTERVAL:
-			_slide.pitch_scale = 0.94 + 0.035 * i
-			_slide.play()
+		# 只报告当前可见的一拍。单帧跨过多张时，过期的滑牌和亮牌不补发。
+		if previous < launch and age >= 0 and age < INTERVAL:
+			launched.emit(i)
 		var card := _drawn if _recipient != null else _cards[i]
 		var reveal := 0.0 if _recipient != null else REVEAL
 		if _recipient != null:
@@ -113,9 +95,8 @@ func animate(progress: float) -> void:
 		card.face.visible = age >= reveal
 		if not card.face.visible:
 			continue
-		if not muted and card.rarity in ["R", "SR", "PR"] and previous < launch + reveal and age - reveal < INTERVAL:
-			_chime.pitch_scale = {"R": 1.0, "SR": 1.125, "PR": 1.25}[card.rarity]
-			_chime.play()
+		if previous < launch + reveal and age - reveal < INTERVAL:
+			revealed.emit(i, card.rarity)
 		var turn := clampf((age - reveal) / HALF_FLIP, 0.0, 1.0)
 		card.face.scale = Vector2(maxf(0.02, sin(turn * PI * 0.5)), 1.0)
 		card.face.position.y = -roundf(4.0 * (1.0 - smoothstep(0.0, 1.0, turn)))

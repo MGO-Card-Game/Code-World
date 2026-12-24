@@ -22,6 +22,7 @@ const UI_SCENES := {
 # 逐个识别注释、完整字符串和标识符。字符串内部的伪调用和 # 不能变成代码。
 var _lex := RegEx.create_from_string(r"""(?s)#[^\n]*|"{3}(?:\\.|.)*?"{3}|'{3}(?:\\.|.)*?'{3}|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[a-zA-Z_]\w*|[^\s]""")
 var _external := RegEx.create_from_string(r'^\s*\[ext_resource\b[^\]]*\bpath\s*=\s*"([^"]+)"')
+var _audio_node := RegEx.create_from_string(r'^\s*\[node\b[^\]]*\btype\s*=\s*"AudioStreamPlayer(?:2D|3D)?"')
 var _check: Callable
 
 
@@ -79,6 +80,10 @@ static func _role(path: String) -> String:
 	return "client"
 
 
+static func _is_ui(path: String) -> bool:
+	return path.begins_with("scripts/client/ui/") or path in UI_SCENES
+
+
 static func _violation(source: String, target: String, kind: String) -> String:
 	var a := _role(source)
 	var b := _role(target)
@@ -94,6 +99,8 @@ static func _violation(source: String, target: String, kind: String) -> String:
 	if (a == "rules" and b not in ["rules", "data"]) or (a == "data" and b != "data"):
 		return "规则和数据不能反向依赖上层"
 	if b == "server" and a != "server": return "客户端不能引用独立房间服"
+	if _is_ui(source) and target.begins_with("assets/audio/"):
+		return "界面只报告演出拍点，音源由音频层加载"
 	if a == "playback" and b not in ["playback", "data"]: return "播放时序不能依赖界面、音频或网络"
 	if a == "audio" and b not in ["audio", "playback", "asset", "data"]: return "音频不能依赖界面"
 	if a in UI_DEPENDENCIES:
@@ -121,12 +128,16 @@ func _scan(files: Dictionary) -> Array[String]:
 		else:
 			var lines: PackedStringArray = files[path].split("\n")
 			for i in lines.size():
+				if _is_ui(path) and _audio_node.search(lines[i]):
+					errors.append("%s:%d 界面不能直接放置播放器" % [path, i + 1])
 				var found := _external.search(lines[i])
 				if found: edges.append([path, i + 1, "ext_resource", found.get_string(1)])
 	for edge: Array in edges:
 		var source: String = edge[0]
 		var target: String = edge[3]
 		if edge[2] == "identifier":
+			if _is_ui(source) and target in ["AudioStreamPlayer", "AudioStreamPlayer2D", "AudioStreamPlayer3D", "AudioServer"]:
+				errors.append("%s:%d 界面不能直接使用 %s" % [source, edge[1], target])
 			if not classes.has(target): continue
 			target = classes[target]
 			if target == source: continue
@@ -183,6 +194,10 @@ func _examples() -> void:
 		"播放时序不能加载音频": {"scripts/client/playback/event_queue.gd":'const X = preload("../audio/event_audio.gd")'},
 		"棋盘不能直接查找单例": {ui:'var client = get_node("/root/GameClient")'},
 		"弹层不能直接派发客户端动作": {"scripts/client/ui/overlays/example.gd":"func submit(): GameClient.dispatch({})"},
+		"发牌不再创建内置播放器": {"scripts/client/ui/effects/opening_deal.gd":"var sound = AudioStreamPlayer.new()"},
+		"界面不再直接加载音源": {ui:'const Sound = preload("res://assets/audio/your_turn.wav")'},
+		"界面不能自行静音总线": {ui:'AudioServer.set_bus_mute(0, true)'},
+		"界面场景不能绕过音频层": {"scenes/battle_panel.tscn":'[node name="Local" type="AudioStreamPlayer2D" parent="."]'},
 		"界面不能控制音频": {ui:'const X = preload("../../audio/event_audio.gd")'},
 		"棋盘不能反向引用检视": {ui:'const X = preload("../inspect/inspect_overlay.gd")'},
 		"战斗不能反向引用检视": {"scripts/client/ui/battle/battle_panel.gd":'const X = preload("res://scenes/inspect_overlay.tscn")'},
@@ -209,7 +224,8 @@ func _examples() -> void:
 	}
 	for label in samples:
 		_check.call(_scan(samples[label]).size() == 1, "架构反例 " + label)
-	var ok := {GAME_CLIENT:debug, ui:"class_name SampleView",
+	var ok := {GAME_CLIENT:debug, ui:'class_name SampleView\n# AudioServer\nvar note = "AudioStreamPlayer.new()"',
+		"scripts/client/audio/event_audio.gd":"var voice = AudioStreamPlayer.new()",
 		"scripts/client/ui/effects/sample.gd":'const Card = preload("../common/scroll_card.gd")',
 		"scripts/client/ui/inspect/sample.gd":'const Board = preload("../board/example.gd")',
 		"scripts/client/ui/map_event/sample.gd":'const Router = preload("../overlays/phase_overlay_router.gd")',

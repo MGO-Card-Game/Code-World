@@ -54,11 +54,25 @@ func _test_opening_deal() -> void:
 	main.presentation_rate_changed.connect(record)
 	_check_presentation_rate(1.0)
 	var deal = main.roster.deal
+	var sounds = main.audio.event_audio
+	var played := []
+	var observe := func(id: int, key: StringName, index: int, voice: AudioStreamPlayer) -> void:
+		if key in [&"slide", &"chime"]:
+			played.append([id, key, index, voice.pitch_scale, voice.volume_db])
+	sounds.started.connect(observe)
 	var cards: Array = main.roster._buttons.values()
 	var original := client._local_host._game.snapshot()
 	check.call(deal.visible and cards.size() == 5 and main.router.info.visible
 		and cards.all(func(card): return card.disabled and not card.face.visible), "先攻期间保留五张牌的落点，牌面不可见且不能操作")
+	check.call(played.is_empty(), "先攻和牌背准备阶段不能提前提示稀有度")
 	main._process(1.7)
+	var deal_id := int(main.playback.queue.current_event().id)
+	var revealed: bool = cards[0].rarity in ["R", "SR", "PR"]
+	check.call(played.size() == (2 if revealed else 1) and played[0].slice(0, 3) == [deal_id, &"slide", 3]
+		and is_equal_approx(played[0][3], 1.045) and is_equal_approx(played[0][4], -12.0)
+		and (not revealed or played[1].slice(0, 3) == [deal_id, &"chime", 0]),
+		"长帧只发第四张滑牌，首张若为稀有牌只在正面揭晓时提示")
+	var count := played.size()
 	check.call(main.playback.queue.is_dealing() and is_equal_approx(deal._time, 800.0)
 		and not main.router.info.visible and not main.board.summary.visible and not main.router.movement_die.visible,
 		"发牌时棋盘中央不叠加地名、先攻文字或移动骰")
@@ -69,7 +83,8 @@ func _test_opening_deal() -> void:
 	main._set_local_menu(true)
 	_check_presentation_rate(0.0)
 	main._process(0.5)
-	check.call(is_equal_approx(deal._time, 800.0), "本机菜单暂停发牌")
+	check.call(is_equal_approx(deal._time, 800.0) and played.size() == count and sounds.paused
+		and sounds.latest.stream_paused, "本机菜单暂停发牌和正在播放的尾音，重复快照不补拍")
 	main._set_local_menu(false)
 	main.playback_speed.set_pressed_no_signal(true)
 	main._set_playback_speed(true)
@@ -78,6 +93,10 @@ func _test_opening_deal() -> void:
 	main.presentation_rate_changed.disconnect(record)
 	check.call(rates == [0.0, 1.0, 2.0], "暂停、恢复、变速各通知一次，重复广播不重复派发")
 	main._process(0.1)
+	check.call(not sounds.paused and played.size() == count + 2 and cards[1].rarity == "R"
+		and played[count].slice(0, 3) == [deal_id, &"chime", 1] and is_equal_approx(played[count][3], 1.0)
+		and is_equal_approx(played[count][4], -17.0) and played[count + 1].slice(0, 3) == [deal_id, &"slide", 4]
+		and is_equal_approx(played[count + 1][3], 1.08), "切速后先揭晓第二张稀有牌再滑出第五张，分别保留原音高")
 	check.call(is_equal_approx(deal._time, 1000.0) and cards[1].face.visible and not cards[2].face.visible,
 		"发牌途中切到双倍速，翻面顺序不变")
 	main._process(0.41)
@@ -88,7 +107,7 @@ func _test_opening_deal() -> void:
 	main._process(0.85)
 	check.call(deal.visible and not cards.back().face.visible, "同种子重开重新演出")
 	main._skip_playback()
-	check.call(not deal.visible and not deal._slide.playing and not deal._chime.playing
+	check.call(not deal.visible and not sounds.playing() and sounds.latest == null
 		and cards.all(func(card): return card.face.visible and card.face.scale == Vector2.ONE),
 		"跳过发牌立即复原五张手牌并停止音效")
 	client.dispatch({"type":"restart", "seed":108})
@@ -96,8 +115,10 @@ func _test_opening_deal() -> void:
 	var resumed := client.room.duplicate(true)
 	resumed.resumed = true
 	resumed.state.lastEvents = []
+	count = played.size()
 	main._on_room_changed(resumed)
-	check.call(not deal.visible and not main.playback.is_playing() and main.router.movement_die.visible
+	sounds.started.disconnect(observe)
+	check.call(played.size() == count and not sounds.playing() and not deal.visible and not main.playback.is_playing() and main.router.movement_die.visible
 		and cards.all(func(card): return card.face.visible and not card.disabled), "回座快照不播放发牌，清理断线前的演出")
 	main._on_leave_room()
 	main.playback_speed.set_pressed_no_signal(fast)
@@ -124,6 +145,11 @@ func _test_turn_draw() -> void:
 	game._state.phase = {"kind":"turnComplete"}
 	client.dispatch({"type":"endTurn"})
 	var sound = main.audio.event_audio
+	var cues := []
+	var observe := func(_id: int, cue: StringName, _index: int, voice: AudioStreamPlayer) -> void:
+		if cue in [&"slide", &"chime"]:
+			cues.append([cue, voice.stream, voice.pitch_scale])
+	sound.started.connect(observe)
 	check.call(sound.playing() and sound.latest.stream == sound.YOUR_TURN, "本机换手时提醒接手的旅者")
 	check.call(client.room.seat == A and client.room.state.players[A].scrolls.size() == 5
 		and not client.room.state.lastEvents.any(func(e): return e.type == "scrollGranted"), "后手的第一次行动仍只有起手牌")
@@ -138,7 +164,10 @@ func _test_turn_draw() -> void:
 	var deal = roster.deal
 	check.call(hand.size() == 11 and hand.back().kind == "rewriteFate" and not roster._buttons.has(id),
 		"峰顶第二回合获得一张 PR，交接期间先隐藏新牌")
-	main._process(0.72 / main._presentation_rate)
+	main._process(0.55 / main._presentation_rate)
+	main._process(0.17 / main._presentation_rate)
+	check.call(cues.size() == 1 and cues[0][0] == &"slide" and cues[0][1] == sound.SLIDE,
+		"本席单抽先滑牌，不因内部已有稀有度提前亮牌")
 	var rail: HandRail = roster.hand_list
 	check.call(not rail.next.visible and rail.page == 0 and rail.get_global_rect().encloses(roster._buttons[id].get_global_rect()),
 		"宽画布补第十一张牌时仍在同一页")
@@ -150,7 +179,10 @@ func _test_turn_draw() -> void:
 		and not roster._buttons[id].face.visible and roster._buttons[hand[8].instanceId].face.visible,
 		"发牌中缩窄窗口后自动定位到第二页，仅翻新牌，普通领奖界面不遮挡手牌")
 	client._publish_local_room()
-	main._process(0.26 / main._presentation_rate)
+	main._process(0.18 / main._presentation_rate)
+	main._process(0.08 / main._presentation_rate)
+	check.call(cues.size() == 2 and cues[1][0] == &"chime" and cues[1][1] == sound.CHIME
+		and is_equal_approx(cues[1][2], 1.25), "重复快照后 PR 只在翻面时提示一次")
 	check.call(roster._buttons[id].face.visible and roster._buttons[id].rarity == "PR"
 		and roster._buttons[id].disabled and not main.outcome_overlay.visible, "重复广播不复位，金色牌面落位后等待演出结束")
 	main._skip_playback()
@@ -158,14 +190,21 @@ func _test_turn_draw() -> void:
 		and main.router.movement_die.visible, "跳过补牌后保留新牌所在页并可移动")
 	var observer: Dictionary = host.room_for_peer("local/" + A)
 	main._reset_presentation()
+	cues.clear()
 	main._on_room_changed(observer)
-	main._process(0.72 / main._presentation_rate)
+	main._process(0.50 / main._presentation_rate)
+	check.call(cues.is_empty() and not deal._drawn.is_visible_in_tree(), "旁观时未公开牌面不提示稀有度")
+	main._process(0.10 / main._presentation_rate)
+	check.call(cues.size() == 2 and cues[0][0] == &"slide" and cues[1][0] == &"chime" and is_equal_approx(cues[1][2], 1.25),
+		"旁观席只在牌面公开的同一拍听到补牌提示")
+	main._process(0.12 / main._presentation_rate)
+	sound.started.disconnect(observe)
 	check.call(deal.visible and deal._cards.is_empty() and deal._recipient == roster._cards[B].hp_bar
 		and deal._drawn.is_visible_in_tree() and deal._drawn.rarity == "PR" and deal._drawn.art.texture != null
 		and observer.state.lastEvents[1].kind == "rewriteFate" and observer.state.players[B].scrolls.back().kind == "rewriteFate",
 		"旁观者也能看到回合新牌的正面和稀有度")
 	main._on_leave_room()
-	check.call(not deal.visible and deal._recipient == null, "离房清除飞牌和头像引用")
+	check.call(not deal.visible and deal._recipient == null and not sound.playing(), "离房清除飞牌、头像引用和尾音")
 	window.size = old_size
 	window.content_scale_mode = old_mode
 	main.set_process(running)

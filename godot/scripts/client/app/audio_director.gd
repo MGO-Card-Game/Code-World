@@ -1,6 +1,7 @@
 extends RefCounted
 
 ## 播放器仍挂在场景树中。这里只管理播放与静音，不读写玩家配置。
+const Deal = preload("res://scripts/client/ui/effects/opening_deal.gd")
 const EventAudio = preload("res://scripts/client/audio/event_audio.gd")
 const LoopAudio = preload("res://scripts/client/audio/loop_audio.gd")
 const BattleMusic = preload("res://scripts/client/audio/battle_music.gd")
@@ -26,12 +27,17 @@ var lobby_music := LoopAudio.new(preload("res://assets/audio/lobby.ogg"), &"Musi
 var campfire := LoopAudio.new(preload("res://assets/audio/campfire.ogg"), &"SFX", 0.16, 0.2)
 
 
-func attach(parent: Node, playback: Playback, board: Board, battle: Battle) -> void:
+func attach(parent: Node, playback: Playback, board: Board, battle: Battle, deal: Deal) -> void:
 	_playback = playback
 	_board = board
 	_battle = battle
 	parent.add_child(event_audio)
 	playback.queue.event_completed.connect(event_audio.beats.completed)
+	deal.launched.connect(func(index: int) -> void:
+		event_audio.deal_step(_playback.queue.current_event().id, index))
+	deal.revealed.connect(func(index: int, rarity: String) -> void:
+		event_audio.deal_step(_playback.queue.current_event().id, index, rarity))
+	deal.finished.connect(event_audio.finish_deal)
 	preview.stream = EventAudio.LAND
 	preview.bus = &"SFX"
 	parent.add_child(preview)

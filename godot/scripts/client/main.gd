@@ -119,7 +119,7 @@ func _bind_presentation() -> void:
 		router.dispatch_callable = GameClient.dispatch
 	if not roster.dispatch_callable.is_valid():
 		roster.dispatch_callable = GameClient.dispatch
-	audio.attach(self, playback, board, battle_panel)
+	audio.attach(self, playback, board, battle_panel, roster.deal)
 	overlay_host.bind_game(playback, router, board, roster, game_panel, _room_snapshot)
 	overlay_host.refresh_requested.connect(_refresh_game)
 	overlay_host.presentation_changed.connect(_on_overlays_changed)
@@ -349,7 +349,6 @@ func _apply_settings() -> void:
 	settings.sync(_preferences)
 	lobby_panel.set_muted(_preferences.muted, _preferences.music_muted)
 	audio.apply_settings(_preferences)
-	roster.deal.muted = _preferences.muted
 
 
 func _reset_settings() -> void:

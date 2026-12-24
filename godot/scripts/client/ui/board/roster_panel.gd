@@ -48,7 +48,6 @@ var target_cast := TargetCast.new()
 var presentation_rate := 1.0:
 	set(rate):
 		presentation_rate = rate
-		deal.set_paused(rate == 0.0)
 		for card: PlayerCard in _cards.values():
 			card.hp_bar.presentation_rate = rate
 
@@ -342,6 +341,9 @@ func _sync_hand_size(present: Dictionary, visible_count: int, permanent: int) ->
 func _prepare_deal(viewer: String, single: bool, dealt_cards: Array[ScrollCardNode]) -> void:
 	var recipient: Control = null
 	if single and viewer != _event.playerId:
+		if _event.get("hidden", false) or _event.get("kind", "").is_empty():
+			deal.finish()
+			return
 		recipient = _cards[_event.playerId].hp_bar
 	elif single and not dealt_cards.is_empty():
 		hand_list.show_newest_card()

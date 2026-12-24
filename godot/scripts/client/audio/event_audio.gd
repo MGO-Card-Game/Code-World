@@ -10,7 +10,14 @@ const BLOCK = preload("res://assets/audio/block.wav")
 const CAST = preload("res://assets/audio/cast_scroll.wav")
 const DEFEAT = preload("res://assets/audio/defeat.wav")
 
+const SLIDE = preload("res://assets/audio/deal_slide.wav")
+const CHIME = preload("res://assets/audio/deal_chime.wav")
+const CHIME_PITCH := {"R":1.0, "SR":1.125, "PR":1.25}
+
 var beats := Beats.new()
+var _deal_id := -1
+var _last_slide := -1
+var _last_reveal := -1
 
 
 func _ready() -> void:
@@ -20,7 +27,31 @@ func _ready() -> void:
 
 func reset() -> void:
 	beats.reset()
+	_deal_id = -1
 	stop_all()
+
+
+## 只在牌面已揭示后接收稀有度。静音也推进水位，重新开启不会补放历史拍点。
+func deal_step(id: int, index: int, rarity := "") -> void:
+	if id < _deal_id:
+		return
+	if id != _deal_id:
+		_deal_id = id
+		_last_slide = -1
+		_last_reveal = -1
+	if rarity.is_empty():
+		if index > _last_slide:
+			_last_slide = index
+			play_cue(id, &"slide", index, SLIDE, Priority.DETAIL, -12, 0.94 + 0.035 * index, 4)
+	elif index > _last_reveal:
+		_last_reveal = index
+		if CHIME_PITCH.has(rarity):
+			play_cue(id, &"chime", index, CHIME, Priority.DETAIL, -17, CHIME_PITCH[rarity], 4)
+
+
+func finish_deal() -> void:
+	stop_cue(&"slide")
+	stop_cue(&"chime")
 
 
 ## 只接入已有样本。保留语义不同的拍点，缺少专声时不借用无关的声音。

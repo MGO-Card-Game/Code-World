@@ -24,7 +24,7 @@ func run() -> void:
 	var previews := []
 	panel.preview_requested.connect(func() -> void: previews.append(main.audio.preview.playing), CONNECT_ONE_SHOT)
 	panel.sliders.sfx.value = 35
-	check.call(_gain("Music", 0.5) and _gain("SFX", 0.35) and not main.roster.deal.muted
+	check.call(_gain("Music", 0.5) and _gain("SFX", 0.35) and not main.audio.event_audio.muted
 		and main.lobby_panel.music_button.text == "开" and main.lobby_panel.mute_button.text == "开",
 		"分轨即时调节并与大厅快捷开关同步")
 	await main.get_tree().create_timer(0.32).timeout

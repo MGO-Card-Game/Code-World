@@ -52,6 +52,8 @@ func present(state: Dictionary, kills: Dictionary) -> void:
 		who.tooltip_text = who.text
 		for reward: Dictionary in player.get("finishRewards", []):
 			who.tooltip_text += "\n战争财阀  ·  " + reward.name
+		who.mouse_filter = MOUSE_FILTER_PASS
+		who.accessibility_name = who.tooltip_text
 		who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		who.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if seat == winner else tint)
 		info.add_child(who)

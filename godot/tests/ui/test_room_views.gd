@@ -277,6 +277,10 @@ func run(main: Node, client: Client) -> void:
 		and client.room.enemyKills.get(A) == 1 and client.room.enemyKills.get(B) == 1
 		and records.size() == 2 and records.all(func(label: Label): return label.text.begins_with("击败怪物 1（含首领 1）")),
 		"离开的冠军和最后登顶的旅者各有一次真实首领击杀，榜单与房间一致")
+	var ranks: Array = main.outcome_overlay.standings.find_children("*", "Label", true, false).filter(
+		func(label: Label): return label.is_visible_in_tree() and label.text.ends_with("回合登顶"))
+	check.call(ranks.size() == 2 and ranks[0].accessibility_name.begins_with("冠军  ·  旅伴  ·  第 12 回合登顶")
+		and ranks[1].accessibility_name.begins_with("第 2 名  ·  房主  ·  第 25 回合登顶"), "终局读出完整名次、昵称和登顶回合")
 	await _capture(main, "summit-final")
 	Pointer.click_button(main.outcome_overlay.options.buttons.returnLobby)
 	await main.get_tree().process_frame

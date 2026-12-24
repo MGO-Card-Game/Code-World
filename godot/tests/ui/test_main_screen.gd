@@ -209,7 +209,7 @@ func _test_card_detail() -> void:
 	var card: Button = _cards()[2]
 	var rest := card.get_global_rect()
 	card.mouse_entered.emit()
-	check.call(main.router.card_detail.visible and main.router.card_detail.text.begins_with("力量卷轴：本次攻击 +3") and not main.router.message.visible, "hovered card explains itself in the dock")
+	check.call(main.router.card_detail.visible and main.router.card_detail.text.begins_with("力量卷轴：本次攻击总值 +3") and not main.router.message.visible, "hovered card explains itself in the dock")
 	check.call(card.face.position.y < 0 and card.z_index > 0 and card.get_global_rect() == rest, "face lifts while the click area stays put")
 	card.mouse_exited.emit()
 	check.call(not main.router.card_detail.visible and main.router.message.visible and card.face.position.y == 0, "leaving restores the narration")

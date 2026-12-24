@@ -231,7 +231,7 @@ func _evolution() -> void:
 			check.call(forge.preview.text.contains(transition) and forge.submit.text.contains(str(60 + level * 40))
 				and forge.submit.text.contains("确认进化") == (level == 2), "锻造前展示目标档位及价格 " + transition)
 			if level == 2:
-				check.call(forge.detail.text.contains("防御总值减半，向下取整"), "进化预览说明防御总值减半和取整方式")
+				check.call(forge.detail.text.contains("按对方防御总值的一半抵扣，向下取整"), "进化预览说明防御总值减半和取整方式")
 			Pointer.click_button(forge.submit)
 			await _settle()
 			if level == 2:
@@ -247,7 +247,7 @@ func _evolution() -> void:
 				check.call(is_equal_approx(forge.stage.progress, elapsed), "重复快照不重新播放进化")
 				main._process(0.80)
 				await _settle()
-				check.call(forge.preview.text.contains("里·鬼切") and forge.detail.text.contains("防御总值减半，向下取整"), "斩开鬼面后显示进化效果")
+				check.call(forge.preview.text.contains("里·鬼切") and forge.detail.text.contains("按对方防御总值的一半抵扣，向下取整"), "斩开鬼面后显示进化效果")
 				await _shot("oni-awakened")
 			else:
 				check.call(not forge.stage.evolving, "前两次强化沿用普通落锤 " + tier)

@@ -9,7 +9,7 @@ const HOURGLASS_DEFENSE_SPENT := 2
 
 
 static func black_sun_on_scroll_used(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
-	context.loseHp.call(1, "黑日碎片吞下余烬，%s损失 1 点生命。" % context.player.name)
+	context.loseHp.call(1, "黑日碎片吞下余烬，%s失去 1 点生命。" % context.player.name)
 
 
 static func blank_talisman_battle_start(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -45,7 +45,7 @@ static func fate_crown_battle_start(context: Dictionary, _parameters: Dictionary
 
 
 static func frayed_bracers_on_scroll_used(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
-	context.loseHp.call(1, "破损护腕的裂口渗出血来，%s损失 1 点生命。" % context.player.name)
+	context.loseHp.call(1, "破损护腕的裂口渗出血来，%s失去 1 点生命。" % context.player.name)
 
 
 static func herb_pouch_battle_start(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
@@ -62,7 +62,7 @@ static func resonance_bell_before_roll(context: Dictionary, parameters: Dictiona
 		var bonus := int(parameters.bonus)
 		context.modifiers.flatBonus += bonus
 		var die_name := "攻击" if context.dieKind == "attack" else "防御"
-		context.addBattleLog.call("共鸣铃随卷轴响起，本次%s +%d。" % [die_name, bonus])
+		context.addBattleLog.call("共鸣铃随卷轴响起，本次%s总值 +%d。" % [die_name, bonus])
 
 
 static func reverse_hourglass_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -90,14 +90,14 @@ static func twin_jade_after_roll(context: Dictionary, parameters: Dictionary, _d
 		var bonus := int(parameters.bonus)
 		context.modifiers.flatBonus += bonus
 		var die_name := "攻击" if context.dieKind == "attack" else "防御"
-		context.addBattleLog.call("双环玉佩相击，本次%s +%d。" % [die_name, bonus])
+		context.addBattleLog.call("双环玉佩相击，本次%s总值 +%d。" % [die_name, bonus])
 
 
 static func wolf_fang_after_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
 	if context.dieKind == "attack" and context.roll.dice[0] % 2 == 1:
 		var bonus := int(parameters.bonus)
 		context.modifiers.flatBonus += bonus
-		context.addBattleLog.call("首颗攻击骰为奇数，狼牙坠使本次攻击 +%d。" % bonus)
+		context.addBattleLog.call("首颗攻击骰为奇数，狼牙坠使本次攻击总值 +%d。" % bonus)
 
 
 static func war_drum_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -107,7 +107,7 @@ static func war_drum_before_roll(context: Dictionary, _parameters: Dictionary, _
 		context.item.erase("battleMemo")
 		context.modifiers.flatBonus += 3
 		var die_name := "攻击" if attack else "防御"
-		context.addBattleLog.call("战鼓耳坠擂响回拍，本次%s +3。" % die_name)
+		context.addBattleLog.call("战鼓耳坠擂响回拍，本次%s总值 +3。" % die_name)
 
 
 static func war_drum_after_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -115,4 +115,4 @@ static func war_drum_after_roll(context: Dictionary, _parameters: Dictionary, _d
 		var attack: bool = context.dieKind == "attack"
 		context.item.battleMemo = WAR_DRUM_DEFENSE if attack else WAR_DRUM_ATTACK
 		var next_die_name := "防御" if attack else "攻击"
-		context.addBattleLog.call("战鼓耳坠收下低沉鼓点，下一次%s +3。" % next_die_name)
+		context.addBattleLog.call("战鼓耳坠收下低沉鼓点，下一次%s总值 +3。" % next_die_name)

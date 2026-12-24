@@ -25,6 +25,7 @@ func run() -> void:
 	_faces()
 	_scrolls()
 	_damage()
+	_damage_types()
 	_wicker_vest()
 	_reworked_gear_trade()
 	_lucky_cloak()
@@ -310,10 +311,18 @@ func _awakened_oni() -> void:
 	duel.players.b.baseDefense = 5
 	check.call(_roll(duel, "a", 1, 4).battleDamage.amount == 5, "幸运披风原始攻防相等，减半后只受差额")
 	check.call(_roll(duel, "a", 1, 3).battleDamage.amount == 9, "幸运披风原始防御不足时仍承受完整攻击")
+	duel = _awakened_duel(["steadfastCloak"])
+	var cloaked := _roll(duel, "a", 1, 4)
+	check.call(cloaked.defenseRolled.total == 6 and cloaked.battleDamage.effectiveDefense == 3
+		and cloaked.battleDamage.amount == 4, "里·鬼切将 6 点防御总值折半抵扣，坚毅披风再将 6 点伤害减至 4 点")
 	duel = _awakened_duel(["riposteKiteShield"])
 	var parried := _roll(duel, "a", 1, 5)
-	check.call(parried.battleDamage.amount == 6 and duel.players.b.equipment[0].has("battleMemo"),
-		"里·鬼切能造成伤害，回锋鸢盾仍按原骰点赢得比点")
+	check.call(parried.battleDamage.amount == 6 and not duel.players.b.equipment[0].has("battleMemo"),
+		"防御骰更高但防御总值更低，回锋鸢盾不触发")
+	duel.players.b.baseDefense = 5
+	parried = _roll(duel, "a", 1, 5)
+	check.call(parried.battleDamage.amount == 4 and duel.players.b.equipment[0].has("battleMemo"),
+		"防御总值 10 高于攻击总值 9，触发回锋鸢盾后里·鬼切仍按 5 抵扣")
 	duel = _awakened_duel()
 	duel.players.b.baseDefense = 5
 	for kind in ["heavyStrike", "lightStrike"]:
@@ -459,19 +468,49 @@ func _opening() -> void:
 
 
 func _opposed() -> void:
+	var clash := _duel(["shadowlessSword"], ["steadfastCloak"])
+	Resources.grant_scroll(clash.state, clash.players.a, r, "lightStrike")
+	clash.battle.choiceA = {"status":"chosen", "instanceIds":[clash.players.a.scrolls[0].instanceId]}
+	var hit := _roll(clash, "a", 2, 4)
+	var hits: Array = clash.state.lastEvents.filter(func(e): return e.type == "battleDamage")
+	check.call(hits.map(func(e): return e.amount) == [4, 4] and hits[0].id < hit.attackRolled.id
+		and hit.defenseRolled.id < hits[1].id, "轻击在掷骰前扣 4 点，坚毅披风只将随后的普攻从 6 点减到 4 点")
+	check.call(hit.attackRolled.total == 7 and hit.defenseRolled.total == 6 and hit.defenseRolled.flatBonus == 0
+		and clash.battle.log.any(func(s): return s.contains("攻击总值 7 高于防御总值 6"))
+		and clash.battle.log.count("坚毅披风触发，防御总值 6 低于攻击总值 7，本次受到的伤害 −2。") == 1,
+		"骰点 2 对 4，总值 7 对 6。攻防差和无影剑加成合并后只减伤一次，披风不改变防御总值")
+	hit = _roll(clash, "a", 1, 4, {"bonusDamage":2})
+	check.call(hit.defenseRolled.flatBonus == 0 and hit.battleDamage.amount == 2, "总值相等，无影剑和坚毅披风均不触发")
+	var mace := _duel(["shieldbreakerMace"], ["steadfastCloak"])
+	check.call(_roll(mace, "a", 1, 6).battleDamage.amount == 2, "防御总值更高，坚毅披风不减免破盾钉锤的 2 点伤害")
+	clash = _duel(["shieldbreakerMace", "bloodthirstyBattleplate"], ["riposteKiteShield"])
+	Resources.grant_scroll(clash.state, clash.players.b, r, "guard")
+	clash.battle.choiceB = {"status":"chosen", "instanceIds":[clash.players.b.scrolls[0].instanceId]}
+	hit = _roll(clash, "a", 3, 4)
+	check.call(hit.attackRolled.total == 8 and hit.defenseRolled.total == 9 and hit.battleDamage.amount == 2
+		and clash.players.b.equipment[0].has("battleMemo"), "护盾卷轴计入防御总值，钉锤和鸢盾触发，嗜血战甲不触发")
+	Resources.grant_scroll(clash.state, clash.players.a, r, "might")
+	clash.battle.choiceA = {"status":"chosen", "instanceIds":[clash.players.a.scrolls[0].instanceId]}
+	hit = _roll(clash, "a", 1, 6)
+	check.call(hit.attackRolled.total == 9 and hit.defenseRolled.total == 8 and hit.battleDamage.amount in [2, 3]
+		and clash.battle.log.front().contains("受到") and clash.battle.log.any(func(s): return s.contains("嗜血战甲触发")),
+		"力量卷轴令攻击总值反超，嗜血战甲生效，钉锤不触发")
 	var duel := _duel(["shieldbreakerMace"], ["riposteKiteShield"])
-	var tie := _roll(duel, "a", 4, 4)
-	check.call(tie.battleDamage.amount == 3 and _roll(duel, "b", 1, 6).attackRolled.flatBonus == 0,
-		"破盾钉锤和回锋鸢盾平点都不触发")
+	var tie := _roll(duel, "a", 1, 4)
+	check.call(tie.battleDamage.amount == 0 and _roll(duel, "b", 1, 6).attackRolled.flatBonus == 0,
+		"骰点不同但总值相等，破盾钉锤和回锋鸢盾都不触发")
 	duel.battle.attacker = "a"
 	duel.resolve({"extraDice":1, "fixedRollDice":2, "fixedRollValue":3}, {"fixedRollDice":1, "fixedRollValue":5})
-	check.call(duel.battle.hpB == 13 and not duel.players.b.equipment[0].has("battleMemo"),
-		"攻击骰 3 + 3 胜过防御骰 5，钉锤和鸢盾均不触发")
+	check.call(duel.battle.hpB == 16 and not duel.players.b.equipment[0].has("battleMemo"),
+		"多骰相加，攻击总值 11 高于防御总值 7，钉锤和鸢盾均不触发")
 	var lost := _roll(duel, "a", 1, 6)
-	check.call(lost.battleDamage.amount == 2, "比点落败，即使攻防差为负仍追加伤害")
-	var again := _roll(duel, "a", 2, 3, {"flatBonus":2})
-	check.call(again.battleDamage.amount == 6 and _roll(duel, "b", 1, 6).attackRolled.flatBonus == 2
-		and _roll(duel, "b", 1, 6).attackRolled.flatBonus == 0, "固定加值不改变比点，连续胜出只反击一次")
+	check.call(lost.battleDamage.amount == 2, "攻击总值更低，即使攻防差为 0 仍追加伤害")
+	var again := _roll(duel, "a", 2, 6, {"flatBonus":2})
+	check.call(again.battleDamage.amount == 1 and _roll(duel, "b", 1, 6).attackRolled.flatBonus == 2
+		and _roll(duel, "b", 1, 6).attackRolled.flatBonus == 0, "总值修正使钉锤不触发，已获得的反击只用一次")
+	_roll(duel, "a", 1, 6)
+	_roll(duel, "a", 1, 6)
+	check.call(_roll(duel, "b", 1, 6).attackRolled.flatBonus == 2, "连续防御总值更高，回锋鸢盾加成不叠加")
 	_roll(duel, "a", 1, 6)
 	var shield: Dictionary = duel.players.b.equipment[0]
 	check.call(shield.has("battleMemo") and Pve.finish_battle(duel.state, duel.players.a, duel.battle, "b", "", r)
@@ -529,6 +568,31 @@ func _damage() -> void:
 		and duel.battle.hpB == 10 and duel.winner.is_empty(), "痛击造成致命伤时不灭王铠仍可救回目标")
 
 
+func _damage_types() -> void:
+	var duel := _duel([], ["slimeSuit"])
+	check.call(_roll(duel, "a", 6, 1, {"bonusDamage":5}).battleDamage.amount == 3, "伤害加成并入普攻，共用粘液服的单次上限")
+	duel = _duel([], ["slimeSuit"])
+	Resources.grant_scroll(duel.state, duel.players.a, r, "lightStrike")
+	duel.battle.choiceA = {"status":"chosen", "instanceIds":[duel.players.a.scrolls[0].instanceId]}
+	_roll(duel, "a", 6, 1)
+	check.call(duel.battle.hpB == 18, "卷轴和普攻分别受粘液服限制，24 点生命分两次各扣 3 点")
+	var effect := {"type":"trueDamage", "amount":7}
+	for armor: String in ["slimeSuit", "wickerVest", "waningMoonCuirass"]:
+		duel = _duel([], [armor, "stoneRing"])
+		duel.battle.attacker = "a"
+		var hp: int = duel.battle.hpB
+		check.call(duel._apply_scroll_effect("a", "b", "测试", effect, Round.new_roll_modifiers())
+			and duel.battle.hpB == hp - 7 and duel.state.lastEvents.back().get("trueDamage", false)
+			and not duel.players.b.equipment[0].has("battleMemo"), "真伤跳过上限、加伤和首次受击 " + armor)
+		duel.deal_battle_damage("a", "b", 10, str)
+		var expected := {"slimeSuit":3, "wickerVest":7, "waningMoonCuirass":5}
+		check.call(duel.battle.hpB == hp - 7 - expected[armor], "真伤未占用石之戒指额度 " + armor)
+	duel = _duel([], ["undyingKingPlate"])
+	duel.battle.hpB = 3
+	check.call(not duel.deal_true_damage("b", 7, str) and duel.battle.hpB == 10
+		and duel.deal_true_damage("b", 10, str) and duel.battle.hpB == 0, "真实伤害可触发一次保命，第二次致命")
+
+
 func _wicker_vest() -> void:
 	var duel := _duel(["wickerVest"])
 	check.call(_roll(duel, "b", 1, 11).battleDamage.amount == 2, "D11 完全挡住攻击仍承受 2 点")
@@ -538,7 +602,7 @@ func _wicker_vest() -> void:
 		"单次伤害上限先压到 1，背心再加 2")
 	duel.battle.attacker = "b"
 	check.call(duel.resolve({}, {"damageReduction":30}) and duel.battle.hpA == 13,
-		"本次减伤抵消全部普攻伤害后，背心仍生效")
+		"普攻被完全抵消后，背心仍生效")
 	for kind in ["lightStrike", "heavyStrike"]:
 		duel = _duel(["stoneRing", "wickerVest"])
 		Resources.grant_scroll(duel.state, duel.players.b, r, kind)

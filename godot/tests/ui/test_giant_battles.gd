@@ -130,7 +130,7 @@ func _composition(enemy: String) -> void:
 			await _shot(enemy + "-intel")
 		_key(KEY_ESCAPE)
 		await _settle()
-		check.call(not panel.opening.visible and panel.log_text.text.count("第 1 回合") == 1
+		check.call(not panel.opening.visible and panel.log_text.text.count("第 1 轮") == 1
 			and not main.playback.is_playing(), "返回近景不重播入场或重复记录回合")
 	if window.size == Vector2i(960, 540):
 		var original: String = player.color
@@ -155,7 +155,7 @@ func _composition(enemy: String) -> void:
 	var vertical := enemy == "frostFang"
 	check.call(panel.duel.visible and panel.duel.vertical == vertical and panel.duel.inline_dice != vertical
 		and panel.duel.text == ("14 ↑ 8" if vertical else "14 » 8")
-		and panel.duel.accessibility_name == ("下方攻击 14，上方防守 8" if vertical else "左方攻击 14，右方防守 8")
+		and panel.duel.accessibility_name == ("下方攻击总值 14，上方防御总值 8" if vertical else "左方攻击总值 14，右方防御总值 8")
 		and panel.confirm.disabled and panel.hand.next.is_visible_in_tree() and hero.dice_grid.get_child_count() == 2
 		and hero.total.text == "14" and boss.total.text == "8", "满手牌双骰、攻防总数与方向 " + enemy)
 	if vertical:
@@ -252,7 +252,7 @@ func _challenge(enemy: String, lose: bool) -> void:
 	await _settle()
 	if enemy == "dragon":
 		var skills: Label = main.outcome_overlay.boss_skills
-		check.call(skills.text.ends_with("　每次攻击掷骰前造成 10 点【掷骰前伤害】，\n　扣除目标当前防御，最低为 0，再结算受击装备。")
+		check.call(skills.text.ends_with("　每次攻击掷骰前，造成 10 点伤害。\n　先扣除目标当前防御，最低为 0，再结算受击装备。")
 			and skills.get_line_count() == skills.text.split("\n").size()
 			and skills.get_visible_line_count() == skills.get_line_count(), "巨龙挑战按语义分行，装备不拆字且完整可见")
 	if not lose:

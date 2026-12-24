@@ -60,8 +60,8 @@ func _test_minimize_spectator() -> void:
 	check.call(main.inspect_overlay.restore.is_visible_in_tree() and main.inspect_overlay.restore.text == "返回观战",
 		"可从档案恢复观战")
 	Pointer.click_button(main.inspect_overlay.restore)
-	check.call(panel.is_visible_in_tree() and not main.inspect_overlay.visible and panel.log_text.text.contains("第 2 回合")
-		and panel.log_text.text.contains("第 1 回合") and actions.is_empty(), "恢复保留前后回合记录，不向房主提交操作")
+	check.call(panel.is_visible_in_tree() and not main.inspect_overlay.visible and panel.log_text.text.contains("第 2 轮")
+		and panel.log_text.text.contains("第 1 轮") and actions.is_empty(), "恢复保留前后回合记录，不向房主提交操作")
 	Pointer.click_button(panel.minimize)
 	state.phase = {"kind":"pveReward", "notice":_prize("诡异肉块", 3)}
 	state.lastEvents = [{"id":3, "type":"battleEnded"}]
@@ -171,8 +171,8 @@ func _test_attack_stance() -> void:
 	_broadcast()
 	main._skip_playback()
 	_broadcast()
-	check.call(panel.log_text.text.begins_with("第 4 回合\n第 2 回合\n第 1 回合\n")
-		and not panel.log_text.text.contains("第 3 回合"), "跳过一次主动攻击，日志跟随实际回合号，重复广播不重复记载")
+	check.call(panel.log_text.text.begins_with("第 4 轮\n第 2 轮\n第 1 轮\n")
+		and not panel.log_text.text.contains("第 3 轮"), "跳过一次主动攻击，日志跟随实际轮次，重复广播不重复记载")
 
 
 func _test_visuals() -> void:
@@ -200,10 +200,10 @@ func _test_visuals() -> void:
 	check.call(not panel.initiative.visible and not panel.has_node("Stage/Round") and not panel.confirm.visible,
 		"入场不显示常驻标题、未来回合或预选操作")
 	check.call(panel.side_a.bar.value == 14 and panel.side_b.bar.value == 9 and panel.side_b.bar.max_value == 102, "pending HP on both sides, affixed maximum")
-	check.call(panel.side_a.status.get_node("frost").tooltip_text == "霜冻侵蚀 · 下一次攻击 −2" and panel.side_b.status.get_node("disintegrate").tooltip_text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
+	check.call(panel.side_a.status.get_node("frost").tooltip_text == "霜冻侵蚀 · 下次攻击总值 −2" and panel.side_b.status.get_node("disintegrate").tooltip_text.contains("崩解倒计时 2 / 3 次攻击"), "frost and flesh countdown")
 	var affix_button: Button = panel.side_b.status.get_node("affix")
-	check.call(affix_button.tooltip_text.contains("R · 怪物词条 · 淬毒的") and affix_button.tooltip_text.contains("【额外伤害】 +1") and affix_button.tooltip_text.count("额外伤害") == 1, "affix rarity, name, keyword, description")
-	check.call(panel.log_text.text == "第 1 回合" and panel.log_text.get_parent() is ScrollContainer, "入场日志只写当前回合，不提前显示结算或下一回合")
+	check.call(affix_button.tooltip_text.contains("R · 怪物词条 · 淬毒的") and affix_button.tooltip_text.contains("本次伤害 +1") and affix_button.tooltip_text.count("本次伤害") == 1, "affix rarity, name and damage bonus")
+	check.call(panel.log_text.text == "第 1 轮" and panel.log_text.get_parent() is ScrollContainer, "入场日志只写当前回合，不提前显示结算或下一回合")
 	affix_button.grab_focus()
 	check.call(panel.side_b.status_hint.visible and panel.side_b.status_hint.text == affix_button.tooltip_text, "keyboard focus reveals the full affix description")
 	var processing: bool = main.is_processing()
@@ -218,14 +218,14 @@ func _test_visuals() -> void:
 		if label.is_visible_in_tree():
 			traits.append(label.text)
 	check.call(inspect.is_visible_in_tree() and inspect.title.text == "淬毒的诡异肉块"
-		and inspect._stats.info.attack == 9 and inspect._stats.info.defense == 0 and inspect._stats.info.attackSides == 6
-		and traits.has("崩解") and traits.has("膨胀") and "\n".join(traits).contains("额外伤害"),
-		"第二次攻击尚未播放，敌方档案预览攻击 9，同时展示膨胀、崩解和词条")
+		and inspect._stats.info.attack == 8 and inspect._stats.info.attackBonus == 1 and inspect._stats.info.defense == 0 and inspect._stats.info.attackSides == 6
+		and traits.has("崩解") and traits.has("膨胀") and "\n".join(traits).contains("本次伤害"),
+		"第二次攻击尚未播放，敌方档案预览攻击 8 和总值修正 +1，同时展示膨胀、崩解和词条")
 	var affix_card: PanelContainer = inspect.get_node("%EnemyEntries").get_child(1)
 	check.call(affix_card.find_children("*", "TextureRect", true, false)[0].texture == affix_button.icon,
 		"战斗和敌情页展示同一词条图标")
 	check.call(affix_card.get_theme_stylebox("panel").border_color == panel.Palette.RARITY_LINE.R
-		and traits.has("淬毒的 · R") and "\n".join(traits).contains(ContentCatalog.keyword_info("ignoreDefense").rule), "identified affix card carries its rarity border and complete keyword rule")
+		and traits.has("淬毒的 · R") and "\n".join(traits).contains(ContentCatalog.rule_term_info("damage").rule), "identified affix card carries its rarity border and complete damage rule")
 	_step()
 	_broadcast()
 	check.call(panel.side_a.actor_name == "青岚" and panel.side_a.is_attacking and not panel.side_b.is_attacking
@@ -267,16 +267,16 @@ func _test_visuals() -> void:
 	space.pressed = false
 	main.get_viewport().push_input(space, true)
 	check.call(is_equal_approx(main.playback.queue.progress(), 250.0 / 640.0) and not main.playback_speed.button_pressed and not main.inputs.space_fast, "holding space temporarily doubles battle speed")
-	check.call(panel.side_a.roll.text == "攻击 · 2D20" and panel.side_a.total.text == "22" and panel.side_b.total.text == "—", "arena shows the attack role and total before the defense")
-	check.call(panel.log_text.text.contains("攻击 2D20 · 基础 5 + 骰 17 + 2 − 修正 2 = 22") and not panel.log_text.text.contains("防御 D6"), "revealed roll arithmetic stays in the log without revealing the defense")
+	check.call(panel.side_a.roll.text == "攻击骰 2D20" and panel.side_a.total.text == "22" and panel.side_b.total.text == "—", "arena shows the attack role and total before the defense")
+	check.call(panel.log_text.text.contains("攻击总值 22 = 攻击 5 + 骰点总值 19 − 修正 2 · 2D20（17 + 2）") and not panel.log_text.text.contains("防御总值 7"), "revealed roll arithmetic stays in the log without revealing the defense")
 	_step()
 	main._process(0.25)
-	check.call(panel.side_b.roll.text == "防御 · D6" and panel.side_b.total.text == "7" and panel.log_text.text.contains("防御 D6 · 骰 3 · 合计 7"), "legacy rolls show only supplied terms and total")
+	check.call(panel.side_b.roll.text == "防御骰 D6" and panel.side_b.total.text == "7" and panel.log_text.text.contains("防御总值 7 · 骰点总值 3 · D6（3）"), "legacy rolls show only supplied terms and total")
 	_step()
 	check.call(panel.side_a.change.text == "+2" and panel.side_a.bar.value == 14 and panel.side_a.health.text.begins_with("16 /") and panel.side_a.hp_trail.visible and not panel.side_b.change.visible, "healing highlights target")
 	_step()
 	check.call(panel.side_b.change.text == "−4" and panel.side_b.bar.value == 5 and not panel.side_a.change.visible, "damage highlights target")
-	check.call(panel.log_text.text.contains("攻 22 对 防 7 · 实际伤害 4") and not panel.log_text.text.contains("防 7 = 4"), "modified damage reports the actual result without manufacturing a subtraction")
+	check.call(panel.log_text.text.contains("攻击总值 22 对 防御总值 7 · 实际伤害 4") and not panel.log_text.text.contains("防御总值 7 = 4"), "modified damage reports the actual result without manufacturing a subtraction")
 	check.call(panel.duel.text == "命中" and panel.side_b.hp_trail.visible and panel.beat_text.text.is_empty(), "paired damage highlights the hit on the field")
 	var preview := panel.log_preview
 	var journal_toggle := panel.log_button
@@ -296,23 +296,23 @@ func _test_visuals() -> void:
 	check.call(log_at_impact.contains("9 → 5") and log_at_impact == panel.log_text.text, "the log records each visible hit once")
 	_step()
 	check.call(not panel.initiative.visible, "initiative leaves the header after round one")
-	check.call(panel.log_text.text == "第 2 回合\n" + log_at_impact and panel.side_b.is_attacking
-		and panel.side_b.inspect_button.tooltip_text == "淬毒的诡异肉块 · 攻击方" and panel.side_a.total.text == "—", "交接时新增回合标题、交换攻守并清空骰子")
+	check.call(panel.log_text.text == "第 2 轮\n" + log_at_impact and panel.side_b.is_attacking
+		and panel.side_b.inspect_button.tooltip_text == "淬毒的诡异肉块 · 攻击方" and panel.side_a.total.text == "—", "交接时新增轮次标题、交换攻守并清空骰子")
 	check.call(panel.confirm.visible and panel.confirm.disabled, "decision visible but locked until presentation finishes")
 	_step()
 	check.call(panel.side_a.portrait.position == Vector2.ZERO and panel.side_b.portrait.position == Vector2.ZERO
 		and panel.side_b.attack_ring_visible and not panel.side_a.attack_ring_visible and panel.side_a._actor_slot.position == attacker_feet - Vector2(5, 0), "natural handover settles the new attacker and returns the defender to rest")
 	check.call(not panel.confirm.disabled and not main.playback.is_playing(), "input restored after natural completion")
-	check.call(panel.log_text.text.contains("攻 22 对 防 7") and panel.log_text.text.contains("遭遇诡异肉块"), "after playback the log retains the calculations and the server's original notes")
+	check.call(panel.log_text.text.contains("攻击总值 22 对 防御总值 7") and panel.log_text.text.contains("遭遇诡异肉块"), "after playback the log retains the calculations and the server's original notes")
 	state.lastEvents = [{"id": 17, "type": "attackRolled", "side": "b", "sides": 6, "base": 4, "flatBonus": 1, "dice": [4], "total": 9}]
 	_broadcast()
-	check.call(not panel.log_text.text.contains("基础 4 + 骰 4"), "queued roll is held until landing")
+	check.call(not panel.log_text.text.contains("攻击 4 + 骰点总值 4"), "queued roll is held until landing")
 	state.lastEvents = []
 	room.seat = "player2"
 	battle.log = ["二席当前收到的日志"]
 	_broadcast()
-	check.call(panel.log_text.text.contains("攻击 2D20 · 基础 5 + 骰 17 + 2 − 修正 2 = 22")
-		and panel.log_text.text.contains("基础 4 + 骰 4 + 修正 1 = 9") and panel.log_text.text.ends_with("补充记录\n二席当前收到的日志")
+	check.call(panel.log_text.text.contains("攻击总值 22 = 攻击 5 + 骰点总值 19 − 修正 2 · 2D20（17 + 2）")
+		and panel.log_text.text.contains("攻击总值 9 = 攻击 4 + 骰点总值 4 + 修正 1") and panel.log_text.text.ends_with("补充记录\n二席当前收到的日志")
 		and not panel.log_text.text.contains("一席先前收到的日志"), "empty-event seat handoff drains only public beats and replaces the previous seat's notes")
 	room.seat = "player1"
 	_broadcast()
@@ -328,7 +328,7 @@ func _test_ending(equipment_first: bool) -> void:
 	state.lastEvents = [{"id": 20, "type": "battleStarted"}]
 	_broadcast()
 	main._skip_playback()
-	check.call(not panel.log_text.text.contains("攻击 D20") and not panel.log_text.text.contains("攻击 2D20")
+	check.call(not panel.log_text.text.contains("D20（") and not panel.log_text.text.contains("2D20（")
 		and not panel.log_text.text.contains("二席当前收到的日志"), "a fresh battle begins with its own log")
 	var old_panel_id := panel.get_instance_id()
 	var victory := outcome.victory
@@ -363,7 +363,7 @@ func _test_ending(equipment_first: bool) -> void:
 	state.lastEvents = []
 	_broadcast()
 	_step()
-	check.call(panel.side_b.health.text.contains("0 / 107") and panel.side_b.change.text == "−5" and panel.side_a.total.text == "23" and panel.log_text.text.contains("攻击 D20 · 骰 19 · 合计 23"), "lethal HP, damage and dice survive later empty broadcast")
+	check.call(panel.side_b.health.text.contains("0 / 107") and panel.side_b.change.text == "−5" and panel.side_a.total.text == "23" and panel.log_text.text.contains("攻击总值 23 · 骰点总值 19 · D20（19）"), "lethal HP, damage and dice survive later empty broadcast")
 	check.call(not panel.side_a.attack_ring_visible and not panel.side_b.attack_ring_visible, "lethal damage removes both rings on impact")
 	_step()
 	check.call(main.playback.queue.current_event().type == "battleEnded" and panel.visible and not outcome.visible, "battleEnded still owns overlay even with earlier reveal boundary")
@@ -414,7 +414,7 @@ func _test_ending(equipment_first: bool) -> void:
 	check.call(victory.waiting.is_visible_in_tree() and victory.waiting.text == "等待青岚确认奖励" and not victory.confirm.visible,
 		"spectator reward is read-only")
 	check.call(victory.scroll.caption.text == "极限突破" and victory.scroll.status.text == "已选定"
-		and victory.scroll.note.text.contains("【自损】") and victory.scroll.badge.text.contains("SR"), "战利品向全桌展示名字、稀有度与效果")
+		and victory.scroll.note.text.contains("失去 2 点生命") and victory.scroll.badge.text.contains("SR"), "战利品向全桌展示名字、稀有度与效果")
 	room.seat = "player1"
 	state.lastEvents = []
 	if notice.get("statGrowth", false):
@@ -435,7 +435,7 @@ func _test_equipment_options() -> void:
 	var offered := compare.offer
 	var note := offered.find_child("Note", true, false) as Label
 	check.call(outcome.title.text.contains("防具 1/1") and offered.find_child("CardName", true, false).text == "嗜血战甲"
-		and note.text.contains("【额外伤害】") and note.text.contains("防御骰上限 +1"),
+		and note.text.contains("本次伤害 +1 或 +2") and note.text.contains("防御骰上限 +1"),
 		"new item details from catalog")
 	check.call(compare.owned.find_child("CardName", true, false).text == "边境皮甲"
 		and offered.find_child("Icon", true, false).texture == Outcome.ShopArt.icon("bloodthirstyBattleplate")
@@ -505,10 +505,10 @@ func _test_skip_damage() -> void:
 	_broadcast()
 	main._skip_playback()
 	check.call(not main.audio.event_audio.playing and not panel.confirm.disabled, "skip before die lands stays quiet and unlocks the choice")
-	check.call(panel.log_text.text.count("基础 5 + 骰 3 = 8") == 1 and panel.log_text.text.contains("遭遇诡异肉块"), "skip reveals the pending roll and keeps the authoritative log")
-	check.call(panel.log_text.text.count("先攻 3 : 2") == 1 and panel.log_text.text.count("攻 8 − 防 2 = 6") == 1 and panel.log_text.text.contains("青岚 · 实际伤害 1 · 生命 17 → 16"), "skipped initiative is recorded once and a second direct hit cannot reuse an attack calculation")
+	check.call(panel.log_text.text.count("攻击总值 8 = 攻击 5 + 骰点总值 3") == 1 and panel.log_text.text.contains("遭遇诡异肉块"), "skip reveals the pending roll and keeps the authoritative log")
+	check.call(panel.log_text.text.count("先攻 3 : 2") == 1 and panel.log_text.text.count("攻击总值 8 − 防御总值 2 = 6") == 1 and panel.log_text.text.contains("青岚 · 实际伤害 1 · 生命 17 → 16"), "skipped initiative is recorded once and a second direct hit cannot reuse an attack calculation")
 	_broadcast()
-	check.call(panel.log_text.text.count("基础 5 + 骰 3 = 8") == 1, "resending a skipped roll does not duplicate it")
+	check.call(panel.log_text.text.count("攻击总值 8 = 攻击 5 + 骰点总值 3") == 1, "resending a skipped roll does not duplicate it")
 	state.lastEvents = [{"id": 52, "type": "scrollConsumed", "playerId": "player1", "kind": "might"}]
 	_broadcast()
 	var cast_audio: AudioStreamPlayback = main.audio.event_audio.get_stream_playback()

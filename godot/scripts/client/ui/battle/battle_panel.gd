@@ -476,7 +476,7 @@ func animate(event: Dictionary, progress: float) -> void:
 
 func _show_status(battle: Dictionary) -> void:
 	var penalty := int(battle.get("nextPlayerAttackPenalty", 0))
-	var frost := "霜冻侵蚀 · 下一次攻击 −%d" % penalty if penalty > 0 else ""
+	var frost := "霜冻侵蚀 · 下次攻击总值 −%d" % penalty if penalty > 0 else ""
 	side_a.set_status("frost", Sprites.status_icon("frost"), frost, str(penalty))
 	var count := 0
 	var countdown := ""
@@ -562,7 +562,7 @@ func _sync_cards(cards: Dictionary, playing: bool, player: Dictionary = {}) -> v
 		if Selectors.requires_weapon(definition):
 			var hit := Catalog.Progress.weapon_throw(player, definition.effects[0], rules)
 			if not hit.is_empty():
-				caption = "%s · %s (%s) · 直接伤害 %d\n" % [info.name, rules.equipment[hit.kind].name, hit.rarity, hit.amount]
+				caption = "%s · %s (%s) · 造成 %d 点伤害\n" % [info.name, rules.equipment[hit.kind].name, hit.rarity, hit.amount]
 		button.tooltip_text = caption + Catalog.detail_text(info)
 		button.accessibility_name = info.name
 		button.accessibility_description = caption + info.description.replace("\n", " ")

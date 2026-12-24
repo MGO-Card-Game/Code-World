@@ -171,7 +171,7 @@ func describe(notice: Dictionary, event: Dictionary, player: Dictionary, mine: b
 	elif notice.kind == "harmony" and notice.get("resume", {}).get("choice", {}).has("amount"):
 		var amount: int = notice.resume.choice.amount
 		rows.append(row("star", "可转换 %d 点基础属性" % amount, Palette.TEXT,
-			"攻击 %d    防御 %d" % [player.baseAttack, player.baseDefense]))
+			"基础攻击 %d    基础防御 %d" % [player.baseAttack, player.baseDefense]))
 		lines.clear()
 	elif notice.kind == "casinoRoulette":
 		lines = PackedStringArray([event.description])

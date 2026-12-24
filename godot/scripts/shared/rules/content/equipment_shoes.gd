@@ -13,7 +13,7 @@ static func vanguard_before_roll(c: Dictionary, parameters: Dictionary, _data: D
 	if c.dieKind == "attack" and c.battle.round == 1:
 		var bonus := int(parameters.bonus)
 		c.modifiers.flatBonus += bonus
-		c.addBattleLog.call("先锋马靴抢得先手，本次攻击 +%d。" % bonus)
+		c.addBattleLog.call("先锋马靴抢得先手，本次攻击总值 +%d。" % bonus)
 
 
 static func ice_claw_before_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
@@ -33,7 +33,7 @@ static func veterans_march_before_roll(c: Dictionary, parameters: Dictionary, _d
 		var bonus := int(parameters.bonus)
 		c.modifiers.flatBonus += bonus
 		var die_name := "攻击" if c.dieKind == "attack" else "防御"
-		c.addBattleLog.call("士兵行军靴踩稳了阵脚，本次%s +%d。" % [die_name, bonus])
+		c.addBattleLog.call("士兵行军靴踩稳了阵脚，本次%s总值 +%d。" % [die_name, bonus])
 
 
 static func gamekeepers_before_roll(c: Dictionary, _parameters: Dictionary, data: Dictionary) -> void:
@@ -75,7 +75,7 @@ static func stormstep_before_roll(c: Dictionary, _parameters: Dictionary, _data:
 static func sunchaser_battle_start(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	var attack: bool = c.random.call() < 0.5
 	c.item.battleMemo = SUNCHASER_ATTACK if attack else SUNCHASER_DEFENSE
-	c.addBattleLog.call("逐日靴追逐烈阳，本场攻击 +3。" if attack else "逐日靴踏住日影，本场防御 +3。")
+	c.addBattleLog.call("逐日靴追逐烈阳，本场攻击总值 +3。" if attack else "逐日靴踏住日影，本场防御总值 +3。")
 
 
 static func sunchaser_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

@@ -19,16 +19,17 @@ const LITERALS := {
 	"lynxBoots#1":"2", "momentumHammer#1":"1,2,2", "luckySpear#0":"2",
 	"monsterHunterBlade#1":"50,1", "namelessKnightArmor#1":"30,1", "oldKnightSword#1":"1",
 	"parryShield#0":"0,4", "resonanceBell#0":"1", "reverseHourglass#0":"1",
-	"runnersBoots#1":"1", "starbreakerSword#1":"1", "steadfastCloak#1":"2",
+	"runnersBoots#1":"1", "starbreakerSword#1":"1",
 	"softArmor#1":"0", "stoneheartArmor#1":"1,3", "stormstepBoots#1":"1,1",
 	"sunchaserBoots#1":"3,3,50", "twinRapier#1":"1", "undyingKingPlate#1":"50",
 	"vanguardBoots#1":"1", "warDrumEarring#1":"1,3", "warDrumEarring#2":"1,3",
 	"whetstoneDagger#1":"2", "wornIronArmor#1":"1", "scrollArsenal#0":"1",
-	"scrollArsenal#1":"1", "unlimitedBlades#0":"1", "dragon/真·巨龙打击#1":"0",
+	"scrollArsenal#1":"1", "unlimitedBlades#0":"1", "dragon/真·巨龙打击#2":"0",
 	"ragingBear/激怒#0":"1", "uncannyFlesh/崩解#0":"0", "uncannyFlesh/膨胀#0":"2,3",
 	"requisition#0":"1",
 }
 var _digits := RegEx.create_from_string("[0-9]+")
+var _joined_damage := RegEx.create_from_string("(攻击|普攻)伤害")
 var _bad_format := RegEx.create_from_string(r"-[0-9]|[0-9]d[0-9]|\b1D[0-9]|×\S|\S×|\d\s+%")
 var _literals := {}
 
@@ -59,8 +60,15 @@ func run() -> void:
 				_entry(id, item, info, rule)
 				descriptions += 1
 	check.call(total == 214 and descriptions == 213, "全部目录 ID 与技能正文均已覆盖")
-	check.call(raw.keywords.size() == 19 and raw.ruleTerms.size() == 24 and raw.statGrowth.size() == 3
+	check.call(raw.keywords.size() == 14 and raw.ruleTerms.size() == 27 and raw.statGrowth.size() == 3
 		and raw.statGrowth == r.growth.stats, "关键词、规则术语和成长选项齐全")
+	for removed: String in ["compareRolls", "ignoreDefense", "directDamage", "preRollDamage", "damageCap", "selfCost", "damage"]:
+		check.call(not c.keywords.has(removed), "已移除的关键词与通用术语不作标签 " + removed)
+	var sample := {"descriptionBlocks":[{"effect":0, "text":"造成 {amount} 点真实伤害。"}], "keywords":["trueDamage"]}
+	var effect := {"type":"trueDamage", "amount":7}
+	sample.description = Text.compose(sample, {"effects":[effect]}, c, r)
+	check.call(sample.description == "造成 7 点【真实伤害】。" and Catalog.detail_text(sample).contains(c.keywords.trueDamage.rule)
+		and Catalog.CastSummary.compose(sample, [effect], {}, c) == "造成 7 点【真实伤害】", "预留真伤支持卡面、规则详情和出牌摘要")
 	check.call(_literals == LITERALS, "无遗漏或过期的直写数值登记")
 	_wording()
 	_instances_and_casts()
@@ -83,12 +91,18 @@ func _entry(id: String, item: Dictionary, info: Dictionary, rule: Dictionary) ->
 			_literals[path] = ",".join(digits)
 			check.call(LITERALS.get(path) == _literals[path], "块内直写数字有行为依据 " + path)
 	var text: String = info.description
+	check.call("比点" not in text and not _joined_damage.search(text), "触发条件和伤害数值分开表达 " + key)
 	var ending: String = {"lakeGoddess":"？”", "scrollCollector":"。”"}.get(id, "。")
 	check.call(text.ends_with(ending) and "。。" not in text and not _bad_format.search(text), "句末、骰子与数值格式 " + key)
 	check.call(text.count("【") == rule.get("keywords", []).size() + int(id == "ultimateWall")
 		and text.count("【") == text.count("】"), "只标注已声明的关键词与独立标题 " + key)
 	check.call(not text.is_empty() and "{" not in text and "}" not in text and ".0" not in text, "正文展开 " + key)
 	var detail := Catalog.detail_text(info)
+	check.call("trueDamage" not in rule.get("keywords", []) and "真实伤害" not in text, "现有内容不使用真伤 " + key)
+	for term: String in item.get("terms", []):
+		var entry := Catalog.rule_term_info(term)
+		check.call(text.contains(entry.label) and not text.contains("【%s】" % entry.label) and detail.count(entry.rule) == 1,
+			"术语仅在详情解释一次，正文不加标签 " + key)
 	check.call(detail.begins_with(text), "详情保留原正文 " + key)
 	for tag: String in rule.get("keywords", []):
 		var keyword := Catalog.keyword_info(tag)
@@ -100,6 +114,15 @@ func _entry(id: String, item: Dictionary, info: Dictionary, rule: Dictionary) ->
 
 
 func _wording() -> void:
+	check.call(c.equipment.shieldbreakerMace.description == "攻击骰上限 +1。\n攻击时，若你的攻击总值低于对方的防御总值，本次伤害 +2。",
+		"破盾钉锤明确标出触发视角和本次伤害加成")
+	check.call(c.ruleTerms.baseAttack.label == "基础攻击" and c.ruleTerms.baseDefense.label == "基础防御"
+		and c.statGrowth.attack.name == "基础攻击 +1" and c.statGrowth.defense.name == "基础防御 +1", "区分成长和当前属性")
+	check.call(c.blessings.giantStrength.description == "攻击 +2。" and c.blessings.dragonScale.description == "防御 +2。"
+		and c.equipment.sword.description == "攻击 +1。" and c.equipment.shield.description == "防御 +1。", "装备与赐福改变当前属性")
+	check.call(c.scrolls.might.description == "本次攻击总值 +3。" and c.scrolls.guard.description == "本次防御总值 +3。"
+		and c.equipment.scavengersSatchel.description.contains("本次防御总值 +2。"), "卷轴及其临时副本修正总值")
+	check.call(c.enemies.uncannyFlesh.abilities[1].description == "第 2 次攻击时，攻击总值 +1。第 3 次攻击时，攻击总值 +2。", "膨胀显示总值增量")
 	var expected := {
 		"explosiveTrap":"【陷阱】踩中后失去 6 点生命，至少保留 1 点生命。",
 		"paralysisTrap":"【陷阱】踩中后，下个地图回合跳过移动骰。重复中招不延长，仍可抽牌、出牌和交易。",
@@ -107,7 +130,7 @@ func _wording() -> void:
 		"plague":"【陷阱】踩中后获得一张「虚弱」，持有时攻击 −1。",
 		"steelHeartPotion":"防守时恢复 5 点生命。\n本轮防御骰上限 +2。",
 		"strengthPotion":"攻击时恢复 5 点生命。\n本轮攻击骰上限 +2。",
-		"bruteThrow":"需武器。按当前品质 N/R/SR/PR 造成 3/5/7/9 点【直接伤害】。\n保留武器。若战斗继续，再进行普通攻击。",
+		"bruteThrow":"需武器。按当前品质 N/R/SR/PR 造成 3/5/7/9 点伤害。\n保留武器。若战斗继续，再进行普通攻击。",
 		"weakness":"每持有一张，攻击 −1。\n无法打出，可在 PvP 战败后交付。可卖 1 金币或找收藏家换 N 牌。",
 	}
 	for id: String in expected:
@@ -123,14 +146,14 @@ func _wording() -> void:
 		"固定骰数量、异点和同点计算顺序")
 	check.call(c.equipment.fateCoin.keywords == ["highestFace"] and "随后应用保底或定点。" in c.equipment.fateCoin.description,
 		"命运硬币只解释保底与定点，不增加规则标签")
-	check.call(c.eliteAffixes.venomous.description == "攻击时，【额外伤害】 +1。"
-		and c.eliteAffixes.cornered.description == "自身生命低于上限的 50% 时，攻击 +3。", "淬毒和濒死反扑")
-	check.call(c.enemies.frostFang.abilities[0].description == "自身生命高于上限的 50% 时，攻击 +2。"
-		and c.enemies.frostFang.abilities[1].description == "每次对玩家造成伤害时，玩家下一次攻击 −2。", "霜锋与霜冻对象")
+	check.call(c.eliteAffixes.venomous.description == "攻击时，本次伤害 +1。"
+		and c.eliteAffixes.cornered.description == "自身生命低于上限的 50% 时，攻击总值 +3。", "淬毒和濒死反扑")
+	check.call(c.enemies.frostFang.abilities[0].description == "自身生命高于上限的 50% 时，攻击总值 +2。"
+		and c.enemies.frostFang.abilities[1].description == "每次对玩家造成伤害时，玩家下一次攻击总值 −2。", "霜锋与霜冻对象")
 	var dragon: Array = c.enemies.dragon.abilities
-	check.call(dragon[1].description == "生命低于 70 点时，攻击 +2，攻击骰改为 D8。防御 −2，防御骰恢复为 D6。"
-		and dragon[2].description == "生命低于 40 点时，攻击再 +2。\n每次攻击掷骰前造成 10 点【掷骰前伤害】，扣除目标当前防御，最低为 0，再结算受击装备。",
-		"暴怒与真·巨龙打击按点数判断，伤害类型独立于卷轴")
+	check.call(dragon[1].description == "生命低于 70 点时，攻击总值 +2，攻击骰改为 D8。\n防御总值 −2，防御骰恢复为 D6。"
+		and dragon[2].description == "生命低于 40 点时，攻击总值再 +2。\n每次攻击掷骰前，造成 10 点伤害。\n先扣除目标当前防御，最低为 0，再结算受击装备。",
+		"暴怒与真·巨龙打击按点数判断，技能独自注明防御抵扣")
 	check.call(c.mapEvents.lakeGoddess.description.count("%s") == 1 and c.mapEvents.coinRain.description == "掷 D6，获得点数 × 50 金币。"
 		and c.mapEvents.hotSpring.description == "掷 D10，恢复等量生命。", "保留武器名引用，事件骰统一省略单颗数量")
 	check.call(c.blessings.steadyAdvance.description == "移动骰固定为 D4，无需投掷，可自选可达步数。"
@@ -176,6 +199,8 @@ func _instances_and_casts() -> void:
 
 func _substitutions() -> void:
 	var data := r.duplicate(true)
+	data.enemies.uncannyFlesh.attack = 7
+	check.call(Values.Encounter.enemy(data, "uncannyFlesh", "beforeRoll").secondBonus == "+2", "膨胀总值修正随实际攻击变化")
 	data.scrolls.rewriteFate.effects[0].count = 2
 	check.call(Values.render({"effect":1, "text":"+{value}，{firstDice}"}, data.scrolls.rewriteFate, data)
 		== "+5，前 2 颗骰", "突破分别读取平加值和最高面骰数")
@@ -235,7 +260,7 @@ func _invalid(raw: Dictionary) -> void:
 	check.call(Values.render({"effect":0, "text":"{grantName}"}, conflict, r).is_empty(), "拒绝不存在的发牌目标")
 	check.call(Values.render({"hook":"afterRoll", "text":"{body.body[2].expression.right}"}, r.equipment.coldIronSpear, r).is_empty(),
 		"未读取的旧装备参数不能成为模板数值")
-	check.call(Text.mark_keywords("【比点胜出】\n【比点落败】", ["compareRolls"], c.keywords).is_empty()
+	check.call(Text.mark_keywords("【甲】\n【乙】", ["sample"], {"sample":{"label":"示例", "forms":["甲","乙"]}}).is_empty()
 		and Text.mark_keywords("取高", ["takeHigh", "takeHigh"], c.keywords).is_empty()
 		and Text.mark_keywords("无", ["absent"], c.keywords).is_empty(), "跨行、变体、重复或不存在的声明均不可重复标记")
 	var changed := r.duplicate(true)
@@ -246,3 +271,7 @@ func _invalid(raw: Dictionary) -> void:
 	var errors := PackedStringArray()
 	check.call(Text.expand(raw, changed, errors).is_empty() and errors == PackedStringArray(["scrolls.might"]),
 		"缺字段时指出具体条目，不交付部分展开结果")
+	var invalid := raw.duplicate(true)
+	invalid.scrolls.lightStrike.terms = ["unknown"]
+	errors.clear()
+	check.call(Text.expand(invalid, r, errors).is_empty() and errors.has("scrolls.lightStrike.terms.unknown"), "术语缺失时定位到具体条目")

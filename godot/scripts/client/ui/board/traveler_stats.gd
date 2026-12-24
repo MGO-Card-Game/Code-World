@@ -75,6 +75,6 @@ func describe(role: String, value: int, with_dice := false) -> Dictionary:
 	if total != value:
 		parts.append("其他修正 " + Values.signed(value - total))
 	var change := Values.signed(value - base) if value != base else "0"
-	var summary := "基础%s %d · 净修正 %s → %d" % [label, base, change, value]
+	var summary := "基础%s %d · 净修正 %s → %s %d" % [label, base, change, label, value]
 	parts.insert(0, summary)
 	return {"value": value, "summary": summary, "hint": "\n".join(parts)}

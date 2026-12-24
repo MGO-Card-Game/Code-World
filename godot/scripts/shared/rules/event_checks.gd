@@ -9,7 +9,7 @@ const LABELS := {"attack": "攻击", "defense": "防御", "normal": "普通骰"}
 
 
 ## 只有显式允许的纯骰子修正可参与。不给钩子传战斗、装备实例或随机源，
-## 避免消耗首击、比点与伤害效果。
+## 避免消耗首击、攻防总值比较与伤害效果。
 static func _modify(state: Dictionary, player: Dictionary, timing: String, context: Dictionary, data: Dictionary) -> bool:
 	for item: Dictionary in player.equipment:
 		var effect: Dictionary = data.equipment[item.kind].get("effects", {}).get(timing, {})

@@ -70,9 +70,7 @@
           "handler": "affixes.venomous.effects.afterRoll"
         }
       },
-      "keywords": [
-        "ignoreDefense"
-      ],
+      "keywords": [],
       "modifiers": [],
       "name": "淬毒的",
       "rarity": "R"
@@ -365,9 +363,7 @@
     "banditChief": {
       "abilities": [
         {
-          "keywords": [
-            "ignoreDefense"
-          ],
+          "keywords": [],
           "name": "重斧"
         },
         {
@@ -400,9 +396,7 @@
     "bioSlug": {
       "abilities": [
         {
-          "keywords": [
-            "damageCap"
-          ],
+          "keywords": [],
           "name": "凝胶质"
         }
       ],
@@ -496,9 +490,7 @@
           "name": "暴怒"
         },
         {
-          "keywords": [
-            "preRollDamage"
-          ],
+          "keywords": [],
           "name": "真·巨龙打击"
         }
       ],
@@ -637,9 +629,7 @@
     "mireHexer": {
       "abilities": [
         {
-          "keywords": [
-            "ignoreDefense"
-          ],
+          "keywords": [],
           "name": "蚀骨咒"
         }
       ],
@@ -670,9 +660,7 @@
     "mistSpider": {
       "abilities": [
         {
-          "keywords": [
-            "ignoreDefense"
-          ],
+          "keywords": [],
           "name": "毒牙"
         }
       ],
@@ -703,9 +691,7 @@
     "obsidianSentinel": {
       "abilities": [
         {
-          "keywords": [
-            "damageCap"
-          ],
+          "keywords": [],
           "name": "黑曜躯壳"
         }
       ],
@@ -850,9 +836,7 @@
     "thunderRoc": {
       "abilities": [
         {
-          "keywords": [
-            "ignoreDefense"
-          ],
+          "keywords": [],
           "name": "雷坠"
         }
       ],
@@ -988,8 +972,7 @@
         }
       },
       "keywords": [
-        "takeLow",
-        "ignoreDefense"
+        "takeLow"
       ],
       "modifiers": [],
       "name": "黑铁巨剑",
@@ -1002,9 +985,7 @@
           "handler": "equipment.blackSunShard.effects.onScrollUsed"
         }
       },
-      "keywords": [
-        "selfCost"
-      ],
+      "keywords": [],
       "modifiers": [
         {
           "die": "attack",
@@ -1065,10 +1046,7 @@
           "handler": "equipment.bloodthirstyBattleplate.effects.afterOpposedRoll"
         }
       },
-      "keywords": [
-        "compareRolls",
-        "ignoreDefense"
-      ],
+      "keywords": [],
       "modifiers": [
         {
           "die": "defense",
@@ -1130,9 +1108,7 @@
           "handler": "equipment.coldIronSpear.effects.afterRoll"
         }
       },
-      "keywords": [
-        "ignoreDefense"
-      ],
+      "keywords": [],
       "modifiers": [
         {
           "die": "attack",
@@ -1348,9 +1324,7 @@
           "handler": "equipment.frayedBracers.effects.onScrollUsed"
         }
       },
-      "keywords": [
-        "selfCost"
-      ],
+      "keywords": [],
       "modifiers": [
         {
           "die": "attack",
@@ -1683,8 +1657,7 @@
         }
       },
       "keywords": [
-        "highestFace",
-        "ignoreDefense"
+        "highestFace"
       ],
       "modifiers": [
         {
@@ -1837,9 +1810,7 @@
           "handler": "equipment.riposteKiteShield.effects.beforeRoll"
         }
       },
-      "keywords": [
-        "compareRolls"
-      ],
+      "keywords": [],
       "modifiers": [
         {
           "die": "defense",
@@ -1902,10 +1873,7 @@
           "handler": "equipment.shadowlessSword.effects.afterOpposedRoll"
         }
       },
-      "keywords": [
-        "compareRolls",
-        "ignoreDefense"
-      ],
+      "keywords": [],
       "modifiers": [],
       "name": "无影剑",
       "rarity": "SR"
@@ -1929,10 +1897,7 @@
           "handler": "equipment.shieldbreakerMace.effects.afterOpposedRoll"
         }
       },
-      "keywords": [
-        "compareRolls",
-        "ignoreDefense"
-      ],
+      "keywords": [],
       "modifiers": [
         {
           "die": "attack",
@@ -1968,9 +1933,7 @@
           "handler": "equipment.slimeSuit.effects.beforeRoll"
         }
       },
-      "keywords": [
-        "damageCap"
-      ],
+      "keywords": [],
       "modifiers": [
         {
           "type": "maxHp",
@@ -2026,9 +1989,7 @@
           "handler": "equipment.steadfastCloak.effects.afterDefensiveOpposedRoll"
         }
       },
-      "keywords": [
-        "compareRolls"
-      ],
+      "keywords": [],
       "modifiers": [
         {
           "die": "defense",
@@ -3042,13 +3003,13 @@
     ],
     "stats": {
       "attack": {
-        "description": "永久提高攻击，每一次出手都更疼。",
-        "name": "攻击 +1",
+        "description": "永久提高基础攻击。",
+        "name": "基础攻击 +1",
         "value": 1
       },
       "defense": {
-        "description": "永久提高防御，挨打时少扣一点。",
-        "name": "防御 +1",
+        "description": "永久提高基础防御。",
+        "name": "基础防御 +1",
         "value": 1
       },
       "maxHp": {
@@ -3534,9 +3495,9 @@
     },
     "equipment.steadfastCloak.effects.afterDefensiveOpposedRoll": {
       "parameters": {
-        "body.body[1].expression.right": 2
+        "reduction": 2
       },
-      "source": "content/equipment/armor.ts#equipment.steadfastCloak.effects.afterDefensiveOpposedRoll"
+      "source": "res://scripts/shared/rules/content/equipment_armor.gd"
     },
     "equipment.stoneRing.effects.beforeDamage": {
       "parameters": {
@@ -5060,9 +5021,7 @@
           "PR": 9
         }
       ],
-      "keywords": [
-        "directDamage"
-      ],
+      "keywords": [],
       "name": "蛮力投掷",
       "rarity": "R",
       "timings": [
@@ -5134,8 +5093,7 @@
         }
       ],
       "keywords": [
-        "eliteOnly",
-        "ignoreDefense"
+        "eliteOnly"
       ],
       "name": "斩首命令",
       "rarity": "R",
@@ -5200,9 +5158,7 @@
           "type": "directDamage"
         }
       ],
-      "keywords": [
-        "directDamage"
-      ],
+      "keywords": [],
       "name": "巨龙打击",
       "rarity": "SR",
       "timings": [
@@ -5394,8 +5350,7 @@
         }
       ],
       "keywords": [
-        "eliteOnly",
-        "ignoreDefense"
+        "eliteOnly"
       ],
       "name": "猎头令",
       "rarity": "SR",
@@ -5413,9 +5368,7 @@
           "type": "directDamage"
         }
       ],
-      "keywords": [
-        "directDamage"
-      ],
+      "keywords": [],
       "name": "痛击",
       "rarity": "R",
       "timings": [
@@ -5448,9 +5401,7 @@
           "type": "skipNextAttack"
         }
       ],
-      "keywords": [
-        "damageCap"
-      ],
+      "keywords": [],
       "name": "最后壁垒",
       "rarity": "SR",
       "timings": [
@@ -5481,9 +5432,7 @@
           "type": "directDamage"
         }
       ],
-      "keywords": [
-        "directDamage"
-      ],
+      "keywords": [],
       "name": "轻击",
       "rarity": "N",
       "timings": [
@@ -5501,9 +5450,7 @@
           "type": "postRoundSelfHpLoss"
         }
       ],
-      "keywords": [
-        "selfCost"
-      ],
+      "keywords": [],
       "name": "极限突破",
       "rarity": "SR",
       "timings": [
@@ -5601,9 +5548,7 @@
           "type": "mutualHpLoss"
         }
       ],
-      "keywords": [
-        "selfCost"
-      ],
+      "keywords": [],
       "name": "同归于尽",
       "rarity": "SR",
       "timings": [
@@ -5720,9 +5665,7 @@
           "type": "selfHpLoss"
         }
       ],
-      "keywords": [
-        "selfCost"
-      ],
+      "keywords": [],
       "name": "孤注一掷",
       "rarity": "R",
       "timings": [
@@ -5791,8 +5734,7 @@
         }
       ],
       "keywords": [
-        "highestFace",
-        "ignoreDefense"
+        "highestFace"
       ],
       "name": "逆鳞",
       "rarity": "PR",

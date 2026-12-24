@@ -463,7 +463,7 @@ func _bind_roll(actor: Dictionary, event: Dictionary, dice: Dictionary, attackin
 		var rules := Rules.load_rules()
 		_sides = maxi(int(rules.limits.minimumDie), int(rules.limits.baseDie) + Selectors.bonus(actor, "dieSides", "initiative", rules))
 	_subtotal = "—" if faces.is_empty() else str(int(dice.total))
-	_roll_text = "%s · %s" % ["攻击" if attacking else "防御", Values.dice(maxi(1, faces.size()), _sides)]
+	_roll_text = "%s %s" % ["攻击骰" if attacking else "防御骰", Values.dice(maxi(1, faces.size()), _sides)]
 	if dice.has("pairMultiplier") and faces.size() == 2:
 		_roll_text = "对子 × %d" % int(dice.pairMultiplier) if faces[0] == faces[1] else "取高 · %d" % int(dice.die)
 
@@ -502,6 +502,8 @@ func _animate_dice(side: String, event: Dictionary, progress: float, thrust: flo
 	total.visible = landed
 	_score_space.visible = giant and not landed
 	total.text = (str(faces[0]) if initiative else _subtotal) if landed or faces.is_empty() else ""
+	var label := "先攻骰点" if initiative else ("攻击总值" if is_attacking else "防御总值")
+	total.accessibility_name = label + " " + total.text if landed and not faces.is_empty() else ""
 
 
 func _animate_cast(progress: float) -> void:

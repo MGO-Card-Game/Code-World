@@ -56,6 +56,8 @@ func _check_cast_text() -> void:
 		label.add_theme_font_size_override("font_size", 12)
 		label.text = cast._effect_text(id, info, {}, main.playback)
 		check.call(label.get_line_count() == label.get_visible_line_count(), "战斗亮牌效果不截断 " + id)
+		if id in ["decapitationOrder", "headhuntOrder", "reverseScale"]:
+			check.call(label.text.contains("本次伤害 +"), "亮牌摘要保留本次伤害加成 " + id)
 		if id == "battlefieldMedicine":
 			check.call(label.text.contains("跳过下次移动骰"), "战斗亮牌保留跨阶段代价")
 		elif id in ["steelHeartPotion", "strengthPotion"]:
@@ -63,18 +65,18 @@ func _check_cast_text() -> void:
 		elif id == "bruteThrow":
 			var wielder := {"equipment":[{"kind":"oniBlade", "enhanceLevel":2}]}
 			label.text = cast._effect_text(id, info, {"players":{A:wielder}}, main.playback, {"playerId":A})
-			check.call(label.text.contains("鬼切") and label.text.contains("直接伤害 7") and label.text.contains("保留武器") and label.text.contains("战斗继续才普攻")
-				and label.get_line_count() == label.get_visible_line_count(), "投掷亮牌按当前品质显示武器与直接伤害")
+			check.call(label.text.contains("鬼切") and label.text.contains("7 点伤害") and label.text.contains("保留武器") and label.text.contains("战斗继续才普攻")
+				and label.get_line_count() == label.get_visible_line_count(), "投掷亮牌按当前品质显示武器与独立结算的伤害")
 		elif id in ["lightStrike", "dragonStrike", "heavyStrike"]:
-			var expected := {"lightStrike":"直接伤害 4", "dragonStrike":"直接伤害 10", "heavyStrike":"直接伤害 6"}
-			check.call(label.text == expected[id], "亮牌显示直接伤害点数 " + id)
+			var expected := {"lightStrike":"造成 4 点伤害", "dragonStrike":"造成 10 点伤害", "heavyStrike":"造成 6 点伤害"}
+			check.call(label.text == expected[id], "亮牌显示独立结算的伤害点数 " + id)
 		elif id == "limitBreak":
-			check.call(label.text.contains("轮末若战斗继续") and label.text.contains("自损 2 点生命"), "亮牌保留极限突破的条件和代价")
+			check.call(label.text.contains("轮末若战斗继续") and label.text.contains("失去 2 点生命"), "亮牌保留极限突破的条件和代价")
 		elif id == "rewriteFate":
-			check.call(label.text.contains("攻击或防御 +5") and label.text.contains("首颗骰取最高面"), "突破亮牌显示固定加值和首颗最高面")
+			check.call(label.text.contains("攻击总值或\n防御总值 +5") and label.text.contains("首颗骰取最高面"), "突破亮牌显示固定加值和首颗最高面")
 		elif id == "reverseScale":
 			check.call(label.text.contains("攻击骰 +2 颗") and label.text.contains("任一骰掷出最高面")
-				and label.text.contains("额外伤害 +6（一次）"), "逆鳞亮牌显示触发条件和次数限制")
+				and label.text.contains("本次伤害 +6（一次）"), "逆鳞亮牌显示触发条件和次数限制")
 	for id: String in Catalog.load_catalog().equipment:
 		if Catalog.equipment_info(id).category != "weapon":
 			continue
@@ -239,7 +241,7 @@ func _weapon_throw() -> void:
 	main._skip_playback()
 	await _settle()
 	var card: Button = panel._buttons["throw"]
-	check.call(card.tooltip_text.contains("鬼切 (SR)") and card.tooltip_text.contains("直接伤害 7"), "出牌前预览武器品级与伤害")
+	check.call(card.tooltip_text.contains("鬼切 (SR)") and card.tooltip_text.contains("造成 7 点伤害"), "出牌前预览武器品级与伤害")
 	Pointer.click_button(card)
 	Pointer.click_button(panel._buttons["heal"])
 	Pointer.click_button(panel.confirm)
@@ -437,7 +439,7 @@ func _lethal(origin: int, steps: int, mutual := false) -> void:
 	check.call(cast.is_visible_in_tree() and cast.cards[0].card_name == title and client.room.state.phase.kind != "battle",
 		"规则已结束战斗时仍能看到致胜牌 " + title)
 	if mutual:
-		check.call(cast.effects[0].text == "双方各扣 20 点生命" and client.room.state.phase.kind == "pvpPenalty"
+		check.call(cast.effects[0].text == "双方各失去 20 点生命" and client.room.state.phase.kind == "pvpPenalty"
 			and client.room.state.phase.penalty.winnerId == A, "同归于尽亮牌只显示扣血，出牌方照常获胜")
 	var exposed := []
 	var verdict := ""

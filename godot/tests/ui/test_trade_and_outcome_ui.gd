@@ -248,7 +248,7 @@ func _test_discard() -> void:
 	_step()
 	check.call(outcome.is_visible_in_tree() and outcome.kicker.text == "缴械" and outcome.title.text == "青岚选择要弃掉的卷轴", "discard revealed at playback end")
 	var cards := _buttons(outcome.loss.scrolls)
-	check.call(cards.size() == 2 and cards[0].text.contains("搜刮") and cards[1].accessibility_description.contains("本次攻击 +3") and not _visible_text(outcome).contains("灵活行动"), "discard shows only candidate cards with descriptions")
+	check.call(cards.size() == 2 and cards[0].text.contains("搜刮") and cards[1].accessibility_description.contains("本次攻击总值 +3") and not _visible_text(outcome).contains("灵活行动"), "discard shows only candidate cards with descriptions")
 	_broadcast(A)
 	check.call(_buttons(outcome.loss.scrolls) == cards, "discard buttons survive identical roomState")
 	actions.clear()
@@ -285,7 +285,7 @@ func _test_growth() -> void:
 	_step()
 	_broadcast(A)
 	check.call(buttons.size() == 3 and outcome.options.get_children() == buttons, "growth options survive playback and broadcast")
-	var labels := ["攻击 +1", "防御 +1", "生命上限 +5"]
+	var labels := ["基础攻击 +1", "基础防御 +1", "生命上限 +5"]
 	var values := ["当前基础 4", "当前基础 2", "当前 16/18"]
 	var options := ["attack", "defense", "maxHp"]
 	for i in options.size():

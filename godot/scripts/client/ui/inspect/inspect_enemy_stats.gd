@@ -16,7 +16,11 @@ func present(enemy: Dictionary, is_boss: bool, marks: Array[int]) -> void:
 	custom_minimum_size.y = 182 if boss else 112
 	var summary := "生命 %d/%d" % [info.get("hp", info.maxHp), info.maxHp]
 	for role: String in ["attack", "defense"]:
-		summary += " · %s %d · %s" % ["攻击" if role == "attack" else "防御", info[role], _die(role)]
+		var label := "攻击" if role == "attack" else "防御"
+		summary += " · %s %d · %s骰 %s" % [label, info[role], label, _die(role)]
+		var bonus := int(info.get(role + "Bonus", 0))
+		if bonus != 0:
+			summary += " · %s总值 %s" % [label, Combat.Values.signed(bonus)]
 	accessibility_name = summary
 	queue_redraw()
 
@@ -70,6 +74,9 @@ func _draw() -> void:
 		draw_texture(Sprites.scaled("sword" if i == 0 else "shield", 24), Vector2(x, y))
 		_text(label, x + 28, y + 6, P.MUTED)
 		_text(str(int(info[role])), x + 84, y, tint, 24, 1)
-		_text(label + "骰", x + 6, y + 40, P.TEXT)
-		draw_rect(Rect2(x + 62, y + 35, 44, 22), P.PANEL_RAISED)
-		_text(_die(role), x + 84, y + 40, tint, 12, 1)
+		var bonus := int(info.get(role + "Bonus", 0))
+		if bonus != 0:
+			_text("%s总值 %s" % [label, Combat.Values.signed(bonus)], x + 52, y + 23, tint, 12, 1)
+		_text(label + "骰", x + 6, y + 42, P.TEXT)
+		draw_rect(Rect2(x + 62, y + 37, 44, 22), P.PANEL_RAISED)
+		_text(_die(role), x + 84, y + 42, tint, 12, 1)

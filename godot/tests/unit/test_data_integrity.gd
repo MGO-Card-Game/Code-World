@@ -144,7 +144,7 @@ func _card_descriptions() -> void:
 		"幸运之枪显示固定攻击骰和对子倍率")
 	check.call(c.equipment.softArmor.rarity == "R" and c.equipment.softArmor.category == "armor"
 		and c.equipment.softArmor.description.begins_with("先攻骰上限 −2、防御 +1、防御骰上限 +2。")
-		and c.equipment.softArmor.description.contains("自身每次普通攻击造成的伤害 −1")
+		and c.equipment.softArmor.description.contains("自身进行普通攻击时，本次伤害 −1")
 		and c.equipment.towerShield.description == "防御骰上限 +2、先攻骰上限 −1。", "柔软铠甲独立于塔楼重盾")
 	check.call(c.equipment.sigilCarversKnife.rarity == "R" and c.equipment.sigilCarversKnife.description.begins_with("攻击 −1。")
 		and c.equipment.sigilCarversKnife.description.contains("不可强化") and c.equipment.sigilCarversKnife.description.contains("2 张"),
@@ -154,32 +154,43 @@ func _card_descriptions() -> void:
 		"藤编背心保留 N，显示最终承伤代价")
 	check.call(c.equipment.galeBlade.description == "攻击骰上限 +2、移动骰数量 +1。"
 		and c.equipment.heavyBulwark.description == "防御骰上限 +3、移动骰上限 −1。", "疾风之刃与沉重壁垒的骰面和骰数")
-	check.call(c.equipment.shadowlessSword.description.contains("【比点胜出】")
-		and c.equipment.steadfastCloak.description.contains("【比点落败】"), "比点从佩戴者视角描述")
+	check.call(c.equipment.steadfastCloak.description.begins_with("防御骰上限 +1。\n")
+		and "damage" in c.equipment.steadfastCloak.terms, "坚毅披风保留防御骰上限和伤害术语")
+	var comparisons := {
+		"steadfastCloak":"防守时，若你的防御总值低于对方的攻击总值，本次受到的伤害 −2。",
+		"shadowlessSword":"攻击时，若你的攻击总值高于对方的防御总值，本次伤害 +5。",
+		"bloodthirstyBattleplate":"攻击时，若你的攻击总值高于对方的防御总值，本次伤害 +1 或 +2，各 50%。",
+		"shieldbreakerMace":"攻击时，若你的攻击总值低于对方的防御总值，本次伤害 +2。",
+		"riposteKiteShield":"防守时，若你的防御总值高于对方的攻击总值，下次攻击总值 +2。不可叠加。",
+	}
+	for id: String in comparisons:
+		var gear: Dictionary = c.equipment[id]
+		check.call(gear.keywords.is_empty() and gear.description.ends_with(comparisons[id])
+			and "attackTotal" in gear.terms and "defenseTotal" in gear.terms, "装备写明比较的双方及总值 " + id)
 	check.call(c.equipment.twinRapier.description.contains("首颗") and c.equipment.twinRapier.description.contains("首次攻击不触发")
 		and c.equipment.stormstepBoots.description.contains("第 1 轮由你先攻"), "首颗骰和先攻")
 	check.call(c.equipment.oniBlade.rarity == "N" and c.equipment.oniBlade.description.contains("第三次进化为里·鬼切")
 		and not c.equipment.oniBlade.description.contains("精英") and not c.keywords.has("damageFloor")
-		and c.equipment.oniBladeAwakened.rarity == "PR" and c.equipment.oniBladeAwakened.description.contains("防御总值减半，向下取整"),
+		and c.equipment.oniBladeAwakened.rarity == "PR" and c.equipment.oniBladeAwakened.description.contains("按对方防御总值的一半抵扣，向下取整"),
 		"鬼切与里·鬼切分开登记，移除精英胜场和旧伤害下限")
-	check.call(c.equipment.oathkeeperCloak.description == "防御骰上限 +1。\n对方基础攻击高于自身基础防御时，本次防御 +3。",
+	check.call(c.equipment.oathkeeperCloak.description == "防御骰上限 +1。\n对方基础攻击高于自身基础防御时，本次防御总值 +3。",
 		"缄誓披风显示常驻骰面与条件防御加成")
 	var wall: Dictionary = c.equipment.ultimateWall
 	check.call(wall.description == "防御骰上限 +2。\n【攻守转换】按当前所在阶段提高防御。山脚 +1，山腰 +2，峰顶 +3。"
 		and not c.keywords.has("ultimateWall"), "终极壁垒的固定属性和各阶段防御分行显示")
 	_same_ids(r.handlers[r.equipment.ultimateWall.effects.modifiers.handler].parameters.keys(),
 		r.map.regions.map(func(region): return region.id), "终极壁垒防御加成覆盖全部地图阶段")
-	check.call(c.equipment.blackSunShard.description == "攻击骰数量 +1。\n每使用 1 张卷轴，【自损】 1 点生命。",
+	check.call(c.equipment.blackSunShard.description == "攻击骰数量 +1。\n每使用 1 张卷轴，失去 1 点生命。",
 		"黑日碎片显示额外攻击骰和每张卷轴的生命代价")
 	check.call(c.equipment.headwindBoots.rarity == "R" and c.equipment.headwindBoots.description
 		== "移动骰数量 +1。\n生命不高于上限的 50% 时，攻击 +2。", "逆风长靴按新属性与生命条件分行显示")
 	check.call(c.equipment.houndstepBoots.rarity == "SR" and c.equipment.houndstepBoots.description
 		== "每颗移动骰必定取【最高面】。\n同一回合内，移动卷轴与移动骰只能选用一种。", "猎踪靴显示最高面和同回合限制")
 	check.call(c.scrolls.lureHornTaunt.description.contains("攻击总值 −2")
-		and not c.equipment.warDrumEarring.description.contains("骰点总值"), "固定加值不改变比点")
+		and not c.equipment.warDrumEarring.description.contains("骰点总值"), "总值修正不改变骰点总值")
 	var changed: Dictionary = r.scrolls.might.duplicate(true)
 	changed.effects[0].value = 7
-	check.call(Catalog.CardDescription.compose(c.scrolls.might, changed, c, r) == "本次攻击 +7。", "卷轴取实际效果值")
+	check.call(Catalog.CardDescription.compose(c.scrolls.might, changed, c, r) == "本次攻击总值 +7。", "卷轴取实际效果值")
 	var adjusted := r.duplicate(true)
 	adjusted.scrolls.weakness.heldAttackPenalty = 3
 	check.call(Catalog.CardDescription.compose(c.scrolls.plague, r.scrolls.plague, c, adjusted).contains("「虚弱」，持有时攻击 −3"),
@@ -189,7 +200,7 @@ func _card_descriptions() -> void:
 	check.call(Catalog.CardDescription.compose(c.equipment.sword, changed, c, r) == "攻击 −2。", "属性按实际符号变化")
 	var hooks := {r.equipment.shadowlessSword.effects.afterOpposedRoll.handler: {"parameters": {"bonusDamage": 8}}}
 	check.call(Catalog.CardDescription.compose(c.equipment.shadowlessSword, r.equipment.shadowlessSword, c,
-		r.merged({"handlers":hooks}, true)).contains("【额外伤害】 +8"),
+		r.merged({"handlers":hooks}, true)).contains("本次伤害 +8"),
 		"处理器数值随规则自动同步")
 
 
@@ -210,12 +221,12 @@ func _cast_summaries() -> void:
 		and Catalog.cast_summary("leapForward", c.scrolls.leapForward, {"landing":"营地"}) == "前往营地", "传送和沿途移动显示各自落点")
 	var weapon := [{"kind":"oniBlade", "enhanceLevel":2}]
 	var context := {"battle":true}
-	check.call(Catalog.cast_summary("bruteThrow", c.scrolls.bruteThrow, context, weapon) == "鬼切 · SR\n直接伤害 7，保留武器\n战斗继续才普攻"
+	check.call(Catalog.cast_summary("bruteThrow", c.scrolls.bruteThrow, context, weapon) == "鬼切 · SR\n7 点伤害，保留武器\n战斗继续才普攻"
 		and Catalog.cast_summary("bruteThrow", c.scrolls.bruteThrow, context) == "需装备武器"
 		and context == {"battle":true} and weapon == [{"kind":"oniBlade", "enhanceLevel":2}], "投掷读取当下品质，不缓存上一位的武器")
-	check.call(Catalog.cast_summary("frostNail", c.scrolls.frostNail, {}) == "攻击 +2。对方下次攻击骰上限 −2",
+	check.call(Catalog.cast_summary("frostNail", c.scrolls.frostNail, {}) == "本次攻击总值 +2。对方下次攻击骰上限 −2",
 		"有句号的多行效果回退保持展开输出")
-	check.call(Catalog.CastSummary.compose({"description":"本次甲效果\n乙效果。"}, [], {}, {}) == "甲效果\n乙效果",
+	check.call(Catalog.CastSummary.compose({"description":"本次甲效果\n乙效果。"}, [], {}, {}) == "本次甲效果\n乙效果",
 		"新效果回退保留缺少标点的行间边界")
 	check.call(c.scrolls == before and r.scrolls == rules_before, "摘要不改变卡面与规则")
 
@@ -396,11 +407,11 @@ func _test_catalog() -> void:
 		if Catalog.enemy_info(id).get("tier") == "boss":
 			bosses += 1
 	check.call(interference == 8 and bosses == 3, "8 interference scrolls and 3 bosses")
-	check.call(Catalog.keyword_info("ignoreDefense").get("label") == "额外伤害", "public keyword")
+	check.call(Catalog.keyword_info("trueDamage").get("label") == "真实伤害" and Catalog.rule_term_info("damage").label == "伤害", "伤害为术语，真实伤害为独立关键词")
 	check.call(Catalog.rule_term_info("maxHp").get("group") == "stat", "rule term")
 	check.call(Catalog.equipment_info("bloodthirstyBattleplate").get("category") == "armor", "equipment")
 	check.call(Catalog.blessing_info("giantStrength").get("enabled") == true, "blessing")
 	check.call(Catalog.map_event_info("hotSpring").get("category") == "recovery", "map event")
-	check.call(Catalog.affix_info("venomous").get("keywords") == ["ignoreDefense"], "elite affix")
+	check.call(Catalog.affix_info("venomous").get("keywords").is_empty() and Catalog.affix_info("venomous").terms == ["damage"], "elite affix")
 	check.call(Catalog.scroll_name("absent") == "absent" and Catalog.enemy_name("absent") == "absent", "unknown names")
 	check.call(Catalog.scroll_info("absent").is_empty() and not Catalog.is_interference_scroll("absent"), "unknown scroll")

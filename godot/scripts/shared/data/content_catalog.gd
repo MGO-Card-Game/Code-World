@@ -162,6 +162,9 @@ static func detail_text(info: Dictionary) -> String:
 	for key: String in info.get("keywords", []):
 		var keyword := keyword_info(key)
 		lines.append("【%s】%s" % [keyword.label, keyword.rule])
+	for key: String in info.get("terms", []):
+		var term := rule_term_info(key)
+		lines.append("%s · %s" % [term.label, term.rule])
 	return "\n".join(lines)
 
 

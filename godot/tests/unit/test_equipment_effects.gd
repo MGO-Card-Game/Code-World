@@ -16,7 +16,7 @@ func run() -> void:
 			hooks.append(id)
 			for k: String in params:
 				params[k] = 999
-	check.call(hooks.size() == 36, "旧参数回调清单变动时复核对应文案与行为")
+	check.call(hooks.size() == 35, "旧参数回调清单变动时复核对应文案与行为")
 	for rules: Dictionary in [r, changed]:
 		data = rules
 		seen.clear()
@@ -89,11 +89,9 @@ func _opening_and_costs() -> void:
 					and mods.get("sidesOverride", 6) == (8 if chosen and id == "blankTalisman" else 6),
 					id + " 开战等概率二选一 " + role)
 		for total: int in [5, 6]:
-			var roll := {"random":random, "attackRoll":{"sum":total}, "defenseRoll":{"sum":5}}
+			var roll := {"random":random, "attackTotal":total, "defenseTotal":5}
 			check.call(_effect("bloodthirstyBattleplate", "afterOpposedRoll", roll).modifiers.bonusDamage ==
-				(0 if total == 5 else (1 if chance < 0.5 else 2)), "嗜血战甲比点胜出后等概率追加伤害")
-			check.call(_effect("steadfastCloak", "afterDefensiveOpposedRoll", roll).modifiers.flatBonus ==
-				(0 if total == 5 else 2), "坚毅披风仅比点落败时补防御")
+				(0 if total == 5 else (1 if chance < 0.5 else 2)), "嗜血战甲在攻击总值更高时等概率增加伤害")
 	for id: String in ["blackSunShard", "frayedBracers"]:
 		check.call(_effect(id, "onScrollUsed").costs == [1], id + " 每张卷轴自损一点")
 	var item := {}
@@ -141,6 +139,11 @@ func _faces_and_memory() -> void:
 
 
 func _damage() -> void:
+	for defense: int in [4, 5, 6]:
+		var totals := {"attackTotal":5, "defenseTotal":defense}
+		var mods: Dictionary = _effect("steadfastCloak", "afterDefensiveOpposedRoll", totals).modifiers
+		check.call(mods.flatBonus == 0 and mods.damageReduction == (2 if defense < 5 else 0),
+			"坚毅披风仅在防御总值较低时减免 2 点伤害，不改变总值")
 	for id: String in ["ashenIronCuirass", "waningMoonCuirass"]:
 		var item := {}
 		check.call(_effect(id, "beforeDamage", {"incoming":0}, item).costs.is_empty()

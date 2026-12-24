@@ -59,6 +59,13 @@ static func resolve(handler: String, rule: Dictionary, rules: Dictionary) -> Dic
 		if values.divisor <= 0:
 			return {}
 		values.hpPercent = 100.0 / values.divisor
+	if handler == "enemies.uncannyFlesh.effects.beforeRoll":
+		# 膨胀把目标值与怪物原始攻击之差加到总值，词条加成另算。
+		if not integer(rule.get("attack")):
+			return {}
+		for step: String in ["second", "third"]:
+			var bonus := int(values[step + "Attack"]) - int(rule.attack)
+			values[step + "Bonus"] = ("−" if bonus < 0 else "+") + str(absi(bonus))
 	if handler == "enemies.dragon.effects.beforeRoll":
 		# 暴怒覆盖基础面数，仍叠加龙鳞。保持与 standard_dice_spec 相同的顺序。
 		var modifiers: Array = rule.get("modifiers", [])

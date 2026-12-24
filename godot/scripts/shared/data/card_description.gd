@@ -43,6 +43,9 @@ static func expand(raw: Dictionary, rules: Dictionary, errors: PackedStringArray
 
 static func _expand_entry(info: Dictionary, rule: Dictionary, catalog: Dictionary, rules: Dictionary,
 		errors: PackedStringArray, path: String) -> void:
+	for key: String in info.get("terms", []):
+		if not catalog.ruleTerms.has(key):
+			errors.append(path + ".terms." + key)
 	if info.has("descriptionBlocks"):
 		info.description = compose(info, rule, catalog, rules)
 	if not info.get("description") is String or info.description.is_empty() \

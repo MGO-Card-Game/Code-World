@@ -42,7 +42,7 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 		if not current.is_empty() and (events.is_empty() or int(events.front().id) > int(current.id)):
 			events = [current] + pending
 		events = Visual.battle_timeline(events)
-		# 中途回座可能只收到本次交锋。先按交接前的回合归档，再随演出推进。
+		# 中途回座可能只收到本次交锋。先按交接前的轮归档，再随演出推进。
 		var advance := Visual.first_of_type(events, "battleRoundAdvanced")
 		_start_round(maxi(1, int(advance.get("fromRound", shown_round))))
 	elif changed_view:
@@ -51,7 +51,7 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 	_log_names = names
 	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "note", "rollA", "rollB",
 		"sides", "dice", "die", "pairMultiplier", "base", "flatBonus", "total", "effectiveDefense", "amount",
-		"hpBefore", "hpAfter", "outcome", "weaponThrow"]
+		"hpBefore", "hpAfter", "outcome", "weaponThrow", "trueDamage"]
 	for event: Dictionary in events:
 		var id := int(event.id)
 		if id <= _last_queued_id:
@@ -95,7 +95,7 @@ func full_text() -> String:
 		if represented.get(note, 0) > 0:
 			represented[note] -= 1
 		else:
-			# 房主补充的文字没有回合号，单独列出，避免误归到最早一回合。
+			# 房主补充的文字没有轮号，单独列出，避免误归到最早一轮。
 			if lines.size() == _event_lines.size():
 				lines.append("补充记录")
 			lines.append(note)
@@ -106,7 +106,7 @@ func _start_round(number: int) -> void:
 	if number <= _round:
 		return
 	_round = number
-	_event_lines.insert(0, "第 %d 回合" % number)
+	_event_lines.insert(0, "第 %d 轮" % number)
 	attack = {}
 	defense = {}
 
@@ -134,7 +134,7 @@ func _record_beat(event: Dictionary) -> bool:
 			line = "%s · %s · 生命 %d → %d" % [_log_names.get(event.targetSide, "旅者"), hit.detail, int(event.hpBefore), int(event.hpAfter)]
 			latest = line
 			if hit.paired:
-				represented_note = "%s 攻击 %d 对 防御 %d，%s受到 %d 点伤害。" % [
+				represented_note = "%s 攻击总值 %d 对 防御总值 %d，%s受到 %d 点伤害。" % [
 					_log_names[attack.side], int(attack.total), int(defense.total), _log_names[event.targetSide], int(event.amount)]
 			# 一次攻防只对应一笔伤害，后续反伤、生命代价等独立结算。
 			attack = {}
@@ -150,7 +150,7 @@ func _record_beat(event: Dictionary) -> bool:
 	if not represented_note.is_empty():
 		_represented_notes[represented_note] = _represented_notes.get(represented_note, 0) + 1
 	if not line.is_empty():
-		# 首行始终是当前回合，回合内的记录按时间倒序排列。
+		# 首行始终是当前轮，轮内的记录按时间倒序排列。
 		_event_lines.insert(1, line)
 	return not line.is_empty()
 
@@ -169,31 +169,35 @@ static func _roll_breakdown(event: Dictionary) -> String:
 		faces.append(str(int(face)))
 		dice_sum += int(face)
 	var role := "攻击" if event.type == "attackRolled" else "防御"
-	if event.has("sides"):
-		role += " " + Values.dice(maxi(1, faces.size()), int(event.sides))
-	var dice := "骰 %s" % " + ".join(faces)
+	var total := "%s总值 %d" % [role, int(event.total)]
+	var dice := " + ".join(faces)
 	if event.has("pairMultiplier") and faces.size() == 2:
-		dice_sum = int(event.die)
 		if faces[0] == faces[1]:
 			dice = "对子 (%s + %s) × %d" % [faces[0], faces[1], int(event.pairMultiplier)]
 		else:
 			dice = "取高(%s, %s)" % [faces[0], faces[1]]
+	if event.has("sides") and not faces.is_empty():
+		dice = "%s（%s）" % [Values.dice(faces.size(), int(event.sides)), dice]
+	# base 已含属性修正，die 为规则实际采用的骰点总值（幸运之枪可能不等于骰面之和）。
+	var points := int(event.get("die", dice_sum))
 	var bonus := int(event.get("flatBonus", 0))
-	var amount := int(event.total)
-	if not faces.is_empty() and event.has("base") and int(event.base) + dice_sum + bonus == amount:
-		var expression := "基础 %d + %s" % [int(event.base), dice]
-		if bonus != 0:
-			expression += " %s 修正 %d" % ["+" if bonus > 0 else "−", absi(bonus)]
-		return "%s · %s = %d" % [role, expression, amount]
-	var parts := PackedStringArray([role])
+	var has_roll := event.has("die") or not faces.is_empty()
+	var parts := PackedStringArray()
 	if event.has("base"):
-		parts.append("基础 %d" % int(event.base))
-	if not faces.is_empty():
-		parts.append(dice)
-	if bonus != 0:
-		parts.append("修正 " + Values.signed(bonus))
-	parts.append("合计 %d" % amount)
-	return " · ".join(parts)
+		parts.append("%s %d" % [role, int(event.base)])
+	if has_roll:
+		parts.append("骰点总值 %d" % points)
+	if has_roll and event.has("base") and int(event.base) + points + bonus == int(event.total):
+		total += " = " + " + ".join(parts)
+		if bonus != 0:
+			total += " %s 修正 %d" % ["+" if bonus > 0 else "−", absi(bonus)]
+	else:
+		# 旧事件缺少分项时只展示已有信息，不补算属性。
+		if bonus != 0:
+			parts.append("修正 " + Values.signed(bonus))
+		if not parts.is_empty():
+			total += " · " + " · ".join(parts)
+	return total if dice.is_empty() else total + " · " + dice
 
 
 ## 伤害用规则结算值，生命变化另记。溢出伤害、保命与减伤都不能从骰差反推。
@@ -220,14 +224,17 @@ static func damage_result(event: Dictionary, offense: Dictionary, guard: Diction
 	if defeated:
 		detail = "造成 %d 点伤害" % amount
 	if paired:
+		var defense_label := "实际抵扣" if event.has("effectiveDefense") else "防御总值"
 		if amount > 0 and atk - def == amount:
-			detail = "攻 %d − 防 %d = %d" % [atk, def, amount]
+			detail = "攻击总值 %d − %s %d = %d" % [atk, defense_label, def, amount]
 			if defeated:
 				detail += " · 造成 %d 点伤害" % amount
 		else:
-			detail = "攻 %d 对 防 %d · %s" % [atk, def, detail]
+			detail = "攻击总值 %d 对 %s %d · %s" % [atk, defense_label, def, detail]
 		if event.has("effectiveDefense"):
 			detail = "里·鬼切 · " + detail
+	if event.get("trueDamage", false):
+		detail = "真实伤害 %d" % amount
 	if event.has("weaponThrow"):
 		var weapon: Dictionary = event.weaponThrow
 		detail = "蛮力投掷 · 收回%s (%s) · %s" % [Catalog.equipment_info(weapon.kind).name, weapon.rarity, detail]

@@ -15,8 +15,9 @@ static func bandit_chief_before_roll(context: Dictionary, parameters: Dictionary
 static func bandit_chief_after_roll(context: Dictionary, parameters: Dictionary) -> void:
 	if not _rolled_max_attack(context):
 		return
-	context.modifiers.bonusDamage += int(parameters["body.body[1].expression.right"])
-	context.addBattleLog.call("山匪头目的重斧砸中要害，额外造成 2 点伤害。")
+	var bonus := int(parameters["body.body[1].expression.right"])
+	context.modifiers.bonusDamage += bonus
+	context.addBattleLog.call("山匪头目的重斧砸中要害，本次伤害 +%d。" % bonus)
 
 
 static func bio_slug_before_damage(context: Dictionary, parameters: Dictionary) -> void:
@@ -32,15 +33,15 @@ static func dragon_before_roll(context: Dictionary, parameters: Dictionary) -> v
 	if context.dieKind == "defense":
 		context.modifiers.flatBonus -= int(parameters["body.body[1].consequent.body[0].expression.right"])
 		context.modifiers.sidesOverride = int(parameters["body.body[1].consequent.body[1].expression.right"])
-		context.addBattleLog.call("暴怒让巨龙放弃防守，本次防御 -2，防御骰恢复为 D6。")
+		context.addBattleLog.call("暴怒让巨龙放弃防守，本次防御总值 −2，防御骰恢复为 D6。")
 		return
 	context.modifiers.flatBonus += int(parameters["body.body[2].expression.right"])
 	context.modifiers.sidesOverride = int(parameters["body.body[3].expression.right"])
-	context.addBattleLog.call("峰顶巨龙陷入暴怒，本次攻击 +2，攻击骰提升为 D8。")
+	context.addBattleLog.call("峰顶巨龙陷入暴怒，本次攻击总值 +2，攻击骰提升为 D8。")
 	if context.ownHp >= int(parameters["body.body[5].test.right"]):
 		return
 	context.modifiers.flatBonus += int(parameters["body.body[6].expression.right"])
-	context.addBattleLog.call("峰顶巨龙进入最终阶段，本次攻击再 +2。")
+	context.addBattleLog.call("峰顶巨龙进入最终阶段，本次攻击总值再 +2。")
 	context.dealDamage.call(int(parameters["body.body[8].expression.arguments[0]"]), "真·巨龙打击")
 
 
@@ -48,14 +49,14 @@ static func frost_fang_before_roll(context: Dictionary, parameters: Dictionary) 
 	if context.dieKind != "attack" or context.ownHp * int(parameters["body.body[0].test.right.left.right"]) <= context.ownMaxHp:
 		return
 	context.modifiers.flatBonus += int(parameters["body.body[1].expression.right"])
-	context.addBattleLog.call("霜牙巨兽亮出霜锋之牙，本次攻击 +2。")
+	context.addBattleLog.call("霜牙巨兽亮出霜锋之牙，本次攻击总值 +2。")
 
 
 static func frost_fang_after_attack(context: Dictionary, parameters: Dictionary) -> void:
 	if context.damageDealt <= int(parameters["body.body[0].test.right"]):
 		return
 	context.penalizeNextPlayerAttack.call(
-		int(parameters["body.body[1].expression.arguments[0]"]), "霜冻之铠散出寒气，玩家下一次攻击 -2。"
+		int(parameters["body.body[1].expression.arguments[0]"]), "霜冻之铠散出寒气，玩家下一次攻击总值 −2。"
 	)
 
 
@@ -63,14 +64,15 @@ static func frost_wraith_before_roll(context: Dictionary, parameters: Dictionary
 	if context.dieKind != "defense" or context.ownHp * int(parameters["body.body[0].test.right.left.right"]) >= context.ownMaxHp:
 		return
 	context.modifiers.flatBonus += int(parameters["body.body[1].expression.right"])
-	context.addBattleLog.call("霜幕笼罩怨灵，本次防御 +2。")
+	context.addBattleLog.call("霜幕笼罩怨灵，本次防御总值 +2。")
 
 
 static func mire_hexer_after_roll(context: Dictionary, parameters: Dictionary) -> void:
 	if not _rolled_max_attack(context):
 		return
-	context.modifiers.bonusDamage += int(parameters["body.body[1].expression.right"])
-	context.addBattleLog.call("腐沼巫兽的蚀骨咒爆发，额外造成 2 点伤害。")
+	var bonus := int(parameters["body.body[1].expression.right"])
+	context.modifiers.bonusDamage += bonus
+	context.addBattleLog.call("腐沼巫兽的蚀骨咒爆发，本次伤害 +%d。" % bonus)
 
 
 static func golem_before_damage(context: Dictionary, parameters: Dictionary) -> void:
@@ -85,8 +87,9 @@ static func golem_before_damage(context: Dictionary, parameters: Dictionary) -> 
 static func mist_spider_after_roll(context: Dictionary, parameters: Dictionary) -> void:
 	if not _rolled_max_attack(context):
 		return
-	context.modifiers.bonusDamage += int(parameters["body.body[2].expression.right"])
-	context.addBattleLog.call("雾毒蜘蛛命中要害，毒素额外造成 1 点伤害。")
+	var bonus := int(parameters["body.body[2].expression.right"])
+	context.modifiers.bonusDamage += bonus
+	context.addBattleLog.call("雾毒蜘蛛命中要害，本次伤害 +%d。" % bonus)
 
 
 static func obsidian_sentinel_before_damage(context: Dictionary, parameters: Dictionary) -> void:
@@ -103,21 +106,22 @@ static func raging_bear_before_roll(context: Dictionary, parameters: Dictionary)
 	if scrolls_used <= int(parameters["body.body[1].test.right"]):
 		return
 	context.modifiers.flatBonus += scrolls_used
-	context.addBattleLog.call("愤怒的熊被 %d 张卷轴激怒，本次攻击 +%d。" % [scrolls_used, scrolls_used])
+	context.addBattleLog.call("愤怒的熊被 %d 张卷轴激怒，本次攻击总值 +%d。" % [scrolls_used, scrolls_used])
 
 
 static func razorback_alpha_before_roll(context: Dictionary, parameters: Dictionary) -> void:
 	if context.dieKind != "attack" or context.ownHp != context.ownMaxHp:
 		return
 	context.modifiers.flatBonus += int(parameters["body.body[1].expression.right"])
-	context.addBattleLog.call("刃脊头狼借势扑杀，本次攻击 +2。")
+	context.addBattleLog.call("刃脊头狼借势扑杀，本次攻击总值 +2。")
 
 
 static func thunder_roc_after_roll(context: Dictionary, parameters: Dictionary) -> void:
 	if not _rolled_max_attack(context):
 		return
-	context.modifiers.bonusDamage += int(parameters["body.body[1].expression.right"])
-	context.addBattleLog.call("撼雷鹏引雷坠击，额外造成 2 点伤害。")
+	var bonus := int(parameters["body.body[1].expression.right"])
+	context.modifiers.bonusDamage += bonus
+	context.addBattleLog.call("撼雷鹏引雷坠击，本次伤害 +%d。" % bonus)
 
 
 static func uncanny_flesh_before_roll(context: Dictionary, parameters: Dictionary) -> void:
@@ -125,7 +129,7 @@ static func uncanny_flesh_before_roll(context: Dictionary, parameters: Dictionar
 		return
 	var target := int(parameters.secondAttack if context.attacksPerformed == 1 else parameters.thirdAttack)
 	context.modifiers.flatBonus += target - int(context.ownBaseAttack)
-	context.addBattleLog.call("诡异肉块膨胀，第 %d 次攻击的基础攻击提高到 %d。" % [context.attacksPerformed + 1, target])
+	context.addBattleLog.call("诡异肉块膨胀，第 %d 次攻击时，攻击总值 %+d。" % [context.attacksPerformed + 1, target - int(context.ownBaseAttack)])
 
 
 static func uncanny_flesh_after_attack(context: Dictionary, parameters: Dictionary) -> void:
@@ -138,4 +142,4 @@ static func watcher_wyvern_before_roll(context: Dictionary, parameters: Dictiona
 	if context.dieKind != "attack" or context.ownHp * int(parameters["body.body[0].test.right.left.right"]) >= context.ownMaxHp:
 		return
 	context.modifiers.flatBonus += int(parameters["body.body[1].expression.right"])
-	context.addBattleLog.call("负伤的看守者飞龙陷入狂怒，本次攻击 +2。")
+	context.addBattleLog.call("负伤的看守者飞龙陷入狂怒，本次攻击总值 +2。")

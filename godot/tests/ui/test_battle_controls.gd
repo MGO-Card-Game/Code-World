@@ -92,9 +92,9 @@ func _test_choices(resolution: String) -> void:
 		for neighbor in action_row:
 			if neighbor != tool:
 				tools_ok = tools_ok and not tool.get_global_rect().intersects(neighbor.get_global_rect())
-	check.call(tools_ok and not panel.has_node("Stage/Round") and panel.log_text.text.begins_with("第 1 回合\n")
+	check.call(tools_ok and not panel.has_node("Stage/Round") and panel.log_text.text.begins_with("第 1 轮\n")
 		and main.game_panel.visible and not main.overlay_host.has_node("DebugSeat"),
-		"棋盘第 39 回合不影响战斗日志从第 1 回合开始，场上无回合牌，右上按钮对齐且可读屏 " + resolution)
+		"棋盘第 39 回合不影响战斗日志从第 1 轮开始，场上无回合牌，右上按钮对齐且可读屏 " + resolution)
 	var badge: Label = main.speed_badge
 	var speed: Button = main.playback_speed
 	Pointer.click_at(window, badge.get_global_rect().get_center())
@@ -158,8 +158,9 @@ func _test_choices(resolution: String) -> void:
 	Pointer.click_button(action)
 	main._process(12.0)
 	await _settle()
-	check.call(panel.log_text.text.begins_with("第 2 回合\n第 1 回合\n") and panel.log_preview.visible and panel.log_preview.text.contains("生命")
-		and not panel.log_preview.text.contains("\n") and panel.log_text.text.contains("基础"), "正常提交后仅预览最近结算 " + resolution)
+	check.call(panel.log_text.text.begins_with("第 2 轮\n第 1 轮\n") and panel.log_preview.visible and panel.log_preview.text.contains("生命")
+		and not panel.log_preview.text.contains("\n") and panel.log_text.text.contains("攻击总值") and panel.log_text.text.contains("防御总值")
+		and panel.log_text.text.contains("骰点总值") and not panel.log_text.text.contains("基础 "), "正常提交后仅预览最近结算 " + resolution)
 	await _test_scrolling(resolution)
 	main._on_leave_room()
 	await _settle()
@@ -228,11 +229,11 @@ func _test_scrolling(resolution: String) -> void:
 func _test_damage() -> void:
 	# 固定攻防骰并运行真实的修正、装备效果及伤害结算。低生命上限用于验证保留 1 点生命的边界。
 	var cases := [
-		[2, 6, "", 20, "防御成功", "格挡", "攻 2 对 防 6 · 伤害 0", "", "block"],
-		[6, 6, "", 20, "防御成功", "格挡", "攻 6 对 防 6 · 伤害 0", "", "tie"],
-		[8, 6, "stoneheartArmor", 20, "伤害抵消", "0", "攻 8 对 防 6 · 实际伤害 0", "本次伤害减少 3", "cancelled"],
-		[3, 6, "blackIronGreatsword", 20, "命中", "−2", "攻 3 对 防 6 · 实际伤害 2", "额外伤害 +2", "bonus"],
-		[8, 2, "waningMoonCuirass", 20, "命中", "−3", "攻 8 对 防 2 · 实际伤害 3", "伤害减半至 3", "reduced"],
+		[2, 6, "", 20, "防御成功", "格挡", "攻击总值 2 对 防御总值 6 · 伤害 0", "", "block"],
+		[6, 6, "", 20, "防御成功", "格挡", "攻击总值 6 对 防御总值 6 · 伤害 0", "", "tie"],
+		[8, 6, "stoneheartArmor", 20, "伤害抵消", "0", "攻击总值 8 对 防御总值 6 · 实际伤害 0", "本次伤害减少 3", "cancelled"],
+		[3, 6, "blackIronGreatsword", 20, "命中", "−2", "攻击总值 3 对 防御总值 6 · 实际伤害 2", "本次伤害 +2", "bonus"],
+		[8, 2, "waningMoonCuirass", 20, "命中", "−3", "攻击总值 8 对 防御总值 2 · 实际伤害 3", "伤害减半至 3", "reduced"],
 		[8, 2, "undyingKingPlate", 2, "命中", "−1", "生命 2 → 1", "保留 1 点生命", "survive"],
 	]
 	for sample: Array in cases:
@@ -299,7 +300,7 @@ func _test_boss(enemy: String, resolution: String) -> void:
 	await _shot(enemy + "-initiative")
 	main._process(2.0)
 	await _settle()
-	check.call(panel.log_text.text.begins_with("第 1 回合\n") and panel.hand.is_visible_in_tree()
+	check.call(panel.log_text.text.begins_with("第 1 轮\n") and panel.hand.is_visible_in_tree()
 		and not panel.hand.get_global_rect().intersects(panel.side_a._hud.get_global_rect()), "首领战日志标明回合，手牌和血量互不遮挡 " + enemy + resolution)
 	await _shot(enemy + "-hand")
 	main._on_leave_room()

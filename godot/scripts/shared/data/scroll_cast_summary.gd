@@ -20,11 +20,11 @@ static func compose(info: Dictionary, effects: Array, context: Dictionary, catal
 		return "%s时恢复 %d 点生命\n本轮%s骰上限 +%d" % [
 			"攻击" if info.category == "attack" else "防守", effects[0].amount, role, effects[1].value]
 	if effects.size() == 2 and effects[0].type == "dieSidesBonus" and effects[1].type == "postRoundSelfHpLoss":
-		return "本次骰子上限 +%d\n轮末若战斗继续\n自损 %d 点生命" % [effects[0].value, effects[1].amount]
+		return "本次骰子上限 +%d\n轮末若战斗继续\n失去 %d 点生命" % [effects[0].value, effects[1].amount]
 	if effects.size() == 2 and effects[0].type == "extraDice" and effects[1].type == "bonusDamageOnMaxRoll":
-		return "攻击骰 +%d 颗\n任一骰掷出最高面\n额外伤害 +%d（一次）" % [effects[0].count, effects[1].amount]
+		return "攻击骰 +%d 颗\n任一骰掷出最高面\n本次伤害 +%d（一次）" % [effects[0].count, effects[1].amount]
 	if effects.size() == 2 and effects[0].type == "maxRoll" and effects[1].type == "flatBonus":
-		return "攻击或防御 +%d\n%s取最高面" % [effects[1].value, Values.first_dice(effects[0].count)]
+		return "攻击总值或\n防御总值 +%d\n%s取最高面" % [effects[1].value, Values.first_dice(effects[0].count)]
 	if effects.size() == 1:
 		var label := _single(effects[0], info, context, catalog)
 		if not label.is_empty():
@@ -40,14 +40,16 @@ static func _single(rule: Dictionary, info: Dictionary, context: Dictionary, cat
 		"minimumRoll": return "每颗骰保底 %d" % rule.value
 		"fixedRoll": return "%s定点 %d" % [Values.first_dice(rule.count), rule.value]
 		"maxRoll": return "%s取最高面" % Values.first_dice(rule.count)
-		"damageReduction": return "攻防伤害 −%d" % rule.amount
-		"directDamage", "preRollDamage": return "%s %d" % [catalog.keywords[rule.type].label, rule.amount]
+		"damageReduction": return "每段普攻减伤 %d" % rule.amount
+		"directDamage": return "造成 %d 点伤害" % rule.amount
+		"preRollDamage": return "造成 %d 点伤害，先扣除防御" % rule.amount
+		"trueDamage": return "造成 %d 点【%s】" % [rule.amount, catalog.keywords.trueDamage.label]
 		"weaponThrow":
 			var hit: Dictionary = context.get("weapon", {})
 			if hit.is_empty():
 				return "需装备武器"
-			return "%s · %s\n直接伤害 %d，保留武器\n战斗继续才普攻" % [catalog.equipment[hit.kind].name, hit.rarity, hit.amount]
-		"mutualHpLoss": return "双方各扣 %d 点生命" % rule.amount
+			return "%s · %s\n%d 点伤害，保留武器\n战斗继续才普攻" % [catalog.equipment[hit.kind].name, hit.rarity, hit.amount]
+		"mutualHpLoss": return "双方各失去 %d 点生命" % rule.amount
 		"dieSides": return "基础面数改为 %d" % rule.sides
 		"targetPlayer":
 			match rule.apply.type:
@@ -67,4 +69,4 @@ static func _fallback(description: String) -> String:
 		if not text.is_empty() and text[-1] not in "。！？；，、：":
 			text += "\n"
 		text += line
-	return text.trim_prefix("本次").trim_suffix("。")
+	return text.trim_suffix("。")

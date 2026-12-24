@@ -95,7 +95,7 @@ func _test_paged_hand() -> void:
 	rail.next.grab_focus()
 	_press_space()
 	check.call(rail.page == 1 and ninth.has_focus() and first.focus_mode == Control.FOCUS_NONE, "turning page focuses a visible card and skips parked cards")
-	check.call(panel.journal_note.is_visible_in_tree() and panel.journal_note.text.contains("本次攻击 +3"), "keyboard focus reveals the full card effect")
+	check.call(panel.journal_note.is_visible_in_tree() and panel.journal_note.text.contains("本次攻击总值 +3"), "keyboard focus reveals the full card effect")
 	_press_space()
 	_broadcast()
 	check.call(rail.page == 1 and ninth.has_focus() and first.button_pressed and second.button_pressed and ninth.button_pressed and _all_full_size(rail), "rebroadcast preserves full-size cards, a multi-page draft and keyboard focus")
@@ -191,7 +191,7 @@ func _test_opening_names() -> void:
 		check.call(alpha > 0 and alpha < 1 and intro.modulate.a == alpha, "重复广播不重播淡出")
 		main._process(0.1 / rate)
 		check.call(not intro.visible and panel.initiative.visible and not a.total.visible and not b.total.visible
-			and not a.attack_ring_visible and not b.attack_ring_visible and panel.log_text.text == "第 1 回合",
+			and not a.attack_ring_visible and not b.attack_ring_visible and panel.log_text.text == "第 1 轮",
 			"700ms 后先攻骰同时滚动，落定前不透露胜方和修正结果")
 		main._process(0.35 / rate)
 		check.call(a.total.text == "8" and b.total.text == "3" and a.attack_ring_visible and not b.attack_ring_visible
@@ -210,7 +210,7 @@ func _test_opening_names() -> void:
 		main.playback_speed.button_pressed = false
 		_broadcast()
 		check.call(not intro.visible and not panel.initiative.visible and not a._dice_stack.visible and not b._dice_stack.visible
-			and not main.playback.is_playing() and panel.log_text.text.count("第 1 回合") == 1
+			and not main.playback.is_playing() and panel.log_text.text.count("第 1 轮") == 1
 			and a.attack_ring_visible, "自然结束、内部收尾或切席后保留金圈，日志只记一次回合")
 		b.inspect_button.grab_focus()
 		check.call(b.status_hint.is_visible_in_tree() and b.status_hint.text == b.actor_name + " · 防守方"

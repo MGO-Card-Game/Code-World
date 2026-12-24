@@ -22,7 +22,10 @@
         }
       ],
       "enabled": true,
-      "name": "龙鳞护体"
+      "name": "龙鳞护体",
+      "terms": [
+        "defense"
+      ]
     },
     "favoredByFate": {
       "descriptionBlocks": [
@@ -42,7 +45,10 @@
         }
       ],
       "enabled": true,
-      "name": "巨人之力"
+      "name": "巨人之力",
+      "terms": [
+        "attack"
+      ]
     },
     "midasTouch": {
       "descriptionBlocks": [
@@ -143,7 +149,7 @@
       "descriptionBlocks": [
         {
           "hook": "beforeRoll",
-          "text": "自身生命低于上限的 {hpPercent}% 时，攻击 +{bonus}。"
+          "text": "自身生命低于上限的 {hpPercent}% 时，攻击总值 +{bonus}。"
         }
       ],
       "keywords": [],
@@ -197,14 +203,15 @@
       "descriptionBlocks": [
         {
           "hook": "afterRoll",
-          "text": "攻击时，额外伤害 +{bonusDamage}。"
+          "text": "攻击时，本次伤害 +{bonusDamage}。"
         }
       ],
-      "keywords": [
-        "ignoreDefense"
-      ],
+      "keywords": [],
       "name": "淬毒的",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "damage"
+      ]
     },
     "vigorous": {
       "descriptionBlocks": [
@@ -225,13 +232,14 @@
           "descriptionBlocks": [
             {
               "hook": "afterRoll",
-              "text": "任一攻击骰掷出最高面时，额外伤害 +{bonusDamage}。"
+              "text": "任一攻击骰掷出最高面时，本次伤害 +{bonusDamage}。"
             }
           ],
-          "keywords": [
-            "ignoreDefense"
-          ],
-          "name": "重斧"
+          "keywords": [],
+          "name": "重斧",
+          "terms": [
+            "damage"
+          ]
         },
         {
           "descriptionBlocks": [
@@ -261,12 +269,10 @@
           "descriptionBlocks": [
             {
               "hook": "beforeDamage",
-              "text": "单次受到的伤害上限为 {cap} 点。"
+              "text": "每次最多受到 {cap} 点伤害。"
             }
           ],
-          "keywords": [
-            "damageCap"
-          ],
+          "keywords": [],
           "name": "凝胶质"
         }
       ],
@@ -334,7 +340,11 @@
           "descriptionBlocks": [
             {
               "hook": "beforeRoll",
-              "text": "生命低于 {rageHp} 点时，攻击 +{attack}，攻击骰改为 D{attackSides}。防御 −{defenseLoss}，防御骰恢复为 D{defenseSides}。"
+              "text": "生命低于 {rageHp} 点时，攻击总值 +{attack}，攻击骰改为 D{attackSides}。"
+            },
+            {
+              "hook": "beforeRoll",
+              "text": "防御总值 −{defenseLoss}，防御骰恢复为 D{defenseSides}。"
             }
           ],
           "keywords": [],
@@ -344,16 +354,17 @@
           "descriptionBlocks": [
             {
               "hook": "beforeRoll",
-              "text": "生命低于 {strikeHp} 点时，攻击再 +{strikeAttack}。"
+              "text": "生命低于 {strikeHp} 点时，攻击总值再 +{strikeAttack}。"
             },
             {
               "hook": "beforeRoll",
-              "text": "每次攻击掷骰前造成 {strikeDamage} 点掷骰前伤害，扣除目标当前防御，最低为 0，再结算受击装备。"
+              "text": "每次攻击掷骰前，造成 {strikeDamage} 点伤害。"
+            },
+            {
+              "text": "先扣除目标当前防御，最低为 0，再结算受击装备。"
             }
           ],
-          "keywords": [
-            "preRollDamage"
-          ],
+          "keywords": [],
           "name": "真·巨龙打击"
         }
       ],
@@ -374,7 +385,7 @@
           "descriptionBlocks": [
             {
               "hook": "beforeRoll",
-              "text": "自身生命高于上限的 {hpPercent}% 时，攻击 +{bonus}。"
+              "text": "自身生命高于上限的 {hpPercent}% 时，攻击总值 +{bonus}。"
             }
           ],
           "keywords": [],
@@ -384,7 +395,7 @@
           "descriptionBlocks": [
             {
               "hook": "afterAttack",
-              "text": "每次对玩家造成伤害时，玩家下一次攻击 −{penalty}。"
+              "text": "每次对玩家造成伤害时，玩家下一次攻击总值 −{penalty}。"
             }
           ],
           "keywords": [],
@@ -408,7 +419,7 @@
           "descriptionBlocks": [
             {
               "hook": "beforeRoll",
-              "text": "自身生命低于上限的 {hpPercent}% 时，防御 +{bonus}。"
+              "text": "自身生命低于上限的 {hpPercent}% 时，防御总值 +{bonus}。"
             }
           ],
           "keywords": [],
@@ -469,13 +480,14 @@
           "descriptionBlocks": [
             {
               "hook": "afterRoll",
-              "text": "任一攻击骰掷出最高面时，额外伤害 +{bonusDamage}。"
+              "text": "任一攻击骰掷出最高面时，本次伤害 +{bonusDamage}。"
             }
           ],
-          "keywords": [
-            "ignoreDefense"
-          ],
-          "name": "蚀骨咒"
+          "keywords": [],
+          "name": "蚀骨咒",
+          "terms": [
+            "damage"
+          ]
         }
       ],
       "attack": 4,
@@ -495,13 +507,14 @@
           "descriptionBlocks": [
             {
               "hook": "afterRoll",
-              "text": "任一攻击骰掷出最高面时，额外伤害 +{bonusDamage}。"
+              "text": "任一攻击骰掷出最高面时，本次伤害 +{bonusDamage}。"
             }
           ],
-          "keywords": [
-            "ignoreDefense"
-          ],
-          "name": "毒牙"
+          "keywords": [],
+          "name": "毒牙",
+          "terms": [
+            "damage"
+          ]
         }
       ],
       "attack": 3,
@@ -521,12 +534,10 @@
           "descriptionBlocks": [
             {
               "hook": "beforeDamage",
-              "text": "单次受到的伤害上限为 {cap} 点。"
+              "text": "每次最多受到 {cap} 点伤害。"
             }
           ],
-          "keywords": [
-            "damageCap"
-          ],
+          "keywords": [],
           "name": "黑曜躯壳"
         }
       ],
@@ -546,7 +557,7 @@
         {
           "descriptionBlocks": [
             {
-              "text": "玩家本场每使用一张卷轴，熊的攻击 +1。"
+              "text": "玩家本场每使用一张卷轴，熊的攻击总值 +1。"
             }
           ],
           "keywords": [],
@@ -570,7 +581,7 @@
           "descriptionBlocks": [
             {
               "hook": "beforeRoll",
-              "text": "自身生命全满时，攻击 +{bonus}。"
+              "text": "自身生命全满时，攻击总值 +{bonus}。"
             }
           ],
           "keywords": [],
@@ -633,13 +644,14 @@
           "descriptionBlocks": [
             {
               "hook": "afterRoll",
-              "text": "任一攻击骰掷出最高面时，额外伤害 +{bonusDamage}。"
+              "text": "任一攻击骰掷出最高面时，本次伤害 +{bonusDamage}。"
             }
           ],
-          "keywords": [
-            "ignoreDefense"
-          ],
-          "name": "雷坠"
+          "keywords": [],
+          "name": "雷坠",
+          "terms": [
+            "damage"
+          ]
         }
       ],
       "attack": 8,
@@ -669,7 +681,7 @@
           "descriptionBlocks": [
             {
               "hook": "beforeRoll",
-              "text": "第 2 次攻击时基础攻击提高到 {secondAttack}，第 3 次攻击时提高到 {thirdAttack}。"
+              "text": "第 2 次攻击时，攻击总值 {secondBonus}。第 3 次攻击时，攻击总值 {thirdBonus}。"
             }
           ],
           "keywords": [],
@@ -693,7 +705,7 @@
           "descriptionBlocks": [
             {
               "hook": "beforeRoll",
-              "text": "自身生命低于上限的 {hpPercent}% 时，攻击 +{bonus}。"
+              "text": "自身生命低于上限的 {hpPercent}% 时，攻击总值 +{bonus}。"
             }
           ],
           "keywords": [],
@@ -752,15 +764,17 @@
       "descriptionBlocks": [
         {
           "hook": "afterRoll",
-          "text": "每颗攻击骰取低。每次攻击额外伤害 +{bonusDamage}。"
+          "text": "攻击时，每颗攻击骰取低，本次伤害 +{bonusDamage}。"
         }
       ],
       "keywords": [
-        "takeLow",
-        "ignoreDefense"
+        "takeLow"
       ],
       "name": "黑铁巨剑",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "damage"
+      ]
     },
     "blackSunShard": {
       "category": "accessory",
@@ -770,12 +784,10 @@
           "modifiers": true
         },
         {
-          "text": "每使用 1 张卷轴，自损 1 点生命。"
+          "text": "每使用 1 张卷轴，失去 1 点生命。"
         }
       ],
-      "keywords": [
-        "selfCost"
-      ],
+      "keywords": [],
       "name": "黑日碎片",
       "rarity": "SR"
     },
@@ -828,15 +840,17 @@
           "modifiers": true
         },
         {
-          "text": "攻击时，若比点胜出，额外伤害 +1 或 +2，各 50%。"
+          "text": "攻击时，若你的攻击总值高于对方的防御总值，本次伤害 +1 或 +2，各 50%。"
         }
       ],
-      "keywords": [
-        "compareRolls",
-        "ignoreDefense"
-      ],
+      "keywords": [],
       "name": "嗜血战甲",
-      "rarity": "SR"
+      "rarity": "SR",
+      "terms": [
+        "attackTotal",
+        "defenseTotal",
+        "damage"
+      ]
     },
     "borderLeather": {
       "category": "armor",
@@ -882,14 +896,15 @@
           "modifiers": true
         },
         {
-          "text": "对精英怪、带词条的漫游怪或阶段首领，额外伤害 +3。"
+          "text": "对精英怪、带词条的漫游怪或阶段首领，本次伤害 +3。"
         }
       ],
-      "keywords": [
-        "ignoreDefense"
-      ],
+      "keywords": [],
       "name": "寒铁长枪",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "damage"
+      ]
     },
     "crackedBulwark": {
       "category": "armor",
@@ -988,12 +1003,15 @@
           "modifiers": true
         },
         {
-          "text": "下次防御增加本次攻击骰点总值的 50%，向下取整。"
+          "text": "攻击时，将骰点总值的 50% 加到下次防御总值，向下取整。"
         }
       ],
       "keywords": [],
       "name": "回响之剑",
-      "rarity": "SR"
+      "rarity": "SR",
+      "terms": [
+        "rollTotal"
+      ]
     },
     "engravedArmlet": {
       "category": "accessory",
@@ -1047,12 +1065,15 @@
         },
         {
           "hook": "beforeRoll",
-          "text": "本场每使用 1 张卷轴，攻击 +{bonusPerScroll}，最多 +{maxBonus}。计入本次已用的卷轴。"
+          "text": "本场每使用 1 张卷轴，攻击总值 +{bonusPerScroll}，最多 +{maxBonus}。计入本次已用的卷轴。"
         }
       ],
       "keywords": [],
       "name": "破阵长柄斧",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "attackTotal"
+      ]
     },
     "frayedBracers": {
       "category": "accessory",
@@ -1062,12 +1083,10 @@
           "modifiers": true
         },
         {
-          "text": "每使用 1 张卷轴，自损 1 点生命。"
+          "text": "每使用 1 张卷轴，失去 1 点生命。"
         }
       ],
-      "keywords": [
-        "selfCost"
-      ],
+      "keywords": [],
       "name": "破损护腕",
       "rarity": "N"
     },
@@ -1112,7 +1131,10 @@
       ],
       "keywords": [],
       "name": "逆风长靴",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "attack"
+      ]
     },
     "heavyBulwark": {
       "category": "armor",
@@ -1219,12 +1241,15 @@
         },
         {
           "hook": "beforeRoll",
-          "text": "防御总值低于对方攻击总值时，承受全额攻击伤害，防御不抵扣。"
+          "text": "对方攻击总值高于你的防御总值时，防御不抵扣，承受全额伤害。"
         }
       ],
       "keywords": [],
       "name": "幸运披风",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "defenseTotal"
+      ]
     },
     "lureHorn": {
       "category": "accessory",
@@ -1275,12 +1300,15 @@
           "modifiers": true
         },
         {
-          "text": "首颗攻击骰为 1 或 2 时，下次攻击 +2。"
+          "text": "首颗攻击骰为 1 或 2 时，下次攻击总值 +2。"
         }
       ],
       "keywords": [],
       "name": "蓄势战锤",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "attackTotal"
+      ]
     },
     "luckySpear": {
       "category": "weapon",
@@ -1303,12 +1331,15 @@
           "modifiers": true
         },
         {
-          "text": "目标生命低于上限的 50% 时，本次攻击 +1。"
+          "text": "目标生命低于上限的 50% 时，本次攻击总值 +1。"
         }
       ],
       "keywords": [],
       "name": "猎魔短刃",
-      "rarity": "N"
+      "rarity": "N",
+      "terms": [
+        "attackTotal"
+      ]
     },
     "namelessKnightArmor": {
       "category": "armor",
@@ -1334,12 +1365,16 @@
         },
         {
           "hook": "beforeRoll",
-          "text": "对方基础攻击高于自身基础防御时，本次防御 +{defenseBonus}。"
+          "text": "对方基础攻击高于自身基础防御时，本次防御总值 +{defenseBonus}。"
         }
       ],
       "keywords": [],
       "name": "缄誓披风",
-      "rarity": "SR"
+      "rarity": "SR",
+      "terms": [
+        "baseAttack",
+        "baseDefense"
+      ]
     },
     "oldKnightSword": {
       "category": "weapon",
@@ -1349,15 +1384,17 @@
           "modifiers": true
         },
         {
-          "text": "任一攻击骰掷出最高面时，额外伤害 +1。"
+          "text": "任一攻击骰掷出最高面时，本次伤害 +1。"
         }
       ],
       "keywords": [
-        "highestFace",
-        "ignoreDefense"
+        "highestFace"
       ],
       "name": "旧骑士长剑",
-      "rarity": "N"
+      "rarity": "N",
+      "terms": [
+        "damage"
+      ]
     },
     "oldLeatherBoots": {
       "category": "shoes",
@@ -1395,12 +1432,15 @@
           "modifiers": true
         },
         {
-          "text": "普通攻击时，对方防御总值减半，向下取整。"
+          "text": "普通攻击时，按对方防御总值的一半抵扣，向下取整。"
         }
       ],
       "keywords": [],
       "name": "里·鬼切",
-      "rarity": "PR"
+      "rarity": "PR",
+      "terms": [
+        "defenseTotal"
+      ]
     },
     "parryShield": {
       "category": "armor",
@@ -1460,12 +1500,16 @@
       "descriptionBlocks": [
         {
           "hook": "beforeRoll",
-          "text": "若你在本次攻防使用卷轴，对应的攻击或防御 +{bonus}。多张只触发 1 次。"
+          "text": "若你在本次攻防使用卷轴，本次攻击总值或防御总值 +{bonus}。多张只触发 1 次。"
         }
       ],
       "keywords": [],
       "name": "共鸣铃",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "attackTotal",
+        "defenseTotal"
+      ]
     },
     "reverseHourglass": {
       "category": "accessory",
@@ -1488,14 +1532,16 @@
         },
         {
           "hook": "afterDefensiveOpposedRoll",
-          "text": "防守时，若比点胜出，下次攻击 +{bonus}。不可叠加。"
+          "text": "防守时，若你的防御总值高于对方的攻击总值，下次攻击总值 +{bonus}。不可叠加。"
         }
       ],
-      "keywords": [
-        "compareRolls"
-      ],
+      "keywords": [],
       "name": "回锋鸢盾",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "attackTotal",
+        "defenseTotal"
+      ]
     },
     "runnersBoots": {
       "category": "shoes",
@@ -1522,7 +1568,10 @@
       ],
       "keywords": [],
       "name": "拾荒者背袋",
-      "rarity": "N"
+      "rarity": "N",
+      "terms": [
+        "defenseTotal"
+      ]
     },
     "scoutShortbow": {
       "category": "weapon",
@@ -1533,12 +1582,15 @@
         },
         {
           "hook": "beforeRoll",
-          "text": "本场首次攻击时，本次攻击 +{bonus}。"
+          "text": "本场首次攻击时，本次攻击总值 +{bonus}。"
         }
       ],
       "keywords": [],
       "name": "斥候短弓",
-      "rarity": "N"
+      "rarity": "N",
+      "terms": [
+        "attackTotal"
+      ]
     },
     "shadowlessSword": {
       "category": "weapon",
@@ -1546,15 +1598,17 @@
       "descriptionBlocks": [
         {
           "hook": "afterOpposedRoll",
-          "text": "攻击时，若比点胜出，额外伤害 +{bonusDamage}。"
+          "text": "攻击时，若你的攻击总值高于对方的防御总值，本次伤害 +{bonusDamage}。"
         }
       ],
-      "keywords": [
-        "compareRolls",
-        "ignoreDefense"
-      ],
+      "keywords": [],
       "name": "无影剑",
-      "rarity": "SR"
+      "rarity": "SR",
+      "terms": [
+        "attackTotal",
+        "defenseTotal",
+        "damage"
+      ]
     },
     "shield": {
       "category": "armor",
@@ -1566,7 +1620,10 @@
       ],
       "keywords": [],
       "name": "木盾",
-      "rarity": "N"
+      "rarity": "N",
+      "terms": [
+        "defense"
+      ]
     },
     "shieldbreakerMace": {
       "category": "weapon",
@@ -1577,15 +1634,17 @@
         },
         {
           "hook": "afterOpposedRoll",
-          "text": "攻击时，若比点落败，额外伤害 +{bonusDamage}。"
+          "text": "攻击时，若你的攻击总值低于对方的防御总值，本次伤害 +{bonusDamage}。"
         }
       ],
-      "keywords": [
-        "compareRolls",
-        "ignoreDefense"
-      ],
+      "keywords": [],
       "name": "破盾钉锤",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "attackTotal",
+        "defenseTotal",
+        "damage"
+      ]
     },
     "sigilCarversKnife": {
       "category": "weapon",
@@ -1615,12 +1674,10 @@
         },
         {
           "hook": "beforeDamage",
-          "text": "单次受伤的伤害上限为 {damageCap}。"
+          "text": "每次最多受到 {damageCap} 点伤害。"
         }
       ],
-      "keywords": [
-        "damageCap"
-      ],
+      "keywords": [],
       "name": "粘液服",
       "rarity": "SR"
     },
@@ -1661,14 +1718,18 @@
           "modifiers": true
         },
         {
-          "text": "防守时，若比点落败，本次防御 +2。"
+          "hook": "afterDefensiveOpposedRoll",
+          "text": "防守时，若你的防御总值低于对方的攻击总值，本次受到的伤害 −{reduction}。"
         }
       ],
-      "keywords": [
-        "compareRolls"
-      ],
+      "keywords": [],
       "name": "坚毅披风",
-      "rarity": "PR"
+      "rarity": "PR",
+      "terms": [
+        "attackTotal",
+        "defenseTotal",
+        "damage"
+      ]
     },
     "stoneRing": {
       "category": "accessory",
@@ -1676,7 +1737,7 @@
       "descriptionBlocks": [
         {
           "hook": "beforeDamage",
-          "text": "每轮防守时合计至多受到 {roundCap} 点伤害。对方卷轴和多段攻击共用此上限。"
+          "text": "每轮防守时累计最多受到 {roundCap} 点伤害。对方的卷轴、技能和各段攻击共用此上限。"
         }
       ],
       "keywords": [],
@@ -1692,7 +1753,7 @@
         },
         {
           "hook": "beforeRoll",
-          "text": "自身每次普通攻击造成的伤害 −{penalty}，最低为 0。"
+          "text": "自身进行普通攻击时，本次伤害 −{penalty}，最低为 0。"
         }
       ],
       "keywords": [],
@@ -1707,7 +1768,7 @@
           "modifiers": true
         },
         {
-          "text": "任一防御骰掷出 1 时，本次攻防受到的伤害 −3。"
+          "text": "任一防御骰掷出 1 时，本次受到的伤害 −3。"
         }
       ],
       "keywords": [],
@@ -1737,12 +1798,16 @@
           "modifiers": true
         },
         {
-          "text": "开战时随机获得攻击 +3 或防御 +3，各 50%，持续至战斗结束。"
+          "text": "开战时随机获得攻击总值 +3 或防御总值 +3，各 50%，持续至战斗结束。"
         }
       ],
       "keywords": [],
       "name": "逐日靴",
-      "rarity": "PR"
+      "rarity": "PR",
+      "terms": [
+        "attackTotal",
+        "defenseTotal"
+      ]
     },
     "sword": {
       "category": "weapon",
@@ -1754,7 +1819,10 @@
       ],
       "keywords": [],
       "name": "铁剑",
-      "rarity": "N"
+      "rarity": "N",
+      "terms": [
+        "attack"
+      ]
     },
     "throneBreaker": {
       "category": "weapon",
@@ -1822,12 +1890,16 @@
         },
         {
           "hook": "afterRoll",
-          "text": "本次掷出至少 {minimumDice} 颗攻击骰或防御骰时，对应的攻击或防御 +{bonus}。"
+          "text": "本次掷出至少 {minimumDice} 颗攻击骰或防御骰时，本次攻击总值或防御总值 +{bonus}。"
         }
       ],
       "keywords": [],
       "name": "双环玉佩",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "attackTotal",
+        "defenseTotal"
+      ]
     },
     "twinRapier": {
       "category": "weapon",
@@ -1837,12 +1909,15 @@
           "modifiers": true
         },
         {
-          "text": "若本次与上次攻击的首颗骰点不同，本次攻击 +1。首次攻击不触发。"
+          "text": "若本次与上次攻击的首颗骰点不同，本次攻击总值 +1。首次攻击不触发。"
         }
       ],
       "keywords": [],
       "name": "双生刺剑",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "attackTotal"
+      ]
     },
     "ultimateWall": {
       "category": "armor",
@@ -1885,12 +1960,15 @@
         },
         {
           "hook": "beforeRoll",
-          "text": "仅战斗第 1 轮由你先攻时，本次攻击 +{bonus}。"
+          "text": "仅战斗第 1 轮由你先攻时，本次攻击总值 +{bonus}。"
         }
       ],
       "keywords": [],
       "name": "先锋马靴",
-      "rarity": "R"
+      "rarity": "R",
+      "terms": [
+        "attackTotal"
+      ]
     },
     "veteransMarchBoots": {
       "category": "shoes",
@@ -1901,12 +1979,16 @@
         },
         {
           "hook": "beforeRoll",
-          "text": "仅战斗第 {firstRound}～{lastRound} 轮，攻击和防御各 +{bonus}。"
+          "text": "仅战斗第 {firstRound}～{lastRound} 轮，攻击总值和防御总值各 +{bonus}。"
         }
       ],
       "keywords": [],
       "name": "士兵行军靴",
-      "rarity": "N"
+      "rarity": "N",
+      "terms": [
+        "attackTotal",
+        "defenseTotal"
+      ]
     },
     "waningMoonCuirass": {
       "category": "armor",
@@ -1931,15 +2013,19 @@
           "modifiers": true
         },
         {
-          "text": "任一攻击骰掷出 1 时，下次防御 +3。"
+          "text": "任一攻击骰掷出 1 时，下次防御总值 +3。"
         },
         {
-          "text": "任一防御骰掷出 1 时，下次攻击 +3。"
+          "text": "任一防御骰掷出 1 时，下次攻击总值 +3。"
         }
       ],
       "keywords": [],
       "name": "战鼓耳坠",
-      "rarity": "SR"
+      "rarity": "SR",
+      "terms": [
+        "attackTotal",
+        "defenseTotal"
+      ]
     },
     "warcasterPauldron": {
       "category": "armor",
@@ -2007,12 +2093,15 @@
       "descriptionBlocks": [
         {
           "hook": "afterRoll",
-          "text": "首颗攻击骰为奇数时，本次攻击 +{bonus}。"
+          "text": "首颗攻击骰为奇数时，本次攻击总值 +{bonus}。"
         }
       ],
       "keywords": [],
       "name": "狼牙坠",
-      "rarity": "N"
+      "rarity": "N",
+      "terms": [
+        "attackTotal"
+      ]
     },
     "wornIronArmor": {
       "category": "armor",
@@ -2046,17 +2135,12 @@
     }
   },
   "keywordOrder": [
-    "compareRolls",
     "highestFace",
     "rollFloor",
     "fixedRoll",
     "takeHigh",
     "takeLow",
-    "ignoreDefense",
-    "directDamage",
-    "preRollDamage",
-    "damageCap",
-    "selfCost",
+    "trueDamage",
     "battleOnly",
     "eliteOnly",
     "needsTarget",
@@ -2071,26 +2155,6 @@
       "label": "本场战斗限定",
       "rule": "仅在本场战斗中使用，不占常驻手牌上限，不能交易或出售，战斗结束时移除。",
       "tag": true
-    },
-    "compareRolls": {
-      "label": "比点",
-      "rule": "只比较双方的骰点总值，不计属性和固定加值。点数高者胜出，低者落败，平点时两者均不触发。",
-      "forms": [
-        "比点胜出",
-        "比点落败"
-      ]
-    },
-    "damageCap": {
-      "label": "伤害上限",
-      "rule": "指定范围内的单次伤害最多为此值。仅限本次攻防时，不限制直接伤害和掷骰前伤害。"
-    },
-    "directDamage": {
-      "label": "直接伤害",
-      "rule": "立即结算，无视目标防御和防御骰。本次攻防的减伤不参与，受击减伤、伤害上限和保命效果仍生效。"
-    },
-    "preRollDamage": {
-      "label": "掷骰前伤害",
-      "rule": "掷骰前先扣除目标当前防御，最低为 0，再结算受击装备。防御骰和本次攻防减伤不参与。"
     },
     "eliteOnly": {
       "label": "精英与首领限定",
@@ -2107,10 +2171,6 @@
     },
     "highestFace": {
       "term": "highestFace"
-    },
-    "ignoreDefense": {
-      "label": "额外伤害",
-      "rule": "在攻防差上追加，攻防差为 0 时也生效。仍受减伤和伤害上限影响。"
     },
     "needsTarget": {
       "label": "需选目标",
@@ -2135,10 +2195,6 @@
       "label": "保底",
       "rule": "低于指定值的骰点提高至该值，不超过最高面。"
     },
-    "selfCost": {
-      "label": "自损",
-      "rule": "直接扣除生命，不能减免，不触发受伤效果。战斗中可以致命，地图上至少保留 1 点生命。"
-    },
     "skipsPath": {
       "label": "传送",
       "rule": "跳过沿途效果。途中的营地不回血，守关门不计圈。落点照常结算。"
@@ -2150,6 +2206,10 @@
     "takeLow": {
       "label": "取低",
       "rule": "每颗骰掷 2 次，保留较低的点数。与取高同时生效时优先取低。"
+    },
+    "trueDamage": {
+      "label": "真实伤害",
+      "rule": "无视防御、减伤和伤害上限，不触发普通受击效果。致命时仍可触发保命效果。"
     }
   },
   "mapEvents": {
@@ -2363,7 +2423,7 @@
       "aliases": [],
       "group": "stat",
       "label": "攻击",
-      "rule": "计入攻击总值的属性。固定攻击加值不改变骰点。"
+      "rule": "基础攻击加上装备、赐福、词条等属性修正后的当前值。用于计算攻击总值。"
     },
     "attackDiceCount": {
       "aliases": [],
@@ -2375,7 +2435,7 @@
       "aliases": [],
       "group": "die",
       "label": "攻击骰",
-      "rule": "攻击方在一次攻击中投掷的骰子。骰点总值再加攻击等修正，与对方防御比较。"
+      "rule": "攻击方掷出的骰子。结算后的骰点总值计入攻击总值。"
     },
     "attackDieLimit": {
       "aliases": [
@@ -2389,7 +2449,19 @@
       "aliases": [],
       "group": "result",
       "label": "攻击总值",
-      "rule": "攻击、攻击骰点总值和本次攻击加值之和。"
+      "rule": "攻击、攻击方骰点总值与本次总值修正之和。"
+    },
+    "baseAttack": {
+      "aliases": [],
+      "group": "stat",
+      "label": "基础攻击",
+      "rule": "角色初始攻击与永久成长、事件对基础值的调整之和。不含装备、赐福、怪物词条和临时修正。"
+    },
+    "baseDefense": {
+      "aliases": [],
+      "group": "stat",
+      "label": "基础防御",
+      "rule": "角色初始防御与永久成长、事件对基础值的调整之和。不含装备、赐福、怪物词条和临时修正。"
     },
     "baseSides": {
       "aliases": [],
@@ -2406,11 +2478,17 @@
       "label": "战斗骰上限",
       "rule": "当前使用的攻击骰或防御骰的上限，不含先攻骰和移动骰。"
     },
+    "damage": {
+      "aliases": [],
+      "group": "result",
+      "label": "伤害",
+      "rule": "「本次伤害 +N」加在攻防差上，差值为 0 也生效。「造成 N 点伤害」单独结算，默认不扣防御。两者均按适用的减伤、上限和受击效果结算。"
+    },
     "defense": {
       "aliases": [],
       "group": "stat",
       "label": "防御",
-      "rule": "计入防御总值的属性。防御能抵消掷骰前伤害，不能抵消直接伤害。"
+      "rule": "基础防御加上装备、赐福、词条等属性修正后的当前值。用于计算防御总值。技能单独扣除防御时只用此值。"
     },
     "defenseDiceCount": {
       "aliases": [],
@@ -2422,7 +2500,7 @@
       "aliases": [],
       "group": "die",
       "label": "防御骰",
-      "rule": "防守方在一次攻击中投掷的骰子。骰点总值再加防御等修正，用来抵消攻击。"
+      "rule": "防守方掷出的骰子。结算后的骰点总值计入防御总值。"
     },
     "defenseDieLimit": {
       "aliases": [
@@ -2436,7 +2514,7 @@
       "aliases": [],
       "group": "result",
       "label": "防御总值",
-      "rule": "防御、防御骰点总值和本次防御加值之和。"
+      "rule": "防御、防守方骰点总值与本次总值修正之和。"
     },
     "dieFace": {
       "aliases": [],
@@ -2448,7 +2526,7 @@
       "aliases": [],
       "group": "result",
       "label": "攻防差",
-      "rule": "攻击总值减去防御总值，最低为 0。"
+      "rule": "攻击总值减去实际抵扣的防御值，最低为 0。通常按防御总值抵扣。"
     },
     "highestFace": {
       "aliases": [],
@@ -2513,7 +2591,7 @@
       ],
       "group": "result",
       "label": "骰点总值",
-      "rule": "本次所有骰点之和，不含属性和固定加值。"
+      "rule": "按本次掷骰规则得到的点数，通常是各颗骰点之和。不计属性和总值修正。"
     },
     "round": {
       "aliases": [],
@@ -2667,7 +2745,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "需武器。按当前品质 N/R/SR/PR 造成 {N}/{R}/{SR}/{PR} 点直接伤害。"
+          "text": "需武器。按当前品质 N/R/SR/PR 造成 {N}/{R}/{SR}/{PR} 点伤害。"
         },
         {
           "text": "保留武器。若战斗继续，再进行普通攻击。"
@@ -2677,9 +2755,7 @@
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
-      "keywords": [
-        "directDamage"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "蛮力投掷",
       "needsTarget": false,
@@ -2689,6 +2765,9 @@
       "teleportMaxDistance": null,
       "timings": [
         "beforeAttackRoll"
+      ],
+      "terms": [
+        "damage"
       ]
     },
     "caltrop": {
@@ -2784,7 +2863,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次攻击额外伤害 +{bonusDamage}。"
+          "text": "本次伤害 +{bonusDamage}。"
         }
       ],
       "drawable": true,
@@ -2792,8 +2871,7 @@
       "group": "combatSwing",
       "healsHp": false,
       "keywords": [
-        "eliteOnly",
-        "ignoreDefense"
+        "eliteOnly"
       ],
       "mapConfig": "none",
       "name": "斩首命令",
@@ -2804,6 +2882,9 @@
       "teleportMaxDistance": null,
       "timings": [
         "beforeAttackRoll"
+      ],
+      "terms": [
+        "damage"
       ]
     },
     "defenseDrum": {
@@ -2867,7 +2948,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次攻防受到的伤害 −{amount}，最低为 0。"
+          "text": "本轮每次受到普通攻击时，伤害 −{amount}，最低为 0。"
         }
       ],
       "drawable": true,
@@ -2893,16 +2974,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "向对方造成 {amount} 点直接伤害。"
+          "text": "向对方造成 {amount} 点伤害。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
-      "keywords": [
-        "directDamage"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "巨龙打击",
       "needsTarget": false,
@@ -2913,6 +2992,9 @@
       "timings": [
         "beforeAttackRoll",
         "beforeDefenseRoll"
+      ],
+      "terms": [
+        "damage"
       ]
     },
     "duelContract": {
@@ -3126,7 +3208,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次攻击 +{value}。"
+          "text": "本次攻击总值 +{value}。"
         },
         {
           "effect": 1,
@@ -3147,6 +3229,9 @@
       "teleportMaxDistance": null,
       "timings": [
         "beforeAttackRoll"
+      ],
+      "terms": [
+        "attackTotal"
       ]
     },
     "gameMeat": {
@@ -3186,7 +3271,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次防御 +{value}。"
+          "text": "本次防御总值 +{value}。"
         }
       ],
       "drawable": true,
@@ -3203,6 +3288,9 @@
       "teleportMaxDistance": null,
       "timings": [
         "beforeDefenseRoll"
+      ],
+      "terms": [
+        "defenseTotal"
       ]
     },
     "headhuntOrder": {
@@ -3212,7 +3300,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次攻击额外伤害 +{bonusDamage}。"
+          "text": "本次伤害 +{bonusDamage}。"
         }
       ],
       "drawable": true,
@@ -3220,8 +3308,7 @@
       "group": "combatSwing",
       "healsHp": false,
       "keywords": [
-        "eliteOnly",
-        "ignoreDefense"
+        "eliteOnly"
       ],
       "mapConfig": "none",
       "name": "猎头令",
@@ -3232,6 +3319,9 @@
       "teleportMaxDistance": null,
       "timings": [
         "beforeAttackRoll"
+      ],
+      "terms": [
+        "damage"
       ]
     },
     "heavyStrike": {
@@ -3241,16 +3331,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "向对方造成 {amount} 点直接伤害。"
+          "text": "向对方造成 {amount} 点伤害。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
-      "keywords": [
-        "directDamage"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "痛击",
       "needsTarget": false,
@@ -3260,6 +3348,9 @@
       "teleportMaxDistance": null,
       "timings": [
         "beforeAttackRoll"
+      ],
+      "terms": [
+        "damage"
       ]
     },
     "ironWallOrder": {
@@ -3297,7 +3388,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次攻防的伤害上限为 {amount}。"
+          "text": "本轮每次受到普通攻击时，最多受到 {amount} 点伤害。"
         },
         {
           "text": "跳过下次主动攻击。"
@@ -3307,9 +3398,7 @@
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
-      "keywords": [
-        "damageCap"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "最后壁垒",
       "needsTarget": false,
@@ -3357,16 +3446,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "向对方造成 {amount} 点直接伤害。"
+          "text": "向对方造成 {amount} 点伤害。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
-      "keywords": [
-        "directDamage"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "轻击",
       "needsTarget": false,
@@ -3376,6 +3463,9 @@
       "teleportMaxDistance": null,
       "timings": [
         "beforeAttackRoll"
+      ],
+      "terms": [
+        "damage"
       ]
     },
     "limitBreak": {
@@ -3389,16 +3479,14 @@
         },
         {
           "effect": 1,
-          "text": "本轮结束时，若战斗仍在继续，自损 {amount} 点生命。"
+          "text": "本轮结束时，若战斗仍在继续，失去 {amount} 点生命。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "diceBoost",
       "healsHp": false,
-      "keywords": [
-        "selfCost"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "极限突破",
       "needsTarget": false,
@@ -3465,6 +3553,9 @@
       "timings": [
         "beforeAttackRoll",
         "beforeDefenseRoll"
+      ],
+      "terms": [
+        "attackTotal"
       ]
     },
     "might": {
@@ -3474,7 +3565,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次攻击 +{value}。"
+          "text": "本次攻击总值 +{value}。"
         }
       ],
       "drawable": true,
@@ -3491,6 +3582,9 @@
       "teleportMaxDistance": null,
       "timings": [
         "beforeAttackRoll"
+      ],
+      "terms": [
+        "attackTotal"
       ]
     },
     "mithrilDieSeal": {
@@ -3556,16 +3650,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "双方各自损 {amount} 点生命。若同时倒下，出牌者获胜。"
+          "text": "双方各失去 {amount} 点生命。若同时倒下，出牌者获胜。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "combatSwing",
       "healsHp": false,
-      "keywords": [
-        "selfCost"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "同归于尽",
       "needsTarget": false,
@@ -3759,16 +3851,14 @@
         },
         {
           "effect": 1,
-          "text": "立即自损 {amount} 点生命。"
+          "text": "立即失去 {amount} 点生命。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "diceBoost",
       "healsHp": false,
-      "keywords": [
-        "selfCost"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "孤注一掷",
       "needsTarget": false,
@@ -3877,7 +3967,7 @@
         },
         {
           "effect": 1,
-          "text": "任一攻击骰掷出最高面时，额外伤害 +{amount}。每次攻击只触发一次。"
+          "text": "任一攻击骰掷出最高面时，本次伤害 +{amount}。每次攻击只触发一次。"
         }
       ],
       "drawable": true,
@@ -3885,8 +3975,7 @@
       "group": "diceBoost",
       "healsHp": false,
       "keywords": [
-        "highestFace",
-        "ignoreDefense"
+        "highestFace"
       ],
       "mapConfig": "none",
       "name": "逆鳞",
@@ -3897,6 +3986,9 @@
       "teleportMaxDistance": null,
       "timings": [
         "beforeAttackRoll"
+      ],
+      "terms": [
+        "damage"
       ]
     },
     "rewriteFate": {
@@ -3906,7 +3998,7 @@
       "descriptionBlocks": [
         {
           "effect": 1,
-          "text": "本次攻击或防御 +{value}，{firstDice}取最高面。"
+          "text": "本次攻击总值或防御总值 +{value}，{firstDice}取最高面。"
         }
       ],
       "drawable": true,
@@ -3926,6 +4018,10 @@
       "timings": [
         "beforeAttackRoll",
         "beforeDefenseRoll"
+      ],
+      "terms": [
+        "attackTotal",
+        "defenseTotal"
       ]
     },
     "scavengersSatchelGuard": {
@@ -3935,7 +4031,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次防御 +{value}。"
+          "text": "本次防御总值 +{value}。"
         }
       ],
       "drawable": false,
@@ -3954,6 +4050,9 @@
       "teleportMaxDistance": null,
       "timings": [
         "beforeDefenseRoll"
+      ],
+      "terms": [
+        "defenseTotal"
       ]
     },
     "shortRangeTeleportCharm": {
@@ -4049,7 +4148,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次攻防受到的伤害 −{amount}，最低为 0。"
+          "text": "本轮每次受到普通攻击时，伤害 −{amount}，最低为 0。"
         }
       ],
       "drawable": true,
@@ -4237,7 +4336,10 @@
       "replacesMovement": false,
       "retracesPosition": false,
       "teleportMaxDistance": null,
-      "timings": []
+      "timings": [],
+      "terms": [
+        "attack"
+      ]
     },
     "withinReach": {
       "category": "universal",
@@ -4271,13 +4373,13 @@
   },
   "statGrowth": {
     "attack": {
-      "description": "永久提高攻击，每一次出手都更疼。",
-      "name": "攻击 +1",
+      "description": "永久提高基础攻击。",
+      "name": "基础攻击 +1",
       "value": 1
     },
     "defense": {
-      "description": "永久提高防御，挨打时少扣一点。",
-      "name": "防御 +1",
+      "description": "永久提高基础防御。",
+      "name": "基础防御 +1",
       "value": 1
     },
     "maxHp": {

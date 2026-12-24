@@ -69,7 +69,7 @@ func _test_dice_faces() -> void:
 	actor.animate("a", roll, Battle.Visual.ROLL_LAND_AT)
 	check.call(actor.dice_grid.get_child(0)._face == 23 and actor.dice_grid.get_child(1)._face == 3
 		and actor.dice_grid.get_children().all(func(die): return die.uses_d20)
-		and actor.roll.text == "攻击 · 2D24" and actor.total.text == "31", "D24 高低点共用骰底，保留真实结果与合计")
+		and actor.roll.text == "攻击骰 2D24" and actor.total.text == "31", "D24 高低点共用骰底，保留真实结果与合计")
 	var pair := {"type":"attackRolled", "side":"a", "sides":4, "dice":[3, 3], "die":12, "pairMultiplier":2, "total":17}
 	actor.show_stats({}, 1, "a", "a", pair, pair)
 	actor.animate("a", pair, Battle.Visual.ROLL_LAND_AT)
@@ -119,7 +119,7 @@ func _test_hand() -> void:
 	check.call(blade.art.texture == main.roster._buttons.blade.art.texture and med.art.texture == main.roster._buttons.med.art.texture
 		and blade.art.texture != med.art.texture, "战斗和地图按卷轴实例显示同一张独立插图")
 	check.call(blade.card_name == "力量卷轴" and blade.category_icon.texture == Battle.Sprites.scaled("sword", 12)
-		and blade.tooltip_text.contains("攻击牌") and blade.tooltip_text.contains("本次攻击 +3")
+		and blade.tooltip_text.contains("攻击牌") and blade.tooltip_text.contains("本次攻击总值 +3")
 		and med.category_icon.texture == Battle.Sprites.scaled("heart", 12), "battle cards use category art with full text in the tooltip")
 	check.call(not panel.journal_note.visible and panel.confirm.disabled and blade.disabled, "no generic choice hint and inputs locked during PvE opening")
 	main._skip_playback()
@@ -194,7 +194,7 @@ func _test_hand() -> void:
 	room.seat = "player3"
 	state.erase("viewerPlayableScrollIds")
 	_broadcast()
-	check.call(panel.log_text.text.get_slice("\n", 0) == "第 2 回合" and panel.beat_text.text == "等待青岚选牌", "spectator waits for named participant")
+	check.call(panel.log_text.text.get_slice("\n", 0) == "第 2 轮" and panel.beat_text.text == "等待青岚选牌", "spectator waits for named participant")
 	check.call(panel.hand.get_child_count() == 0 and not panel.confirm.is_visible_in_tree(), "spectator has no cards or submit even with legacy fixture")
 	check.call(panel.get_instance_id() == panel_id, "one mounted panel through choices, events and battles")
 	room.seat = "player1"

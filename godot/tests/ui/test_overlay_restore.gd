@@ -150,7 +150,7 @@ func _test_restore_input() -> void:
 	await _click(event.minimize)
 	main.board.region_tabs.get_child(0).pressed.emit()
 	await _click(main.board._tile_buttons[0])
-	var rule: String = Catalog.keyword_info("ignoreDefense").rule
+	var rule: String = Catalog.rule_term_info("damage").rule
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "山匪头目" and inspect_ui.get_node("%Context").text.contains("山脚"), "board boss opens displayed region")
 	var intel := _labels(inspect_ui.get_node("%IntelFrame"))
 	check.call(inspect_ui._stats.info.attackSides == 6 and inspect_ui._stats.info.defenseSides == 6 and inspect_ui._stats.info.maxHp == 32

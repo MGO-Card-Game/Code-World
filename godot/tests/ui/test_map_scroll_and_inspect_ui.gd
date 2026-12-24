@@ -201,7 +201,7 @@ func _test_resources() -> void:
 		"scrolls":[{"kind":"weakness", "instanceId":"weakness"}],
 		"timedStatPenalties":[{"kind":"doomPossession", "attack":1, "defense":1, "remainingTurns":4}]}, true)
 	var summary := InspectCombat.traveler(weakened, "attack", 3, [])
-	check.call(summary.hint == "基础攻击 5 · 净修正 −2 → 3\n虚弱  攻击 −1\n厄运附体  攻击 −1（剩余 4 回合）\n常驻攻击骰 D6，临时效果在投骰时结算",
+	check.call(summary.hint == "基础攻击 5 · 净修正 −2 → 攻击 3\n虚弱  攻击 −1\n厄运附体  攻击 −1（剩余 4 回合）\n常驻攻击骰 D6，临时效果在投骰时结算",
 		"旅者档案区分持牌与暂时扣值，并保留负号和回合数")
 	var wearer := hero.merged({"equipment": [{"instanceId":"suit", "kind":"slimeSuit"}]}, true)
 	check.call(InspectCombat.traveler(wearer, "defense", wearer.baseDefense, []).die == "D4",
@@ -249,7 +249,7 @@ func _test_resources() -> void:
 	bag.scroll_buttons.gameMeat.pressed.emit()
 	_press(inspect_ui.use_card, {"type": "useMapScroll", "instanceId": "gameMeat"})
 	bag.gear_buttons.armor.pressed.emit()
-	var rule: String = Catalog.keyword_info("ignoreDefense").rule
+	var rule: String = Catalog.rule_term_info("damage").rule
 	check.call(inspect_ui.get_node("%DetailType").text == "防具 · SR" and inspect_ui.details.text.contains(rule)
 		and inspect_ui.details.text.contains(Catalog.equipment_info("bloodthirstyBattleplate").description), "equipment rarity, category, effect and full keyword rule")
 	check.call(inspect_ui.title.text == hero.name and bag.scroll_buttons.gameMeat.is_visible_in_tree()
@@ -528,13 +528,13 @@ func _test_enemy_readouts() -> void:
 	_broadcast()
 	await _click(main.battle_panel.side_b.inspect_button)
 	await _settle_layout()
-	check.call(inspect_ui._stats.info.attack == 10 and inspect_ui._stats.thresholds == [30]
-		and inspect_ui.get_node("%Warning").text == "每次对玩家造成伤害时，玩家下一次攻击 −2。"
+	check.call(inspect_ui._stats.info.attack == 8 and inspect_ui._stats.info.attackBonus == 2 and inspect_ui._stats.thresholds == [30]
+		and inspect_ui.get_node("%Warning").text == "每次对玩家造成伤害时，玩家下一次攻击总值 −2。"
 		and _labels(inspect_ui.get_node("%EnemyEntries")).contains("高于 30") and not inspect_ui.get_node("%Estimate").visible,
 		"霜牙巨兽在 31 血时享受攻击加成，显示半血标记和单行命中预警")
 	battle.hpB = 30
 	_broadcast()
-	check.call(inspect_ui._stats.info.attack == 8 and _labels(inspect_ui.get_node("%EnemyEntries")).contains("已失效"),
+	check.call(inspect_ui._stats.info.attack == 8 and inspect_ui._stats.info.attackBonus == 0 and _labels(inspect_ui.get_node("%EnemyEntries")).contains("已失效"),
 		"霜牙巨兽降到 30 血时霜锋之牙失效")
 	await _click(inspect_ui.close_button)
 
@@ -546,10 +546,11 @@ func _test_enemy_readouts() -> void:
 		var skills := Inspect.Combat.BossSkills.new("dragon", stats, false, 0)
 		check.call(skills.phases[0].active == (battle.hpB >= 70) and skills.phases[1].active == (battle.hpB < 70)
 			and skills.phases[2].active == (battle.hpB < 40) and skills.warning.explanation.contains("参战旅者") == (battle.hpB < 40)
-			and skills.phases[1].effect == "攻击 +2，攻击骰改为 D8。防御 −2，防御骰恢复为 D6。"
-			and skills.phases[2].effect == "攻击再 +2。每次攻击造成 10 点【掷骰前伤害】。",
+			and skills.phases[1].effect == "攻击总值 +2，攻击骰改为 D8。防御总值 −2，防御骰恢复为 D6。"
+			and skills.phases[2].effect == "攻击总值再 +2。掷骰前造成 10 点伤害，先扣除目标防御。",
 			"巨龙阶段行及旁观预警使用同一展示血量 " + str(battle.hpB))
-		check.call([stats.hp, stats.attack, stats.defense, stats.attackSides, stats.defenseSides] == expected
+		check.call(stats.attack == 8 and stats.defense == 6
+			and [stats.hp, stats.attack + stats.attackBonus, stats.defense + stats.defenseBonus, stats.attackSides, stats.defenseSides] == expected
 			and stats.has("strike") == (battle.hpB < 40), "巨龙按严格血量阈值显示攻防、骰面和预警 " + str(battle.hpB))
 	var pending := [{"type":"battleDamage", "targetSide":"b", "hpBefore":42}]
 	check.call(not Inspect.Combat.enemy(info, battle, player, pending).has("strike"), "伤害播到之前不提前切换巨龙阶段")
@@ -569,13 +570,13 @@ func _test_enemy_readouts() -> void:
 	await _click(main.battle_panel.side_b.inspect_button)
 	await _settle_layout()
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.get_node("%Threat").visible
-		and inspect_ui._stats.info.attack == 12 and inspect_ui._stats.thresholds == [40, 70]
+		and inspect_ui._stats.info.attack == 8 and inspect_ui._stats.info.attackBonus == 4 and inspect_ui._stats.thresholds == [40, 70]
 		and inspect_ui.get_node("%Estimate").text.contains("预计") and not _labels(inspect_ui).contains("挑战条件")
 		and inspect_ui.get_viewport_rect().encloses(inspect_ui.get_global_rect()),
 		"交战时显示阶段、预计伤害和阈值，隐藏战前解锁说明")
 	battle.hpB = 40
 	_broadcast()
-	check.call(inspect_ui._stats.info.attack == 10 and inspect_ui.get_node("%Warning").text.contains("再失去 1 点生命"),
+	check.call(inspect_ui._stats.info.attack == 8 and inspect_ui._stats.info.attackBonus == 2 and inspect_ui.get_node("%Warning").text.contains("再失去 1 点生命"),
 		"已打开的档案随血量刷新预警")
 	await _click(inspect_ui.close_button)
 	state.erase("battleEnemy")

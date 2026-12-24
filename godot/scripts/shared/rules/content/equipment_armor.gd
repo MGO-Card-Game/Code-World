@@ -16,10 +16,11 @@ static func blacksmiths_apron_before_damage(context: Dictionary, parameters: Dic
 
 
 static func bloodthirsty_after_opposed_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
-	if context.attackRoll.sum > context.defenseRoll.sum:
+	if context.attackTotal > context.defenseTotal:
 		var bonus := floori(context.random.call() * 2) + 1
 		context.modifiers.bonusDamage += bonus
-		context.addBattleLog.call("嗜血战甲比点胜出，额外伤害 +%d。" % bonus)
+		context.addBattleLog.call("嗜血战甲触发，攻击总值 %d 高于防御总值 %d，本次伤害 +%d。" %
+			[context.attackTotal, context.defenseTotal, bonus])
 
 
 static func cracked_bulwark_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -54,7 +55,7 @@ static func oathkeeper_before_roll(context: Dictionary, parameters: Dictionary, 
 	if context.dieKind == "defense" and context.opponentBaseAttack > context.ownBaseDefense:
 		var bonus := int(parameters.defenseBonus)
 		context.modifiers.flatBonus += bonus
-		context.addBattleLog.call("缄誓披风在强敌面前收紧，本次防御 +%d。" % bonus)
+		context.addBattleLog.call("缄誓披风在强敌面前收紧，本次防御总值 +%d。" % bonus)
 
 
 static func parry_shield_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -70,9 +71,10 @@ static func parry_shield_before_damage(context: Dictionary, _parameters: Diction
 
 
 static func riposte_after_defensive_opposed_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
-	if context.defenseRoll.sum > context.attackRoll.sum and not context.item.has("battleMemo"):
+	if context.defenseTotal > context.attackTotal and not context.item.has("battleMemo"):
 		context.item.battleMemo = int(parameters.bonus)
-		context.addBattleLog.call("回锋鸢盾比点胜出，下次攻击 +%d。" % context.item.battleMemo)
+		context.addBattleLog.call("回锋鸢盾触发，防御总值 %d 高于攻击总值 %d，下次攻击总值 +%d。" %
+			[context.defenseTotal, context.attackTotal, context.item.battleMemo])
 
 
 static func riposte_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
@@ -80,7 +82,7 @@ static func riposte_before_roll(context: Dictionary, _parameters: Dictionary, _d
 		var bonus: int = context.item.battleMemo
 		context.item.erase("battleMemo")
 		context.modifiers.flatBonus += bonus
-		context.addBattleLog.call("回锋鸢盾趁势反击，本次攻击 +%d。" % bonus)
+		context.addBattleLog.call("回锋鸢盾趁势反击，本次攻击总值 +%d。" % bonus)
 
 
 static func slime_suit_before_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
@@ -95,10 +97,12 @@ static func slime_suit_before_damage(context: Dictionary, parameters: Dictionary
 		context.addBattleLog.call("粘液服吸收了冲击，本次伤害被压到 %d 点。" % cap)
 
 
-static func steadfast_after_defensive_opposed_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
-	if context.attackRoll.sum > context.defenseRoll.sum:
-		context.modifiers.flatBonus += 2
-		context.addBattleLog.call("坚毅披风比点落败，本次防御 +2。")
+static func steadfast_after_defensive_opposed_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
+	if context.defenseTotal < context.attackTotal:
+		var reduction := int(parameters.reduction)
+		context.modifiers.damageReduction += reduction
+		context.addBattleLog.call("坚毅披风触发，防御总值 %d 低于攻击总值 %d，本次受到的伤害 −%d。" %
+			[context.defenseTotal, context.attackTotal, reduction])
 
 
 static func soft_armor_before_roll(context: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:

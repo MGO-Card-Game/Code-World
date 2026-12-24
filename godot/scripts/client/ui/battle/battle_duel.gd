@@ -18,9 +18,9 @@ func show_exchange(left: int, right: int, points_right: bool) -> void:
 	_left_score = str(left)
 	_right_score = str(right)
 	text = exchange
-	accessibility_name = ("左方攻击 %d，右方防守 %d" if points_right else "左方防守 %d，右方攻击 %d") % [left, right]
+	accessibility_name = ("左方攻击总值 %d，右方防御总值 %d" if points_right else "左方防御总值 %d，右方攻击总值 %d") % [left, right]
 	if vertical:
-		accessibility_name = ("下方攻击 %d，上方防守 %d" if points_right else "下方防守 %d，上方攻击 %d") % [left, right]
+		accessibility_name = ("下方攻击总值 %d，上方防御总值 %d" if points_right else "下方防御总值 %d，上方攻击总值 %d") % [left, right]
 	visible_characters = 0
 	show()
 	queue_redraw()

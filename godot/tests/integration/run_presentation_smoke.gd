@@ -316,10 +316,10 @@ func _seed_108() -> void:
 		var changes := ["−6", "格挡", "−5"]
 		var hp := ["2 / 8", "20 / 20", "0 / 8"]
 		var verdicts := ["命中", "防御成功", "击倒"]
-		if attack.roll.text != "攻击 · D6" or target.roll.text != "防御 · D6" or attack.total.text != str(totals[round_index]) or target.total.text != str(guards[round_index]):
+		if attack.roll.text != "攻击骰 D6" or target.roll.text != "防御骰 D6" or attack.total.text != str(totals[round_index]) or target.total.text != str(guards[round_index]):
 			failure = "round %d should show the roll roles and totals in the arena" % round_index
 			return
-		var damage_lines := ["攻 8 − 防 2 = 6", "攻 2 对 防 6 · 伤害 0", "造成 5 点伤害 · 生命 2 → 0"]
+		var damage_lines := ["攻击总值 8 − 防御总值 2 = 6", "攻击总值 2 对 防御总值 6 · 伤害 0", "造成 5 点伤害 · 生命 2 → 0"]
 		if not panel.log_text.text.contains(damage_lines[round_index]) or not panel.log_text.text.contains("基础") or not panel.log_preview.text.contains(damage_lines[round_index]):
 			failure = "round %d missing roll or damage calculation in the journal" % round_index
 			return

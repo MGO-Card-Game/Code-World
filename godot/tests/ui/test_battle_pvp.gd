@@ -104,8 +104,8 @@ func _test_spear_journal() -> void:
 		var roll := {"id":1, "type":"attackRolled", "side":"a", "sides":4, "dice":[3,3] if pair else [1,4],
 			"die":12 if pair else 4, "pairMultiplier":2, "base":5, "flatBonus":3, "total":20 if pair else 12}
 		journal.sync(1, A, {"a":"甲","b":"乙"}, [roll], {}, [], [], 1.0, 1)
-		var formula := "对子 (3 + 3) × 2 + 修正 3 = 20" if pair else "取高(1, 4) + 修正 3 = 12"
-		check.call(journal.full_text().contains("攻击 2D4 · 基础 5 + " + formula), "战报按幸运之枪规则解释两颗骰点")
+		var formula := "攻击总值 20 = 攻击 5 + 骰点总值 12 + 修正 3 · 2D4（对子 (3 + 3) × 2）" if pair else "攻击总值 12 = 攻击 5 + 骰点总值 4 + 修正 3 · 2D4（取高(1, 4)）"
+		check.call(journal.full_text().contains(formula), "战报按幸运之枪规则解释两颗骰点")
 
 
 func _test_oni_journal() -> void:
@@ -116,8 +116,8 @@ func _test_oni_journal() -> void:
 		{"id":3, "type":"battleDamage", "targetSide":"b", "amount":7, "effectiveDefense":4, "hpBefore":20, "hpAfter":13},
 	]
 	journal.sync(1, A, {"a":"甲","b":"乙"}, events, {}, [], [], 1.0, 1)
-	check.call(journal.full_text().contains("基础 5 + 骰 3 + 修正 1 = 9")
-		and journal.hit.detail == "里·鬼切 · 攻 11 − 防 4 = 7", "战报保留原防御骰明细，按实际抵扣解释里·鬼切伤害")
+	check.call(journal.full_text().contains("防御总值 9 = 防御 5 + 骰点总值 3 + 修正 1")
+		and journal.hit.detail == "里·鬼切 · 攻击总值 11 − 实际抵扣 4 = 7", "战报保留原防御骰明细，按实际抵扣解释里·鬼切伤害")
 
 
 func _test_public_casts() -> void:
@@ -247,12 +247,12 @@ func _test_handover() -> void:
 			"逐拍读取可见回合与攻方，未交接前不开放操作或推进队列 " + event.type)
 		var attacker := panel.side_b if handover else panel.side_a
 		var defender := panel.side_a if handover else panel.side_b
-		var round_text := "第 2 回合" if handover else "第 1 回合"
+		var round_text := "第 2 轮" if handover else "第 1 轮"
 		check.call(panel.log_text.text.get_slice("\n", 0) == round_text and attacker.is_attacking and not defender.is_attacking and not panel.confirm.visible,
 			"攻守交接与回合号同步，动画结束前仍锁定操作 " + event.type)
 		check.call(attacker.attack_ring_visible and not defender.attack_ring_visible and attacker.inspect_button.tooltip_text == attacker.actor_name + " · 攻击方" and defender.inspect_button.accessibility_description == defender.actor_name + " · 防守方", "PvP ring and accessible roles during " + event.type)
 		main._process(main.playback.queue.remaining_ms() / 1000.0)
-	check.call(panel.log_text.text.begins_with("第 2 回合\n第 1 回合\n") and panel.side_b.is_attacking and panel.side_b.inspect_button.accessibility_description == "白石 · 攻击方" and not panel.opening.visible, "round two begins with B attacking and the intro dismissed")
+	check.call(panel.log_text.text.begins_with("第 2 轮\n第 1 轮\n") and panel.side_b.is_attacking and panel.side_b.inspect_button.accessibility_description == "白石 · 攻击方" and not panel.opening.visible, "round two begins with B attacking and the intro dismissed")
 	_broadcast(B)
 	check.call(not panel.opening.visible and not panel.initiative.visible and not panel.is_processing(), "a repeated round-two broadcast keeps both names dismissed")
 	check.call(panel.hand.get_child_count() == 1 and panel.hand.get_child(0).card_name == "痛击" and panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible, "B starts round two with clean attack draft")

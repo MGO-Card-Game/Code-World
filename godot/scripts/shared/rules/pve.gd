@@ -61,7 +61,7 @@ static func start_battle(state: Dictionary, player: Dictionary, battle_kind: Str
 	return true
 
 
-## 只有一方拥有先手赐福时直接决定首攻，不消耗随机数。双方都有时恢复正常比点。
+## 只有一方拥有先手赐福时直接决定首攻，不消耗随机数。双方都有时照常掷先攻骰。
 static func _resolve_initiative(state: Dictionary, player: Dictionary, other: Dictionary, battle: Dictionary, data: Dictionary) -> Dictionary:
 	var pvp: bool = battle.kind == "pvp"
 	var first_a := Blessings.guaranteed_initiative(player, data)

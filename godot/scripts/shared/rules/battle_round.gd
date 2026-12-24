@@ -224,9 +224,12 @@ func _enemy_hooks(timing: String, extra: Dictionary) -> bool:
 	return true
 
 
-func _emit_roll(kind: String, side: String, roll: Dictionary, modifiers: Dictionary) -> int:
-	var base := _stat(side, kind)
-	var total := base + int(roll.sum) + int(modifiers.flatBonus)
+static func _roll_total(attribute: int, roll: Dictionary, modifiers: Dictionary) -> int:
+	return attribute + int(roll.sum) + int(modifiers.flatBonus)
+
+
+func _emit_roll(kind: String, side: String, base: int, roll: Dictionary, modifiers: Dictionary) -> int:
+	var total := _roll_total(base, roll, modifiers)
 	var event := {"type": kind + "Rolled", "side": side, "dice": roll.dice, "die": roll.sum,
 		"sides": roll.sides, "base": base, "flatBonus": modifiers.flatBonus, "total": total}
 	if roll.has("pairMultiplier"):
@@ -264,11 +267,10 @@ func _ability_damage(raw: int, ability: String) -> bool:
 func deal_battle_damage(source: String, target: String, amount: int, line: Callable, details: Dictionary = {}) -> bool:
 	var incoming := maxi(0, amount)
 	# 单次减免与伤害上限分开收集，结算结果不依赖装备穿戴顺序。
-	var remaining := {"damage": incoming, "cap": incoming, "finalBonus": 0, "minimumHpAfter": 0}
+	var remaining := {"damage": incoming, "cap": incoming, "finalBonus": 0}
 	var cap := func(limit: int) -> void: remaining.cap = mini(remaining.cap, maxi(0, limit))
 	var reduce := func(by: int) -> void: remaining.damage = maxi(0, int(remaining.damage) - maxi(0, by))
 	var damage_context := {"sourceSide": source, "incoming": incoming, "capDamage": cap, "reduceDamage": reduce}
-	var hp_key := "hp" + target.to_upper()
 	if not players.has(target):
 		# 先处理怪物特性，后续词条按此时的实际伤害决定是否消耗免伤。
 		damage_context.pendingDamage = func() -> int: return mini(remaining.damage, remaining.cap)
@@ -280,7 +282,18 @@ func deal_battle_damage(source: String, target: String, amount: int, line: Calla
 		if not _equipment_hooks(target, "beforeDamage", damage_context):
 			return false
 	# 即使格挡或累计上限把本次伤害降到零，也先加最终承伤，再判断是否致命。
-	remaining.damage = mini(remaining.damage, remaining.cap) + int(remaining.finalBonus)
+	var resolved := mini(remaining.damage, remaining.cap) + int(remaining.finalBonus)
+	return _finish_damage(target, resolved, line, details, true)
+
+
+## 真伤跳过受击处理，也不占石之戒指的当轮额度。两种伤害共享保命判定，失去生命则直接扣血。
+func deal_true_damage(target: String, amount: int, line: Callable) -> bool:
+	return _finish_damage(target, maxi(0, amount), line, {"trueDamage": true}, false)
+
+
+func _finish_damage(target: String, amount: int, line: Callable, details: Dictionary, count_for_cap: bool) -> bool:
+	var remaining := {"damage": amount, "minimumHpAfter": 0}
+	var hp_key := "hp" + target.to_upper()
 	var own_hp: int = battle[hp_key]
 	if players.has(target) and remaining.damage >= own_hp:
 		var keep_at_least := func(hp: int) -> void:
@@ -289,7 +302,7 @@ func deal_battle_damage(source: String, target: String, amount: int, line: Calla
 			remaining.damage = mini(remaining.damage, maxi(0, own_hp - hp_floor))
 		if not _equipment_hooks(target, "beforeLethalDamage", {"incoming": remaining.damage, "keepAtLeast": keep_at_least}):
 			return false
-	if target != battle.attacker:
+	if count_for_cap and target != battle.attacker:
 		_defense_damage_taken += int(remaining.damage)
 	var defeated := _lose_hp(target, remaining.damage, line.call(remaining.damage), details)
 	if remaining.minimumHpAfter > battle[hp_key]:
@@ -358,9 +371,13 @@ func _apply_scroll_effect(source: String, target: String, title: String, effect:
 			modifiers.fixedRollDice += int(effect.count)
 			modifiers.fixedRollValue = maxi(modifiers.fixedRollValue, effect.value)
 		"directDamage", "preRollDamage":
-			# 仅掷骰前伤害先抵扣防御。两种伤害都结算受击效果。
+			# 两种独立结算都处理受击效果，只有 preRollDamage 先抵扣防御。
 			var amount: int = effect.amount if effect.type == "directDamage" else _pre_roll_damage(target, effect.amount)
 			if _scroll_damage(source, target, amount, title):
+				winner = source
+		"trueDamage":
+			var line := func(dealt: int) -> String: return "%s使用%s，%s受到 %d 点真实伤害。" % [names[source], title, names[target], dealt]
+			if deal_true_damage(target, effect.amount, line):
 				winner = source
 		"weaponThrow":
 			var hit := Progress.weapon_throw(players[source], effect, data)
@@ -376,15 +393,15 @@ func _apply_scroll_effect(source: String, target: String, title: String, effect:
 		"damageCap":
 			modifiers.damageCap = mini(modifiers.damageCap, maxi(0, effect.amount))
 		"selfHpLoss":
-			var line := "%s使用%s，自损 %d 点生命。" % [names[source], title, effect.amount]
+			var line := "%s使用%s，失去 %d 点生命。" % [names[source], title, effect.amount]
 			if _lose_hp(source, effect.amount, line):
 				winner = target
 		"postRoundSelfHpLoss":
 			modifiers.postRoundSelfHpLoss += maxi(0, effect.amount)
 		"mutualHpLoss":
 			# 双方先扣完生命再判胜负。直接失去生命，不触发防御和受击装备。
-			var source_fell := _lose_hp(source, effect.amount, "%s使用%s，自损 %d 点生命。" % [names[source], title, effect.amount])
-			var target_fell := _lose_hp(target, effect.amount, "%s同时损失 %d 点生命。" % [names[target], effect.amount])
+			var source_fell := _lose_hp(source, effect.amount, "%s使用%s，失去 %d 点生命。" % [names[source], title, effect.amount])
+			var target_fell := _lose_hp(target, effect.amount, "%s同时失去 %d 点生命。" % [names[target], effect.amount])
 			if target_fell:
 				winner = source
 			elif source_fell:
@@ -453,7 +470,7 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 		var penalty: int = battle.nextPlayerAttackPenalty
 		battle.nextPlayerAttackPenalty = 0
 		attack.flatBonus -= penalty
-		_log("霜冻侵蚀武器，本次攻击 −%d。" % penalty)
+		_log("霜冻侵蚀武器，本次攻击总值 −%d。" % penalty)
 	var attack_roll := roll_for_side(attacker, "attack", attack)
 	if attack_roll.is_empty():
 		return -1
@@ -467,14 +484,18 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 	# 逐段看实际骰面，包含定点和保底。多张卷轴的加值已合并，多颗最高面不重复触发。
 	if attack.bonusDamageOnMaxRoll > 0 and attack_roll.sides in attack_roll.dice:
 		attack.bonusDamage += attack.bonusDamageOnMaxRoll
-		_log("逆鳞触发，攻击骰掷出最高面 %d，额外伤害 +%d。" % [attack_roll.sides, attack.bonusDamageOnMaxRoll])
-	var rolls := {"attackRoll": attack_roll, "defenseRoll": defense_roll}
-	if not _equipment_hooks(attacker, "afterOpposedRoll", attack_context.merged(rolls)):
+		_log("逆鳞触发，攻击骰掷出最高面 %d，本次伤害 +%d。" % [attack_roll.sides, attack.bonusDamageOnMaxRoll])
+	# 每段攻击只比较一次。双方共用同一组总值，随后再处理防御减半或不抵扣。
+	var attack_stat := _stat(attacker, "attack")
+	var defense_stat := _stat(defender, "defense")
+	var totals := {"attackTotal": _roll_total(attack_stat, attack_roll, attack),
+		"defenseTotal": _roll_total(defense_stat, defense_roll, defense)}
+	if not _equipment_hooks(attacker, "afterOpposedRoll", attack_context.merged(totals)):
 		return -1
-	if not _equipment_hooks(defender, "afterDefensiveOpposedRoll", defense_context.merged(rolls)):
+	if not _equipment_hooks(defender, "afterDefensiveOpposedRoll", defense_context.merged(totals)):
 		return -1
-	var attack_total := _emit_roll("attack", attacker, attack_roll, attack)
-	var defense_total := _emit_roll("defense", defender, defense_roll, defense)
+	var attack_total := _emit_roll("attack", attacker, attack_stat, attack_roll, attack)
+	var defense_total := _emit_roll("defense", defender, defense_stat, defense_roll, defense)
 	var blocked := defense_total
 	var details := {}
 	# 幸运披风先比较原始攻防总值。里·鬼切将属性、骰点与本次修正合计后再折半。
@@ -483,18 +504,18 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 	elif attack.halveDefenseTotal:
 		blocked = floori(defense_total / 2.0)
 		details.effectiveDefense = blocked
-		_log("里·鬼切使防御总值减半，原防御 %d 点，本次抵扣 %d 点。" % [defense_total, blocked])
+		_log("里·鬼切触发，防御总值 %d，本次实际抵扣 %d。" % [defense_total, blocked])
 	var amount := maxi(0, maxi(0, attack_total - blocked) + int(attack.bonusDamage) - int(defense.damageReduction))
-	# 普攻输出代价不改攻防总值或比点。受击方的伤害上下限和受击装备仍在其后生效。
+	# 普攻输出代价不改攻防总值或骰点总值。受击方的伤害上下限和受击装备仍在其后生效。
 	if attack.attackDamagePenalty > 0 and amount > 0:
 		var lost := mini(amount, attack.attackDamagePenalty)
 		amount -= lost
-		_log("柔软铠甲使本次普通攻击伤害 −%d。" % lost)
+		_log("柔软铠甲使本次伤害 −%d。" % lost)
 	amount = mini(defense.damageCap, maxi(attack.minimumDamage, amount))
 	var hp_key := "hp" + defender.to_upper()
 	var hp_before: int = battle[hp_key]
 	var line := func(dealt: int) -> String:
-		return "%s 攻击 %d 对 防御 %d，%s受到 %d 点伤害。" % [names[attacker], attack_total, defense_total, names[defender], dealt]
+		return "%s 攻击总值 %d 对 防御总值 %d，%s受到 %d 点伤害。" % [names[attacker], attack_total, defense_total, names[defender], dealt]
 	if deal_battle_damage(attacker, defender, amount, line, details):
 		winner = attacker
 		return 0
@@ -577,4 +598,4 @@ func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) 
 
 
 func _pay_round_cost(side: String, amount: int) -> bool:
-	return amount > 0 and _lose_hp(side, amount, "%s为极限突破支付代价，自损 %d 点生命。" % [names[side], amount])
+	return amount > 0 and _lose_hp(side, amount, "%s为极限突破支付代价，失去 %d 点生命。" % [names[side], amount])

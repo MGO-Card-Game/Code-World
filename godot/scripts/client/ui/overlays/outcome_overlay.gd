@@ -269,12 +269,7 @@ func _show_gate(choice: Dictionary, state: Dictionary, player: Dictionary, mine:
 	var boss: String = info.name
 	var skills := PackedStringArray(["攻击骰  D%d      防御骰  D%d" % [info.attackSides, info.defenseSides]])
 	for skill: Dictionary in info.abilities:
-		var description: String = skill.description
-		if "preRollDamage" in skill.keywords:
-			# 挑战页把伤害值和抵扣顺序各排一行，避免末尾的“装备”被拆开。
-			var damage := "【%s】，" % Catalog.keyword_info("preRollDamage").label
-			description = description.replace(damage, damage + "\n").replace("\n", "\n　")
-		skills.append("◆ %s    %s" % [skill.name, description])
+		skills.append("◆ %s    %s" % [skill.name, skill.description.replace("\n", "\n　")])
 	boss_skills.text = "\n".join(skills)
 	boss_skills.show()
 	var lines := PackedStringArray()
@@ -393,7 +388,7 @@ func _show_growth(choice: Dictionary, regions: Array, player: Dictionary, mine: 
 		var after := "基础 %d → %d" % [base, base + info.value]
 		if health:
 			after = "生命 %d/%d → %d/%d" % [player.hp, player.maxHp, player.hp + info.value, player.maxHp + info.value]
-		var effect: String = {"attack":"提高每次攻击的基础值", "defense":"提高每次防御的基础值", "maxHp":"提高上限并立即恢复生命"}[option]
+		var effect: String = {"attack":"永久提高基础攻击", "defense":"永久提高基础防御", "maxHp":"提高上限并立即恢复生命"}[option]
 		options.set_action(option, "%s\n%s\n%s" % [info.name, info.description, current],
 			{"type":"chooseStatGrowth", "option":option})
 		var button := options.buttons[option]

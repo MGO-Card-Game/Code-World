@@ -98,6 +98,9 @@ func _rock_armor() -> void:
 
 func _cunning() -> void:
 	var duel := _monster("bioSlug", "cunning")
+	check.call(not duel.deal_true_damage("b", 6, str) and duel.battle.hpB == 8 and duel.players.a.hp == duel.battle.hpA
+		and not duel.battle.get("cunningUsed", false), "真实伤害跳过凝胶质和狡黠，免伤次数保留")
+	duel = _monster("bioSlug", "cunning")
 	duel.deal_battle_damage("a", "b", 0, str)
 	check.call(duel.battle.hpB == 14 and not duel.battle.get("cunningUsed", false), "零伤害保留狡黠")
 	duel.deal_battle_damage("a", "b", 11, str)

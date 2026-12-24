@@ -357,7 +357,7 @@ func run(main: Node, client: Client) -> void:
 	duel.reconnect("b", "defender")
 	client._handle_message(JSON.parse_string(duel.packets.defender.get_string_from_utf8()))
 	check.call(not main.playback.is_playing() and not battle.opening.visible and not battle.initiative.visible
-		and battle.log_text.text.count("第 1 回合") == 1 and not battle.log_button.button_pressed, "回座时直接恢复战斗日志回合，不重播开场或先攻")
+		and battle.log_text.text.count("第 1 轮") == 1 and not battle.log_button.button_pressed, "回座时直接恢复战斗日志轮次，不重播开场或先攻")
 	check.call(not battle.has_selected_cards() and battle.confirm.is_visible_in_tree()
 		and client.room.state.phase.battle.choiceA == {"status":"submitted"}, "同轮重连只恢复提交状态，清空未提交的选牌")
 	main.router.dispatch_callable = original

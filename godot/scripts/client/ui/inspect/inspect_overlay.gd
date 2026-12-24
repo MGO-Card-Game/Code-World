@@ -384,12 +384,12 @@ func _show_scroll(info: Dictionary) -> void:
 	_item_text(info)
 	var reason := MapUse.disabled_reason(_state, _viewer, _selected_id, info, _playback.is_playing())
 	_map_use = MapUse.new(_selected_id, info)
-	_scroll_controls(true, reason, info.get("keywords", []).size() > 1)
+	_scroll_controls(true, reason, info.get("keywords", []).size() + info.get("terms", []).size() > 1)
 	use_card.text = "地图选点" if _map_use.mode == MapUse.Mode.PICK_TILE else "立即使用"
 
 
 func _scroll_controls(selected: bool, reason: String, long_rules := false) -> void:
-	# 多关键字的长说明需要额外空间，将操作并入标题，保持手牌位置不动。
+	# 多条规则的长说明需要额外空间，将操作并入标题，保持手牌位置不动。
 	var host: Container = %Caption if selected and long_rules else %Detail
 	if %Actions.get_parent() != host:
 		%Actions.reparent(host, false)

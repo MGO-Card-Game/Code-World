@@ -52,8 +52,8 @@ func _dice_duel(attack: Array, defense: Array, seed: int, weapon := "") -> Dicti
 
 
 func _dice_scrolls() -> void:
-	check.call(c.scrolls.rewriteFate.description == "本次攻击或防御 +5，首颗骰取【最高面】。"
-		and c.scrolls.reverseScale.description.contains("【额外伤害】 +6")
+	check.call(c.scrolls.rewriteFate.description == "本次攻击总值或防御总值 +5，首颗骰取【最高面】。"
+		and c.scrolls.reverseScale.description.contains("本次伤害 +6")
 		and r.scrolls.reverseScale.timings == ["beforeAttackRoll"], "突破与逆鳞的卡面、关键词和出牌时机")
 	var pool := _dice_duel(["loadedDicePool"], ["loadedDicePool"], 1)
 	check.call(pool.attackRolled.dice == [1, 1, 4] and pool.defenseRolled.dice == [1, 4, 2]
@@ -106,7 +106,7 @@ func _direct_damage() -> void:
 	for kind: String in ["lightStrike", "dragonStrike", "heavyStrike"]:
 		var info: Dictionary = c.scrolls[kind]
 		var amount: int = {"lightStrike":4, "dragonStrike":10, "heavyStrike":6}[kind]
-		check.call(info.description == "向对方造成 %d 点【直接伤害】。" % amount, "伤害关键词与卡面数值 " + kind)
+		check.call(info.description == "向对方造成 %d 点伤害。" % amount, "独立结算的伤害使用通用术语 " + kind)
 		for timing: String in r.scrolls[kind].timings:
 			var state := Game.new(108)._state
 			var hero: Dictionary = state.players[A]
@@ -125,8 +125,8 @@ func _direct_damage() -> void:
 	var hero: Dictionary = state.players[A]
 	hero.scrolls = [{"kind":"dragonStrike", "instanceId":"fang", "temporary":true}]
 	var temp := Catalog.held_scroll_info(hero.scrolls.front())
-	check.call(temp.description.contains("10 点【直接伤害】") and Catalog.detail_text(temp).contains("无视目标防御"),
-		"临时巨龙打击沿用常驻牌的直接伤害关键词及释义")
+	check.call(temp.description.contains("10 点伤害") and Catalog.detail_text(temp).contains(Catalog.rule_term_info("damage").rule),
+		"临时巨龙打击沿用常驻牌的伤害术语及释义")
 	Pve.start_battle(state, hero, "pve", "wolf", r)
 	state.phase.battle.attacker = "a"
 	check.call(Pve.submit_scroll_choice(state, "a", ["fang"], r) and state.phase.kind == "pveReward"
@@ -136,7 +136,7 @@ func _direct_damage() -> void:
 
 func _mutual_pvp() -> void:
 	var info: Dictionary = c.scrolls.mutualDestruction
-	check.call(info.description.contains("【自损】 20 点生命") and info.description.contains("出牌者获胜")
+	check.call(info.description.contains("双方各失去 20 点生命") and info.description.contains("出牌者获胜")
 		and not info.description.contains("掷骰前伤害"), "同归于尽卡面说明固定扣血与同时倒下的胜负")
 	# 两席均可作为出牌者，防御方先提交也不影响结果。
 	for side in ["a", "b"]:

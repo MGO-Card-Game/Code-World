@@ -58,10 +58,6 @@ const WOOD_DARK := Color("241710")
 const SURFACE_BG := Color("231c33")
 const SURFACE_RAISED_BG := Color("3a2619")
 const PANEL_CONTAINER_BG := Color("231c33")
-const BRAND_FRAME := Color("f7c948")
-const STATUS_FRAME := Color("9a6a45")
-const BOARD_FRAME := Color("9a6a45")
-const DOCK_FRAME := Color("9a6a45")
 const TOOLTIP_BG := Color("171126")
 
 # 按钮
@@ -101,11 +97,6 @@ const HEALTH_FILL := Color("e0493c")
 const HEALTH_FILL_BORDER := Color("ff8a70")
 
 # 左侧玩家栏
-const ROSTER_ACTIVE_BG := Color("2d2440")
-const ROSTER_IDLE_BG := Color("1c1629")
-const ROSTER_ACTIVE_STATUS := Color("f7c948")
-const ROSTER_IDLE_STATUS := Color("a79fc0")
-const ROSTER_STATS := Color("c9bfe0")
 const ROSTER_PLAYER_FALLBACK := Color("b9aacd")
 const MAP_HP_TRACK := Color("4e4046")
 const MAP_HP := Color("f16d62")
@@ -121,7 +112,6 @@ const EVENT_COLORS := {
 # 冒险手记
 const PARCHMENT := Color("e9d6a8")
 const PARCHMENT_LINE := Color("b08a52")
-const PARCHMENT_TITLE := Color("3b2616")
 const PARCHMENT_TEXT := Color("5e4630")
 const PARCHMENT_LATEST := Color("8f221b")
 
@@ -150,20 +140,10 @@ const TILE_COLORS := {
 	"boss": Color("a83f46"),
 }
 const TILE_FALLBACK := Color("4a4f70")
-const TILE_TEXT := Color("fff6e0")
-const TILE_TEXT_HOVER := Color.WHITE
-const TILE_OCCUPIED_BORDER := Color("ffe27a")
 const TILE_SHADOW := Color("0d0914cc")
 
 # 棋子
 const PIECE_FALLBACK := Color("f7c948")
-
-# 棋盘中央的首领牌
-const BOSS_BG := Color("221a31")
-const BOSS_HOVER_BG := Color("2d2440")
-const BOSS_BORDER := Color("a83e3a")
-const BOSS_HOVER_BORDER := Color("ffe27a")
-const BOSS_TEXT := Color("ffb0a0")
 
 # 路线与风景。每个区域依次是天空、远山、近山（近山绘制时会再压暗）。
 const SCENERY_STAR := Color("ffe6ad8c")
@@ -211,12 +191,8 @@ const LOBBY_DIRT := Color("5c4636")
 const LOBBY_DIRT_INNER := Color("7a5c42")
 const LOBBY_PINE := Color("162920")
 const LOBBY_PINE_HI := Color("2b4f3a")
-const LOBBY_FIRE_OUTER := Color("e0493c")
 const LOBBY_FIRE_MID := Color("ff7a4d")
-const LOBBY_FIRE_CORE := Color("f7c948")
-const LOBBY_FIRE_SPARK := Color("fff6e0")
 const LOBBY_FIRE_GLOW := Color("f7c94822")
-const LOBBY_FIRE_WARM := Color("ff7a4d2b")
 const LOBBY_LIGHTNING := Color("e7d8ff")
 const LOBBY_TRAIL_DIM := Color("b8742a")
 const LOBBY_SHADOW := Color("0d0914a6")
@@ -228,10 +204,7 @@ const LOBBY_TAB_IDLE_LINE := Color("564234")
 const LOBBY_TAB_HOVER_BG := Color("2b213d")
 const LOBBY_GHOST_BG := Color("171126cc")
 const LOBBY_GHOST_LINE := Color("5c4636")
-const LOBBY_LOCAL_BG := Color("20352f")
-const LOBBY_LOCAL_HOVER := Color("2e493e")
 const LOBBY_LOCAL_LINE := Color("688674")
-const LOBBY_LOCAL_BADGE_BG := Color("1c3224")
 const LOBBY_EMPTY_SLOT_BG := Color("171126cc")
 const LOBBY_EMPTY_SLOT_LINE := Color("5c4636")
 const LOBBY_EMPTY_PORTRAIT_BG := Color("171126")

@@ -211,13 +211,7 @@ func _hand_limit() -> void:
 	capacity.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if extra > 0 else Palette.TEXT)
 	if extra > 0:
 		capacity.text += "    ·    %s后需弃 %d 张" % ["选牌" if pending else "领取", extra]
-	if pending and _notice.has("equipmentChoice"):
-		confirm.text = "先处理装备和卷轴"
-	elif pending:
-		confirm.text = "先选择或跳过卷轴"
-	elif _notice.has("equipmentChoice"):
-		confirm.text = "先处理装备"
-	elif held + incoming > limit:
+	if held + incoming > limit:
 		confirm.text = "整理手牌"
 	else:
 		confirm.text = "继续选择成长" if _notice.get("statGrowth", false) else "继续"
@@ -315,10 +309,18 @@ func _lock() -> void:
 	if confirm.visible:
 		if _locked:
 			confirm.accessibility_description = "结算中，请稍候"
+		elif overview.visible and incomplete:
+			var tasks := PackedStringArray()
+			if _notice.has("equipmentChoice"):
+				tasks.append("处理装备")
+			if not _notice.has("selectedScroll"):
+				tasks.append("选择或跳过卷轴")
+			confirm.accessibility_description = "先" + "，再".join(tasks)
 		elif cards.visible and not _draft.is_empty():
 			confirm.accessibility_description = "已预选「%s」" % Catalog.scroll_name(_draft)
 		else:
 			confirm.accessibility_description = confirm.text
+	confirm.tooltip_text = confirm.accessibility_description if confirm.disabled else ""
 	comparison.set_locked(_locked)
 
 

@@ -117,8 +117,8 @@ func _elite() -> void:
 		main._on_leave_room()
 		return
 	var before: int = client.room.state.players[B].scrolls.size()
-	check.call(view.confirm.text == "先选择或跳过卷轴" and view.confirm.accessibility_description == view.confirm.text,
-		"总览显示未完成的步骤")
+	check.call(view.confirm.text == "继续" and view.scroll.status.text == "待选择"
+		and view.confirm.accessibility_description == "先选择或跳过卷轴", "总览保留后续动作，说明未完成的步骤")
 	_bounds("精英总览")
 	await _capture("elite")
 	await _click(view.scroll)

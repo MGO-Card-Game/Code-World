@@ -79,7 +79,7 @@ static func compose(info: Dictionary, rule: Dictionary, catalog: Dictionary, rul
 	return mark_keywords("\n".join(lines), info.get("keywords", []), catalog.keywords)
 
 
-static func mark_keywords(text: String, ids: Array, keywords: Dictionary, legacy := false) -> String:
+static func mark_keywords(text: String, ids: Array, keywords: Dictionary) -> String:
 	var tags := PackedStringArray()
 	var seen := {}
 	for key: String in ids:
@@ -95,7 +95,7 @@ static func mark_keywords(text: String, ids: Array, keywords: Dictionary, legacy
 			return ""
 		if marked == 1:
 			continue
-		if keyword.get("tag", false) or (legacy and not text.contains(keyword.label)):
+		if keyword.get("tag", false):
 			tags.append("【%s】" % keyword.label)
 			continue
 		for word: String in forms:

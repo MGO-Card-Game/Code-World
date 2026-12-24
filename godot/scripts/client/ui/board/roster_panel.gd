@@ -293,7 +293,7 @@ func _bind_scroll(button: ScrollCardNode, scroll: Dictionary, state: Dictionary,
 	var hidden: bool = scroll.get("hidden", false)
 	button.disabled = locked or hidden
 	if not hidden:
-		var info := Catalog.scroll_info(kind)
+		var info := Catalog.held_scroll_info(scroll)
 		var reason := MapUse.disabled_reason(state, viewer, id, info, waiting)
 		var use := MapUse.new(id, info)
 		_direct_actions[id] = use.action if reason.is_empty() and use.mode == MapUse.Mode.DIRECT else {}

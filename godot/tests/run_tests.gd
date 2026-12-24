@@ -29,6 +29,7 @@ const LocalDebugTests = preload("res://tests/ui/test_local_debug.gd")
 const ScrollCastTests = preload("res://tests/ui/test_scroll_cast.gd")
 const Fixture = preload("res://tests/support/game_fixture.gd")
 const RoomViews = preload("res://tests/ui/test_room_views.gd")
+const CatalogTextTests = preload("res://tests/ui/test_catalog_text.gd")
 const ArtTests = preload("res://tests/ui/test_art_integrity.gd")
 const ProfileTests = preload("res://tests/integration/test_client_profile.gd")
 const SceneWiring = preload("res://tests/ui/test_scene_wiring.gd")
@@ -49,6 +50,7 @@ func _run() -> void:
 		_run_units()
 	if group in ["", "session"]:
 		ArtTests.new(_check).run()
+		CatalogTextTests.new(_check).run()
 	var profiles := DirAccess.create_temp("dicebound_lobby_")
 	if profiles == null:
 		_check(false, "无法创建大厅测试档案")

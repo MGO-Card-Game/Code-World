@@ -272,7 +272,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, shop_
 func _build_hand(cards: Array) -> void:
 	for card: Dictionary in cards:
 		var id: String = card.instanceId
-		var info := Catalog.scroll_info(card.kind)
+		var info := Catalog.held_scroll_info(card)
 		var button := Card.new()
 		button.toggle_mode = true
 		button.show_card(info, true, card.kind)
@@ -323,7 +323,7 @@ func _preview(id: String) -> void:
 	if _hand == null or not _hand.cards.has(id) or (_review and id not in _selected):
 		return
 	var card: Dictionary = _hand.cards[id]
-	var info := Catalog.scroll_info(card.kind)
+	var info := Catalog.held_scroll_info(card)
 	preview.show_card(info, true, card.kind)
 	_type.text = "%s  ·  %s" % [info.rarity, info.categoryName]
 	if selling():

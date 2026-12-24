@@ -80,7 +80,7 @@ func selected_names() -> PackedStringArray:
 
 func _make_button(item: Dictionary) -> Button:
 	var kind: String = item.kind
-	var info := Catalog.scroll_info(kind) if _scrolls else Catalog.equipped_info(item)
+	var info := Catalog.held_scroll_info(item) if _scrolls else Catalog.equipped_info(item)
 	var tint: Color = Palette.RARITY_LINE[info.rarity]
 	var button := Button.new()
 	button.toggle_mode = true

@@ -48,6 +48,7 @@ class Slot extends Button:
 			art = Sprites.equipment_icon(category)
 		accessibility_name = CATEGORIES[category] + " · " + ("空槽" if disabled else info.name + " · " + info.rarity)
 		tooltip_text = "" if disabled else Catalog.detail_text(info)
+		accessibility_description = tooltip_text
 		queue_redraw()
 
 	func _draw() -> void:
@@ -154,6 +155,7 @@ func show_items(state: Dictionary, player_id: String, viewer: String, pending: A
 		button.face.modulate = Color.WHITE if not mine or usable or id == selected_id else Palette.CARD_UNUSABLE_TINT
 		button.tooltip_text = "%s · %s · %s · %s" % [info.name, info.rarity, info.categoryName, "地图可用" if usable else reason]
 		button.accessibility_name = button.tooltip_text
+		button.accessibility_description = info.description
 		button.tooltip_text += "\n" + Catalog.detail_text(info)
 		button.set_chosen(id == selected_id)
 		if id == selected_id:

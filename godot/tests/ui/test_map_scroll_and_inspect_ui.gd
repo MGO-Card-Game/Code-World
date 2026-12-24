@@ -367,6 +367,9 @@ func _test_blessing_detail() -> void:
 			and inspect_ui._attack_die.text == ("D6" if extra == 0 else "%dD6" % (extra + 1)),
 			"已打开的对手档案按其战斗卷轴刷新加骰，计入临时牌并排除地图牌 " + heading)
 		if extra == 3:
+			var temporary: Button = inspect_ui.inventory.scroll_buttons["c9"]
+			check.call(temporary.accessibility_description == Catalog.held_scroll_info(cards[10]).description
+				and temporary.accessibility_description.count("【本场战斗限定】") == 1, "公开临时手牌的读屏包含一次限定标签")
 			await _settle_layout()
 			var labels := inspect_ui.get_node("%Blessings").find_children("*", "Label", true, false)
 			check.call(labels[0].get_line_count() == 1, "积卷成锋的加骰与名称同一行")

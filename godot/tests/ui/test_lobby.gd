@@ -166,6 +166,8 @@ func _test_waiting_start() -> void:
 	await Pointer.settle(main)
 	var panel: WaitingRoomPanel = main.room_panel
 	var guest = panel.members_row.get_child(1)
+	check.call(panel.leave_button.text == "解散远征队" and panel.leave_button.accessibility_description.contains("所有人"),
+		"开局前房主能识别解散范围")
 	check.call(panel.start_button.disabled and panel._readiness.text == "有旅者暂时掉线，等待重连…"
 		and panel.start_button.accessibility_description == panel._readiness.text, "已有两席时只解释重连阻塞")
 	check.call(guest.name_label.tooltip_text == name and guest.name_label.accessibility_name == name
@@ -176,7 +178,8 @@ func _test_waiting_start() -> void:
 	room.members[0].connected = false
 	client.room_changed.emit(room)
 	check.call(not panel.start_button.visible and panel.start_button.disabled and panel._readiness.text.contains("掉线")
-		and panel.members_row.get_child(0).badge_label.text == "房主掉线", "来客能看到房主掉线，无法代为开局")
+		and panel.members_row.get_child(0).badge_label.text == "房主掉线"
+		and panel.leave_button.text == "离开远征队" and panel.leave_button.accessibility_description.contains("自己的席位"), "来客能看到房主掉线，无法代为开局")
 	room.members[0].connected = true
 	client.room_changed.emit(room)
 	check.call(not panel.start_button.visible and panel._readiness.text == "等待房主开始登山…", "房主回座后提示来客等待开局")

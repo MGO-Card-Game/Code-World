@@ -176,7 +176,6 @@ func _ready() -> void:
 	footer.add_theme_constant_override("separation", 10)
 	root.add_child(footer)
 
-	leave_button.text = "离开远征队"
 	leave_button.custom_minimum_size = Vector2(104, 38)
 	leave_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	leave_button.pressed.connect(leave_requested.emit)
@@ -230,6 +229,13 @@ func sync_room(room: Dictionary) -> void:
 			slot.bind_empty(index)
 
 	var viewer_is_host := str(room.get("seat", "")) == str(room.get("hostSeat", ""))
+	# 开局前房主离开会解散整队，来客离开只腾出自己的席位。
+	var exit_label := "解散远征队" if viewer_is_host else "离开远征队"
+	if leave_button.text != exit_label:
+		leave_button.text = exit_label
+		leave_button.tooltip_text = "房间将关闭，所有人返回大厅" if viewer_is_host else "退出队伍并腾出自己的席位"
+		leave_button.accessibility_description = leave_button.tooltip_text
+		Palette.style_ghost_button(leave_button, viewer_is_host)
 	var everyone_online := true
 	for member in members:
 		if member is Dictionary and not bool(member.get("connected", false)):

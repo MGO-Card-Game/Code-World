@@ -395,7 +395,7 @@ func _strike(event: Dictionary, rate: float) -> void:
 	await _settle()
 	check.call(hero.bar.value == event.hpAfter and hero.change.visible and panel.duel.visible
 		and panel.journal.hit.id == event.id and not panel.journal.hit.paired
-		and _cue_matches(event.id, &"clawHit", main.audio.event_audio.IMPACT),
+		and _cue_matches(event.id, &"clawHit", main.audio.event_audio.CLAW_LAND),
 		"落爪时同步命中、飘字、音效和记录")
 	await _shot("dragon-contact")
 	main._process(0.072 / rate)

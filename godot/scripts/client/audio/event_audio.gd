@@ -2,12 +2,18 @@ extends "res://scripts/client/audio/voice_pool.gd"
 
 const Beats = preload("res://scripts/client/playback/event_beats.gd")
 const YOUR_TURN = preload("res://assets/audio/your_turn.wav")
+const ROLL = preload("res://assets/audio/dice_roll.wav")
 const LAND = preload("res://assets/audio/dice_land.wav")
+const STEP = preload("res://assets/audio/pawn_step.wav")
 const FORGE = preload("res://assets/audio/forge_strike.wav")
 const IMPACT = preload("res://assets/audio/impact.wav")
-const VICTORY = preload("res://assets/audio/victory.wav")
+const CLAW_LAND = preload("res://assets/audio/claw_land.wav")
+const GUARD = preload("res://assets/audio/guard.wav")
+const ABSORB = preload("res://assets/audio/absorb.wav")
 const BLOCK = preload("res://assets/audio/block.wav")
 const CAST = preload("res://assets/audio/cast_scroll.wav")
+const TRAP_SET = preload("res://assets/audio/trap_set.wav")
+const VICTORY = preload("res://assets/audio/victory.wav")
 const DEFEAT = preload("res://assets/audio/defeat.wav")
 
 const SLIDE = preload("res://assets/audio/deal_slide.wav")
@@ -54,15 +60,20 @@ func finish_deal() -> void:
 	stop_cue(&"chime")
 
 
-## 只接入已有样本。保留语义不同的拍点，缺少专声时不借用无关的声音。
+## 布置与踩中、探爪与落爪各有拍点。未配音的动作保持静默。
 func _play_beat(id: int, cue: StringName, step: int) -> void:
 	match cue:
 		&"turn": play_cue(id, cue, step, YOUR_TURN, Priority.RESULT, 0)
+		&"roll": play_cue(id, cue, step, ROLL, Priority.DETAIL, -5)
 		&"land": play_cue(id, cue, step, LAND, Priority.CONTACT, -3)
+		&"step": play_cue(id, cue, step, STEP, Priority.DETAIL, -10, 1, 2)
 		&"forge": play_cue(id, cue, step, FORGE, Priority.CONTACT, -4)
-		&"impact", &"clawHit": play_cue(id, cue, step, IMPACT, Priority.CONTACT, -4)
-		&"guard": play_cue(id, cue, step, BLOCK, Priority.CONTACT, 0)
-		&"absorb", &"zero": play_cue(id, cue, step, BLOCK, Priority.CONTACT, -3)
+		&"impact": play_cue(id, cue, step, IMPACT, Priority.CONTACT, -4)
+		&"clawHit": play_cue(id, cue, step, CLAW_LAND, Priority.CONTACT, 0)
+		&"guard": play_cue(id, cue, step, GUARD, Priority.CONTACT, -2)
+		&"absorb": play_cue(id, cue, step, ABSORB, Priority.CONTACT, -5)
+		&"zero": play_cue(id, cue, step, BLOCK, Priority.CONTACT, -3)
+		&"trapSet": play_cue(id, cue, step, TRAP_SET, Priority.CONTACT, -3)
 		&"cast": play_cue(id, cue, step, CAST, Priority.CAST, 0, 1, 2)
 		&"victory", &"finale": play_cue(id, cue, step, VICTORY, Priority.RESULT, -2)
 		&"defeat": play_cue(id, cue, step, DEFEAT, Priority.RESULT, 0)

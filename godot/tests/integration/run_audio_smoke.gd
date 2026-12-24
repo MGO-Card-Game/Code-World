@@ -22,6 +22,47 @@ func _measure(label: String, seconds := 0.32) -> float:
 	return level
 
 
+## 65 ms 的脚步可能整段落在两次绘制之间。读取混音帧，保持原来的可听阈值。
+func _clip_peak(meter: AudioEffectCapture, cue: StringName) -> float:
+	await create_timer(0.5).timeout
+	var count := meter.get_frames_available()
+	var level := 0.0
+	for frame: Vector2 in meter.get_buffer(count):
+		level = maxf(level, maxf(absf(frame.x), absf(frame.y)))
+	_levels[cue] = level
+	return level
+
+
+## 场景用例验证何时发声。这里单独检查拍点对应的实际文件和导入后的混音输出。
+func _foley(sound: Audio) -> void:
+	var files := {
+		&"roll":"dice_roll.wav", &"step":"pawn_step.wav", &"trapSet":"trap_set.wav",
+		&"guard":"guard.wav", &"absorb":"absorb.wav", &"clawHit":"claw_land.wav",
+	}
+	main._on_mute_toggled(true, true)
+	for cue: StringName in files:
+		sound.beats.reached.emit(6, cue, 1 if cue == &"step" else 0)
+	_check(await _measure("foley-off", 0.5) <= QUIET and sound.latest == null, "关闭音效后六段拟音全部静默")
+	main._on_mute_toggled(false, true)
+	main.audio.set_presentation_rate(2)
+	var bus := AudioServer.get_bus_index(&"Master")
+	var slot := AudioServer.get_bus_effect_count(bus)
+	var meter := AudioEffectCapture.new()
+	meter.buffer_length = 2.0
+	AudioServer.add_bus_effect(bus, meter)
+	for cue: StringName in files:
+		meter.clear_buffer()
+		sound.beats.reached.emit(7, cue, 1 if cue == &"step" else 0)
+		var voice := sound.latest
+		_check(voice != null and voice.cue == cue and voice.bus == &"SFX" and voice.pitch_scale == 1.0
+			and voice.stream.resource_path == "res://assets/audio/" + files[cue], "双倍速原调播放 " + files[cue])
+		var peak := await _clip_peak(meter, cue)
+		_check(peak > AUDIBLE and peak < 1.0 and not sound.playing(), "单次输出有效且按时停止 " + files[cue])
+	_check(meter.get_discarded_frames() == 0, "混音测试无溢出丢帧")
+	AudioServer.remove_bus_effect(bus, slot)
+	main.audio.set_presentation_rate(main._presentation_rate)
+
+
 func _play() -> void:
 	main.set_process(false)
 	var audio = main.audio
@@ -80,5 +121,6 @@ func _play() -> void:
 	_check(await _measure("unmute") <= QUIET, "静音期间的滑牌和稀有度不补放")
 	sound.deal_step(5, 1, "PR")
 	_check(await _measure("reveal", 0.46) > AUDIBLE, "恢复后下一张正面提示播放")
+	await _foley(sound)
 	audio.reset_events()
 	print("Audio buses: ", checks, " checks, peak linear ", JSON.stringify(_levels))

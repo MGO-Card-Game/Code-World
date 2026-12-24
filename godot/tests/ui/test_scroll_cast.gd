@@ -177,7 +177,14 @@ func _traps() -> void:
 	_key(KEY_ESCAPE)
 	check.call(not picker.visible and game._state.players[B].scrolls.size() == 8 and not game._state.has("traps"),
 		"取消放置不耗牌、不留陷阱")
+	var sound = main.audio.event_audio
+	var muted := "--muted" in OS.get_cmdline_user_args()
+	var played := []
+	var listen := func(_id: int, cue: StringName, step: int, voice: AudioStreamPlayer) -> void:
+		played.append([cue, step, voice.stream])
+	sound.started.connect(listen)
 	for kind: String in spots:
+		played.clear()
 		var id: int = spots[kind]
 		Pointer.click_button(main.roster._buttons[kind])
 		await _settle()
@@ -190,6 +197,14 @@ func _traps() -> void:
 		Pointer.click_button(tile)
 		check.call(not picker.visible and cast.is_visible_in_tree() and cast.effects[0].text.contains("第 %d 格" % id)
 			and not tile.has_node("Trap"), "放置亮牌显示格号，演出前不抢先出现标记 " + kind)
+		if id == 3:
+			var placed: Dictionary = main.playback.queue.pending_events().front()
+			check.call(played == ([] if muted else [[&"cast", 0, sound.CAST]]), "亮牌时没有提前响起布置声")
+			_advance(main.playback.queue.remaining_ms() + 0.01)
+			client._publish_local_room()
+			check.call(placed.type == "trapPlaced" and _cue_matches(placed.id, &"trapSet", sound.TRAP_SET)
+				and played == ([] if muted else [[&"cast", 0, sound.CAST], [&"trapSet", 0, sound.TRAP_SET]]),
+				"公开放置并重发后只响一次布置声")
 		main._skip_playback()
 		await _settle()
 		var marker: Control = tile.get_node_or_null("Trap")
@@ -203,8 +218,8 @@ func _traps() -> void:
 	await _settle()
 	check.call(board._tile_buttons[3].has_node("Trap") and board._tile_buttons[9].has_node(A), "切回地图保留陷阱和驻留小人")
 	await _shot("traps")
+	played.clear()
 	var beats := []
-	var sound = main.audio.event_audio
 	var observe := func(_id: int, key: StringName, step: int) -> void: beats.append([key, step])
 	sound.beats.reached.connect(observe)
 	game._state.players[B].forcedMovementRoll = 2
@@ -221,8 +236,10 @@ func _traps() -> void:
 	_advance(405)
 	await _settle()
 	sound.beats.reached.disconnect(observe)
+	sound.started.disconnect(listen)
+	var expected := [[&"roll", 0, sound.ROLL], [&"land", 0, sound.LAND], [&"step", 2, sound.STEP]]
 	check.call(beats == [[&"roll",0], [&"land",0], [&"step",2], [&"trapSnap",0]]
-		and ((sound.muted and sound.latest == null) or (not sound.muted and sound.latest.cue == &"land")), "实走两格的长帧保留终点，踩中陷阱没有展卷声")
+		and played == ([] if muted else expected) and (not muted or sound.latest == null), "实走两格的长帧只响终点，踩中陷阱不播展卷或布置声")
 	await _shot("trap-triggered")
 	main._skip_playback()
 	check.call(not cast.visible and client.room.state.phase.kind == "springRoll" and game._state.players[B].hp == 18

@@ -227,6 +227,8 @@ func _test_scrolling(resolution: String) -> void:
 
 
 func _test_damage() -> void:
+	var sound = main.audio.event_audio
+	var streams := {&"guard":sound.GUARD, &"absorb":sound.ABSORB, &"impact":sound.IMPACT}
 	# 固定攻防骰并运行真实的修正、装备效果及伤害结算。低生命上限用于验证保留 1 点生命的边界。
 	var cases := [
 		[2, 6, "", 20, "防御成功", "格挡", "攻击总值 2 对 防御总值 6 · 伤害 0", "", "block"],
@@ -267,8 +269,7 @@ func _test_damage() -> void:
 			and panel.log_text.text.count(sample[6]) == 1 and not panel.log_text.text.contains("暴击"),
 			"中央、飘字和明细一致 " + sample[8] + "  " + panel.log_preview.text)
 		var cue: StringName = {"block":&"guard", "tie":&"guard", "cancelled":&"absorb"}.get(sample[8], &"impact")
-		var sound = main.audio.event_audio
-		check.call(_cue_matches(panel.journal.hit.id, cue, sound.IMPACT if cue == &"impact" else sound.BLOCK),
+		check.call(_cue_matches(panel.journal.hit.id, cue, streams[cue]),
 			"实际声部与当次战报的格挡、抵消或正伤一致 " + sample[8])
 		await _shot(sample[8])
 		main._process(3.0)

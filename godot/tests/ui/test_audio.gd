@@ -58,7 +58,20 @@ func run(main: Node) -> void:
 	_check.call(not pool.playing() and pool.get_child_count() == 6, "停止发牌不增加节点")
 	_starts.clear()
 	pool.free()
+	_test_steps(main.audio.event_audio)
 	_test_duck(main)
+
+
+func _test_steps(sound: EventAudio) -> void:
+	sound.reset()
+	sound.beats.reached.emit(1, &"land", 0)
+	var landing := sound.latest
+	for step in range(1, 7):
+		sound.beats.reached.emit(2, &"step", step)
+	var taps := sound.voices.filter(func(v: Pool.Voice): return v.playing and v.stream == EventAudio.STEP)
+	_check.call(taps.size() == 2 and sound.latest.step == 6 and landing.playing and landing.stream == EventAudio.LAND,
+		"密集脚步最多两路，保留最后一步和落骰尾音")
+	sound.reset()
 
 
 func _test_duck(main: Node) -> void:
@@ -82,7 +95,7 @@ func _test_duck(main: Node) -> void:
 	_check.call(is_equal_approx(music.volume_db, level) and sound.latest == null, "龙爪探出不压低配乐")
 	queue.advance(1)
 	sound.beats.present(queue, "player1", "a")
-	_check.call(sound.latest.cue == &"clawHit" and sound.latest.stream == sound.IMPACT and is_equal_approx(music.volume_db, level - 3),
+	_check.call(sound.latest.cue == &"clawHit" and sound.latest.stream == sound.CLAW_LAND and is_equal_approx(music.volume_db, level - 3),
 		"落爪正伤与战斗配乐下降 3 dB 同步")
 	music._process(0.12)
 	_check.call(music.volume_db > level - 3 and music.volume_db < level, "重击压低逐渐释放")

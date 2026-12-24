@@ -296,6 +296,8 @@ func _bind_wallet(player: Dictionary, pending: bool) -> void:
 	sell.tooltip_text = "多选卷轴，按固定价格出售" if held > 0 else "暂无可出售的卷轴"
 	status.text = "正在确认……" if pending else "手牌 %d/%d  ·  %s" % [held, limit, player.name]
 	status.add_theme_color_override("font_color", Palette.hand_color(held, limit))
+	sell.accessibility_description = sell.tooltip_text if _mine else ""
+	recycle.accessibility_description = recycle.tooltip_text if _mine else ""
 	bag.disabled = pending
 
 
@@ -308,15 +310,8 @@ func _hover_offer(key: String) -> void:
 	# 从键盘切换到鼠标时，Enter 不能买到上一件仍持有焦点的商品。
 	if _options == null or not _options.buttons.has(key):
 		return
-	var focused := get_viewport().gui_get_focus_owner()
-	var hovered := _options.buttons[key]
-	if focused != null and focused != hovered and _options.is_ancestor_of(focused):
-		if hovered.disabled:
-			focused.release_focus()
-		else:
-			hovered.grab_focus()
-			return
-	_preview(key)
+	if not Modal.follow_hover(_options.buttons[key], _options.buttons):
+		_preview(key)
 
 
 func _preview(key: String) -> void:

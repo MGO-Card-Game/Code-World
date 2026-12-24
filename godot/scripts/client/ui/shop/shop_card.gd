@@ -120,6 +120,7 @@ func show_supply(scroll: bool, player: Dictionary, compact: bool, full := false)
 func _set_button(label: String, height: int, unavailable: bool) -> void:
 	button.text = label
 	button.accessibility_name = label
+	button.accessibility_description = button.tooltip_text
 	button.disabled = button.disabled or unavailable
 	button.mouse_default_cursor_shape = CURSOR_ARROW if button.disabled else CURSOR_POINTING_HAND
 	button.custom_minimum_size = Vector2(252 if _compact else 0, height)

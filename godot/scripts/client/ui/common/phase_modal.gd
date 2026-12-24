@@ -94,6 +94,18 @@ func set_minimizable(allowed: bool) -> void:
 	minimize.visible = allowed
 
 
+## 仅在已经聚焦同组选项时跟随鼠标，禁用项只能预览，不能让回车提交前一个选项。
+static func follow_hover(button: Button, group: Dictionary) -> bool:
+	var focus := button.get_viewport().gui_get_focus_owner()
+	if focus == null or focus == button or not group.values().has(focus):
+		return false
+	if button.disabled or button.get_focus_mode_with_override() == Control.FOCUS_NONE:
+		focus.release_focus()
+		return false
+	button.grab_focus()
+	return button.has_focus()
+
+
 static func card_description(info: Dictionary) -> String:
 	return info.get("description", "")
 

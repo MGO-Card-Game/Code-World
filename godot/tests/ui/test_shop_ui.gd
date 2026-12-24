@@ -176,7 +176,7 @@ func _shelf(extended: bool) -> void:
 	Pointer.hover_at(window, _button(3).get_global_rect().get_center())
 	await _settle()
 	check.call(shop.counter.preview_name.text.contains("逐日靴") and shop.counter.balance_hint.text.contains("还差 290") \
-		and _button(3).disabled and _button(3).get_node("Goods").art == Art.icon("sunchaserBoots"), "缺钱仍可查看商品说明")
+		and _button(3).disabled and _button(3).accessibility_name.contains("还差 290") and _button(3).get_node("Goods").art == Art.icon("sunchaserBoots"), "缺钱仍可查看商品说明")
 	await _click(_button(3))
 	check.call(before == client.room, "禁用商品不扣款")
 	_button(0).grab_focus()
@@ -212,7 +212,8 @@ func _shelf(extended: bool) -> void:
 		and _player().scrolls.size() == hand_size + 1, "Enter 购买卷轴，扣款一次")
 	main._skip_playback()
 	await _settle()
-	check.call(shop.is_visible_in_tree() and _button(0).disabled and _button(0).get_node("Goods").sold, "购买后原处售罄")
+	check.call(shop.is_visible_in_tree() and _button(0).disabled and _button(0).get_node("Goods").sold
+		and _button(0).accessibility_name.contains("已售罄"), "购买后原处售罄")
 	if extended:
 		await _shot("sold")
 		await _click(_button(0))
@@ -357,7 +358,8 @@ func _privacy() -> void:
 	Pointer.hover_at(window, covered.get_global_rect().get_center())
 	await _settle()
 	check.call(not is_instance_valid(face) and covered.get_node("Goods").art == null and not shop.leave_shop.visible \
-		and covered.get_node("Goods").rarity == "" and not covered.accessibility_name.contains(secret) \
+		and covered.get_node("Goods").rarity == "" and not covered.accessibility_name.contains(secret)
+		and covered.accessibility_description.is_empty() and covered.tooltip_text.is_empty() \
 		and not shop.counter.preview_name.text.contains(secret) and shop.counter.description.text.contains("仅对正在选购") \
 		and shop.options.get_children().all(func(button): return button.disabled), "切席隐藏图案、预览、稀有度和读屏内容")
 	check.call(shop.counter.balance_hint.text.is_empty() and not shop.counter._comparison.visible,

@@ -1,5 +1,6 @@
 extends Control
 
+const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Art = preload("res://scripts/client/ui/art/journey_art.gd")
@@ -70,7 +71,7 @@ func animate(event: Dictionary, progress: float) -> void:
 				var target: float = POINTER - segment.start - segment.arc * 0.5
 				_end = _start + TAU * 3 + fposmod(target - _start, TAU)
 				break
-	var t := clampf(progress / 0.82, 0.0, 1.0)
+	var t := clampf(progress / Visual.WHEEL_STOP_AT, 0.0, 1.0)
 	angle = lerpf(_start, _end, 1.0 - pow(1.0 - t, 3))
 	if settled != (t == 1.0):
 		settled = t == 1.0

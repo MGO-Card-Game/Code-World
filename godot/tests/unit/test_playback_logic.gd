@@ -2,6 +2,7 @@ extends RefCounted
 
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
+const Result = preload("res://scripts/client/playback/battle_result.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 
 var _check: Callable
@@ -124,7 +125,31 @@ func test_visuals() -> void:
 	_check.call(Visual.presentation_ready({"id": 5}, [{"id": 6}], 4) and Visual.presentation_ready({}, [], 4), "later events and idle queue allow presentation")
 
 
+func _test_battle_result() -> void:
+	var attack := {"type":"attackRolled","id":1,"side":"a","total":5}
+	var guard := {"type":"defenseRolled","id":2,"side":"b","total":5}
+	var damage := {"type":"battleDamage","id":3,"targetSide":"b","amount":0,"hpBefore":2,"hpAfter":2}
+	var rolls := [attack, guard]
+	_check.call(Result.from_history(damage, rolls).kind == &"guard", "攻防相等属于格挡")
+	guard.total = 6
+	_check.call(Result.from_history(damage, rolls).kind == &"guard", "防御更高属于格挡")
+	damage.effectiveDefense = 3
+	var reduced := Result.from_history(damage, rolls)
+	_check.call(reduced.kind == &"absorb" and reduced.defense == 3 and guard.total == 6,
+		"实际抵扣低于攻击且结算为零属于抵消，保留原始骰值")
+	var later := damage.merged({"id":6}, true)
+	for boundary: String in ["battleDamage", "battleStarted", "battleEnded", "battleRoundAdvanced"]:
+		_check.call(Result.from_history(later, rolls + [{"type":boundary,"id":4}]).kind == &"zero", "只配对本次交锋 " + boundary)
+	for missing: Array in [[], [attack], [guard], [guard, attack], [attack, guard.merged({"side":"a"}, true)]]:
+		_check.call(Result.from_history(damage, missing).kind == &"zero", "攻防不完整或方向不符时不给出格挡结论")
+	var future := rolls + [damage, guard.merged({"id":4,"side":"a"}, true)]
+	_check.call(Result.from_history(damage, future) == reduced, "待揭示的下一次防御不参与判定")
+	var fatal := Result.from_history(damage.merged({"amount":8,"hpAfter":0}, true), rolls)
+	_check.call(fatal.kind == &"impact" and fatal.amount == 8 and fatal.defeated, "溢出伤害与实际扣血分别处理")
+
+
 func test_battle() -> void:
+	_test_battle_result()
 	var playback := Playback.new()
 	var q := playback.queue
 	var battle := {"round": 2, "attacker": "b", "hpA": 15, "hpB": 3}

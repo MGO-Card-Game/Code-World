@@ -5,6 +5,8 @@ extends RefCounted
 const ROLL_LAND_AT := 0.32
 const MAP_ROLL_TYPES := ["movementRolled", "springRolled", "coinRainRolled", "mapEventRolled"]
 const FORGE_STRIKE_AT := 0.36
+const EVOLUTION_AT := 0.60
+const WHEEL_STOP_AT := 0.82
 ## 真·巨龙打击借用原伤害事件的前 140 ms 探爪，落爪前保持旧血量和战报。
 const CLAW_LAND_AT := 0.25
 const REVEAL_EVENTS := [

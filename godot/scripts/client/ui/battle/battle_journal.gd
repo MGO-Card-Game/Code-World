@@ -2,6 +2,7 @@ extends RefCounted
 
 ## 只缓存已公开的攻防事件。当前席位的规则说明单独保存，交接时整批替换。
 const Values = preload("res://scripts/shared/data/description_values.gd")
+const Result = preload("res://scripts/client/playback/battle_result.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 
@@ -202,24 +203,24 @@ static func _roll_breakdown(event: Dictionary) -> String:
 
 ## 伤害用规则结算值，生命变化另记。溢出伤害、保命与减伤都不能从骰差反推。
 static func damage_result(event: Dictionary, offense: Dictionary, guard: Dictionary) -> Dictionary:
-	var amount := int(event.amount)
-	var paired: bool = offense.has("total") and guard.has("total") and guard.get("side") == event.targetSide \
-		and offense.get("side") in ["a", "b"] and offense.side != event.targetSide
-	var atk := int(offense.get("total", 0))
-	var def := int(event.get("effectiveDefense", guard.get("total", 0)))
-	var defeated := int(event.hpBefore) > 0 and int(event.hpAfter) == 0
+	var result := Result.resolve(event, offense, guard)
+	var amount: int = result.amount
+	var paired: bool = result.paired
+	var atk: int = result.attack
+	var def: int = result.defense
+	var defeated: bool = result.defeated
 	var verdict := "击倒" if defeated else "命中"
 	var floating := "−%d" % amount
 	var detail := "实际伤害 %d" % amount
 	if amount == 0:
 		verdict = "未受伤害"
 		floating = "0"
-		if paired:
-			if atk <= def:
+		match result.kind:
+			&"guard":
 				verdict = "防御成功"
 				floating = "格挡"
 				detail = "伤害 0"
-			else:
+			&"absorb":
 				verdict = "伤害抵消"
 	if defeated:
 		detail = "造成 %d 点伤害" % amount

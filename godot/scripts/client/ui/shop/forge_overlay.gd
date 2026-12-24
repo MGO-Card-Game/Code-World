@@ -492,9 +492,10 @@ func animate(event: Dictionary, progress: float) -> void:
 	stage.animate(progress if forging else 1.0)
 	# 留出固定的收据位置，落锤后淡入，避免铁砧随布局跳动。
 	if stage.evolving:
-		if _revealed != (stage.progress >= 0.60):
+		var at := Playback.Visual.EVOLUTION_AT
+		if _revealed != (stage.progress >= at):
 			_evolution_caption(not _revealed)
-		_panel.modulate.a = smoothstep(0.60, 0.76, stage.progress) if _revealed else 1.0 - smoothstep(0.52, 0.60, stage.progress)
+		_panel.modulate.a = smoothstep(at, 0.76, stage.progress) if _revealed else 1.0 - smoothstep(0.52, at, stage.progress)
 	else:
 		_panel.modulate.a = smoothstep(0.48, 0.68, stage.progress)
 	balance.visible = stage.progress >= Playback.Visual.FORGE_STRIKE_AT

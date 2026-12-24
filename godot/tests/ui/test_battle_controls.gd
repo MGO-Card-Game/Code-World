@@ -268,8 +268,7 @@ func _test_damage() -> void:
 			"中央、飘字和明细一致 " + sample[8] + "  " + panel.log_preview.text)
 		var cue: StringName = {"block":&"guard", "tie":&"guard", "cancelled":&"absorb"}.get(sample[8], &"impact")
 		var sound = main.audio.event_audio
-		check.call(sound.latest != null and sound.latest.event_id == panel.journal.hit.id and sound.latest.cue == cue
-			and sound.latest.stream == (sound.IMPACT if cue == &"impact" else sound.BLOCK),
+		check.call(_cue_matches(panel.journal.hit.id, cue, sound.IMPACT if cue == &"impact" else sound.BLOCK),
 			"实际声部与当次战报的格挡、抵消或正伤一致 " + sample[8])
 		await _shot(sample[8])
 		main._process(3.0)

@@ -146,7 +146,7 @@ func _coin_rain() -> void:
 		"金钱雨沿用地图骰动画，翻滚时隐藏金币和领奖结果")
 	main._process(0.17 / main._presentation_rate)
 	check.call(dice.get_child(0)._face == 5 and not dice.get_child(0).uses_d20 and not event.visible
-		and card.gold_value.text == "50" and main.audio.event_audio.latest.stream == main.audio.event_audio.LAND,
+		and card.gold_value.text == "50" and _cue_matches(main.playback.queue.current_event().id, &"land", main.audio.event_audio.LAND),
 		"金钱雨 D6 落定与落地音效同步")
 	client._publish_local_room()
 	main._process(0.45 / main._presentation_rate)

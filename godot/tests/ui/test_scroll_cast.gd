@@ -124,7 +124,7 @@ func _map() -> void:
 	Pointer.click_button(button)
 	main.board.movement_picker.choose_tile(14)
 	check.call(cast.is_visible_in_tree() and cast.cards[0].card_name == "任意门" and cast.caster.text == state.players[B].name
-		and cast.effects[0].text.contains(state.map.tiles[14].label) and main.audio.event_audio.latest.stream == main.audio.event_audio.CAST
+		and cast.effects[0].text.contains(state.map.tiles[14].label) and _cue_matches(main.playback.queue.current_event().id, &"cast", main.audio.event_audio.CAST)
 		and not main.router.info.visible and not main.board.summary.visible, "地图亮牌显示出牌人和落点，隐藏中央旁白")
 	check.call(not client.room.state.lastEvents[0].has("castCards") and cast._origins.has("anywhereDoor"),
 		"保留手牌起点，房主事件没有演出字段")
@@ -222,7 +222,7 @@ func _traps() -> void:
 	await _settle()
 	sound.beats.reached.disconnect(observe)
 	check.call(beats == [[&"roll",0], [&"land",0], [&"step",2], [&"trapSnap",0]]
-		and sound.latest.cue == &"land", "实走两格的长帧保留终点，踩中陷阱没有展卷声")
+		and ((sound.muted and sound.latest == null) or (not sound.muted and sound.latest.cue == &"land")), "实走两格的长帧保留终点，踩中陷阱没有展卷声")
 	await _shot("trap-triggered")
 	main._skip_playback()
 	check.call(not cast.visible and client.room.state.phase.kind == "springRoll" and game._state.players[B].hp == 18

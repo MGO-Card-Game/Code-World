@@ -21,6 +21,7 @@ var _state := {}
 var _viewer := ""
 var _target := ""
 var _editing := false
+var _giving := false
 var _pending := false
 var _loading := false
 
@@ -146,6 +147,8 @@ func _clear() -> void:
 	_description.text = ""
 	_description.tooltip_text = ""
 	notice.text = ""
+	primary.accessibility_description = ""
+	counter.accessibility_description = ""
 	hide()
 
 
@@ -270,7 +273,7 @@ func _update_draft() -> void:
 		var empty := not give.is_empty() and not want.is_empty() and not Trading.has_value(give) and not Trading.has_value(want)
 		_message(error, Palette.MUTED if empty else Palette.DANGER)
 	elif not Trading.has_value(want):
-		_message("你将单方面赠送左栏资源，不会获得回报。", Palette.GOLD_BRIGHT)
+		_message("你将单方面赠送左栏资源，不会获得回报。", Palette.DANGER, true)
 		primary.text = "发送赠礼" if not revising else "还价并赠送"
 	elif not Trading.has_value(give):
 		_message("你希望对方赠送右栏资源，需对方同意。", Palette.GOLD_BRIGHT)
@@ -279,7 +282,12 @@ func _update_draft() -> void:
 		_message("对方接受后立即交换，请核对两栏。", Palette.HEALING)
 
 
-func _message(text: String, tint: Color) -> void:
+func _message(text: String, tint: Color, giving := false) -> void:
+	if giving != _giving:
+		_giving = giving
+		Palette.style_primary_button(primary, Palette.FONT_SIZE, giving)
+	primary.accessibility_description = text if primary.visible else ""
+	counter.accessibility_description = text if counter.visible and counter.disabled else ""
 	notice.text = text
 	notice.add_theme_color_override("font_color", tint)
 
@@ -298,6 +306,8 @@ func _review(trade: Dictionary) -> void:
 	kicker.text = "原始报价" if trade.counterCount == 0 else "第 %d 次还价" % trade.counterCount
 	details.text = "可还价 %d 次" % available if available > 0 else "已达还价上限"
 	_description.hide()
+	_description.text = ""
+	_description.tooltip_text = ""
 	left.set_player(a, "我将交出" if mine else "报价方交出", true)
 	right.set_player(b, "我将获得" if mine else "收件方交出", false)
 	left.show_offer(a, outgoing, incoming)
@@ -320,7 +330,7 @@ func _review(trade: Dictionary) -> void:
 	elif offline:
 		_message("对方已离线，可等待回座或拒绝交易。", Palette.MUTED)
 	elif not Trading.has_value(incoming):
-		_message("对方请求你单方面赠送，接受后你将不会获得回报。", Palette.DANGER)
+		_message("对方请求你单方面赠送，接受后你将不会获得回报。", Palette.DANGER, true)
 		primary.text = "同意赠送"
 	elif not Trading.has_value(outgoing):
 		_message("对方赠送右栏资源，你无需支付。", Palette.HEALING)
@@ -361,12 +371,16 @@ func _on_cancel() -> void:
 
 
 func cancel_edit() -> bool:
-	if not _editing or not is_visible_in_tree() or _pending:
+	if not _editing or not is_visible_in_tree():
 		return false
+	if _pending:
+		return true
 	_editing = false
 	if phase_key[0] == "tradeOffer":
 		_previewed = null
 		_review(_state.phase.trade)
+		if counter.visible and not counter.disabled:
+			counter.grab_focus()
 	else:
 		_clear()
 		draft_closed.emit()

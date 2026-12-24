@@ -1,5 +1,6 @@
 extends "res://tests/support/action_case.gd"
 
+const Pointer = preload("res://tests/support/pointer.gd")
 const Trade = preload("res://scripts/client/ui/trade/trade_overlay.gd")
 const Outcome = preload("res://scripts/client/ui/overlays/outcome_overlay.gd")
 const Preview = preload("res://scripts/client/ui/overlays/equipment_preview.gd")
@@ -110,6 +111,9 @@ func _test_draft() -> void:
 	_locked(trade.cancel)
 	_locked(sword)
 	check.call(not trade.left.gold.editable and guard.disabled and sword.button_pressed, "发送过程中锁定两栏，不重复发单")
+	Pointer.key(main.get_viewport(), KEY_ESCAPE)
+	check.call(trade.is_visible_in_tree() and trade._editing and trade.primary.accessibility_description.contains("正在发送")
+		and not main.local_menu.visible and actions.is_empty(), "等待回执时 Esc 由原草稿处理，不透传或重发")
 	main.overlay_host.set_request_pending(room, false)
 	_press(trade.primary, {"type":"proposeTrade", "targetId":B, "gold":9, "scrollInstanceIds":["s-1"], "equipmentInstanceIds":["e-1"],
 		"requestGold":12, "requestScrollInstanceIds":["s-3"], "requestEquipmentInstanceIds":["e-3"]})
@@ -186,11 +190,19 @@ func _test_review() -> void:
 	actions.clear()
 	trade.cancel.pressed.emit()
 	check.call(not trade._editing and trade.right.coins.text == "9 金币" and actions.is_empty(), "放弃本地还价不会拒绝或改写原单")
+	trade.counter.pressed.emit()
+	trade.right.gold.value = 14
+	Pointer.key(main.get_viewport(), KEY_ESCAPE)
+	check.call(not trade._editing and trade.counter.has_focus() and trade.right.coins.text == "9 金币"
+		and trade._description.text.is_empty() and trade._description.tooltip_text.is_empty() and actions.is_empty(),
+		"Esc 只从还价返回原报价，焦点回到还价按钮，隐藏草稿不保留旧说明")
 	state.unavailablePlayerIds = [A]
 	_broadcast(B)
 	_locked(trade.primary)
 	_locked(trade.counter)
 	_press(trade.cancel, {"type":"respondTrade", "accept":false})
+	check.call(trade.primary.accessibility_description.contains("离线") and trade.counter.accessibility_description.contains("离线"),
+		"掉线等待原因也能从接受和还价按钮读出")
 	state.unavailablePlayerIds = []
 	offer.counterCount = 2
 	_broadcast(B)
@@ -203,7 +215,8 @@ func _test_review() -> void:
 	offer.want.gold = 15
 	offer.give.gold = 0
 	_broadcast(B)
-	check.call(trade.primary.text == "同意赠送" and trade.notice.text.contains("不会获得回报"), "同意单方面支付前有明确提示")
+	check.call(trade.primary.text == "同意赠送" and trade.notice.text.contains("不会获得回报")
+		and trade.primary.accessibility_description == trade.notice.text, "同意单方面支付前有明确提示")
 	state.phase = {"kind":"turnComplete"}
 	_broadcast(A)
 	check.call(not trade.visible and not main.overlay_host.visible and trade.left.items.get_child_count() == 0, "交易结束清理清单和弹窗")

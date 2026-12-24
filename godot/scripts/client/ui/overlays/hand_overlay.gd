@@ -230,6 +230,10 @@ func _clear_cards() -> void:
 	_hand = null
 	_selected.clear()
 	_review = false
+	confirm.accessibility_description = ""
+	back.accessibility_description = ""
+	summary.text = ""
+	_hint.text = ""
 	_viewport.scroll_vertical = 0
 	_type.text = ""
 	description.text = ""
@@ -258,6 +262,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, shop_
 		phase_key = hand.key
 	_hand = hand
 	if changed:
+		Palette.style_ghost_button(back, overflow)
+		Palette.style_primary_button(confirm, 12, overflow)
 		_build_hand(hand.cards.values())
 		_arrange_hand(hand.mine)
 	if hand.mine:
@@ -388,6 +394,17 @@ func _sync() -> void:
 			summary.text = "已选 %d 张    ·    还需选择 %d 张" % [n, left - limit]
 			summary.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 		confirm.text = "确认弃掉 %d 张" % n if n > 0 else "确认弃牌"
+		back.accessibility_description = "放弃" + _card_names(_new_ids)
+	confirm.accessibility_description = summary.text
+	if n > 0:
+		confirm.accessibility_description += " · " + _card_names(_selected.keys())
+
+
+func _card_names(ids: Array) -> String:
+	var names := PackedStringArray()
+	for id: String in ids:
+		names.append(Catalog.scroll_name(_hand.cards[id].kind))
+	return "、".join(names)
 
 
 func _sync_exchange(n: int) -> void:
@@ -445,6 +462,7 @@ func _back() -> void:
 		return
 	if _review:
 		_review = false
+		Palette.style_primary_button(confirm, 12)
 		_sync()
 		confirm.grab_focus()
 	elif selling():
@@ -468,6 +486,7 @@ func _confirm() -> void:
 		for id: String in _selected:
 			if Hand.needs_confirmation(_selected[id], _rules):
 				_review = true
+				Palette.style_primary_button(confirm, 12, true)
 				_preview(id)
 				_sync()
 				back.grab_focus()

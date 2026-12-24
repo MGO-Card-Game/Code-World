@@ -114,7 +114,8 @@ func _draw_full() -> void:
 	panel.set_game_state(game.view_for(other), other, main.playback, [], false)
 	await _settle()
 	check.call(panel.waiting.is_visible_in_tree() and panel.buttons.is_empty() and not panel.preview.is_visible_in_tree()
-		and not panel.back.is_visible_in_tree(), "观察席只有等候提示，不保留上个玩家的牌面和选择")
+		and not panel.back.is_visible_in_tree() and panel.back.accessibility_description.is_empty()
+		and panel.confirm.accessibility_description.is_empty() and panel.summary.text.is_empty(), "观察席只有等候提示，不保留上个玩家的牌面和选择")
 	await _shot("waiting")
 	await _four_players()
 	_refresh_same()
@@ -123,6 +124,9 @@ func _draw_full() -> void:
 	var old: String = hero.scrolls[3].instanceId
 	await _click(panel.buttons[old])
 	check.call(not panel.confirm.disabled and panel.buttons[old].button_pressed, "选中旧牌")
+	check.call(panel.back.accessibility_description.contains(panel.buttons[new_id].card_name)
+		and panel.confirm.accessibility_description.contains(panel.buttons[old].card_name),
+		"放弃新牌与确认弃牌分别读出对应实例名")
 	main._on_decision_request_pending(true)
 	check.call(panel.confirm.disabled and panel.back.disabled and panel.buttons[old].disabled, "等待服务器时锁住取舍和快速放弃")
 	main._on_decision_request_pending(false)
@@ -234,6 +238,8 @@ func _sales() -> void:
 	await _click(panel.confirm)
 	check.call(panel._review and panel.back.has_focus() and panel.summary.text.contains("SR × 1、PR × 1")
 		and panel.confirm.text.contains("+85 金币")
+		and panel.confirm.accessibility_description.contains("无法撤销")
+		and panel.confirm.accessibility_description.contains(panel.buttons[ids[7]].card_name)
 		and not first_button.intersects(panel.confirm.get_global_rect()) and game._state.players[hero.id].gold == 180,
 		"稀有牌列明张数，二次确认按钮避开原点击位置，默认聚焦返回")
 	await _shot("confirm")

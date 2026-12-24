@@ -8,6 +8,7 @@ signal region_chosen
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
+const Route = preload("res://scripts/client/playback/movement_route.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const TravelBanner = preload("res://scripts/client/ui/board/travel_banner.gd")
 const MapTrail = preload("res://scripts/client/ui/board/map_trail.gd")
@@ -71,12 +72,7 @@ var summary := Label.new()
 var _gate_hint := Label.new()
 var travel := TravelBanner.new()
 var _motion: Dictionary = {}
-var _origin: Dictionary = {}
-var _destination: Dictionary = {}
-var _steps := 0
-var _ring: Array[int] = []
-var _showing_arrival := false
-var _jump := ""
+var _route: Route
 var _open_chest := -1
 
 
@@ -244,6 +240,7 @@ func reset_selection() -> void:
 	camera.overview()
 	_region_id = ""
 	_motion = {}
+	_route = null
 	trail.clear_motion()
 	travel.hide()
 
@@ -275,32 +272,8 @@ func set_game_state(state: Dictionary, region_id: String = "", playback: Playbac
 				break
 	if playback != null and region_id.is_empty() and _motion.is_empty() and last_mover in _positions:
 		region_id = _region_of(_positions[last_mover])
-	_steps = playback.queue.movement_steps() if playback != null else 0
-	_showing_arrival = false
-	_open_chest = -1
-	_jump = ""
-	trail.clear_motion()
-	if _motion.get("type") == "narration":
-		var preceding := playback.queue.previous_event()
-		if preceding.get("type") in ["playerMoved", "playerRetreated"]:
-			_motion = preceding
-			_showing_arrival = true
-	travel.hide()
-	_ring.clear()
-	_origin = {}
-	_destination = {}
+	_prepare_motion(playback)
 	var mover: String = _motion.get("playerId", "")
-	if mover in _positions and _motion.get("type") in ["playerMoved", "playerRetreated"]:
-		_prepare_route(state.get("map", {}).get("tiles", []))
-		if not _origin.is_empty() and not _destination.is_empty():
-			_positions[mover] = int(_destination.id if _showing_arrival else _origin.id)
-			if _steps == 0:
-				if _motion.type == "playerRetreated":
-					_jump = "retreat"
-				elif _origin.type == "tunnel" and _destination.type == "tunnel":
-					_jump = "tunnel"
-				else:
-					_jump = "teleport"
 	if mover in _positions and _motion.get("type") in ["movementRolled", "playerMoved", "playerRetreated"]:
 		region_id = _region_of(_positions[mover])
 	elif taking_turn and actor in _positions:
@@ -316,24 +289,23 @@ func set_game_state(state: Dictionary, region_id: String = "", playback: Playbac
 		animate(playback.queue.progress())
 
 
-func _prepare_route(tiles: Array) -> void:
-	for tile: Dictionary in tiles:
-		if int(tile.id) == int(_motion.from):
-			_origin = tile
-		if int(tile.id) == int(_motion.to):
-			_destination = tile
-	if _origin.is_empty() or _destination.is_empty() or _steps == 0:
+func _prepare_motion(playback: Playback) -> void:
+	_open_chest = -1
+	_route = null
+	trail.clear_motion()
+	travel.hide()
+	var arrival := false
+	if _motion.get("type") == "narration":
+		var preceding := playback.queue.previous_event()
+		if preceding.get("type") in ["playerMoved", "playerRetreated"]:
+			_motion = preceding
+			arrival = true
+	var mover: String = _motion.get("playerId", "")
+	if mover not in _positions or _motion.get("type") not in ["playerMoved", "playerRetreated"]:
 		return
-	for tile: Dictionary in tiles:
-		if tile.region == _origin.region:
-			_ring.append(int(tile.id))
-	var start := _ring.find(int(_origin.id))
-	if _ring[posmod(start + _steps, _ring.size())] != int(_destination.id):
-		# Older servers omit the shortened step count at an unlocked gate.
-		if _steps > 0 and _origin.region == _destination.region:
-			_steps = posmod(_ring.find(int(_destination.id)) - start, _ring.size())
-		else:
-			_steps = 0
+	_route = Route.new(_state.get("map", {}).get("tiles", []), _motion, playback.queue.movement_steps(), arrival)
+	if _route.valid():
+		_positions[mover] = _route.tile_id
 
 
 func animate(progress: float) -> void:
@@ -346,70 +318,66 @@ func animate(progress: float) -> void:
 			travel.show_roll(_motion, progress)
 			summary.hide()
 		return
-	if _origin.is_empty() or _destination.is_empty():
+	if _route == null or not _route.valid():
 		return
-
-	var player_name: String = _state.players[mover].get("name", mover)
-	var trip := 1.0 if _showing_arrival else clampf((progress - 0.06) / 0.66, 0, 1)
-	var segment := trip * absi(_steps)
-	var passed := floori(segment)
-	var tile_id := int(_origin.id)
-	var next_id := tile_id
-	if _steps != 0:
-		var index := _ring.find(tile_id) + passed * signi(_steps)
-		tile_id = _ring[posmod(index, _ring.size())]
-		next_id = _ring[posmod(index + signi(_steps), _ring.size())]
-	elif trip >= 0.5:
-		tile_id = int(_destination.id)
-
+	_route.sample(progress)
 	var old_id := _positions[mover]
-	_positions[mover] = tile_id
-	var region: String = _destination.region if tile_id == int(_destination.id) else _origin.region
-	if region != _region_id:
-		_show_region(region)
-	elif old_id != tile_id:
+	_positions[mover] = _route.tile_id
+	if _route.region != _region_id:
+		_show_region(_route.region)
+	elif old_id != _route.tile_id:
 		for index in _tile_ids.size():
-			if _tile_ids[index] in [old_id, tile_id]:
+			if _tile_ids[index] in [old_id, _route.tile_id]:
 				_update_tile(_tile_buttons[index], _region_tiles[index])
-	var index := _tile_ids.find(tile_id)
+	var index := _tile_ids.find(_route.tile_id)
 	if index >= 0:
-		if camera.following:
-			var offset := camera.tracking_offset(_points[index], _pawn_points[index])
-			if _steps != 0 and trip < 1.0:
-				var next := _tile_ids.find(next_id)
-				offset = offset.lerp(camera.tracking_offset(_points[next], _pawn_points[next]), segment - passed)
-			camera.follow(offset)
-		if not _showing_arrival:
-			trail.show_motion(_tile_ids.find(int(_origin.id)), _points[index], _steps, trip, progress, _jump)
-		# 相遇可能先于宝箱结算。只在确认到达并进入开箱阶段时短暂换帧。
-		if trip >= 1 and _destination.type == "treasure" and _state.phase.kind == "treasureReward" \
-				and _state.phase.get("notice", {}).get("playerId") == mover and _open_chest != tile_id:
-			_open_chest = tile_id
-			_update_tile(_tile_buttons[index], _region_tiles[index])
-		var pawn := _tile_buttons[index].get_node_or_null(NodePath(mover)) as Pawn
-		if pawn != null:
-			pawn.position = pawn.rest_position
-			if _steps != 0 and trip < 1.0 and _points.size() == _tile_ids.size():
-				var fraction := segment - passed
-				var delta := _pawn_points[_tile_ids.find(next_id)] - (_tile_buttons[index].position + pawn.rest_position + pawn.size * 0.5)
-				pawn.position += (delta * fraction - Vector2(0, sin(PI * fraction) * 7)).round()
-			elif _steps == 0 and trip < 1.0:
-				var fade := absf(2 * trip - 1)
-				var shift := Vector2(0, -10)
-				if _jump == "tunnel":
-					shift = Vector2(0, 12)
-				elif _jump == "retreat":
-					shift = Vector2(-12 if trip < 0.5 else 12, -4)
-				pawn.position += (shift * (1 - fade)).round()
-				pawn.modulate = Color(MapTrail.JUMP_COLORS[_jump].lerp(Color.WHITE, fade), fade)
-			elif not _showing_arrival:
-				pawn.modulate = Color.WHITE
-				pawn.position.y -= roundf(3 * sin(PI * clampf((progress - 0.72) / 0.28, 0, 1)))
-	var action := "步行 %d 格" % _steps if _steps > 0 else "后退 %d 格" % absi(_steps)
-	if _steps == 0:
-		action = {"retreat": "撤回", "teleport": "传送", "tunnel": "穿越地道"}[_jump]
-	travel.show_route(player_name, action, _origin, _destination, trip >= 1.0)
+		_follow_route(index)
+		_present_arrival(mover, index)
+		_animate_pawn(mover, index)
+	travel.show_route(_state.players[mover].get("name", mover), _route)
 	summary.hide()
+
+
+func _follow_route(index: int) -> void:
+	if camera.following:
+		var offset := camera.tracking_offset(_points[index], _pawn_points[index])
+		if _route.steps != 0 and _route.trip < 1.0:
+			var next := _tile_ids.find(_route.next_id)
+			offset = offset.lerp(camera.tracking_offset(_points[next], _pawn_points[next]), _route.fraction)
+		camera.follow(offset)
+	if not _route.arrival_only:
+		trail.show_motion(_tile_ids.find(int(_route.origin.id)), _points[index], _route)
+
+
+func _present_arrival(mover: String, index: int) -> void:
+	# 相遇可能先于宝箱结算。只在确认到达并进入开箱阶段时短暂换帧。
+	if _route.trip >= 1 and _route.destination.type == "treasure" and _state.phase.kind == "treasureReward" \
+			and _state.phase.get("notice", {}).get("playerId") == mover and _open_chest != _route.tile_id:
+		_open_chest = _route.tile_id
+		_update_tile(_tile_buttons[index], _region_tiles[index])
+
+
+func _animate_pawn(mover: String, index: int) -> void:
+	var pawn := _tile_buttons[index].get_node_or_null(NodePath(mover)) as Pawn
+	if pawn == null:
+		return
+	pawn.position = pawn.rest_position
+	if _route.steps != 0 and _route.trip < 1.0 and _points.size() == _tile_ids.size():
+		var fraction := _route.fraction
+		var delta := _pawn_points[_tile_ids.find(_route.next_id)] - (_tile_buttons[index].position + pawn.rest_position + pawn.size * 0.5)
+		pawn.position += (delta * fraction - Vector2(0, sin(PI * fraction) * 7)).round()
+	elif _route.steps == 0 and _route.trip < 1.0:
+		var fade := absf(2 * _route.trip - 1)
+		var shift := Vector2(0, -10)
+		if _route.jump == "tunnel":
+			shift = Vector2(0, 12)
+		elif _route.jump == "retreat":
+			shift = Vector2(-12 if _route.trip < 0.5 else 12, -4)
+		pawn.position += (shift * (1 - fade)).round()
+		pawn.modulate = Color(MapTrail.JUMP_COLORS[_route.jump].lerp(Color.WHITE, fade), fade)
+	elif not _route.arrival_only:
+		pawn.modulate = Color.WHITE
+		pawn.position.y -= roundf(3 * _route.landing_pulse)
 
 
 func _show_region(region_id: String) -> void:

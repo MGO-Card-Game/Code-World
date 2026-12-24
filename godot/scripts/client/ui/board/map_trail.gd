@@ -1,6 +1,7 @@
 extends Node2D
 
 ## 环路的几何只依赖路点中心。纹理沿弧长铺开，换画布时增加石块数量。
+const Route = preload("res://scripts/client/playback/movement_route.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const STEPS := 8
 const HALF_WIDTH := 16.0
@@ -78,19 +79,21 @@ func clear_motion() -> void:
 
 
 ## 只从起点采样到当前脚步，跳转不在两端之间画线。
-func show_motion(start: int, position_on_road: Vector2, steps: int, trip: float, progress: float, jump: String) -> void:
+func show_motion(start: int, position_on_road: Vector2, route: Route) -> void:
+	var steps := route.steps
+	var trip := route.trip
 	trace.clear()
 	marker = position_on_road
-	_accent = JUMP_COLORS.get(jump, Palette.GOLD_BRIGHT)
+	_accent = JUMP_COLORS.get(route.jump, Palette.GOLD_BRIGHT)
 	pulse = 0.0
 	if steps != 0 and start >= 0 and not samples.is_empty():
-		var distance := floori(trip * absi(steps) * STEPS)
+		var distance := floori(route.distance * STEPS)
 		for offset in range(maxi(0, distance - samples.size()), distance + 1):
 			trace.append(samples[posmod(start * STEPS + signi(steps) * offset, samples.size())])
 	if steps == 0:
 		pulse = absf(sin(trip * TAU))
 	if trip >= 1.0:
-		pulse = sin(PI * clampf((progress - 0.72) / 0.28, 0, 1))
+		pulse = route.landing_pulse
 	queue_redraw()
 
 

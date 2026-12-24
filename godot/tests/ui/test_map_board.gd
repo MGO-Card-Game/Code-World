@@ -1,6 +1,7 @@
 extends RefCounted
 
 ## 用规则生成的实际环路复查地标、鼠标命中和当前席位可见的信息。
+const Route = preload("res://scripts/client/playback/movement_route.gd")
 const BoardMap = preload("res://scripts/shared/rules/map.gd")
 const RulesData = preload("res://scripts/shared/data/rules_data.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
@@ -24,7 +25,33 @@ func _init(check_fn: Callable, scene: Node, fixture: Dictionary) -> void:
 	state = fixture
 
 
+func _test_route() -> void:
+	var tiles: Array = BoardMap.generate_map(108, RulesData.load_rules().map).tiles
+	var move := {"type":"playerMoved", "from":30, "to":0}
+	var before := move.duplicate(true)
+	var walk := Route.new(tiles, move, 6)
+	walk.sample(0.06 + 0.66 * 0.625)
+	check.call(walk.steps == 2 and walk.passed == 1 and walk.tile_id == 31 and walk.next_id == 0
+		and is_equal_approx(walk.fraction, 0.25) and move == before, "旧回放门前截短，轨迹、棋子和跟拍共享修正后的步号")
+	walk.sample(1)
+	check.call(walk.tile_id == 0 and walk.passed == 2, "跳至落地不多走原骰点")
+	walk.sample(0)
+	check.call(walk.tile_id == 30 and walk.passed == 0, "同帧重采样不累计路程")
+	var lap := Route.new(tiles, {"type":"playerMoved", "from":30, "to":30}, 32)
+	lap.sample(1)
+	check.call(lap.passed == 32 and lap.tile_id == 30 and lap.jump.is_empty(), "整圈同格落地仍有 32 步")
+	var backward := Route.new(tiles, {"type":"playerMoved", "from":1, "to":31}, -2)
+	backward.sample(0.46)
+	check.call(backward.tile_id == 0 and backward.next_id == 31 and backward.steps == -2, "后退跨门保留负方向")
+	var across := Route.new(tiles, {"type":"playerMoved", "from":1, "to":32}, 31)
+	across.sample(0.40)
+	check.call(across.jump == "teleport" and across.passed == 0 and across.tile_id == 32, "跨地区跳转没有中间步")
+	var arrival := Route.new(tiles, move, 0, true)
+	check.call(arrival.trip == 1.0 and arrival.tile_id == 0, "紧接的旁白只保持终点")
+
+
 func run() -> void:
+	_test_route()
 	for i in 4:
 		var id := "player%d" % (i + 1)
 		if i >= 2:

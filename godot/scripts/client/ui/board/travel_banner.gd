@@ -1,5 +1,6 @@
 extends PanelContainer
 
+const Route = preload("res://scripts/client/playback/movement_route.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Face = preload("res://scripts/client/ui/common/roll_face.gd")
 
@@ -58,7 +59,13 @@ func show_roll(event: Dictionary, progress: float) -> void:
 			die.present(value, int(event.get("sides", 6)), progress, index)
 
 
-func show_route(player_name: String, action: String, origin: Dictionary, destination: Dictionary, arrived: bool) -> void:
+func show_route(player_name: String, motion: Route) -> void:
+	var origin := motion.origin
+	var destination := motion.destination
+	var arrived := motion.trip >= 1.0
+	var action := "步行 %d 格" % motion.steps if motion.steps > 0 else "后退 %d 格" % absi(motion.steps)
+	if motion.steps == 0:
+		action = {"retreat": "撤回", "teleport": "传送", "tunnel": "穿越地道"}[motion.jump]
 	show()
 	dice.hide()
 	lines.show()

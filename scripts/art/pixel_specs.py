@@ -116,6 +116,7 @@ def asset_specs():
         (12, 12), "cutout")
     add("sprites", ("bandit", "hero", "rival", "slime"), (16, 16), "cutout")
     add("sprites", ["d20"], (200, 60), "dice")
+    add("sprites", ["summit_d6"], (360, 200), "pip_dice")
     add("sprites", ["scroll_back"], (72, 92), "opaque")
     add("sprites", ["scroll_back_small"], (44, 56), "opaque")
     add("sprites", ("scroll_forest", "scroll_frost", "scroll_sunset", "scroll_twilight"), (32, 32), "opaque")
@@ -201,6 +202,14 @@ def validation_errors(asset, rgba):
         errors.extend(grid_errors(rgba, (rgba.height, rgba.height), 4, bottom=True))
     elif purpose == "dice":
         errors.extend(dice_errors(rgba))
+    elif purpose == "pip_dice":
+        y = 0
+        for side in (60, 48, 36, 32, 24):
+            row = rgba.crop((0, y, 6 * side, y + side))
+            errors.extend(f"{side}px die: {e}" for e in grid_errors(row, (side, side), 6, clean=True))
+            if side < 60 and mask.crop((6 * side, y, rgba.width, y + side)).getbbox():
+                errors.append(f"stray pixels after {side}px dice")
+            y += side
     else:
         left, top, right, bottom = bounds
         margins = (left, top, rgba.width - right, rgba.height - bottom)

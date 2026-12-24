@@ -100,6 +100,18 @@ class PixelChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "reserved reward 19"):
             art.rewards(source)
 
+    def test_summit_die_rows(self):
+        name = "sprites/summit_d6.png"
+        sheet = self.load(name)
+        self.assertEqual(pixels.validation_errors(name, sheet), [])
+        sheet.paste(sheet.crop((0, 60, 48, 108)), (48, 60))
+        sheet.paste((0, 0, 0, 0), (120, 176, 144, 200))
+        sheet.putpixel((359, 199), (10, 10, 10, 255))
+        errors = pixels.validation_errors(name, sheet)
+        self.assertIn("48px die: duplicate cell 1", errors)
+        self.assertIn("24px die: empty cell 5", errors)
+        self.assertIn("stray pixels after 24px dice", errors)
+
     def test_other_atlases(self):
         for name, box, expected in (
             ("shop/items.png", (0, 288, 32, 320), "empty cell 90"),

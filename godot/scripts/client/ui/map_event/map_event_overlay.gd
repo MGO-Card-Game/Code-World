@@ -251,7 +251,7 @@ func _present_story(view: EventView, state: Dictionary, event: Dictionary, playe
 			waiting.text = "等待%s掷骰……" % player.name
 			if mine:
 				var first := not options.buttons.has("roll")
-				options.set_action("roll", "掷骰接金币", {"type": "rollCoinRain"}, false, Sprites.scaled("d6", 36), true)
+				options.set_action("roll", "掷骰接金币", {"type": "rollCoinRain"}, false, Sprites.die_face(6, 36), true)
 				if first:
 					Palette.style_primary_button(options.buttons.roll)
 					options.buttons.roll.custom_minimum_size.y = 54

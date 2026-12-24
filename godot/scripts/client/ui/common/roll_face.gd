@@ -54,17 +54,10 @@ func _draw() -> void:
 	var center := (size * 0.5).floor() + Vector2(0, 2 - _lift)
 	if uses_d20:
 		_draw_d20(center)
-	elif _sides == 6:
-		var art := Sprites.scaled("d%d" % _face, art_size)
-		draw_texture(art, (center - art.get_size() / 2).floor())
 	else:
-		var extent := Vector2(art_size - 2, art_size - 6)
-		var bounds := Rect2((center - extent * 0.5).floor(), extent)
-		draw_rect(bounds, Palette.WOOD)
-		draw_rect(bounds, Palette.GOLD, false, 2)
-		var font_size := 24 if art_size >= 48 else 12
-		var baseline := center.y + floorf((Palette.FONT.get_ascent(font_size) - Palette.FONT.get_descent(font_size)) * 0.5)
-		draw_string(Palette.FONT, Vector2(bounds.position.x, baseline), str(_face), HORIZONTAL_ALIGNMENT_CENTER, extent.x, font_size, Palette.TEXT)
+		# D2～D6 共用点阵。真实上限仍由 present 控制滚动范围。
+		var art := Sprites.die_face(_face, art_size)
+		draw_texture(art, (center - art.get_size() / 2).floor())
 
 
 ## D20 只决定外形。保留真实上限与掷出值，数字逐位叠加，超过 20 也不取模。

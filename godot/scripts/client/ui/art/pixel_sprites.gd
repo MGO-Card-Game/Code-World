@@ -5,6 +5,8 @@ extends RefCounted
 
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const PATH := "res://assets/sprites/%s.png"
+const SUMMIT_D6 = preload("res://assets/sprites/summit_d6.png")
+const D6_ROWS := {60: 0, 48: 60, 36: 108, 32: 144, 24: 176}
 
 const TILE_ICONS := {
 	"start": "tent", "gate": "gate", "event": "quest", "battle": "sword", "elite": "skull",
@@ -57,9 +59,22 @@ static func scaled(sprite: String, size: int) -> Texture2D:
 	return _cache[key]
 
 
+## 投掷与按钮共用原生尺寸骰面，小角标仍用 12 px 点阵。
+static func die_face(value: int, size: int) -> AtlasTexture:
+	var side := size if D6_ROWS.has(size) else 24
+	var key := "die:%d@%d" % [value, side]
+	if not _cache.has(key):
+		var tile := AtlasTexture.new()
+		tile.atlas = SUMMIT_D6
+		tile.region = Rect2((value - 1) * side, D6_ROWS[side], side, side)
+		tile.filter_clip = true
+		_cache[key] = tile
+	return _cache[key]
+
+
 ## 待掷的骰子共用一个按钮。中心间距与棋盘投掷动画相同，点击时各颗原地起跳。
 static func movement_dice(count: int) -> Texture2D:
-	var die := scaled("d6", Palette.MAP_DIE_SIZE)
+	var die := die_face(6, Palette.MAP_DIE_SIZE)
 	if count <= 1:
 		return die
 	var key := "movement_dice_%d" % count
@@ -76,12 +91,12 @@ static func movement_dice(count: int) -> Texture2D:
 ## 两种状态沿用同一组像素素材。卷轴垫在骰子下，右上角留给选牌数量。
 static func battle_action(with_scrolls: bool) -> Texture2D:
 	if not with_scrolls:
-		return scaled("d6", 48)
+		return die_face(6, 48)
 	const KEY := "battle_roll_with_scrolls"
 	if not _cache.has(KEY):
 		var image := Image.create(56, 56, false, Image.FORMAT_RGBA8)
 		var scroll := scaled("scroll", 48).get_image()
-		var die := scaled("d6", 36).get_image()
+		var die := die_face(6, 36).get_image()
 		image.blend_rect(scroll, Rect2i(Vector2i.ZERO, scroll.get_size()), Vector2i.ZERO)
 		image.blend_rect(die, Rect2i(Vector2i.ZERO, die.get_size()), image.get_size() - die.get_size())
 		_cache[KEY] = ImageTexture.create_from_image(image)

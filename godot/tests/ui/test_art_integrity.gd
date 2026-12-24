@@ -20,7 +20,24 @@ func _test_player_colors() -> void:
 			"玩家色优先，缺失或错误时保留各视图传入的颜色 " + fallback.to_html())
 
 
+func _test_dice() -> void:
+	_asset("sprites/summit_d6")
+	for side in [24, 32, 36, 48, 60]:
+		var seen := {}
+		for pip in range(1, 7):
+			var die := Sprites.die_face(pip, side)
+			var image := die.get_image()
+			var signature := hash(image.get_data())
+			check.call(die == Sprites.die_face(pip, side) and die.atlas == Sprites.SUMMIT_D6
+				and die.get_size() == Vector2(side, side) and die.region.position.x == (pip - 1) * side
+				and image.get_used_rect().has_area() and not seen.has(signature), "原生六面骰 %d px / %d" % [side, pip])
+			seen[signature] = true
+	check.call(Sprites.movement_dice(1) == Sprites.die_face(6, 60)
+		and Sprites.battle_action(false) == Sprites.die_face(6, 48), "待掷和落定共用新骰面")
+
+
 func run() -> void:
+	_test_dice()
 	_test_player_colors()
 	_test_scroll_art()
 	_test_reward_art()

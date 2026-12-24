@@ -51,6 +51,16 @@ func _test_music() -> void:
 
 func _test_dice_faces() -> void:
 	var actor := panel.side_a
+	for sides in range(2, 7):
+		var low := {"type":"attackRolled", "side":"a", "sides":sides, "dice":[sides], "total":sides}
+		actor.show_stats({}, 1, "a", "a", low, low)
+		for progress in [0.0, 0.15, 0.31, Battle.Visual.ROLL_LAND_AT]:
+			actor.animate("a", low, progress)
+			var die = actor.dice_grid.get_child(0)
+			check.call(not die.uses_d20 and die._sides == sides and die._face >= 1 and die._face <= sides
+				and (not actor.total.visible if progress < Battle.Visual.ROLL_LAND_AT else
+					(die._face == sides and actor.total.text == str(sides) and actor.roll.text == "攻击骰 D%d" % sides)),
+				"D%d 共用六面外形且保留真实上限、落点与揭晓时机" % sides)
 	for faces: Array in [[3, 4], [6], [2, 5, 6]]:
 		var sum := 5
 		for face: int in faces:

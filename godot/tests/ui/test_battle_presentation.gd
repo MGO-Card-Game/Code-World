@@ -7,8 +7,50 @@ func run() -> void:
 	_test_hand()
 	_test_dice_faces()
 	_test_pose()
+	_test_impacts()
 	await _test_battle_art()
 	_test_status_icons()
+
+
+func _test_impacts() -> void:
+	var hit := {"id":3, "type":"battleDamage", "targetSide":"a", "amount":5, "hpBefore":18, "hpAfter":13}
+	var style := Battle.Impact.new()
+	var journal := Battle.Journal.new()
+	var events := [{"id":1, "type":"attackRolled", "side":"b", "total":8},
+		{"id":2, "type":"defenseRolled", "side":"a", "total":3}, hit]
+	var names := {"a":"旅者", "b":"山匪头目"}
+	journal.sync(1, "seat", names, events, hit, [], [], 0, 1)
+	style.bind("a", hit, journal.hit, "banditChief")
+	style.sample(0.18)
+	check.call(style.signature == &"axe" and style._direction == 1 and style.strength == 2
+		and style.visible, "首斧按公开 5 点伤害重击")
+	var travel := style.rise(0.18)
+	journal.sync(1, "seat", names, events, hit, [], [], 0.18, 1)
+	style.bind("a", hit, journal.hit, "banditChief")
+	style.sample(0.18)
+	check.call(style._direction == 1 and style.rise(0.18) == travel, "同一帧重复快照不计第二斧")
+	for e: Dictionary in events:
+		e.id += 3
+	hit.hpBefore = 13
+	hit.hpAfter = 8
+	journal.sync(1, "seat", names, events, hit, [], [], 0, 1)
+	style.bind("a", hit, journal.hit, "banditChief")
+	check.call(style.signature == &"axe" and style._direction == -1, "实际追加攻防才反向挥斧")
+	style.bind("a", hit, journal.hit, "dragon", 1)
+	check.call(style.signature == &"inferno" and style.strength == 2, "最终阶段正常攻防与龙爪技能分开")
+	style.bind("a", hit, journal.hit, "dragon", 90)
+	check.call(style.signature == &"", "未暴怒时不出火环")
+	for sample in [[1, 1], [5, 2], [0, 0]]:
+		hit.amount = sample[0]
+		check.call(absf(Battle.Impact.shake(hit, 0).x) == sample[1] and Battle.Impact.shake(hit, 0.25) == Vector2.ZERO,
+			"震幅与收束 " + str(sample))
+	style.bind("a", hit, Battle.Journal.damage_result(hit, {}, {}), "frostFang")
+	style.sample(0.15)
+	check.call(not style.visible and style.kind == &"zero" and style.signature == &"", "未配对零伤不编造盾、冰或受击")
+	hit.amount = 1
+	hit.hpAfter = 0
+	check.call(Battle.Impact.power(hit) == 2, "致命一击独立于伤害阈值")
+	style.free()
 
 
 func _test_music() -> void:

@@ -274,6 +274,8 @@ func _test_visuals() -> void:
 	check.call(panel.side_b.roll.text == "防御骰 D6" and panel.side_b.total.text == "7" and panel.log_text.text.contains("防御总值 7 · 骰点总值 3 · D6（3）"), "legacy rolls show only supplied terms and total")
 	_step()
 	check.call(panel.side_a.change.text == "+2" and panel.side_a.bar.value == 14 and panel.side_a.health.text.begins_with("16 /") and panel.side_a.hp_trail.visible and not panel.side_b.change.visible, "healing highlights target")
+	check.call(panel.side_a.impact.kind == &"heal" and panel.side_a.impact.visible
+		and not panel.side_b.impact.visible and panel.side_a.portrait.material == null, "治疗显示上升十字，立绘不闪白")
 	_step()
 	check.call(panel.side_b.change.text == "−4" and panel.side_b.bar.value == 5 and not panel.side_a.change.visible, "damage highlights target")
 	check.call(panel.log_text.text.contains("攻击总值 22 对 防御总值 7 · 实际伤害 4") and not panel.log_text.text.contains("防御总值 7 = 4"), "modified damage reports the actual result without manufacturing a subtraction")
@@ -287,7 +289,10 @@ func _test_visuals() -> void:
 	journal_toggle.button_pressed = false
 	var trail_width := panel.side_b.hp_trail.size.x
 	var attacker_feet := panel.side_a._actor_slot.position
+	var stable := panel.side_b._hud.global_position
+	check.call(panel.side_b.impact.strength == 1 and not panel.side_a.impact.visible, "实际 4 点按轻击处理，不使用 15 点骰差")
 	main._process(0.14)
+	check.call(panel.side_b._hud.global_position == stable, "轻击时生命条保持原位")
 	check.call(panel.side_a._actor_slot.position == attacker_feet and panel.side_a.portrait.position == Vector2(20, -4) and panel.side_b.portrait.position == Vector2(12, 0), "lunge and recoil add to the grounded stance")
 	main._process(0.29)
 	check.call(panel.side_b.hp_trail.size.x < trail_width and panel.side_b.change.modulate.a < 1.0, "trail shrinks and damage fades before the event ends")

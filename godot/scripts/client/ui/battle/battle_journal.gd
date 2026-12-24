@@ -11,6 +11,7 @@ var _last_queued_id := -1
 var _queued_public_beats: Array[Dictionary] = []
 var _event_lines := PackedStringArray()
 var _round := 0
+var _last_attacker := ""
 var _settled_log := PackedStringArray()
 var _represented_notes: Dictionary[String, int] = {}
 var _log_names := {}
@@ -26,6 +27,7 @@ func reset() -> void:
 	_queued_public_beats.clear()
 	_event_lines.clear()
 	_round = 0
+	_last_attacker = ""
 	_settled_log.clear()
 	_represented_notes.clear()
 	attack = {}
@@ -107,6 +109,7 @@ func _start_round(number: int) -> void:
 	if number <= _round:
 		return
 	_round = number
+	_last_attacker = ""
 	_event_lines.insert(0, "第 %d 轮" % number)
 	attack = {}
 	defense = {}
@@ -135,6 +138,8 @@ func _record_beat(event: Dictionary) -> bool:
 			line = "%s · %s · 生命 %d → %d" % [_log_names.get(event.targetSide, "旅者"), hit.detail, int(event.hpBefore), int(event.hpAfter)]
 			latest = line
 			if hit.paired:
+				hit.follow_up = _last_attacker == attack.side
+				_last_attacker = attack.side
 				represented_note = "%s 攻击总值 %d 对 防御总值 %d，%s受到 %d 点伤害。" % [
 					_log_names[attack.side], int(attack.total), int(defense.total), _log_names[event.targetSide], int(event.amount)]
 			# 一次攻防只对应一笔伤害，后续反伤、生命代价等独立结算。
@@ -239,4 +244,5 @@ static func damage_result(event: Dictionary, offense: Dictionary, guard: Diction
 	if event.has("weaponThrow"):
 		var weapon: Dictionary = event.weaponThrow
 		detail = "蛮力投掷 · 收回%s (%s) · %s" % [Catalog.equipment_info(weapon.kind).name, weapon.rarity, detail]
-	return {"id": int(event.get("id", -1)), "paired": paired, "verdict": verdict, "floating": floating, "detail": detail}
+	return {"id": int(event.get("id", -1)), "paired": paired, "kind": result.kind,
+		"verdict": verdict, "floating": floating, "detail": detail}

@@ -326,6 +326,8 @@ func _challenge(enemy: String, lose: bool) -> void:
 					await _sword_contact(event)
 				main._process(0.14 / rate)
 				await _settle()
+				if not up and enemy == "frostFang" and event.amount > 0:
+					check.call(target.impact.signature == &"ice" and target.impact.visible, "霜牙命中只在目标侧出现冰屑")
 				check.call(not panel.strike.active and target.change.visible and panel.duel.visible
 					and panel.duel.text == panel.journal.hit.verdict, "普通攻防只显示对应飘字和结算 " + enemy)
 				if enemy == "dragon":
@@ -391,6 +393,8 @@ func _strike(event: Dictionary, rate: float) -> void:
 		and not panel.duel.visible and panel.log_preview.text == before and (main.audio.event_audio.latest == null or main.audio.event_audio.latest.event_id != event.id),
 		"探爪时保持命中前的生命、战报和音效")
 	await _shot("dragon-windup")
+	check.call(not hero.impact.visible and hero.impact.kind == &"", "探爪不预告伤害类型")
+	var stable := hero._hud.global_position
 	main._process(0.055 / rate)
 	await _settle()
 	check.call(hero.bar.value == event.hpAfter and hero.change.visible and panel.duel.visible
@@ -398,6 +402,8 @@ func _strike(event: Dictionary, rate: float) -> void:
 		and _cue_matches(event.id, &"clawHit", main.audio.event_audio.CLAW_LAND),
 		"落爪时同步命中、飘字、音效和记录")
 	await _shot("dragon-contact")
+	check.call(hero.impact.visible and hero.impact.signature == &"claw" and hero.impact.strength == 3
+		and hero._hud.global_position == stable, "落爪时石屑与命中同拍，生命条不随之振动")
 	main._process(0.072 / rate)
 	await _settle()
 	check.call(claw.active and hero.portrait.position.x < 0 and panel.side_b.portrait.position.x < 0

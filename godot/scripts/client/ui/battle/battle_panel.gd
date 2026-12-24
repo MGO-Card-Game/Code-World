@@ -22,6 +22,7 @@ const Journal = preload("res://scripts/client/ui/battle/battle_journal.gd")
 const Opening = preload("res://scripts/client/ui/battle/battle_opening.gd")
 const Giants = preload("res://scripts/client/ui/battle/giant_arena.gd")
 const DragonStrike = preload("res://scripts/client/ui/battle/dragon_strike.gd")
+const Impact = preload("res://scripts/client/ui/battle/battle_impact.gd")
 const ScrollCast = preload("res://scripts/client/ui/effects/scroll_cast.gd")
 const HANDOFF_SECONDS := 2.8
 
@@ -29,6 +30,7 @@ const HANDOFF_SECONDS := 2.8
 @onready var initiative: Label = %Initiative
 @onready var side_a: Combatant = %SideA
 @onready var side_b: Combatant = %SideB
+@onready var _scenery_origin: Vector2 = $Stage/Scenery.position
 @onready var journal_note: Label = %JournalNote
 @onready var beat_text: Label = %BeatText
 @onready var duel: BattleDuel = %Duel
@@ -285,9 +287,10 @@ func _clear_battle() -> void:
 	close_popups()
 	opening.hide()
 	initiative.hide()
-	$Stage.position = Vector2.ZERO
+	$Stage/Scenery.position = _scenery_origin
 	strike.present(null, -1.0)
 	for fighter: Combatant in [side_a, side_b]:
+		fighter.impact.bind("", {}, {})
 		fighter.cast.hide()
 		fighter.cast_icon.texture = null
 		fighter.cast_name.text = ""
@@ -377,6 +380,9 @@ func _bind_stats(state: Dictionary, playback: Playback, view: BattleView, giant_
 		view.attack if view.attacker == "a" else view.defense, false, journal.hit)
 	side_b.show_stats(b, view.hp_b, "b", view.attacker, view.current,
 		view.attack if view.attacker == "b" else view.defense, view.battle.has("enemyId"), journal.hit)
+	var boss: String = view.battle.get("enemyId", "") if view.battle.get("kind") == "boss" else ""
+	side_a.impact.bind("a", {} if view.approaching else view.current, journal.hit, boss, view.hp_b)
+	side_b.impact.bind("b", view.current, journal.hit)
 	if opening.visible:
 		opening.present(side_a.actor_name, side_b.actor_name, side_a.accent, side_b.accent, giant_id)
 
@@ -421,11 +427,9 @@ func animate(event: Dictionary, progress: float) -> void:
 	var kind: String = event.get("type", "")
 	if kind == "battleStarted":
 		opening.animate(progress)
-	var shake := Vector2.ZERO
-	if kind == "battleDamage" and int(event.get("amount", 0)) > 0 and progress * 560 < 120:
-		var steps := [Vector2(2, 0), Vector2(-2, 1), Vector2(1, -1), Vector2(-1, 0)]
-		shake = steps[floori(progress * 560 / 30)]
-	$Stage.position = shake
+	# 只偏移立绘和背景。背景各边预留两像素，生命条、裁决和输入热区保持固定。
+	var shake := Impact.shake(event, progress)
+	$Stage/Scenery.position = _scenery_origin + shake.clampf(-2, 2)
 	var hit: bool = kind == "battleDamage" and journal.hit.get("id") == event.id
 	var show_verdict: bool = hit or kind == "battleEnded"
 	if _verdict != show_verdict:
@@ -445,8 +449,8 @@ func animate(event: Dictionary, progress: float) -> void:
 		thrust = 1.0 - smoothstep(0.25, 0.61, progress)
 	if thrust <= 0.05:
 		thrust = 0.0
-	side_a.animate("a", event, progress, paired_hit, thrust)
-	side_b.animate("b", event, progress, paired_hit or striking, thrust)
+	side_a.animate("a", event, progress, paired_hit, thrust, shake)
+	side_b.animate("b", event, progress, paired_hit or striking, thrust, shake)
 	strike.present(side_b.summit, arm_progress, stopped)
 	if side_b.summit:
 		strike.modulate = side_b.portrait.modulate

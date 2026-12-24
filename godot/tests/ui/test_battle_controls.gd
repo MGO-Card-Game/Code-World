@@ -269,6 +269,8 @@ func _test_damage() -> void:
 			and panel.log_text.text.count(sample[6]) == 1 and not panel.log_text.text.contains("暴击"),
 			"中央、飘字和明细一致 " + sample[8] + "  " + panel.log_preview.text)
 		var cue: StringName = {"block":&"guard", "tie":&"guard", "cancelled":&"absorb"}.get(sample[8], &"impact")
+		check.call(fighter.impact.is_visible_in_tree() and fighter.impact.kind == cue
+			and (fighter.impact.strength > 0) == (cue == &"impact"), "视觉与实际裁决一致 " + sample[8])
 		check.call(_cue_matches(panel.journal.hit.id, cue, streams[cue]),
 			"实际声部与当次战报的格挡、抵消或正伤一致 " + sample[8])
 		await _shot(sample[8])

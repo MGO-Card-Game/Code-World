@@ -12,9 +12,11 @@ const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 
 const FLASH_SHADER := preload("res://shaders/impact_flash.gdshader")
 const Pose = preload("res://scripts/client/ui/battle/combatant_pose.gd")
+const Impact = preload("res://scripts/client/ui/battle/battle_impact.gd")
 const DICE_GAP := 10
 
 var flash := ShaderMaterial.new()
+var impact := Impact.new()
 var cast := HBoxContainer.new()
 var cast_icon := Sprites.icon()
 var cast_name := Label.new()
@@ -75,6 +77,7 @@ func _build_actor() -> void:
 	add_child(_actor_slot)
 	_actor_slot.mouse_filter = MOUSE_FILTER_IGNORE
 	_actor_slot.add_child(portrait)
+	_actor_slot.add_child(impact)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	_actor_slot.add_child(inspect_button)
@@ -291,6 +294,7 @@ func _layout() -> void:
 		_layout_giant(_side == "a")
 	else:
 		_layout_duel(_side == "a")
+	_place_impact()
 	queue_redraw()
 
 
@@ -468,7 +472,7 @@ func _bind_roll(actor: Dictionary, event: Dictionary, dice: Dictionary, attackin
 		_roll_text = "对子 × %d" % int(dice.pairMultiplier) if faces[0] == faces[1] else "取高 · %d" % int(dice.die)
 
 
-func animate(side: String, event: Dictionary, progress: float, paired_hit := false, thrust := 0.0) -> void:
+func animate(side: String, event: Dictionary, progress: float, paired_hit := false, thrust := 0.0, shake := Vector2.ZERO) -> void:
 	_animate_dice(side, event, progress, thrust)
 	_animate_health(event, progress)
 	if cast.visible:
@@ -477,11 +481,25 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 	portrait.material = flash if _pose.flashing else null
 	if summit and _side == "a":
 		_thrust = thrust
-		_hit_offset = _pose.offset
+		_hit_offset = _pose.offset + shake
 		_pose_traveler()
 	else:
-		portrait.position = _pose.offset
+		portrait.position = _pose.offset + shake
 	portrait.modulate = _pose.tint
+	impact.sample(progress)
+	_place_impact()
+
+
+func _place_impact() -> void:
+	if not impact.visible:
+		return
+	var center := portrait.size * Vector2(0.5, 0.52)
+	if summit and _side == "b":
+		center = Summit.JAW * summit.dragon_scale
+	elif giant and _side == "b":
+		center.y = portrait.size.y - 28 * Giants.unit(size)
+	impact.position = (portrait.position + center).round()
+	impact.scale = Vector2.ONE * (2 if giant and Giants.unit(size) == 4 else 1)
 
 
 func _animate_dice(side: String, event: Dictionary, progress: float, thrust: float) -> void:
@@ -526,9 +544,7 @@ func _pose_traveler() -> void:
 		# 剑尖落在下颌前，脚底投影只沿地面移动。
 		var target := summit.jaw - Summit.SWORD_TIP * k - _actor_slot.position
 		offset = offset.lerp(target, _thrust) - Vector2(0, 9 * k * sin(PI * _thrust))
-	else:
-		offset += _hit_offset
-	portrait.position = offset.round()
+	portrait.position = (offset + _hit_offset).round()
 	var ground_x := roundi(offset.x + (portrait.size.x - _actor_slot.size.x) * 0.5) if pose == Giants.THRUST else roundi(_hit_offset.x)
 	if _ground_x != ground_x:
 		_ground_x = ground_x
@@ -576,7 +592,7 @@ func _animate_health(event: Dictionary, progress: float) -> void:
 	hp_trail.hide()
 	if not change.visible:
 		return
-	change.position = _change_origin - Vector2(0, roundi(14 * progress))
+	change.position = _change_origin - Vector2(0, impact.rise(progress))
 	change.modulate.a = clampf((1.0 - progress) * 4.0, 0.0, 1.0)
 	var start := float(event.hpBefore)
 	var end := float(event.hpAfter)

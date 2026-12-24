@@ -533,12 +533,18 @@ func _test_enemy_readouts() -> void:
 	for expected: Array in [[70, 8, 6, 6, 8], [69, 10, 4, 8, 6], [40, 10, 4, 8, 6], [39, 12, 4, 8, 6]]:
 		battle.hpB = expected[0]
 		var stats := Inspect.Combat.enemy(info, battle, player, [])
+		var skills := Inspect.Combat.BossSkills.new("dragon", stats, false, 0)
+		check.call(skills.phases[0].active == (battle.hpB >= 70) and skills.phases[1].active == (battle.hpB < 70)
+			and skills.phases[2].active == (battle.hpB < 40) and skills.warning.explanation.contains("参战旅者") == (battle.hpB < 40),
+			"巨龙阶段行及旁观预警使用同一展示血量 " + str(battle.hpB))
 		check.call([stats.hp, stats.attack, stats.defense, stats.attackSides, stats.defenseSides] == expected
 			and stats.has("strike") == (battle.hpB < 40), "巨龙按严格血量阈值显示攻防、骰面和预警 " + str(battle.hpB))
 	var pending := [{"type":"battleDamage", "targetSide":"b", "hpBefore":42}]
 	check.call(not Inspect.Combat.enemy(info, battle, player, pending).has("strike"), "伤害播到之前不提前切换巨龙阶段")
 	var snapshot := battle.duplicate(true)
 	var preview := Inspect.Combat.enemy(info, battle, player, [])
+	var warning := Inspect.Combat.BossSkills.new("dragon", preview, true, 0).warning
+	check.call(warning.explanation.contains("你的防御为 2") and warning.explanation.contains("7 点伤害"), "参战者看到自己的预估防御和实扣")
 	check.call(preview.strike == 7 and preview.target_defense == 2 and player == original and battle == snapshot,
 		"巨龙预估扣除当前防御与首击减伤，不消耗装备或修改战斗")
 	var with_ring := player.duplicate(true)

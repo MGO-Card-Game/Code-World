@@ -19,7 +19,6 @@ const Inventory = preload("res://scripts/client/ui/inspect/inspect_inventory.gd"
 const MapUse = preload("res://scripts/client/ui/board/map_scroll_use.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
-const StageProgress = preload("res://scripts/client/ui/board/stage_progress.gd")
 
 @onready var inventory: Inventory = %Inventory
 @onready var portrait: TextureRect = %Portrait
@@ -215,14 +214,15 @@ func _render() -> void:
 
 
 func _show_resources() -> void:
-	var player: Dictionary = _state.players[_player_id]
-	var derived: Dictionary = _state.playerDerived[_player_id]
-	var mine := _player_id == _viewer
 	var pending := _playback.queue.pending_events()
-	# 档案中的骰数与赐福加成只计入手牌区已揭晓的卷轴。
-	if not pending.is_empty():
-		player = player.duplicate()
-		player.scrolls = player.scrolls.filter(func(card): return Visual.is_revealed(card.instanceId, pending))
+	var player := Combat.visible_traveler(_state.players[_player_id], pending)
+	var mine := _player_id == _viewer
+	_show_traveler(player, mine, pending)
+	_show_inventory(player, mine, pending)
+
+
+func _show_traveler(player: Dictionary, mine: bool, pending: Array) -> void:
+	var derived: Dictionary = _state.playerDerived[_player_id]
 	var color := Palette.player_color(player, Palette.ROSTER_PLAYER_FALLBACK)
 	var shown_position := Visual.visual_position(player, pending)
 	var tile := _tile_at(shown_position)
@@ -249,6 +249,9 @@ func _show_resources() -> void:
 	_show_stat(player, "defense", derived.defense, pending, _defense, _defense_die)
 	_movement.text = "移动 %dD%d" % [derived.movementDiceCount, derived.movementSides]
 	_show_blessings(player, derived.blessingCapacity, pending)
+
+
+func _show_inventory(player: Dictionary, mine: bool, pending: Array) -> void:
 	var selection := inventory.show_items(_state, _player_id, _viewer, pending, _selected_id, _playback.is_playing())
 	if selection.is_empty():
 		_selected_id = ""
@@ -426,63 +429,51 @@ func _use_selected() -> void:
 
 
 func _show_enemy() -> void:
-	var boss := _page == "boss"
 	var region := _region()
-	var battle := _playback.lingering_battle
-	var fighting: bool = battle.get("enemyId") == _enemy_id and battle.has("hpB")
-	var affix: Dictionary = _enemy_info.get("affix", {})
-	var enemy := _enemy_info
-	var hero_id: String = battle.get("aPlayerId", _viewer)
-	if fighting:
-		enemy = enemy.merged(_playback.lingering_battle_enemy, true)
-		enemy = Combat.enemy(enemy, battle, _state.players[hero_id], _playback.queue.pending_events())
-		if battle.has("enemyAffix"):
-			affix = Catalog.affix_info(battle.enemyAffix)
+	var view := Combat.enemy_page(_page, _enemy_id, _enemy_info, _state.players, _viewer, region, _playback)
+	var enemy := view.stats
+	var boss := view.boss
 	title.text = enemy.get("name", "对手")
 	kicker.text = "精英敌人" if enemy.get("tier") == "elite" else "山路敌人"
 	if boss:
 		kicker.text = "首领情报"
 	kicker.add_theme_color_override("font_color", Palette.ENEMY_NAME if boss else Palette.MUTED)
-	%Context.text = "战斗中" if boss and fighting else region.get("name", "山路遭遇")
+	%Context.text = "战斗中" if boss and view.fighting else region.get("name", "山路遭遇")
 	%Context.tooltip_text = ""
 	%Emblem.texture = Sprites.scaled("crown" if boss else "sword", 24)
 	var edge: Color = Palette.REGION_PALETTES.get(_region_id, Palette.REGION_PALETTES.foothill)[2]
 	_show_portrait(Sprites.boss(_enemy_id) if boss else Sprites.enemy_portrait(_enemy_id), edge, region.get("name", "山路遭遇"))
 	%Badge.visible = boss
-	var marks: Array[int] = []
-	if _enemy_id == "dragon":
-		marks.assign([40, 70])
-	elif _enemy_id == "frostFang":
-		marks.append(floori(enemy.maxHp * 0.5))
-	_stats.present(enemy, boss, marks)
-	var gate := boss and not fighting
-	var conditions := StageProgress.new(region, _state.players[_viewer]).conditions if gate else ""
-	var revive := gate and Blessings.respawns_in_place_on_defeat(_state.players[_viewer], Rules.load_rules())
-	var key := [_page, _enemy_id, affix, enemy, conditions, revive, hero_id, _viewer, battle.get("nextPlayerAttackPenalty", 0)]
-	if _entry_key == key:
+	_stats.present(enemy, boss, view.marks)
+	if _entry_key == view.key:
 		return
-	_entry_key = key
+	_entry_key = view.key
+	_show_abilities(view, region)
+
+
+func _show_abilities(view: Combat.EnemyPage, region: Dictionary) -> void:
+	var affix := view.affix
 	_clear_entries(%EnemyEntries)
 	%Threat.hide()
-	if gate:
-		_add_entry(%EnemyEntries, "挑战条件", conditions, Palette.GOLD, Sprites.scaled("key", 12))
+	if view.gate:
+		_add_entry(%EnemyEntries, "挑战条件", view.conditions, Palette.GOLD, Sprites.scaled("key", 12))
 	if not affix.is_empty():
 		_add_label(%EnemyEntries, "精英词条", Palette.GOLD)
-		var icon := Sprites.affix_icon(battle.get("enemyAffix", "") if fighting else "")
+		var icon := Sprites.affix_icon(view.affix_icon)
 		_add_entry(%EnemyEntries, "%s · %s" % [affix.name, affix.rarity], Catalog.detail_text(affix), Palette.RARITY_LINE[affix.rarity], icon, true)
-	if fighting and boss:
-		_boss_skills(enemy, hero_id)
+	if view.fighting and view.boss:
+		_boss_skills(view)
 		return
-	var abilities: Array = enemy.get("abilities", [])
+	var abilities: Array = view.stats.get("abilities", [])
 	if abilities.is_empty():
 		_add_label(%EnemyEntries, "无特殊能力", Palette.MUTED)
 	else:
 		_add_label(%EnemyEntries, "特殊能力", Palette.GOLD)
 		for ability: Dictionary in abilities:
 			_add_entry(%EnemyEntries, ability.name, Catalog.detail_text(ability), Palette.TEXT)
-	if gate:
+	if view.gate:
 		var victory := "首位登顶者夺冠，所有人登顶后结算。" if region.id == "summit" else "胜利后进入下一阶段。"
-		var defeat := "战败后因「不屈意志」原地满血复活，自己的回合内可反复挑战。" if revive else "战败后恢复至半血并返回本阶段营地。"
+		var defeat := "战败后因「不屈意志」原地满血复活，自己的回合内可反复挑战。" if view.revive else "战败后恢复至半血并返回本阶段营地。"
 		_add_entry(%EnemyEntries, "挑战结果", victory + "主动撤退时留在原格，生命不变。" + defeat, Palette.ENEMY_NAME)
 
 
@@ -497,45 +488,20 @@ func _warning(timing: String, skill: String, explanation: String, symbol: Textur
 	%Estimate.visible = not %Estimate.text.is_empty()
 
 
-func _boss_skills(enemy: Dictionary, actor: String) -> void:
-	var hp := int(enemy.hp)
-	var skills: Array = enemy.abilities
+func _boss_skills(view: Combat.EnemyPage) -> void:
 	_add_label(%EnemyEntries, "阶段能力", Palette.GOLD)
-	match _enemy_id:
-		"dragon":
-			if hp > 0 and enemy.has("strike"):
-				var target := "你" if actor == _viewer else "参战旅者"
-				_warning("巨龙下次攻击    ·    掷骰前触发", skills[2].name,
-					"先结算 10 点伤害，可用防御和减伤抵消。\n%s的防御为 %d，预计在掷骰前受到 %d 点伤害。" % [target, enemy.target_defense, enemy.strike],
-					Sprites.scroll_art("dragonStrike", "attack"))
-			elif hp > 0:
-				var next := 70 if hp >= 70 else 40
-				_warning("下一阶段    ·    生命低于 %d" % next, skills[1 if next == 70 else 2].name,
-					"再失去 %d 点生命就会触发。\n%s" % [hp - next + 1, "攻击骰提升至 D8，防御骰降至 D6。" if next == 70 else "每次攻击掷骰前，先造成一次伤害。"],
-					Sprites.scroll_art("dragonStrike", "attack"))
-			_phase("初始", "龙鳞", "防御骰从 D6 提升至 D8。", hp >= 70, "已被替代")
-			_phase("低于 70", "暴怒", "攻击 +2，攻击骰改为 D8。防御 -2，防御骰恢复为 D6。", hp < 70)
-			_phase("低于 40", "真·巨龙打击", "攻击再 +2。每次攻击前先造成 10 点伤害，可用防御和减伤抵消。", hp < 40, "未触发", Palette.DANGER)
-		"frostFang":
-			var frost: int = _playback.lingering_battle.get("nextPlayerAttackPenalty", 0)
-			var message := "参战旅者下次攻击 -%d。" % frost if frost > 0 else "巨兽造成伤害时，参战旅者下次攻击 -2。"
-			_warning("霜冻生效中" if frost > 0 else "巨兽命中预警", skills[1].name, message, Sprites.scroll_art("frostNail", "attack"))
-			var half_hp := floori(enemy.maxHp * 0.5)
-			_phase("高于 %d" % half_hp, skills[0].name, skills[0].description, hp > half_hp, "已失效")
-			_phase("命中后", skills[1].name, skills[1].description, true)
-		"banditChief":
-			var first: bool = enemy.attacks == 0
-			var active: Dictionary = skills[1 if first else 0]
-			_warning("头目首次攻击" if first else "攻击骰掷出最高面", active.name, active.description,
-				Sprites.scroll_art("heavyStrike", "attack"))
-			_phase("最高面", skills[0].name, Catalog.detail_text(skills[0]), true)
-			_phase("首次攻击", skills[1].name, skills[1].description, first, "已触发")
-		_:
-			for ability: Dictionary in skills:
-				_add_entry(%EnemyEntries, ability.name, Catalog.detail_text(ability), Palette.TEXT)
+	var skills := Combat.BossSkills.new(_enemy_id, view.stats, view.hero_id == _viewer, view.frost)
+	var warning := skills.warning
+	if not warning.is_empty():
+		_warning(warning.timing, warning.skill, warning.explanation, Sprites.scroll_art(warning.icon, "attack"))
+	for row: Dictionary in skills.phases:
+		_phase(row.trigger, row.skill, row.effect, row.active, row.inactive, Palette.DANGER if row.danger else Palette.GOLD_BRIGHT)
+	if skills.phases.is_empty():
+		for ability: Dictionary in view.stats.abilities:
+			_add_entry(%EnemyEntries, ability.name, Catalog.detail_text(ability), Palette.TEXT)
 
 
-func _phase(trigger: String, skill: String, effect: String, active: bool, inactive := "未触发", accent := Palette.GOLD_BRIGHT) -> void:
+func _phase(trigger: String, skill: String, effect: String, active: bool, inactive: String, accent: Color) -> void:
 	var tint := accent if active else Palette.MUTED
 	var line := HBoxContainer.new()
 	line.custom_minimum_size.y = 59

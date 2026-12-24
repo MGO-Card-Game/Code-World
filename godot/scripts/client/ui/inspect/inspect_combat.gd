@@ -1,10 +1,23 @@
 extends RefCounted
 
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
+const Blessings = preload("res://scripts/shared/rules/blessings.gd")
+const StageProgress = preload("res://scripts/client/ui/board/stage_progress.gd")
+const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Round = preload("res://scripts/shared/rules/battle_round.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const TravelerStats = preload("res://scripts/client/ui/board/traveler_stats.gd")
+
+
+## 档案中的骰数与赐福加成只计入手牌区已揭晓的卷轴。
+static func visible_traveler(player: Dictionary, pending: Array) -> Dictionary:
+	if pending.is_empty():
+		return player
+	var shown := player.duplicate()
+	shown.scrolls = player.scrolls.filter(func(card): return Visual.is_revealed(card.instanceId, pending))
+	return shown
 
 
 static func dice(spec: Vector2i) -> String:
@@ -71,3 +84,89 @@ static func enemy(info: Dictionary, battle: Dictionary, player: Dictionary, pend
 			result.strike = event.amount
 			result.target_defense = Selectors.combat_stat(player, "defense", rules)
 	return result
+
+
+class EnemyPage:
+	var boss: bool
+	var fighting: bool
+	var hero_id: String
+	var affix := {}
+	var affix_icon := ""
+	var stats: Dictionary
+	var marks: Array[int] = []
+	var gate: bool
+	var conditions := ""
+	var revive := false
+	var frost := 0
+	var key: Array
+
+
+static func enemy_page(page: String, id: String, info: Dictionary, players: Dictionary, viewer: String, region: Dictionary, playback: Playback) -> EnemyPage:
+	var view := EnemyPage.new()
+	var battle := playback.lingering_battle
+	view.boss = page == "boss"
+	view.fighting = battle.get("enemyId") == id and battle.has("hpB")
+	view.hero_id = battle.get("aPlayerId", viewer)
+	view.affix = info.get("affix", {})
+	view.stats = info
+	if view.fighting:
+		var active := info.merged(playback.lingering_battle_enemy, true)
+		view.stats = enemy(active, battle, players[view.hero_id], playback.queue.pending_events())
+		if battle.has("enemyAffix"):
+			view.affix = Catalog.affix_info(battle.enemyAffix)
+			view.affix_icon = battle.enemyAffix
+	if id == "dragon":
+		view.marks.assign([40, 70])
+	elif id == "frostFang":
+		view.marks.append(floori(view.stats.maxHp * 0.5))
+	view.gate = view.boss and not view.fighting
+	if view.gate:
+		view.conditions = StageProgress.new(region, players[viewer]).conditions
+		view.revive = Blessings.respawns_in_place_on_defeat(players[viewer], Rules.load_rules())
+	view.frost = battle.get("nextPlayerAttackPenalty", 0)
+	view.key = [page, id, view.affix, view.stats, view.conditions, view.revive, view.hero_id, viewer, view.frost]
+	return view
+
+
+## 预警和阶段行使用同一份可见属性。只有门槛与文案发生变化时弹层才会重建条目。
+class BossSkills:
+	var warning := {}
+	var phases: Array[Dictionary] = []
+
+	func _init(id: String, enemy: Dictionary, mine: bool, frost: int) -> void:
+		var hp := int(enemy.hp)
+		var skills: Array = enemy.abilities
+		match id:
+			"dragon":
+				if hp > 0 and enemy.has("strike"):
+					var target := "你" if mine else "参战旅者"
+					_warning("巨龙下次攻击    ·    掷骰前触发", skills[2].name,
+						"先结算 10 点伤害，可用防御和减伤抵消。\n%s的防御为 %d，预计在掷骰前受到 %d 点伤害。" % [target, enemy.target_defense, enemy.strike],
+						"dragonStrike")
+				elif hp > 0:
+					var next := 70 if hp >= 70 else 40
+					_warning("下一阶段    ·    生命低于 %d" % next, skills[1 if next == 70 else 2].name,
+						"再失去 %d 点生命就会触发。\n%s" % [hp - next + 1, "攻击骰提升至 D8，防御骰降至 D6。" if next == 70 else "每次攻击掷骰前，先造成一次伤害。"],
+						"dragonStrike")
+				_phase("初始", "龙鳞", "防御骰从 D6 提升至 D8。", hp >= 70, "已被替代")
+				_phase("低于 70", "暴怒", "攻击 +2，攻击骰改为 D8。防御 -2，防御骰恢复为 D6。", hp < 70)
+				_phase("低于 40", "真·巨龙打击", "攻击再 +2。每次攻击前先造成 10 点伤害，可用防御和减伤抵消。", hp < 40, "未触发", true)
+			"frostFang":
+				var message := "参战旅者下次攻击 -%d。" % frost if frost > 0 else "巨兽造成伤害时，参战旅者下次攻击 -2。"
+				_warning("霜冻生效中" if frost > 0 else "巨兽命中预警", skills[1].name, message, "frostNail")
+				var half_hp := floori(enemy.maxHp * 0.5)
+				_phase("高于 %d" % half_hp, skills[0].name, skills[0].description, hp > half_hp, "已失效")
+				_phase("命中后", skills[1].name, skills[1].description, true)
+			"banditChief":
+				var first: bool = enemy.attacks == 0
+				var active: Dictionary = skills[1 if first else 0]
+				_warning("头目首次攻击" if first else "攻击骰掷出最高面", active.name, active.description,
+					"heavyStrike")
+				_phase("最高面", skills[0].name, Catalog.detail_text(skills[0]), true)
+				_phase("首次攻击", skills[1].name, skills[1].description, first, "已触发")
+
+	func _warning(timing: String, skill: String, explanation: String, icon: String) -> void:
+		warning = {"timing":timing, "skill":skill, "explanation":explanation, "icon":icon}
+
+	func _phase(trigger: String, skill: String, effect: String, active: bool, inactive := "未触发", danger := false) -> void:
+		phases.append({"trigger":trigger, "skill":skill, "effect":effect, "active":active, "inactive":inactive, "danger":danger})

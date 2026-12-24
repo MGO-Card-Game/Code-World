@@ -53,6 +53,7 @@ func _init(pixel_scale := 1) -> void:
 	add_child(face)
 	_place(art, ART_RECT)
 	face.add_child(art)
+	art.draw.connect(_draw_curse)
 	# 素材自带一像素描边，直接叠在卡图上。
 	category_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_place(category_icon, ICON_RECT)
@@ -120,11 +121,24 @@ func show_card(info: Dictionary, usable: bool, kind := "", back_name := "未知�
 		if toggle_mode:
 			set_chosen(false)
 	art.texture = null if hidden else Sprites.scroll_art(kind, info.get("category", ""))
+	art.queue_redraw()
 	_small_badge = null if hidden else Sprites.scroll_badge(info, true)
 	_full_badge = null if hidden else Sprites.scroll_badge(info)
 	_sync_badge()
 	face.modulate = Color.WHITE if usable or hidden else Palette.CARD_UNUSABLE_TINT
 	_arrange()
+
+
+## 鬼牌被动持有。只在明牌图内画两排暗红倒刺，让叠牌露出的一侧也能辨认。
+func _draw_curse() -> void:
+	if rarity != "鬼牌" or art.texture == null:
+		return
+	for x in [0, 1]:
+		for y in [28, 38, 48]:
+			for i in 3:
+				var edge := Vector2(art.size.x * x, 0)
+				var offset := Vector2(-2 - 2 * i if x else 2 * i, y + i)
+				art.draw_rect(Rect2(edge + offset * _pixel_scale, Vector2(2, 6 - 2 * i) * _pixel_scale), Palette.CURSE)
 
 
 ## 金色 PR 边框与选中描边接近，右上角另画一个像素勾。

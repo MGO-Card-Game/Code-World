@@ -31,6 +31,14 @@ const GOLD_BRIGHT := Color("ffe27a")
 const DANGER := Color("ff8a70")
 const HEALING := Color("8fe6a8")
 
+# 动作品类决定光色，品质仍由卡面本身的 RARITY_LINE 表示。
+const EMBER := Color("ff7047")
+const GUARD := Color("75cfff")
+const WIND := Color("56efd9")
+const ARCANE := Color("d29aff")
+const AMBER := Color("ffab48")
+const CURSE := Color("ff5378")
+
 # 窗口背景与遮罩。project.godot 里的清屏色只在启动瞬间可见，进入主场景后以这里为准。
 const ENEMY_NAME := Color("ff997e")
 const INSPECT_ACCENT := Color("8bceff")

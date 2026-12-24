@@ -3,6 +3,7 @@ extends "res://tests/support/client_scene_case.gd"
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
+const Ornament = preload("res://scripts/client/ui/effects/cast_ornament.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Sim = preload("res://tests/support/room_simulation.gd")
 const A := "player1"
@@ -38,10 +39,30 @@ func run() -> void:
 	await _lethal(1, 0, true)
 	await _boss()
 	_check_cast_text()
+	_check_ornaments()
 	window.size = old_size
 	window.content_scale_mode = old_mode
 	main.set_process(running)
 	await _settle()
+
+
+func _check_ornaments() -> void:
+	var scrolls: Dictionary = Catalog.load_catalog().scrolls
+	var kinds := {}
+	for id: String in scrolls:
+		var card: Dictionary = scrolls[id]
+		var style := Ornament.new(card, false)
+		if id == "weakness":
+			check.call(style.particle_count(1) == 0, "持有鬼牌不产生主动出牌光效")
+			continue
+		kinds[style.kind] = true
+		check.call(style.particle_count(1) == {"N":2, "R":4, "SR":8, "PR":12}.get(card.rarity)
+			and style.particle_count(Queue.CAST_BATCH) * Queue.CAST_BATCH <= 12, "单牌品质与整组粒子预算 " + id)
+	for kind in ["attack", "defense", "recovery", "movement", "interference", "trap", "dice"]:
+		check.call(kinds.has(kind), "卷轴纹章有实际卡面 " + kind)
+	check.call(Ornament.new({}, false).particle_count(1) == 0, "暗牌没有品质光效")
+	check.call(Ornament.new(scrolls.dragonStrike, false).kind == "attack"
+		and Ornament.new(scrolls.lureHornTaunt, false).kind == "interference", "通用战斗牌区分直接伤害和干扰")
 
 
 func _check_cast_text() -> void:
@@ -195,6 +216,7 @@ func _traps() -> void:
 			await _shot("trap-placement")
 		var tile: Button = board._tile_buttons[id]
 		Pointer.click_button(tile)
+		check.call(cast._ornaments.size() == 1 and cast._ornaments[0].kind == "trap", "放置显示琥珀色齿纹 " + kind)
 		check.call(not picker.visible and cast.is_visible_in_tree() and cast.effects[0].text.contains("第 %d 格" % id)
 			and not tile.has_node("Trap"), "放置亮牌显示格号，演出前不抢先出现标记 " + kind)
 		if id == 3:
@@ -235,6 +257,7 @@ func _traps() -> void:
 		"踩中时移除标记并展示陷阱种类和效果")
 	_advance(405)
 	await _settle()
+	check.call(cast._ornaments.size() == 1 and cast._ornaments[0].kind == "snap", "触发与放置使用不同纹章")
 	sound.beats.reached.disconnect(observe)
 	sound.started.disconnect(listen)
 	var expected := [[&"roll", 0, sound.ROLL], [&"land", 0, sound.LAND], [&"step", 2, sound.STEP]]
@@ -414,8 +437,10 @@ func _duel() -> void:
 	main._skip_playback()
 	await _settle()
 	check.call(client.room.seat == B and not cast.visible and cast.badges.is_empty(), "防守方接手时不能看到对手的选择")
+	check.call(cast._ornaments.is_empty(), "交接清空纹章")
 	Pointer.click_button(panel._buttons.shield)
 	Pointer.click_button(panel.confirm)
+	check.call(cast._ornaments.size() == 1, "未入场的牌没有预告光效")
 	check.call(cast.visible and cast.cards[0].visible and not cast.cards[1].visible and not main.roster.cast.visible,
 		"同屏对战只亮首张，地图层不重复播放")
 	_advance(Queue.CAST_STAGGER_MS + 360)

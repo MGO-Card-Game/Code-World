@@ -4,6 +4,8 @@ extends Control
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
+const Ornament = preload("res://scripts/client/ui/effects/cast_ornament.gd")
+const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const OFFSET := 216.0
 const HIT := 0.46
 
@@ -15,7 +17,7 @@ var _target_role := Label.new()
 var _source: Texture2D
 var _target: Texture2D
 var _art: Texture2D
-var _edge: Color
+var _ornament: Ornament
 var _progress := 0.0
 
 
@@ -47,7 +49,7 @@ func present(event: Dictionary, players: Dictionary) -> void:
 		_target_role.text = "目标 · 自己"
 	var info := Catalog.scroll_info(event.kind)
 	_art = Sprites.scroll_art(event.kind, info.get("category", ""))
-	_edge = Palette.RARITY_LINE.get(info.get("rarity"), Palette.GOLD)
+	_ornament = Ornament.new(info, false)
 	card_name.text = info.name
 	accessibility_name = "%s 席%s对 %s 席%s使用了%s" % [
 		source.id.trim_prefix("player"), source.name, target.id.trim_prefix("player"), target.name, info.name]
@@ -109,13 +111,13 @@ func _draw() -> void:
 			if i in [3, 9]: continue # 上下留给席位和姓名。
 			var direction := Vector2.from_angle(TAU * i / 12.0)
 			var start := right + direction * (50 + 12 * impact)
-			draw_line(start.round(), (start + direction * 8 * pulse).round(), Color(Palette.GOLD_BRIGHT, pulse), 3)
+			draw_line(start.round(), (start + direction * 8 * pulse).round(), Color(_ornament.tint, pulse), 3)
 	var half := 48 + roundf(4 * sin(PI * smoothstep(0.18, 0.36, _progress)))
 	var frame := Rect2(center - Vector2.ONE * half, Vector2.ONE * half * 2)
+	_ornament.paint(self, center, Vector2.ONE * (half + 1), _progress * Queue.DEFAULT_DURATIONS.scrollTargeted, 1, 0, 1, false)
 	draw_rect(frame.grow(5), Palette.INK)
-	draw_rect(frame.grow(3), _edge)
+	draw_rect(frame.grow(3), _ornament.edge)
 	draw_texture_rect(_art, frame, false)
-	_corners(center, half + 7, Palette.GOLD_BRIGHT)
 
 
 func _ring(center: Vector2, art: Texture2D, tint: Color, pulse: float) -> void:
@@ -124,22 +126,26 @@ func _ring(center: Vector2, art: Texture2D, tint: Color, pulse: float) -> void:
 	draw_texture_rect(art, Rect2(center - Vector2(44, 44), Vector2(88, 88)), false)
 	draw_arc(center, 46, 0, TAU, 64, tint, 3, true)
 	if pulse > 0:
-		draw_arc(center, 50 + 6 * pulse, 0, TAU, 64, Color(Palette.GOLD_BRIGHT, pulse), 3, true)
+		draw_arc(center, 50 + 6 * pulse, 0, TAU, 64, Color(_ornament.tint, pulse), 3)
 
 
 func _arrow(origin: Vector2, point: float) -> void:
 	var length := OFFSET - 120
 	draw_rect(Rect2(origin - Vector2(0, 1), Vector2(length, 2)), Palette.BORDER_WARM)
 	var lit := clampf(point - origin.x, 0.0, length)
-	draw_rect(Rect2(origin - Vector2(0, 1), Vector2(roundf(lit), 2)), Palette.GOLD)
+	draw_rect(Rect2(origin - Vector2(0, 1), Vector2(roundf(lit), 2)), _ornament.tint)
 	for i in 3:
 		var x := length - 38 + i * 16
-		var tint := Palette.GOLD_BRIGHT if x <= lit else Palette.BORDER_WARM
+		var tint := _ornament.tint.lerp(Palette.TEXT, 0.4) if x <= lit else Palette.BORDER_WARM
 		for row in range(-3, 4):
 			var at := origin + Vector2(x - 3 * absi(row), row * 3 - 1)
 			draw_rect(Rect2(at, Vector2(6, 3)), tint)
 	if lit > 0 and lit < length:
 		var spark := origin + Vector2(roundf(lit), 0)
+		for i in 5:
+			var x := mini(roundi(lit), 6 * i)
+			var y := (1 if i % 2 else -1) * (8 - i)
+			draw_rect(Rect2(spark + Vector2(-x, y), Vector2(5, 2)), _ornament.tint)
 		draw_rect(Rect2(spark - Vector2(9, 2), Vector2(18, 4)), Palette.TEXT)
 		draw_rect(Rect2(spark - Vector2(2, 7), Vector2(4, 14)), Palette.TEXT)
 

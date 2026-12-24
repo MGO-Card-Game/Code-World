@@ -7,6 +7,7 @@ const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
+const Ornament = preload("res://scripts/client/ui/effects/cast_ornament.gd")
 const HALF := Card.CARD_SIZE
 const SPACING := 170.0
 const BADGE_STEP := 70.0
@@ -24,6 +25,8 @@ var _arena := ""
 var _accent := Palette.GOLD
 var _elapsed := 0.0
 var _fade := 0.0
+var _ornaments: Array[Ornament] = []
+var _trails: Array[PackedVector2Array] = []
 
 
 func _ready() -> void:
@@ -40,6 +43,7 @@ func _ready() -> void:
 		card.mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(card)
 		cards.append(card)
+		_trails.append(PackedVector2Array())
 		var effect := Label.new()
 		_label(effect)
 		effect.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
@@ -64,6 +68,7 @@ func clear() -> void:
 	_event = {}
 	_actors = {}
 	_origins.clear()
+	_ornaments.clear()
 	badges.clear()
 	_viewer = ""
 	caster.text = ""
@@ -86,6 +91,7 @@ func sync(state: Dictionary, viewer: String, playback: Playback, hand: Control, 
 	_battle = battle
 	_arena = arena
 	var batch: Array = current.get("castCards", [])
+	_ornaments.clear()
 	remember_origins(state, hand, buttons)
 	_event = current if not batch.is_empty() else {}
 	if battle:
@@ -98,6 +104,7 @@ func sync(state: Dictionary, viewer: String, playback: Playback, hand: Control, 
 		if i < batch.size():
 			var kind: String = batch[i].kind
 			var info := Catalog.scroll_info(kind)
+			_ornaments.append(Ornament.new(info, batch[i].get("type") == "trapTriggered"))
 			cards[i].show_card(info, true, kind)
 			var text := _effect_text(kind, info, state, playback, batch[i])
 			effects[i].text = text
@@ -216,7 +223,7 @@ func _layout() -> void:
 		if compact:
 			center.y -= 16
 	caster.size = Vector2(320 if _battle else 228, 38)
-	caster.position = center + (Vector2(-160, -125 if compact else -148) if _battle else Vector2(-27, -47))
+	caster.position = center + (Vector2(-160, -125 if compact else -148) if _battle else Vector2(-7, -47))
 	caster.modulate.a = smoothstep(95.0, 230.0, _elapsed) * (1.0 - leaving)
 	for i: int in _event.castCards.size():
 		var ev: Dictionary = _event.castCards[i]
@@ -228,8 +235,16 @@ func _layout() -> void:
 			start = _origins.get(ev.get("instanceId", ""), Vector2(0.5, 0.9)) * size
 		var offset := i - (count - 1) * 0.5
 		var spacing := 136.0 if compact else SPACING
-		var target := center + Vector2(offset * spacing if _battle else -119, 0)
-		var pos := start.lerp(target, flight) - Vector2(0, sin(PI * flight) * 40)
+		var target := center + Vector2(offset * spacing if _battle else -150, 0)
+		var pos := _arc(start, target, flight)
+		var trail := PackedVector2Array()
+		if age > 0 and age < 295:
+			for sample in range(4, -1, -1):
+				var t := clampf((age - sample * 24) / 235.0, 0, 1)
+				var point := _arc(start, target, 1.0 - pow(1.0 - t, 3)).round()
+				if trail.is_empty() or trail[-1] != point:
+					trail.append(point)
+		_trails[i] = trail
 		var end := _dock(ev.playerId) + Vector2(offset * BADGE_STEP, 0) if _battle else target - Vector2(0, 35)
 		var card := cards[i]
 		card.position = pos.lerp(end, leaving).round() - HALF
@@ -237,9 +252,13 @@ func _layout() -> void:
 		card.scale = Vector2.ONE * lerpf(zoom, 0.32 if _battle else 0.12, leaving)
 		card.modulate.a = 1.0 - (smoothstep(0.85, 1.0, leaving) if _battle else leaving)
 		var label := effects[i]
-		var line := target + Vector2(0, 101 if compact else 125) if _battle else center + Vector2(87, 18)
+		var line := target + Vector2(0, 101 if compact else 125) if _battle else center + Vector2(107, 18)
 		label.position = (line - label.size * 0.5).round()
 		label.modulate.a = smoothstep(130, 260, age) * (1.0 - leaving)
+
+
+static func _arc(start: Vector2, target: Vector2, t: float) -> Vector2:
+	return start.lerp(target, t) - Vector2(0, sin(PI * t) * 40)
 
 
 func _draw() -> void:
@@ -252,27 +271,15 @@ func _draw() -> void:
 			var tint := Color(_accent, caster.modulate.a)
 			draw_rect(Rect2(dot - Vector2(3, 3), Vector2(6, 6)), tint)
 			draw_line(dot + Vector2(8 * direction, 0), dot + Vector2(32 * direction, 0), tint, 2)
-		for i in _event.castCards.size():
-			_frame(cards[i], _elapsed - i * Queue.CAST_STAGGER_MS)
+		for i in _ornaments.size():
+			var style := _ornaments[i]
+			var trail := _trails[i]
+			for j in range(1, trail.size()):
+				draw_line(trail[j - 1], trail[j], Color(style.tint, _fade * 0.13 * j), 2 * j)
+			style.paint(self, cards[i].position + HALF, (HALF * cards[i].scale).round(),
+				_elapsed - i * Queue.CAST_STAGGER_MS, _fade, i, _event.castCount)
 	for id: String in badges:
 		_draw_badges(id, badges[id])
-
-
-func _frame(card: Card, age: float) -> void:
-	var center := card.position + HALF
-	var half := (HALF * card.scale + Vector2(6, 6)).round()
-	var tint := Color(Palette.GOLD_BRIGHT, _fade)
-	for x in [-1, 1]:
-		for y in [-1, 1]:
-			var corner := center + half * Vector2(x, y)
-			draw_line(corner, corner - Vector2(x * 15, 0), tint, 3)
-			draw_line(corner, corner - Vector2(0, y * 15), tint, 3)
-	for j in 12:
-		var phase := fposmod(age / 620.0 + j * 0.618, 1.0)
-		var point := center + Vector2.from_angle(j * 2.4) * (half + Vector2(14, 14)) - Vector2(0, 20 * phase)
-		var radius := roundf(sin(phase * PI) * 4)
-		draw_rect(Rect2(point.round() - Vector2(radius, 1), Vector2(radius * 2, 2)), tint)
-		draw_rect(Rect2(point.round() - Vector2(1, radius), Vector2(2, radius * 2)), tint)
 
 
 func _draw_badges(id: String, kinds: Array) -> void:

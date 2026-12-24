@@ -3,6 +3,7 @@ extends Node2D
 ## 环路的几何只依赖路点中心。纹理沿弧长铺开，换画布时增加石块数量。
 const Route = preload("res://scripts/client/playback/movement_route.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
+const Spark = preload("res://scripts/client/ui/effects/pixel_sparks.gd")
 const STEPS := 8
 const HALF_WIDTH := 16.0
 # 依照环路上的空隙排布。左右两条短边取间距较大的路段。
@@ -19,6 +20,7 @@ var trace := PackedVector2Array()
 var pulse := 0.0
 var marker := Vector2.ZERO
 var _accent := Palette.GOLD_BRIGHT
+var _teleport := false
 var _ribbon := MeshInstance2D.new()
 var _surface := ShaderMaterial.new()
 
@@ -72,6 +74,7 @@ func rebuild(points: PackedVector2Array, region: String) -> void:
 
 
 func clear_motion() -> void:
+	_teleport = false
 	if not trace.is_empty() or pulse > 0:
 		trace.clear()
 		pulse = 0
@@ -85,6 +88,7 @@ func show_motion(start: int, position_on_road: Vector2, route: Route) -> void:
 	trace.clear()
 	marker = position_on_road
 	_accent = JUMP_COLORS.get(route.jump, Palette.GOLD_BRIGHT)
+	_teleport = route.jump == "teleport"
 	pulse = 0.0
 	if steps != 0 and start >= 0 and not samples.is_empty():
 		var distance := floori(route.distance * STEPS)
@@ -104,6 +108,12 @@ func _draw() -> void:
 	if pulse > 0:
 		draw_arc(marker, 22 + roundf(pulse * 5), 0, TAU, 40, Color(_accent, pulse * 0.44), 6)
 		draw_arc(marker, 21 + roundf(pulse * 3), 0, TAU, 40, Color(_accent, pulse), 2)
+		if _teleport:
+			# 只在棋子所在一端开门，不跨地图连线。
+			Spark.ring(self, marker, 24 + 6 * pulse, Color(Palette.WIND, pulse), 0.6)
+			for x in [-1, 1]:
+				var pos := marker + Vector2(x * 24, x * roundf(24 * (1 - pulse)))
+				Spark.star(self, pos, roundi(5 * pulse), Palette.TEXT)
 	for segment: int in MARKS:
 		var i := segment * STEPS + STEPS / 2
 		if i >= samples.size():

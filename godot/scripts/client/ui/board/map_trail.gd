@@ -3,7 +3,7 @@ extends Node2D
 ## 环路的几何只依赖路点中心。纹理沿弧长铺开，换画布时增加石块数量。
 const Route = preload("res://scripts/client/playback/movement_route.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
-const Spark = preload("res://scripts/client/ui/effects/pixel_sparks.gd")
+const Spark = preload("res://scripts/client/ui/art/pixel_sparks.gd")
 const STEPS := 8
 const HALF_WIDTH := 16.0
 # 依照环路上的空隙排布。左右两条短边取间距较大的路段。
@@ -21,6 +21,8 @@ var pulse := 0.0
 var marker := Vector2.ZERO
 var _accent := Palette.GOLD_BRIGHT
 var _teleport := false
+var _trap := false
+var _trap_radius := 0.0
 var _ribbon := MeshInstance2D.new()
 var _surface := ShaderMaterial.new()
 
@@ -75,10 +77,21 @@ func rebuild(points: PackedVector2Array, region: String) -> void:
 
 func clear_motion() -> void:
 	_teleport = false
+	_trap = false
 	if not trace.is_empty() or pulse > 0:
 		trace.clear()
 		pulse = 0
 		queue_redraw()
+
+
+func show_trap(at: Vector2, triggered: bool, progress: float) -> void:
+	marker = at
+	_trap = true
+	_accent = Palette.CURSE if triggered else Palette.AMBER
+	var t := smoothstep(0.0, 0.53 if triggered else 1.0, progress)
+	pulse = sin(PI * t)
+	_trap_radius = lerpf(20, 34, t if triggered else 1.0 - t)
+	queue_redraw()
 
 
 ## 只从起点采样到当前脚步，跳转不在两端之间画线。
@@ -105,7 +118,13 @@ func _draw() -> void:
 	if trace.size() > 1:
 		draw_polyline(trace, Color(Palette.GOLD, 0.4), 12)
 		draw_polyline(trace, Palette.GOLD_BRIGHT, 4)
-	if pulse > 0:
+	if _trap and pulse > 0:
+		Spark.ring(self, marker, _trap_radius, Color(_accent, pulse), 0.72)
+		for i in 8:
+			var dir := Vector2.from_angle(i * PI / 4)
+			Spark.diamond(self, marker + dir * (_trap_radius + 2), 4, Color(_accent, pulse))
+			Spark.diamond(self, marker + dir * _trap_radius, 2, Color(Palette.TEXT, pulse))
+	elif pulse > 0:
 		draw_arc(marker, 22 + roundf(pulse * 5), 0, TAU, 40, Color(_accent, pulse * 0.44), 6)
 		draw_arc(marker, 21 + roundf(pulse * 3), 0, TAU, 40, Color(_accent, pulse), 2)
 		if _teleport:

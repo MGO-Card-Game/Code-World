@@ -3,6 +3,7 @@ extends RefCounted
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
+const Spark = preload("res://scripts/client/ui/art/pixel_sparks.gd")
 const TravelerStats = preload("res://scripts/client/ui/board/traveler_stats.gd")
 const StageProgress = preload("res://scripts/client/ui/board/stage_progress.gd")
 
@@ -15,6 +16,8 @@ class PortraitRing extends Range:
 	var emphasis := 0.0
 	var painted_ratio := 1.0
 	var healing := 0.0
+	var _receipt: StringName
+	var _progress := 0.0
 	var _tween: Tween
 	var _initialized := false
 	var presentation_rate := 1.0:
@@ -28,6 +31,8 @@ class PortraitRing extends Range:
 		value = hp
 		painted_ratio = ratio
 		healing = 0.0
+		_receipt = &""
+		_progress = 0.0
 		texture = Sprites.map_portrait(color, false, offline)
 		if not _initialized:
 			_initialized = true
@@ -45,6 +50,11 @@ class PortraitRing extends Range:
 	func animate_hp(before: float, progress: float) -> void:
 		painted_ratio = lerpf(clampf(before / max_value, 0, 1), ratio, smoothstep(0.0, 0.8, progress))
 		healing = sin(PI * progress) if before < value else 0.0
+		receipt(&"heal" if before < value else &"", progress)
+
+	func receipt(kind: StringName, progress: float) -> void:
+		_receipt = kind
+		_progress = progress
 		queue_redraw()
 
 	func _animate(amount: float) -> void:
@@ -75,6 +85,24 @@ class PortraitRing extends Range:
 			var r := 40.0 if large else 32.0
 			draw_arc(center, r, 0, TAU, 80, Color(Palette.GOLD, 0.18 * emphasis), 4, true)
 			draw_arc(center, r, 0, TAU, 80, Color(Palette.GOLD_BRIGHT, emphasis), 2, true)
+		if _receipt != &"":
+			_draw_receipt(center, radius)
+
+	func _draw_receipt(center: Vector2, radius: float) -> void:
+		var alpha := sin(PI * _progress)
+		for side in [-1, 1]:
+			var p := center + Vector2(side * (radius - 4), (0.5 - _progress) * 26)
+			match _receipt:
+				&"heal":
+					Spark.cross_mark(self, p, Color(Palette.HEALING, alpha))
+				&"coin":
+					Spark.coin(self, p, _progress, alpha)
+				&"trade":
+					var end := center + Vector2(side * (radius - 7 + 7 * _progress), -side * 14).round()
+					var color := Color(Palette.GOLD_BRIGHT if side > 0 else Palette.WIND, alpha)
+					draw_line(end - Vector2(14 * side, 0), end, color, 3)
+					for dy in [-1, 1]:
+						draw_line(end, end + Vector2(-5 * side, 5 * dy), color, 3)
 
 
 class ProgressIcons extends Control:
@@ -284,6 +312,8 @@ class PlayerCard extends StatButton:
 				number = attack_value if event.stat == "attack" else defense_value
 			"goldChanged":
 				number = gold_value
+				if event.get("publicReceipt") == &"coin":
+					hp_bar.receipt(&"coin", progress)
 				var gain := int(event.get("to", number.text)) - int(event.get("from", number.text))
 				if gain > 0 and hp_bar.large:
 					effect_line.text = "+%d 金币" % gain

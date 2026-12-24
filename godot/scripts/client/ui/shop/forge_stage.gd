@@ -5,12 +5,15 @@ const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const Hammer = preload("res://assets/shop/smith_hammer.png")
 const Awakening = preload("res://scripts/client/ui/shop/oni_awakening.gd")
+const Spark = preload("res://scripts/client/ui/art/pixel_sparks.gd")
+const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const STEEL := Color("8580a5")
 const HOT := Color("ff903c")
 
 var _item: Texture2D
 var _previous: Texture2D
 var _tint: Color
+var _inscription := false
 var progress := 1.0
 var evolving: bool:
 	get: return _previous != null
@@ -28,6 +31,7 @@ func present(kind: String, inscription: bool, previous_kind := "") -> void:
 	_item = Art.equipment_icon(kind)
 	_previous = Art.equipment_icon(previous_kind) if not previous_kind.is_empty() else null
 	_tint = Color("78e5ff") if inscription else HOT
+	_inscription = inscription
 	queue_redraw()
 
 
@@ -60,6 +64,8 @@ func _draw() -> void:
 		var ray := Vector2.RIGHT.rotated(i * TAU / 10)
 		var start := pos + ray * (38 + t * 14)
 		draw_line(start.round(), (start + ray * (14 + 44 * pulse)).round(), Color(_tint, t * 0.35 + pulse * 0.5), 2)
+	if t > 0.18 and t < 1.0:
+		_finish_item(pos, inverse_lerp(0.18, 1.0, t))
 	draw_texture_rect(_previous if evolving else _item, Rect2(pos - Vector2(32, 32), Vector2(64, 64)), false)
 	if t > 0:
 		_sparks(origin - Vector2(0, 40), t)
@@ -71,6 +77,23 @@ func _draw() -> void:
 		draw_set_transform(pivot, -PI * 0.5 + angle, Vector2.ONE * 5)
 		draw_texture(Hammer, Vector2(-10, -18), Color(Color.WHITE, 1 - smoothstep(0.19, 0.4, t)))
 		draw_set_transform(Vector2.ZERO)
+
+
+func _finish_item(pos: Vector2, t: float) -> void:
+	var light := Color(_tint.lerp(Palette.TEXT, 0.58), sin(PI * t))
+	if _inscription:
+		var radius := 40 + roundi(18 * (1.0 - t))
+		Spark.ring(self, pos, radius, light, 0.48)
+		for i in 6:
+			var at := pos + Vector2.from_angle(TAU * i / 6 + t) * radius
+			Spark.diamond(self, at, 6, Color(_tint, light.a))
+			Spark.diamond(self, at, 3, light)
+	else:
+		for x in [-1, 1]:
+			for row in 2:
+				var at := pos + Vector2(x * 52, 16 + row * 11 - roundi(42 * t))
+				for i in range(-4, 5):
+					draw_rect(Rect2(at + Vector2(2 * i, absi(i) * 2), Vector2(2, 4)), light)
 
 
 func _anvil(at: Vector2) -> void:

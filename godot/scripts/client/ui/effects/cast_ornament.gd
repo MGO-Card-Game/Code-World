@@ -2,7 +2,7 @@ extends RefCounted
 
 ## 只在亮牌后按已公开卡面取样。牌名、施放者和简述都在装饰上方绘制。
 const P = preload("res://scripts/client/ui/art/ui_theme.gd")
-const Spark = preload("res://scripts/client/ui/effects/pixel_sparks.gd")
+const Spark = preload("res://scripts/client/ui/art/pixel_sparks.gd")
 const COLORS := {
 	"attack": P.EMBER, "defense": P.GUARD, "recovery": P.HEALING, "movement": P.WIND,
 	"interference": P.ARCANE, "trap": P.AMBER, "snap": P.CURSE, "dice": P.GOLD_BRIGHT,

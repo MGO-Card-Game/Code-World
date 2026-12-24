@@ -5,7 +5,7 @@ const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Journey = preload("res://scripts/client/ui/art/journey_art.gd")
 
 
-static func backdrop(canvas: Control, stage: String, dim: bool) -> void:
+static func backdrop(canvas: Control, stage: String, dim: bool, progress := 1.0) -> void:
 	var bounds := Rect2(-canvas.global_position, canvas.get_viewport_rect().size)
 	var scene: Texture2D = Journey.ARENAS.get(stage, Journey.ARENAS.foothill)
 	var scaled := scene.get_size() * maxf(bounds.size.x / scene.get_width(), bounds.size.y / scene.get_height())
@@ -22,7 +22,13 @@ static func backdrop(canvas: Control, stage: String, dim: bool) -> void:
 	for i in 46:
 		var spot := bounds.position + Vector2(fmod(i * 0.618, 1.0) * bounds.size.x, (0.13 + fmod(i * 0.317, 0.74)) * bounds.size.y).floor()
 		if absf(spot.x - bounds.get_center().x) > 300:
-			spark(canvas, spot, 1 if i % 5 else 2, Color(Palette.GOLD_BRIGHT, 0.26 + 0.11 * (i % 4)))
+			# 仅在首份奖励揭晓的时间内升起，之后停在原位，不增设循环。
+			var f := smoothstep(0.047 * (i % 5), 1.0, progress)
+			var pulse := sin(PI * f)
+			spot.y += roundf((1.0 - f) * (10 + 7 * (i % 4)))
+			var radius := 1 if i % 5 else 2
+			var light := 0.26 + 0.11 * (i % 4) + pulse * 0.36
+			spark(canvas, spot, radius + roundi(pulse), Color(Palette.GOLD_BRIGHT, light))
 
 
 static func spark(canvas: Control, at: Vector2, radius: int, color: Color) -> void:

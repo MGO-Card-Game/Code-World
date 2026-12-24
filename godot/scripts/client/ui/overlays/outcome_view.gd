@@ -65,8 +65,24 @@ func ready(router: Router, playing: bool) -> bool:
 	return true
 
 
+## 只给首次公开的奖励加光。后续取舍、同批金币和历史快照都不重新点亮。
+static func receipt(phase: Dictionary, event: Dictionary) -> StringName:
+	if event.is_empty() or event.get("hidden", false):
+		return &""
+	if event.get("type") == "gameOver" and phase.get("kind") == "gameOver":
+		return &"crown"
+	var notice: Dictionary = phase.get("notice", {})
+	if phase.get("kind") == "pveReward" and int(event.id) == int(notice.get("revealAfterEventId", -2)) + 1:
+		return &"victory"
+	if event.get("publicReceipt") == &"chest" and not notice.get("empty", false):
+		return &"chest"
+	if event.get("publicReceipt") == &"blessing":
+		return &"blessing"
+	return &""
+
+
 static func pickup_resource(state: Dictionary, viewer: String, ev: Dictionary) -> String:
-	if ev.type not in PICKUPS or not ev.has("kind") or ev.get("reason") in ["trade", "pveReward"]:
+	if ev.get("hidden", false) or ev.type not in PICKUPS or not ev.has("kind") or ev.get("reason") in ["trade", "pveReward"]:
 		return ""
 	if ev.type == "scrollTransferred" and ev.has("publicSource"):
 		return PICKUPS[ev.type]

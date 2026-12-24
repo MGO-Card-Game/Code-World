@@ -73,8 +73,19 @@ func clear() -> void:
 	_viewer = ""
 	caster.text = ""
 	for i in cards.size():
+		_trails[i].clear()
 		cards[i].hide()
 		effects[i].text = ""
+
+
+## 防御性检查只影响显示。隐藏事件即使意外带着牌名，也不能通过侧栏或历史缩略图暴露。
+static func public_batch(event: Dictionary) -> bool:
+	if event.get("hidden", false) or not event.has("castCards") or event.castCards.is_empty():
+		return false
+	for card: Dictionary in event.castCards:
+		if card.get("hidden", false) or card.get("kind", "").is_empty():
+			return false
+	return true
 
 
 ## 在真实手牌按钮被移除前，记录本席可见牌的起点。跨页或已交接的牌从公共位置入场。
@@ -90,7 +101,7 @@ func sync(state: Dictionary, viewer: String, playback: Playback, hand: Control, 
 	_actors = actors
 	_battle = battle
 	_arena = arena
-	var batch: Array = current.get("castCards", [])
+	var batch: Array = current.castCards if public_batch(current) else []
 	_ornaments.clear()
 	remember_origins(state, hand, buttons)
 	_event = current if not batch.is_empty() else {}
@@ -129,7 +140,7 @@ func remember_origins(state: Dictionary, hand: Control, buttons: Dictionary) -> 
 	if not hand.is_visible_in_tree() or buttons.is_empty():
 		return
 	for ev: Dictionary in state.get("lastEvents", []):
-		if ev.type != "scrollConsumed" or ev.get("playerId") != _viewer:
+		if ev.type != "scrollConsumed" or ev.get("hidden", false) or ev.get("playerId") != _viewer:
 			continue
 		var id: String = ev.get("instanceId", "")
 		var button := buttons.get(id) as Card
@@ -144,7 +155,7 @@ func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: P
 			context.trapEffect = Catalog.trap_effect(info)
 		else:
 			for ev: Dictionary in playback.queue.pending_events():
-				if ev.type == "trapPlaced" and ev.kind == kind:
+				if ev.type == "trapPlaced" and not ev.get("hidden", false) and ev.kind == kind:
 					context.trapIndex = ev.tileIndex
 					context.landing = state.map.tiles[ev.tileIndex].label
 					break
@@ -166,7 +177,7 @@ func _collect_badges(seen: Array, before: int) -> void:
 			continue
 		if ev.type in ["battleStarted", "battleRoundAdvanced", "battleEnded", "initiativeRolled", "initiativeGranted"]:
 			break
-		if ev.has("castCards") and _actors.has(ev.playerId):
+		if public_batch(ev) and _actors.has(ev.playerId):
 			if not badges.has(ev.playerId):
 				badges[ev.playerId] = []
 			badges[ev.playerId].push_front(ev.kind)

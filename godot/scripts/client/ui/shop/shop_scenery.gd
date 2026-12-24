@@ -4,6 +4,7 @@ extends Control
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
+const Spark = preload("res://scripts/client/ui/art/pixel_sparks.gd")
 
 var picture: Texture2D
 var place := ""
@@ -14,6 +15,8 @@ var _symbol := TextureRect.new()
 var _dim := false
 var _motion := 0.0
 var _animating := false
+var _health := false
+var _gain := false
 
 
 func _init() -> void:
@@ -62,6 +65,8 @@ func present(id: String, dim: bool, change: Dictionary, now: Dictionary, progres
 	if not playing():
 		return
 	var heal: bool = change.type in ["playerHpChanged", "maxHpChanged"]
+	_health = heal
+	_gain = change.to > change.from
 	var symbol := Art.icon("healing" if heal else "purse")
 	_symbol.texture = symbol if symbol != null else Sprites.reward_icon("gold")
 	amount.text = "恢复 %d 点生命" % (change.to - change.from) if heal else "支付 %d 金币" % (change.from - change.to)
@@ -107,13 +112,26 @@ func _draw() -> void:
 				draw_rect(Rect2(x, 0, width, size.y), Color(Palette.INK, 0.63 * fade))
 	if not playing():
 		return
-	# 从钱袋向两侧飞出的像素光点。位置根据事件进度重算，暂停、跳过与倍速共用游戏时钟。
+	# 付款向外、回收向内。治疗沿药瓶两侧上升，装备导致的生命下降不画治疗。
+	if _motion >= 1.0:
+		return
 	var center := (size / 2 - Vector2(0, 46)).floor()
-	for i in 10:
+	for i in 8:
 		var t := clampf(_motion * 1.25 - (i % 3) * 0.12, 0.0, 1.0)
-		var x := (1 if i % 2 else -1) * (36 + t * (38 + 9 * i))
-		var y := 6 * i - (62 + 5 * i) * 4 * t * (1 - t)
-		var point := center + Vector2(x, y - 12).round()
-		var color := Color(Palette.GOLD_BRIGHT, sin(t * PI))
-		draw_rect(Rect2(point - Vector2(1, 5), Vector2(2, 10)), color)
-		draw_rect(Rect2(point - Vector2(5, 1), Vector2(10, 2)), color)
+		var side := 1 if i % 2 else -1
+		var alpha := sin(t * PI)
+		if _health:
+			var pos := center + Vector2(side * (48 + 8 * i), 36 - (84 + i * 8) * t)
+			if _gain:
+				Spark.cross_mark(self, pos, Color(Palette.HEALING, alpha))
+			else:
+				Spark.diamond(self, pos, 4, Color(Palette.DANGER, alpha))
+		else:
+			var f := 1.0 - t if _gain else t
+			var x := side * (36 + f * (52 + 12 * i))
+			var y := 6 * i - (62 + 5 * i) * 4 * f * (1 - f)
+			var point := center + Vector2(x, y - 12).round()
+			if i % 3 == 0:
+				Spark.star(self, point, 5, Color(Palette.GOLD_BRIGHT, alpha))
+			else:
+				Spark.coin(self, point, f + i * 0.13, alpha)

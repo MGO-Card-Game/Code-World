@@ -4,6 +4,7 @@ extends RefCounted
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
+const Spark = preload("res://scripts/client/ui/art/pixel_sparks.gd")
 const SKY := preload("res://assets/lobby/summit-camp.png")
 const ARENAS := {
 	"foothill": preload("res://assets/battle/backgrounds/foothill.png"),
@@ -48,7 +49,7 @@ static func icon(canvas: Control, art: Texture2D, center: Vector2, factor := 1) 
 	canvas.draw_texture_rect(art, Rect2((center - size / 2).floor(), size), false)
 
 
-func draw(canvas: Control) -> void:
+func draw(canvas: Control, progress := 1.0) -> void:
 	if kind.is_empty():
 		return
 	var rect := Rect2(18, 18, 268, canvas.size.y - 36)
@@ -63,7 +64,13 @@ func draw(canvas: Control) -> void:
 	canvas.draw_rect(rect, Color(Palette.INK, 0.13))
 	var top := Vector2(center.x, 60)
 	if champion:
-		icon(canvas, Sprites.scaled("crown", 72), top + Vector2(0, 13))
+		var crown := top + Vector2(0, 13 - roundi(9 * (1.0 - smoothstep(0, 0.52, progress))))
+		icon(canvas, Sprites.scaled("crown", 72), crown)
+		for i in 10:
+			var t := smoothstep(0.04 * (i % 5), 1.0, progress)
+			var side := 1 if i % 2 else -1
+			var arc := Vector2(side * (39 + t * (27 + i * 5)), i * 4 - 36 * sin(PI * t))
+			Spark.star(canvas, crown + arc, roundi(6 * sin(PI * t)), Palette.GOLD_BRIGHT if i % 3 else Palette.TEXT)
 		icon(canvas, Sprites.traveler_portrait(cloak(player)), center + Vector2(0, 4), 3)
 	elif boss:
 		text(canvas, "守关首领", top, tone, 24)

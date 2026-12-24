@@ -334,6 +334,7 @@ func _inspect_combatant(side: String) -> void:
 
 
 func animate(event: Dictionary, progress: float) -> void:
+	outcome_overlay.animate_receipt(progress)
 	shop_casino_overlay.scenery.animate(progress)
 	shop_casino_overlay.animate_spin(event, progress)
 	forge_overlay.animate(event, progress)

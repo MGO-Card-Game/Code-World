@@ -282,7 +282,10 @@ func _prepare_motion(playback: Playback) -> void:
 	var arrival := false
 	if _motion.get("type") == "narration":
 		var preceding := playback.queue.previous_event()
-		if preceding.get("type") in ["playerMoved", "playerRetreated"]:
+		if preceding.get("type") == "trapPlaced" and not preceding.get("hidden", false):
+			# 放置事件为零时长，标记生效后借紧随的旁白收拢齿纹。
+			_motion = preceding
+		elif preceding.get("type") in ["playerMoved", "playerRetreated"]:
 			_motion = preceding
 			arrival = true
 	var mover: String = _motion.get("playerId", "")
@@ -301,6 +304,11 @@ func movement_steps() -> Vector2i:
 
 
 func animate(progress: float) -> void:
+	if _motion.get("type") in ["trapPlaced", "trapTriggered"] and not _motion.get("hidden", false):
+		var spot := _tile_ids.find(int(_motion.get("tileIndex", -1)))
+		if spot >= 0 and spot < _points.size():
+			trail.show_trap(_points[spot], _motion.type == "trapTriggered", progress)
+		return
 	var mover: String = _motion.get("playerId", "")
 	if mover not in _positions:
 		return

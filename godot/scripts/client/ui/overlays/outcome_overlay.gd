@@ -11,6 +11,7 @@ const FinalStandings = preload("res://scripts/client/ui/overlays/final_standings
 const GrowthCard = preload("res://scripts/client/ui/overlays/growth_card.gd")
 const Replacement = preload("res://scripts/client/ui/overlays/replacement_choice.gd")
 const PveView = preload("res://scripts/client/ui/overlays/pve_reward_view.gd")
+const Spark = preload("res://scripts/client/ui/art/pixel_sparks.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const EMBLEMS := {
 	"bossGateChoice": "key",
@@ -26,10 +27,13 @@ var comparison := Replacement.new()
 var victory := PveView.new()
 var _decision := ""
 var _growth_before := {}
+var _receipt: StringName
+var _reveal := 1.0
 
 
 func _ready() -> void:
 	super._ready()
+	kicker.draw.connect(_draw_receipt)
 	texture_filter = TEXTURE_FILTER_NEAREST
 	column.add_child(loss)
 	loss.confirmed.connect(action_requested.emit)
@@ -58,9 +62,35 @@ func _ready() -> void:
 
 func _draw() -> void:
 	if victory.visible:
-		victory.draw_backdrop(self)
+		victory.draw_backdrop(self, _reveal)
 	else:
-		art.draw(self)
+		art.draw(self, _reveal)
+
+
+func animate_receipt(progress: float) -> void:
+	var next := 1.0 if _receipt == &"" else progress
+	if next == _reveal:
+		return
+	_reveal = next
+	victory.animate_rewards(next)
+	kicker.queue_redraw()
+	queue_redraw()
+
+
+func _draw_receipt() -> void:
+	if not _reward_layout or _reveal >= 1.0 or _receipt == &"":
+		return
+	var half := ceilf(Palette.FONT.get_string_size(kicker.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x * 0.5)
+	var tint := Palette.WIND if _receipt == &"blessing" else Palette.GOLD_BRIGHT
+	var center := (kicker.size * 0.5).round()
+	for side in [-1, 1]:
+		for j in 3:
+			var t := smoothstep(0.1 * j, 1.0, _reveal)
+			var spot := center + Vector2(side * (half + 24 + 12 * j + t * 32), (j - 1) * sin(PI * t) * 16)
+			if _receipt == &"chest" and j == 1:
+				Spark.coin(kicker, spot, t, sin(PI * t))
+			else:
+				Spark.star(kicker, spot, roundi(7 * sin(PI * t)), tint)
 
 
 func _set_phase_key(key: Array) -> void:
@@ -133,6 +163,8 @@ func needs_pending_refresh() -> bool:
 
 func set_game_state(state: Dictionary, viewer: String, playback: Playback, router: Router, can_restart: bool = false, kills: Dictionary = {}, pending := false) -> void:
 	var playing := playback.is_playing()
+	_receipt = OutcomeView.receipt(state.get("phase", {}), playback.queue.current_event())
+	animate_receipt(playback.queue.progress())
 	if playing and state.get("phase", {}).get("kind") in ["awaitingRoll", "turnComplete"] and _growth_receipt(state, viewer, playback):
 		return
 	if playing and not playback.queue.is_dealing() and playback.lingering_battle.is_empty() \

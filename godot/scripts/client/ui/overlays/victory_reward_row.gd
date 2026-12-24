@@ -13,6 +13,11 @@ var badge := Label.new()
 var note := Label.new()
 var status := Label.new()
 var actionable := false
+var reveal := 1.0:
+	set(value):
+		if value != reveal:
+			reveal = value
+			queue_redraw()
 var _icon: Texture2D
 var _tone: Color
 var _size: int
@@ -102,6 +107,11 @@ func _draw() -> void:
 		draw_rect(badge.get_rect(), Color(_tone, 0.09))
 		draw_rect(badge.get_rect(), Color(_tone, 0.44), false, 1)
 	Art.halo(self, center, 29, _tone.darkened(0.34))
+	if reveal < 1.0:
+		for i in 4:
+			var dir := Vector2.from_angle(i * PI * 0.5 + 0.5 + reveal)
+			var point := center + (dir * (22 + 5 * reveal)).round()
+			Art.spark(self, point, roundi(4 * sin(PI * reveal)), _tone)
 	if _icon == null:
 		# 三张错开的牌背表示尚未翻开的卷轴。
 		for i in [-1, 1, 0]:

@@ -2,7 +2,7 @@ extends Node2D
 
 ## 战斗中一次结算的图形。只接收已经揭晓的事件与战报，不读待播队列。
 const P = preload("res://scripts/client/ui/art/ui_theme.gd")
-const Spark = preload("res://scripts/client/ui/effects/pixel_sparks.gd")
+const Spark = preload("res://scripts/client/ui/art/pixel_sparks.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const Encounter = preload("res://scripts/shared/data/encounter_values.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")

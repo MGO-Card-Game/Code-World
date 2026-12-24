@@ -42,6 +42,7 @@ var trade_button := Button.new()
 var _trade_reasons := {}
 var _expanded := ""
 var _event: Dictionary = {}
+var _traders: Array = []
 var deal := OpeningDeal.new()
 var cast := ScrollCast.new()
 var target_cast := TargetCast.new()
@@ -53,6 +54,7 @@ var presentation_rate := 1.0:
 
 
 func reset_seating() -> void:
+	_traders.clear()
 	set_movement_pick(false)
 	deal.finish()
 	cast.clear()
@@ -148,16 +150,17 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 	var pending: Array = playback.queue.pending_events() if playback != null else []
 	var playing := playback != null and playback.is_playing()
 	_event = playback.queue.current_event() if playing else {}
+	_traders = _trade_participants(playback) if _event.get("type") == "narration" and not _event.get("hidden", false) else []
 	var dealing := playing and (playback.queue.preparing_deal() or playback.queue.is_dealing())
 	if not dealing or viewer != _hand_owner:
 		deal.finish()
 	var players: Dictionary = state.get("players", {})
-	if _event.get("type") == "scrollTargeted":
+	if _event.get("type") == "scrollTargeted" and not _event.get("hidden", false):
 		target_cast.present(_event, players)
 	else:
 		target_cast.hide()
 	# 战斗卷轴只在战场亮牌，旁观者收起战场后仍可查看棋盘上的旅者。
-	var map_cast := _event.has("castCards") and playback.lingering_battle.is_empty()
+	var map_cast := ScrollCast.public_batch(_event) and playback.lingering_battle.is_empty()
 	var locked: bool = dealing or map_cast or target_cast.visible or state.phase.kind == "scrollTargetChoice" \
 		or (_event.get("type") in Visual.MAP_ROLL_TYPES and _event.get("playerId") == viewer)
 	_sync_seats(state, viewer, pending, playing, locked)
@@ -205,6 +208,21 @@ func _sync_seats(state: Dictionary, viewer: String, pending: Array, playing: boo
 	_sync_info()
 
 
+## 批量物品移交没有时长，只在紧随的公开旁白标出参与席。不读取交易内容。
+func _trade_participants(playback: Playback) -> Array:
+	var last := playback.queue.previous_event()
+	if last.get("hidden", false) or last.get("reason") != "trade":
+		return []
+	if last.get("type") in ["scrollTransferred", "equipmentTransferred"]:
+		return [last.get("fromId"), last.get("toId")]
+	if last.get("type") == "goldChanged":
+		for other: Dictionary in playback.queue.seen_events():
+			if int(other.id) == int(last.id) - 1 and other.get("type") == "goldChanged" \
+					and other.get("reason") == "trade" and not other.get("hidden", false):
+				return [other.get("playerId"), last.get("playerId")]
+	return []
+
+
 ## 与棋盘共用回放进度，重复广播不重开动画，跳过或换席不遗留旧反馈。
 func animate(progress: float) -> void:
 	cast.animate(progress)
@@ -215,8 +233,11 @@ func animate(progress: float) -> void:
 	if _event.get("type") == "turnStarted":
 		hand_list.modulate.a = 0.42 + 0.58 * smoothstep(0.0, 0.75, progress)
 	var id: String = _event.get("playerId", "")
-	if _cards.has(id):
+	if _cards.has(id) and not _event.get("hidden", false):
 		_cards[id].animate_event(_event, progress)
+	for trader in _traders:
+		if _cards.has(trader):
+			_cards[trader].hp_bar.receipt(&"trade", progress)
 
 
 func finish_handoff() -> void:

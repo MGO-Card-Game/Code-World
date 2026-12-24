@@ -355,7 +355,7 @@ func _bind_cast(state: Dictionary, playback: Playback, view: BattleView, giant_i
 		var actor := side_a if side == "a" else side_b
 		if battle.has(side + "PlayerId"):
 			actors[battle[side + "PlayerId"]] = actor.portrait
-		actor.cast.visible = current.has("castCards") and current.playerId == battle.get(side + "PlayerId")
+		actor.cast.visible = ScrollCast.public_batch(current) and current.playerId == battle.get(side + "PlayerId")
 		if actor.cast.visible:
 			actor.cast_name.text = Catalog.scroll_name(current.kind)
 			actor.cast_icon.texture = Sprites.scroll_badge(Catalog.scroll_info(current.kind))

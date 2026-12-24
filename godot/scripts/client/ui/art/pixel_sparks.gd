@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
+
 ## 纯绘制，位置取整。调用方提供队列进度和颜色，不持有计时器、节点或随机状态。
 static func star(canvas: CanvasItem, center: Vector2, radius: int, tint: Color) -> void:
 	if radius < 1:
@@ -9,6 +11,17 @@ static func star(canvas: CanvasItem, center: Vector2, radius: int, tint: Color) 
 	canvas.draw_rect(Rect2(pos - Vector2(1, radius), Vector2(2, radius * 2)), tint)
 	if radius >= 5:
 		canvas.draw_rect(Rect2(pos - Vector2(2, 2), Vector2(4, 4)), tint)
+
+
+static func coin(canvas: CanvasItem, center: Vector2, turn: float, alpha: float) -> void:
+	var pos := center.round()
+	var half := 2 + roundi(4 * absf(cos(TAU * turn)))
+	canvas.draw_rect(Rect2(pos - Vector2(half, 4), Vector2(2 * half, 9)), Color(Palette.BORDER, alpha))
+	canvas.draw_rect(Rect2(pos - Vector2(half - 1, 6), Vector2(2 * half - 2, 12)), Color(Palette.AMBER, alpha))
+	canvas.draw_rect(Rect2(pos - Vector2(half, 4), Vector2(2 * half, 7)), Color(Palette.GOLD, alpha))
+	canvas.draw_rect(Rect2(pos - Vector2(half - 1, 4), Vector2(half, 3)), Color(Palette.TEXT, alpha))
+	if half >= 5:
+		canvas.draw_rect(Rect2(pos - Vector2(1, 2), Vector2(2, 4)), Color(Palette.BORDER_WARM, alpha))
 
 
 static func cross_mark(canvas: CanvasItem, center: Vector2, tint: Color) -> void:

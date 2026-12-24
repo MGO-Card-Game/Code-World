@@ -100,8 +100,13 @@ func _init() -> void:
 	clear()
 
 
-func draw_backdrop(canvas: Control) -> void:
-	Art.backdrop(canvas, _notice.stageId, page != Page.OVERVIEW)
+func draw_backdrop(canvas: Control, progress := 1.0) -> void:
+	Art.backdrop(canvas, _notice.stageId, page != Page.OVERVIEW, progress)
+
+
+func animate_rewards(progress: float) -> void:
+	for row: Row in [coins, gear, blessing, scroll]:
+		row.reveal = progress
 
 
 func _reveal_items(list: BoxContainer) -> void:

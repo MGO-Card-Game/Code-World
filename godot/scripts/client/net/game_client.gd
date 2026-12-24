@@ -10,7 +10,7 @@ signal room_closed(reason: String)
 signal local_debug_edited(seat: String, command: String)
 signal action_pending_changed(pending: bool)
 
-const IDENTITY_PATH := "user://dicebound_identity.cfg"
+const Profile = preload("res://scripts/client/net/client_profile.gd")
 const ACTION_TIMEOUT_SECONDS := 5.0
 const RECONNECT_DELAY_SECONDS := 2.0
 const LocalGame = preload("res://scripts/shared/session/local_game.gd")
@@ -24,7 +24,11 @@ var trusted_cert := ""
 var status: String = "idle"
 var room: Dictionary = {}
 
-var identity_path: String
+var _profile := Profile.new()
+var identity_path: String:
+	get: return _profile.path
+	set(value): _profile.path = value
+
 var _socket: WebSocketPeer
 var _leaving: WebSocketPeer
 var _leave_remaining := 0.0
@@ -74,12 +78,7 @@ static func _option(args: PackedStringArray, prefix: String) -> String:
 
 
 static func resolve_identity_path(cmdline_args: PackedStringArray, env_profile: String) -> String:
-	var invalid := RegEx.create_from_string(r'[\x00-\x1f<>:"/\\|?*]')
-	for value in [_option(cmdline_args, "--profile="), env_profile]:
-		var profile := invalid.sub(value, "", true).strip_edges().lstrip(". ").rstrip(". ")
-		if not profile.is_empty():
-			return "user://dicebound_identity_%s.cfg" % profile
-	return IDENTITY_PATH
+	return Profile.resolve_path(_option(cmdline_args, "--profile="), env_profile)
 
 
 static func resolve_server_url(default_url: String, cmdline_args: PackedStringArray, env_url: String) -> String:
@@ -135,15 +134,14 @@ func _process(delta: float) -> void:
 func create_room(player_name: String, capacity: int) -> void:
 	if _local_host != null:
 		disconnect_from_server()
-	_player_name = _normalized_name(player_name)
-	_save_identity(_player_name)
+	_player_name = _profile.save_player_name(player_name)
 	_last_join.clear()
 	_pending_message = {
 		"type": "createRoom",
 		"capacity": clampi(capacity, 2, 4),
 		"requestId": _next_request_id(),
 		"playerName": _player_name,
-		"playerToken": _load_or_create_token(),
+		"playerToken": _profile.load_or_create_token(_player_name),
 		"versions": Wire.versions(),
 	}
 	_connect_to_server()
@@ -152,8 +150,7 @@ func create_room(player_name: String, capacity: int) -> void:
 func join_room(room_code: String, player_name: String) -> void:
 	if _local_host != null:
 		disconnect_from_server()
-	_player_name = _normalized_name(player_name)
-	_save_identity(_player_name)
+	_player_name = _profile.save_player_name(player_name)
 	_last_join.clear()
 	_queue_join(room_code.strip_edges().to_upper(), _player_name)
 	_connect_to_server()
@@ -272,14 +269,11 @@ func disconnect_from_server() -> void:
 
 
 func load_player_name() -> String:
-	var config := ConfigFile.new()
-	if config.load(identity_path) != OK:
-		return ""
-	return str(config.get_value("identity", "player_name", ""))
+	return _profile.load_player_name()
 
 
 func save_player_name(value: String) -> void:
-	_save_identity(_normalized_name(value))
+	_profile.save_player_name(value)
 
 
 func load_muted() -> bool:
@@ -291,53 +285,23 @@ func load_music_muted() -> bool:
 
 
 func save_muted(muted: bool, music_muted: bool) -> void:
-	var config := ConfigFile.new()
-	config.load(identity_path)
-	config.set_value("audio", "muted", muted)
-	config.set_value("audio", "music_muted", music_muted)
-	config.save(identity_path)
+	_profile.save_muted(muted, music_muted)
 
 
-## 音乐和音效保留上一次非零音量，沿用大厅的静音开关和旧档案。
 func load_settings() -> Dictionary:
-	var config := ConfigFile.new()
-	config.load(identity_path)
-	var muted := bool(config.get_value("audio", "muted", false))
-	var settings := {
-		"muted": muted, "music_muted": bool(config.get_value("audio", "music_muted", muted)),
-		"mute_unfocused": bool(config.get_value("audio", "mute_unfocused", false)),
-		"fullscreen": bool(config.get_value("display", "fullscreen", false)),
-	}
-	for key: String in ["master", "music", "sfx"]:
-		var value: Variant = config.get_value("audio", key, 100)
-		settings[key] = clampi(int(value), 0 if key == "master" else 1, 100) if value is int or value is float else 100
-	return settings
+	return _profile.load_settings()
 
 
 func save_settings(settings: Dictionary) -> Error:
-	var config := ConfigFile.new()
-	var status_code := config.load(identity_path)
-	if status_code != OK and status_code != ERR_FILE_NOT_FOUND:
-		return status_code
-	for key: String in ["master", "music", "sfx", "muted", "music_muted", "mute_unfocused"]:
-		config.set_value("audio", key, settings[key])
-	config.set_value("display", "fullscreen", settings.fullscreen)
-	return config.save(identity_path)
+	return _profile.save_settings(settings)
 
 
 func load_fast_playback() -> bool:
-	var config := ConfigFile.new()
-	if config.load(identity_path) != OK:
-		return false
-	# 老档案只有战斗倍速。首次切换后统一保存为演出倍速。
-	return bool(config.get_value("presentation", "fast_playback", config.get_value("presentation", "fast_battle", false)))
+	return _profile.load_fast_playback()
 
 
 func save_fast_playback(fast: bool) -> void:
-	var config := ConfigFile.new()
-	config.load(identity_path)
-	config.set_value("presentation", "fast_playback", fast)
-	config.save(identity_path)
+	_profile.save_fast_playback(fast)
 
 
 func _connect_to_server() -> void:
@@ -368,7 +332,7 @@ func _queue_join(room_code: String, player_name: String) -> void:
 		"requestId": _next_request_id(),
 		"roomCode": room_code,
 		"playerName": player_name,
-		"playerToken": _load_or_create_token(),
+		"playerToken": _profile.load_or_create_token(_player_name),
 		"versions": Wire.versions(),
 		"resume": not _last_join.is_empty(),
 	}
@@ -509,44 +473,3 @@ func _clear_in_flight() -> void:
 	_action_timeout_remaining = -1.0
 	_pending_frame = PackedByteArray()
 	_retry_count = 0
-
-
-func _normalized_name(value: String) -> String:
-	var normalized := value.strip_edges().substr(0, 16)
-	return normalized if not normalized.is_empty() else "无名旅者"
-
-
-func _save_identity(player_name: String) -> void:
-	var config := ConfigFile.new()
-	config.load(identity_path)
-	config.set_value("identity", "player_name", player_name)
-	if str(config.get_value("identity", "player_token", "")).is_empty():
-		config.set_value("identity", "player_token", _generate_token())
-	config.save(identity_path)
-
-
-func _load_or_create_token() -> String:
-	var config := ConfigFile.new()
-	config.load(identity_path)
-	var token := str(config.get_value("identity", "player_token", ""))
-	if not token.is_empty():
-		return token
-	token = _generate_token()
-	config.set_value("identity", "player_token", token)
-	config.set_value("identity", "player_name", _player_name)
-	config.save(identity_path)
-	return token
-
-
-func _generate_token() -> String:
-	var bytes := Crypto.new().generate_random_bytes(16)
-	var hex := ""
-	for value in bytes:
-		hex += "%02x" % value
-	return "%s-%s-%s-%s-%s" % [
-		hex.substr(0, 8),
-		hex.substr(8, 4),
-		hex.substr(12, 4),
-		hex.substr(16, 4),
-		hex.substr(20, 12),
-	]

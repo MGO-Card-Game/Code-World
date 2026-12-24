@@ -232,7 +232,7 @@
           "descriptionBlocks": [
             {
               "hook": "afterRoll",
-              "text": "任一攻击骰掷出最高面时，本次伤害 +{bonusDamage}。"
+              "text": "任一攻击骰达到上限时，本次伤害 +{bonusDamage}。"
             }
           ],
           "keywords": [],
@@ -395,7 +395,7 @@
           "descriptionBlocks": [
             {
               "hook": "afterAttack",
-              "text": "每次对玩家造成伤害时，玩家下一次攻击总值 −{penalty}。"
+              "text": "每次对玩家造成伤害时，玩家下次攻击总值 −{penalty}。"
             }
           ],
           "keywords": [],
@@ -480,7 +480,7 @@
           "descriptionBlocks": [
             {
               "hook": "afterRoll",
-              "text": "任一攻击骰掷出最高面时，本次伤害 +{bonusDamage}。"
+              "text": "任一攻击骰达到上限时，本次伤害 +{bonusDamage}。"
             }
           ],
           "keywords": [],
@@ -507,7 +507,7 @@
           "descriptionBlocks": [
             {
               "hook": "afterRoll",
-              "text": "任一攻击骰掷出最高面时，本次伤害 +{bonusDamage}。"
+              "text": "任一攻击骰达到上限时，本次伤害 +{bonusDamage}。"
             }
           ],
           "keywords": [],
@@ -644,7 +644,7 @@
           "descriptionBlocks": [
             {
               "hook": "afterRoll",
-              "text": "任一攻击骰掷出最高面时，本次伤害 +{bonusDamage}。"
+              "text": "任一攻击骰达到上限时，本次伤害 +{bonusDamage}。"
             }
           ],
           "keywords": [],
@@ -933,10 +933,7 @@
       ],
       "keywords": [],
       "name": "裂纹骰面",
-      "rarity": "N",
-      "terms": [
-        "highestFace"
-      ]
+      "rarity": "N"
     },
     "dawnHalberd": {
       "category": "weapon",
@@ -1036,15 +1033,12 @@
           "modifiers": true
         },
         {
-          "text": "每颗攻击骰和防御骰只掷出 1 或最高面，各 50%。随后依次应用保底和固定点数效果。"
+          "text": "每颗攻击骰和防御骰只掷出 1 或上限值，各 50%。随后依次应用保底和固定点数效果。"
         }
       ],
       "keywords": [],
       "name": "命运硬币",
-      "rarity": "PR",
-      "terms": [
-        "highestFace"
-      ]
+      "rarity": "PR"
     },
     "fateCrown": {
       "category": "accessory",
@@ -1056,10 +1050,7 @@
       ],
       "keywords": [],
       "name": "命运王冠",
-      "rarity": "PR",
-      "terms": [
-        "highestFace"
-      ]
+      "rarity": "PR"
     },
     "formationBreakerAxe": {
       "category": "weapon",
@@ -1173,7 +1164,7 @@
       "categoryName": "鞋具",
       "descriptionBlocks": [
         {
-          "text": "每颗移动骰必定取最高面。"
+          "text": "每颗移动骰必定取上限值。"
         },
         {
           "text": "同一回合内，移动卷轴与移动骰只能选用一种。"
@@ -1181,10 +1172,7 @@
       ],
       "keywords": [],
       "name": "猎踪靴",
-      "rarity": "SR",
-      "terms": [
-        "highestFace"
-      ]
+      "rarity": "SR"
     },
     "huntersPointer": {
       "category": "accessory",
@@ -1392,15 +1380,14 @@
           "modifiers": true
         },
         {
-          "text": "任一攻击骰掷出最高面时，本次伤害 +1。"
+          "text": "任一攻击骰达到上限时，本次伤害 +1。"
         }
       ],
       "keywords": [],
       "name": "旧骑士长剑",
       "rarity": "N",
       "terms": [
-        "damage",
-        "highestFace"
+        "damage"
       ]
     },
     "oldLeatherBoots": {
@@ -1708,15 +1695,12 @@
           "modifiers": true
         },
         {
-          "text": "任一攻击骰掷出最高面时，下次攻击骰数量 +1。"
+          "text": "任一攻击骰达到上限时，下次攻击骰数量 +1。"
         }
       ],
       "keywords": [],
       "name": "断星剑",
-      "rarity": "SR",
-      "terms": [
-        "highestFace"
-      ]
+      "rarity": "SR"
     },
     "steadfastCloak": {
       "category": "armor",
@@ -2175,7 +2159,7 @@
     },
     "rollFloor": {
       "label": "保底",
-      "rule": "低于指定值的骰点提高至该值，不超过最高面。"
+      "rule": "低于指定值的骰点提高至该值，不超过骰子上限。"
     },
     "skipsPath": {
       "label": "传送",
@@ -2510,12 +2494,6 @@
       "label": "攻防差",
       "rule": "攻击总值减去实际抵扣的防御值，最低为 0。通常按防御总值抵扣。"
     },
-    "highestFace": {
-      "aliases": [],
-      "group": "result",
-      "label": "最高面",
-      "rule": "当前骰子能掷出的最大点数。例如 D8 的最高面为 8。"
-    },
     "initiativeDie": {
       "aliases": [],
       "group": "die",
@@ -2812,7 +2790,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次攻防{firstDice}固定掷出 {value} 点（不超过最高面）。"
+          "text": "本次攻防{firstDice}固定掷出 {value} 点（不超过骰子上限）。"
         }
       ],
       "drawable": false,
@@ -2832,9 +2810,6 @@
       "timings": [
         "beforeAttackRoll",
         "beforeDefenseRoll"
-      ],
-      "terms": [
-        "highestFace"
       ]
     },
     "decapitationOrder": {
@@ -3094,7 +3069,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次攻防{firstDice}取最高面。"
+          "text": "本次攻防{firstDice}取上限值。"
         }
       ],
       "drawable": false,
@@ -3114,9 +3089,6 @@
       "timings": [
         "beforeAttackRoll",
         "beforeDefenseRoll"
-      ],
-      "terms": [
-        "highestFace"
       ]
     },
     "firstAidBandage": {
@@ -3923,7 +3895,7 @@
         },
         {
           "effect": 1,
-          "text": "任一攻击骰掷出最高面时，本次伤害 +{amount}。每次攻击只触发一次。"
+          "text": "任一攻击骰达到上限时，本次伤害 +{amount}。每次攻击只触发一次。"
         }
       ],
       "drawable": true,
@@ -3942,8 +3914,7 @@
         "beforeAttackRoll"
       ],
       "terms": [
-        "damage",
-        "highestFace"
+        "damage"
       ]
     },
     "rewriteFate": {
@@ -3953,7 +3924,7 @@
       "descriptionBlocks": [
         {
           "effect": 1,
-          "text": "本次攻击总值或防御总值 +{value}，{firstDice}取最高面。"
+          "text": "本次攻击总值或防御总值 +{value}，{firstDice}取上限值。"
         }
       ],
       "drawable": true,
@@ -3974,8 +3945,7 @@
       ],
       "terms": [
         "attackTotal",
-        "defenseTotal",
-        "highestFace"
+        "defenseTotal"
       ]
     },
     "scavengersSatchelGuard": {

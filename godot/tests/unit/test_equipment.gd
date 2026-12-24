@@ -427,7 +427,7 @@ func _houndstep_boots() -> void:
 		check.call(game.submit(hero.id, {"type":"rollMovement"}), "猎踪靴正常移动")
 		var event: Dictionary = game._state.lastEvents.front()
 		check.call(event.sides == sides and event.dice == dice and event.value == value and game._state.rngSeed == cursor.rngSeed,
-			"猎踪靴逐颗取 D%d 最高面，照常消耗随机数，总步数再扣惩罚" % sides)
+			"猎踪靴让每颗 D%d 移动骰达到上限，照常消耗随机数，总步数再扣惩罚" % sides)
 		hero.blessings.append({"kind":"steadyAdvance", "instanceId":"steady"})
 		game._state = state
 		var fixed_steps := 4 - 2

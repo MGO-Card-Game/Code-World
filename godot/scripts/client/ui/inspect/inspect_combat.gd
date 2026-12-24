@@ -176,9 +176,9 @@ class BossSkills:
 			"banditChief":
 				var first: bool = enemy.attacks == 0
 				var active: Dictionary = skills[1 if first else 0]
-				_warning("头目首次攻击" if first else "攻击骰掷出最高面", active.name, active.description,
+				_warning("头目首次攻击" if first else "攻击骰达到上限", active.name, active.description,
 					"heavyStrike")
-				_phase("最高面", skills[0].name, Catalog.detail_text(skills[0]), true)
+				_phase("达到上限", skills[0].name, Catalog.detail_text(skills[0]), true)
 				_phase("首次攻击", skills[1].name, skills[1].description, first, "已触发")
 
 	func _warning(timing: String, skill: String, explanation: String, icon: String) -> void:

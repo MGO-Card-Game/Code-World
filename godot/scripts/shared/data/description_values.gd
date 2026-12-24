@@ -80,7 +80,7 @@ static func _effect(effect: Dictionary, rule: Dictionary, rules: Dictionary) -> 
 		"maxRoll", "fixedRoll":
 			values.firstDice = first_dice(values.get("count", 0))
 		"flatBonus":
-			# 突破在同一句中同时显示固定加值和取最高面的骰数。
+			# 突破在同一句中同时显示固定加值和取上限值的骰数。
 			var first := _at(rule.get("effects"), 0)
 			if first.get("type") == "maxRoll" and Encounter.integer(first.get("count")):
 				values.firstDice = first_dice(first.count)

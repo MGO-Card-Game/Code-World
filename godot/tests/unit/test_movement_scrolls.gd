@@ -624,7 +624,7 @@ func _houndstep_reconnect() -> void:
 	check.call(sim.act("b", ROLL).is_empty(), "猎踪靴联机掷移动骰")
 	var rolled: Dictionary = sim.rooms.c.state.lastEvents.front()
 	check.call(rolled.type == "movementRolled" and rolled.dice.size() == 1 and rolled.dice[0] == 6
-		and rolled == sim.rooms.b.state.lastEvents.front(), "联机各席看到相同的最高面")
+		and rolled == sim.rooms.b.state.lastEvents.front(), "联机各席看到相同的移动骰上限值")
 	check.call(sim.act("b", SPRING).is_empty() and sim.reconnect("b", "back").is_empty(), "独立结算泉水后重连")
 	var view: Dictionary = sim.rooms.back.state
 	check.call(view.phase.get("movementScrollBlocked", false) and home.instanceId not in view.viewerPlayableScrollIds.map

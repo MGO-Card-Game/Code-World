@@ -481,10 +481,10 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 		return -1
 	if not _enemy_hooks("afterRoll", enemy_context):
 		return -1
-	# 逐段看实际骰面，包含定点和保底。多张卷轴的加值已合并，多颗最高面不重复触发。
+	# 逐段检查保底和固定点数处理后的骰点。多张卷轴的加值已合并，多颗骰达到上限也只触发一次。
 	if attack.bonusDamageOnMaxRoll > 0 and attack_roll.sides in attack_roll.dice:
 		attack.bonusDamage += attack.bonusDamageOnMaxRoll
-		_log("逆鳞触发，攻击骰掷出最高面 %d，本次伤害 +%d。" % [attack_roll.sides, attack.bonusDamageOnMaxRoll])
+		_log("逆鳞触发，攻击骰达到上限（%d 点），本次伤害 +%d。" % [attack_roll.sides, attack.bonusDamageOnMaxRoll])
 	# 每段攻击只比较一次。双方共用同一组总值，随后再处理防御减半或不抵扣。
 	var attack_stat := _stat(attacker, "attack")
 	var defense_stat := _stat(defender, "defense")

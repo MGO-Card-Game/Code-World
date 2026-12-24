@@ -529,7 +529,7 @@ func _test_enemy_readouts() -> void:
 	await _click(main.battle_panel.side_b.inspect_button)
 	await _settle_layout()
 	check.call(inspect_ui._stats.info.attack == 8 and inspect_ui._stats.info.attackBonus == 2 and inspect_ui._stats.thresholds == [30]
-		and inspect_ui.get_node("%Warning").text == "每次对玩家造成伤害时，玩家下一次攻击总值 −2。"
+		and inspect_ui.get_node("%Warning").text == "每次对玩家造成伤害时，玩家下次攻击总值 −2。"
 		and _labels(inspect_ui.get_node("%EnemyEntries")).contains("高于 30") and not inspect_ui.get_node("%Estimate").visible,
 		"霜牙巨兽在 31 血时享受攻击加成，显示半血标记和单行命中预警")
 	battle.hpB = 30

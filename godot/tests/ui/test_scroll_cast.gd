@@ -73,9 +73,9 @@ func _check_cast_text() -> void:
 		elif id == "limitBreak":
 			check.call(label.text.contains("轮末若战斗继续") and label.text.contains("失去 2 点生命"), "亮牌保留极限突破的条件和代价")
 		elif id == "rewriteFate":
-			check.call(label.text.contains("攻击总值或\n防御总值 +5") and label.text.contains("首颗骰取最高面"), "突破亮牌显示固定加值和首颗最高面")
+			check.call(label.text.contains("攻击总值或\n防御总值 +5") and label.text.contains("首颗骰取上限值"), "突破亮牌显示固定加值和首颗骰取上限值")
 		elif id == "reverseScale":
-			check.call(label.text.contains("攻击骰 +2 颗") and label.text.contains("任一骰掷出最高面")
+			check.call(label.text.contains("攻击骰 +2 颗") and label.text.contains("任一攻击骰达到上限")
 				and label.text.contains("本次伤害 +6（一次）"), "逆鳞亮牌显示触发条件和次数限制")
 	for id: String in Catalog.load_catalog().equipment:
 		if Catalog.equipment_info(id).category != "weapon":

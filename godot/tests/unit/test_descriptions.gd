@@ -61,7 +61,7 @@ func run() -> void:
 				_entry(id, item, info, rule)
 				descriptions += 1
 	check.call(total == 214 and descriptions == 213, "全部目录 ID 与技能正文均已覆盖")
-	check.call(raw.keywords.size() == 9 and raw.ruleTerms.size() == 27 and raw.statGrowth.size() == 3
+	check.call(raw.keywords.size() == 9 and raw.ruleTerms.size() == 26 and raw.statGrowth.size() == 3
 		and raw.statGrowth == r.growth.stats, "关键词、规则术语和成长选项齐全")
 	for removed: String in ["compareRolls", "ignoreDefense", "directDamage", "preRollDamage", "damageCap", "selfCost", "damage",
 			"freeMovement", "normalMovement", "needsTarget", "fixedRoll", "highestFace"]:
@@ -151,8 +151,9 @@ func _wording() -> void:
 		and "自身生命低于上限的 30%" in c.equipment.namelessKnightArmor.description, "发牌条件与遗甲的独立门槛")
 	check.call(c.equipment.luckySpear.description == "普攻固定掷 2D4。异点取较高值，同点则点数之和 × 2。",
 		"固定骰数量、异点和同点计算顺序")
-	check.call(c.equipment.fateCoin.keywords.is_empty() and c.equipment.fateCoin.terms == ["highestFace"]
-		and "随后依次应用保底和固定点数效果。" in c.equipment.fateCoin.description, "命运硬币解释处理顺序，最高面只作术语")
+	check.call(not c.ruleTerms.has("highestFace") and c.equipment.fateCoin.keywords.is_empty()
+		and "每颗攻击骰和防御骰只掷出 1 或上限值，各 50%。随后依次应用保底和固定点数效果。" in c.equipment.fateCoin.description,
+		"命运硬币使用骰子上限值，保留效果处理顺序")
 	check.call(c.scrolls.anywhereDoor.description == "【传送】至本阶段任意 1 格。"
 		and c.scrolls.leapForward.description == "沿环路前进 4 格，结算沿途和落点。"
 		and c.scrolls.firstAidBandage.description == "恢复 3 点生命。", "地图用牌省略默认代价，区分传送与沿途结算")
@@ -161,15 +162,15 @@ func _wording() -> void:
 		and c.scrolls.duelContract.description.begins_with("【跳过移动】选 1 名可参战的其他玩家"), "卡面写明目标和移动例外")
 	check.call(c.scrolls.battlefieldMedicine.description == "恢复 5 点生命。\n地图上使用时【跳过移动】。\n战斗中使用时跳过下次移动骰。",
 		"战地药剂仅在地图说明中标记跳过移动")
-	var fixed := "本次攻防首颗骰固定掷出 4 点（不超过最高面）。"
+	var fixed := "本次攻防首颗骰固定掷出 4 点（不超过骰子上限）。"
 	check.call(c.scrolls.crackedDieFaceLock.description == "【临时】" + fixed
 		and c.equipment.crackedDieFace.description.ends_with(fixed)
-		and Catalog.cast_summary("crackedDieFaceLock", c.scrolls.crackedDieFaceLock, {}) == "首颗骰固定掷出 4 点\n不超过最高面",
+		and Catalog.cast_summary("crackedDieFaceLock", c.scrolls.crackedDieFaceLock, {}) == "首颗骰固定掷出 4 点\n不超过骰子上限",
 		"裂纹骰面的赠牌、装备和亮牌均直接说明固定点数与上限")
 	check.call(c.eliteAffixes.venomous.description == "攻击时，本次伤害 +1。"
 		and c.eliteAffixes.cornered.description == "自身生命低于上限的 50% 时，攻击总值 +3。", "淬毒和濒死反扑")
 	check.call(c.enemies.frostFang.abilities[0].description == "自身生命高于上限的 50% 时，攻击总值 +2。"
-		and c.enemies.frostFang.abilities[1].description == "每次对玩家造成伤害时，玩家下一次攻击总值 −2。", "霜锋与霜冻对象")
+		and c.enemies.frostFang.abilities[1].description == "每次对玩家造成伤害时，玩家下次攻击总值 −2。", "霜锋与霜冻对象")
 	var dragon: Array = c.enemies.dragon.abilities
 	check.call(dragon[1].description == "生命低于 70 点时，攻击总值 +2，攻击骰改为 D8。\n防御总值 −2，防御骰恢复为 D6。"
 		and dragon[2].description == "生命低于 40 点时，攻击总值再 +2。\n每次攻击掷骰前，造成 10 点伤害。\n先扣除目标当前防御，最低为 0，再结算受击装备。",
@@ -223,7 +224,7 @@ func _substitutions() -> void:
 	check.call(Values.Encounter.enemy(data, "uncannyFlesh", "beforeRoll").secondBonus == "+2", "膨胀总值修正随实际攻击变化")
 	data.scrolls.rewriteFate.effects[0].count = 2
 	check.call(Values.render({"effect":1, "text":"+{value}，{firstDice}"}, data.scrolls.rewriteFate, data)
-		== "+5，前 2 颗骰", "突破分别读取平加值和最高面骰数")
+		== "+5，前 2 颗骰", "突破分别读取平加值和取上限值的骰数")
 	data.limits.pvpRetreatSteps = 8
 	check.call(Values.render({"effect":0, "text":"退 {pvpRetreatSteps} 格"}, data.scrolls.duelContract, data) == "退 8 格",
 		"决斗退步上限取自实际限制")

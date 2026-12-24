@@ -22,9 +22,9 @@ static func compose(info: Dictionary, effects: Array, context: Dictionary, catal
 	if effects.size() == 2 and effects[0].type == "dieSidesBonus" and effects[1].type == "postRoundSelfHpLoss":
 		return "本次骰子上限 +%d\n轮末若战斗继续\n失去 %d 点生命" % [effects[0].value, effects[1].amount]
 	if effects.size() == 2 and effects[0].type == "extraDice" and effects[1].type == "bonusDamageOnMaxRoll":
-		return "攻击骰 +%d 颗\n任一骰掷出最高面\n本次伤害 +%d（一次）" % [effects[0].count, effects[1].amount]
+		return "攻击骰 +%d 颗\n任一攻击骰达到上限\n本次伤害 +%d（一次）" % [effects[0].count, effects[1].amount]
 	if effects.size() == 2 and effects[0].type == "maxRoll" and effects[1].type == "flatBonus":
-		return "攻击总值或\n防御总值 +%d\n%s取最高面" % [effects[1].value, Values.first_dice(effects[0].count)]
+		return "攻击总值或\n防御总值 +%d\n%s取上限值" % [effects[1].value, Values.first_dice(effects[0].count)]
 	if effects.size() == 1:
 		var label := _single(effects[0], info, context, catalog)
 		if not label.is_empty():
@@ -38,8 +38,8 @@ static func _single(rule: Dictionary, info: Dictionary, context: Dictionary, cat
 		"rollTwice": return "每颗骰取高"
 		"extraDice": return "多掷 %d 颗骰" % rule.count
 		"minimumRoll": return "每颗骰保底 %d" % rule.value
-		"fixedRoll": return "%s固定掷出 %d 点\n不超过最高面" % [Values.first_dice(rule.count), rule.value]
-		"maxRoll": return "%s取最高面" % Values.first_dice(rule.count)
+		"fixedRoll": return "%s固定掷出 %d 点\n不超过骰子上限" % [Values.first_dice(rule.count), rule.value]
+		"maxRoll": return "%s取上限值" % Values.first_dice(rule.count)
 		"damageReduction": return "每段普攻减伤 %d" % rule.amount
 		"directDamage": return "造成 %d 点伤害" % rule.amount
 		"preRollDamage": return "造成 %d 点伤害，先扣除防御" % rule.amount

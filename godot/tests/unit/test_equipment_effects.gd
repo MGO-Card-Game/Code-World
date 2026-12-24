@@ -116,7 +116,7 @@ func _faces_and_memory() -> void:
 	var rapier := {}
 	for face in [1, 2, 3]:
 		var roll := {"roll":{"dice":[face, 6], "sum":face + 6, "sides":6}}
-		check.call(_effect("oldKnightSword", "afterRoll", roll).modifiers.bonusDamage == 1, "旧骑士长剑任一最高面追加伤害")
+		check.call(_effect("oldKnightSword", "afterRoll", roll).modifiers.bonusDamage == 1, "旧骑士长剑在任一攻击骰达到上限时追加伤害")
 		check.call(_effect("twinRapier", "afterRoll", roll, rapier).modifiers.flatBonus == int(face != 1)
 			and _effect("twinRapier", "afterRoll", roll, rapier).modifiers.flatBonus == 0, "双生刺剑比较相邻首颗攻击骰")
 		for id: String in ["momentumHammer", "echoBlade", "starbreakerSword"]:

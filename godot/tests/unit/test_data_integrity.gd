@@ -187,7 +187,7 @@ func _card_descriptions() -> void:
 	check.call(c.equipment.headwindBoots.rarity == "R" and c.equipment.headwindBoots.description
 		== "移动骰数量 +1。\n生命不高于上限的 50% 时，攻击 +2。", "逆风长靴按新属性与生命条件分行显示")
 	check.call(c.equipment.houndstepBoots.rarity == "SR" and c.equipment.houndstepBoots.description
-		== "每颗移动骰必定取最高面。\n同一回合内，移动卷轴与移动骰只能选用一种。", "猎踪靴显示最高面和同回合限制")
+		== "每颗移动骰必定取上限值。\n同一回合内，移动卷轴与移动骰只能选用一种。", "猎踪靴明确每颗移动骰取上限值和同回合限制")
 	check.call(c.scrolls.lureHornTaunt.description.contains("攻击总值 −2")
 		and not c.equipment.warDrumEarring.description.contains("骰点总值"), "总值修正不改变骰点总值")
 	var changed: Dictionary = r.scrolls.might.duplicate(true)

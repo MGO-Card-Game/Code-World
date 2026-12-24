@@ -112,7 +112,7 @@ static func momentum_before_roll(c: Dictionary, _parameters: Dictionary, _data: 
 static func momentum_after_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	if c.dieKind == "attack" and c.roll.dice[0] <= 2:
 		c.item.battleMemo = 1
-		c.addBattleLog.call("蓄势战锤借低点蓄力（%d），下一次攻击总值 +2。" % c.roll.dice[0])
+		c.addBattleLog.call("蓄势战锤借低点蓄力（%d），下次攻击总值 +2。" % c.roll.dice[0])
 
 
 static func dawn_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

@@ -56,7 +56,7 @@ static func frost_fang_after_attack(context: Dictionary, parameters: Dictionary)
 	if context.damageDealt <= int(parameters["body.body[0].test.right"]):
 		return
 	context.penalizeNextPlayerAttack.call(
-		int(parameters["body.body[1].expression.arguments[0]"]), "霜冻之铠散出寒气，玩家下一次攻击总值 −2。"
+		int(parameters["body.body[1].expression.arguments[0]"]), "霜冻之铠散出寒气，玩家下次攻击总值 −2。"
 	)
 
 

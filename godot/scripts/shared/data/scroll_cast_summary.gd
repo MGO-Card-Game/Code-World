@@ -40,7 +40,7 @@ static func _single(rule: Dictionary, info: Dictionary, context: Dictionary, cat
 		"minimumRoll": return "每颗骰保底 %d" % rule.value
 		"fixedRoll": return "%s固定掷出 %d 点\n不超过骰子上限" % [Values.first_dice(rule.count), rule.value]
 		"maxRoll": return "%s取上限值" % Values.first_dice(rule.count)
-		"damageReduction": return "每段普攻减伤 %d" % rule.amount
+		"damageReduction": return "每段攻击减伤 %d" % rule.amount
 		"directDamage": return "造成 %d 点伤害" % rule.amount
 		"preRollDamage": return "造成 %d 点伤害，先扣除防御" % rule.amount
 		"trueDamage": return "造成 %d 点【%s】" % [rule.amount, catalog.keywords.trueDamage.label]
@@ -48,7 +48,7 @@ static func _single(rule: Dictionary, info: Dictionary, context: Dictionary, cat
 			var hit: Dictionary = context.get("weapon", {})
 			if hit.is_empty():
 				return "需装备武器"
-			return "%s · %s\n%d 点伤害，保留武器\n战斗继续才普攻" % [catalog.equipment[hit.kind].name, hit.rarity, hit.amount]
+			return "%s · %s\n%d 点伤害，保留武器\n战斗继续才攻击" % [catalog.equipment[hit.kind].name, hit.rarity, hit.amount]
 		"mutualHpLoss": return "双方各失去 %d 点生命" % rule.amount
 		"dieSides": return "基础面数改为 %d" % rule.sides
 		"targetPlayer":

@@ -132,7 +132,7 @@ func _wording() -> void:
 		"plague":"【陷阱】踩中后获得一张「虚弱」，持有时攻击 −1。",
 		"steelHeartPotion":"防守时恢复 5 点生命。\n本轮防御骰上限 +2。",
 		"strengthPotion":"攻击时恢复 5 点生命。\n本轮攻击骰上限 +2。",
-		"bruteThrow":"需武器。按当前品质 N/R/SR/PR 造成 3/5/7/9 点伤害。\n保留武器。若战斗继续，再进行普通攻击。",
+		"bruteThrow":"需武器。按当前品质 N/R/SR/PR 造成 3/5/7/9 点伤害。\n保留武器。若战斗继续，照常攻击。",
 		"weakness":"每持有一张，攻击 −1。\n无法打出，可在 PvP 战败后交付。可卖 1 金币或找收藏家换 N 牌。",
 	}
 	for id: String in expected:
@@ -149,7 +149,7 @@ func _wording() -> void:
 		check.call("生命低于上限的 50%" in c.equipment[id].description, "严格半血 " + id)
 	check.call("己方攻击选牌前" in c.equipment.dragonFang.description and "「巨龙打击」的临时副本" in c.equipment.dragonFang.description
 		and "自身生命低于上限的 30%" in c.equipment.namelessKnightArmor.description, "发牌条件与遗甲的独立门槛")
-	check.call(c.equipment.luckySpear.description == "普攻固定掷 2D4。异点取较高值，同点则点数之和 × 2。",
+	check.call(c.equipment.luckySpear.description == "攻击时固定掷 2D4。异点取较高值，同点则点数之和 × 2。",
 		"固定骰数量、异点和同点计算顺序")
 	check.call(not c.ruleTerms.has("highestFace") and c.equipment.fateCoin.keywords.is_empty()
 		and "每颗攻击骰和防御骰只掷出 1 或上限值，各 50%。随后依次应用保底和固定点数效果。" in c.equipment.fateCoin.description,

@@ -40,7 +40,7 @@ static func traveler(player: Dictionary, role: String, value: int, pending: Arra
 	var label := "攻击" if role == "attack" else "防御"
 	if locked:
 		var multiplier: int = rules.handlers[effect.handler].parameters.pairMultiplier
-		result.hint += "\n普攻固定 %s，异点取高，同点总和 × %d" % [result.die, multiplier]
+		result.hint += "\n攻击时固定 %s，异点取高，同点总和 × %d" % [result.die, multiplier]
 	else:
 		result.hint += "\n常驻%s骰 %s，临时效果在投骰时结算" % [label, result.die]
 	return result

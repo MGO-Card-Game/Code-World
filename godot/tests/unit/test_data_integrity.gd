@@ -146,7 +146,7 @@ func _card_descriptions() -> void:
 		"幸运之枪显示固定攻击骰和对子倍率")
 	check.call(c.equipment.softArmor.rarity == "R" and c.equipment.softArmor.category == "armor"
 		and c.equipment.softArmor.description.begins_with("先攻骰上限 −2、防御 +1、防御骰上限 +2。")
-		and c.equipment.softArmor.description.contains("自身进行普通攻击时，本次伤害 −1")
+		and c.equipment.softArmor.description.contains("攻击时，本次伤害 −1")
 		and c.equipment.towerShield.description == "防御骰上限 +2、先攻骰上限 −1。", "柔软铠甲独立于塔楼重盾")
 	check.call(c.equipment.sigilCarversKnife.rarity == "R" and c.equipment.sigilCarversKnife.description.begins_with("攻击 −1。")
 		and c.equipment.sigilCarversKnife.description.contains("不可强化") and c.equipment.sigilCarversKnife.description.contains("2 张"),
@@ -223,7 +223,7 @@ func _cast_summaries() -> void:
 		and Catalog.cast_summary("leapForward", c.scrolls.leapForward, {"landing":"营地"}) == "前往营地", "传送和沿途移动显示各自落点")
 	var weapon := [{"kind":"oniBlade", "enhanceLevel":2}]
 	var context := {"battle":true}
-	check.call(Catalog.cast_summary("bruteThrow", c.scrolls.bruteThrow, context, weapon) == "鬼切 · SR\n7 点伤害，保留武器\n战斗继续才普攻"
+	check.call(Catalog.cast_summary("bruteThrow", c.scrolls.bruteThrow, context, weapon) == "鬼切 · SR\n7 点伤害，保留武器\n战斗继续才攻击"
 		and Catalog.cast_summary("bruteThrow", c.scrolls.bruteThrow, context) == "需装备武器"
 		and context == {"battle":true} and weapon == [{"kind":"oniBlade", "enhanceLevel":2}], "投掷读取当下品质，不缓存上一位的武器")
 	check.call(Catalog.cast_summary("frostNail", c.scrolls.frostNail, {}) == "本次攻击总值 +2。对方下次攻击骰上限 −2",

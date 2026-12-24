@@ -51,7 +51,7 @@ user-invocable: true
 
 ## 四、两条容易踩的语义
 
-- **生命代价与伤害**。「失去 N 点生命」直接走 `_lose_hp`，跳过受击与保命。普通伤害走 `deal_battle_damage`，预留的真实伤害走 `deal_true_damage`，两者共用致命判定。
+- **生命代价与伤害**。「失去 N 点生命」直接走 `_lose_hp`，跳过受击与保命。伤害走 `deal_battle_damage`，预留的真实伤害走 `deal_true_damage`，两者共用致命判定。
 - **属性与总值**。永久成长写「基础攻击 +1」。装备或赐福改变当前属性写「攻击 +2」。战斗中的 `flatBonus` 写「本次攻击总值 +3」。防御同理。
 
 血量一律读上下文的 `ownHp` / `opponentHp`，不要读 `player.hp`——PvP 期间战斗血量在 `battle.hpA` / `hpB` 上，`player.hp` 不动。

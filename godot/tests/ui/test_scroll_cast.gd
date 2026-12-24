@@ -65,7 +65,7 @@ func _check_cast_text() -> void:
 		elif id == "bruteThrow":
 			var wielder := {"equipment":[{"kind":"oniBlade", "enhanceLevel":2}]}
 			label.text = cast._effect_text(id, info, {"players":{A:wielder}}, main.playback, {"playerId":A})
-			check.call(label.text.contains("鬼切") and label.text.contains("7 点伤害") and label.text.contains("保留武器") and label.text.contains("战斗继续才普攻")
+			check.call(label.text.contains("鬼切") and label.text.contains("7 点伤害") and label.text.contains("保留武器") and label.text.contains("战斗继续才攻击")
 				and label.get_line_count() == label.get_visible_line_count(), "投掷亮牌按当前品质显示武器与独立结算的伤害")
 		elif id in ["lightStrike", "dragonStrike", "heavyStrike"]:
 			var expected := {"lightStrike":"造成 4 点伤害", "dragonStrike":"造成 10 点伤害", "heavyStrike":"造成 6 点伤害"}
@@ -81,7 +81,7 @@ func _check_cast_text() -> void:
 		if Catalog.equipment_info(id).category != "weapon":
 			continue
 		label.text = Catalog.cast_summary("bruteThrow", scrolls.bruteThrow, {"battle":true}, [{"kind":id}])
-		check.call(label.get_line_count() == label.get_visible_line_count() and label.text.ends_with("战斗继续才普攻"),
+		check.call(label.get_line_count() == label.get_visible_line_count() and label.text.ends_with("战斗继续才攻击"),
 			"三张同出时投掷说明完整 " + id)
 	label.size = Vector2(246, 58)
 	for id: String in scrolls:

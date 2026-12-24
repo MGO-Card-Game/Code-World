@@ -1312,7 +1312,7 @@
       "descriptionBlocks": [
         {
           "hook": "attackRoll",
-          "text": "普攻固定掷 2D{sides}。异点取较高值，同点则点数之和 × {pairMultiplier}。"
+          "text": "攻击时固定掷 2D{sides}。异点取较高值，同点则点数之和 × {pairMultiplier}。"
         }
       ],
       "keywords": [],
@@ -1426,7 +1426,7 @@
           "modifiers": true
         },
         {
-          "text": "普通攻击时，按对方防御总值的一半抵扣，向下取整。"
+          "text": "攻击时，按对方防御总值的一半抵扣，向下取整。"
         }
       ],
       "keywords": [],
@@ -1745,7 +1745,7 @@
         },
         {
           "hook": "beforeRoll",
-          "text": "自身进行普通攻击时，本次伤害 −{penalty}，最低为 0。"
+          "text": "攻击时，本次伤害 −{penalty}，最低为 0。"
         }
       ],
       "keywords": [],
@@ -2708,7 +2708,7 @@
           "text": "需武器。按当前品质 N/R/SR/PR 造成 {N}/{R}/{SR}/{PR} 点伤害。"
         },
         {
-          "text": "保留武器。若战斗继续，再进行普通攻击。"
+          "text": "保留武器。若战斗继续，照常攻击。"
         }
       ],
       "drawable": true,
@@ -2901,7 +2901,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本轮每次受到普通攻击时，伤害 −{amount}，最低为 0。"
+          "text": "本轮每次受到攻击时，伤害 −{amount}，最低为 0。"
         }
       ],
       "drawable": true,
@@ -3331,7 +3331,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本轮每次受到普通攻击时，最多受到 {amount} 点伤害。"
+          "text": "本轮每次受到攻击时，最多受到 {amount} 点伤害。"
         },
         {
           "text": "跳过下次主动攻击。"
@@ -4068,7 +4068,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本轮每次受到普通攻击时，伤害 −{amount}，最低为 0。"
+          "text": "本轮每次受到攻击时，伤害 −{amount}，最低为 0。"
         }
       ],
       "drawable": true,

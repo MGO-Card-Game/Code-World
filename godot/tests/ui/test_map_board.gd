@@ -152,6 +152,7 @@ func _test_trap_markers() -> void:
 func _test_hints() -> void:
 	var chest: Dictionary = state.map.tiles.filter(func(t: Dictionary) -> bool: return t.type == "treasure").front()
 	var button := board._tile_buttons[int(chest.id)]
+	var art: TextureRect = button.get_node("Art")
 	var progress: Dictionary = state.players[A].stageProgress.foothill
 	state.players[B].stageProgress.foothill.openedTreasureTileIds = [chest.id]
 	board.set_game_state(state, "foothill", null, A)
@@ -173,6 +174,8 @@ func _test_hints() -> void:
 	playback.drain()
 	board.set_game_state(state, "foothill", playback, A)
 	check.call(button.tooltip_text.contains("本席已从"), "跳过演出后按本席最新记录显示")
+	check.call(board._tile_buttons[int(chest.id)] == button and button.get_node("Art") == art
+		and button.accessibility_name == button.tooltip_text, "切席与跳过保留同一地格和贴图节点，读屏与提示同步")
 	state.lastEvents = []
 
 

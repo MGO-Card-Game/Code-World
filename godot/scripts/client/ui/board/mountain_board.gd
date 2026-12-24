@@ -16,24 +16,9 @@ const MapScenery = preload("res://scripts/client/ui/board/map_scenery.gd")
 const BoardCamera = preload("res://scripts/client/ui/board/board_camera.gd")
 const MovementPicker = preload("res://scripts/client/ui/board/movement_picker.gd")
 const TrapMarker = preload("res://scripts/client/ui/board/trap_marker.gd")
-const RulesData = preload("res://scripts/shared/data/rules_data.gd")
-const Forge = preload("res://scripts/shared/rules/forge.gd")
+const BoardTile = preload("res://scripts/client/ui/board/board_tile.gd")
 
-const TILE_EFFECTS := {
-	"start": "安全营地 · 经过时回满生命，停留可访问旅商。",
-	"gate": "安全区 · 经过时计圈，停留可补给，达标后可挑战首领。",
-	"battle": "普通战斗 · 停留时遭遇本区怪物。",
-	"elite": "精英战斗 · 战胜强敌可获得额外奖励。",
-	"event": "随机事件 · 停留后揭晓。",
-	"treasure": "宝箱 · 可重复开启，每次必得奖励。",
-	"blessing": "赐福 · 随机获得赐福，槽位已满时可选择替换。",
-	"shop": "安全商店 · 进店后可选购商品，离店后货架重置。",
-	"tunnel": "安全地道 · 停留时通往另一端，不触发沿途格子。",
-	"boss": "首领战 · 挑战本区首领。",
-}
-
-const TILE_SIZE := Vector2(42, 42)
-const TILE_ICON_SIZE := 24
+const TILE_SIZE := BoardTile.TILE_SIZE
 const CANVAS := Vector2(960, 540)
 # 按规则中的前进顺序排列。xy 是路点中心，zw 是环路内侧的站位中心。
 # 分别定位可让转角处的棋子避开邻格，三段地图使用同一条道路。
@@ -60,7 +45,7 @@ var _viewer := ""
 var _center_occupied := false
 var _pawn_points := PackedVector2Array()
 var _points := PackedVector2Array()
-var _tile_buttons: Array[Button] = []
+var _tile_buttons: Array[BoardTile] = []
 var _gate_index := -1
 var camera := BoardCamera.new()
 var movement_picker := MovementPicker.new()
@@ -456,7 +441,7 @@ func _rebuild_nodes() -> void:
 		_retire(button)
 	_tile_buttons.clear()
 	for id in _tile_ids:
-		var button := _make_tile_button()
+		var button := BoardTile.new()
 		_tile_buttons.append(button)
 		camera.add_child(button)
 		button.gui_input.connect(camera.handle_input.bind(button))
@@ -506,46 +491,18 @@ func _press_tile(id: int) -> void:
 		boss_inspected.emit(_region_id)
 
 
-func _make_tile_button() -> Button:
-	var button := Button.new()
-	button.size = TILE_SIZE
-	button.focus_mode = Control.FOCUS_NONE
-	button.clip_text = true
-	var art := Sprites.icon()
-	art.name = "Art"
-	art.size = TILE_SIZE
-	button.add_child(art)
-	return button
-
-
-func _update_tile(button: Button, tile: Dictionary) -> void:
+func _update_tile(button: BoardTile, tile: Dictionary) -> void:
 	var tile_id := int(tile.id)
 	var occupants := _update_occupants(button, tile_id)
-	var kind: String = tile.get("type", "event")
-	var label: String = tile.get("label", kind)
-	var landmark := kind in Sprites.LANDMARKS
-	var art: TextureRect = button.get_node("Art")
-	if kind == "gate" and MapScenery.TERRAIN.has(_region_id):
-		art.texture = Sprites.landmark("gate_" + _region_id)
-	elif kind == "treasure" and tile_id == _open_chest:
-		art.texture = Sprites.landmark("treasure_open")
-	elif landmark:
-		art.texture = Sprites.landmark(kind)
-	else:
-		art.texture = Sprites.scaled(Sprites.TILE_ICONS.get(kind, "quest"), TILE_ICON_SIZE)
-	art.size = art.texture.get_size()
-	art.position = (TILE_SIZE - art.size) * 0.5
-	if landmark:
-		art.position.y = 37 - art.size.y
-	button.tooltip_text = "%d · %s" % [tile_id, label]
-	var effect := _tile_effect(tile)
-	if not effect.is_empty():
-		button.tooltip_text += "\n" + effect
+	var progress := {}
+	# 广播可能已包含尚未演出的宝箱结算。只在空闲时读取本席领取记录。
+	if tile.get("type") == "treasure" and _motion.is_empty() and _viewer in _state.players:
+		progress = _state.players[_viewer].get("stageProgress", {}).get(tile.region, {})
+	button.present(tile, _region_id, tile_id == _open_chest, progress)
 	_update_trap(button, tile_id)
-	if not occupants.is_empty():
-		var names := occupants.map(func(id: String) -> String: return _state.players[id].get("name", id))
-		var line := "、".join(names)
-		button.tooltip_text += "\n驻留：%s" % (line if line.length() <= 22 else "\n　　　".join(names))
+	var names := occupants.map(func(id: String) -> String: return _state.players[id].get("name", id))
+	var current: bool = _positions.get(_state.get("activePlayerId", ""), -1) == tile_id
+	button.present_occupants(names, current, _player_color(occupants[0]) if not occupants.is_empty() else Color.TRANSPARENT)
 	var gate := _gate_index >= 0 and button == _tile_buttons[_gate_index]
 	button.modulate = Color.WHITE
 	if movement_picker.visible:
@@ -557,25 +514,6 @@ func _update_tile(button: Button, tile: Dictionary) -> void:
 		if gate:
 			button.tooltip_text += "\n查看首领情报"
 	button.accessibility_name = button.tooltip_text
-	var active: String = _state.get("activePlayerId", "")
-	var current: bool = _positions.get(active, -1) == tile_id
-	var edge: Color = Palette.TILE_COLORS.get(kind, Palette.TILE_FALLBACK)
-	if current:
-		edge = Palette.GOLD_BRIGHT
-	elif not occupants.is_empty():
-		edge = _player_color(occupants[0])
-	var style_key := [kind, current, edge]
-	if button.get_meta("style_key", []) == style_key:
-		return
-	button.set_meta("style_key", style_key)
-	var base: Color = Palette.INK.lerp(Palette.TILE_COLORS.get(kind, Palette.TILE_FALLBACK), 0.48)
-	if current:
-		base = Palette.WOOD
-	var normal := _tile_style(base, edge, landmark)
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("disabled", normal)
-	button.add_theme_stylebox_override("hover", _tile_style(base.lightened(0.1), Palette.GOLD, landmark))
-	button.add_theme_stylebox_override("pressed", _tile_style(base.lightened(0.16), Palette.GOLD_BRIGHT, landmark))
 
 
 func _update_trap(button: Button, tile_id: int) -> void:
@@ -590,45 +528,6 @@ func _update_trap(button: Button, tile_id: int) -> void:
 		button.add_child(marker)
 	marker.present(trap, _state.players[trap.ownerId], _player_color(trap.ownerId), ROAD[_tile_ids.find(tile_id)])
 	button.tooltip_text += "\n" + marker.tooltip_text
-
-
-func _tile_effect(tile: Dictionary) -> String:
-	var kind: String = tile.get("type", "")
-	if kind == "forge":
-		var rules := RulesData.load_rules()
-		var lines := PackedStringArray(["安全区 · 每次停留可锻造一次。", "工费按金币计，铭刻另消耗一张对应卷轴。"])
-		for rarity: String in rules.rarity.order:
-			lines.append("%s 装备 · 强化 %d · 铭刻 N 卷轴 %d / R 卷轴 %d" % [rarity,
-				rules.forge.enhancePrices[rarity], Forge.inscription_fee(rarity, "N", rules), Forge.inscription_fee(rarity, "R", rules)])
-		return "\n".join(lines)
-	if kind == "spring":
-		var spring: Dictionary = RulesData.load_rules().limits.springHealing
-		return "泉水 · 掷一颗 D%d，恢复 %d～%d 点生命（点数 + %d），最多回满。" % [
-			spring.sides, 1 + spring.bonus, spring.sides + spring.bonus, spring.bonus]
-	var effect: String = TILE_EFFECTS.get(kind, "")
-	# 广播中的奖励记录可能已经包含尚未演出的结算。只在空闲时查看本席的记录。
-	if kind == "treasure" and _motion.is_empty() and _viewer in _state.players:
-		var progress: Dictionary = _state.players[_viewer].get("stageProgress", {}).get(tile.region, {})
-		var opened = progress.get("openedTreasureTileIds")
-		if opened is Array and opened.all(func(id: Variant) -> bool: return id is int or id is float):
-			# JSON 数字为浮点型，本机地图使用整数。Array.has 会区分这两种类型。
-			var collected: bool = int(tile.id) in opened or float(tile.id) in opened
-			effect += "\n本席已从此箱获得过奖励。" if collected else "\n本席尚未从此箱获得奖励。"
-	return effect
-
-
-func _tile_style(base: Color, edge: Color, landmark: bool) -> StyleBoxFlat:
-	var style := Palette.flat_box(base, edge, 2, 0)
-	if landmark:
-		style.expand_margin_top = -20
-		style.expand_margin_bottom = -1
-	else:
-		style.set_expand_margin_all(-4)
-	style.set_corner_radius_all(int(TILE_SIZE.x * 0.5))
-	style.shadow_color = Palette.TILE_SHADOW
-	style.shadow_size = 2
-	style.shadow_offset = Vector2(0, 2)
-	return style
 
 
 func _update_summary(region: Dictionary) -> void:

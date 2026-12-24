@@ -109,6 +109,22 @@ func _roll() -> void:
 		"落地和结算完毕才允许确认 " + event.art.id)
 
 
+func _restore_notice(panel: PanelContainer, screen: String, label: String) -> void:
+	var phase: Dictionary = client.room.state.phase.duplicate(true)
+	var key: Array = panel.phase_key.duplicate(true)
+	check.call(phase.kind == "mapEventNotice" and key[0] == screen and not main.router.PHASE_GUIDANCE.has(screen)
+		and main.router.guidance.text == "旅途见闻" and not main.router.guidance.is_visible_in_tree(),
+		"子画面保留真实阶段，底栏不叠在弹层上 " + screen)
+	Pointer.click_button(panel.minimize)
+	await _settle()
+	check.call(not panel.visible and not event.visible and main.router.restore.is_visible_in_tree()
+		and main.router.restore.text == label and not main.router.movement_die.visible, "只显示对应恢复入口 " + screen)
+	Pointer.click_button(main.router.restore)
+	await _settle()
+	check.call(panel.is_visible_in_tree() and panel.phase_key == key and not main.router.restore.visible
+		and client.room.state.phase == phase, "恢复原待办，不代为选择或结算 " + screen)
+
+
 func _coin_rain() -> void:
 	var seat: String = client.room.seat
 	var card = main.roster._cards[seat]
@@ -118,11 +134,7 @@ func _coin_rain() -> void:
 		and client.room.state.players[seat].gold == 50, "金钱雨初次只显示插画、规则和掷骰入口")
 	_fit("coinRain-before")
 	await _shot("coinRain-before")
-	Pointer.click_button(event.minimize)
-	await _settle()
-	check.call(main.router.restore.text == "回到金钱雨", "待掷骰的金钱雨不提示查看结果")
-	Pointer.click_button(main.router.restore)
-	await _settle()
+	await _restore_notice(event, "coinRainRoll", "回到金钱雨")
 	main._on_decision_request_pending(true)
 	check.call(die.disabled and client.room.state.phase.notice.rollPending, "隐藏、恢复和等待回执不代掷")
 	main._on_decision_request_pending(false)
@@ -264,11 +276,7 @@ func _lake_goddess(answer: String) -> void:
 			and button.tooltip_text.is_empty() and not button.has_node("Caption"), "选择前只显示回答 " + button.text)
 	if answer == "silver":
 		await _shot("lakeGoddess")
-		Pointer.click_button(event.minimize)
-		await _settle()
-		check.call(main.router.restore.text == "回到湖中女神", "隐藏不代选")
-		Pointer.click_button(main.router.restore)
-		await _settle()
+		await _restore_notice(event, "lakeGoddess", "回到湖中女神")
 		main._on_decision_request_pending(true)
 		check.call(event.options.buttons.values().all(func(b): return b.disabled), "提交时锁定全部选项")
 		main._on_decision_request_pending(false)
@@ -337,6 +345,7 @@ func _collector() -> void:
 	await _meet_collector(held)
 	_fit("scrollCollector")
 	await _shot("scrollCollector")
+	await _restore_notice(event, "scrollCollector", "回到卷轴收藏家")
 	var game := client._local_host._game
 	var original := game.snapshot()
 	var cards: Array = original.players[client.room.seat].scrolls
@@ -366,11 +375,7 @@ func _collector() -> void:
 		and panel._hint.text.contains("鬼牌换 N 牌") and panel.preview.category_icon.texture == Event.Sprites.scaled("skull", 24),
 		"选够三张后限制超选，鬼牌与常规牌均按换回稀有度预览")
 	await _shot("collector-hand")
-	Pointer.click_button(panel.minimize)
-	await _settle()
-	check.call(not panel.visible and not event.visible and main.router.restore.text == "继续置换卷轴", "暂时隐藏置换")
-	Pointer.click_button(main.router.restore)
-	await _settle()
+	await _restore_notice(panel, "exchangeHand", "继续置换卷轴")
 	main._on_decision_request_pending(true)
 	check.call(panel.confirm.disabled and panel.back.disabled and panel.reset.disabled and panel.buttons[ids[0]].disabled,
 		"等待服务器时锁定选牌、重选、取消与确认")
@@ -420,11 +425,8 @@ func _check_event(id: String, option: String) -> void:
 		and not caption.verb.get_global_rect().intersects(caption.requirement.get_global_rect()),
 		"两条路线与难度 " + id)
 	await _shot(id)
-	Pointer.click_button(event.minimize)
-	await _settle()
-	check.call(main.router.restore.text == "继续选择路线" and client.room.state.phase.notice.checkPending, "隐藏不代选")
-	Pointer.click_button(main.router.restore)
-	await _settle()
+	await _restore_notice(event, "mapEventCheck", "继续选择路线")
+	check.call(client.room.state.phase.notice.checkPending, "隐藏不代选")
 	main._on_decision_request_pending(true)
 	check.call(button.disabled, "等待回执期间不能重复选路线")
 	main._on_decision_request_pending(false)

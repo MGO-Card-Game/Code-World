@@ -58,7 +58,9 @@ func _test_phases() -> void:
 	for kind: String in phases:
 		state.phase = phases[kind]
 		_broadcast()
-		check.call(not main.router.guidance.text.contains("仅展示") and main.router.PHASE_GUIDANCE.has(kind), "explicit guidance: " + kind)
+		var label: String = main.router.PHASE_GUIDANCE.get(kind, "")
+		check.call(not label.is_empty() and label != kind and main.router.guidance.text == label
+			and not label.contains("仅展示") and not label.contains(kind), "explicit guidance: " + kind)
 		if kind == "waitingForPlayers":
 			check.call(not main.overlay_host.visible and not main.router.movement_die.visible and not main.router.end_turn.visible,
 				"等待回座时没有可提交的操作")

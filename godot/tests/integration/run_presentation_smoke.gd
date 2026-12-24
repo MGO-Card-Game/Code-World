@@ -349,8 +349,7 @@ func _seed_108() -> void:
 	if main.playback_speed.button_pressed != double_speed or not main.playback_speed.is_visible_in_tree():
 		failure = "speed did not carry over to the pending reward"
 		return
-	if not reward.visible or not _has_seed_108_loot():
-		failure = "首战应展示旅行者短靴、25 金币和三张候选卷轴"
+	if not _check_seed_108_loot("首战"):
 		return
 	await _snapshot("07-reward")
 	if not await _inspect_pending_reward():
@@ -430,10 +429,19 @@ func _capture_battle_sizes(beat: String) -> void:
 	main.set_process(true)
 
 
-func _has_seed_108_loot() -> bool:
+func _check_seed_108_loot(step: String) -> bool:
 	var view: PveRewardTests.View = main.outcome_overlay.victory
-	return view.overview.is_visible_in_tree() and view.coins.caption.text == "+25 金币" and view.gear.caption.text == "旅行者短靴" \
-		and view.cards.get_children().map(func(card): return card.kind) == ["breachDrum", "firstAidBandage", "tripwire"]
+	if not main.outcome_overlay.visible or not view.overview.is_visible_in_tree() \
+			or view.coins.caption.text != "+25 金币" or view.gear.caption.text != "旅行者短靴":
+		failure = step + "奖励总览应展示旅行者短靴和 25 金币"
+		return false
+	const EXPECTED := ["frostNail", "firstAidBandage", "pitfallTrap"]
+	var options: Array = client.room.state.phase.notice.scrollOptions
+	var cards := view.cards.get_children().map(func(card): return card.kind)
+	if options != EXPECTED or cards != EXPECTED:
+		failure = "%s候选卷轴顺序不符，期望 %s，通知 %s，卡片 %s" % [step, EXPECTED, options, cards]
+		return false
+	return true
 
 
 func _inspect_pending_reward() -> bool:
@@ -475,8 +483,7 @@ func _inspect_pending_reward() -> bool:
 	if client.room.state.phase != pending or inspect_ui.visible or not reward.is_visible_in_tree() or main.battle_panel.visible or not main.board.is_visible_in_tree():
 		failure = "returning from resources did not reopen the same pending reward"
 		return false
-	if not _has_seed_108_loot():
-		failure = "restored reward changed its loot cards"
+	if not _check_seed_108_loot("恢复后"):
 		return false
 	if not reward.victory.scroll.is_visible_in_tree() or reward.victory.scroll.disabled or not reward.victory.confirm.disabled:
 		failure = "恢复奖励后必须先选择或跳过才能继续"

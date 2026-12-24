@@ -33,6 +33,7 @@ const CatalogTextTests = preload("res://tests/ui/test_catalog_text.gd")
 const ArtTests = preload("res://tests/ui/test_art_integrity.gd")
 const ProfileTests = preload("res://tests/integration/test_client_profile.gd")
 const SceneWiring = preload("res://tests/ui/test_scene_wiring.gd")
+const AudioTests = preload("res://tests/ui/test_audio.gd")
 const SettingsTests = preload("res://tests/ui/test_settings.gd")
 const UI_GROUPS := ["battle", "map", "shop", "session"]
 
@@ -121,6 +122,7 @@ func _run_client_cases(main: Node, client: Client, group: String) -> void:
 func _run_view_cases(main: Node, client: Client, group: String) -> void:
 	if group in ["", "session"]:
 		SceneWiring.new(_check).run(main, client)
+		AudioTests.new(_check).run(main)
 	if group in ["", "map"]:
 		var anim := AnimTests.new(_check)
 		anim.test_scene(main, Fixture.make_state())

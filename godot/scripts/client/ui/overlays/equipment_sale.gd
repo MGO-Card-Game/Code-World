@@ -38,15 +38,25 @@ class Slot extends Button:
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		Palette.style_tab_button(self)
 
-	func display(gear: Dictionary, player: Dictionary, prices: Dictionary, rules: Dictionary) -> void:
-		item = gear
-		info = Catalog.equipped_info(item) if not item.is_empty() else {}
+	func clear_item() -> void:
+		item = {}
+		info = {}
+		amount = 0
 		accessibility_name = label + " · 未装备"
 		tooltip_text = ""
-		if not item.is_empty():
-			amount = Economy.gold_gain(player, prices[info.rarity], rules)
-			accessibility_name = "%s · %s · %s · 回收 %d 金币" % [label, info.name, info.rarity, amount]
-			tooltip_text = Catalog.detail_text(info)
+		accessibility_description = ""
+		queue_redraw()
+
+	func display(gear: Dictionary, player: Dictionary, prices: Dictionary, rules: Dictionary) -> void:
+		if gear.is_empty():
+			clear_item()
+			return
+		item = gear
+		info = Catalog.equipped_info(item)
+		amount = Economy.gold_gain(player, prices[info.rarity], rules)
+		accessibility_name = "%s · %s · %s · 回收 %d 金币" % [label, info.name, info.rarity, amount]
+		tooltip_text = Catalog.detail_text(info)
+		accessibility_description = tooltip_text
 		queue_redraw()
 
 	func _draw() -> void:
@@ -96,9 +106,9 @@ func _ready() -> void:
 	column.add_child(footer)
 	back.text = "返回柜台"
 	Palette.style_ghost_button(back)
-	Palette.style_primary_button(confirm, 12)
+	Palette.style_primary_button(confirm, 12, true)
 	for button: Button in [back, confirm]:
-		button.custom_minimum_size = Vector2(210, 38)
+		button.custom_minimum_size = Vector2(270 if button == confirm else 210, 38)
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		footer.add_child(button)
 	footer.add_spacer(false)
@@ -118,6 +128,15 @@ func clear() -> void:
 	_selected = ""
 	_player = {}
 	_prices = {}
+	confirm.accessibility_description = ""
+	confirm.text = ""
+	description.text = ""
+	description.accessibility_name = ""
+	wallet.text = ""
+	delta.text = ""
+	warning.text = ""
+	for slot: Slot in slots.get_children():
+		slot.clear_item()
 
 
 func set_game_state(state: Dictionary, viewer: String, pending: bool, available: bool) -> void:
@@ -164,6 +183,8 @@ func _refresh() -> void:
 	back.disabled = _locked
 	confirm.disabled = _locked or _selected.is_empty()
 	confirm.text = "确认回收"
+	confirm.accessibility_description = "请先选择一件装备"
+	description.accessibility_name = ""
 	wallet.text = "持有 %d 金币" % _player.gold
 	description.text = "选择一件已穿戴的装备，查看卸下后的属性变化。"
 	var quotes := PackedStringArray()
@@ -180,11 +201,22 @@ func _refresh() -> void:
 		var base: int = _prices[slot.info.rarity]
 		var extra := "（含点石成金 +%d）" % (slot.amount - base) if slot.amount > base else ""
 		wallet.text = "%d → %d 金币%s" % [_player.gold, _player.gold + slot.amount, extra]
-		description.text = "「%s」    %s" % [slot.info.name, slot.info.description.replace("\n", "  ")]
+		description.text = "「%s」    %s" % [slot.info.name, equipment_summary(slot.item.kind, slot.info)]
+		description.accessibility_name = "「%s」%s" % [slot.info.name, slot.info.description]
 		delta.text = "卸下后    " + Preview.describe(_player, slot.item, {}, true)
-		if slot.info.get("forged", false):
-			warning.text = "回收后强化和铭刻一并消失，不退还工费或卷轴。"
-		confirm.text = "确认回收    +%d 金币" % slot.amount
+		var losses := PackedStringArray()
+		if Catalog.Progress.level(slot.item, _rules) > 0:
+			losses.append("强化")
+		if slot.item.has("inscription"):
+			losses.append("铭刻「%s」" % Catalog.scroll_name(slot.item.inscription))
+		if slot.item.get("lakeAttackBonus", 0) > 0:
+			losses.append("湖中女神加成")
+		if not losses.is_empty():
+			warning.text = "回收后%s一并消失，无法撤销。" % "、".join(losses)
+			if slot.info.get("forged", false):
+				warning.text += "不退还工费或卷轴。"
+		confirm.text = "确认回收「%s」    +%d 金币" % [slot.info.name, slot.amount]
+		confirm.accessibility_description = "%s。%s" % [delta.text, warning.text]
 
 
 func cancel_sale() -> bool:

@@ -10,7 +10,7 @@ const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 
 const FLASH_SHADER := preload("res://shaders/impact_flash.gdshader")
-const STANCE_STEP := 5
+const Pose = preload("res://scripts/client/ui/battle/combatant_pose.gd")
 const DICE_GAP := 10
 
 var flash := ShaderMaterial.new()
@@ -23,6 +23,7 @@ var dice_grid := GridContainer.new()
 var actor_name := ""
 var giant := false
 var summit: Summit
+var _pose := Pose.new()
 var _thrust := 0.0
 var _hit_offset := Vector2.ZERO
 var boss_name := Label.new()
@@ -60,6 +61,16 @@ func _init() -> void:
 	size_flags_horizontal = SIZE_EXPAND_FILL
 	size_flags_vertical = SIZE_EXPAND_FILL
 	mouse_filter = MOUSE_FILTER_IGNORE
+	_build_actor()
+	_build_labels()
+	_build_dice()
+	_build_hud()
+	resized.connect(_layout)
+	_hud.minimum_size_changed.connect(_place_hud)
+	_dice_stack.minimum_size_changed.connect(_place_giant_dice)
+
+
+func _build_actor() -> void:
 	add_child(_actor_slot)
 	_actor_slot.mouse_filter = MOUSE_FILTER_IGNORE
 	_actor_slot.add_child(portrait)
@@ -72,6 +83,9 @@ func _init() -> void:
 	inspect_button.focus_entered.connect(_status_focus.bind(inspect_button))
 	inspect_button.focus_exited.connect(status_hint.hide)
 	flash.shader = FLASH_SHADER
+
+
+func _build_labels() -> void:
 	add_child(cast)
 	cast.alignment = BoxContainer.ALIGNMENT_CENTER
 	cast.mouse_filter = MOUSE_FILTER_IGNORE
@@ -95,6 +109,9 @@ func _init() -> void:
 	Palette.apply_text_outline(boss_name, 2)
 	boss_name.hide()
 	boss_name.mouse_filter = MOUSE_FILTER_IGNORE
+
+
+func _build_dice() -> void:
 	add_child(_dice_stack)
 	_dice_stack.vertical = true
 	_dice_stack.add_theme_constant_override("separation", 4)
@@ -115,7 +132,10 @@ func _init() -> void:
 	_score_space.mouse_filter = MOUSE_FILTER_IGNORE
 	_score_space.hide()
 	_dice_stack.add_child(_score_space)
+	_dice_stack.hide()
 
+
+func _build_hud() -> void:
 	add_child(_hud)
 	_hud.alignment = BoxContainer.ALIGNMENT_CENTER
 	_hud.add_theme_constant_override("separation", 5)
@@ -144,10 +164,6 @@ func _init() -> void:
 	for label: Label in [roll, health, status_hint]:
 		Palette.apply_text_outline(label, 1)
 	status.hide()
-	_dice_stack.hide()
-	resized.connect(_layout)
-	_hud.minimum_size_changed.connect(_place_hud)
-	_dice_stack.minimum_size_changed.connect(_place_giant_dice)
 
 
 func setup_side(side: String) -> void:
@@ -270,43 +286,50 @@ func _place_giant_dice() -> void:
 func _layout() -> void:
 	if size.x < 1 or size.y < 1:
 		return
-	var left := _side == "a"
 	if giant:
-		var unit := Giants.unit(size)
+		_layout_giant(_side == "a")
+	else:
+		_layout_duel(_side == "a")
+	queue_redraw()
+
+
+func _layout_giant(left: bool) -> void:
+	var unit := Giants.unit(size)
+	if summit:
+		summit = Summit.new(size)
+	if portrait.texture != null:
 		if summit:
-			summit = Summit.new(size)
-		if portrait.texture != null:
-			if summit:
-				portrait.size = portrait.texture.get_size() * (summit.hero_scale if left else summit.dragon_scale)
-				_actor_slot.size = Giants.SUMMIT_HERO.get_size() * summit.hero_scale if left else portrait.size
-			else:
-				portrait.size = portrait.texture.get_size() * unit
-				_actor_slot.size = portrait.size
-		if summit:
-			_actor_slot.position = (summit.hero - Vector2(_actor_slot.size.x / 2, _actor_slot.size.y) if left else summit.head) + Vector2(_stance, 0)
-			if left and accent != Color.TRANSPARENT:
-				_pose_traveler()
+			portrait.size = portrait.texture.get_size() * (summit.hero_scale if left else summit.dragon_scale)
+			_actor_slot.size = Giants.SUMMIT_HERO.get_size() * summit.hero_scale if left else portrait.size
 		else:
-			var bottom := Giants.feet(size) if left else Giants.edge(size) + 6 * unit
-			_actor_slot.position = Vector2(floorf((size.x - _actor_slot.size.x) / 2), bottom - _actor_slot.size.y + _stance)
-		if not left:
-			# 角尖和翼根可伸出屏幕。只让可见范围接收点击与键盘焦点。
-			inspect_button.offset_top = maxf(0, -_actor_slot.position.y)
-			inspect_button.offset_right = minf(0, size.x - _actor_slot.position.x - _actor_slot.size.x)
-			inspect_button.offset_bottom = minf(0, size.y - _actor_slot.position.y - _actor_slot.size.y)
-			bar.custom_minimum_size.x = clampf(_actor_slot.position.x - 84, 78, 200)
-		var large := unit == 4 and (not summit or summit.dice_width >= 290)
-		var label_width := 144 if large else 78
-		roll.custom_minimum_size.x = 0 if summit else label_width
-		total.custom_minimum_size.x = 0 if summit else label_width
-		_score_space.custom_minimum_size.x = 30 if summit else label_width
-		roll.add_theme_font_size_override("font_size", 24 if large else 12)
-		total.add_theme_font_size_override("font_size", 36 if large else 24)
-		_place_giant_dice()
-		_shadow_radius = (17 if summit else 12) * unit
-		_place_hud()
-		queue_redraw()
-		return
+			portrait.size = portrait.texture.get_size() * unit
+			_actor_slot.size = portrait.size
+	if summit:
+		_actor_slot.position = (summit.hero - Vector2(_actor_slot.size.x / 2, _actor_slot.size.y) if left else summit.head) + Vector2(_stance, 0)
+		if left and accent != Color.TRANSPARENT:
+			_pose_traveler()
+	else:
+		var bottom := Giants.feet(size) if left else Giants.edge(size) + 6 * unit
+		_actor_slot.position = Vector2(floorf((size.x - _actor_slot.size.x) / 2), bottom - _actor_slot.size.y + _stance)
+	if not left:
+		# 角尖和翼根可伸出屏幕。只让可见范围接收点击与键盘焦点。
+		inspect_button.offset_top = maxf(0, -_actor_slot.position.y)
+		inspect_button.offset_right = minf(0, size.x - _actor_slot.position.x - _actor_slot.size.x)
+		inspect_button.offset_bottom = minf(0, size.y - _actor_slot.position.y - _actor_slot.size.y)
+		bar.custom_minimum_size.x = clampf(_actor_slot.position.x - 84, 78, 200)
+	var large := unit == 4 and (not summit or summit.dice_width >= 290)
+	var label_width := 144 if large else 78
+	roll.custom_minimum_size.x = 0 if summit else label_width
+	total.custom_minimum_size.x = 0 if summit else label_width
+	_score_space.custom_minimum_size.x = 30 if summit else label_width
+	roll.add_theme_font_size_override("font_size", 24 if large else 12)
+	total.add_theme_font_size_override("font_size", 36 if large else 24)
+	_place_giant_dice()
+	_shadow_radius = (17 if summit else 12) * unit
+	_place_hud()
+
+
+func _layout_duel(left: bool) -> void:
 	# 大画布只扩展山景，避免两人和中央的骰子越隔越远。
 	var distance := minf(400, floorf(size.x * 0.62))
 	var actor_center := (size.x - distance if left else distance) + _stance
@@ -318,7 +341,6 @@ func _layout() -> void:
 	var dice_top := minf(feet - 126, floorf(size.y / 2) + 82)
 	_dice_stack.position = Vector2(size.x - plate_width - 36 if left else 36.0, dice_top)
 	_dice_stack.size = Vector2(plate_width, 0)
-	queue_redraw()
 
 
 func _draw() -> void:
@@ -376,9 +398,9 @@ func set_stance(attacker: String, both_standing: bool, from_attacker := "", prog
 		if _side == "b":
 			boss_name.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if ring else Palette.TEXT)
 		queue_redraw()
-	var step := STANCE_STEP if is_attacking else 0
+	var step := Pose.STANCE_STEP if is_attacking else 0
 	if not from_attacker.is_empty():
-		step = roundi(lerpf(STANCE_STEP if from_attacker == _side else 0, step, progress))
+		step = roundi(lerpf(Pose.STANCE_STEP if from_attacker == _side else 0, step, progress))
 	var offset := step if _side == "a" else -step
 	if giant:
 		var shift := offset if summit else -offset
@@ -408,6 +430,11 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	bar.max_value = maxi(1, int(actor.get("maxHp", 1)))
 	bar.value = hp
 	health.text = "%d / %d" % [hp, bar.max_value]
+	_bind_health_change(event, side, result)
+	_bind_roll(actor, event, dice if dice.get("side") == side else {}, attacking, enemy)
+
+
+func _bind_health_change(event: Dictionary, side: String, result: Dictionary) -> void:
 	var hit := Visual.active_damage(event)
 	var heal := Visual.active_healing(event)
 	change.text = ""
@@ -425,8 +452,8 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 		change.add_theme_color_override("font_color", Palette.HEALING)
 	change.visible = not change.text.is_empty()
 
-	if dice.get("side") != side:
-		dice = {}
+
+func _bind_roll(actor: Dictionary, event: Dictionary, dice: Dictionary, attacking: bool, enemy: bool) -> void:
 	var faces: Array = dice.get("dice", [])
 	_faces.assign(faces)
 	_sides = int(dice.get("sides", 6))
@@ -441,6 +468,22 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 
 
 func animate(side: String, event: Dictionary, progress: float, paired_hit := false, thrust := 0.0) -> void:
+	_animate_dice(side, event, progress, thrust)
+	_animate_health(event, progress)
+	if cast.visible:
+		_animate_cast(progress)
+	_pose.sample(side, event, progress, paired_hit, bar.value == 0, giant, summit)
+	portrait.material = flash if _pose.flashing else null
+	if summit and _side == "a":
+		_thrust = thrust
+		_hit_offset = _pose.offset
+		_pose_traveler()
+	else:
+		portrait.position = _pose.offset
+	portrait.modulate = _pose.tint
+
+
+func _animate_dice(side: String, event: Dictionary, progress: float, thrust: float) -> void:
 	var kind: String = event.get("type", "")
 	var initiative := kind == "initiativeRolled"
 	var rolling: bool = initiative or (kind in ["attackRolled", "defenseRolled"] and event.get("side") == side)
@@ -458,57 +501,16 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 	total.visible = landed
 	_score_space.visible = giant and not landed
 	total.text = (str(faces[0]) if initiative else _subtotal) if landed or faces.is_empty() else ""
-	_animate_health(event, progress)
-	if cast.visible:
-		cast.size = Vector2(220, 26)
-		var origin := Vector2(_actor_slot.position.x - 226, _actor_slot.position.y + 16) if giant and _side == "a" else _change_origin - Vector2(40, 0)
-		if summit:
-			origin = Vector2(_actor_slot.position.x, _actor_slot.position.y - 40)
-		cast.position = origin - Vector2(0, roundi(14 * progress))
-		# 抬手时在角色身边短暂标明出牌，放大卡面落位后让出空间。
-		cast.modulate.a = 1.0 - smoothstep(0.06, 0.22, progress)
-	var offset_x := 0
-	var offset_y := 0
-	var tint := Color.WHITE
-	if kind == "battleRoundAdvanced":
-		offset_y = -roundi(STANCE_STEP * sin(PI * progress))
-	elif kind == "battleDamage":
-		var direction := 1 if side == "a" else -1
-		var pulse := sin(PI * minf(progress * 2, 1.0))
-		if paired_hit and event.get("targetSide") != side:
-			if summit:
-				if side == "b":
-					offset_x = -roundi(17 * pulse * Giants.unit(size))
-					offset_y = roundi(5 * pulse * Giants.unit(size))
-			elif giant:
-				offset_y = -direction * roundi(14 * pulse)
-			else:
-				offset_x = direction * roundi(20 * pulse)
-				offset_y = -roundi(4 * pulse)
-		elif event.get("targetSide") == side and int(event.get("amount", 0)) > 0:
-			if summit:
-				offset_x = -direction * roundi(8 * pulse * Giants.unit(size))
-				offset_y = -roundi(3 * pulse * Giants.unit(size))
-			elif giant:
-				offset_y = direction * roundi(8 * pulse)
-			else:
-				offset_x = -direction * roundi(12 * pulse)
-			tint = Color.WHITE.lerp(Palette.DANGER, pulse * 0.6)
-	var flashing: bool = kind == "battleDamage" and event.get("targetSide") == side and int(event.get("amount", 0)) > 0 and progress < (2.0 / 60.0) / 0.56
-	portrait.material = flash if flashing else null
-	if kind == "battleEnded" and bar.value == 0:
-		offset_y = roundi(8 * progress)
-		if progress < 0.75 and floori(progress * 8) % 2 == 1:
-			tint.a = 0.25
-	if summit and _side == "a":
-		_thrust = thrust
-		_hit_offset = Vector2(offset_x, offset_y)
-		_pose_traveler()
-	else:
-		portrait.position = Vector2(offset_x, offset_y)
-	if summit and _side == "b":
-		tint *= Color(0.88, 0.84, 0.95)
-	portrait.modulate = tint.darkened(0.4) if bar.value == 0 and kind != "battleDamage" else tint
+
+
+func _animate_cast(progress: float) -> void:
+	cast.size = Vector2(220, 26)
+	var origin := Vector2(_actor_slot.position.x - 226, _actor_slot.position.y + 16) if giant and _side == "a" else _change_origin - Vector2(40, 0)
+	if summit:
+		origin = Vector2(_actor_slot.position.x, _actor_slot.position.y - 40)
+	cast.position = origin - Vector2(0, roundi(14 * progress))
+	# 抬手时在角色身边短暂标明出牌，放大卡面落位后让出空间。
+	cast.modulate.a = 1.0 - smoothstep(0.06, 0.22, progress)
 
 
 func _pose_traveler() -> void:

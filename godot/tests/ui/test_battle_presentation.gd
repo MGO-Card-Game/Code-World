@@ -6,6 +6,7 @@ func run() -> void:
 	check.call(not main.overlay_host.is_visible_in_tree(), "idle overlay leaves the board accessible")
 	_test_hand()
 	_test_dice_faces()
+	_test_pose()
 	await _test_battle_art()
 	_test_status_icons()
 
@@ -75,6 +76,22 @@ func _test_dice_faces() -> void:
 	actor.animate("a", initiative, Battle.Visual.ROLL_LAND_AT)
 	check.call(actor.dice_grid.get_child(0).uses_d20 and actor.roll.text == "先攻 · D7"
 		and actor.total.text == "2", "装备提升先攻上限后，低点数仍使用多面骰")
+
+
+func _test_pose() -> void:
+	var actor := panel.side_a
+	var portrait := actor.portrait
+	var hit := {"type":"battleDamage", "targetSide":"a", "amount":2}
+	actor.animate("a", hit, 0.0)
+	check.call(portrait.material == actor.flash, "命中首帧启用闪白")
+	actor.animate("a", hit, (2.0 / 60.0) / 0.56)
+	check.call(portrait.material == null, "普通受击在两帧边界停止闪白")
+	actor.animate("a", hit, 0.25)
+	check.call(portrait.position == Vector2(-12, 0) and portrait.modulate != Color.WHITE, "普通受击后退并染色")
+	hit.amount = 0
+	actor.animate("a", hit, 0.01)
+	check.call(actor.portrait == portrait and portrait.position == Vector2.ZERO and portrait.modulate == Color.WHITE
+		and portrait.material == null, "零伤害复用同一立绘，清除上一击的偏移、染色和材质")
 
 
 func _test_hand() -> void:

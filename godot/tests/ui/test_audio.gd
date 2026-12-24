@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const Pool = preload("res://scripts/client/audio/voice_pool.gd")
 const EventAudio = preload("res://scripts/client/audio/event_audio.gd")
 const Order = Pool.Priority
@@ -57,3 +58,50 @@ func run(main: Node) -> void:
 	_check.call(not pool.playing() and pool.get_child_count() == 6, "停止发牌不增加节点")
 	_starts.clear()
 	pool.free()
+	_test_duck(main)
+
+
+func _test_duck(main: Node) -> void:
+	var audio = main.audio
+	var music = audio.battle_music
+	var sound = audio.event_audio
+	var bus := AudioServer.get_bus_index(&"Music")
+	var gain := AudioServer.get_bus_volume_db(bus)
+	audio.reset_events()
+	music.reset()
+	music.stream = music.BOSS_TRACKS[0]
+	music.present(true)
+	music._process(0.1)
+	var track: AudioStreamPlayback = music.get_stream_playback()
+	var level: float = music.volume_db
+	var dragon := {"type":"battleDamage","targetSide":"a","amount":8,"abilitySource":"dragon"}
+	var queue := Queue.new()
+	queue.enqueue([dragon.merged({"id":1}), dragon.merged({"id":2}), dragon.merged({"id":3, "amount":0}, true)])
+	queue.advance(139)
+	sound.beats.present(queue, "player1", "a")
+	_check.call(is_equal_approx(music.volume_db, level) and sound.latest == null, "龙爪探出不压低配乐")
+	queue.advance(1)
+	sound.beats.present(queue, "player1", "a")
+	_check.call(sound.latest.cue == &"clawHit" and sound.latest.stream == sound.IMPACT and is_equal_approx(music.volume_db, level - 3),
+		"落爪正伤与战斗配乐下降 3 dB 同步")
+	music._process(0.12)
+	_check.call(music.volume_db > level - 3 and music.volume_db < level, "重击压低逐渐释放")
+	queue.advance(560)
+	sound.beats.present(queue, "player1", "a")
+	_check.call(is_equal_approx(music.volume_db, level - 3), "相邻重击延长包络，不叠加压低")
+	audio.set_presentation_rate(0)
+	_check.call(is_equal_approx(music.volume_db, level) and sound.paused, "本机暂停恢复音乐增益并冻结短音")
+	audio.set_presentation_rate(2)
+	queue.advance(560)
+	sound.beats.present(queue, "player1", "a")
+	_check.call(sound.latest.cue == &"zero" and sound.latest.stream == sound.BLOCK and is_equal_approx(music.volume_db, level),
+		"零伤只给中性提示，不触发重击或压低")
+	music.duck()
+	music._process(0.25)
+	_check.call(is_equal_approx(music.volume_db, level) and is_equal_approx(AudioServer.get_bus_volume_db(bus), gain)
+		and music.get_stream_playback() == track and music.pitch_scale == 1.0, "压低结束完全恢复，不调用户音量、音高或播放位置")
+	music.duck()
+	audio.reset_events()
+	_check.call(is_equal_approx(music.volume_db, level) and not sound.playing(), "离房或跳过时同时撤销压低与尾音")
+	music.reset()
+	audio.set_presentation_rate(main._presentation_rate)

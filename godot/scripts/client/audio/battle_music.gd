@@ -11,6 +11,11 @@ const BOSS_TRACKS: Array[AudioStream] = [
 	preload("res://assets/audio/boss_b.ogg"),
 ]
 
+const DUCK_SECONDS := 0.24
+const RELEASE_SECONDS := 0.18
+const DUCK_DB := -3.0
+
+var _duck_left := 0.0
 var _random := RandomNumberGenerator.new()
 var _instance := -1
 var _encounter := []
@@ -23,8 +28,34 @@ func _init() -> void:
 
 func reset() -> void:
 	super.reset()
+	_duck_left = 0.0
 	_instance = -1
 	_encounter.clear()
+
+
+## 只压低正在播放的战斗曲。合并相邻重击，释放使用真实时间，不改播放速率和用户总线。
+func duck() -> void:
+	if not _active:
+		return
+	_duck_left = DUCK_SECONDS
+	volume_linear = _level * db_to_linear(DUCK_DB)
+	set_process(true)
+
+
+func clear_duck() -> void:
+	if _duck_left > 0:
+		_duck_left = 0.0
+		volume_linear = _level
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _duck_left > 0:
+		_duck_left = maxf(0, _duck_left - delta)
+		var weight := minf(1.0, _duck_left / RELEASE_SECONDS)
+		volume_linear = _level * db_to_linear(DUCK_DB * weight)
+		if _duck_left > 0:
+			set_process(true)
 
 
 func sync(playback: Playback, fighting: bool, turn: int, resumed: bool) -> void:

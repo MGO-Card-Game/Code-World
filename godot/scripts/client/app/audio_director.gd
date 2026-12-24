@@ -33,6 +33,7 @@ func attach(parent: Node, playback: Playback, board: Board, battle: Battle, deal
 	_board = board
 	_battle = battle
 	parent.add_child(event_audio)
+	event_audio.started.connect(_on_voice_started)
 	playback.queue.event_completed.connect(event_audio.beats.completed)
 	deal.launched.connect(func(index: int) -> void:
 		event_audio.deal_step(_playback.queue.current_event().id, index))
@@ -70,6 +71,8 @@ func apply_settings(settings: Dictionary) -> void:
 		track.muted = music_silent
 	lobby_music.muted = music_silent
 	battle_music.muted = music_silent
+	if music_silent:
+		battle_music.clear_duck()
 	campfire.muted = _sfx_silent
 
 
@@ -79,7 +82,24 @@ func _focus_changed(focused: bool) -> void:
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Master"), silent)
 	event_audio.muted = _sfx_silent or silent
 	if event_audio.muted:
+		battle_music.clear_duck()
 		preview.stop()
+
+
+func _on_voice_started(_id: int, cue: StringName, _step: int, _voice: AudioStreamPlayer) -> void:
+	if cue == &"clawHit":
+		battle_music.duck()
+
+
+func set_presentation_rate(rate: float) -> void:
+	event_audio.paused = rate == 0.0
+	if event_audio.paused:
+		battle_music.clear_duck()
+
+
+func reset_events() -> void:
+	event_audio.reset()
+	battle_music.clear_duck()
 
 
 func play_preview() -> void:

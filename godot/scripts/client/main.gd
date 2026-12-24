@@ -131,7 +131,7 @@ func _bind_presentation() -> void:
 	inputs.skip_requested.connect(_skip_playback)
 	inputs.selection_cleared.connect(_sync_map_center)
 	playback.queue.restarted.connect(_clear_game_ui)
-	presentation_rate_changed.connect(func(rate: float) -> void: audio.event_audio.paused = rate == 0.0)
+	presentation_rate_changed.connect(audio.set_presentation_rate)
 	presentation_rate_changed.connect(func(rate: float) -> void: roster.presentation_rate = rate)
 	presentation_rate_changed.connect(func(rate: float) -> void: battle_panel.presentation_rate = rate)
 	presentation_rate_changed.connect(outcome_overlay.set_presentation_rate)
@@ -542,7 +542,7 @@ func _on_room_changed(next_room: Dictionary) -> void:
 func _prepare_room_change(next_room: Dictionary) -> void:
 	if next_room.get("seat") != _current_room.get("seat"):
 		room_actions.hide()
-		audio.event_audio.reset()
+		audio.reset_events()
 		board_controls.focus_toggle.button_pressed = false
 		board_controls.close_map_tools()
 		overlay_host.change_viewer()
@@ -630,7 +630,7 @@ func _skip_playback() -> void:
 	var destination := board.region_after_skip(events)
 	var drained := playback.drain()
 	if drained:
-		audio.event_audio.reset()
+		audio.reset_events()
 		_show_game(_current_room.state, destination)
 		roster.finish_handoff()
 	overlay_host.finish_reveals(drained)
@@ -716,7 +716,7 @@ func _clear_game_ui(keep_board := false, keep_event := false) -> void:
 	local_menu.reset_debug()
 	inputs.release_fast()
 	overlay_host.reset_inspection()
-	audio.event_audio.reset()
+	audio.reset_events()
 	overlay_host.reset_decisions()
 	roster.journal.reset()
 	audio.reset_music(keep_board, keep_event)

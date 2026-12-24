@@ -8,6 +8,7 @@ var muted := false:
 		muted = value
 		present(_requested)
 
+var _level := 0.0
 var _gain: float
 var _fade_in: float
 var _requested := false
@@ -31,6 +32,7 @@ func reset() -> void:
 	_active = false
 	stop()
 	stream_paused = false
+	_level = 0.0
 	volume_linear = 0.0
 
 
@@ -40,6 +42,7 @@ func present(requested: bool) -> void:
 		# 即使已处于淡出阶段，也要同时停止尾音。未起播的音轨仍从头开始。
 		_active = false
 		set_process(false)
+		_level = 0.0
 		volume_linear = 0.0
 		if has_stream_playback():
 			stream_paused = true
@@ -58,7 +61,9 @@ func present(requested: bool) -> void:
 func _process(delta: float) -> void:
 	var target := _gain if _active else 0.0
 	var duration := _fade_in if _active else FADE_OUT
-	volume_linear = move_toward(volume_linear, target, _gain * delta / duration)
-	if is_equal_approx(volume_linear, target):
+	# 场景淡变和瞬时压低分开，不能把压低后的音量作为下一帧淡变的起点。
+	_level = move_toward(_level, target, _gain * delta / duration)
+	volume_linear = _level
+	if is_equal_approx(_level, target):
 		set_process(false)
 		stream_paused = not _active

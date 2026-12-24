@@ -186,6 +186,13 @@ func _shelf(extended: bool) -> void:
 	check.call(_button(1).has_focus() and info.category == "weapon" and shop.counter.preview_name.text.contains(info.name) \
 		and shop.counter.description.text == info.description.replace("\n", "") \
 		and shop.counter.balance_hint.text.contains("90 金币"), "键盘焦点更新预览")
+	var chosen := _button(1)
+	var goods := chosen.get_node("Goods")
+	var hint := shop.counter.balance_hint.text
+	client.room_changed.emit(client.room)
+	check.call(_button(1) == chosen and chosen.has_focus() and chosen.get_node("Goods") == goods
+		and shop.counter.selected == "offer-1" and shop.counter.balance_hint.text == hint and client.room == before,
+		"重复广播保持货架节点、键盘焦点、详情和余额，不触发购买")
 	Pointer.hover_at(window, _button(0).get_global_rect().get_center())
 	await _settle()
 	check.call(_button(0).has_focus() and shop.counter.selected == "offer-0", "从键盘转鼠标时焦点与预览一致")
@@ -353,6 +360,8 @@ func _privacy() -> void:
 		and covered.get_node("Goods").rarity == "" and not covered.accessibility_name.contains(secret) \
 		and not shop.counter.preview_name.text.contains(secret) and shop.counter.description.text.contains("仅对正在选购") \
 		and shop.options.get_children().all(func(button): return button.disabled), "切席隐藏图案、预览、稀有度和读屏内容")
+	check.call(shop.counter.balance_hint.text.is_empty() and not shop.counter._comparison.visible,
+		"旁观者没有私有商品的差额或装备对比")
 	_fits(shop.options.get_children() + [shop.waiting, shop.counter.bag, shop.minimize])
 	await _shot("waiting")
 	var before := client.room.duplicate(true)

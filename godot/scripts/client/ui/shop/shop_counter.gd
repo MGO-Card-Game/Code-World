@@ -168,6 +168,13 @@ func _build_detail() -> void:
 func mount(modal, camp: bool) -> void:
 	if visible:
 		return
+	_mount_stock(modal, camp)
+	_mount_actions(modal, camp)
+	_arrange_counter(modal, camp)
+	show()
+
+
+func _mount_stock(modal, camp: bool) -> void:
 	_options = modal.options
 	_options.reparent(_right, false)
 	_right.move_child(_options, 2)
@@ -178,6 +185,9 @@ func mount(modal, camp: bool) -> void:
 	modal.details.autowrap_mode = TextServer.AUTOWRAP_OFF
 	modal.details.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	modal.details.add_theme_font_size_override("font_size", 24)
+
+
+func _mount_actions(modal, camp: bool) -> void:
 	modal.waiting.reparent(_footer, false)
 	modal.waiting.size_flags_horizontal = SIZE_EXPAND_FILL
 	modal.minimize.reparent(_heading, false)
@@ -187,6 +197,9 @@ func mount(modal, camp: bool) -> void:
 	leave.reparent(_footer, false)
 	leave.custom_minimum_size.x = 98
 	leave.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+
+
+func _arrange_counter(modal, camp: bool) -> void:
 	_detail.visible = not camp
 	_health_row.visible = camp
 	_title.text = "旅商补给" if camp else "沿途商栈"
@@ -201,7 +214,6 @@ func mount(modal, camp: bool) -> void:
 	modal.offset_right = half.x
 	modal.offset_top = y - half.y
 	modal.offset_bottom = y + half.y
-	show()
 
 
 func unmount(modal) -> void:
@@ -245,6 +257,19 @@ func present(id: String, player: Dictionary, mine: bool, pending: bool, region_n
 	_mine = mine
 	_gold = int(player.gold)
 	_equipment = player.get("equipment", []) if mine else []
+	_bind_store(id, region_name)
+	_bind_wallet(player, pending)
+	if place == "camp":
+		health.text = "生命  %d / %d" % [player.hp, player.maxHp]
+		_hp_bar.max_value = player.maxHp
+		_hp_bar.value = player.hp
+		return
+	if not _options.buttons.has(selected):
+		selected = "" if _options.buttons.is_empty() else _options.buttons.keys()[0]
+	_preview(selected)
+
+
+func _bind_store(id: String, region_name: String) -> void:
 	if id != place:
 		place = id if STORES.has(id) else "foothill"
 		_elapsed = 0.0
@@ -257,9 +282,12 @@ func present(id: String, player: Dictionary, mine: bool, pending: bool, region_n
 		speech.text = STORES[place][1]
 		portrait.queue_redraw()
 	_region.text = "" if region_name.is_empty() else "◆ " + region_name
-	status.visible = mine
-	sell.visible = mine
-	recycle.visible = mine
+
+
+func _bind_wallet(player: Dictionary, pending: bool) -> void:
+	status.visible = _mine
+	sell.visible = _mine
+	recycle.visible = _mine
 	recycle.disabled = pending or _equipment.is_empty()
 	recycle.tooltip_text = "选择已穿戴的装备，查看回收报价" if not _equipment.is_empty() else "暂无可回收的装备"
 	var held := Hand.count(player)
@@ -269,14 +297,6 @@ func present(id: String, player: Dictionary, mine: bool, pending: bool, region_n
 	status.text = "正在确认……" if pending else "手牌 %d/%d  ·  %s" % [held, limit, player.name]
 	status.add_theme_color_override("font_color", Palette.hand_color(held, limit))
 	bag.disabled = pending
-	if place == "camp":
-		health.text = "生命  %d / %d" % [player.hp, player.maxHp]
-		_hp_bar.max_value = player.maxHp
-		_hp_bar.value = player.hp
-		return
-	if not _options.buttons.has(selected):
-		selected = "" if _options.buttons.is_empty() else _options.buttons.keys()[0]
-	_preview(selected)
 
 
 func watch(button: Button, key: String) -> void:
@@ -307,10 +327,19 @@ func _preview(key: String) -> void:
 		var goods: Card = _options.buttons[id].get_node("Goods")
 		goods.previewed = id == key
 	var card: Card = _options.buttons[key].get_node("Goods")
+	_show_detail(card)
+	_show_balance(card)
+	_compare(card)
+
+
+func _show_detail(card: Card) -> void:
 	preview_name.text = card.caption + "   ·   " + card.category
 	preview_name.add_theme_color_override("font_color", card.tint)
 	# 货架预览只有两行，独立效果用句号分隔并按可用宽度换行。
 	description.text = card.effect.replace("\n", "")
+
+
+func _show_balance(card: Card) -> void:
 	balance_hint.add_theme_color_override("font_color", Palette.MUTED)
 	if card.sold:
 		balance_hint.text = "已售罄"
@@ -325,7 +354,6 @@ func _preview(key: String) -> void:
 	else:
 		balance_hint.text = "购买后剩余 %d 金币" % (_gold - card.cost)
 		balance_hint.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-	_compare(card)
 
 
 func _clear_comparison() -> void:

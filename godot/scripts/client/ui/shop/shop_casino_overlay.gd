@@ -256,18 +256,22 @@ func _show_shop(shop: Dictionary, player: Dictionary, mine: bool, region: String
 	kicker.text = "沿途商栈"
 	details.text = ("%d 金币" if mine else "选购者持有 %d 金币") % player.gold
 	details.add_theme_font_size_override("font_size", 24 if mine else 12)
+	_bind_offers(shop.offers, player, mine)
+	if not mine:
+		waiting.text = "等待%s选购……" % player.name
+		waiting.show()
+	counter.present(region, player, mine, options.locked, region_name)
+
+
+func _bind_offers(offers: Array, player: Dictionary, mine: bool) -> void:
 	var keys := []
 	var full := mine and Hand.full(player, Rules.load_rules())
-	for offer: Dictionary in shop.offers:
+	for offer: Dictionary in offers:
 		var key := "offer-%d" % offer.id
 		keys.append(key)
 		options.set_action(key, "", {"type": "buyShopOffer", "offerId": int(offer.id)})
 		_goods(key).show_offer(offer, player.gold, mine, full)
 	options.keep_order(keys)
-	if not mine:
-		waiting.text = "等待%s选购……" % player.name
-		waiting.show()
-	counter.present(region, player, mine, options.locked, region_name)
 
 
 func _goods(key: String) -> Card:

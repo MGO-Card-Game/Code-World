@@ -1,5 +1,6 @@
 extends "res://tests/support/client_scene_case.gd"
 
+const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
@@ -151,7 +152,7 @@ func _traps() -> void:
 	await _settle()
 	check.call(main.roster._buttons.weakness.tooltip_text.contains("无法打出")
 		and main.roster._buttons.weakness.tooltip_text.contains("鬼牌")
-		and main.roster._buttons.weakness.category_icon.texture == main.roster.Sprites.scaled("skull", 12)
+		and main.roster._buttons.weakness.category_icon.texture == Sprites.scaled("skull", 12)
 		and main.roster._cards[B].attack_value.text == "4" and main.roster._cards[B].attack_value.tooltip_text.contains("虚弱"),
 		"虚弱手牌正确提示无法打出，面板显示攻击减值")
 	await _shot("utility-cards")

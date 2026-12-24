@@ -121,6 +121,12 @@ func test_scene(main: Node, state: Dictionary) -> void:
 	main._skip_playback()
 	_check.call(held_card.is_visible_in_tree() and not held_card.disabled and camp.has_node("player1") and card.hp_bar.value == 5 and card.tooltip_text.contains("金币 10"), "one click releases every visual and reuses existing hand button")
 
+	_broadcast(client, room)
+	var roster_binding := func(link: Dictionary) -> bool: return link.callable.get_object() == main.roster
+	_check.call(main.roster._buttons.transferred == held_card and held_card.pressed.get_connections().filter(roster_binding).size() == 1,
+		"重复快照按实例 ID 复用手牌，出牌只绑定一次")
+	_check.call(main.roster._cards.player1 == card and card.pressed.get_connections().filter(roster_binding).size() == 1,
+		"重复快照复用头像，旅者信息只绑定一次")
 	_test_choice_gates(main, client, room)
 	_test_room_resets(main, client, room)
 

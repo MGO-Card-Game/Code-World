@@ -30,6 +30,10 @@ func _test_lobby() -> void:
 	lobby.create_requested.connect(func(nickname: String, capacity: int) -> void: requests.append([nickname, capacity]))
 	lobby.join_requested.connect(func(invite: String, nickname: String) -> void: requests.append([invite, nickname]))
 	lobby.player_name_saved.connect(func(nickname: String) -> void: saved.append(nickname))
+	var nickname := "雪岭远征队在风暴山脊等待最后一人"
+	lobby.set_player_name(nickname)
+	check.call(lobby._summary.accessibility_name == nickname and lobby._summary.tooltip_text == nickname
+		and lobby._summary.custom_minimum_size.x <= 146, "大厅长名仅在视觉上省略，读屏和悬停保留全名")
 	lobby.set_player_name("青岚")
 	check.call(not lobby._settings.visible and not lobby._invite_form.visible and lobby._summary.text.contains("青岚"),
 		"默认呈现旅者和人数摘要")
@@ -148,9 +152,37 @@ func _test_waiting_start() -> void:
 	await Pointer.settle(main)
 	check.call(main.room_panel.start_button.is_visible_in_tree() and main.room_panel.start_button.disabled, "房主独自在席时禁用开始登山")
 	_check_centered_button(main.room_panel.start_button)
+	check.call(main.room_panel.start_button.accessibility_description == "至少需要 2 名在线旅者", "独自等候时读出开局人数")
 	room.members.append({"seat": B, "name": "白石", "connected": true})
 	client.room_changed.emit(room)
 	await Pointer.settle(main)
 	check.call(not main.room_panel.start_button.disabled, "两名旅者在线时启用开始登山")
 	_check_centered_button(main.room_panel.start_button)
+	var name := "雪岭远征队在风暴山脊等待最后一人"
+	room.capacity = 4
+	room.members[1].name = name
+	room.members[1].connected = false
+	client.room_changed.emit(room)
+	await Pointer.settle(main)
+	var panel: WaitingRoomPanel = main.room_panel
+	var guest = panel.members_row.get_child(1)
+	check.call(panel.start_button.disabled and panel._readiness.text == "有旅者暂时掉线，等待重连…"
+		and panel.start_button.accessibility_description == panel._readiness.text, "已有两席时只解释重连阻塞")
+	check.call(guest.name_label.tooltip_text == name and guest.name_label.accessibility_name == name
+		and guest.get_global_rect().encloses(guest.name_label.get_global_rect()) and main.get_global_rect().encloses(panel.get_global_rect()),
+		"四个席位中的长名留在卡内，读屏可取得全名")
+	room.seat = B
+	room.members[1].connected = true
+	room.members[0].connected = false
+	client.room_changed.emit(room)
+	check.call(not panel.start_button.visible and panel.start_button.disabled and panel._readiness.text.contains("掉线")
+		and panel.members_row.get_child(0).badge_label.text == "房主掉线", "来客能看到房主掉线，无法代为开局")
+	room.members[0].connected = true
+	client.room_changed.emit(room)
+	check.call(not panel.start_button.visible and panel._readiness.text == "等待房主开始登山…", "房主回座后提示来客等待开局")
+	room.seat = A
+	room.members.pop_back()
+	client.room_changed.emit(room)
+	check.call(guest.name_label.tooltip_text.is_empty() and guest.name_label.accessibility_name == "等待旅者入席…",
+		"空席不残留上一名旅者的名字")
 	client.room_closed.emit("已关闭")

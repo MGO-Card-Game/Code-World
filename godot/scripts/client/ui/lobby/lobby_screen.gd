@@ -204,6 +204,8 @@ func _update_summary() -> void:
 	var nickname := player_name.text.strip_edges()
 	_summary.text = nickname if not nickname.is_empty() else "无名旅者"
 	_summary.tooltip_text = _summary.text
+	_summary.accessibility_name = _summary.text
+	_summary.mouse_filter = Control.MOUSE_FILTER_PASS
 	var name_width := Palette.player_name_width(_summary)
 	_summary.custom_minimum_size.x = minf(146, ceilf(name_width))
 	_profile.get_node("Details/Capacity").text = "·  %d 人远征" % _selected_capacity

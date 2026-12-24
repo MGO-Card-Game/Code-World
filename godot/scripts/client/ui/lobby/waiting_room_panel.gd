@@ -51,6 +51,8 @@ class SeatSlot extends PanelContainer:
 
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_label.clip_text = true
+		name_label.mouse_filter = MOUSE_FILTER_PASS
+		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		col.add_child(name_label)
 
 	func bind_member(index: int, member: Dictionary, is_host: bool) -> void:
@@ -62,7 +64,7 @@ class SeatSlot extends PanelContainer:
 		seat_label.add_theme_color_override("font_color", color)
 		if is_host:
 			badge_panel.add_theme_stylebox_override("panel", Palette.flat_box(Palette.GOLD, Palette.GOLD, 0, 2))
-			badge_label.text = " 房主 "
+			badge_label.text = " 房主 " if online else "房主掉线"
 			badge_label.add_theme_color_override("font_color", Palette.INK)
 			badge_label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 		else:
@@ -74,6 +76,8 @@ class SeatSlot extends PanelContainer:
 		portrait.texture = Sprites.traveler(color, 48)
 		portrait.modulate = Color.WHITE if online else Color(0.65, 0.65, 0.72, 0.85)
 		name_label.text = str(member.get("name", "旅者"))
+		name_label.accessibility_name = name_label.text
+		name_label.tooltip_text = name_label.text
 		name_label.add_theme_color_override("font_color", Palette.TEXT)
 
 	func bind_empty(index: int) -> void:
@@ -89,6 +93,8 @@ class SeatSlot extends PanelContainer:
 		portrait.texture = Sprites.traveler(color, 32)
 		portrait.modulate = Palette.LOBBY_SILHOUETTE
 		name_label.text = "等待旅者入席…"
+		name_label.accessibility_name = name_label.text
+		name_label.tooltip_text = ""
 		name_label.add_theme_color_override("font_color", Palette.FIELD_PLACEHOLDER)
 
 
@@ -230,16 +236,17 @@ func sync_room(room: Dictionary) -> void:
 			everyone_online = false
 	var can_start := members.size() >= 2 and everyone_online
 	start_button.visible = viewer_is_host
-	start_button.disabled = not can_start
-	if not viewer_is_host:
-		_readiness.text = "等待房主开始登山…"
-		_readiness.add_theme_color_override("font_color", Palette.MUTED)
-	elif not everyone_online:
+	start_button.disabled = not viewer_is_host or not can_start
+	if not everyone_online:
 		_readiness.text = "有旅者暂时掉线，等待重连…"
 		_readiness.add_theme_color_override("font_color", Palette.DANGER)
 	elif members.size() < 2:
 		_readiness.text = "至少需要 2 名在线旅者"
 		_readiness.add_theme_color_override("font_color", Palette.MUTED)
+	elif not viewer_is_host:
+		_readiness.text = "等待房主开始登山…"
+		_readiness.add_theme_color_override("font_color", Palette.MUTED)
 	else:
 		_readiness.text = "已集结 %d / %d 人 · 随时出发" % [members.size(), cap]
 		_readiness.add_theme_color_override("font_color", Palette.HEALING)
+	start_button.accessibility_description = _readiness.text if viewer_is_host else ""

@@ -169,6 +169,13 @@ func _check_waiting_for(player_name: String) -> void:
 
 func _test_choices() -> void:
 	_broadcast(A)
+	var snapshot: Dictionary = main._current_room.state
+	var before := snapshot.duplicate(true)
+	var active := Battle.BattleView.new(snapshot, A, main.playback, false)
+	var observer := Battle.BattleView.new(snapshot, C, main.playback, false)
+	check.call(active.mine and active.cards.keys() == ["scroll-1"] and not active.can_minimize
+		and not observer.mine and observer.cards.is_empty() and observer.can_minimize
+		and active.draft_key != observer.draft_key and snapshot == before, "参战者和旁观者派生独立待办，读取不改写快照")
 	var tune: AudioStreamPlayback = main.audio.battle_music.get_stream_playback()
 	check.call(tune != null and main.audio.battle_music.stream in main.audio.battle_music.TRACKS, "PvP 从共用战斗曲库选曲")
 	var color := Color.from_string(state.players[B].color, Color.WHITE)
@@ -232,7 +239,12 @@ func _test_handover() -> void:
 	_broadcast(B)
 	for event: Dictionary in state.lastEvents:
 		check.call(main.playback.queue.current_event().type == event.type, "playing " + event.type)
+		var pending: Array = main.playback.queue.pending_events().duplicate(true)
+		var frame := Battle.BattleView.new(main._current_room.state, B, main.playback, false)
 		var handover: bool = event.type == "battleRoundAdvanced"
+		check.call(frame.shown_round == (2 if handover else 1) and frame.attacker == ("b" if handover else "a")
+			and frame.choosing_side.is_empty() and main.playback.queue.pending_events() == pending,
+			"逐拍读取可见回合与攻方，未交接前不开放操作或推进队列 " + event.type)
 		var attacker := panel.side_b if handover else panel.side_a
 		var defender := panel.side_a if handover else panel.side_b
 		var round_text := "第 2 回合" if handover else "第 1 回合"

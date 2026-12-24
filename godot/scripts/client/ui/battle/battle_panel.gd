@@ -8,6 +8,7 @@ const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Modal = preload("res://scripts/client/ui/common/phase_modal.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
+const BattleView = preload("res://scripts/client/ui/battle/battle_view.gd")
 const Combatant = preload("res://scripts/client/ui/battle/battle_combatant.gd")
 const BattleDuel = preload("res://scripts/client/ui/battle/battle_duel.gd")
 
@@ -256,64 +257,53 @@ func _clear_handoff() -> void:
 func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_screen := false,
 		request_pending := false, minimized := false) -> void:
 	_request_pending = request_pending
-	var battle := playback.lingering_battle
-	viewer_side = ""
-	if not viewer.is_empty():
-		if viewer == battle.get("aPlayerId"):
-			viewer_side = "a"
-		elif viewer == battle.get("bPlayerId"):
-			viewer_side = "b"
+	var view := BattleView.new(state, viewer, playback, same_screen)
+	viewer_side = view.viewer_side
 	# 收起观战仍接收新回合和战斗记录。只有战斗真正结束才清空演出。
-	minimize.visible = not same_screen and not battle.is_empty() and viewer_side.is_empty() and state.get("players", {}).has(viewer)
-	spectator_minimized = minimize.visible and minimized
-	visible = not battle.is_empty() and not spectator_minimized
+	minimize.visible = view.can_minimize
+	spectator_minimized = view.can_minimize and minimized
+	visible = not view.battle.is_empty() and not spectator_minimized
 	var handoff := same_screen and not _last_viewer.is_empty() and viewer != _last_viewer
-	if not battle.is_empty() or state.get("phase", {}).get("kind") != "battle":
+	if not view.battle.is_empty() or state.get("phase", {}).get("kind") != "battle":
 		_last_viewer = viewer
-	if battle.is_empty():
-		_clear_handoff()
-		cast.clear()
-		close_popups()
-		opening.hide()
-		initiative.hide()
-		$Stage.position = Vector2.ZERO
-		strike.present(null, -1.0)
-		for fighter: Combatant in [side_a, side_b]:
-			fighter.cast.hide()
-			fighter.cast_icon.texture = null
-			fighter.cast_name.text = ""
-			fighter.set_stance("", false)
-			fighter.portrait.position = Vector2.ZERO
-		_draft_key.clear()
-		journal.reset()
-		_selected.clear()
-		_submission_note = ""
-		_sync_cards({}, false)
-		_render_log()
+	if view.battle.is_empty():
+		_clear_battle()
 		return
 
-	var players: Dictionary = state.get("players", {})
-	var a: Dictionary = players.get(battle.get("aPlayerId", ""), {})
-	var b: Dictionary = players.get(battle.get("bPlayerId", ""), {})
-	if battle.has("enemyId"):
-		b = playback.lingering_battle_enemy
-		if b.is_empty():
-			b = Catalog.enemy_info(battle.enemyId)
+	var giant_id := _bind_stage(state, view)
+	_bind_cast(state, playback, view, giant_id)
+	_bind_stats(state, playback, view, giant_id)
+	_show_status(view.battle)
+	animate(view.current, view.progress)
+	_bind_choice(state, view, handoff)
 
-	var pending := playback.queue.pending_events()
-	var current := playback.queue.current_event()
-	var progress := playback.queue.progress()
-	var approaching := Visual.claw_approaching(current, progress)
-	if approaching:
-		pending.push_front(current)
-	var kind: String = current.get("type", "")
-	var attacker := Visual.visual_attacker(battle, pending)
-	# 交接开始时同步切换金圈和日志回合，落地后才给新一方出牌。
-	if kind == "battleRoundAdvanced":
-		attacker = current.get("attacker", attacker)
-	_round_attacker = attacker
-	var timeline := Visual.battle_timeline(playback.queue.seen_events())
-	var shown_round := Visual.visual_battle_round(battle, pending)
+
+func _clear_battle() -> void:
+	_clear_handoff()
+	cast.clear()
+	close_popups()
+	opening.hide()
+	initiative.hide()
+	$Stage.position = Vector2.ZERO
+	strike.present(null, -1.0)
+	for fighter: Combatant in [side_a, side_b]:
+		fighter.cast.hide()
+		fighter.cast_icon.texture = null
+		fighter.cast_name.text = ""
+		fighter.set_stance("", false)
+		fighter.portrait.position = Vector2.ZERO
+	_draft_key.clear()
+	journal.reset()
+	_selected.clear()
+	_submission_note = ""
+	_sync_cards({}, false)
+	_render_log()
+
+
+func _bind_stage(state: Dictionary, view: BattleView) -> String:
+	var battle := view.battle
+	var a := view.a
+	var b := view.b
 	var giant_id: String = battle.get("enemyId", "") if battle.get("kind") == "boss" else ""
 	if not Giants.PORTRAITS.has(giant_id):
 		giant_id = ""
@@ -323,8 +313,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 	duel.vertical = giant_id == "frostFang"
 	duel.inline_dice = giant_id == "dragon"
 	# 只有紧接本次防御骰的正常攻防才起跳，卷轴直伤、断线回座都不补演。
-	var following: Dictionary = {} if pending.is_empty() else pending.front()
-	_preparing_thrust = duel.inline_dice and kind == "defenseRolled" and current.get("side") == "b" \
+	var following: Dictionary = {} if view.pending.is_empty() else view.pending.front()
+	_preparing_thrust = duel.inline_dice and view.kind == "defenseRolled" and view.current.get("side") == "b" \
 		and following.get("type") == "battleDamage" and following.get("targetSide") == "b"
 	side_b.get_parent_control().clip_contents = not duel.inline_dice
 	var color := Palette.player_color(a, Palette.PIECE_FALLBACK)
@@ -345,12 +335,17 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 	if battle.get("kind") == "boss":
 		region = $Stage/Scenery.BOSS_REGIONS.get(battle.get("enemyId"), region)
 	$Stage/Scenery.set_region(region, giant_id)
-	var initiative_pending := pending.any(func(ev): return ev.type in ["initiativeRolled", "initiativeGranted"])
-	_opening = initiative_pending or kind in ["battleStarted", "initiativeRolled", "initiativeGranted"]
-	opening.visible = kind == "battleStarted"
-	initiative.visible = kind in ["initiativeRolled", "initiativeGranted"]
+	_opening = view.opening
+	opening.visible = view.kind == "battleStarted"
+	initiative.visible = view.kind in ["initiativeRolled", "initiativeGranted"]
 	side_b.boss_name.visible = giant and not opening.visible
 	_place_prompts()
+	return giant_id
+
+
+func _bind_cast(state: Dictionary, playback: Playback, view: BattleView, giant_id: String) -> void:
+	var battle := view.battle
+	var current := view.current
 	var actors := {}
 	for side: String in ["a", "b"]:
 		var actor := side_a if side == "a" else side_b
@@ -363,57 +358,48 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 		else:
 			actor.cast_icon.texture = null
 			actor.cast_name.text = ""
-	cast.sync(state, viewer, playback, hand, _buttons, actors, true, giant_id)
-	var attack := Visual.visual_roll("attack", timeline, pending)
-	var defense := Visual.visual_roll("defense", timeline, pending)
-	var hp_a := Visual.visual_battle_hp(battle, "a", pending)
-	var hp_b := Visual.visual_battle_hp(battle, "b", pending)
-	_both_standing = hp_a > 0 and hp_b > 0
-	if initiative_pending or kind in ["battleStarted", "battleEnded"]:
-		_round_attacker = ""
-	elif kind in ["initiativeRolled", "initiativeGranted"]:
-		_round_attacker = current.get("firstAttacker", "")
+	cast.sync(state, view.viewer_id, playback, hand, _buttons, actors, true, giant_id)
+
+
+func _bind_stats(state: Dictionary, playback: Playback, view: BattleView, giant_id: String) -> void:
+	_both_standing = view.hp_a > 0 and view.hp_b > 0
+	_round_attacker = view.stance
+	var a := view.a
+	var b := view.b
 	var names := {"a": a.get("name", "旅者"), "b": b.get("name", "对手")}
-	if journal.sync(playback.battle_instance, viewer, names, state.get("lastEvents", []),
-			current, pending, battle.get("log", []), progress, shown_round):
+	if journal.sync(playback.battle_instance, view.viewer_id, names, state.get("lastEvents", []),
+			view.current, view.pending, view.battle.get("log", []), view.progress, view.shown_round):
 		close_popups()
 		_clear_handoff()
 	_render_log()
-	side_a.show_stats(a, hp_a, "a", attacker, {} if approaching else current, attack if attacker == "a" else defense, false, journal.hit)
-	side_b.show_stats(b, hp_b, "b", attacker, current, attack if attacker == "b" else defense, battle.has("enemyId"), journal.hit)
+	side_a.show_stats(a, view.hp_a, "a", view.attacker, {} if view.approaching else view.current,
+		view.attack if view.attacker == "a" else view.defense, false, journal.hit)
+	side_b.show_stats(b, view.hp_b, "b", view.attacker, view.current,
+		view.attack if view.attacker == "b" else view.defense, view.battle.has("enemyId"), journal.hit)
 	if opening.visible:
 		opening.present(side_a.actor_name, side_b.actor_name, side_a.accent, side_b.accent, giant_id)
-	_show_status(battle)
-	animate(current, progress)
 
-	var choosing_side := ""
-	_pvp = battle.get("kind") == "pvp"
-	var changing_seats := _pvp and kind == "battleRoundAdvanced"
-	if state.phase.kind == "battle" and not changing_seats and shown_round == int(battle.get("round", 0)):
-		choosing_side = _pending_side(battle)
-	var key := [
-		playback.battle_instance, state.get("turn"), battle.get("kind"), battle.get("aPlayerId"),
-		battle.get("bPlayerId"), battle.get("enemyId"), battle.get("round"), choosing_side, viewer,
-	]
-	if _draft_key != key:
+
+func _bind_choice(state: Dictionary, view: BattleView, handoff: bool) -> void:
+	var viewer := view.viewer_id
+	_pvp = view.pvp
+	if _draft_key != view.draft_key:
 		if retreat_review.visible:
 			_cancel_retreat()
 		_selected.clear()
 		hand.page = 0
 		hand.queue_sort()
 		_peeked_card = ""
-		_draft_key = key
-	_choosing_side = choosing_side
-	beat_text.text = ""
-	%BeatIcon.texture = Sprites.scaled("sword", 24)
-	_playing = playback.is_playing()
+		_draft_key = view.draft_key
+	_choosing_side = view.choosing_side
+	_playing = view.playing
 	if _pvp and handoff and not viewer_side.is_empty():
 		# 操作区常驻，换席时不能让上一个人的键盘焦点继续落在提交键上。
 		confirm.release_focus()
-		_handoff = "请%s接手 · %s" % [players[viewer].name, "进攻" if viewer_side == battle.attacker else "防守"]
+		_handoff = "请%s接手 · %s" % [state.players[viewer].name, "进攻" if viewer_side == view.battle.attacker else "防守"]
 		_handoff_remaining = HANDOFF_SECONDS
 		set_process(true)
-	_show_choice(state, battle, viewer)
+	_show_choice(state, view, viewer)
 	%Beat.visible = not hand.visible and not beat_text.text.is_empty()
 
 
@@ -502,56 +488,17 @@ func _show_status(battle: Dictionary) -> void:
 	side_b.set_status("affix", Sprites.affix_icon(affix_id), description)
 
 
-func _pending_side(battle: Dictionary) -> String:
-	var attacker: String = battle.get("attacker", "a")
-	for side: String in [attacker, "b" if attacker == "a" else "a"]:
-		if battle.get("choice" + side.to_upper(), {}).get("status") == "pending":
-			return side
-	return ""
-
-
-func _show_choice(state: Dictionary, battle: Dictionary, viewer: String) -> void:
-	var owner: String = battle.get(_choosing_side + "PlayerId", "")
-	var mine := not _choosing_side.is_empty() and owner == viewer and not viewer.is_empty()
-	var cards := {}
-	_submission_note = ""
-	if mine:
-		var timing := "beforeAttackRoll" if _choosing_side == battle.attacker else "beforeDefenseRoll"
-		var allowed: Array = state.get("viewerPlayableScrollIds", {}).get(timing, [])
-		var rules := Catalog.Rules.load_rules()
-		for scroll: Dictionary in state.players[viewer].scrolls:
-			if scroll.get("hidden", false):
-				continue
-			if scroll.instanceId in allowed:
-				cards[scroll.instanceId] = scroll
-			elif timing == "beforeAttackRoll" and Selectors.requires_weapon(rules.scrolls[scroll.kind]):
-				var effect: Dictionary = rules.scrolls[scroll.kind].effects[0]
-				if Catalog.Progress.weapon_throw(state.players[viewer], effect, rules).is_empty():
-					_submission_note = "%s需要装备武器" % Catalog.scroll_name(scroll.kind)
-		if cards.is_empty():
-			var equipment: Array = state.players[viewer].get("equipment", [])
-			if timing == "beforeAttackRoll" and equipment.any(func(item: Dictionary) -> bool: return item.kind == "warcasterPauldron"):
-				beat_text.text = "受魔战肩影响，攻击时无法使用卷轴"
-			elif not _submission_note.is_empty():
-				beat_text.text = _submission_note
-				_submission_note = ""
-			else:
-				beat_text.text = "本轮没有可用卷轴"
-			%BeatIcon.texture = Sprites.scaled("scroll", 24)
-		var other := "choiceB" if _choosing_side == "a" else "choiceA"
-		if battle.get("kind") == "pvp" and battle.get(other, {}).get("status", "pending") != "pending":
-			_submission_note = "对方已提交" if _submission_note.is_empty() else "对方已提交 · " + _submission_note
-	elif not _choosing_side.is_empty() and not _playing:
-		var who: String = state.players.get(owner, {}).get("name", "旅者")
-		beat_text.text = "等待%s选牌" % who
-		if _pvp and not viewer_side.is_empty() and battle["choice" + viewer_side.to_upper()].status != "pending":
-			beat_text.text = "已提交 · 等待%s选牌" % who
+func _show_choice(state: Dictionary, view: BattleView, viewer: String) -> void:
+	var mine := view.mine
+	_submission_note = view.note
+	beat_text.text = view.hint
+	%BeatIcon.texture = Sprites.scaled("scroll" if mine and view.cards.is_empty() else "sword", 24)
 	var locked := _playing or _request_pending
-	_sync_cards(cards, locked, state.players.get(viewer, {}))
-	hand.visible = mine and not cards.is_empty() and not _opening
+	_sync_cards(view.cards, locked, state.players.get(viewer, {}))
+	hand.visible = mine and not view.cards.is_empty() and not _opening
 	confirm.visible = mine and not _opening
 	confirm.disabled = locked or not mine
-	retreat.visible = mine and not _opening and Selectors.can_retreat(battle)
+	retreat.visible = mine and not _opening and Selectors.can_retreat(view.battle)
 	retreat.disabled = locked
 	if retreat.visible:
 		var player: Dictionary = state.players[viewer]

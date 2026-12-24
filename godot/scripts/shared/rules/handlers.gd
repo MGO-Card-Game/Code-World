@@ -198,14 +198,3 @@ static func supports_equipment_effects(draft: Dictionary, effects: Dictionary, d
 static func reject(draft: Dictionary, detail: Dictionary) -> bool:
 	draft["_ruleRejection"] = detail
 	return false
-
-
-static func reject_effects(draft: Dictionary, effects: Dictionary, data: Dictionary) -> bool:
-	for effect: Variant in effects.values():
-		if effect is not Dictionary or not effect.has("handler"):
-			continue
-		var binding := registry.lookup(effect.handler, data)
-		if not binding.ok:
-			return reject(draft, binding)
-	# Resolution order for these hooks is supplied by the later combat slice.
-	return reject(draft, Registry.rejection("Unsupported combat effect timing"))

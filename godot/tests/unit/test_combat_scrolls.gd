@@ -105,7 +105,7 @@ func _dice_scrolls() -> void:
 func _direct_damage() -> void:
 	for kind: String in ["lightStrike", "dragonStrike", "heavyStrike"]:
 		var info: Dictionary = c.scrolls[kind]
-		var amount: int = {"lightStrike":4, "dragonStrike":10, "heavyStrike":6}[kind]
+		var amount: int = {"lightStrike":3, "dragonStrike":8, "heavyStrike":5}[kind]
 		check.call(info.description == "向对方造成 %d 点伤害。" % amount, "独立结算的伤害使用通用术语 " + kind)
 		for timing: String in r.scrolls[kind].timings:
 			var state := Game.new(108)._state
@@ -125,13 +125,19 @@ func _direct_damage() -> void:
 	var hero: Dictionary = state.players[A]
 	hero.scrolls = [{"kind":"dragonStrike", "instanceId":"fang", "temporary":true}]
 	var temp := Catalog.held_scroll_info(hero.scrolls.front())
-	check.call(temp.description.contains("10 点伤害") and Catalog.detail_text(temp).contains(Catalog.rule_term_info("damage").rule),
+	check.call(temp.description.contains("8 点伤害") and Catalog.detail_text(temp).contains(Catalog.rule_term_info("damage").rule),
 		"临时巨龙打击沿用常驻牌的伤害术语及释义")
 	Pve.start_battle(state, hero, "pve", "wolf", r)
 	state.phase.battle.attacker = "a"
+	var healthy := state.duplicate(true)
+	check.call(Pve.submit_scroll_choice(healthy, "a", ["fang"], r)
+		and healthy.lastEvents.any(func(e): return e.type == "battleDamage" and e.targetSide == "b" and e.hpBefore == 10 and e.hpAfter == 2)
+		and healthy.lastEvents.any(func(e): return e.type == "attackRolled"),
+		"临时巨龙打击将满血山狼打到 2 点生命，继续掷骰")
+	state.phase.battle.hpB = 8
 	check.call(Pve.submit_scroll_choice(state, "a", ["fang"], r) and state.phase.kind == "pveReward"
 		and not state.lastEvents.any(func(e): return e.type in ["attackRolled", "defenseRolled"]),
-		"巨龙打击直接击败 10 生命的山狼，不再掷攻防骰")
+		"巨龙打击击败剩余 8 点生命的山狼，不再掷攻防骰")
 
 
 func _mutual_pvp() -> void:

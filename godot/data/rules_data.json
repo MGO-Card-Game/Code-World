@@ -5140,7 +5140,7 @@
     "dragonStrike": {
       "effects": [
         {
-          "amount": 10,
+          "amount": 8,
           "type": "directDamage"
         }
       ],
@@ -5340,7 +5340,7 @@
     "heavyStrike": {
       "effects": [
         {
-          "amount": 6,
+          "amount": 5,
           "type": "directDamage"
         }
       ],
@@ -5401,7 +5401,7 @@
     "lightStrike": {
       "effects": [
         {
-          "amount": 4,
+          "amount": 3,
           "type": "directDamage"
         }
       ],

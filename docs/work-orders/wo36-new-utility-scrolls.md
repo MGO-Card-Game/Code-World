@@ -17,7 +17,7 @@
 | 麻痹陷阱 | `paralysisTrap` | 通用牌 · SR | 下个地图回合跳过移动骰，仍能抽牌、出牌和交易。重复中招不延长 |
 | 虚弱 | `weakness` | 通用牌 · 鬼牌 | 每持有一张攻击 −1，最低为 0。无法打出。可卖 1 金币、交给收藏家换随机 N 牌，或在 PvP 战败后交付 |
 
-**配套调整**　痛击改为 6 点直接伤害。普通怪、精英怪和首领战增加主动撤退。从首轮起，玩家在选择攻击牌或防守牌时均可撤退，确认后留在原格并保留当前生命。
+**配套调整**　痛击向对方造成 5 点伤害。普通怪、精英怪和首领战增加主动撤退。从首轮起，玩家在选择攻击牌或防守牌时均可撤退，确认后留在原格并保留当前生命。
 
 [八张卡图](../../godot/assets/scrolls/utility.png) · [棋盘标记](reference/wo36/traps.png) · [踩中陷阱](reference/wo36/trap-triggered.png) · [投掷与药剂](reference/wo36/weapon-throw.png) · [鬼牌置换](reference/wo36/collector.png) · [撤退确认](reference/wo36/retreat.png)
 

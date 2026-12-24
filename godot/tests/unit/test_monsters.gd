@@ -79,7 +79,7 @@ func _rock_armor() -> void:
 		check.call(duel.battle.hpB == pair[1], "岩甲单次阈值，受到 %d 后剩余 %d" % pair)
 	duel = _monster("golem")
 	check.call(duel._resolve_scroll_effects(["lightStrike", "heavyStrike", "dragonStrike"], "a", "b", BattleRound.new_roll_modifiers())
-		and duel.battle.hpB == 18, "轻击、痛击和巨龙打击无视防御，岩甲分别减半为 2、3、5 点")
+		and duel.battle.hpB == 19, "轻击、痛击和巨龙打击经岩甲分别减半并向上取整为 2、3、4 点")
 	duel = _monster("golem")
 	duel.players.a.baseAttack = 8
 	check.call(duel.resolve(FIXED_ONE.merged({"extraAttacks":1}), FIXED_ONE) and duel.battle.hpB == 28 - 3 * r.limits.maxAttacksPerRound
@@ -113,7 +113,7 @@ func _cunning() -> void:
 		"同一玩家再遇狡黠词条")
 	duel = BattleRound.new(restored.state, r)
 	check.call(duel._resolve_scroll_effects(["lightStrike", "lightStrike"], "a", "b", BattleRound.new_roll_modifiers())
-		and duel.battle.hpB == 8 and duel.battle.get("cunningUsed", false), "新战斗重置免伤，两张轻击只挡第一张")
+		and duel.battle.hpB == 9 and duel.battle.get("cunningUsed", false), "新战斗重置免伤，两张轻击只挡第一张")
 	duel = _monster("ragingBear", "cunning")
 	duel.players.a.baseAttack = 8
 	check.call(duel.resolve(FIXED_ONE.merged({"extraAttacks":1}), FIXED_ONE)

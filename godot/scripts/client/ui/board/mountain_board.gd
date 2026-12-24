@@ -293,6 +293,13 @@ func _prepare_motion(playback: Playback) -> void:
 		_positions[mover] = _route.tile_id
 
 
+## 取棋子实际越过的格数，保留被门拦停后的步数。抵达旁白与传送没有足音。
+func movement_steps() -> Vector2i:
+	if _route == null or _route.arrival_only:
+		return Vector2i.ZERO
+	return Vector2i(_route.passed, absi(_route.steps))
+
+
 func animate(progress: float) -> void:
 	var mover: String = _motion.get("playerId", "")
 	if mover not in _positions:

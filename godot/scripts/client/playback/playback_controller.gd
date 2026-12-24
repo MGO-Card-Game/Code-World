@@ -1,6 +1,7 @@
 class_name PlaybackController
 extends RefCounted
 
+const Beats = preload("res://scripts/client/playback/event_beats.gd")
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 
@@ -38,7 +39,8 @@ func sync_state(state: Dictionary) -> void:
 	if not queue.is_playing() and not events.is_empty() and int(events.back().id) > previous_id:
 		_caption = ""
 	var phase: Dictionary = state.get("phase", {})
-	queue.enqueue(_with_casts(_with_receipt(events, phase), state))
+	var presented := _with_casts(_with_receipt(events, phase), state)
+	queue.enqueue(Beats.with_receipts(presented, phase))
 	if phase.get("kind") == "battle":
 		if not _live_battle or events.any(func(e: Dictionary) -> bool: return e.type == "battleStarted" and int(e.id) > previous_id):
 			battle_instance += 1

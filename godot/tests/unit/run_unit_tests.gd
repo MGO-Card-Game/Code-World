@@ -22,6 +22,7 @@ const EngineErrors = preload("res://tests/support/engine_errors.gd")
 const RoomTests = preload("res://tests/unit/test_room_host.gd")
 const RegistryTests = preload("res://tests/unit/test_room_registry.gd")
 const LocalHostTests = preload("res://tests/unit/test_local_host.gd")
+const BeatTests = preload("res://tests/unit/test_event_beats.gd")
 const PlaybackTests = preload("res://tests/unit/test_playback_logic.gd")
 
 var _checks := 0
@@ -66,6 +67,7 @@ func _run_units() -> void:
 	anim.test_visuals()
 	anim.test_battle()
 	anim.test_captions()
+	BeatTests.new(_check).run()
 
 
 func _check(ok: bool, description: String) -> void:

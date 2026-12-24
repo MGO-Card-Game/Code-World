@@ -2,6 +2,7 @@ class_name EventQueue
 extends RefCounted
 
 signal event_started(event: Dictionary)
+signal event_completed(event: Dictionary, overrun_ms: float)
 signal restarted
 
 const DEFAULT_DURATIONS := {
@@ -129,6 +130,7 @@ func advance(delta_ms: float) -> bool:
 			_elapsed += remaining
 			return changed or remaining > 0.0
 		remaining -= left
+		event_completed.emit(_current.event, remaining)
 		_promote()
 		changed = true
 	return changed

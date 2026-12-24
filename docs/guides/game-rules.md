@@ -666,7 +666,7 @@ PvE 战败时，玩家恢复至半血并返回当前阶段的初始营地。退�
 
 战斗开始时，每件已铭刻的装备发放 1 张对应卷轴的临时副本。**符匠刻刀**改为发放 2 张，铭刻时仍只消耗 1 张材料。未使用的副本在战斗结束时消失。原有出牌限制和装备效果仍然生效。比如穿着魔战肩时，即使武器铭刻了力量卷轴，也无法在主动攻击时打出它。
 
-装备上的金锤标记表示已经加工。强化与铭刻跟随装备转移，换下后原穿戴者失去加成。其他玩家能查看装备上的铭刻，不能查看剩余手牌。掉线回座保留已完成的加工，超时后自动离店结束回合。
+装备上的金锤标记表示已经加工。强化与铭刻跟随装备转移，换下后原穿戴者失去加成。其他玩家能查看装备上的铭刻和已入手的卷轴。确认加工前，只有操作席能看到自己选中了哪张材料牌。掉线回座保留已完成的加工，超时后自动离店结束回合。
 
 ### 鬼切进化
 
@@ -694,7 +694,7 @@ PvE 战败时，玩家恢复至半血并返回当前阶段的初始营地。退�
 * 基础攻击
 * 基础防御
 
-示例：
+下面用 TypeScript 示意角色属性。当前玩家数据由 [state.gd](../../godot/scripts/shared/rules/state.gd) 创建，生命字段为 `hp`。
 
 ```ts
 interface Character {
@@ -713,6 +713,8 @@ interface Character {
 
 ## 6.2 玩家数据
 
+玩家字段示意。实际持牌和装备按[资源实例](#18-资源实例设计)保存。
+
 ```ts
 interface Player extends Character {
   position: number;
@@ -729,6 +731,8 @@ interface Player extends Character {
 ---
 
 ## 6.3 敌人数据
+
+敌人字段示意。当前定义见[规则数据](../../godot/data/rules_data.json)的 `enemies`，战利品由 [pve_rewards.gd](../../godot/scripts/shared/rules/pve_rewards.gd) 结算。
 
 ```ts
 interface Enemy extends Character {
@@ -954,6 +958,8 @@ interface Enemy extends Character {
 * 其他奖励
 
 **手牌公开。** 点击旅者头像进入档案，可查看对方的卷轴名称、卡图、稀有度和效果。只有持有者能出牌、出售或选择弃牌。战斗双方在揭晓前只能看到对手是否已提交，无法看到本轮选中的牌。
+
+商栈货架上未售出的卷轴只向购物者展示牌面，买入后即公开。满手时的待取舍清单只发给操作席。联机视图的具体裁剪见 [multiplayer.gd](../../godot/scripts/shared/rules/multiplayer.gd)。
 
 **「搜刮」与相遇战交付**会向全桌展示本次转移的卷轴。手记保留交牌人、收牌人和牌名，回座后也能查到。
 
@@ -1210,6 +1216,8 @@ SR 级通用卷轴，攻击方和防守方均可使用。向对方造成 10 点�
 
 ## 8.9 卷轴数据结构
 
+卷轴与效果字段示意。现行字段见[规则数据](../../godot/data/rules_data.json)和[内容目录](../../godot/data/content_catalog.json)的 `scrolls`。
+
 ```ts
 type ScrollEffect =
   | { type: "flatBonus"; value: number }
@@ -1382,6 +1390,8 @@ interface ScrollCard {
 
 ## 9.7 装备数据结构
 
+装备与修正字段示意。现行定义见[规则数据](../../godot/data/rules_data.json)的 `equipment` 和[装备进度](../../godot/scripts/shared/data/equipment_progress.gd)。
+
 ```ts
 type EquipmentCategory = "weapon" | "armor" | "shoes" | "accessory";
 
@@ -1537,7 +1547,7 @@ interface EquipmentCard {
 
 ## 12.2 战前状态记录
 
-玩家战斗开始前，需要记录双方的实际生命值。
+下例示意需要保留的战前生命值。当前[战斗初始化](../../godot/scripts/shared/rules/pve.gd)将双方生命复制到 `battle.hpA` 和 `battle.hpB`。
 
 ```ts
 interface PlayerBattleSnapshot {
@@ -1824,7 +1834,7 @@ min(
 
 # 18. 资源实例设计
 
-由于卷轴和装备允许重复获得，每一张实际持有的牌都应该有独立实例 ID。
+同种卷轴和装备可以重复获得，每个实例都有独立 ID。以下为示意，实际创建和发放见 [state.gd](../../godot/scripts/shared/rules/state.gd) 与 [resources.gd](../../godot/scripts/shared/rules/resources.gd)。
 
 ```ts
 interface OwnedScrollCard extends ScrollCard {
@@ -1848,6 +1858,8 @@ interface OwnedEquipmentCard extends EquipmentCard {
 ---
 
 # 19. 玩家相遇数据结构
+
+相遇与战败代价示意。当前处理分别见 [encounters.gd](../../godot/scripts/shared/rules/encounters.gd) 和 [pvp_penalty.gd](../../godot/scripts/shared/rules/pvp_penalty.gd)。
 
 ```ts
 type PvPPenaltyType =
@@ -1895,6 +1907,8 @@ interface PvPBattleState {
 
 ## 20.1 全局状态
 
+全局状态示意。房主创建的[完整状态](../../godot/scripts/shared/rules/state.gd)和各席收到的[联机视图](../../godot/scripts/shared/net/room_protocol.gd)字段不同。
+
 ```ts
 type PlayerId = "player1" | "player2" | "player3" | "player4";
 
@@ -1922,32 +1936,21 @@ interface GameState {
 
 ## 20.2 游戏阶段
 
-```ts
-type GamePhase =
-  | "gameSetup"
-  | "startingOrder"
-  | "mapTurnStart"
-  | "waitingForMovementRoll"
-  | "moving"
-  | "checkingPlayerEncounter"
-  | "resolvingPlayerBattle"
-  | "resolvingPlayerBattlePenalty"
-  | "resolvingTile"
-  | "battleStart"
-  | "battleInitiative"
-  | "scrollSelection"
-  | "attackRoll"
-  | "defenseRoll"
-  | "damageResolution"
-  | "battleReward"
-  | "bossBattle"
-  | "turnEnd"
-  | "gameOver";
+现行 Godot 状态以字典保存阶段，用 `state.phase.kind` 判断当前待办。以下分别摘自[开局](../../godot/scripts/shared/rules/state.gd)、[进入战斗](../../godot/scripts/shared/rules/pve.gd)和[战利品结算](../../godot/scripts/shared/rules/pve_rewards.gd)。
+
+```gdscript
+{"kind": "awaitingRoll"}
+{"kind": "battle", "battle": battle}
+{"kind": "pveReward", "notice": notice}
 ```
+
+阶段对应的操作见[动作分派](../../godot/scripts/shared/rules/engine.gd)，界面提示见 [PHASE_GUIDANCE](../../godot/scripts/client/ui/overlays/phase_overlay_router.gd)。例如金钱雨的检定和揭晓都在 `mapEventNotice` 内完成。
 
 ---
 
 ## 20.3 攻击回合状态
+
+本轮临时修正示意。实际取值和结算顺序见 [battle_round.gd](../../godot/scripts/shared/rules/battle_round.gd)。
 
 ```ts
 interface BattleModifiers {
@@ -1970,6 +1973,8 @@ interface BattleModifiers {
 ---
 
 # 21. 地图数据结构
+
+以下保留早期地图结构示意。当前地图由 [map.gd](../../godot/scripts/shared/rules/map.gd) 按[地图配置](../../godot/data/rules_data.json)生成，三个地区共 96 格。精英格用 `elite`，守关门用 `gate`。
 
 ```ts
 type TileType =

@@ -13,20 +13,29 @@
 
 ## 卡面描述
 
-装备和卷轴的 `descriptionBlocks` 按顺序组成卡面。[排版代码](../../godot/scripts/shared/data/card_description.gd)在加载目录时生成 `description`，现有界面仍读取这个字段。仅有旧式 `description` 的条目继续可用。卡面、关键词和图鉴用词见[描述规范](../design/equipment-balance.md#装备与卷轴描述规范)。
+卷轴、装备、赐福、词条、敌人技能和事件共用[描述生成器](../../godot/scripts/shared/data/card_description.gd)。在目录的同一条正文中只选一种来源。含数值引用或关键词时写 `descriptionBlocks`，一块一行。纯叙述可直接写 `description`。敌人每项 `abilities` 各自填写。加载时生成器复制原始目录，先展开卷轴，再展开装备和其他条目。界面、读屏和详情都使用生成的 `description`。
+
+完整句保留中文句末标点，引用对白时不在后引号外再补句号。常驻属性、条件、代价分行。按钮、短摘要和“来源 · 增量”不加末句号。数值写作“攻击 −2”“防御 +1”“点数 × 2”“1～4 步”“50%”。单颗用 D4、D10，多颗用 2D4。明确“低于”“不高于”和“高于”是否包含等号。生命、步数与伤害分别写“至少保留 1 点生命”“至少走 1 步”“最低为 0”。战斗的一轮包括可能追加的攻击，地图行动使用“回合”。正式名称同时用于图鉴、通知和按名称找图。
 
 | 描述块示例 | 数值来源和用途 |
 |---|---|
 | `{"modifiers":true}` | 按规则中的装备 `modifiers` 输出属性、正负号和非交易获得时的生命恢复 |
 | `{"effect":0,"text":"本次攻击 +{value}。"}` | 从卷轴第 1 个效果取数值，编号从 0 开始。目标类取 `apply`，自定义效果取 `resolve` 引用的处理器参数 |
 | `{"hook":"afterOpposedRoll","text":"攻击时，若比点胜出，额外伤害 +{bonusDamage}。"}` | 用装备钩子找到处理器，读取 `parameters.bonusDamage` |
+| `{"modifier":0,"text":"{statLabel} +{value}。"}` | 单项属性与术语名。适用于赐福、词条与敌人技能 |
+| `{"effect":0,"text":"掷 {dice}，获得点数 × {multiplier} 金币。"}` | 金钱雨的骰数、面数和倍率取自 `amount`。点石成金用 `{gainPercent}%` 表示金币增幅 |
+| `{"hook":"afterAttack","text":"第 {collapseAt} 次攻击后，若战斗仍在继续，生命降为 0。"}` | 诡异肉块从攻击后回调读取崩解次数 |
 | `{"grant":"throneBreakerStrike"}` | 复用同名临时卷轴的类别及正文。先登记卷轴，再从装备引用 |
-| `{"effect":0,"text":"踩中后获得一张「{grantName}」，持有时攻击 −{heldAttackPenalty}"}` | 含 `grantScroll` 的陷阱可引用所发卷轴的名称和数值。调整虚弱时会同步更新瘟疫的卡面与地图提示 |
+| `{"effect":0,"text":"踩中后获得一张「{grantName}」，持有时攻击 −{heldAttackPenalty}。"}` | 含 `grantScroll` 的陷阱可引用所发卷轴的名称和数值。调整虚弱时会同步更新瘟疫的卡面与地图提示 |
 | `{"title":"攻守转换","hook":"modifiers","text":"按当前所在阶段提高防御。山脚 +{foothill}，山腰 +{mountainside}，峰顶 +{summit}。"}` | 独有标题也可以引用处理器参数。终极壁垒按穿戴者当前所在区域取值 |
+
+同一文本块只能选择一项 `effect`、`modifier` 或 `hook`，索引从 0 起。通过[命名值](../../godot/scripts/shared/data/description_values.gd)读取实际结算字段。跨条目引用须写明目标和值的来源，例如篝火的恢复量由发放的野味提供。旧参数先核对注册的回调是否读取。敌人和词条按[回调 ID 与完整键](../../godot/scripts/shared/data/encounter_values.gd)映射，不把 `body.*` 直接写进模板。
+
+没有配置字段的执行边界及固定数值，在[描述测试](../../godot/tests/unit/test_descriptions.gd)的 `LITERALS` 中逐块登记，补上行为用例与[理由](../work-orders/reference/governance-phase-3/wording.md#直写数字逐项对照)。调整块顺序时也要核对编号。若改为读取规则字段，改值测试在深拷贝上运行，同时移除对应例外。
 
 常驻属性默认沿用目录术语。需要注明属性范围时，可在 `modifiers` 描述块中用 `"labels":{"attack":"基础攻击"}` 指定显示名，数值和正负号仍来自规则。
 
-词条名称与解释放在目录的 `ruleTerms` 和 `keywords`，新增关键词同时更新 `keywordOrder`。已有术语可用 `{"term":"highestFace"}` 引用。两份 JSON 的卡牌 `keywords` 填相同 ID。一般关键词在正文首次出现处自动标出，`forms` 可指定「比点胜出」「比点落败」等变体。`tag: true` 表示前置标签，正文无需重复。`ignoreDefense` 和 `skipsPath` 保留原 ID，分别显示为「额外伤害」「传送」。
+词条名称与解释放在目录的 `ruleTerms` 和 `keywords`，新增关键词同时更新 `keywordOrder`。已有术语可用 `{"term":"highestFace"}` 引用。两份 JSON 中的卡牌、词条和敌人技能按相同顺序声明 `keywords`。一般关键词在正文首次出现处自动标出，`forms` 可指定「比点胜出」「比点落败」等变体。`tag: true` 表示前置标签，正文无需重复。`ignoreDefense` 和 `skipsPath` 保留原 ID，分别显示为「额外伤害」「传送」。同一个标记跨行只出现一次。独立标题和解释性提及不增加规则标签。详情追加定义，界面不再二次标记。
 
 ## 新增内容
 
@@ -43,8 +52,8 @@
 
 | 字段 | 结算 |
 |---|---|
-| `hpLoss` | 正整数，扣地图生命，至少留 1 点 |
-| `movementPenalty` | 正整数，加到下一次移动骰的总步数惩罚上 |
+| `hpLoss` | 正整数，扣除地图生命，至少保留 1 点生命 |
+| `movementPenalty` | 正整数，加到下一次移动骰的总步数惩罚上，至少走 1 步 |
 | `grantScroll` | 按 ID 发牌，满手先整理，再恢复相遇和原格结算 |
 | `skipMovement` | 设为 `true` 后，下个地图回合跳过移动骰，重复触发不延期 |
 
@@ -68,7 +77,7 @@
 
 - 敌人使用 `enemies`。同步基础属性和 `tier`。普通、精英敌人加入 `pools.regions.<区域>.roaming` 或 `elite`，首领关联 `map.regions[].bossEnemyId`。在 [battle/enemies](../../godot/assets/battle/enemies/) 添加同名 PNG。精英词条在目录的 `eliteAffixes` 与规则的 `affixes` 登记，另补 `pools.affixes` 和 `icons/affix_<ID>.png`。
 - 地图事件在目录的 `mapEvents` 与规则的 `events` 登记。同步事件的 `regions` 和 `pools.regions.<区域>.events` 权重，在 [events](../../godot/assets/events/) 添加同名 PNG。带选择的事件还要验证 [map_events.gd](../../godot/scripts/shared/rules/map_events.gd) 中的继续结算、[multiplayer.gd](../../godot/scripts/shared/rules/multiplayer.gd) 中的可见范围和 [断线策略](../../godot/scripts/shared/rules/disconnect_policy.gd)。
-- 检定事件参考 `events.banditRaid` 和 `events.shrineWager`。用 `checks` 列出路线，`defaultOption` 指向免费路线。每条路线填写 `name`、`die`、`difficulty`、可选的 `price`，以及 `success`、`failure` 的 `text` 和生命或金币变化。普通骰固定为 1D6。攻防检定只调用显式标有 `eventCheck: true` 的装备投骰钩子，钩子不得依赖对手、战斗轮次或改写装备实例。改动事件权重后核对[首掷种子](../../godot/tests/ui/test_map_events.gd)和[多人样本](../../godot/tests/support/journey_policy.gd)。
+- 检定事件参考 `events.banditRaid` 和 `events.shrineWager`。用 `checks` 列出路线，`defaultOption` 指向免费路线。每条路线填写 `name`、`die`、`difficulty`、可选的 `price`，以及 `success`、`failure` 的 `text` 和生命或金币变化。普通检定固定掷 D6。攻防检定只调用显式标有 `eventCheck: true` 的装备投骰钩子，钩子不得依赖对手、战斗轮次或改写装备实例。改动事件权重后核对[首掷种子](../../godot/tests/ui/test_map_events.gd)和[多人样本](../../godot/tests/support/journey_policy.gd)。
 - 增加格子类型时，检查 `map.quotas`、区域文案、图标、[地图生成](../../godot/scripts/shared/rules/map.gd)和[落点结算](../../godot/scripts/shared/rules/tiles.gd)。预留营地和关门后，配额范围加额外战斗格必须容纳每圈剩余格数。
 
 ## 新增处理器
@@ -82,6 +91,8 @@
 调整权重、候选数量或候选顺序都可能改变固定种子的后续对局。先对照相同种子下的首个差异，检查是否符合新规则，再更新相应断言。扩池还要复核卡图、调试发牌和分页测试中的数量。
 
 ## 复测
+
+更改描述时同步核对[出牌摘要](../../godot/scripts/shared/data/scroll_cast_summary.gd)、[卡面与读屏](../../godot/tests/ui/test_catalog_text.gd)、[亮牌字数](../../godot/tests/ui/test_scroll_cast.gd)和[商栈预览](../../godot/tests/ui/test_shop_ui.gd)。切换目录版本时保留旧客户端、旧房间服和旧频道清单。两版各自同版通过，跨版双向拒绝，启动器清单、客户端与房间服的协议和内容指纹应互相匹配。
 
 首次检出或新加资源后，先在仓库根目录运行导入。[单元测试](../../godot/tests/unit/run_unit_tests.gd)覆盖数据完整性、[装备与扣款](../../godot/tests/unit/test_rules_core.gd)、[怪物词条](../../godot/tests/unit/test_monsters.gd)、[交易与 PvP](../../godot/tests/unit/test_encounters.gd)和[地图格子](../../godot/tests/unit/test_map_tiles.gd)。调试界面时可[按改动选择测试](../../godot/README.md#按改动选择测试)。完整入口还会验证[贴图和图集](../../godot/tests/ui/test_art_integrity.gd)及主场景交互。
 

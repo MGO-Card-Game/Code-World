@@ -286,7 +286,7 @@ func _test_shop() -> void:
 	check.call(shelf.size() == 3 and shop.options.columns == 3 and shop.leave_shop.text == "离开商栈"
 		and shop.leave_shop.is_visible_in_tree() and not shop.body_scroll.is_ancestor_of(shop.leave_shop),
 		"three offers plus a fixed exit below the shelf")
-	for label: String in ["搜刮", "明牌卷轴", "R", "【", Catalog.scroll_info("plunder").description]:
+	for label: String in ["搜刮", "明牌卷轴", "R", "选 1 名有手牌的其他玩家", Catalog.scroll_info("plunder").description]:
 		check.call(shelf[0].text.contains(label), "scroll offer shows " + label)
 	for label: String in ["嗜血战甲", "防具", "SR", "本次伤害 +1 或 +2", Catalog.equipment_info("bloodthirstyBattleplate").description]:
 		check.call(shelf[1].text.contains(label), "equipment offer shows " + label)

@@ -455,7 +455,7 @@ func _show_receipt_item(item: Dictionary, receipt: Dictionary) -> void:
 	preview.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	preview.text = "%s · %s" % [info.name, "铭刻完成" if engraved else "强化完成"]
 	if engraved:
-		detail.text = "每场开战时获得 %d 张本场限定的「%s」。" % [
+		detail.text = "每场开战时获得 %d 张「%s」的临时副本。" % [
 			Forge.Progress.inscription_copies(item, _rules), Catalog.scroll_name(item.inscription)]
 		if receipt.has("replaced"):
 			detail.text += "已覆盖「%s」。" % Catalog.scroll_name(receipt.replaced)

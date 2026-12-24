@@ -55,7 +55,7 @@ static func oathkeeper_before_roll(context: Dictionary, parameters: Dictionary, 
 	if context.dieKind == "defense" and context.opponentBaseAttack > context.ownBaseDefense:
 		var bonus := int(parameters.defenseBonus)
 		context.modifiers.flatBonus += bonus
-		context.addBattleLog.call("缄誓披风在强敌面前收紧，本次防御总值 +%d。" % bonus)
+		context.addBattleLog.call("对方基础攻击高于你的基础防御，缄誓披风使本次防御总值 +%d。" % bonus)
 
 
 static func parry_shield_before_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:

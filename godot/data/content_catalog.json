@@ -896,10 +896,12 @@
           "modifiers": true
         },
         {
-          "text": "对精英怪、带词条的漫游怪或阶段首领，本次伤害 +3。"
+          "text": "对强敌时，本次伤害 +3。"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "eliteOnly"
+      ],
       "name": "寒铁长枪",
       "rarity": "R",
       "terms": [
@@ -929,11 +931,12 @@
           "grant": "crackedDieFaceLock"
         }
       ],
-      "keywords": [
-        "fixedRoll"
-      ],
+      "keywords": [],
       "name": "裂纹骰面",
-      "rarity": "N"
+      "rarity": "N",
+      "terms": [
+        "highestFace"
+      ]
     },
     "dawnHalberd": {
       "category": "weapon",
@@ -961,7 +964,7 @@
         },
         {
           "hook": "onAttackRoundStart",
-          "text": "己方攻击选牌前，若自身生命低于上限的 50%，获得 1 张本场限定的「{grantName}」。"
+          "text": "己方攻击选牌前，若自身生命低于上限的 50%，获得 1 张「{grantName}」的临时副本。"
         }
       ],
       "keywords": [],
@@ -1033,14 +1036,15 @@
           "modifiers": true
         },
         {
-          "text": "每颗攻击骰和防御骰只掷出 1 或最高面，各 50%。随后应用保底或定点。"
+          "text": "每颗攻击骰和防御骰只掷出 1 或最高面，各 50%。随后依次应用保底和固定点数效果。"
         }
       ],
-      "keywords": [
-        "highestFace"
-      ],
+      "keywords": [],
       "name": "命运硬币",
-      "rarity": "PR"
+      "rarity": "PR",
+      "terms": [
+        "highestFace"
+      ]
     },
     "fateCrown": {
       "category": "accessory",
@@ -1050,11 +1054,12 @@
           "grant": "fateCrownDecree"
         }
       ],
-      "keywords": [
-        "highestFace"
-      ],
+      "keywords": [],
       "name": "命运王冠",
-      "rarity": "PR"
+      "rarity": "PR",
+      "terms": [
+        "highestFace"
+      ]
     },
     "formationBreakerAxe": {
       "category": "weapon",
@@ -1110,10 +1115,12 @@
           "modifiers": true
         },
         {
-          "text": "对精英怪、带词条的漫游怪或阶段首领，防御骰上限 +1。"
+          "text": "对强敌时，防御骰上限 +1。"
         }
       ],
-      "keywords": [],
+      "keywords": [
+        "eliteOnly"
+      ],
       "name": "护卫靴",
       "rarity": "R"
     },
@@ -1172,11 +1179,12 @@
           "text": "同一回合内，移动卷轴与移动骰只能选用一种。"
         }
       ],
-      "keywords": [
-        "highestFace"
-      ],
+      "keywords": [],
       "name": "猎踪靴",
-      "rarity": "SR"
+      "rarity": "SR",
+      "terms": [
+        "highestFace"
+      ]
     },
     "huntersPointer": {
       "category": "accessory",
@@ -1387,13 +1395,12 @@
           "text": "任一攻击骰掷出最高面时，本次伤害 +1。"
         }
       ],
-      "keywords": [
-        "highestFace"
-      ],
+      "keywords": [],
       "name": "旧骑士长剑",
       "rarity": "N",
       "terms": [
-        "damage"
+        "damage",
+        "highestFace"
       ]
     },
     "oldLeatherBoots": {
@@ -1704,11 +1711,12 @@
           "text": "任一攻击骰掷出最高面时，下次攻击骰数量 +1。"
         }
       ],
-      "keywords": [
-        "highestFace"
-      ],
+      "keywords": [],
       "name": "断星剑",
-      "rarity": "SR"
+      "rarity": "SR",
+      "terms": [
+        "highestFace"
+      ]
     },
     "steadfastCloak": {
       "category": "armor",
@@ -2135,60 +2143,34 @@
     }
   },
   "keywordOrder": [
-    "highestFace",
     "rollFloor",
-    "fixedRoll",
     "takeHigh",
     "takeLow",
     "trueDamage",
     "battleOnly",
     "eliteOnly",
-    "needsTarget",
     "trap",
     "replacesMovement",
-    "freeMovement",
-    "skipsPath",
-    "normalMovement"
+    "skipsPath"
   ],
   "keywords": {
     "battleOnly": {
-      "label": "本场战斗限定",
+      "label": "临时",
       "rule": "仅在本场战斗中使用，不占常驻手牌上限，不能交易或出售，战斗结束时移除。",
       "tag": true
     },
     "eliteOnly": {
-      "label": "精英与首领限定",
-      "rule": "仅可对精英怪、带词条的漫游怪或阶段首领使用。",
-      "tag": true
-    },
-    "fixedRoll": {
-      "label": "定点",
-      "rule": "将指定骰的点数设为指定值，不超过最高面。定点在保底之后生效。"
-    },
-    "freeMovement": {
-      "label": "不消耗移动",
-      "rule": "掷移动骰前后均可使用，每回合不限张数，不增加掷骰次数。"
-    },
-    "highestFace": {
-      "term": "highestFace"
-    },
-    "needsTarget": {
-      "label": "需选目标",
-      "rule": "选择 1 名玩家作为目标。只有牌面注明时才可选择自己，其他限制见牌面。",
-      "tag": true
+      "label": "强敌",
+      "rule": "指精英怪、带词条的漫游怪和阶段首领。"
     },
     "trap": {
       "label": "陷阱",
-      "rule": "在本区域选格，不消耗移动。营地、守关门禁放，每格限一个。全桌可见，下一名落在该格的玩家触发一次，自己也会踩中。",
+      "rule": "在本区域选格放置。营地、守关门禁放，每格限一个。全桌可见，下一名落在该格的玩家触发一次，自己也会踩中。",
       "tag": true
     },
-    "normalMovement": {
-      "label": "正常移动",
-      "rule": "沿所在环路前进，照常结算沿途和落点。"
-    },
     "replacesMovement": {
-      "label": "代替移动",
-      "rule": "仅可在掷移动骰前使用，消耗本回合的移动机会。",
+      "label": "跳过移动",
+      "rule": "地图上只能在掷移动骰前使用，跳过本回合的移动骰。",
       "tag": true
     },
     "rollFloor": {
@@ -2520,7 +2502,7 @@
       "aliases": [],
       "group": "result",
       "label": "骰点",
-      "rule": "单颗骰子经过取高、取低、保底或定点等处理后的点数。"
+      "rule": "单颗骰子经过取高、取低、保底或固定点数等处理后的点数。"
     },
     "difference": {
       "aliases": [],
@@ -2628,7 +2610,7 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "不消耗移动，传送至本阶段任意 1 格，跳过沿途效果，结算落点。"
+          "text": "传送至本阶段任意 1 格。"
         }
       ],
       "drawable": true,
@@ -2636,7 +2618,6 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "freeMovement",
         "skipsPath"
       ],
       "mapConfig": "teleportAnywhere",
@@ -2660,17 +2641,19 @@
           "text": "恢复 {amount} 点生命。"
         },
         {
-          "text": "地图上仅限掷移动骰前使用，放弃本回合的移动骰。"
+          "text": "地图上使用时跳过移动。"
         },
         {
-          "text": "战斗中使用则跳过下次移动骰。"
+          "text": "战斗中使用时跳过下次移动骰。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": true,
       "group": "recovery",
       "healsHp": true,
-      "keywords": [],
+      "keywords": [
+        "replacesMovement"
+      ],
       "mapConfig": "none",
       "name": "战地药剂",
       "needsTarget": false,
@@ -2690,7 +2673,7 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "与同区域的目标交换位置，跳过沿途效果，仅你结算新落点。"
+          "text": "选 1 名同区域的其他玩家，与其交换位置。仅你结算新落点。"
         }
       ],
       "drawable": true,
@@ -2698,7 +2681,6 @@
       "group": "interference",
       "healsHp": false,
       "keywords": [
-        "needsTarget",
         "replacesMovement"
       ],
       "mapConfig": "none",
@@ -2777,17 +2759,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "不消耗移动，目标下次移动骰总步数 −{amount}，可叠加，至少走 1 步。"
+          "text": "选 1 名其他玩家，其下次移动骰总步数 −{amount}，可叠加，至少走 1 步。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
-      "keywords": [
-        "needsTarget",
-        "freeMovement"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "绊马索",
       "needsTarget": true,
@@ -2833,7 +2812,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次攻防{firstDice}定点 {value}。"
+          "text": "本次攻防{firstDice}固定掷出 {value} 点（不超过最高面）。"
         }
       ],
       "drawable": false,
@@ -2841,8 +2820,7 @@
       "group": "diceBoost",
       "healsHp": false,
       "keywords": [
-        "battleOnly",
-        "fixedRoll"
+        "battleOnly"
       ],
       "mapConfig": "none",
       "name": "裂纹骰面",
@@ -2854,6 +2832,9 @@
       "timings": [
         "beforeAttackRoll",
         "beforeDefenseRoll"
+      ],
+      "terms": [
+        "highestFace"
       ]
     },
     "decapitationOrder": {
@@ -2863,7 +2844,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次伤害 +{bonusDamage}。"
+          "text": "仅可对强敌使用。本次伤害 +{bonusDamage}。"
         }
       ],
       "drawable": true,
@@ -2919,17 +2900,14 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "不消耗移动，让有手牌的目标自行选择并弃掉 1 张卷轴。"
+          "text": "选 1 名有手牌的其他玩家，由其自行选择并弃掉 1 张卷轴。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
-      "keywords": [
-        "needsTarget",
-        "freeMovement"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "缴械",
       "needsTarget": true,
@@ -3003,7 +2981,7 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "与目标原地决斗。"
+          "text": "选 1 名可参战的其他玩家，与其原地决斗。"
         },
         {
           "effect": 0,
@@ -3015,7 +2993,6 @@
       "group": "interference",
       "healsHp": false,
       "keywords": [
-        "needsTarget",
         "replacesMovement"
       ],
       "mapConfig": "none",
@@ -3036,17 +3013,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "不消耗移动，拿走目标 {amount} 金币，不足时取其全部余额。"
+          "text": "选 1 名其他玩家，拿走其 {amount} 金币，不足时取其全部余额。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
-      "keywords": [
-        "needsTarget",
-        "freeMovement"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "勒索信",
       "needsTarget": true,
@@ -3128,8 +3102,7 @@
       "group": "diceBoost",
       "healsHp": false,
       "keywords": [
-        "battleOnly",
-        "highestFace"
+        "battleOnly"
       ],
       "mapConfig": "none",
       "name": "命运王冠",
@@ -3141,6 +3114,9 @@
       "timings": [
         "beforeAttackRoll",
         "beforeDefenseRoll"
+      ],
+      "terms": [
+        "highestFace"
       ]
     },
     "firstAidBandage": {
@@ -3150,16 +3126,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "恢复 {amount} 点生命。地图使用不消耗移动。"
+          "text": "恢复 {amount} 点生命。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "recovery",
       "healsHp": true,
-      "keywords": [
-        "freeMovement"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "急救绷带",
       "needsTarget": false,
@@ -3179,7 +3153,7 @@
       "categorySigil": "攻",
       "descriptionBlocks": [
         {
-          "text": "本次每颗攻击骰取高。装备黑铁巨剑时仍取低。"
+          "text": "本次每颗攻击骰取高。"
         }
       ],
       "drawable": true,
@@ -3187,8 +3161,7 @@
       "group": "combatSwing",
       "healsHp": false,
       "keywords": [
-        "takeHigh",
-        "takeLow"
+        "takeHigh"
       ],
       "mapConfig": "none",
       "name": "狂暴卷轴",
@@ -3241,16 +3214,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "恢复 {amount} 点生命。地图使用不消耗移动。"
+          "text": "恢复 {amount} 点生命。"
         }
       ],
       "drawable": false,
       "forfeitsMovement": false,
       "group": "recovery",
       "healsHp": true,
-      "keywords": [
-        "freeMovement"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "野味",
       "needsTarget": false,
@@ -3300,7 +3271,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "本次伤害 +{bonusDamage}。"
+          "text": "仅可对强敌使用。本次伤害 +{bonusDamage}。"
         }
       ],
       "drawable": true,
@@ -3417,17 +3388,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "不消耗移动，沿环路向前正常移动 {distance} 格，结算沿途和落点。"
+          "text": "沿环路前进 {distance} 格，结算沿途和落点。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "movement",
       "healsHp": false,
-      "keywords": [
-        "freeMovement",
-        "normalMovement"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "跃进",
       "needsTarget": false,
@@ -3621,17 +3589,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "不消耗移动，选择自己或其他玩家，沿所在地区的环路后退 {distance} 格，触发落点格子的效果。"
+          "text": "选 1 名玩家（含自己），使其沿环路后退 {distance} 格，仅结算落点。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
-      "keywords": [
-        "needsTarget",
-        "freeMovement"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "太空步",
       "needsTarget": true,
@@ -3790,17 +3755,14 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "不消耗移动，从有手牌的目标手中随机抽取 1 张卷轴，向全桌展示后加入自己手牌。"
+          "text": "选 1 名有手牌的其他玩家，随机抽取其 1 张卷轴，向全桌展示后加入自己手牌。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
-      "keywords": [
-        "needsTarget",
-        "freeMovement"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "搜刮",
       "needsTarget": true,
@@ -3877,16 +3839,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "恢复 {amount} 点生命。地图使用不消耗移动。"
+          "text": "恢复 {amount} 点生命。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "recovery",
       "healsHp": true,
-      "keywords": [
-        "freeMovement"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "再生秘药",
       "needsTarget": false,
@@ -3906,17 +3866,14 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "不消耗移动，自选步数，范围为 1～当前单颗移动骰上限。正常移动，结算沿途和落点。"
+          "text": "自选步数，范围为 1～当前单颗移动骰上限。沿环路前进，结算沿途和落点。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "movement",
       "healsHp": false,
-      "keywords": [
-        "freeMovement",
-        "normalMovement"
-      ],
+      "keywords": [],
       "mapConfig": "chooseMovement",
       "name": "灵活行动",
       "needsTarget": false,
@@ -3934,7 +3891,7 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "不消耗移动，传送回本阶段上次停留的格子，重新结算落点。上次位置须存在且与当前位置不同。"
+          "text": "传送回本阶段上次停留的格子。上次位置须存在且与当前位置不同。"
         }
       ],
       "drawable": true,
@@ -3942,7 +3899,6 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "freeMovement",
         "skipsPath"
       ],
       "mapConfig": "none",
@@ -3974,9 +3930,7 @@
       "forfeitsMovement": false,
       "group": "diceBoost",
       "healsHp": false,
-      "keywords": [
-        "highestFace"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "逆鳞",
       "needsTarget": false,
@@ -3988,7 +3942,8 @@
         "beforeAttackRoll"
       ],
       "terms": [
-        "damage"
+        "damage",
+        "highestFace"
       ]
     },
     "rewriteFate": {
@@ -4005,9 +3960,7 @@
       "forfeitsMovement": false,
       "group": "diceBoost",
       "healsHp": false,
-      "keywords": [
-        "highestFace"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "突破",
       "needsTarget": false,
@@ -4021,7 +3974,8 @@
       ],
       "terms": [
         "attackTotal",
-        "defenseTotal"
+        "defenseTotal",
+        "highestFace"
       ]
     },
     "scavengersSatchelGuard": {
@@ -4062,7 +4016,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "不消耗移动，向前传送 1～{maxDistance} 格，距离自选，跳过沿途效果，结算落点。"
+          "text": "向前传送 1～{maxDistance} 格，距离自选。"
         }
       ],
       "drawable": true,
@@ -4070,7 +4024,6 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "freeMovement",
         "skipsPath"
       ],
       "mapConfig": "teleport",
@@ -4091,17 +4044,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "不消耗移动，沿环路向前正常移动 {distance} 格，结算沿途和落点。"
+          "text": "沿环路前进 {distance} 格，结算沿途和落点。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "movement",
       "healsHp": false,
-      "keywords": [
-        "freeMovement",
-        "normalMovement"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "翻跟头",
       "needsTarget": false,
@@ -4261,7 +4211,7 @@
       "categorySigil": "通",
       "descriptionBlocks": [
         {
-          "text": "不消耗移动，传送回本阶段营地，回满生命，绕圈进度 +1。"
+          "text": "传送回本阶段营地，回满生命，绕圈进度 +1。"
         }
       ],
       "drawable": true,
@@ -4269,7 +4219,6 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "freeMovement",
         "skipsPath"
       ],
       "mapConfig": "none",
@@ -4290,17 +4239,14 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "不消耗移动，目标下次掷骰移动固定走 {value} 格。"
+          "text": "选 1 名其他玩家，其下次掷骰移动固定走 {value} 格。"
         }
       ],
       "drawable": true,
       "forfeitsMovement": false,
       "group": "interference",
       "healsHp": false,
-      "keywords": [
-        "needsTarget",
-        "freeMovement"
-      ],
+      "keywords": [],
       "mapConfig": "none",
       "name": "绊索",
       "needsTarget": true,
@@ -4348,7 +4294,7 @@
       "descriptionBlocks": [
         {
           "effect": 0,
-          "text": "不消耗移动，向前传送 {maxDistance} 格，结算落点。"
+          "text": "向前传送 {maxDistance} 格。"
         }
       ],
       "drawable": true,
@@ -4356,7 +4302,6 @@
       "group": "movement",
       "healsHp": false,
       "keywords": [
-        "freeMovement",
         "skipsPath"
       ],
       "mapConfig": "teleport",

@@ -116,7 +116,7 @@ func begin(state: Dictionary, region: Dictionary, card: Dictionary = {}) -> void
 		cancel.tooltip_text = "右键或 Esc 取消，不消耗卷轴"
 	_prompt.text = "点击高亮节点前进" if _walking else "点击高亮节点传送"
 	if _placing:
-		_prompt.text = "点击高亮格放置陷阱 · 不消耗移动"
+		_prompt.text = "点击高亮格放置陷阱"
 	_preview.text = _range
 	_hover = -1
 	_clock = 0.0

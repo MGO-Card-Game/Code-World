@@ -87,10 +87,8 @@ static func disabled_reason(state: Dictionary, viewer: String, id: String, info:
 	if info.healsHp and player.hp >= player.maxHp:
 		return "生命已满"
 	var spent: bool = phase == "turnComplete" and not state.phase.get("movementRollBlocked", false)
-	if info.forfeitsMovement and spent:
-		return "本回合已无移动骰可放弃"
-	if info.replacesMovement and spent:
-		return "这张牌需要代替本回合的移动骰"
+	if (info.forfeitsMovement or info.replacesMovement) and spent:
+		return "本回合已无移动骰可跳过"
 	if info.get("group") == "movement" and state.phase.get("movementScrollBlocked", false):
 		return "穿戴猎踪靴且已掷移动骰，本回合无法使用移动卷轴"
 	if info.retracesPosition:

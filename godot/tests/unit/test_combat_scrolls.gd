@@ -52,9 +52,9 @@ func _dice_duel(attack: Array, defense: Array, seed: int, weapon := "") -> Dicti
 
 
 func _dice_scrolls() -> void:
-	check.call(c.scrolls.rewriteFate.description == "本次攻击总值或防御总值 +5，首颗骰取【最高面】。"
+	check.call(c.scrolls.rewriteFate.description == "本次攻击总值或防御总值 +5，首颗骰取最高面。"
 		and c.scrolls.reverseScale.description.contains("本次伤害 +6")
-		and r.scrolls.reverseScale.timings == ["beforeAttackRoll"], "突破与逆鳞的卡面、关键词和出牌时机")
+		and r.scrolls.reverseScale.timings == ["beforeAttackRoll"], "突破与逆鳞的卡面和出牌时机")
 	var pool := _dice_duel(["loadedDicePool"], ["loadedDicePool"], 1)
 	check.call(pool.attackRolled.dice == [1, 1, 4] and pool.defenseRolled.dice == [1, 4, 2]
 		and pool.attackRolled.flatBonus == 0 and pool.defenseRolled.flatBonus == 0, "满载骰池攻防仍各多掷两颗")

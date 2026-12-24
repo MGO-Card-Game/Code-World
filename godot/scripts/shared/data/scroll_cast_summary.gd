@@ -13,7 +13,7 @@ static func compose(info: Dictionary, effects: Array, context: Dictionary, catal
 		return verb + str(context.landing)
 	# 三张同时亮牌时每张只有 126 像素，跨阶段代价按当前场景显示。
 	if info.get("forfeitsMovement", false) and not effects.is_empty() and effects[0].has("amount"):
-		var cost := "跳过下次移动骰" if context.get("battle", false) else "放弃本回合的移动骰"
+		var cost := "跳过下次移动骰" if context.get("battle", false) else "跳过本回合的移动骰"
 		return "恢复 %d 点生命，%s" % [effects[0].amount, cost]
 	if effects.size() == 2 and effects[0].type == "heal" and effects[1].type == "dieSidesBonus":
 		var role := "攻击" if info.category == "attack" else "防御"
@@ -35,10 +35,10 @@ static func compose(info: Dictionary, effects: Array, context: Dictionary, catal
 static func _single(rule: Dictionary, info: Dictionary, context: Dictionary, catalog: Dictionary) -> String:
 	match rule.type:
 		"heal": return "恢复 %d 点生命" % rule.amount
-		"rollTwice": return "每颗骰取高，黑铁巨剑仍取低" if "takeLow" in info.keywords else "每颗骰取高"
+		"rollTwice": return "每颗骰取高"
 		"extraDice": return "多掷 %d 颗骰" % rule.count
 		"minimumRoll": return "每颗骰保底 %d" % rule.value
-		"fixedRoll": return "%s定点 %d" % [Values.first_dice(rule.count), rule.value]
+		"fixedRoll": return "%s固定掷出 %d 点\n不超过最高面" % [Values.first_dice(rule.count), rule.value]
 		"maxRoll": return "%s取最高面" % Values.first_dice(rule.count)
 		"damageReduction": return "每段普攻减伤 %d" % rule.amount
 		"directDamage": return "造成 %d 点伤害" % rule.amount

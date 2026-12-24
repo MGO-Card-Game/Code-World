@@ -52,7 +52,7 @@ func _grants() -> void:
 				continue
 			var granted := []
 			_effect(id, "onBattleStart", {"grantBattleScroll":func(kind): granted.append(kind)})
-			check.call(granted == [block.grant] and "开战时获得 1 张本场限定的同名" in c.equipment[id].description,
+			check.call(granted == [block.grant] and "开战时获得 1 张同名临时" in c.equipment[id].description,
 				"开战实际赠牌与同名卷轴说明一致 " + id)
 			total += 1
 	check.call(total == 5, "同名牌生成行逐件核对")

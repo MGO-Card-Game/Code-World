@@ -174,7 +174,7 @@ func _test_hand() -> void:
 	state.battleEnemy = {"name": "生命旺盛的诡异肉块", "maxHp": 107, "attack": 8, "defense": 0}
 	state.viewerPlayableScrollIds.beforeAttackRoll = ["blade", "med", "elite"]
 	_broadcast()
-	check.call(panel.hand.get_child_count() == 3 and panel.hand.get_child(2).tooltip_text.contains("【精英与首领限定】"), "authorized elite scroll shows localized keywords")
+	check.call(panel.hand.get_child_count() == 3 and panel.hand.get_child(2).tooltip_text.contains("仅可对【强敌】使用。"), "authorized elite scroll shows localized keywords")
 
 	battle.kind = "pvp"
 	state.erase("battleEnemy")

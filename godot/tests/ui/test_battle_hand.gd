@@ -63,8 +63,8 @@ func _test_paged_hand() -> void:
 	var eighth: ScrollCardNode = rail.get_child(7)
 	var ninth: ScrollCardNode = rail.get_child(8)
 	check.call(second.temporary_badge.is_visible_in_tree() and second.tooltip_text.contains("不能交易或出售")
-		and second.accessibility_description.contains("本场战斗限定") and not first.temporary_badge.visible
-		and not first.tooltip_text.contains("本场战斗限定"), "同名临时卷轴带角标与时限，常驻卷轴不受影响")
+		and second.accessibility_description.contains("【临时】") and not first.temporary_badge.visible
+		and not first.tooltip_text.contains("【临时】"), "同名临时卷轴带角标与时限，常驻卷轴不受影响")
 	check.call(rail.next.is_visible_in_tree() and rail.previous.disabled and ninth.focus_mode == Control.FOCUS_NONE, "long battle hand shows eight focusable cards")
 	var hit_rect := first.get_global_rect()
 	var overlap := hit_rect.intersection(second.get_global_rect())

@@ -309,7 +309,7 @@ func _test_resources() -> void:
 	check.call(actions == [{"type":"useMapScroll", "instanceId":"shortRangeTeleportCharm", "distance":1}]
 		and not main.board.movement_picker.visible and main.router.end_turn.visible, "掷骰后从背包选点只提交一次")
 	_press(main.roster._buttons.retrace, {"type":"useMapScroll", "instanceId":"retrace"})
-	_check_reason("battlefieldMedicine", "已无移动骰可放弃")
+	_check_reason("battlefieldMedicine", "已无移动骰可跳过")
 	state.phase.movementScrollBlocked = true
 	state.viewerPlayableScrollIds.map.erase("s-2")
 	_broadcast()
@@ -375,7 +375,7 @@ func _test_blessing_detail() -> void:
 		if extra == 3:
 			var temporary: Button = inspect_ui.inventory.scroll_buttons["c9"]
 			check.call(temporary.accessibility_description == Catalog.held_scroll_info(cards[10]).description
-				and temporary.accessibility_description.count("【本场战斗限定】") == 1, "公开临时手牌的读屏包含一次限定标签")
+				and temporary.accessibility_description.count("【临时】") == 1, "公开临时手牌的读屏包含一次限定标签")
 			await _settle_layout()
 			var labels := inspect_ui.get_node("%Blessings").find_children("*", "Label", true, false)
 			check.call(labels[0].get_line_count() == 1, "积卷成锋的加骰与名称同一行")

@@ -70,7 +70,7 @@ static func compose(info: Dictionary, rule: Dictionary, catalog: Dictionary, rul
 			if block.size() != 1 or not card.has("description") or "battleOnly" not in card.get("keywords", []):
 				return ""
 			var tag := "【%s】" % catalog.keywords.battleOnly.label
-			line = "开战时获得 1 张本场限定的同名%s。打出时，%s" % [
+			line = "开战时获得 1 张同名临时%s。打出时，%s" % [
 				card.categoryName, card.description.trim_prefix(tag)]
 		else:
 			line = Values.render(block, rule, rules, catalog.ruleTerms)
@@ -98,7 +98,8 @@ static func mark_keywords(text: String, ids: Array, keywords: Dictionary) -> Str
 			return ""
 		if marked == 1:
 			continue
-		if keyword.get("tag", false):
+		# 跨场景牌可在对应的句子里写出标签，避免把地图代价标到整张牌上。
+		if keyword.get("tag", false) and not text.contains(keyword.label):
 			tags.append("【%s】" % keyword.label)
 			continue
 		for word: String in forms:

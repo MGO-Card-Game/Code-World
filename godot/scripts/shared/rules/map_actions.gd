@@ -305,7 +305,7 @@ func _play_healing_card(player: Dictionary, card: Dictionary, definition: Dictio
 					"to": player.hp, "maxHp": player.maxHp, "reason": "scroll"})
 	if forfeit:
 		draft.phase = {"kind": "turnComplete"}
-	_log("%s使用%s，恢复 %d 点生命%s。" % [player.name, definition.name, int(player.hp) - initial_hp, "，放弃本回合的移动骰" if forfeit else ""])
+	_log("%s使用%s，恢复 %d 点生命%s。" % [player.name, definition.name, int(player.hp) - initial_hp, "，跳过本回合的移动骰" if forfeit else ""])
 	return true
 
 

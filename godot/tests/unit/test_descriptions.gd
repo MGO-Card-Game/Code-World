@@ -7,10 +7,11 @@ const COUNTS := {"scrolls":60, "equipment":88, "blessings":12, "eliteAffixes":8,
 
 # 从 0 计块序号，保留同块数字的顺序与重复次数。逐项语义、实际处理器与用例见 Phase 3 文案清单。
 const LITERALS := {
-	"anywhereDoor#0":"1", "caltrop#0":"1", "disarm#0":"1",
-	"dodge#0":"0", "explosiveTrap#0":"1", "pitfallTrap#0":"1",
-	"pitfallTrap#1":"1", "plunder#0":"1", "remoteDice#0":"1",
-	"shortRangeTeleportCharm#0":"1", "thickArmor#0":"0", "townPortal#0":"1",
+	"anywhereDoor#0":"1", "bodySwap#0":"1", "caltrop#0":"1,1", "disarm#0":"1,1",
+	"dodge#0":"0", "duelContract#0":"1", "explosiveTrap#0":"1", "extortion#0":"1",
+	"moonwalk#0":"1", "pitfallTrap#0":"1", "pitfallTrap#1":"1", "plunder#0":"1,1",
+	"remoteDice#0":"1", "shortRangeTeleportCharm#0":"1", "thickArmor#0":"0",
+	"townPortal#0":"1", "tripwire#0":"1",
 	"ashenIronCuirass#1":"1", "blackSunShard#1":"1,1", "blankTalisman#0":"2,50",
 	"bloodOathRing#0":"50", "bloodthirstyBattleplate#1":"1,2,50", "coldIronSpear#1":"3",
 	"crackedBulwark#1":"1", "dawnHalberd#1":"4", "dragonFang#1":"50,1",
@@ -60,9 +61,10 @@ func run() -> void:
 				_entry(id, item, info, rule)
 				descriptions += 1
 	check.call(total == 214 and descriptions == 213, "全部目录 ID 与技能正文均已覆盖")
-	check.call(raw.keywords.size() == 14 and raw.ruleTerms.size() == 27 and raw.statGrowth.size() == 3
+	check.call(raw.keywords.size() == 9 and raw.ruleTerms.size() == 27 and raw.statGrowth.size() == 3
 		and raw.statGrowth == r.growth.stats, "关键词、规则术语和成长选项齐全")
-	for removed: String in ["compareRolls", "ignoreDefense", "directDamage", "preRollDamage", "damageCap", "selfCost", "damage"]:
+	for removed: String in ["compareRolls", "ignoreDefense", "directDamage", "preRollDamage", "damageCap", "selfCost", "damage",
+			"freeMovement", "normalMovement", "needsTarget", "fixedRoll", "highestFace"]:
 		check.call(not c.keywords.has(removed), "已移除的关键词与通用术语不作标签 " + removed)
 	var sample := {"descriptionBlocks":[{"effect":0, "text":"造成 {amount} 点真实伤害。"}], "keywords":["trueDamage"]}
 	var effect := {"type":"trueDamage", "amount":7}
@@ -136,16 +138,34 @@ func _wording() -> void:
 	for id: String in expected:
 		check.call(c.scrolls[id].description == expected[id], "WO36 生效对象、时机、代价和句末 " + id)
 	for id: String in ["coldIronSpear", "gamekeepersBoots"]:
-		check.call("\n对精英怪、带词条的漫游怪或阶段首领，" in c.equipment[id].description
-			and "eliteOnly" not in c.equipment[id].keywords, "装备补全目标并保留原有关键词 " + id)
+		check.call("\n对【强敌】时，" in c.equipment[id].description and "eliteOnly" in c.equipment[id].keywords,
+			"装备对强敌触发加成 " + id)
+	for id: String in ["decapitationOrder", "headhuntOrder"]:
+		check.call(c.scrolls[id].description.begins_with("仅可对【强敌】使用。"), "卷轴限对强敌使用 " + id)
+	check.call(c.scrolls.frenzy.description == "本次每颗攻击骰【取高】。"
+		and Catalog.cast_summary("frenzy", c.scrolls.frenzy, {}) == "每颗骰取高"
+		and "优先取低" in c.keywords.takeHigh.rule, "狂暴卷轴只写取高，冲突规则见释义")
 	for id: String in ["bloodOathRing", "monsterHunterBlade", "dragonFang"]:
 		check.call("生命低于上限的 50%" in c.equipment[id].description, "严格半血 " + id)
-	check.call("己方攻击选牌前" in c.equipment.dragonFang.description and "本场限定的「巨龙打击」" in c.equipment.dragonFang.description
+	check.call("己方攻击选牌前" in c.equipment.dragonFang.description and "「巨龙打击」的临时副本" in c.equipment.dragonFang.description
 		and "自身生命低于上限的 30%" in c.equipment.namelessKnightArmor.description, "发牌条件与遗甲的独立门槛")
 	check.call(c.equipment.luckySpear.description == "普攻固定掷 2D4。异点取较高值，同点则点数之和 × 2。",
 		"固定骰数量、异点和同点计算顺序")
-	check.call(c.equipment.fateCoin.keywords == ["highestFace"] and "随后应用保底或定点。" in c.equipment.fateCoin.description,
-		"命运硬币只解释保底与定点，不增加规则标签")
+	check.call(c.equipment.fateCoin.keywords.is_empty() and c.equipment.fateCoin.terms == ["highestFace"]
+		and "随后依次应用保底和固定点数效果。" in c.equipment.fateCoin.description, "命运硬币解释处理顺序，最高面只作术语")
+	check.call(c.scrolls.anywhereDoor.description == "【传送】至本阶段任意 1 格。"
+		and c.scrolls.leapForward.description == "沿环路前进 4 格，结算沿途和落点。"
+		and c.scrolls.firstAidBandage.description == "恢复 3 点生命。", "地图用牌省略默认代价，区分传送与沿途结算")
+	check.call(c.scrolls.moonwalk.description == "选 1 名玩家（含自己），使其沿环路后退 2 格，仅结算落点。"
+		and c.scrolls.bodySwap.description.begins_with("【跳过移动】选 1 名同区域的其他玩家")
+		and c.scrolls.duelContract.description.begins_with("【跳过移动】选 1 名可参战的其他玩家"), "卡面写明目标和移动例外")
+	check.call(c.scrolls.battlefieldMedicine.description == "恢复 5 点生命。\n地图上使用时【跳过移动】。\n战斗中使用时跳过下次移动骰。",
+		"战地药剂仅在地图说明中标记跳过移动")
+	var fixed := "本次攻防首颗骰固定掷出 4 点（不超过最高面）。"
+	check.call(c.scrolls.crackedDieFaceLock.description == "【临时】" + fixed
+		and c.equipment.crackedDieFace.description.ends_with(fixed)
+		and Catalog.cast_summary("crackedDieFaceLock", c.scrolls.crackedDieFaceLock, {}) == "首颗骰固定掷出 4 点\n不超过最高面",
+		"裂纹骰面的赠牌、装备和亮牌均直接说明固定点数与上限")
 	check.call(c.eliteAffixes.venomous.description == "攻击时，本次伤害 +1。"
 		and c.eliteAffixes.cornered.description == "自身生命低于上限的 50% 时，攻击总值 +3。", "淬毒和濒死反扑")
 	check.call(c.enemies.frostFang.abilities[0].description == "自身生命高于上限的 50% 时，攻击总值 +2。"
@@ -169,12 +189,12 @@ func _instances_and_casts() -> void:
 	var before := item.duplicate(true)
 	var actual := Catalog.equipped_info(item)
 	check.call(actual.forged and actual.description == base.description
-		+ "\n强化 · 攻击 +1\n铭刻 · 开战时获得 1 张本场限定的「力量卷轴」\n湖中女神 · 武器攻击 +1"
+		+ "\n强化 · 攻击 +1\n铭刻 · 开战时获得 1 张「力量卷轴」的临时副本\n湖中女神 · 武器攻击 +1"
 		and item == before and Catalog.equipment_info("sword") == base, "加工和女神加成各占一行，不改原件")
 	var lake := Catalog.equipped_info({"kind":"sword", "lakeAttackBonus":2})
 	check.call(not lake.forged and lake.description == base.description + "\n湖中女神 · 武器攻击 +2", "女神单独加成不点亮锻造标记")
 	var knife := Catalog.equipped_info({"kind":"sigilCarversKnife", "inscription":"might"})
-	check.call(knife.description.ends_with("\n铭刻 · 开战时获得 2 张本场限定的「力量卷轴」"), "铭刻读取实际副本数")
+	check.call(knife.description.ends_with("\n铭刻 · 开战时获得 2 张「力量卷轴」的临时副本"), "铭刻读取实际副本数")
 	var traps := {
 		"explosiveTrap":"踩中后失去 6 点生命，至少保留 1 点生命",
 		"paralysisTrap":"踩中后，下个地图回合跳过移动骰\n重复中招不延长，仍可抽牌、出牌和交易",
@@ -183,7 +203,7 @@ func _instances_and_casts() -> void:
 	}
 	for id: String in c.scrolls:
 		var card := Catalog.held_scroll_info({"kind":id, "temporary":true})
-		check.call(card.description.count("【本场战斗限定】") == 1 and card.keywords.count("battleOnly") == 1
+		check.call(card.description.count("【临时】") == 1 and card.keywords.count("battleOnly") == 1
 			and Catalog.detail_text(card).count(c.keywords.battleOnly.rule) == 1, "临时卷轴只加一次限定说明 " + id)
 		var info: Dictionary = c.scrolls[id]
 		if info.mapConfig == "placeTrap":

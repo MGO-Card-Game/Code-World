@@ -191,7 +191,7 @@ func _carvers_knife() -> void:
 	await _settle()
 	var item: Dictionary = game._state.players[hero.id].equipment.front()
 	check.call(forge.detail.text.contains("2 张") and forge.detail.text.contains("寒霜钉")
-		and Catalog.equipped_info(item).description.contains("2 张本场限定的「寒霜钉」"), "收据与装备详情显示相同的铭刻副本")
+		and Catalog.equipped_info(item).description.contains("2 张「寒霜钉」的临时副本"), "收据与装备详情显示相同的铭刻副本")
 	main._on_leave_room()
 
 

@@ -1,6 +1,6 @@
 extends Button
 
-## 整张牌都是命中区，只有上面的卡面升降。效果文字常驻，悬停时另给出关键词释义。
+## 整张牌都是命中区，只有上面的卡面升降。效果文字常驻，悬停时另给出关键词和规则术语释义。
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Art = preload("res://scripts/client/ui/art/victory_art.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
@@ -46,9 +46,9 @@ func _init(id: String) -> void:
 	effect.add_theme_constant_override("line_spacing", 2)
 	_label(effect, Modal.wrapped_description(info), Rect2(15, 201, WIDTH - 30, 76), Palette.TEXT)
 	effect.name = "Effect"
-	tooltip_text = Catalog.detail_text(info) if not info.get("keywords", []).is_empty() else ""
 	accessibility_name = "%s · %s · %s" % [info.name, rarity, info.categoryName]
 	accessibility_description = Catalog.detail_text(info)
+	tooltip_text = accessibility_description if accessibility_description != info.description else ""
 	mouse_entered.connect(_hover.bind(true))
 	mouse_exited.connect(_hover.bind(false))
 	focus_entered.connect(_refresh)

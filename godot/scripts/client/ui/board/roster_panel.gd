@@ -120,7 +120,7 @@ func _input(event: InputEvent) -> void:
 
 func _ready() -> void:
 	hand_count.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.FIELD_BG, Palette.BORDER_WARM, 5))
-	hand_count.tooltip_text = "常驻卷轴 / 手牌上限，战斗临时牌不占位置"
+	hand_count.tooltip_text = "常驻卷轴 / 手牌上限，战斗临时牌不占位置。\n地图用牌默认保留移动骰，例外见牌面和装备说明。"
 	add_child(deal)
 	add_child(cast)
 	add_child(target_cast)
@@ -301,7 +301,9 @@ func _bind_scroll(button: ScrollCardNode, scroll: Dictionary, state: Dictionary,
 		if hint.is_empty():
 			hint = "点击后在地图选择落点" if use.mode == MapUse.Mode.PICK_TILE else "立即使用"
 			if info.mapConfig == "placeTrap":
-				hint = "点击选格放置 · 不消耗移动"
+				hint = "点击选格放置"
+			elif info.needsTarget:
+				hint = "点击后选择玩家"
 		button.tooltip_text = hint
 		button.show_card(info, reason.is_empty(), kind)
 		button.accessibility_name = "%s · %s" % [info.name, info.categoryName]

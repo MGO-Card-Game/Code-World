@@ -135,10 +135,12 @@ func _card_descriptions() -> void:
 					if block.has("grant"):
 						var granted: Dictionary = c.scrolls[block.grant]
 						check.call(granted.name == info.name and "battleOnly" in granted.keywords and not granted.drawable,
-							"同名装备引用本场限定卷轴 " + id)
+							"同名装备引用临时卷轴 " + id)
 			else:
-				check.call(info.replacesMovement == ("replacesMovement" in info.keywords)
-					and info.needsTarget == ("needsTarget" in info.keywords), "移动与目标限制 " + id)
+				check.call((info.replacesMovement or info.forfeitsMovement) == ("replacesMovement" in info.keywords)
+					and info.needsTarget == rule.effects.any(func(e): return e.type == "targetPlayer")
+					and info.forfeitsMovement == rule.effects.any(func(e): return e.type == "forfeitMovement"),
+					"移动代价和选人要求与实际效果一致 " + id)
 	check.call(c.equipment.luckySpear.rarity == "R" and c.equipment.luckySpear.category == "weapon"
 		and c.equipment.luckySpear.description.contains("2D4") and c.equipment.luckySpear.description.contains("之和 × 2"),
 		"幸运之枪显示固定攻击骰和对子倍率")
@@ -185,7 +187,7 @@ func _card_descriptions() -> void:
 	check.call(c.equipment.headwindBoots.rarity == "R" and c.equipment.headwindBoots.description
 		== "移动骰数量 +1。\n生命不高于上限的 50% 时，攻击 +2。", "逆风长靴按新属性与生命条件分行显示")
 	check.call(c.equipment.houndstepBoots.rarity == "SR" and c.equipment.houndstepBoots.description
-		== "每颗移动骰必定取【最高面】。\n同一回合内，移动卷轴与移动骰只能选用一种。", "猎踪靴显示最高面和同回合限制")
+		== "每颗移动骰必定取最高面。\n同一回合内，移动卷轴与移动骰只能选用一种。", "猎踪靴显示最高面和同回合限制")
 	check.call(c.scrolls.lureHornTaunt.description.contains("攻击总值 −2")
 		and not c.equipment.warDrumEarring.description.contains("骰点总值"), "总值修正不改变骰点总值")
 	var changed: Dictionary = r.scrolls.might.duplicate(true)
@@ -215,7 +217,7 @@ func _cast_summaries() -> void:
 		check.call(not map_text.is_empty() and not battle_text.is_empty()
 			and (map_text != battle_text) == info.forfeitsMovement, "出牌摘要仅按场景切换移动代价 " + kind)
 	var med: Dictionary = c.scrolls.battlefieldMedicine
-	check.call(Catalog.cast_summary("battlefieldMedicine", med, {}) == "恢复 5 点生命，放弃本回合的移动骰"
+	check.call(Catalog.cast_summary("battlefieldMedicine", med, {}) == "恢复 5 点生命，跳过本回合的移动骰"
 		and Catalog.cast_summary("battlefieldMedicine", med, {"battle":true}) == "恢复 5 点生命，跳过下次移动骰", "急救代价逐字保留")
 	check.call(Catalog.cast_summary("anywhereDoor", c.scrolls.anywhereDoor, {"landing":"营地"}) == "传送至营地"
 		and Catalog.cast_summary("leapForward", c.scrolls.leapForward, {"landing":"营地"}) == "前往营地", "传送和沿途移动显示各自落点")

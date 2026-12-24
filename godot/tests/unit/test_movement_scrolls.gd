@@ -200,8 +200,8 @@ func _chain() -> void:
 	var game := _game()
 	for id: String in c.scrolls:
 		if c.scrolls[id].group == "movement":
-			check.call(not c.scrolls[id].replacesMovement and "freeMovement" in r.scrolls[id].keywords,
-				"移动牌的规则和牌面都保留掷骰机会 " + id)
+			check.call(not c.scrolls[id].replacesMovement and not c.scrolls[id].forfeitsMovement,
+				"移动卷轴默认保留掷骰机会 " + id)
 	for i in range(2, 31):
 		game._state.map.tiles[i].type = "spring"
 	var player: Dictionary = game._state.players[A]

@@ -2,6 +2,7 @@ extends "res://scripts/client/ui/common/phase_modal.gd"
 
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
+const Quote = preload("res://scripts/client/ui/shop/forge_quote.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Stage = preload("res://scripts/client/ui/shop/forge_stage.gd")
@@ -107,6 +108,12 @@ func _ready() -> void:
 	wallet.add_theme_font_size_override("font_size", 24)
 	header.add_child(wallet)
 	header.move_child(minimize, -1)
+	_build_slots()
+	_build_preview()
+	_build_footer()
+
+
+func _build_slots() -> void:
 	column.add_child(slots)
 	slots.add_theme_constant_override("separation", 8)
 	for key: String in CATEGORIES:
@@ -127,6 +134,9 @@ func _ready() -> void:
 		_tabs.add_child(button)
 		button.pressed.connect(_mode.bind(button == inscribe))
 	enhance.text = "强化"
+
+
+func _build_preview() -> void:
 	column.add_child(stage)
 	_panel.size_flags_vertical = SIZE_EXPAND_FILL
 	_panel.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.FIELD_BG, Palette.BORDER_WARM, 9))
@@ -142,6 +152,9 @@ func _ready() -> void:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		copy.add_child(label)
 	preview.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+
+
+func _build_footer() -> void:
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 6)
 	column.add_child(footer)
@@ -232,9 +245,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 		phase_key = []
 		_player = {}
 		_visit = {}
-		_cards.clear()
+		_clear_offer()
 		_gear.clear()
-		_action = {}
 		hide()
 		return
 	_visit = state.phase.forge
@@ -255,19 +267,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 	recycle.disabled = _locked or _player.equipment.is_empty()
 	recycle.tooltip_text = "回收基价提高 %d%%，不占用加工次数" % _rules.economy.equipmentResale.forgePremiumPercent if not _player.equipment.is_empty() else "暂无可回收的装备"
 	minimize.disabled = pending or (done and playback.is_playing())
-	_gear.clear()
-	for item: Dictionary in _player.equipment:
-		var category: String = _rules.equipment[item.kind].category
-		if category in CATEGORIES:
-			_gear[category] = item
-	if changed or _selected not in _gear:
-		_selected = ""
-		_index = 0
-		_engraving = false
-		for category: String in CATEGORIES:
-			if _gear.has(category):
-				_selected = category
-				break
+	_sync_gear(changed)
 	stage.visible = done
 	_panel.modulate.a = 1.0
 	_panel.custom_minimum_size.y = 100 if done else 0
@@ -281,6 +281,22 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 		_receipt(playback)
 	else:
 		_refresh()
+
+
+func _sync_gear(changed: bool) -> void:
+	_gear.clear()
+	for item: Dictionary in _player.equipment:
+		var category: String = _rules.equipment[item.kind].category
+		if category in CATEGORIES:
+			_gear[category] = item
+	if changed or _selected not in _gear:
+		_selected = ""
+		_index = 0
+		_engraving = false
+		for category: String in CATEGORIES:
+			if _gear.has(category):
+				_selected = category
+				break
 
 
 func _wallet(gold: int) -> void:
@@ -316,101 +332,66 @@ func _pick(offset: int) -> void:
 		_refresh()
 
 
-func _refresh() -> void:
+func _clear_offer() -> void:
 	_action = {}
 	_cards.clear()
+	submit.hide()
+	submit.text = ""
+	inscribe.text = ""
+	materials.hide()
+	for picker: Button in _pickers:
+		picker.text = ""
+		picker.tooltip_text = ""
+		picker.icon = null
+		picker.set_pressed_no_signal(false)
+
+
+func _refresh() -> void:
 	var item: Dictionary = _gear.get(_selected, {})
 	for slot: Slot in slots.get_children():
 		slot.show_item(_gear.get(slot.category, {}), slot.category == _selected, _locked)
-	materials.hide()
-	submit.hide()
 	balance.text = ""
 	preview.add_theme_font_size_override("font_size", 12)
 	preview.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-	speech.text = "每次到店只开一炉，想好再下锤。"
 	_description.text = "" if item.is_empty() else Catalog.equipped_info(item).description.replace("\n", "  ")
 	_description.tooltip_text = _description.text
 	if not _mine:
+		_clear_offer()
 		speech.text = "这炉是给另一位旅者准备的。"
 		preview.text = "等待%s选择" % _player.name
 		detail.text = "每次停留可强化或铭刻一件装备。"
 		return
 	if item.is_empty():
+		_clear_offer()
+		speech.text = Quote.DEFAULT_SPEECH
 		preview.text = "还没有可锻造的装备"
 		detail.text = "穿上武器、防具或鞋具再来吧。饰品无法锻造。"
 		return
-	for card: Dictionary in _player.scrolls:
-		if Forge.inscription_price(item, card, _rules) > 0:
-			_cards.append(card)
+	materials.hide()
+	submit.hide()
+	var quote := Quote.new(_player, item, _engraving, _index, _rules)
+	_cards = quote.cards
+	_index = quote.index
 	enhance.set_pressed_no_signal(not _engraving)
 	inscribe.set_pressed_no_signal(_engraving)
-	enhance.disabled = _locked or not _rules.equipment[item.kind].get("canEnhance", true)
-	inscribe.disabled = _locked or _selected not in _rules.forge.inscriptions
-	inscribe.text = "铭刻 · %d 张可用" % _cards.size() if _selected in _rules.forge.inscriptions else "鞋具无法铭刻"
-	_action = {"type": "forgeEquipment", "equipmentId": item.instanceId}
+	enhance.disabled = _locked or not quote.can_enhance
+	inscribe.disabled = _locked or not quote.can_inscribe
+	inscribe.text = "铭刻 · %d 张可用" % _cards.size() if quote.can_inscribe else "鞋具无法铭刻"
 	if not _engraving:
-		_preview_enhancement(item)
-		return
-	if _cards.is_empty():
-		preview.text = "没有可用的%s卷轴" % ("攻击" if _selected == "weapon" else "防守")
-		detail.text = "需要一张 N 或 R 级常规卷轴。已铭刻的同名卷轴不能重复使用。"
-		return
-	_index = clampi(_index, 0, _cards.size() - 1)
-	_show_materials(item)
-	var card := _cards[_index]
-	var info := Catalog.scroll_info(card.kind)
-	var old: String = Catalog.scroll_name(item.inscription) if item.has("inscription") else "空槽"
-	preview.text = "%s → %s    消耗 1 张，每场开战时获得 %d 张临时副本。" % [
-		old, info.name, Forge.Progress.inscription_copies(item, _rules)]
-	detail.text = info.description
-	var rarity := Forge.Progress.rarity(item, _rules)
-	var cost := Forge.inscription_price(item, card, _rules)
-	var base: int = _rules.forge.inscriptionBasePrices[info.rarity]
-	speech.text = "%s 级卷轴 %d 金币，" % [info.rarity, base]
-	speech.text += "%s 级装备加收 %d 金币。" % [rarity, cost - base] if cost > base else "%s 级装备不加价。" % rarity
-	for worn: Dictionary in _player.equipment:
-		var blocked: Array = _rules.equipment[worn.kind].get("effects", {}).get("blockedScrollTimings", [])
-		if _rules.scrolls[card.kind].timings[0] in blocked:
-			speech.text = "穿着%s时，这张卷轴用不了。" % Catalog.equipment_info(worn.kind).name
-			break
-	_action.operation = "inscribe"
-	_action.scrollId = card.instanceId
-	_offer("确认覆盖" if item.has("inscription") else "确认铭刻", cost)
+		preview.add_theme_font_size_override("font_size", 24)
+	elif not _cards.is_empty():
+		_show_materials()
+	preview.text = quote.preview
+	detail.text = quote.detail
+	speech.text = quote.speech
+	if not quote.preview_rarity.is_empty():
+		preview.add_theme_color_override("font_color", Palette.RARITY_LINE[quote.preview_rarity])
+	_action = quote.action
+	if not _action.is_empty():
+		_offer(quote.caption, quote.cost)
 
 
-func _preview_enhancement(item: Dictionary) -> void:
-	var offer := Forge.enhancement_offer(item, _rules)
-	var info: Dictionary = _rules.equipment[item.kind]
-	preview.add_theme_font_size_override("font_size", 24)
-	preview.text = Catalog.enhancement_text(_selected)
-	if offer.is_empty():
-		if not info.get("canEnhance", true):
-			preview.text = "%s · 不可强化" % info.name
-			detail.text = "此武器只能铭刻。可选择一张 N 或 R 级攻击卷轴。"
-		elif info.has("evolvedFrom"):
-			preview.text = "%s · 已满级" % info.name
-			detail.text = "已完成进化，仍可铭刻 N 或 R 级卷轴。"
-		else:
-			detail.text = "此装备已强化，无法重复强化。"
-		return
-	_action.operation = "enhance"
-	var evolves: bool = offer.item.kind != item.kind
-	if info.has("evolvesTo"):
-		var next: Dictionary = _rules.equipment[offer.item.kind]
-		var bonus := Catalog.enhancement_text(_selected, offer.item.enhanceLevel)
-		preview.text = "%s → %s   %s" % [offer.fromRarity, offer.toRarity, next.name]
-		preview.add_theme_color_override("font_color", Palette.RARITY_LINE[offer.toRarity])
-		if evolves:
-			speech.text = "最后一锤，唤醒刀中之鬼。"
-			detail.text = "进化后累计%s，普通攻击时对方防御总值减半，向下取整。保留铭刻。" % bonus
-		else:
-			detail.text = "第 %d 次强化后累计%s。第三次强化时进化为里·鬼切。" % [offer.item.enhanceLevel, bonus]
-	else:
-		detail.text = "此装备只可强化一次。强化随装备保留，与铭刻共存。"
-	_offer("确认进化" if evolves else "确认强化", offer.cost)
-
-
-func _show_materials(item: Dictionary) -> void:
+func _show_materials() -> void:
 	materials.show()
 	var start := _index / PAGE_SIZE * PAGE_SIZE
 	previous.visible = _cards.size() > PAGE_SIZE
@@ -424,7 +405,7 @@ func _show_materials(item: Dictionary) -> void:
 			continue
 		var card := _cards[start + i]
 		var info := Catalog.scroll_info(card.kind)
-		button.text = "%s\n%s · %d 金币" % [info.name, info.rarity, Forge.inscription_price(item, card, _rules)]
+		button.text = "%s\n%s · %d 金币" % [info.name, info.rarity, card.price]
 		button.icon = Sprites.scroll_thumbnail(card.kind)
 		button.tooltip_text = Catalog.detail_text(info)
 		button.disabled = _locked
@@ -441,10 +422,14 @@ func _offer(caption: String, cost: int) -> void:
 
 
 func _receipt(playback: Playback) -> void:
-	submit.hide()
-	materials.hide()
+	_clear_offer()
 	var receipt: Dictionary = _visit.receipt
-	if not _gear.values().any(func(gear): return gear.instanceId == receipt.equipmentId):
+	var item := {}
+	for gear: Dictionary in _gear.values():
+		if gear.instanceId == receipt.equipmentId:
+			item = gear
+			break
+	if item.is_empty():
 		# 加工后也可回收，保留本次加工凭据，避免再次开炉。
 		stage.hide()
 		_panel.size_flags_vertical = SIZE_EXPAND_FILL
@@ -453,32 +438,33 @@ func _receipt(playback: Playback) -> void:
 		detail.text = "本次加工已完成，仍可回收其他装备。"
 		balance.text = "已支付 %d 金币" % receipt.cost
 		return
-	for item: Dictionary in _gear.values():
-		if item.instanceId == receipt.equipmentId:
-			var info := Catalog.equipped_info(item)
-			var engraved: bool = receipt.operation == "inscribe"
-			stage.present(item.kind, engraved, receipt.get("evolvedFrom", ""))
-			preview.add_theme_font_size_override("font_size", 24)
-			if stage.evolving:
-				_evolution_caption(false)
-				break
-			preview.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-			preview.text = "%s · %s" % [info.name, "铭刻完成" if engraved else "强化完成"]
-			if engraved:
-				detail.text = "每场开战时获得 %d 张本场限定的「%s」。" % [
-					Forge.Progress.inscription_copies(item, _rules), Catalog.scroll_name(item.inscription)]
-				if receipt.has("replaced"):
-					detail.text += "已覆盖「%s」。" % Catalog.scroll_name(receipt.replaced)
-			elif receipt.has("enhanceLevel"):
-				preview.text = "%s → %s   %s" % [receipt.fromRarity, receipt.toRarity, info.name]
-				preview.add_theme_color_override("font_color", Palette.RARITY_LINE[info.rarity])
-				detail.text = "累计%s  ·  强化 %d 次" % [Catalog.enhancement_text(info.category, receipt.enhanceLevel), receipt.enhanceLevel]
-			else:
-				detail.text = Catalog.enhancement_text(info.category)
-			break
+	_show_receipt_item(item, receipt)
 	balance.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	balance.text = "已支付 %d 金币" % receipt.cost
 	animate(playback.queue.current_event(), playback.queue.progress())
+
+
+func _show_receipt_item(item: Dictionary, receipt: Dictionary) -> void:
+	var info := Catalog.equipped_info(item)
+	var engraved: bool = receipt.operation == "inscribe"
+	stage.present(item.kind, engraved, receipt.get("evolvedFrom", ""))
+	preview.add_theme_font_size_override("font_size", 24)
+	if stage.evolving:
+		_evolution_caption(false)
+		return
+	preview.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+	preview.text = "%s · %s" % [info.name, "铭刻完成" if engraved else "强化完成"]
+	if engraved:
+		detail.text = "每场开战时获得 %d 张本场限定的「%s」。" % [
+			Forge.Progress.inscription_copies(item, _rules), Catalog.scroll_name(item.inscription)]
+		if receipt.has("replaced"):
+			detail.text += "已覆盖「%s」。" % Catalog.scroll_name(receipt.replaced)
+	elif receipt.has("enhanceLevel"):
+		preview.text = "%s → %s   %s" % [receipt.fromRarity, receipt.toRarity, info.name]
+		preview.add_theme_color_override("font_color", Palette.RARITY_LINE[info.rarity])
+		detail.text = "累计%s  ·  强化 %d 次" % [Catalog.enhancement_text(info.category, receipt.enhanceLevel), receipt.enhanceLevel]
+	else:
+		detail.text = Catalog.enhancement_text(info.category)
 
 
 func animate(event: Dictionary, progress: float) -> void:

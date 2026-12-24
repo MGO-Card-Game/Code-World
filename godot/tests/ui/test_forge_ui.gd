@@ -1,5 +1,6 @@
 extends "res://tests/support/client_scene_case.gd"
 
+const Quote = preload("res://scripts/client/ui/shop/forge_quote.gd")
 const Tiles = preload("res://scripts/shared/rules/tiles.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
@@ -44,10 +45,24 @@ func run() -> void:
 		and Art.backdrop("mountainside").resource_path.ends_with("snow_market.png"), "原白胡子店主和炉火留给铁匠，山腰商栈使用独立素材")
 	check.call(forge.submit.text.contains("140") and forge.balance.text.contains("100") and forge.preview.text == "攻击 +1",
 		"SR 武器强化前预览价格、效果和余额")
+	var original := hero.duplicate(true)
+	var weapon: Dictionary = forge._gear.weapon
+	var choice := Quote.new(hero, weapon, true, 2, game._data)
+	check.call(choice.cards.size() == 4 and choice.cards[2].price == choice.cost and choice.cost == 140
+		and choice.action == {"type":"forgeEquipment", "equipmentId":weapon.instanceId,
+			"operation":"inscribe", "scrollId":hero.scrolls[2].instanceId} and hero == original,
+		"铭刻材料、确认价和实例使用同一份报价，预览不扣款")
+	Pointer.click_button(forge.inscribe)
+	await _settle()
+	check.call(forge.materials.is_visible_in_tree() and not forge._pickers[0].text.is_empty(), "换席前确实展示本席材料")
 	var observer := game.view_for("player1")
 	forge.set_game_state(observer, "player1", main.playback)
 	check.call(not forge.submit.visible and not forge.inscribe.is_visible_in_tree() and not forge.leave.visible
 		and forge._cards.is_empty(), "旁观者不能操作铁匠铺，也看不到选材")
+	check.call(forge._action.is_empty() and forge.inscribe.text.is_empty() and forge.submit.text.is_empty()
+		and forge._pickers.all(func(button: Button) -> bool:
+		return button.text.is_empty() and button.tooltip_text.is_empty() and button.icon == null),
+		"换到旁观席清除上一席材料和待交动作")
 	var limited := game.view_for(hero.id)
 	limited.players[hero.id].gold = 139
 	forge.set_game_state(limited, hero.id, main.playback)

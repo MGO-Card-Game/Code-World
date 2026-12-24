@@ -1,7 +1,6 @@
 extends RefCounted
 
 const Random = preload("res://scripts/shared/rules/random.gd")
-const Types = preload("res://scripts/shared/rules/types.gd")
 
 
 static func generate_map(seed_value: int, rules: Dictionary) -> Dictionary:
@@ -68,7 +67,7 @@ static func _make_type_pool(rules: Dictionary, capacity: int, rng: Dictionary) -
 			pool[j] = saved
 		var streak := 0
 		for kind: String in pool:
-			streak = streak + 1 if Types.is_combat_tile(kind, rules.combatTypes) else 0
+			streak = streak + 1 if kind in rules.combatTypes else 0
 			if streak == 3:
 				break
 		if streak < 3:
@@ -81,11 +80,11 @@ static func _make_type_pool(rules: Dictionary, capacity: int, rng: Dictionary) -
 static func _arrange_remaining(pool: Array, rng: Dictionary, combat_types: Array) -> Array:
 	var result := []
 	var streak := 0
-	var battles := pool.filter(func(kind: String) -> bool: return Types.is_combat_tile(kind, combat_types)).size()
+	var battles := pool.filter(func(kind: String) -> bool: return kind in combat_types).size()
 	while not pool.is_empty():
 		var candidates := []
 		for i in pool.size():
-			var is_battle := Types.is_combat_tile(pool[i], combat_types)
+			var is_battle: bool = pool[i] in combat_types
 			var next_streak := streak + 1 if is_battle else 0
 			var battles_left := battles - int(is_battle)
 			var others_left := pool.size() - 1 - battles_left
@@ -93,8 +92,9 @@ static func _arrange_remaining(pool: Array, rng: Dictionary, combat_types: Array
 				candidates.append(i)
 		var kind: String = pool.pop_at(candidates[Random.index(rng, candidates.size())])
 		result.append(kind)
-		streak = streak + 1 if Types.is_combat_tile(kind, combat_types) else 0
-		battles -= int(Types.is_combat_tile(kind, combat_types))
+		var picked_battle := kind in combat_types
+		streak = streak + 1 if picked_battle else 0
+		battles -= int(picked_battle)
 	return result
 
 

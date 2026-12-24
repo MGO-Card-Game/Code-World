@@ -2,6 +2,7 @@ class_name ContentCatalog
 extends RefCounted
 
 const CATALOG_PATH := "res://data/content_catalog.json"
+const CastSummary = preload("res://scripts/shared/data/scroll_cast_summary.gd")
 const CardDescription = preload("res://scripts/shared/data/card_description.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Progress = preload("res://scripts/shared/data/equipment_progress.gd")
@@ -42,6 +43,16 @@ static func held_scroll_info(card: Dictionary) -> Dictionary:
 		return info
 	var tag := "【%s】" % keyword_info("battleOnly").label
 	return info.merged({"description": tag + info.description, "keywords": ["battleOnly"] + info.keywords}, true)
+
+
+## 只给投掷摘要传入当前武器、品质和对应伤害。加工品质与结算共用同一个读取入口。
+static func cast_summary(kind: String, info: Dictionary, context: Dictionary, equipment: Array = []) -> String:
+	var data := Rules.load_rules()
+	var effects: Array = data.scrolls.get(kind, {}).get("effects", [])
+	if effects.size() == 1 and effects[0].type == "weaponThrow":
+		var hit := Progress.weapon_throw({"equipment":equipment}, effects[0], data)
+		context = context.merged({"weapon":hit}, true)
+	return CastSummary.compose(info, effects, context, load_catalog())
 
 
 static func scroll_name(kind: String) -> String:

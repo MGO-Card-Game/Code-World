@@ -21,6 +21,7 @@ func run() -> void:
 				check.call(item.rarity in r.rarity.order or special, "特殊稀有度仅限非随机卷轴 " + id)
 	_same_ids(r.pools.scrolls, c.scrolls.keys().filter(func(id): return c.scrolls[id].drawable), "常规卷轴")
 	_utility_scrolls()
+	_cast_summaries()
 	var drawable: Array = r.equipment.keys().filter(func(id): return r.equipment[id].get("drawable", true))
 	_same_ids(r.pools.equipment, drawable, "装备池")
 	_same_ids(drawable, c.equipment.keys().filter(func(id): return c.equipment[id].get("drawable", true)), "目录可抽取装备")
@@ -190,6 +191,33 @@ func _card_descriptions() -> void:
 	check.call(Catalog.CardDescription.compose(c.equipment.shadowlessSword, r.equipment.shadowlessSword, c,
 		r.merged({"handlers":hooks}, true)).contains("【额外伤害】 +8"),
 		"处理器数值随规则自动同步")
+
+
+func _cast_summaries() -> void:
+	var before: Dictionary = c.scrolls.duplicate(true)
+	var rules_before: Dictionary = r.scrolls.duplicate(true)
+	for kind: String in c.scrolls:
+		var info: Dictionary = c.scrolls[kind]
+		var effects: Array = r.scrolls[kind].effects
+		var map_text := Catalog.CastSummary.compose(info, effects, {"battle":false}, c)
+		var battle_text := Catalog.CastSummary.compose(info, effects, {"battle":true}, c)
+		check.call(not map_text.is_empty() and not battle_text.is_empty()
+			and (map_text != battle_text) == info.forfeitsMovement, "出牌摘要仅按场景切换移动代价 " + kind)
+	var med: Dictionary = c.scrolls.battlefieldMedicine
+	check.call(Catalog.cast_summary("battlefieldMedicine", med, {}) == "恢复 5 点生命，放弃本回合的移动骰"
+		and Catalog.cast_summary("battlefieldMedicine", med, {"battle":true}) == "恢复 5 点生命，跳过下次移动骰", "急救代价逐字保留")
+	check.call(Catalog.cast_summary("anywhereDoor", c.scrolls.anywhereDoor, {"landing":"营地"}) == "传送至营地"
+		and Catalog.cast_summary("leapForward", c.scrolls.leapForward, {"landing":"营地"}) == "前往营地", "传送和沿途移动显示各自落点")
+	var weapon := [{"kind":"oniBlade", "enhanceLevel":2}]
+	var context := {"battle":true}
+	check.call(Catalog.cast_summary("bruteThrow", c.scrolls.bruteThrow, context, weapon) == "鬼切 · SR\n直接伤害 7，保留武器"
+		and Catalog.cast_summary("bruteThrow", c.scrolls.bruteThrow, context) == "需装备武器"
+		and context == {"battle":true} and weapon == [{"kind":"oniBlade", "enhanceLevel":2}], "投掷读取当下品质，不缓存上一位的武器")
+	check.call(Catalog.cast_summary("frostNail", c.scrolls.frostNail, {}) == "攻击 +2。对方下次攻击骰上限 −2",
+		"有句号的多行效果回退保持展开输出")
+	check.call(Catalog.CastSummary.compose({"description":"本次甲效果\n乙效果。"}, [], {}, {}) == "甲效果\n乙效果",
+		"新效果回退保留缺少标点的行间边界")
+	check.call(c.scrolls == before and r.scrolls == rules_before, "摘要不改变卡面与规则")
 
 
 func _integer(value: Variant) -> bool:

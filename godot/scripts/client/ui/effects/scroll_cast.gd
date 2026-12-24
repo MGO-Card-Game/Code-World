@@ -3,7 +3,6 @@ extends Control
 ## 地图和战斗共用的亮牌层。所有位置由事件进度计算，不另开定时器或提交操作。
 const Card = preload("res://scripts/client/ui/common/scroll_card.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
-const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
@@ -132,61 +131,23 @@ func remember_origins(state: Dictionary, hand: Control, buttons: Dictionary) -> 
 
 
 func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: Playback, cast: Dictionary = {}) -> String:
+	var context := {"battle":_battle}
 	if info.get("mapConfig") == "placeTrap":
 		if cast.get("type") == "trapTriggered":
-			return Catalog.trap_effect(info).replace("。", "\n")
-		for ev: Dictionary in playback.queue.pending_events():
-			if ev.type == "trapPlaced" and ev.kind == kind:
-				return "放在第 %d 格 · %s" % [ev.tileIndex, state.map.tiles[ev.tileIndex].label]
-	if not _battle and info.get("group") == "movement":
+			context.trapEffect = Catalog.trap_effect(info)
+		else:
+			for ev: Dictionary in playback.queue.pending_events():
+				if ev.type == "trapPlaced" and ev.kind == kind:
+					context.trapIndex = ev.tileIndex
+					context.landing = state.map.tiles[ev.tileIndex].label
+					break
+	elif not _battle and info.get("group") == "movement":
 		for ev: Dictionary in playback.queue.pending_events():
 			if ev.type == "playerMoved" and ev.playerId == _event.playerId:
-				var tile: Dictionary = state.map.tiles[int(ev.to)]
-				var verb := "传送至" if "skipsPath" in info.get("keywords", []) else "前往"
-				return verb + str(tile.label)
-	# 三张同时亮牌时每张只有 126 像素，跨阶段代价按当前场景显示。
-	var rules: Array = Rules.load_rules().scrolls.get(kind, {}).get("effects", [])
-	if info.get("forfeitsMovement", false):
-		var cost := "跳过下次移动骰" if _battle else "放弃本回合的移动骰"
-		return "恢复 %d 点生命，%s" % [rules[0].amount, cost]
-	if rules.size() == 2 and rules[0].type == "heal" and rules[1].type == "dieSidesBonus":
-		var role := "攻击" if info.category == "attack" else "防御"
-		return "恢复 %d 点生命\n本回合%s骰上限 +%d" % [rules[0].amount, role, rules[1].value]
-	if rules.size() == 2 and rules[0].type == "dieSidesBonus" and rules[1].type == "postRoundSelfHpLoss":
-		return "本次骰子上限 +%d\n轮末若战斗继续\n自损 %d 点生命" % [rules[0].value, rules[1].amount]
-	if rules.size() == 2 and rules[0].type == "extraDice" and rules[1].type == "bonusDamageOnMaxRoll":
-		return "攻击骰 +%d 颗\n任一骰掷出最高面\n额外伤害 +%d（一次）" % [rules[0].count, rules[1].amount]
-	if rules.size() == 2 and rules[0].type == "maxRoll" and rules[1].type == "flatBonus":
-		return "攻击或防御 +%d\n首颗骰取最高面" % rules[1].value
-	if rules.size() == 1:
-		var rule: Dictionary = rules[0]
-		match rule.type:
-			"heal": return "恢复 %d 点生命" % rule.amount
-			"rollTwice": return "每颗骰取高，黑铁巨剑仍取低" if "takeLow" in info.keywords else "每颗骰取高"
-			"extraDice": return "多掷 %d 颗骰" % rule.count
-			"minimumRoll": return "每颗骰保底 %d" % rule.value
-			"fixedRoll": return "首颗骰定点 %d" % rule.value
-			"maxRoll": return "首颗骰取最高面"
-			"damageReduction": return "攻防伤害 −%d" % rule.amount
-			"directDamage", "preRollDamage": return "%s %d" % [Catalog.keyword_info(rule.type).label, rule.amount]
-			"weaponThrow":
-				var player: Dictionary = state.get("players", {}).get(cast.get("playerId", ""), {})
-				var hit := Catalog.Progress.weapon_throw(player, rule, Rules.load_rules())
-				if hit.is_empty():
-					return "需装备武器"
-				return "%s · %s\n直接伤害 %d，保留武器" % [Catalog.equipment_info(hit.kind).name, hit.rarity, hit.amount]
-			"mutualHpLoss": return "双方各扣 %d 点生命" % rule.amount
-			"dieSides": return "基础面数改为 %d" % rule.sides
-			"targetPlayer":
-				match rule.apply.type:
-					"pushBack": return "后退 %d 格，触发落点" % rule.apply.distance
-					"forceDiscardScroll": return "令对手弃一张牌"
-					"stealRandomScroll": return "随机抽取对手一张牌"
-					"swapPositions": return "与对手交换位置"
-					"startPvpBattle": return "向对手发起决斗"
-					"stealGold": return "抢走对手 %d 金币" % rule.apply.amount
-	var text: String = info.get("description", "")
-	return text.replace("\n", "").trim_prefix("本次").trim_suffix("。")
+				context.landing = state.map.tiles[int(ev.to)].label
+				break
+	var owner: Dictionary = state.get("players", {}).get(cast.get("playerId", ""), {})
+	return Catalog.cast_summary(kind, info, context, owner.get("equipment", []))
 
 
 ## 从当前回合已经播完的事件还原，长帧跨牌、重复广播都不会增减张数。

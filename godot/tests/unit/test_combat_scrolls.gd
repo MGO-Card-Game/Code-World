@@ -81,6 +81,9 @@ func _dice_scrolls() -> void:
 	var hit := _dice_duel(["reverseScale"], [], 7)
 	check.call(hit.attackRolled.dice == [1, 1, 6] and hit.battleDamage.amount == 6
 		and hit.attackRolled.flatBonus == 0, "末颗最高面也触发逆鳞，额外伤害不加到攻击总值")
+	for guard in ["dodge", "thickArmor"]:
+		var reduced := _dice_duel([], [guard], 1)
+		check.call(reduced.battleDamage.amount == 0, guard + " 减伤不产生负伤害")
 	var multiple := _dice_duel(["reverseScale"], ["dodge"], 56)
 	check.call(multiple.attackRolled.dice == [1, 6, 6] and multiple.battleDamage.amount == 3
 		and multiple.log.count("逆鳞触发") == 1, "多颗最高面只加一次，仍被闪避减免")

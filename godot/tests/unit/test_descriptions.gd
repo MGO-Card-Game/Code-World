@@ -119,6 +119,7 @@ func _invalid(raw: Dictionary) -> void:
 	var changed := r.duplicate(true)
 	changed.handlers["enemies.bioSlug.effects.beforeDamage"].parameters["body.body[0].test.right"] = 5
 	check.call(Values.Encounter.enemy(changed, "bioSlug", "beforeDamage").is_empty(), "阈值与截断值分离时不能仍写成单一伤害上限")
+	changed = r.duplicate(true)
 	changed.scrolls.might.effects[0].erase("value")
 	var errors := PackedStringArray()
 	check.call(Text.expand(raw, changed, errors).is_empty() and errors == PackedStringArray(["scrolls.might"]),

@@ -12,6 +12,8 @@ func run() -> void:
 	_cunning()
 	_flesh_attacks()
 	_bear_rage()
+	_thresholds()
+	_dragon_strike()
 
 
 func _monster(kind: String, affix := "") -> BattleRound:
@@ -155,3 +157,45 @@ func _bear_rage() -> void:
 	var attacks: Array = duel.state.lastEvents.filter(func(e): return e.type == "attackRolled")
 	check.call(attacks.size() == 1 and attacks[0].base == 5 and attacks[0].flatBonus == 2 and attacks[0].total == 8
 		and attacks[0].sides == 6, "激怒只叠加一次已用卷轴数量，基础 5 加激怒 2 加骰点 1")
+
+
+func _thresholds() -> void:
+	for sample: Array in [["wolf", "cornered", "attack", 3], ["frostWraith", "", "defense", 2],
+			["watcherWyvern", "", "attack", 2], ["frostFang", "", "attack", 2]]:
+		var duel := _monster(sample[0], sample[1])
+		duel.enemy_stats.maxHp = 60
+		for hp in [29, 30, 31]:
+			duel.battle.hpB = hp
+			var mods := BattleRound.new_roll_modifiers()
+			var active: bool = hp > 30 if sample[0] == "frostFang" else hp < 30
+			check.call(duel._enemy_hooks("beforeRoll", {"dieKind":sample[2], "modifiers":mods})
+				and mods.flatBonus == (sample[3] if active else 0), "半血等号不触发 " + sample[0] + " " + str(hp))
+
+
+func _dragon_strike() -> void:
+	for hp: int in [70, 69, 40, 39]:
+		for defense: int in [3, 12]:
+			var state := Game.new(108)._state
+			var hero: Dictionary = state.players[A]
+			hero.baseDefense = defense
+			Pve.Resources.grant_equipment(state, hero, r, "ashenIronCuirass")
+			check.call(Pve.start_battle(state, hero, "boss", "dragon", r), "巨龙阶段对照开战")
+			var duel := BattleRound.new(state, r)
+			duel.battle.hpB = hp
+			duel.battle.attacker = "b"
+			state.lastEvents.clear()
+			check.call(duel.resolve(FIXED_ONE, FIXED_ONE.merged({"damageReduction":99})), "巨龙阶段结算")
+			var attack: Dictionary = state.lastEvents.filter(func(e): return e.type == "attackRolled").front()
+			var skills: Array = state.lastEvents.filter(func(e): return e.has("abilitySource"))
+			check.call(attack.flatBonus == (4 if hp < 40 else (2 if hp < 70 else 0))
+				and attack.sides == (8 if hp < 70 else 6) and skills.size() == int(hp < 40),
+				"暴怒与龙击分别严格低于 70 和 40 点 " + str(hp))
+			if hp < 40:
+				check.call(state.lastEvents.find(skills[0]) < state.lastEvents.find(attack)
+					and skills[0].amount == (6 if defense == 3 else 0),
+					"掷骰前先减当前防御且最低为零，再减灰铁胸甲，忽略攻防减伤")
+			var mods := BattleRound.new_roll_modifiers()
+			check.call(duel._enemy_hooks("beforeRoll", {"dieKind":"defense", "modifiers":mods})
+				and mods.flatBonus == (-2 if hp < 70 else 0)
+				and BattleRound.dice_spec({}, duel.battle, r, "defense", mods).y == (6 if hp < 70 else 8),
+				"暴怒调整防御，龙鳞依然生效")

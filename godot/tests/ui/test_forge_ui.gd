@@ -61,7 +61,8 @@ func run() -> void:
 		and forge._cards.is_empty(), "旁观者不能操作铁匠铺，也看不到选材")
 	check.call(forge._action.is_empty() and forge.inscribe.text.is_empty() and forge.submit.text.is_empty()
 		and forge._pickers.all(func(button: Button) -> bool:
-		return button.text.is_empty() and button.tooltip_text.is_empty() and button.icon == null),
+		return button.text.is_empty() and button.tooltip_text.is_empty() and button.accessibility_description.is_empty() and button.icon == null)
+		and forge.submit.accessibility_description.is_empty(),
 		"换到旁观席清除上一席材料和待交动作")
 	var limited := game.view_for(hero.id)
 	limited.players[hero.id].gold = 139
@@ -92,6 +93,9 @@ func run() -> void:
 	Pointer.click_button(forge.slots.get_child(0))
 	await _settle()
 	Pointer.click_button(forge.following)
+	check.call(forge._pickers[0].has_focus() and forge._pickers[0].accessibility_description.contains("伤害")
+		and not forge._pickers[1].visible and forge._pickers[1].tooltip_text.is_empty()
+		and forge._pickers[1].accessibility_description.is_empty(), "翻至末页聚焦当前材料，隐藏按钮清除旧说明")
 	check.call(forge.preview.text.contains("痛击") and forge.submit.text.contains("140")
 		and forge.speech.text.contains("加收 40 金币"), "材料换页显示 SR 武器铭刻 R 卷轴的工费")
 	Pointer.click_button(forge.previous)
@@ -138,6 +142,8 @@ func run() -> void:
 	Pointer.click_button(forge.inscribe)
 	check.call(forge.submit.text.contains("覆盖") and forge.submit.text.contains("80")
 		and forge.preview.text.contains("精准卷轴 → 力量卷轴"), "覆盖原铭刻按新材料与当前装备报价")
+	check.call(forge.preview.text.contains("原铭刻消失") and forge.submit.accessibility_description.contains("精准卷轴 → 力量卷轴")
+		and forge.submit.accessibility_description.contains("原铭刻消失"), "覆盖确认前可见且可读出损失")
 	Pointer.click_button(forge.enhance)
 	main.playback_speed.set_pressed_no_signal(true)
 	main._set_playback_speed(true)
@@ -225,6 +231,19 @@ func _evolution() -> void:
 		Pointer.click_button(forge.enhance)
 		await _settle()
 		if level == 3:
+			var view := game.view_for(seat)
+			var gear: Dictionary = view.players[seat].equipment.front()
+			gear.lakeAttackBonus = 1
+			forge.set_game_state(view, seat, main.playback)
+			await _settle()
+			var desc: Label = forge._description
+			check.call(desc.get_line_count() == 3 and desc.get_visible_line_count() == desc.get_line_count()
+				and desc.accessibility_name == Catalog.equipped_info(gear).description
+				and desc.accessibility_name.contains("铭刻") and desc.accessibility_name.contains("湖中女神")
+				and main.get_global_rect().encloses(forge.get_global_rect()), "里·鬼切的三次强化、铭刻和女神加成完整显示")
+			await _shot("forge-notes")
+			client._publish_local_room()
+			await _settle()
 			check.call(not forge.submit.visible and forge.preview.text.contains("已满级"), "进化后不能再强化")
 		else:
 			var transition: String = ["N → R", "R → SR", "SR → PR"][level]

@@ -45,8 +45,9 @@ func _inscription(player: Dictionary, item: Dictionary, rules: Dictionary) -> vo
 	var card := cards[index]
 	var info := Catalog.scroll_info(card.kind)
 	var old: String = Catalog.scroll_name(item.inscription) if item.has("inscription") else "空槽"
-	preview = "%s → %s    消耗 1 张，每场开战时获得 %d 张临时副本。" % [
-		old, info.name, Forge.Progress.inscription_copies(item, rules)]
+	var cost_text := "消耗 1 张，原铭刻消失" if item.has("inscription") else "消耗 1 张"
+	preview = "%s → %s    %s，每场开战时获得 %d 张临时副本。" % [
+		old, info.name, cost_text, Forge.Progress.inscription_copies(item, rules)]
 	detail = info.description
 	var rarity := Forge.Progress.rarity(item, rules)
 	cost = card.price

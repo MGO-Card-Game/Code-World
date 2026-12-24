@@ -40,6 +40,7 @@ var _mine := false
 var _locked := false
 var _selected := ""
 var _engraving := false
+var _overwriting := false
 var _index := 0
 var _action := {}
 var _revealed := false
@@ -64,6 +65,7 @@ class Slot extends Button:
 		var info := {} if item.is_empty() else Catalog.equipped_info(item)
 		accessibility_name = CATEGORIES[category] + " · " + ("未装备" if gear.is_empty() else info.name + " · " + info.rarity)
 		tooltip_text = "" if item.is_empty() else Catalog.detail_text(info)
+		accessibility_description = tooltip_text
 		queue_redraw()
 
 	func _draw() -> void:
@@ -122,7 +124,6 @@ func _build_slots() -> void:
 		slot.pressed.connect(_select.bind(key))
 	column.add_child(_description)
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_description.max_lines_visible = 3
 	_description.custom_minimum_size.y = 44
 	_description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	column.add_child(_tabs)
@@ -324,6 +325,7 @@ func _page(step: int) -> void:
 	if not _locked:
 		_index = clampi((_index / PAGE_SIZE + step) * PAGE_SIZE, 0, _cards.size() - 1)
 		_refresh()
+		_pickers[_index % PAGE_SIZE].grab_focus()
 
 
 func _pick(offset: int) -> void:
@@ -337,13 +339,19 @@ func _clear_offer() -> void:
 	_cards.clear()
 	submit.hide()
 	submit.text = ""
+	submit.accessibility_description = ""
 	inscribe.text = ""
 	materials.hide()
 	for picker: Button in _pickers:
-		picker.text = ""
-		picker.tooltip_text = ""
-		picker.icon = null
-		picker.set_pressed_no_signal(false)
+		_clear_picker(picker)
+
+
+func _clear_picker(picker: Button) -> void:
+	picker.text = ""
+	picker.tooltip_text = ""
+	picker.accessibility_description = ""
+	picker.icon = null
+	picker.set_pressed_no_signal(false)
 
 
 func _refresh() -> void:
@@ -353,8 +361,10 @@ func _refresh() -> void:
 	balance.text = ""
 	preview.add_theme_font_size_override("font_size", 12)
 	preview.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-	_description.text = "" if item.is_empty() else Catalog.equipped_info(item).description.replace("\n", "  ")
-	_description.tooltip_text = _description.text
+	var info := Catalog.equipped_info(item) if not item.is_empty() else {}
+	_description.text = "" if item.is_empty() else equipment_summary(item.kind, info)
+	_description.tooltip_text = info.get("description", "")
+	_description.accessibility_name = _description.tooltip_text
 	if not _mine:
 		_clear_offer()
 		speech.text = "这炉是给另一位旅者准备的。"
@@ -369,6 +379,7 @@ func _refresh() -> void:
 		return
 	materials.hide()
 	submit.hide()
+	submit.accessibility_description = ""
 	var quote := Quote.new(_player, item, _engraving, _index, _rules)
 	_cards = quote.cards
 	_index = quote.index
@@ -388,7 +399,12 @@ func _refresh() -> void:
 		preview.add_theme_color_override("font_color", Palette.RARITY_LINE[quote.preview_rarity])
 	_action = quote.action
 	if not _action.is_empty():
+		var overwrite := _engraving and item.has("inscription")
+		if _overwriting != overwrite:
+			_overwriting = overwrite
+			Palette.style_primary_button(submit, 12, overwrite)
 		_offer(quote.caption, quote.cost)
+		submit.accessibility_description = "%s · %s。%s" % [info.name, preview.text.trim_suffix("。"), balance.text]
 
 
 func _show_materials() -> void:
@@ -402,12 +418,14 @@ func _show_materials() -> void:
 		var button := _pickers[i]
 		button.visible = start + i < _cards.size()
 		if not button.visible:
+			_clear_picker(button)
 			continue
 		var card := _cards[start + i]
 		var info := Catalog.scroll_info(card.kind)
 		button.text = "%s\n%s · %d 金币" % [info.name, info.rarity, card.price]
 		button.icon = Sprites.scroll_thumbnail(card.kind)
 		button.tooltip_text = Catalog.detail_text(info)
+		button.accessibility_description = button.tooltip_text
 		button.disabled = _locked
 		button.set_pressed_no_signal(start + i == _index)
 

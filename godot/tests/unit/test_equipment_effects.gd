@@ -20,6 +20,7 @@ func run() -> void:
 	for rules: Dictionary in [r, changed]:
 		data = rules
 		seen.clear()
+		_grants()
 		_targets_and_hp()
 		_opening_and_costs()
 		_faces_and_memory()
@@ -41,6 +42,20 @@ func _effect(id: String, timing: String, extra: Dictionary = {}, item: Dictionar
 
 func _before(id: String, role: String, item: Dictionary = {}, extra: Dictionary = {}) -> Dictionary:
 	return _effect(id, "beforeRoll", extra.merged({"dieKind":role}), item).modifiers
+
+
+func _grants() -> void:
+	var total := 0
+	for id: String in c.equipment:
+		for block: Dictionary in c.equipment[id].descriptionBlocks:
+			if not block.has("grant"):
+				continue
+			var granted := []
+			_effect(id, "onBattleStart", {"grantBattleScroll":func(kind): granted.append(kind)})
+			check.call(granted == [block.grant] and "开战时获得 1 张本场限定的同名" in c.equipment[id].description,
+				"开战实际赠牌与同名卷轴说明一致 " + id)
+			total += 1
+	check.call(total == 5, "同名牌生成行逐件核对")
 
 
 func _targets_and_hp() -> void:

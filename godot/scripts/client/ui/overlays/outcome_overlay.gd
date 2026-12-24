@@ -128,6 +128,12 @@ func _arrange(kind: String, state: Dictionary, player: Dictionary, choice: Dicti
 		queue_redraw()
 
 
+func needs_pending_refresh() -> bool:
+	return not phase_key.is_empty() and phase_key[0] in [
+		"scrollDiscardChoice", "pvpPenalty", "statGrowthChoice", "bossGateChoice", "pveReward",
+	]
+
+
 func set_game_state(state: Dictionary, viewer: String, playback: Playback, router: Router, can_restart: bool = false, kills: Dictionary = {}, pending := false) -> void:
 	var kind: String = "" if state.is_empty() else state.phase.kind
 	var decision: Dictionary

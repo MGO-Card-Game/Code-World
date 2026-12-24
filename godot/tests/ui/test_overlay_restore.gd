@@ -2,6 +2,7 @@ extends "res://tests/support/map_phase_case.gd"
 
 func run() -> void:
 	_test_phases()
+	_test_request_lock()
 	await _test_tile_restore()
 	await _test_restore_input()
 	main.get_node("/root/GameClient").room_closed.emit("已关闭")
@@ -41,6 +42,23 @@ func _test_phases() -> void:
 	main._skip_playback()
 	check.call(event.is_visible_in_tree(), "event revealed after battle")
 	state.lastEvents = []
+
+
+func _test_request_lock() -> void:
+	state.phase = _notice()
+	_broadcast()
+	var before := state.duplicate(true)
+	var key := event.phase_key.duplicate(true)
+	var confirm: Button = event.options.buttons.ack
+	for pending in [true, true, false]:
+		main.overlay_host.set_request_pending(main._current_room, pending)
+		check.call(event.phase_key == key and event.options.buttons.ack == confirm and confirm.disabled == pending,
+			"事件请求锁变化只更新当前入口，复用待办与按钮")
+		if pending:
+			_locked(confirm)
+	_press(confirm, {"type": "acknowledgeMapEvent"})
+	check.call(state == before, "请求锁与按钮派发不改写收到的状态")
+	actions.clear()
 
 
 func _test_tile_restore() -> void:

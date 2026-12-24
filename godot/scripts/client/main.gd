@@ -519,6 +519,20 @@ func _on_status_changed(next_status: String) -> void:
 
 func _on_room_changed(next_room: Dictionary) -> void:
 	_clear_notice()
+	_prepare_room_change(next_room)
+	_current_room = next_room
+	var state = next_room.get("state")
+	if state is Dictionary:
+		if next_room.has("fastPlayback"):
+			_set_playback_speed(next_room.fastPlayback)
+		playback.sync_state(state)
+		_show_game(state as Dictionary)
+	else:
+		_show_waiting_room()
+
+
+## 先按旧房间和旧视角清理，再允许新快照覆盖当前房间。
+func _prepare_room_change(next_room: Dictionary) -> void:
 	if next_room.get("seat") != _current_room.get("seat"):
 		room_actions.hide()
 		audio.event_audio.reset()
@@ -538,15 +552,6 @@ func _on_room_changed(next_room: Dictionary) -> void:
 		var same_session: bool = next_room.get("seat") == _current_room.get("seat") \
 			and next_room.get("gameId") == _current_room.get("gameId")
 		_clear_game_ui(true, same_session)
-	_current_room = next_room
-	var state = next_room.get("state")
-	if state is Dictionary:
-		if next_room.has("fastPlayback"):
-			_set_playback_speed(next_room.fastPlayback)
-		playback.sync_state(state)
-		_show_game(state as Dictionary)
-	else:
-		_show_waiting_room()
 
 
 func _on_room_closed(reason: String) -> void:
@@ -595,10 +600,7 @@ func _process(delta: float) -> void:
 			var progress := playback.queue.progress()
 			board.animate(progress)
 			roster.animate(progress)
-			shop_casino_overlay.scenery.animate(progress)
-			shop_casino_overlay.animate_spin(playback.queue.current_event(), progress)
-			overlay_host.forge_overlay.animate(playback.queue.current_event(), progress)
-			battle_panel.animate(playback.queue.current_event(), progress)
+			overlay_host.animate(playback.queue.current_event(), progress)
 			audio.present_event(_current_room.get("seat", ""))
 
 
@@ -619,15 +621,12 @@ func _skip_playback() -> void:
 	var events := playback.queue.pending_events()
 	events.push_front(playback.queue.current_event())
 	var destination := board.region_after_skip(events)
-	if playback.drain():
+	var drained := playback.drain()
+	if drained:
 		audio.event_audio.reset()
 		_show_game(_current_room.state, destination)
 		roster.finish_handoff()
-		for modal in [outcome_overlay, shop_casino_overlay]:
-			modal.loot.finish_reveal()
-		outcome_overlay.victory.finish_reveal()
-	if map_event_overlay.visible:
-		map_event_overlay.finish_reveal()
+	overlay_host.finish_reveals(drained)
 
 
 func _on_decision_request_pending(pending: bool) -> void:

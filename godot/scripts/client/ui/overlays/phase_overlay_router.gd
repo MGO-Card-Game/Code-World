@@ -184,8 +184,8 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback = null
 
 func _sync_guidance(state: Dictionary, dock: DockState) -> void:
 	message.text = _playback.dock_message(state) if _playback != null else state.get("message", {}).get("text", "")
-	guidance.text = PHASE_GUIDANCE.get(dock.kind, dock.kind)
-	if dock.phase.get("movementRollBlocked", false):
+	guidance.text = PHASE_GUIDANCE.get(dock.kind, "当前阶段暂不可操作")
+	if dock.kind in ["awaitingRoll", "turnComplete"] and dock.phase.get("movementRollBlocked", false):
 		guidance.text = "猎踪靴 · 继续出牌或结束回合"
 	if dock.playing:
 		var event := _playback.queue.current_event()
@@ -220,8 +220,6 @@ func _sync_guidance(state: Dictionary, dock: DockState) -> void:
 			"maxHpChanged", "baseStatChanged":
 				guidance.text = "属性变化"
 	guidance.text += dock.suffix
-	if not PHASE_GUIDANCE.has(dock.kind):
-		guidance.text += " · 当前版本仅展示此阶段"
 	guidance.tooltip_text = ""
 
 

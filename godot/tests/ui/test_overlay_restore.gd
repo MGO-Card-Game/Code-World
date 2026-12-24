@@ -8,6 +8,7 @@ func run() -> void:
 	_test_dock_permissions()
 	_test_outcomes()
 	_test_phases()
+	_test_unknown_phase()
 	_test_request_lock()
 	await _test_tile_restore()
 	await _test_restore_input()
@@ -87,6 +88,25 @@ func _test_phases() -> void:
 	check.call(main.battle_panel.visible and not event.visible, "lingering battle keeps event hidden")
 	main._skip_playback()
 	check.call(event.is_visible_in_tree(), "event revealed after battle")
+	state.lastEvents = []
+
+
+func _test_unknown_phase() -> void:
+	state.phase = {"kind":"futurePhase"}
+	for viewer: String in [A, B]:
+		if viewer == B:
+			state.phase.movementRollBlocked = true
+		_broadcast(viewer)
+		var router: PhaseOverlayRouter = main.router
+		check.call(router.guidance.is_visible_in_tree() and router.guidance.text == "当前阶段暂不可操作"
+			and router.guidance.tooltip_text.is_empty() and not router.guidance.accessibility_name.contains("futurePhase")
+			and not router.choices.visible and not router.restore.visible and not router.movement_die.visible
+			and not router.end_turn.visible and not router.tile_actions.visible, "未知阶段只显示中文，不沿用旧操作 " + viewer)
+	state.lastEvents = [{"id":main.playback.queue.watermark() + 1, "type":"turnStarted", "playerId":A}]
+	_broadcast()
+	check.call(main.router.guidance.text == "交接回合", "未知阶段也保留当前已公开的演出提示")
+	main._skip_playback()
+	check.call(main.router.guidance.text == "当前阶段暂不可操作", "演出结束重新显示中文等待提示")
 	state.lastEvents = []
 
 

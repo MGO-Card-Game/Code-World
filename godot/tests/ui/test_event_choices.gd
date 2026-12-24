@@ -109,7 +109,7 @@ func _test_events() -> void:
 			"mapEventTravelChoice":
 				var caption := nodes[0].get_node("Caption") as EventOverlay.OptionText
 				check.call(nodes[0].text == "支付 30 金币 · 前往商栈" and caption.verb.text == "前往商栈"
-					and caption.cost.text == "-30 金币", "车费与目的地在按钮及读屏文本中都可见")
+					and caption.cost.text == "−30 金币", "车费与目的地在按钮及读屏文本中都可见")
 				_press(nodes[0], {"type": "chooseMapEventTravel", "accept": true})
 				_press(nodes[1], {"type": "chooseMapEventTravel", "accept": false})
 				hero.gold = 29

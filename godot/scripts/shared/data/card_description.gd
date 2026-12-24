@@ -123,7 +123,7 @@ static func _attributes(modifiers: Array, terms: Dictionary, labels: Dictionary)
 		if not terms.has(key):
 			return ""
 		var amount := int(mod.value)
-		parts.append("%s %s%d" % [labels.get(key, terms[key].label), "+" if amount >= 0 else "−", absi(amount)])
+		parts.append("%s %s" % [labels.get(key, terms[key].label), Values.signed(amount)])
 	var text := "、".join(parts) + "。"
 	if heal > 0:
 		text += "非交易获得并装备时恢复 %d 点生命。" % heal

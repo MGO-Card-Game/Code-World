@@ -247,7 +247,7 @@ func _show_traveler(player: Dictionary, mine: bool, pending: Array) -> void:
 	_gold.text = "金币 %d" % Visual.visual_gold(player, pending)
 	_show_stat(player, "attack", derived.attack, pending, _attack, _attack_die)
 	_show_stat(player, "defense", derived.defense, pending, _defense, _defense_die)
-	_movement.text = "移动 %dD%d" % [derived.movementDiceCount, derived.movementSides]
+	_movement.text = "移动 " + Combat.dice(Vector2i(derived.movementDiceCount, derived.movementSides))
 	_show_blessings(player, derived.blessingCapacity, pending)
 
 

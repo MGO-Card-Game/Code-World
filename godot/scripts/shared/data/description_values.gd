@@ -17,6 +17,10 @@ static func dice(count: int, sides: int) -> String:
 	return ("D%d" % sides) if count == 1 else "%dD%d" % [count, sides]
 
 
+static func signed(value: int) -> String:
+	return ("−" if value < 0 else "+") + str(absi(value))
+
+
 static func first_dice(count: int) -> String:
 	if count < 1:
 		return ""

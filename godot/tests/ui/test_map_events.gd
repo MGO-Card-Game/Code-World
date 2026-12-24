@@ -187,10 +187,10 @@ func _notice(id: String) -> void:
 	_fit(id)
 	match id:
 		"fallingRocks":
-			check.call(_text().contains("生命 -2 20 → 18") and not event.details.text.contains("损失"), "生命只结算一次")
+			check.call(_text().contains("生命 −2 20 → 18") and not event.details.text.contains("损失"), "生命只结算一次")
 		"impulseBuy":
 			var buyer: Dictionary = client.room.state.players[client.room.seat]
-			check.call(_text().contains("金币 -15 50 → 35 生命 -2 20 → 18 寒铁长枪 R 已装备")
+			check.call(_text().contains("金币 −15 50 → 35 生命 −2 20 → 18 寒铁长枪 R 已装备")
 				and buyer.baseAttack == 5 and buyer.equipment.size() == 1 and buyer.equipment[0].kind == "coldIronSpear",
 				"冲动消费按顺序展示扣费、受伤和实际装备，不增加基础攻击")
 		"hotSpring":
@@ -198,9 +198,9 @@ func _notice(id: String) -> void:
 		"campfire":
 			check.call(event.loot.get_child_count() == 2 and event.title.text.count("野味") == 1, "篝火两张牌，说明只读一次")
 		"mire":
-			check.call(_text().contains("下一回合跳过移动骰"), "沼泽效果")
+			check.call(_text().contains("下个地图回合跳过移动骰"), "沼泽效果")
 		"doomPossession":
-			check.call(_text().contains("持续 5 回合"), "厄运回合数")
+			check.call(_text().contains("持续 5 回合") and _text().contains("攻击 −1") and _text().contains("防御 −1"), "厄运扣值与回合数")
 	await _shot(id)
 	await _confirm()
 	check.call(client.room.state.phase.kind == NEXT.get(id, "turnComplete"), "确认后进入预期阶段 " + id)
@@ -414,7 +414,7 @@ func _check_event(id: String, option: String) -> void:
 	var button: Button = event.options.buttons[option]
 	var caption := button.get_node("Caption") as Event.OptionText
 	check.call(event.art.id == id and event.options.buttons.size() == 2 and not event.options.buttons.has("ack")
-		and button.text.contains("普通骰 1D6 ≥ 5" if bet else "攻击 5 + 骰点 ≥ 10")
+		and button.text.contains("普通骰 D6 ≥ 5" if bet else "攻击 5 + 骰点 ≥ 10")
 		and event.get_global_rect().encloses(button.get_global_rect()) and caption.verb.text != ""
 		and button.get_global_rect().encloses(caption.cost.get_global_rect())
 		and not caption.verb.get_global_rect().intersects(caption.requirement.get_global_rect()),
@@ -442,8 +442,9 @@ func _check_event(id: String, option: String) -> void:
 	check.call(event.visible and event.options.buttons.keys() == ["ack"] and not event.options.buttons.ack.disabled
 		and event.kicker.text.contains("检定成功" if bet else "检定失败")
 		and _text().contains("普通骰 5 ≥ 5" if bet else "攻击 5 + 1 = 6 < 10")
-		and _text().contains("支付 20 金币，获得 80 金币" if bet else "生命 -6")
-		and (player.gold == 110 if bet else player.hp == 14), "实际骰点、结果与收支 " + id)
+		and _text().contains("支付 20 金币，获得 80 金币" if bet else "生命 −6")
+		and (player.gold == 110 if bet else player.hp == 14)
+		and (bet or client.room.state.phase.notice.check.changes == "生命 -6"), "实际骰点、结果与收支 " + id)
 	await _shot(id + "-result")
 	await _confirm()
 	check.call(client.room.state.phase.kind == "turnComplete", "确认检定结果后交还操作权")
@@ -536,7 +537,7 @@ func _edges() -> void:
 	await _start("fallingRocks")
 	client.edit_local_game(client.room.seat, "one")
 	await _roll()
-	check.call(_text().contains("保留 1 点生命") and not _text().contains("-2") and not event.details.text.contains("损失"),
+	check.call(_text().contains("保留 1 点生命") and not _text().contains("-2") and not _text().contains("−2") and not event.details.text.contains("损失"),
 		"实际没有失血时只提示保底")
 	await _shot("survive")
 	main._on_leave_room()
@@ -564,7 +565,7 @@ func _edges() -> void:
 	Pointer.click_button(main.router.movement_die)
 	while main.playback.is_playing() and not event.visible:
 		main._process(main.playback.queue.remaining_ms() / 1000.0)
-	check.call(_text().contains("金币 -15") and not _text().contains("生命") and not _text().contains("寒铁长枪")
+	check.call(_text().contains("金币 −15") and not _text().contains("生命") and not _text().contains("寒铁长枪")
 		and event.options.buttons.ack.disabled, "先播扣费，未播出的受伤和装备仍隐藏")
 	var arrival := event._arrival
 	arrival.custom_step(0.03)
@@ -578,7 +579,7 @@ func _edges() -> void:
 	check.call(is_equal_approx(arrival.get_total_elapsed_time(), 0.11), "事件淡入中途切换 2×")
 	main.playback_speed.button_pressed = false
 	_key(KEY_ESCAPE)
-	check.call(event.modulate.a == 1.0 and not event.options.buttons.ack.disabled and _text().contains("生命 -2")
+	check.call(event.modulate.a == 1.0 and not event.options.buttons.ack.disabled and _text().contains("生命 −2")
 		and _text().contains("寒铁长枪 R 已装备"),
 		"Esc 结束入场、呈现完整结算并保留确认")
 	_key(KEY_ESCAPE)
@@ -602,7 +603,7 @@ func _edges() -> void:
 	client._publish_local_room()
 	await _roll()
 	check.call(_text().contains("0 金币") and _text().contains("及时收手") and _text().contains("寒铁长枪 R 已装备")
-		and not _text().contains("生命 -") and client.room.state.players[client.room.seat].hp == 1,
+		and not _text().contains("生命 −") and client.room.state.players[client.room.seat].hp == 1,
 		"零金币且只剩一点生命时不虚报扣费或伤害，仍能拿到装备")
 	main._on_leave_room()
 
@@ -617,7 +618,7 @@ func _impulse_full_slot() -> void:
 		var shield_id: String = buyer.equipment[1].instanceId
 		client._publish_local_room()
 		await _roll()
-		check.call(_text().contains("金币 -60 400 → 340 生命 -1 2 → 1 铁刺护肩 N 待取舍")
+		check.call(_text().contains("金币 −60 400 → 340 生命 −1 2 → 1 铁刺护肩 N 待取舍")
 			and event.options.buttons.ack.text == "处理装备", "满槽时先完成扣款和伤害，显示待取舍的装备")
 		await _confirm()
 		var overlay = main.outcome_overlay

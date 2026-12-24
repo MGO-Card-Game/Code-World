@@ -103,7 +103,7 @@ func _test_draft() -> void:
 	_broadcast(A)
 	check.call(trade.left.equipment._buttons["e-1"] == sword and sword.button_pressed and guard.button_pressed
 		and trade.left.gold.value == 9 and trade.right.gold.value == 12 and trade.left.balance.text == "70 → 73"
-		and trade.right.balance.text == "50 → 47" and trade.left.quantities.text.contains("卷轴 ×1"),
+		and trade.right.balance.text == "50 → 47" and trade.left.quantities.text.contains("卷轴 × 1"),
 		"重复快照不重建选择，实时预览交易后余额和数量")
 	main.overlay_host.set_request_pending(room, true)
 	_locked(trade.primary)

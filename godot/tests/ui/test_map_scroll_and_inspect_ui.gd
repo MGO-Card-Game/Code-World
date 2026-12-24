@@ -197,13 +197,19 @@ func _test_chosen_movement() -> void:
 
 
 func _test_resources() -> void:
+	var weakened := hero.merged({"equipment":[], "blessings":[], "baseAttack":5,
+		"scrolls":[{"kind":"weakness", "instanceId":"weakness"}],
+		"timedStatPenalties":[{"kind":"doomPossession", "attack":1, "defense":1, "remainingTurns":4}]}, true)
+	var summary := InspectCombat.traveler(weakened, "attack", 3, [])
+	check.call(summary.hint == "基础攻击 5 · 净修正 −2 → 3\n虚弱  攻击 −1\n厄运附体  攻击 −1（剩余 4 回合）\n常驻攻击骰 D6，临时效果在投骰时结算",
+		"旅者档案区分持牌与暂时扣值，并保留负号和回合数")
 	var wearer := hero.merged({"equipment": [{"instanceId":"suit", "kind":"slimeSuit"}]}, true)
 	check.call(InspectCombat.traveler(wearer, "defense", wearer.baseDefense, []).die == "D4",
 		"粘液服的档案防御骰显示 D4")
 	wearer = hero.merged({"equipment":[{"kind":"luckySpear","instanceId":"spear"},
 		{"kind":"blackSunShard","instanceId":"shard"}, {"kind":"softArmor","instanceId":"armor"}]}, true)
 	var fixed := InspectCombat.traveler(wearer, "attack", wearer.baseAttack, [])
-	check.call(fixed.die == "2D4" and fixed.hint.contains("异点取高") and not fixed.hint.contains("黑日碎片")
+	check.call(fixed.die == "2D4" and fixed.hint.contains("异点取高，同点总和 × 2") and not fixed.hint.contains("黑日碎片")
 		and InspectCombat.traveler(wearer, "defense", wearer.baseDefense + 1, []).die == "D8",
 		"档案标明普攻锁定和实际防御骰，不计入被覆盖的额外骰")
 	wearer = hero.merged({"equipment":[{"instanceId":"boots", "kind":"headwindBoots"}], "blessings":[],
@@ -270,7 +276,7 @@ func _test_resources() -> void:
 	inspect_ui.open_resources(B, "theirs")
 	check.call(inspect_ui.has_scroll_selection() and not inspect_ui.get_node("%DetailType").text.is_empty()
 		and inspect_ui.get_node("%DetailTitle").text == Catalog.scroll_name("guard"), "指定对方卷轴实例可直接查看详情")
-	check.call(inspect_ui._movement.text == "移动 1D6" and inspect_ui._attack.text == "攻击 4"
+	check.call(inspect_ui._movement.text == "移动 D6" and inspect_ui._attack.text == "攻击 4"
 		and inspect_ui._gold.text == "金币 %d" % state.players[B].gold, "opponent profile uses opponent derived values")
 	await _test_blessing_detail()
 	inspect_ui.close_button.pressed.emit()

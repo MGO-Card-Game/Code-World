@@ -201,7 +201,7 @@ func selection() -> Dictionary:
 
 
 func update_totals(player: Dictionary, offer: Dictionary, incoming: Dictionary) -> void:
-	quantities.text = "卷轴 ×%d    装备 ×%d" % [offer.scrolls.size(), offer.equipment.size()]
+	quantities.text = "卷轴 × %d    装备 × %d" % [offer.scrolls.size(), offer.equipment.size()]
 	if editor.visible:
 		var parts := PackedStringArray()
 		if offer.gold > 0:

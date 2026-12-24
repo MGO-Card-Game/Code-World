@@ -420,7 +420,7 @@ func _sync_sale(n: int, left: int) -> void:
 		var counts := PackedStringArray()
 		for rank: String in _rules.rarity.order:
 			if rare.has(rank):
-				counts.append("%s ×%d" % [rank, rare[rank]])
+				counts.append("%s × %d" % [rank, rare[rank]])
 		summary.text = "共 %d 张，含 %s，售出后无法撤销" % [n, "、".join(counts)]
 		summary.add_theme_color_override("font_color", Palette.DANGER)
 		confirm.text = "确认出售  ·  +%d 金币" % total

@@ -271,9 +271,9 @@ func _steady_advance() -> void:
 	main.overlay_host.open_resources(B)
 	await _settle()
 	var icons: Array = main.inspect_overlay.get_node("%Blessings").find_children("*", "TextureRect", true, false)
-	check.call(main.inspect_overlay._movement.text == "移动 1D4" and icons.size() == 1 and icons[0].is_visible_in_tree()
+	check.call(main.inspect_overlay._movement.text == "移动 D4" and icons.size() == 1 and icons[0].is_visible_in_tree()
 		and icons[0].texture == main.inspect_overlay.Sprites.reward_icon("steadyAdvance"),
-		"档案显示步步为营图标和 1D4，墨竹手环与强化鞋子均无法改变骰子")
+		"档案显示步步为营图标和 D4，墨竹手环与强化鞋子均无法改变骰子")
 	main.overlay_host.close_inspect()
 	await _settle()
 	var die: Button = main.router.movement_die

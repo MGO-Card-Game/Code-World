@@ -232,7 +232,7 @@ func _sales() -> void:
 	await _shot("sale")
 	var first_button := panel.confirm.get_global_rect()
 	await _click(panel.confirm)
-	check.call(panel._review and panel.back.has_focus() and panel.summary.text.contains("SR ×1、PR ×1")
+	check.call(panel._review and panel.back.has_focus() and panel.summary.text.contains("SR × 1、PR × 1")
 		and panel.confirm.text.contains("+85 金币")
 		and not first_button.intersects(panel.confirm.get_global_rect()) and game._state.players[hero.id].gold == 180,
 		"稀有牌列明张数，二次确认按钮避开原点击位置，默认聚焦返回")

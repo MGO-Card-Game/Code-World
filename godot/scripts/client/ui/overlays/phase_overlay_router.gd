@@ -6,6 +6,7 @@ signal restore_requested
 signal camp_shop_requested
 signal movement_pick_requested
 
+const Values = preload("res://scripts/shared/data/description_values.gd")
 const THEME_FACTORY = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
@@ -267,8 +268,7 @@ func _sync_roll_hint(state: Dictionary, dock: DockState) -> void:
 			elif forced:
 				movement_die.accessibility_name = "掷移动骰 · 固定 %d 格" % dock.players[dock.active].forcedMovementRoll
 			else:
-				var count_text := str(count) if count > 1 else ""
-				movement_die.accessibility_name = "掷移动骰 · %sD%d" % [count_text, dice.movementSides]
+				movement_die.accessibility_name = "掷移动骰 · " + Values.dice(count, dice.movementSides)
 
 
 func sync_info(covered := false, preview := false, picking := false) -> void:

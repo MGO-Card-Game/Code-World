@@ -1,6 +1,7 @@
 extends RefCounted
 
 ## screen 是本次事件的子画面。结果缓存、后续选择和最小化都使用同一个待办键。
+const Values = preload("res://scripts/shared/data/description_values.gd")
 const RulesData = preload("res://scripts/shared/data/rules_data.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Checks = preload("res://scripts/shared/rules/event_checks.gd")
@@ -59,7 +60,7 @@ func check_options(player: Dictionary) -> Array[Dictionary]:
 		var choice: Dictionary = choices[id]
 		var price := int(choice.get("price", 0))
 		var shortfall := price - int(player.gold)
-		var requirement := "普通骰 1D6"
+		var requirement := "普通骰 D6"  # event_checks.roll 的普通检定固定掷一颗六面骰。
 		if choice.die != "normal":
 			requirement = "%s %d + 骰点" % [Checks.LABELS[choice.die], Selectors.combat_stat(player, choice.die, rules)]
 		requirement += " ≥ %d" % choice.difficulty
@@ -71,7 +72,7 @@ func check_options(player: Dictionary) -> Array[Dictionary]:
 		if choice.success.has("gold"):
 			benefits.append("金币 +%d" % Economy.gold_gain(player, choice.success.gold, rules))
 		var gain := "成功  " + "、".join(benefits)
-		var risk := "失败  生命 %d" % choice.failure.hp if choice.failure.has("hp") else "失败  不退赌注"
+		var risk := "失败  生命 " + Values.signed(choice.failure.hp) if choice.failure.has("hp") else "失败  不退赌注"
 		if shortfall > 0:
 			risk = "还差 %d 金币" % shortfall
 		var label := "%s　%s\n%s　%s" % [choice.name, requirement, gain, risk]

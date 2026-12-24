@@ -1,9 +1,11 @@
 extends VBoxContainer
 
 ## 只呈现这一席收到的结算。短句描述场景，变化量取自事件，不用规则描述推算。
+const Values = preload("res://scripts/shared/data/description_values.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const LootCards = preload("res://scripts/client/ui/common/pve_loot_cards.gd")
+const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const SCENES := {
 	"fallingRocks": "头顶传来一声脆响，碎石顺着山坡滚了下来。",
@@ -116,11 +118,11 @@ func _change_rows(records: Array, kind: String, playing_id: int) -> Array:
 		var delta := int(ev.to) - int(ev.from)
 		var hint := "%d → %d" % [ev.from, ev.to]
 		var color := Palette.HEALING if delta > 0 else Palette.DANGER
-		var value := "%+d" % delta
+		var value := Values.signed(delta)
 		match ev.type:
 			"playerHpChanged":
 				if kind == "fallingRocks":
-					hint += "    至少保留 1 点生命"
+					hint += "    至少保留 %d 点生命" % Rules.load_rules().events.fallingRocks.effects[0].minimumHp
 				rows.append(row("heart", "生命", color, hint, value))
 			"goldChanged":
 				rows.append(row("coin", "金币", color, hint, value))
@@ -152,18 +154,18 @@ func describe(notice: Dictionary, event: Dictionary, player: Dictionary, mine: b
 		rows.append(row("heart", "生命已满", Palette.HEALING, "%d / %d" % [player.hp, player.maxHp]))
 		if received_events and notice.kind == "roadsideRespite":
 			lines.clear()
-	elif notice.kind == "fallingRocks" and player.hp == 1:
-		rows.append(row("heart", "保留 1 点生命", Palette.DANGER))
+	elif notice.kind == "fallingRocks" and player.hp == Rules.load_rules().events.fallingRocks.effects[0].minimumHp:
+		rows.append(row("heart", "至少保留 %d 点生命" % player.hp, Palette.DANGER))
 		# 缺少本次动作记录的回座快照仍须显示旁白，不能由剩余生命反推损失。
 		if received_events:
 			lines.clear()
 	elif notice.kind == "mire" and player.get("skipNextMovement") != null:
-		rows.append(row("shoes", "下一回合跳过移动骰", Palette.DANGER))
+		rows.append(row("shoes", "下个地图回合跳过移动骰", Palette.DANGER))
 		lines.clear()
 	elif notice.kind == "doomPossession":
 		for penalty: Dictionary in player.get("timedStatPenalties", []):
 			if penalty.kind == notice.kind:
-				rows.append(row("skull", "攻击 -%d    防御 -%d" % [penalty.attack, penalty.defense],
+				rows.append(row("skull", "攻击 −%d    防御 −%d" % [penalty.attack, penalty.defense],
 					Palette.DANGER, "持续 %d 回合" % penalty.remainingTurns))
 				lines.clear()
 	elif notice.kind == "harmony" and notice.get("resume", {}).get("choice", {}).has("amount"):

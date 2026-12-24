@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Values = preload("res://scripts/shared/data/description_values.gd")
 const RulesData = preload("res://scripts/shared/data/rules_data.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
@@ -51,13 +52,13 @@ static func _delta(player: Dictionary, copy: Dictionary, data: Dictionary, chang
 	var old_move := Selectors.movement_dice(player, data)
 	var new_move := Selectors.movement_dice(copy, data)
 	if old_move != new_move:
-		parts.append("移动 %dD%d → %dD%d" % [old_move.x, old_move.y, new_move.x, new_move.y])
+		parts.append("移动 %s → %s" % [Values.dice(old_move.x, old_move.y), Values.dice(new_move.x, new_move.y)])
 	for die: String in ["attack", "defense", "initiative"]:
 		var label: String = {"attack":"攻击", "defense":"防御", "initiative":"先攻"}[die]
 		var delta := Selectors.bonus(copy, "dieSides", die, data) - Selectors.bonus(player, "dieSides", die, data)
 		if delta:
-			parts.append("%s骰上限 %+d" % [label, delta])
+			parts.append("%s骰上限 %s" % [label, Values.signed(delta)])
 		var count := Selectors.bonus(copy, "diceCount", die, data) - Selectors.bonus(player, "diceCount", die, data)
 		if count:
-			parts.append("%s骰数量 %+d" % [label, count])
+			parts.append("%s骰数量 %s" % [label, Values.signed(count)])
 	return "    ".join(parts)

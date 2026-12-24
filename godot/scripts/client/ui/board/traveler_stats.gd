@@ -1,6 +1,7 @@
 extends RefCounted
 
 ## 头像、信息卡与详细档案共用的攻防明细。只在展示副本上还原尚未播到的变化。
+const Values = preload("res://scripts/shared/data/description_values.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
@@ -53,18 +54,18 @@ func describe(role: String, value: int, with_dice := false) -> Dictionary:
 					if type == "statBonus":
 						total += delta
 					var name: String = {"statBonus":label, "dieSides":"骰面", "diceCount":"骰数"}[type]
-					changes.append("%s %+d" % [name, delta])
+					changes.append("%s %s" % [name, Values.signed(delta)])
 			if not changes.is_empty():
 				parts.append("%s  %s" % [_rules[group][item.kind].name, " · ".join(changes)])
 	if role == "attack" and held_attack_penalty > 0:
 		total -= held_attack_penalty
-		parts.append("虚弱  攻击 -%d" % held_attack_penalty)
+		parts.append("虚弱  攻击 −%d" % held_attack_penalty)
 	for penalty: Dictionary in visible.get("timedStatPenalties", []):
 		var loss := maxi(0, int(penalty.get(role, 0)))
 		if loss > 0:
 			total -= loss
 			var name: String = _rules.events.get(penalty.get("kind", ""), {}).get("name", "临时减益")
-			parts.append("%s  %s -%d（剩余 %d 回合）" % [name, label, loss, penalty.remainingTurns])
+			parts.append("%s  %s −%d（剩余 %d 回合）" % [name, label, loss, penalty.remainingTurns])
 	# 平时采用房主给出的实际值，变更尚未播到时才按可见状态重算。
 	if _replaying or value < 0:
 		value = Selectors.combat_stat(visible, role, _rules)
@@ -72,8 +73,8 @@ func describe(role: String, value: int, with_dice := false) -> Dictionary:
 		parts.append("%s最低为 0" % label)
 		total = 0
 	if total != value:
-		parts.append("其他修正 %+d" % (value - total))
-	var change := "%+d" % (value - base) if value != base else "0"
+		parts.append("其他修正 " + Values.signed(value - total))
+	var change := Values.signed(value - base) if value != base else "0"
 	var summary := "基础%s %d · 净修正 %s → %d" % [label, base, change, value]
 	parts.insert(0, summary)
 	return {"value": value, "summary": summary, "hint": "\n".join(parts)}

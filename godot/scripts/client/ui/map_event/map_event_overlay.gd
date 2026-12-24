@@ -373,9 +373,10 @@ func _show_check_result(notice: Dictionary) -> void:
 	var tint := Palette.HEALING if result.passed else Palette.DANGER
 	kicker.text = "%s · %s" % [choice.name, verdict]
 	details.text = notice.lines[0].text
-	results.present([Results.row(CHECK_ICONS[result.die], Checks.formula(result), tint),
+	# 只调整展示副本。通知、历史和回放仍使用结算时的文字。
+	results.present([Results.row(CHECK_ICONS[result.die], Checks.formula(result).replace(" -", " −"), tint),
 		Results.row("coin" if choice.has("price") or (result.passed and choice.success.has("gold")) else "heart",
-			result.changes, Palette.TEXT)])
+			result.changes.replace("生命 -", "生命 −"), Palette.TEXT)])
 
 
 func _show_receipt(notice: Dictionary, event: Dictionary, mine: bool, recipient: String, hand_pending: bool) -> void:
@@ -445,7 +446,7 @@ func _show_travel(player: Dictionary, choice: Dictionary, target: String, mine: 
 	if not mine:
 		return
 	var label := "前往" + target
-	var cost := "-%d 金币" % choice.price
+	var cost := "−%d 金币" % choice.price
 	options.set_action("accept", "支付 %d 金币 · %s" % [choice.price, label],
 		{"type": "chooseMapEventTravel", "accept": true}, balance < 0, Sprites.scaled("bag", 24))
 	var button := options.buttons.accept
@@ -481,7 +482,7 @@ func _harmony_option(key: String, option: String, amount: int, available: int, p
 	var glyph := "shield" if key == "attack" else "sword"
 	var unable := available < amount
 	var positive := "%s +%d" % [gain, amount]
-	var negative := "基础%s不足" % cost if unable else "%s -%d" % [cost, amount]
+	var negative := "基础%s不足" % cost if unable else "%s −%d" % [cost, amount]
 	var first := key not in options.buttons
 	options.set_action(key, "%s    %s    %s" % [label, positive, negative],
 		{"type": "chooseMapEventHarmony", "option": option}, unable, Sprites.scaled(glyph, 24))

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Values = preload("res://scripts/shared/data/description_values.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const StageProgress = preload("res://scripts/client/ui/board/stage_progress.gd")
@@ -21,14 +22,15 @@ static func visible_traveler(player: Dictionary, pending: Array) -> Dictionary:
 
 
 static func dice(spec: Vector2i) -> String:
-	return ("D%d" % spec.y) if spec.x == 1 else "%dD%d" % [spec.x, spec.y]
+	return Values.dice(spec.x, spec.y)
 
 
 ## 详细档案在地图攻防明细下补充常驻骰数和骰面。
 static func traveler(player: Dictionary, role: String, value: int, pending: Array, battle: Dictionary = {}) -> Dictionary:
 	var rules := Rules.load_rules()
 	var stats := TravelerStats.new(player, pending, battle)
-	var locked := role == "attack" and not Round.attack_roll_effect(stats.visible, rules).is_empty()
+	var effect := Round.attack_roll_effect(stats.visible, rules) if role == "attack" else {}
+	var locked := not effect.is_empty()
 	var result := stats.describe(role, value, not locked)
 	var spec := Round.dice_spec(stats.visible, {}, rules, role, Round.new_roll_modifiers())
 	if role == "defense" and stats.visible.equipment.any(func(item): return item.kind == "slimeSuit"):
@@ -37,7 +39,8 @@ static func traveler(player: Dictionary, role: String, value: int, pending: Arra
 	result.die = dice(spec)
 	var label := "攻击" if role == "attack" else "防御"
 	if locked:
-		result.hint += "\n普攻固定 %s，异点取高，同点总和翻倍" % result.die
+		var multiplier: int = rules.handlers[effect.handler].parameters.pairMultiplier
+		result.hint += "\n普攻固定 %s，异点取高，同点总和 × %d" % [result.die, multiplier]
 	else:
 		result.hint += "\n常驻%s骰 %s，临时效果在投骰时结算" % [label, result.die]
 	return result

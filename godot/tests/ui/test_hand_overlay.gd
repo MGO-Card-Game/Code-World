@@ -11,6 +11,7 @@ var game: Client.LocalGame
 
 
 func run() -> void:
+	_test_hand_input()
 	var original := window.size
 	var processing := main.is_processing()
 	main.set_process(false)
@@ -31,6 +32,30 @@ func run() -> void:
 	main._process(0.0)
 	main.set_process(processing)
 	await _settle()
+
+
+func _test_hand_input() -> void:
+	var player := {"name":"甲", "gold":15, "scrolls":[
+		{"instanceId":"old", "kind":"might"}, {"instanceId":"other", "kind":"might"},
+		{"instanceId":"secret", "hidden":true}, {"instanceId":"temp", "temporary":true}]}
+	var snapshot := {"turn":4, "players":{"a":player}, "phase":{"kind":"handOverflow",
+		"choice":{"playerId":"a", "cards":[{"instanceId":"new", "kind":"might"}]}}}
+	var copy := snapshot.duplicate(true)
+	var hand := HandPanel.HandInput.new(snapshot, "a", 0)
+	check.call(hand.cards.keys() == ["new", "old", "other"] and hand.new_ids == ["new"]
+		and hand.key == ["handOverflow", 4, "a", "a", ["new", "old", "other"]], "新旧同名牌按实例排序，临时牌和牌背不进入选牌")
+	check.call(not hand.can_confirm(1, 1) and hand.can_confirm(2, 1), "取舍须满足容量")
+	var waiting := HandPanel.HandInput.new(snapshot, "b", 0)
+	check.call(not waiting.mine and waiting.cards.is_empty() and waiting.new_ids.is_empty()
+		and not waiting.can_confirm(1, 20) and snapshot == copy, "旁观输入不留牌或新牌 ID，不改原快照")
+	snapshot.phase = {"kind":"mapEventNotice"}
+	var exchange := HandPanel.HandInput.new(snapshot, "a", 1)
+	check.call(exchange.capped("other", {"old":true}) and not exchange.capped("old", {"old":true})
+		and exchange.can_confirm(1, 20) and not exchange.can_confirm(2, 20), "置换满额只可取消已选牌，数量必须相等")
+	snapshot.phase = {"kind":"shop"}
+	var sale := HandPanel.HandInput.new(snapshot, "a", 0)
+	check.call(sale.key != exchange.key and sale.can_confirm(1, 0) and not sale.can_confirm(0, 20),
+		"出售不借用置换草稿或限额，也不允许空选")
 
 
 func _start() -> void:

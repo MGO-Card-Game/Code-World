@@ -4,6 +4,7 @@ extends "res://scripts/client/ui/common/phase_modal.gd"
 signal sale_closed
 signal exchange_closed(count: int)
 
+const HandInput = preload("res://scripts/client/ui/overlays/hand_input.gd")
 const Card = preload("res://scripts/client/ui/common/scroll_card.gd")
 const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
@@ -28,13 +29,12 @@ var _hint := Label.new()
 var _count := Label.new()
 var _type := Label.new()
 var _rules := Rules.load_rules()
-var _cards := {}
+var _hand: HandInput
 var _selected := {}
-var _new_ids := []
+var _new_ids: Array:
+	get: return _hand.new_ids if _hand != null else []
 var _shop_key := []
 var _exchange_count := 0
-var _held := 0
-var _gold := 0
 var _locked := false
 var _review := false
 
@@ -149,6 +149,10 @@ func _build_grid() -> void:
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 14)
 	margin.add_child(grid)
+	_build_prices(box)
+
+
+func _build_prices(box: VBoxContainer) -> void:
 	box.add_child(_price_strip)
 	_price_strip.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL, Palette.PANEL_RAISED, 7))
 	var prices := HBoxContainer.new()
@@ -181,7 +185,7 @@ func _arrange_hand(mine: bool) -> void:
 	_count.visible = mine
 	_hint.visible = mine
 	kicker.size_flags_horizontal = SIZE_SHRINK_BEGIN if mine else SIZE_EXPAND_FILL
-	var n := _cards.size()
+	var n := _hand.cards.size()
 	_price_strip.visible = selling() and n <= 12
 	var rows := 1 if n <= 5 else (2 if _price_strip.visible else 3)
 	grid.columns = clampi(ceili(float(n) / rows), 1, 8)
@@ -223,8 +227,7 @@ func _clear_cards() -> void:
 		grid.remove_child(child)
 		child.queue_free()
 	buttons.clear()
-	_cards.clear()
-	_new_ids = []
+	_hand = null
 	_selected.clear()
 	_review = false
 	_viewport.scroll_vertical = 0
@@ -244,38 +247,25 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, shop_
 		return
 	if overflow:
 		_shop_key = []
-	var choice: Dictionary = state.phase.choice if overflow else {}
-	var owner: String = choice.get("playerId", viewer)
-	var mine := owner == viewer
-	var player: Dictionary = state.players[owner]
-	var arrivals: Array = choice.get("cards", [])
-	var cards: Array = []
-	if mine:
-		cards.append_array(arrivals)
-		for card: Dictionary in player.scrolls:
-			if not card.get("temporary", false) and not card.get("hidden", false):
-				cards.append(card)
-	var mode := "exchangeHand" if exchanging() else ("handOverflow" if overflow else "sale")
-	var key := [mode, state.turn, viewer, owner,
-		cards.map(func(card): return card.instanceId)]
-	if selling() and (cards.is_empty() or (not phase_key.is_empty() and key != phase_key)):
+	var hand := HandInput.new(state, viewer, _exchange_count)
+	if selling() and (hand.cards.is_empty() or (not phase_key.is_empty() and hand.key != phase_key)):
 		clear()
 		return
 	_locked = pending or playback.is_playing()
-	_gold = int(player.gold)
-	_held = Hand.count(player)
-	if key != phase_key:
+	var changed := hand.key != phase_key
+	if changed:
 		_clear_cards()
-		phase_key = key
-		_new_ids = arrivals.map(func(card): return card.instanceId)
-		_build_hand(cards)
-		_arrange_hand(mine)
-	if mine:
+		phase_key = hand.key
+	_hand = hand
+	if changed:
+		_build_hand(hand.cards.values())
+		_arrange_hand(hand.mine)
+	if hand.mine:
 		_sync()
 	else:
 		emblem.texture = Sprites.scaled("scroll", 24)
 		kicker.text = "手牌取舍"
-		waiting.text = "等待%s整理手牌……" % player.name
+		waiting.text = "等待%s整理手牌……" % hand.owner_name
 	visible = not playback.is_playing() and playback.lingering_battle.is_empty()
 
 
@@ -296,7 +286,6 @@ func _build_hand(cards: Array) -> void:
 		button.mouse_entered.connect(_preview.bind(id))
 		button.focus_entered.connect(_preview.bind(id))
 		buttons[id] = button
-		_cards[id] = card
 	if not cards.is_empty():
 		_preview(cards[0].instanceId)
 
@@ -331,9 +320,9 @@ func _badge(button: Card, price: int) -> void:
 
 
 func _preview(id: String) -> void:
-	if not _cards.has(id) or (_review and id not in _selected):
+	if _hand == null or not _hand.cards.has(id) or (_review and id not in _selected):
 		return
-	var card: Dictionary = _cards[id]
+	var card: Dictionary = _hand.cards[id]
 	var info := Catalog.scroll_info(card.kind)
 	preview.show_card(info, true, card.kind)
 	_type.text = "%s  ·  %s" % [info.rarity, info.categoryName]
@@ -346,16 +335,18 @@ func _preview(id: String) -> void:
 
 
 func _toggle(id: String) -> void:
-	if _locked or _review or not is_visible_in_tree() or not _cards.has(id):
+	if _locked or _review or not is_visible_in_tree() or _hand == null or not _hand.cards.has(id):
+		return
+	if _hand.capped(id, _selected):
 		return
 	if not _selected.erase(id):
-		_selected[id] = _cards[id]
+		_selected[id] = _hand.cards[id]
 	_preview(id)
 	_sync()
 
 
 func _clear_selection() -> void:
-	if not _locked and reset.is_visible_in_tree():
+	if not _locked and reset.is_visible_in_tree() and _hand != null and _hand.mine:
 		_selected.clear()
 		_sync()
 
@@ -363,22 +354,22 @@ func _clear_selection() -> void:
 func _sync() -> void:
 	var limit := int(_rules.limits.scrollHand)
 	var n := _selected.size()
-	var left := _cards.size() - n
+	var left := _hand.cards.size() - n
 	for id: String in buttons:
 		var button: Card = buttons[id]
-		var capped := exchanging() and n >= _exchange_count and id not in _selected
+		var capped := _hand.capped(id, _selected)
 		button.disabled = _locked or _review or capped
 		button.set_chosen(id in _selected)
 		var badge := button.face.get_node_or_null("Badge") as Panel
 		if badge != null:
 			badge.position = Vector2((56 if id in _selected else 68) - badge.size.x, 4)
 		button.modulate = Palette.CARD_UNUSABLE_TINT if capped or (_review and id not in _selected) else Color.WHITE
-	_count.text = "手牌  %d / %d" % [_held, limit]
-	_count.add_theme_color_override("font_color", Palette.hand_color(_held, limit))
-	back.disabled = _locked or (not selling() and _held > limit)
+	_count.text = "手牌  %d / %d" % [_hand.held, limit]
+	_count.add_theme_color_override("font_color", Palette.hand_color(_hand.held, limit))
+	back.disabled = _locked or (not selling() and _hand.held > limit)
 	reset.disabled = _locked or n == 0
 	reset.visible = not _review
-	confirm.disabled = _locked or n == 0 or (not selling() and left > limit)
+	confirm.disabled = _locked or not _hand.can_confirm(n, limit)
 	_hint.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	summary.add_theme_color_override("font_color", Palette.TEXT)
 	# 二次确认时将最终操作移到另一侧，避免快速双击直接卖掉稀有牌。
@@ -390,7 +381,7 @@ func _sync() -> void:
 	else:
 		emblem.texture = Sprites.scaled("scroll", 24)
 		kicker.text = "手牌取舍"
-		_hint.text = "新获 %d 张    ·    新旧牌均可选，至少弃掉 %d 张" % [_new_ids.size(), _cards.size() - limit]
+		_hint.text = "新获 %d 张    ·    新旧牌均可选，至少弃掉 %d 张" % [_new_ids.size(), _hand.cards.size() - limit]
 		back.text = "放弃新牌" if _new_ids.size() == 1 else "放弃全部 %d 张新牌" % _new_ids.size()
 		summary.text = "已选 %d 张    ·    弃牌后保留 %d / %d 张" % [n, left, limit]
 		if left > limit:
@@ -405,7 +396,6 @@ func _sync_exchange(n: int) -> void:
 	_hint.text = Catalog.scroll_exchange_hint()
 	back.text = "返回选择数量"
 	confirm.text = "确认置换 %d 张" % _exchange_count
-	confirm.disabled = _locked or n != _exchange_count
 	var ranks := PackedStringArray()
 	for card: Dictionary in _selected.values():
 		ranks.append(Hand.exchange_rarity(card.kind, _rules))
@@ -424,7 +414,7 @@ func _sync_sale(n: int, left: int) -> void:
 			rare[rank] = rare.get(rank, 0) + 1
 	emblem.texture = Art.icon("purse")
 	kicker.text = "确认出售稀有卷轴" if _review else "出售卷轴"
-	_hint.text = "持有 %d 金币    →    出售后 %d 金币" % [_gold, _gold + total]
+	_hint.text = "持有 %d 金币    →    出售后 %d 金币" % [_hand.gold, _hand.gold + total]
 	back.text = "返回选牌" if _review else "返回商店"
 	if _review:
 		var counts := PackedStringArray()
@@ -451,7 +441,7 @@ func cancel_selection() -> bool:
 
 
 func _back() -> void:
-	if _locked or not back.is_visible_in_tree():
+	if _locked or not back.is_visible_in_tree() or _hand == null or not _hand.mine:
 		return
 	if _review:
 		_review = false
@@ -469,7 +459,7 @@ func _back() -> void:
 
 
 func _confirm() -> void:
-	if confirm.disabled or not confirm.is_visible_in_tree() or _locked:
+	if confirm.disabled or not confirm.is_visible_in_tree() or _locked or _hand == null or not _hand.mine:
 		return
 	if exchanging():
 		action_requested.emit({"type":"exchangeEventScrolls", "instanceIds":_selected.keys()})

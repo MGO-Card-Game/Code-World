@@ -12,6 +12,7 @@ func run() -> void:
 	var old_size := window.size
 	var mode := window.content_scale_mode
 	var processing := main.is_processing()
+	var fast: bool = main.playback_speed.button_pressed
 	main.set_process(false)
 	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	label_size = true
@@ -20,6 +21,10 @@ func run() -> void:
 		await _settle()
 		client.start_local_game(108)
 		main._skip_playback()
+		if "--double-speed" in OS.get_cmdline_user_args():
+			main.playback_speed.set_pressed_no_signal(true)
+			main._set_playback_speed(true)
+			check.call(main._presentation_rate == 2.0, "反馈专项按双倍速采样")
 		await _settle()
 		var game := client._local_host._game
 		await _map_receipts(game._state)
@@ -29,6 +34,8 @@ func run() -> void:
 		await _settle()
 	window.size = old_size
 	window.content_scale_mode = mode
+	main.playback_speed.set_pressed_no_signal(fast)
+	main._set_playback_speed(fast)
 	main.set_process(processing)
 	await _settle()
 

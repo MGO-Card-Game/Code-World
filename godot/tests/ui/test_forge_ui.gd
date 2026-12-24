@@ -120,13 +120,16 @@ func run() -> void:
 	check.call(forge.stage.is_visible_in_tree() and forge.wallet.text.contains("240") and forge.leave.disabled
 		and not forge.submit.visible and not main.roster.cast.visible, "落锤前不提前显示扣费，材料不会播放出牌演出")
 	main._process(0.36)
-	check.call(main.audio.event_audio.latest.stream == main.audio.event_audio.FORGE and forge.wallet.text.contains("160"),
-		"落锤时同步声音与扣费")
+	check.call(_cue_matches(main.playback.queue.current_event().id, &"forge", main.audio.event_audio.FORGE)
+		and forge.wallet.text.contains("160") and forge.stage._inscription,
+		"铭刻落锤时同步核对事件编号、拍点、声音或静默与扣费")
 	client._publish_local_room()
 	if capture.is_valid():
 		main._process(0.46)
 		await _shot("inscribed")
-	main._process(1.60)
+		main._process(1.14)
+	else:
+		main._process(1.60)
 	await _settle()
 	check.call(forge.stage.get_global_rect() == anvil and not forge.leave.disabled and forge.detail.text.contains("精准卷轴")
 		and forge.balance.text == "已支付 80 金币" and game._state.players[hero.id].gold == 160
@@ -155,6 +158,7 @@ func run() -> void:
 	check.call(forge.stage.progress > 0.45 and forge.stage.progress < 0.50 and forge.wallet.text == "20 金币"
 		and game._state.players[hero.id].gold == 20 and game._state.phase.forge.receipt.cost == 140,
 		"双倍速强化时余额与 SR 装备工费一致")
+	check.call(not forge.stage._inscription and not forge.stage.evolving, "普通强化不显示铭刻或觉醒特效")
 	if capture.is_valid():
 		main._process(0.16)
 		await _shot("enhanced")

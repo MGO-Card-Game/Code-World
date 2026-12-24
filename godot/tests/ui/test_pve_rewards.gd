@@ -117,6 +117,8 @@ func _elite() -> void:
 		main._on_leave_room()
 		return
 	var before: int = client.room.state.players[B].scrolls.size()
+	check.call(view.confirm.text == "先选择或跳过卷轴" and view.confirm.accessibility_description == view.confirm.text,
+		"总览显示未完成的步骤")
 	_bounds("精英总览")
 	await _capture("elite")
 	await _click(view.scroll)
@@ -126,6 +128,9 @@ func _elite() -> void:
 	if view.cards.get_child_count() != 3:
 		main._on_leave_room()
 		return
+	check.call(view.cards.get_child(0).has_focus() and view.confirm.text == "请先选一张卷轴"
+		and view.skip.text == "跳过卷轴" and view.skip.accessibility_description.contains("保留其他奖励"),
+		"三选一先聚焦第一张，跳过明确只放弃卷轴")
 	await _capture("cards")
 	var card: View.Card = view.cards.get_child(1)
 	await _click(card)
@@ -135,7 +140,8 @@ func _elite() -> void:
 		and main.inspect_overlay.inventory.scroll_buttons.size() == before, "行囊显示原手牌")
 	_key(KEY_ESCAPE)
 	await _settle()
-	check.call(view.cards.is_visible_in_tree() and card.selected and not main.inspect_overlay.visible, "关闭行囊恢复预选")
+	check.call(view.cards.is_visible_in_tree() and card.selected and not main.inspect_overlay.visible and view.bag.has_focus(),
+		"关闭行囊恢复预选与行囊入口焦点")
 	await _click(main.outcome_overlay.minimize)
 	check.call(not main.overlay_host.visible and main.router.restore.visible, "最小化保留选牌入口")
 	await _click(main.router.restore)
@@ -144,12 +150,25 @@ func _elite() -> void:
 	_key(KEY_ESCAPE)
 	await _settle()
 	check.call(view.overview.is_visible_in_tree() and client.room.state.phase == phase and not main.local_menu.visible, "Esc 返回，不跳过")
-	await _click(view.scroll)
+	check.call(view.scroll.has_focus(), "Esc 只返回奖励总览的原条目")
+	_key(KEY_ENTER)
+	await _settle()
+	check.call(card.has_focus() and card.selected and client.room.state.phase == phase, "键盘再次展开时聚焦原预选")
+	_key(KEY_RIGHT)
+	_key(KEY_ENTER)
+	await _settle()
+	check.call(view.cards.get_child(2).has_focus() and view.confirm.accessibility_description.contains(
+		View.Catalog.scroll_name(phase.notice.scrollOptions[2])) and client.room.state.phase == phase,
+		"方向键和回车只更新预选，确认前不发牌")
 	await _click(view.cards.get_child(2))
 	check.call(not card.selected and view.cards.get_child(2).selected, "只能预选一张")
 	await _capture("selected")
 	client._in_flight_request = "37"
 	check.call(view.confirm.disabled and view.skip.disabled and card.disabled, "回包前锁定选牌")
+	_key(KEY_ESCAPE)
+	check.call(view.cards.is_visible_in_tree() and not main.local_menu.visible and client.room.state.phase == phase
+		and view.confirm.accessibility_description.contains("结算中"),
+		"等待回执时 Esc 不切走选牌，也不触发跳过")
 	client._clear_in_flight()
 	await _click(view.confirm)
 	var kind: String = phase.notice.scrollOptions[2]

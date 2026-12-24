@@ -71,8 +71,11 @@ func _init() -> void:
 		_actions.add_child(button)
 	back.text = "返回总览"
 	back.pressed.connect(go_back)
-	skip.text = "跳过"
+	skip.text = "跳过卷轴"
 	skip.tooltip_text = "放弃本次三选一，保留其他奖励"
+	skip.accessibility_description = skip.tooltip_text
+	skip.add_theme_color_override("font_color", Palette.DANGER)
+	skip.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.LOBBY_GHOST_BG, Palette.DANGER, 4))
 	skip.pressed.connect(_skip)
 	confirm.custom_minimum_size.x = 198
 	Palette.style_primary_button(confirm)
@@ -208,7 +211,13 @@ func _hand_limit() -> void:
 	capacity.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if extra > 0 else Palette.TEXT)
 	if extra > 0:
 		capacity.text += "    ·    %s后需弃 %d 张" % ["选牌" if pending else "领取", extra]
-	if held + incoming > limit:
+	if pending and _notice.has("equipmentChoice"):
+		confirm.text = "先处理装备和卷轴"
+	elif pending:
+		confirm.text = "先选择或跳过卷轴"
+	elif _notice.has("equipmentChoice"):
+		confirm.text = "先处理装备"
+	elif held + incoming > limit:
 		confirm.text = "整理手牌"
 	else:
 		confirm.text = "继续选择成长" if _notice.get("statGrowth", false) else "继续"
@@ -252,7 +261,6 @@ func _open(next: Page) -> void:
 				subtitle = "已跳过" if _notice.selectedScroll.is_empty() else "已选定「%s」" % Catalog.scroll_name(_notice.selectedScroll)
 				waiting.text = "等待%s确认奖励" % _player.name
 			_draft = _notice.get("selectedScroll", _draft)
-			confirm.text = "确认选择"
 			for card: Card in cards.get_children():
 				card.set_selected(card.kind == _draft)
 			_reveal_items(cards)
@@ -266,12 +274,26 @@ func _open(next: Page) -> void:
 			waiting.text = "等待%s选择装备" % _player.name
 	_lock()
 	heading_changed.emit(title, subtitle)
+	if next == Page.CARDS:
+		var index := maxi(0, _notice.scrollOptions.find(_draft))
+		if choosing and cards.get_child_count() > index:
+			cards.get_child(index).grab_focus()
+		else:
+			back.grab_focus()
+	elif next == Page.EQUIPMENT:
+		close_equipment.grab_focus()
 
 
 func go_back() -> bool:
-	if not is_visible_in_tree() or page == Page.OVERVIEW or _locked:
+	if not is_visible_in_tree() or page == Page.OVERVIEW:
 		return false
+	# 等待回执时仍由子页消费 Esc，不能穿透到下层菜单。
+	if _locked:
+		return true
+	var origin := scroll if page == Page.CARDS else gear
 	_open(Page.OVERVIEW)
+	if origin.is_visible_in_tree() and not origin.disabled:
+		origin.grab_focus()
 	return true
 
 
@@ -287,6 +309,16 @@ func _lock() -> void:
 	close_equipment.disabled = _locked
 	var incomplete := not _notice.has("selectedScroll") or _notice.has("equipmentChoice")
 	confirm.disabled = _locked or not _mine or ((_draft.is_empty() or read_only) if cards.visible else incomplete)
+	if cards.visible and not read_only:
+		confirm.text = "请先选一张卷轴" if _draft.is_empty() else "确认选择"
+	confirm.accessibility_description = ""
+	if confirm.visible:
+		if _locked:
+			confirm.accessibility_description = "结算中，请稍候"
+		elif cards.visible and not _draft.is_empty():
+			confirm.accessibility_description = "已预选「%s」" % Catalog.scroll_name(_draft)
+		else:
+			confirm.accessibility_description = confirm.text
 	comparison.set_locked(_locked)
 
 

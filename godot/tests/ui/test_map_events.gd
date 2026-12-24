@@ -243,6 +243,10 @@ func _harmony() -> void:
 	check.call(event.details.text.contains("5 → 4") and event.details.text.contains("2 → 3"), "键盘预览强化防御")
 	_key(KEY_TAB)
 	check.call(second.has_focus() and event.details.text == summary, "键盘与指针的强化攻击预览一致")
+	Pointer.hover_at(window, first.get_global_rect().get_center())
+	check.call(first.has_focus() and event.details.text.contains("5 → 4"), "悬停另一项后，回车目标与调和预览一致")
+	Pointer.hover_at(window, second.get_global_rect().get_center())
+	check.call(second.has_focus() and event.details.text == summary, "移回原选项不代为提交")
 	await _shot("harmony-choice")
 	Pointer.click_button(event.minimize)
 	await _settle()
@@ -657,6 +661,7 @@ func _lists() -> void:
 		_key(KEY_TAB)
 	await _settle()
 	check.call(cards.size() == 12 and cards.back().has_focus() and event.body_scroll.scroll_vertical > 0
+		and event.body_scroll.get_global_rect().encloses(cards.back().get_global_rect())
 		and event.title.global_position == title and not event.refuse.visible, "同名卷轴可逐张聚焦，只有候选区滚动")
 	await _shot("scroll-list")
 	_key(KEY_ENTER)

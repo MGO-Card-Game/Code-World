@@ -497,6 +497,7 @@ func _harmony_option(key: String, option: String, amount: int, available: int, p
 func _bind_preview(key: String, preview: String) -> void:
 	var button := options.buttons[key]
 	if key not in _preview:
+		button.mouse_entered.connect(follow_hover.bind(button, options.buttons))
 		button.mouse_entered.connect(_refresh_preview.bind(key))
 		button.focus_entered.connect(_refresh_preview.bind(key))
 		button.mouse_exited.connect(_refresh_preview)

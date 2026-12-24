@@ -84,6 +84,8 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 开局确定先手和之后每次交接地图回合时，轮到行动的玩家会听到一声[双音铃](assets/audio/your_turn.wav)。联机时只有该玩家能听到，本机双人每次换手都会响。可在大厅关闭「音效」。
 
+音乐和音效滑条拉到零会静音对应总线，快捷开关可以恢复上次非零音量。本机暂停会冻结短音尾声。跳过、切席和回座不补播历史声音。开局和补牌的稀有度提示要等牌面公开。踩中陷阱时不播放展卷声。龙爪造成正伤后，战斗音乐短暂降低 3 dB，约 240 毫秒后恢复。
+
 三张地图各有独立的播放列表。每局首次到达时从 A 版开始，接着播放 B 版，再回到 A 版。山脚荒径[《松针小径》](assets/audio/foothill.tres)每轮约 3 分 04 秒，云雾山腰[《雾里回声》](assets/audio/mountainside.tres)约 3 分 13 秒，雷鸣峰顶[《雷云之上》](assets/audio/summit.tres)约 3 分 24 秒。全部音频随客户端打包，离线可听。
 
 山匪头目、霜牙巨兽和峰顶巨龙共用《撼山》A、B 两版。普通怪、精英和 PvP 使用《狭路相逢》A、B 两版。每次参战时，[战斗播放器](scripts/client/audio/battle_music.gd)从对应曲库等概率随机选一首，允许连续抽到同一首。单场内循环，换回合、本机换手和同场回座都保留播放进度。选曲不消耗游戏规则的随机数。
@@ -288,6 +290,8 @@ python scripts/art/pixelize_asset.py check
 python -m unittest discover -s scripts/art
 godot --headless --path godot --import
 godot --headless --path godot --script res://tests/run_tests.gd
+godot --path godot --resolution 960x540 --audio-driver Dummy --script res://tests/integration/run_audio_smoke.gd
+godot --path godot --resolution 960x540 --audio-driver Dummy --script res://tests/integration/run_audio_smoke.gd -- --muted
 godot --path godot --script res://tests/integration/run_presentation_smoke.gd -- --muted
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --window-fit
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --battle-controls
@@ -295,6 +299,8 @@ godot --path godot --resolution 960x540 --script res://tests/integration/run_pre
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --pve-rewards --muted
 godot --path godot --resolution 960x540 --script res://tests/integration/run_presentation_smoke.gd -- --giant-battles
 ```
+
+[混音回放](tests/integration/run_audio_smoke.gd)使用临时档案和真实混音时钟，分别从正常与静音启动，再在测试内切换两路开关。用 Dummy 驱动，保持实时帧率。它检查分轨静音、轮到自己、重复广播、旁观胜负、失焦、预听和翻面时的主总线峰值。录音和听感仍需按[试听表](../docs/work-orders/wo15.5-audio-plan.md#试听验收)另行核对。
 
 桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 108 覆盖开局与首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。`--pve-rewards` 依次检查 960×540、1280×720 和 1920×1080 画布下的奖励总览、候选卡面、行囊与装备取舍，同时检查所有可抽卡牌和装备的说明排版。`--window-fit` 检查设置开关与 F11 切换、全屏偏好保存及切换前后的实际画布尺寸，需要从图形桌面窗口启动。
 

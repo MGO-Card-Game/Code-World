@@ -135,7 +135,9 @@ func _test_trap_markers() -> void:
 		var marker: Control = tile.get_node("Trap")
 		var rect := marker.get_global_rect()
 		var owner: String = fixture.traps[str(id)].ownerId
-		var clear := board.get_global_rect().encloses(rect) and marker.tooltip_text.contains(fixture.players[owner].name)
+		var clear := board.get_global_rect().encloses(rect.grow(2)) and marker.tooltip_text.contains(fixture.players[owner].name)
+		check.call(marker.accessibility_name == marker.tooltip_text and tile.accessibility_name.contains(marker.tooltip_text),
+			"陷阱标记和地格读屏保留完整归属与效果 " + str(id))
 		for seat: String in fixture.turnOrder:
 			clear = clear and not rect.intersects(tile.get_node(seat).get_global_rect())
 		for neighbor in [wrapi(id-1, 0, 32), wrapi(id+1, 0, 32)]:
@@ -145,6 +147,19 @@ func _test_trap_markers() -> void:
 		Pointer.hover_at(main.get_viewport(), rect.get_center())
 		check.call(clear and main.get_viewport().gui_get_hovered_control() == marker
 			and not rect.has_point(tile.get_global_rect().get_center()), "四人同格保留地格中心，标记可读且与棋子和相邻陷阱分开 " + str(id))
+		# 标记外框比控件多两个像素。缩放锚定标记，仍应指向同一格，不能挡住驻留旅者。
+		for zoom in [2, 3]:
+			board.camera.zoom_at(zoom, rect.get_center())
+			var bounds := marker.get_global_rect()
+			var frame := bounds.grow(2 * zoom)
+			var free := true
+			for seat: String in fixture.turnOrder:
+				free = free and not frame.intersects(tile.get_node(seat).get_global_rect())
+			Pointer.hover_at(main.get_viewport(), bounds.get_center())
+			check.call(free and bounds.get_center() == rect.get_center() and bounds.size == rect.size * zoom
+				and main.get_viewport().gui_get_hovered_control() == marker
+				and not frame.has_point(tile.get_global_rect().get_center()), "缩放时保留陷阱命中和地格中心 %d 倍 / %d 格" % [zoom, id])
+		board.camera.overview()
 	board.set_game_state(state, "foothill", null, A)
 	check.call(not board._tile_buttons.any(func(button): return button.has_node("Trap")), "切回无陷阱快照清空全部标记")
 

@@ -91,13 +91,13 @@ func _dice_scrolls() -> void:
 		var combo := _dice_duel(pair + ["fate"], [], 1)
 		check.call(combo.attackRolled.dice == [20, 1, 13] and combo.attackRolled.flatBonus == 5
 			and combo.battleDamage.amount == 6, "突破锁定 D20 触发逆鳞，与出牌顺序无关")
-	check.call(c.scrolls.lastBastion.name == "自适应护盾" and c.scrolls.lastBastion.rarity == "PR"
-		and c.scrolls.lastBastion.description == "本轮每次受到攻击时，最多受到 1 点伤害。", "自适应护盾的品质和卡面")
+	check.call(c.scrolls.lastBastion.name == "最终防线" and c.scrolls.lastBastion.rarity == "PR"
+		and c.scrolls.lastBastion.description == "本轮每次受到攻击时，最多受到 1 点伤害。", "最终防线的品质和卡面")
 	var crown := _dice_duel(["reverseScale"], ["lastBastion"], 1, "fateCrown")
 	check.call(crown.attackRolled.dice == [6, 1, 4] and crown.log.contains("逆鳞触发")
-		and crown.battleDamage.amount == 1, "命运王冠可触发逆鳞，自适应护盾仍限制伤害")
+		and crown.battleDamage.amount == 1, "命运王冠可触发逆鳞，最终防线仍限制伤害")
 	check.call(crown.battleRoundAdvanced.round == 2 and crown.battleRoundAdvanced.attacker == "b",
-		"打出自适应护盾后，下一轮正常转为攻击方")
+		"打出最终防线后，下一轮正常转为攻击方")
 	var stacked := _dice_duel(["reverseScale", "reverseScale"], [], 56)
 	check.call(stacked.attackRolled.dice.size() == 5 and stacked.battleDamage.amount == 12,
 		"两张逆鳞的骰数和伤害分别叠加，每张只触发一次")
@@ -341,7 +341,7 @@ func _handover() -> void:
 	duel.battle.choiceA = {"status":"chosen", "instanceIds":[a.scrolls[0].instanceId]}
 	check.call(duel.resolve({"extraAttacks":1, "flatBonus":50}) and duel.battle.hpA == 9 - r.limits.maxAttacksPerRound
 		and duel.battle.attacker == "a" and a.scrolls.size() == 1 and a.scrolls[0].kind == "dragonStrike"
-		and b.scrolls.size() == 1, "自适应护盾逐段限伤，换手后仅使用者获得一次临时巨龙打击")
+		and b.scrolls.size() == 1, "最终防线逐段限伤，换手后仅使用者获得一次临时巨龙打击")
 	duel.battle.hpB = 15
 	check.call(duel.resolve({}, {"flatBonus":50}) and b.scrolls.size() == 1
 		and duel.resolve({}, {"flatBonus":50}) and a.scrolls.size() == 2, "双方各自检查半血，恢复后停止发牌")

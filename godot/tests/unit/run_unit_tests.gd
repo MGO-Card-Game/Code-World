@@ -2,6 +2,7 @@ extends SceneTree
 
 const ArchitectureTests = preload("res://tests/unit/test_architecture.gd")
 const DataTests = preload("res://tests/unit/test_data_integrity.gd")
+const DescriptionTests = preload("res://tests/unit/test_descriptions.gd")
 const CoreTests = preload("res://tests/unit/test_rules_core.gd")
 const MonsterTests = preload("res://tests/unit/test_monsters.gd")
 const EncounterTests = preload("res://tests/unit/test_encounters.gd")
@@ -40,6 +41,7 @@ func _run() -> void:
 func _run_units() -> void:
 	ArchitectureTests.new(_check).run()
 	DataTests.new(_check).run()
+	DescriptionTests.new(_check).run()
 	CoreTests.new(_check).run()
 	MonsterTests.new(_check).run()
 	EncounterTests.new(_check).run()

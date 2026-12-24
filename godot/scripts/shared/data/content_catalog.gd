@@ -21,8 +21,10 @@ static func load_catalog(force_reload: bool = false) -> Dictionary:
 		else:
 			var json := JSON.new()
 			if json.parse(file.get_as_text()) == OK and json.data is Dictionary and json.data.get("schemaVersion") == 1:
-				_data = json.data
-				CardDescription.prepare(_data, Rules.load_rules())
+				var errors := PackedStringArray()
+				_data = CardDescription.expand(json.data, Rules.load_rules(), errors)
+				if not errors.is_empty():
+					push_error("内容目录描述无效 " + "、".join(errors))
 			else:
 				push_error("内容目录格式无效：%s" % CATALOG_PATH)
 	return _data

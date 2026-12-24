@@ -12,6 +12,10 @@ func _asset(path: String) -> void:
 
 func run() -> void:
 	_test_scroll_art()
+	_test_reward_art()
+	check.call(Sprites.FORGED.get_size() == Vector2(12, 12)
+		and Sprites.scaled("hammer", 12).get_image().get_data() == Sprites.FORGED.get_image().get_data()
+		and Sprites.scaled("hammer", 24).get_size() == Vector2(24, 24), "金锤使用原生图标及整数倍放大")
 	var cards := []
 	for sheet in Sprites.SCROLL_SHEETS:
 		_asset("scrolls/" + sheet)
@@ -121,14 +125,22 @@ func _test_scroll_art() -> void:
 	check.call(Sprites.scroll_art("missing", "defense") == Sprites.scaled("scroll_frost", 64), "缺图时仍能显示山景")
 	card.free()
 	reward.free()
+
+
+func _test_reward_art() -> void:
+	check.call(Sprites.REWARD_GLYPHS.size() == 19 and Sprites.REWARD_ATLAS.get_size() == Vector2(192, 240)
+		and not Sprites.REWARD_ATLAS.get_image().get_region(Rect2i(144, 192, 48, 48)).get_used_rect().has_area(),
+		"领奖图集包含 19 个图标，最后一格透明")
 	var icons_seen := {}
 	for id: String in Sprites.REWARD_GLYPHS:
 		var glyph := Sprites.reward_icon(id)
 		var signature := hash(glyph.get_image().get_data())
-		check.call(glyph is AtlasTexture and glyph.get_size() == Vector2(48, 48) and glyph.get_image().get_used_rect().has_area()
+		check.call(glyph is AtlasTexture and glyph.atlas == Sprites.REWARD_ATLAS
+			and glyph.get_size() == Vector2(48, 48) and glyph.get_image().get_used_rect().has_area()
 			and glyph == Sprites.reward_icon(id)
 			and not icons_seen.has(signature), "独立领奖图标与贴图缓存 " + id)
 		icons_seen[signature] = true
+	check.call(Sprites.reward_icon("steadyAdvance").region == Rect2(96, 192, 48, 48), "步步为营位于第五行第三格")
 	check.call(Catalog.load_catalog().blessings.keys().all(func(kind: String) -> bool: return kind in Sprites.REWARD_GLYPHS)
 		and Catalog.load_catalog().equipment.values().all(func(info: Dictionary) -> bool: return info.category in Sprites.REWARD_GLYPHS),
 		"全部赐福与所有装备类别均有领奖图标")

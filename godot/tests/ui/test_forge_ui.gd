@@ -28,6 +28,9 @@ func run() -> void:
 	main._skip_playback()
 	await _settle()
 	var tile: Button = main.board._tile_buttons[3]
+	var landmark: TextureRect = tile.get_node("Art")
+	check.call(landmark.size == Vector2(40, 40) and landmark.get_rect().end.y == 37,
+		"铁匠铺裁去透明边后保留 20×20 原生轮廓和棋盘底线")
 	check.call(tile.get_node("Art").texture == Sprites.landmark("forge")
 		and tile.tooltip_text.contains("N 装备 · 强化 60 · 铭刻 N 卷轴 40 / R 卷轴 100")
 		and tile.tooltip_text.contains("PR 装备 · 强化 180 · 铭刻 N 卷轴 100 / R 卷轴 160"),

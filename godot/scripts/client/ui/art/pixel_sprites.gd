@@ -13,6 +13,8 @@ const TILE_ICONS := {
 const LANDMARKS := ["gate", "start", "treasure", "treasure_open", "blessing", "spring", "shop", "forge", "tunnel"]
 const FORGED = preload("res://assets/icons/forged.png")
 const BOSS_SPRITES := {"banditChief": "bandit"}
+const REWARD_ATLAS = preload("res://assets/rewards/items.png")
+## 图集每行 4 格，按行读取 19 个图标，末格留空。
 const REWARD_GLYPHS := [
 	"weapon", "armor", "shoes", "accessory",
 	"ancientTreeHeart", "dragonScale", "favoredByFate", "giantStrength",
@@ -264,12 +266,8 @@ static func reward_icon(kind: String) -> Texture2D:
 	if index == -1:
 		return scaled("star" if kind == "statGrowth" else "quest", 48)
 	var tile := AtlasTexture.new()
-	if kind == "steadyAdvance":
-		tile.atlas = preload("res://assets/rewards/steady_advance.svg")
-		tile.region = Rect2(0, 0, 48, 48)
-	else:
-		tile.atlas = preload("res://assets/rewards/items.png")
-		tile.region = Rect2((index % 4) * 48, (index / 4) * 48, 48, 48)
+	tile.atlas = REWARD_ATLAS
+	tile.region = Rect2((index % 4) * 48, (index / 4) * 48, 48, 48)
 	tile.filter_clip = true
 	_cache[key] = tile
 	return tile

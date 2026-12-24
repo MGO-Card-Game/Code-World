@@ -64,7 +64,7 @@ WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为�
 
 敌人由 `--enemy` 指定单怪规格，可加 `--preserve-accents` 保留眼睛、毒滴和雷羽等小面积亮色。看守者飞龙按完整轮廓居中，地面怪按脚部居中。[阶段二原始参数](../docs/work-orders/reference/wo12/stage2-prompts.json) · [飞龙对照](../docs/work-orders/reference/wo12/stage2-wyvern-fit.png)
 
-[高频图标](assets/icons/)中，新增的[狡黠的](assets/icons/affix_cunning.png)使用独立图标。8 种词条、霜冻与崩解使用 16×16 原图，4 类装备使用 24×24 原图。卷轴角标使用 5 种 12×12 像素图。背包空槽使用装备分类小图。装备领奖、穿戴、商栈货架、购物入包、交易、交付、装备取舍和终局战绩共用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。战利品总览使用原尺寸图标，单件领奖时按整数倍放大到 96×96，保留稀有度光晕和星芒。缺图时回退到分类图。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
+[高频图标](assets/icons/)中，8 种词条、霜冻与崩解使用 16×16 原图，4 类装备使用 24×24 原图。[狡黠的](assets/icons/affix_cunning.png)和 [12×12 金锤](assets/icons/forged.png)分别用 `--group cunning` 和 `--group forged` 从单图生成。卷轴角标取自 [sprites](assets/sprites/) 下的剑、盾、心、骰子、卷轴和骷髅六种 12×12 图标。背包空槽使用装备分类小图。装备领奖、穿戴、商栈货架、购物入包、交易、交付、装备取舍和终局战绩共用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。战利品总览使用原尺寸图标，单件领奖时按整数倍放大到 96×96，保留稀有度光晕和星芒。缺图时回退到分类图。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
 
 ```powershell
 python scripts/art/pixelize_asset.py sprite raw-traveler.png traveler.png --size 80 --baseline 77 --height 68 --outline --accent "#55bde8"
@@ -274,12 +274,18 @@ Shader 与对应的 `.uid` 放在 [shaders/](shaders/)。新增时同步更新[�
 
 正式构建会在包外读取 PCK，生成每个目标的 `.copy.json` 和 `.inventory.json`。整理目录时按[结构重构验收步骤](../docs/project-structure-refactor.md#验收步骤)复测并比较逐局基线。
 
-地图素材位于 [assets/map/](assets/map/)，七张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/client/ui/art/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。[领奖图集](assets/rewards/items.png)每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、11 种赐福、金币、空宝箱与转盘。第 12 种赐福「步步为营」使用[独立图标](assets/rewards/steady_advance.svg)。[原稿提示词、处理命令和图集顺序](../docs/work-orders/reference/wo13/art-prompts.json) · [WO25 新图标与提示词](../docs/work-orders/reference/wo25/generation.json)
+地图素材位于 [assets/map/](assets/map/)，八张卷轴图集位于 [assets/scrolls/](assets/scrolls/)。新增卷轴时，在 [PixelSprites](scripts/client/ui/art/pixel_sprites.gd) 的 `SCROLL_SHEETS` 中按图集顺序登记卡牌 ID。缺图时会回退到旧山景。
+
+[领奖图集](assets/rewards/items.png)为 4 列 5 行，每格 48×48，按 `REWARD_GLYPHS` 顺序读取，涵盖 4 类装备、12 种赐福、金币、空宝箱与转盘。`rewards` 命令使用同样布局的透明原稿，每格四周至少留 2 px。第五行依次为「无限剑制」「积卷成锋」「步步为营」和一个全透明保留格。[早期 4×4 原稿与处理记录](../docs/work-orders/reference/wo13/art-prompts.json) · [WO25 新图标与提示词](../docs/work-orders/reference/wo25/generation.json)
+
+从仓库根目录执行 `check` 默认检查全部游戏 PNG，也可指定单图或目录。新增图片时请在[像素规格](../scripts/art/pixel_specs.py)登记用途和原生尺寸，并在[校验测试](../scripts/art/test_pixelize_asset.py)中覆盖错误样本。未分类文件和检查目录中缺失的登记文件会导致失败。
 
 Godot 的无界面测试覆盖主场景、32 格环路、公开手牌、交易报价、座位操作、事件去重、演出中途切速、Esc 快捷键和战斗显示逻辑。首次检出时先导入项目，再运行测试。以下命令均可独立于房间服运行，后几条在桌面窗口回放本机首战、[战后领奖](tests/ui/test_pve_rewards.gd)、[战斗操作](../docs/work-orders/wo15.5-improvements.md#第三步验收)和[两场首领战](../docs/work-orders/wo15.5-improvements.md#第四步验收)。首战和首领挑战命令可追加 `--double-speed`，用 2× 复跑。
 
 ```powershell
 python scripts/art/pixelize_asset.py check godot/assets/map godot/assets/scrolls godot/assets/rewards
+python scripts/art/pixelize_asset.py check
+python -m unittest discover -s scripts/art
 godot --headless --path godot --import
 godot --headless --path godot --script res://tests/run_tests.gd
 godot --path godot --script res://tests/integration/run_presentation_smoke.gd -- --muted

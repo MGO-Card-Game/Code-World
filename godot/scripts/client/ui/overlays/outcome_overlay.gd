@@ -1,6 +1,7 @@
 class_name OutcomeOverlay
 extends "res://scripts/client/ui/common/reward_modal.gd"
 
+const OutcomeView = preload("res://scripts/client/ui/overlays/outcome_view.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
 const Router = preload("res://scripts/client/ui/overlays/phase_overlay_router.gd")
@@ -14,10 +15,6 @@ const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const EMBLEMS := {
 	"bossGateChoice": "key",
 	"scrollDiscardChoice": "scroll", "pvpPenalty": "rival", "gameOver": "crown",
-}
-const PICKUPS := {
-	"scrollGranted": "scroll", "equipmentGranted": "equipment", "blessingGranted": "blessing",
-	"scrollTransferred": "scroll", "equipmentTransferred": "equipment",
 }
 const PICKUP_TITLES := {"scroll": "获得卷轴", "equipment": "获得装备", "blessing": "获得赐福"}
 
@@ -135,74 +132,39 @@ func needs_pending_refresh() -> bool:
 
 
 func set_game_state(state: Dictionary, viewer: String, playback: Playback, router: Router, can_restart: bool = false, kills: Dictionary = {}, pending := false) -> void:
-	var kind: String = "" if state.is_empty() else state.phase.kind
-	var decision: Dictionary
-	var owner: String
-	var key := []
 	var playing := playback.is_playing()
-	var ready_to_show := true
-	if kind in ["awaitingRoll", "turnComplete"] and playing and _growth_receipt(state, viewer, playback):
+	if playing and state.get("phase", {}).get("kind") in ["awaitingRoll", "turnComplete"] and _growth_receipt(state, viewer, playback):
 		return
 	if playing and not playback.queue.is_dealing() and playback.lingering_battle.is_empty() \
 			and _show_pickup(state, viewer, playback):
 		return
-	match kind:
-		"pvpPenalty":
-			decision = state.phase.penalty
-			owner = decision.loserId
-			if not decision.get("waived", false):
-				key = [kind, state.turn, decision.winnerId, owner, viewer]
-		"pveReward":
-			decision = state.phase.notice
-			owner = decision.playerId
-			key = [kind, state.turn, owner, decision.enemyName, decision.get("revealAfterEventId"), viewer]
-			ready_to_show = router.presentation_ready(decision.get("revealAfterEventId"))
-		"equipmentChoice":
-			decision = state.phase.choice
-			owner = decision.playerId
-			key = [kind, state.turn, owner, decision.offered.instanceId, viewer]
-			ready_to_show = router.presentation_ready(decision.get("revealAfterEventId"))
-		"bossGateChoice":
-			decision = state.phase.choice
-			owner = decision.playerId
-			key = [kind, state.turn, owner, decision.stageId, viewer]
-			ready_to_show = not playing
-		"blessingChoice":
-			decision = state.phase.choice
-			owner = decision.winnerId
-			key = [kind, state.turn, owner, decision.offered.instanceId, viewer]
-		"blessingReward", "treasureReward":
-			decision = state.phase.notice
-			owner = decision.playerId
-			key = [kind, state.turn, owner, viewer, decision.blessing.instanceId if kind == "blessingReward" else decision.tileLabel, decision.get("revealAfterEventId")]
-			ready_to_show = router.presentation_ready(decision.get("revealAfterEventId"))
-		"scrollDiscardChoice":
-			decision = state.phase.choice
-			owner = decision.targetPlayerId
-			key = [kind, state.turn, owner, viewer]
-			ready_to_show = not playing
-		"statGrowthChoice":
-			decision = state.phase.choice
-			owner = decision.playerId
-			key = [kind, state.turn, owner, decision.stageId, viewer]
-		"gameOver":
-			owner = state.phase.winnerId
-			key = [kind, state.turn, owner, viewer, can_restart]
-	_set_phase_key(key)
-	_set_reward_layout(kind in ["pveReward", "treasureReward", "blessingReward", "equipmentChoice", "blessingChoice"])
+	var view := OutcomeView.new(state, viewer, can_restart)
+	var kind := view.kind
+	_set_phase_key(view.key)
+	_set_reward_layout(view.reward_layout)
 	if emblem.visible:
 		emblem.texture = Sprites.scaled(EMBLEMS.get(kind, "star"), 24)
-	visible = not key.is_empty() and ready_to_show and playback.lingering_battle.is_empty() and not playback.waiting_for_landing()
+	visible = view.ready(router, playing) and playback.lingering_battle.is_empty() and not playback.waiting_for_landing()
 	if not visible:
 		return
-	var player: Dictionary = state.players[owner]
-	var mine := kind == "gameOver" or owner == viewer
-	options.visible = mine
+	var player: Dictionary = state.players[view.owner]
+	options.visible = view.mine
 	options.columns = 1
 	options.locked = pending or (playing and kind != "gameOver")
-	waiting.visible = not mine
+	waiting.visible = not view.mine
 	if not _reward_layout:
-		_arrange(kind, state, player, decision, mine)
+		_arrange(kind, state, player, view.decision, view.mine)
+	if kind == "gameOver":
+		_show_standings(state, player, viewer, can_restart, kills)
+	else:
+		_present_decision(view, state, player, viewer, playback)
+
+
+func _present_decision(view: OutcomeView, state: Dictionary, player: Dictionary, viewer: String, playback: Playback) -> void:
+	var owner := view.owner
+	var kind := view.kind
+	var decision := view.decision
+	var mine := view.mine
 	match kind:
 		"pvpPenalty":
 			kicker.text = "相遇战代价"
@@ -240,19 +202,21 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, route
 		"statGrowthChoice":
 			_growth_before = {"seat": owner, "viewer": viewer, "attack": player.baseAttack, "defense": player.baseDefense, "maxHp": player.maxHp}
 			_show_growth(decision, state.map.regions, player, mine)
-		"gameOver":
-			kicker.text = "登峰之冠"
-			title.text = "%s获胜" % player.name
-			details.text = "全员登顶，首位击败巨龙的旅者获得冠军。"
-			if not can_restart:
-				details.text = "全员登顶，房间已解散。你可以在此查看战绩。"
-			for reward: Dictionary in state.players[viewer].get("finishRewards", []):
-				details.text += "  你的「战争财阀」奖励「%s」。" % reward.name
-			standings.present(state, kills)
-			var action := "restart" if can_restart else "returnLobby"
-			options.set_action(action, "再来一局" if can_restart else "返回大厅", {"type":action})
-			Palette.style_primary_button(options.buttons[action], 12)
-			options.buttons[action].custom_minimum_size.y = 36
+
+
+func _show_standings(state: Dictionary, player: Dictionary, viewer: String, can_restart: bool, kills: Dictionary) -> void:
+	kicker.text = "登峰之冠"
+	title.text = "%s获胜" % player.name
+	details.text = "全员登顶，首位击败巨龙的旅者获得冠军。"
+	if not can_restart:
+		details.text = "全员登顶，房间已解散。你可以在此查看战绩。"
+	for reward: Dictionary in state.players[viewer].get("finishRewards", []):
+		details.text += "  你的「战争财阀」奖励「%s」。" % reward.name
+	standings.present(state, kills)
+	var action := "restart" if can_restart else "returnLobby"
+	options.set_action(action, "再来一局" if can_restart else "返回大厅", {"type":action})
+	Palette.style_primary_button(options.buttons[action], 12)
+	options.buttons[action].custom_minimum_size.y = 36
 
 
 ## 公开交牌和紧随的旁白先于落点或手牌取舍展示。卷轴入手也向全桌展示。
@@ -265,21 +229,13 @@ func _show_pickup(state: Dictionary, viewer: String, playback: Playback) -> bool
 		elif phase_key.size() == 3 and phase_key[0] == "pickup" and phase_key[1] == viewer and phase_key[2] + 1 == int(ev.id):
 			title.text = ev.text
 			return true
-	if ev.type not in PICKUPS or not ev.has("kind") or ev.get("reason") in ["trade", "pveReward"]:
+	var resource := OutcomeView.pickup_resource(state, viewer, ev)
+	if resource.is_empty():
 		return false
-	var public_scroll: bool = ev.type == "scrollTransferred" and ev.has("publicSource")
-	if not public_scroll:
-		if state.phase.kind not in ["shop", "turnComplete", "awaitingRoll"]:
-			return false
-		if ev.type != "scrollGranted" and ev.get("toId", ev.get("playerId")) != viewer:
-			return false
-		if ev.type == "scrollGranted" and state.get("canUseCampShop", false):
-			return false
 	_set_phase_key(["pickup", viewer, int(ev.id)])
 	_set_reward_layout(true)
-	var resource: String = PICKUPS[ev.type]
 	var item := LootCards.item(resource, ev.kind, "")
-	if public_scroll:
+	if ev.type == "scrollTransferred" and ev.has("publicSource"):
 		var giver: String = "你" if viewer == ev.fromId else state.players[ev.fromId].name
 		var receiver: String = "你" if viewer == ev.toId else state.players[ev.toId].name
 		if ev.publicSource == "plunder":

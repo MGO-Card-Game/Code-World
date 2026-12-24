@@ -1,10 +1,12 @@
 extends "res://tests/support/map_phase_case.gd"
 
+const OutcomeView = preload("res://scripts/client/ui/overlays/outcome_view.gd")
 const Dock = preload("res://scripts/client/ui/overlays/dock_state.gd")
 
 
 func run() -> void:
 	_test_dock_permissions()
+	_test_outcomes()
 	_test_phases()
 	_test_request_lock()
 	await _test_tile_restore()
@@ -27,6 +29,27 @@ func _test_dock_permissions() -> void:
 		and mine.labels == [view.players[B].name, "自己"] and other.actions.is_empty() and other.labels.is_empty(),
 		"按候选顺序生成本席操作，旁观不提供目标")
 	check.call(mine.key == other.key and view == before, "待办身份与本席权限分开，派生选择不改快照")
+
+
+func _test_outcomes() -> void:
+	var phases := _phase_fixtures()
+	var view := {"phase":phases.pvpPenalty, "turn":7}
+	var penalty := OutcomeView.new(view, A, false)
+	check.call(penalty.key == ["pvpPenalty", 7, B, A, A] and penalty.mine and not penalty.reward_layout,
+		"相遇战代价按胜方、败方和本席区分")
+	view.phase.penalty.waived = true
+	check.call(OutcomeView.new(view, A, false).key.is_empty(), "免除代价没有待办")
+	view.phase = phases.pveReward
+	view.phase.notice.revealAfterEventId = 17
+	var reward := OutcomeView.new(view, B, false)
+	check.call(reward.key == ["pveReward", 7, A, "山匪", 17, B] and not reward.mine and reward.reward_layout
+		and is_same(reward.decision, view.phase.notice), "奖励直接引用本次通知，不复制造成两份进度")
+	var transfer := {"type":"scrollTransferred", "toId":A, "kind":"guard"}
+	check.call(OutcomeView.pickup_resource(view, B, transfer).is_empty(), "非公开交付不在旁观席亮牌")
+	transfer.publicSource = "plunder"
+	check.call(OutcomeView.pickup_resource(view, B, transfer) == "scroll", "公开搜刮沿用转移事件")
+	transfer.reason = "trade"
+	check.call(OutcomeView.pickup_resource(view, B, transfer).is_empty(), "交易交付不重复弹出拾取")
 
 
 func _test_phases() -> void:

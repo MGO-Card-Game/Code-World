@@ -12,10 +12,8 @@ const MEDIUM_DIGITS := Rect2(108, 46, 9, 12)
 var _face := 0
 var _sides := 6
 var _lift := 0
-var uses_d20: bool:
-	get:
-		# 旧版先攻事件可能只有最终点数，没有面数。
-		return _sides > 6 or _face > 6
+var _glint := -1
+var uses_d20 := false
 
 var art_size := 32:
 	set(value):
@@ -32,16 +30,22 @@ func _init() -> void:
 
 ## Both the map and battle dice settle on the same beat as the landing sound.
 func present(face: int, sides: int, progress := 1.0, spin_offset := 0) -> void:
+	# 旧先攻可能只给结果。先选外形，再取临时点数，滚过 6 时不切换底图。
+	var high := sides > 6 or face > 6
+	var glint := -1
 	var lift := 0
 	if progress < Visual.ROLL_LAND_AT and face > 0:
 		var spin := progress / Visual.ROLL_LAND_AT
 		face = 1 + posmod(face + spin_offset + floori(spin * 7), maxi(1, sides))
 		lift = roundi(sin(PI * spin) * 5)
+		glint = floori(spin * 7)
 	elif art_size == Palette.MAP_DIE_SIZE and progress < Visual.ROLL_LAND_AT + 0.22:
 		# 地图骰与落定音效共用同一拍，落地后小幅回弹，不再改变骰面。
 		var settle := (progress - Visual.ROLL_LAND_AT) / 0.22
 		lift = roundi(-3.0 * cos(TAU * settle) * (1.0 - settle))
-	if _face != face or _sides != sides or _lift != lift:
+	if _face != face or _sides != sides or _lift != lift or uses_d20 != high or glint != _glint:
+		uses_d20 = high
+		_glint = glint
 		_face = face
 		_sides = sides
 		_lift = lift
@@ -58,6 +62,13 @@ func _draw() -> void:
 		# D2～D6 共用点阵。真实上限仍由 present 控制滚动范围。
 		var art := Sprites.die_face(_face, art_size)
 		draw_texture(art, (center - art.get_size() / 2).floor())
+	if _glint >= 0 and art_size >= 32:
+		# 沿骰子上棱走一束小高光，落定后留出完整的读数区。
+		var x := roundf((_glint - 3) * art_size * 0.12)
+		var y := 2.0 + (roundf(absf(x) * 0.5) if uses_d20 else 0.0)
+		var at := center + Vector2(x, y - art_size * 0.5)
+		draw_rect(Rect2(at - Vector2(4, 1), Vector2(8, 2)), Palette.TEXT)
+		draw_rect(Rect2(at - Vector2(1, 3), Vector2(2, 6)), Palette.TEXT)
 
 
 ## D20 只决定外形。保留真实上限与掷出值，数字逐位叠加，超过 20 也不取模。

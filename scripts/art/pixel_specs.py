@@ -152,12 +152,30 @@ def grid_errors(image, cell, count, margin=0, *, clean=False, bottom=False):
         seen.add(signature)
 
 
+def die_pixel_errors(tile, side):
+    if side >= 48:
+        half = tile.resize((tile.width // 2, side // 2), NEAREST)
+        if half.resize(tile.size, NEAREST).tobytes() != tile.tobytes():
+            yield f"unequal art pixels in {side}px die"
+
+
 def dice_errors(image):
     # See roll_face.gd: five native faces and two rows of ten digits.
     mask = image.getchannel("A")
     for x, side in ((0, 60), (60, 48), (108, 36), (144, 32), (176, 24)):
-        if not mask.crop((x, 0, x + side, side)).getbbox():
+        tile = image.crop((x, 0, x + side, side))
+        alpha = tile.getchannel("A")
+        if not alpha.getbbox():
             yield f"missing {side}px die"
+        else:
+            if any(isolated(alpha)):
+                yield f"isolated pixel in {side}px die"
+            yield from die_pixel_errors(tile, side)
+            # The central facet is the shared dark ground for both digit sizes.
+            c = side // 2
+            core = tile.crop((c - 3, c - 3, c + 3, c + 3))
+            if core.getchannel("A").getextrema()[0] != 255 or core.convert("L").getextrema()[1] > 90:
+                yield f"invalid numeral ground in {side}px die"
         mask.paste(0, (x, 0, x + side, side))
     for y, w, h in ((36, 7, 9), (46, 9, 12)):
         box = (108, y, 108 + 10 * w, y + h)
@@ -207,6 +225,7 @@ def validation_errors(asset, rgba):
         for side in (60, 48, 36, 32, 24):
             row = rgba.crop((0, y, 6 * side, y + side))
             errors.extend(f"{side}px die: {e}" for e in grid_errors(row, (side, side), 6, clean=True))
+            errors.extend(die_pixel_errors(row, side))
             if side < 60 and mask.crop((6 * side, y, rgba.width, y + side)).getbbox():
                 errors.append(f"stray pixels after {side}px dice")
             y += side

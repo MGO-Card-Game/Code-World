@@ -103,6 +103,15 @@ func _test_dice_faces() -> void:
 				and (not actor.total.visible if progress < Battle.Visual.ROLL_LAND_AT else
 					(die._face == sides and actor.total.text == str(sides) and actor.roll.text == "攻击骰 D%d" % sides)),
 				"D%d 共用六面外形且保留真实上限、落点与揭晓时机" % sides)
+	var high = actor.dice_grid.get_child(0)
+	for sides in [7, 8, 10, 12, 20, 24]:
+		for value in [1, sides]:
+			high.present(value, sides, 0.1)
+			check.call(high.uses_d20 and high._glint >= 0 and high._face <= sides, "高面骰全程同底 D%d" % sides)
+			high.present(value, sides, Battle.Visual.ROLL_LAND_AT)
+			check.call(high.uses_d20 and high._glint == -1 and high._face == value, "落定收光，点数不取模 D%d" % sides)
+	high.present(10, 6, 0.1)
+	check.call(high.uses_d20, "旧先攻只有高点数时滚动也用多面骰底")
 	for faces: Array in [[3, 4], [6], [2, 5, 6]]:
 		var sum := 5
 		for face: int in faces:

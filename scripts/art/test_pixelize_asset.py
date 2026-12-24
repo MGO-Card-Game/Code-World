@@ -112,6 +112,16 @@ class PixelChecks(unittest.TestCase):
         self.assertIn("24px die: empty cell 5", errors)
         self.assertIn("stray pixels after 24px dice", errors)
 
+    def test_dice_share_pixel_density_and_leave_dark_numeral_ground(self):
+        for name in ("sprites/d20.png", "sprites/summit_d6.png"):
+            sheet = self.load(name)
+            sheet.putpixel((30, 30), (255, 255, 255, 255))
+            self.rejects(name, sheet, "unequal art pixels in 60px die")
+        name = "sprites/d20.png"
+        sheet = self.load(name)
+        sheet.putpixel((188, 12), (255, 255, 255, 255))
+        self.rejects(name, sheet, "invalid numeral ground in 24px die")
+
     def test_other_atlases(self):
         for name, box, expected in (
             ("shop/items.png", (0, 288, 32, 320), "empty cell 90"),

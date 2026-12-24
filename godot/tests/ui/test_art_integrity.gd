@@ -2,6 +2,7 @@ extends "res://tests/support/catalog_fixture.gd"
 
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
+const RollFace = preload("res://scripts/client/ui/common/roll_face.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
 const ScrollCardNode = preload("res://scripts/client/ui/common/scroll_card.gd")
 
@@ -22,7 +23,12 @@ func _test_player_colors() -> void:
 
 func _test_dice() -> void:
 	_asset("sprites/summit_d6")
+	_asset("sprites/d20")
+	var d20 := RollFace.D20.get_image()
 	for side in [24, 32, 36, 48, 60]:
+		var plate := d20.get_region(Rect2i(RollFace.D20_X[side], 0, side, side))
+		check.call(plate.get_used_rect().size == Vector2i(side, side)
+			and plate.get_pixel(side / 2, side / 2).get_luminance() < 0.2, "多面骰原生切面与深色读数区 %d px" % side)
 		var seen := {}
 		for pip in range(1, 7):
 			var die := Sprites.die_face(pip, side)

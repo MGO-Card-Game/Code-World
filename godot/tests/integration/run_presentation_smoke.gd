@@ -275,7 +275,7 @@ func _seed_108() -> void:
 				or music.pitch_scale != 1.0 or _bus_peak(&"Music") < 0.001):
 			failure = "战斗曲应在选牌和换回合时按原速持续播放"
 			return
-		if panel.log_text.text.get_slice("\n", 0) != "第 %d 回合" % (round_index + 1) or panel.initiative.visible or panel.opening.visible:
+		if panel.log_text.text.get_slice("\n", 0) != "第 %d 轮" % (round_index + 1) or panel.initiative.visible or panel.opening.visible:
 			failure = "wrong battle round or persistent intro"
 			return
 		if round_index == 0 and not captures.is_empty():
@@ -319,8 +319,16 @@ func _seed_108() -> void:
 		if attack.roll.text != "攻击骰 D6" or target.roll.text != "防御骰 D6" or attack.total.text != str(totals[round_index]) or target.total.text != str(guards[round_index]):
 			failure = "round %d should show the roll roles and totals in the arena" % round_index
 			return
-		var damage_lines := ["攻击总值 8 − 防御总值 2 = 6", "攻击总值 2 对 防御总值 6 · 伤害 0", "造成 5 点伤害 · 生命 2 → 0"]
-		if not panel.log_text.text.contains(damage_lines[round_index]) or not panel.log_text.text.contains("基础") or not panel.log_preview.text.contains(damage_lines[round_index]):
+		# 只核对本轮，不能用第一轮相同的防御结果替代第三轮。
+		var attacks := ["攻击总值 8 = 攻击 5 + 骰点总值 3 · D6（3）", "攻击总值 2 = 攻击 1 + 骰点总值 1 · D6（1）",
+			"攻击总值 7 = 攻击 5 + 骰点总值 2 · D6（2）"]
+		var guards_log := "防御总值 6 = 防御 2 + 骰点总值 4 · D6（4）" if round_index == 1 else "防御总值 2 = 防御 0 + 骰点总值 2 · D6（2）"
+		var damage_lines := ["攻击总值 8 − 防御总值 2 = 6 · 生命 8 → 2", "攻击总值 2 对 防御总值 6 · 伤害 0 · 生命 20 → 20",
+			"攻击总值 7 − 防御总值 2 = 5 · 造成 5 点伤害 · 生命 2 → 0"]
+		var log_lines: PackedStringArray = panel.log_text.text.split("\n")
+		if log_lines.size() < 4 or not log_lines[1].ends_with(damage_lines[round_index]) \
+				or not log_lines[2].ends_with(guards_log) or not log_lines[3].ends_with(attacks[round_index]) \
+				or panel.log_preview.text != log_lines[1]:
 			failure = "round %d missing roll or damage calculation in the journal" % round_index
 			return
 		if panel.duel.text != verdicts[round_index] or target.change.text != changes[round_index] or not target.health.text.contains(hp[round_index]) or main.outcome_overlay.visible:

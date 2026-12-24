@@ -17,6 +17,7 @@ var preview := AudioStreamPlayer.new()
 var _focused := true
 var _mute_unfocused := false
 var _master_silent := false
+var _sfx_silent := false
 var battle_music := BattleMusic.new()
 var map_music: Dictionary[String, LoopAudio] = {
 	"foothill": LoopAudio.new(preload("res://assets/audio/foothill.tres"), &"Music", 0.22),
@@ -52,31 +53,38 @@ func attach(parent: Node, playback: Playback, board: Board, battle: Battle, deal
 	parent.add_child(campfire)
 
 
-func apply_mute(muted: bool, music_muted: bool) -> void:
-	for track: LoopAudio in map_music.values():
-		track.muted = music_muted
-	lobby_music.muted = music_muted
-	battle_music.muted = music_muted
-	campfire.muted = muted
-	event_audio.muted = muted
-
-
-## 总线调节保留各播放器的混音和淡入淡出。失焦只临时静音，不覆盖玩家选择。
+## 分轨记住调零前的增益。总线最后兜底，循环音轨保留位置，短音不补播。
 func apply_settings(settings: Dictionary) -> void:
 	_mute_unfocused = settings.mute_unfocused
 	_master_silent = settings.master == 0
-	_focus_changed(_focused)
+	_sfx_silent = settings.muted or settings.sfx == 0
+	var music_silent: bool = settings.music_muted or settings.music == 0
 	for bus: String in ["Master", "Music", "SFX"]:
 		var level: int = settings[bus.to_lower()]
-		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), linear_to_db(maxi(1, level) / 100.0))
-	if settings.muted or _master_silent:
-		preview.stop()
-	apply_mute(settings.muted, settings.music_muted)
+		if level > 0:
+			AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), linear_to_db(level / 100.0))
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"SFX"), _sfx_silent)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"), music_silent)
+	_focus_changed(_focused)
+	for track: LoopAudio in map_music.values():
+		track.muted = music_silent
+	lobby_music.muted = music_silent
+	battle_music.muted = music_silent
+	campfire.muted = _sfx_silent
 
 
 func _focus_changed(focused: bool) -> void:
 	_focused = focused
-	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), _master_silent or (_mute_unfocused and not focused))
+	var silent := _master_silent or (_mute_unfocused and not focused)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Master"), silent)
+	event_audio.muted = _sfx_silent or silent
+	if event_audio.muted:
+		preview.stop()
+
+
+func play_preview() -> void:
+	if not event_audio.muted:
+		preview.play()
 
 
 ## 大厅和等候室共用两条音轨，建房、入座和重复广播不重新起播。

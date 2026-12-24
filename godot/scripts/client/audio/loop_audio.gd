@@ -36,16 +36,18 @@ func reset() -> void:
 
 func present(requested: bool) -> void:
 	_requested = requested
-	var active := requested and not muted
-	if active == _active:
-		return
-	_active = active
 	if muted:
+		# 即使已处于淡出阶段，也要同时停止尾音。未起播的音轨仍从头开始。
+		_active = false
 		set_process(false)
 		volume_linear = 0.0
-		stream_paused = true
+		if has_stream_playback():
+			stream_paused = true
 		return
-	if active:
+	if requested == _active:
+		return
+	_active = requested
+	if requested:
 		if stream_paused:
 			stream_paused = false
 		elif not playing:

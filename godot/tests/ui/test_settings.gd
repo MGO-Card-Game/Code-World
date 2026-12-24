@@ -18,6 +18,10 @@ func run() -> void:
 		and main.get_global_rect().encloses(panel.frame.get_global_rect()), "大厅设置居中且可键盘操作")
 	check.call(panel.sliders.master.value == 100 and panel.sliders.music.value == 0 and panel.sliders.sfx.value == 0,
 		"旧静音偏好在两条分轨均显示为零")
+	var music := AudioServer.get_bus_index(&"Music")
+	var effects := AudioServer.get_bus_index(&"SFX")
+	check.call(AudioServer.is_bus_mute(music) and AudioServer.is_bus_mute(effects)
+		and main.audio.event_audio.muted, "旧档静音在两条总线上生效")
 	_key(KEY_LEFT)
 	check.call(panel.sliders.master.value == 99 and _gain("Master", 0.99), "方向键调整总音量")
 	Pointer.click_at(window, panel.sliders.music.get_global_rect().get_center())
@@ -30,17 +34,34 @@ func run() -> void:
 	await main.get_tree().create_timer(0.32).timeout
 	check.call(previews == [true] and main.audio.preview.bus == &"SFX"
 		and client.load_settings().sfx == 35, "音效试听独立，停下自动保存")
+	check.call(not AudioServer.is_bus_mute(music) and not AudioServer.is_bus_mute(effects), "拖回正音量时两轨恢复")
+	var theme: AudioStreamPlayback = main.audio.lobby_music.get_stream_playback()
+	panel.sliders.sfx.value = 0
+	panel.preview_requested.emit()
+	check.call(AudioServer.is_bus_mute(effects) and not AudioServer.is_bus_mute(music) and _gain("SFX", 0.35)
+		and main.audio.event_audio.muted and not main.audio.preview.playing and main.audio.campfire.stream_paused,
+		"音效归零保留原增益，预听和篝火静默，不影响音乐")
+	panel.sliders.music.value = 0
+	check.call(AudioServer.is_bus_mute(music) and _gain("Music", 0.5) and main.audio.lobby_music.stream_paused,
+		"音乐归零保留原增益和循环进度")
+	panel.sliders.sfx.value = 35
+	panel.sliders.music.value = 50
+	check.call(main.audio.lobby_music.get_stream_playback() == theme and not main.audio.lobby_music.stream_paused
+		and not AudioServer.is_bus_mute(effects) and not AudioServer.is_bus_mute(music), "恢复双轨原位续播")
 	var master := AudioServer.get_bus_index("Master")
 	window.focus_entered.emit()
 	Pointer.click_button(panel.switches.mute_unfocused)
 	window.focus_exited.emit()
-	check.call(AudioServer.is_bus_mute(master) and client.load_settings().music == 50, "失焦仅临时静音")
+	panel.preview_requested.emit()
+	check.call(AudioServer.is_bus_mute(master) and client.load_settings().music == 50 and not main.audio.preview.playing
+		and main.audio.event_audio.muted and not AudioServer.is_bus_mute(effects), "失焦仅临时静音，禁止开始预听")
 	window.focus_entered.emit()
 	check.call(not AudioServer.is_bus_mute(master) and _gain("SFX", 0.35), "重新聚焦恢复原音量")
 	panel.sliders.master.value = 0
 	window.focus_exited.emit()
 	window.focus_entered.emit()
-	check.call(AudioServer.is_bus_mute(master), "主动静音时重新聚焦仍保持静音")
+	check.call(AudioServer.is_bus_mute(master) and main.audio.event_audio.muted and not main.audio.preview.playing,
+		"主动静音时重新聚焦仍保持静音")
 	panel.sliders.master.value = 80
 	panel.sliders.music.value = 0
 	Pointer.click_button(main.lobby_panel.local_button)

@@ -21,7 +21,7 @@ New-Item -ItemType File -Path "$dir/._sc_" -Force | Out-Null
 $templates = New-Item -ItemType Directory -Path "$dir/editor_data/export_templates/4.7.2.stable" -Force
 $zip = [IO.Compression.ZipFile]::OpenRead("$dir/templates.zip")
 try {
-    foreach ($file in 'windows_release_x86_64.exe','windows_debug_x86_64.exe','version.txt') {
+    foreach ($file in 'windows_release_x86_64.exe','windows_debug_x86_64.exe','icudt_godot.dat','version.txt') {
         $entry = $zip.GetEntry("templates/$file")
         if (!$entry) { throw "Missing Godot export template $file" }
         [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $templates.FullName $file), $true)

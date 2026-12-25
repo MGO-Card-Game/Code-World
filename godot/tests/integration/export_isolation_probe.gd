@@ -7,10 +7,24 @@ const Giants = preload("res://scripts/client/ui/battle/giant_arena.gd")
 const EventArt = preload("res://scripts/client/ui/map_event/map_event_art.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
+const Tooltip = preload("res://scripts/client/ui/common/scroll_tooltip.gd")
 
 
 func _ready() -> void:
 	_verify.call_deferred()
+
+
+func _check_chinese_wrap() -> bool:
+	# Without exported ICU data the first line ends after "选 1".
+	var label := RichTextLabel.new()
+	Tooltip.configure_text(label)
+	add_child(label)
+	label.size = Vector2(220, 160)
+	label.text = "选 1 名其他玩家，其下次掷骰移动固定走 1 格。"
+	await get_tree().process_frame
+	var valid := label.get_character_line(4) == 0 and label.get_character_line(label.text.length() - 1) == 1
+	label.queue_free()
+	return valid
 
 
 func _verify() -> void:
@@ -42,7 +56,8 @@ func _verify() -> void:
 		event.pressed = down
 		get_viewport().push_input(event, true)
 	await get_tree().process_frame
-	var valid: bool = report.local and report.speed and debug == args.has("--expect-debug") and debug != report.release \
+	report.chineseWrap = await _check_chinese_wrap()
+	var valid: bool = report.chineseWrap and report.local and report.speed and debug == args.has("--expect-debug") and debug != report.release \
 		and report.scripts.size() == (0 if args.has("--expect-stripped") else 3)
 	report.shaders = []
 	for stem: String in ["battle_landscape", "board_shade", "impact_flash", "map_landscape", "trail_surface"]:

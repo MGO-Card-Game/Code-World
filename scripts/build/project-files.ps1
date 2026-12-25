@@ -128,6 +128,9 @@ function Assert-DiceboundLog([string]$Log, [int]$ExitCode, [string]$Marker) {
 function Assert-DiceboundPack([string]$Profile, [string[]]$Copied, $Inventory, [string]$Project) {
     if ($Inventory.problems.Count -or 'project.binary' -cnotin $Inventory.files) { throw "[$Profile] Invalid PCK inventory" }
     $server = $Profile -eq 'Server'
+    if (('icudt_godot.dat' -cin $Inventory.files) -ne (-not $server)) {
+        throw "[$Profile] Only client packs must include icudt_godot.dat for Unicode line breaking"
+    }
     foreach ($file in $Inventory.files) {
         if ($file -match '^(tests/|scripts/debug/)|\.(key|p12|pfx)$' -or
             ($server -and $file -match '^(scripts/client/|assets/|shaders/|\.godot/imported/)|\.pem$') -or

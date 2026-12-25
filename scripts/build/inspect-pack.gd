@@ -36,7 +36,7 @@ func _initialize() -> void:
 			logical.append(path.get_basename())
 	for path: String in files:
 		if path in redirects or path in generated: continue
-		if path in ["project.binary", ".godot/global_script_class_cache.cfg", ".godot/uid_cache.bin"]: continue
+		if path in ["project.binary", "icudt_godot.dat", ".godot/global_script_class_cache.cfg", ".godot/uid_cache.bin"]: continue
 		logical.append(path)
 	logical.sort()
 	var autoloads := {}

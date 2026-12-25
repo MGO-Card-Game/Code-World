@@ -32,6 +32,10 @@ window/stretch/mode="viewport"
 window/stretch/aspect="expand"
 window/stretch/scale_mode="integer"
 
+[internationalization]
+
+locale/include_text_server_data=true
+
 [network]
 
 dicebound/server_url="ws://127.0.0.1:8787"

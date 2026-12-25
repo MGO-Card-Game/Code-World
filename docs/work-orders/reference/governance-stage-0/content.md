@@ -1,6 +1,6 @@
 # 卡面与描述审计
 
-[治理方案](../../governance-stage-0.md) · [基线和指纹](verification.md) · [界面与资产](experience.md)
+[治理方案](../../../archive/work-orders/governance-stage-0.md) · [基线和指纹](verification.md) · [界面与资产](experience.md)
 
 以下是待确认的表达建议。数据基线为 `4c7248e`。**本阶段没有改动 JSON、玩家可见文字或断言。** 表中 C 代表 [content_catalog.json](../../../../godot/data/content_catalog.json)，R 代表 [rules_data.json](../../../../godot/data/rules_data.json)。行号均从 1 起算。条目按目录顺序排列，后续修改请按 ID 查找。
 

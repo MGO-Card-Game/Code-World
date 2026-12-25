@@ -1,6 +1,6 @@
 # Phase 6 复测记录
 
-2026-12-25 · [验收摘要与实拍](../../governance-phase-6.md) · [工单索引](../../../godot-migration.md)
+2026-12-25 · [验收摘要与实拍](../../../archive/work-orders/governance-phase-6.md) · [工单索引](../../../godot-migration.md)
 
 测试环境为 Windows、Godot 4.8 stable Steam `6b1d9928d`、OpenGL Compatibility。每个提交分别通过 `git archive` 生成干净的 `godot/` 和 `scripts/` 副本。桌面测试使用 Dummy 音频驱动和临时档案。原始截图和运行日志保存在本机 `builds/checks/gov6-b13886f-1225/`，仓库只收录下文链接的 13 张原帧。
 
@@ -162,7 +162,7 @@
 | mountain_board.gd · animate | 658 → 666 | 28 → 33 |
 | outcome_overlay.gd · _draw | 406 → 438 | 5 → 5 |
 
-按 UTF-8 文本拆行，函数从声明到下一段顶层代码前的最后一个非空行。另更新 `docs/godot-migration.md`、`docs/work-orders/governance-stage-0.md`、`docs/work-orders/wo23-scroll-cast.md`、`godot/README.md`，增加 [Phase 6 总结](../../governance-phase-6.md)、本记录及 13 张截图。
+按 UTF-8 文本拆行，函数从声明到下一段顶层代码前的最后一个非空行。另更新 `docs/godot-migration.md`、`docs/work-orders/governance-stage-0.md`、`docs/work-orders/wo23-scroll-cast.md`、`godot/README.md`，增加 [Phase 6 总结](../../../archive/work-orders/governance-phase-6.md)、本记录及 13 张截图。
 
 ## 复测命令
 

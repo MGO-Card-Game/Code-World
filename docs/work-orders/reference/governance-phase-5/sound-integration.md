@@ -1,6 +1,6 @@
 # Phase 5 · 六段拟音接入与复测
 
-2026-12-24 · [阶段记录](../../governance-phase-5.md) · [文件、时长和增益](../../wo15.5-audio-plan.md#现有声音怎么用) · [真人试听](../../wo15.5-audio-plan.md#试听验收)
+2026-12-24 · [阶段记录](../../../archive/work-orders/governance-phase-5.md) · [文件、时长和增益](../../wo15.5-audio-plan.md#现有声音怎么用) · [真人试听](../../wo15.5-audio-plan.md#试听验收)
 
 **六段样本均已接入客户端。** 基线 `5e2482c`。`205b9d1` 加入六个 WAV 和对应的 `.wav.import`，`c2722f3` 更新[声音映射](../../../../godot/scripts/client/audio/event_audio.gd)与测试。只用已有的[动作拍点](../../../../godot/scripts/client/playback/event_beats.gd)和[六个声部](../../../../godot/scripts/client/audio/voice_pool.gd)，不改演出时长、规则、联网、音乐和旧素材。
 

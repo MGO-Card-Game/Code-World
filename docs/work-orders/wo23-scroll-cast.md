@@ -50,7 +50,7 @@ godot --path godot --resolution 960x540 --script res://tests/integration/run_pre
 
 N、R、SR、PR 的单牌游离星点分别最多 2、4、8、12 个。每批最多三张牌，按本批总张数均分 12 个名额。R 增加游走亮边，SR 加角星，PR 加第二道边线和顶部徽记。固定纹章与文字各自占位。鬼牌「虚弱」沿用骷髅角标，明牌加红色倒刺，没有主动施放。隐藏牌不显示纹章、侧栏牌名、目标指向或历史缩略图。
 
-原有 100 ms 错峰、末张 900 ms 及指向的 1,400 ms 均未变。音效继续使用 [Phase 5](governance-phase-5.md) 的统一拍点和声部上限。无新增音轨或协议字段。见 [Phase 6 实拍与回归](governance-phase-6.md)。
+原有 100 ms 错峰、末张 900 ms 及指向的 1,400 ms 均未变。音效继续使用 [Phase 5](../archive/work-orders/governance-phase-5.md) 的统一拍点和声部上限。无新增音轨或协议字段。见 [Phase 6 实拍与回归](../archive/work-orders/governance-phase-6.md)。
 
 ## 第三步 · 单卡专属演出
 

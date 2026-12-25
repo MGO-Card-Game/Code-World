@@ -1,6 +1,6 @@
 # 《骰境登峰》治理 Phase 3 验收记录
 
-2026-12-24 · [治理计划](governance-stage-0.md#分阶段交付) · [Phase 2](governance-phase-2.md) · [目录和数值出处](reference/governance-phase-3/wording.md) · [复测明细](reference/governance-phase-3/verification.md) · [工单索引](../godot-migration.md)
+2026-12-24 · [治理计划](governance-stage-0.md#分阶段交付) · [Phase 2](governance-phase-2.md) · [目录和数值出处](../../work-orders/reference/governance-phase-3/wording.md) · [复测明细](../../work-orders/reference/governance-phase-3/verification.md) · [工单索引](../../godot-migration.md)
 
 **Phase 3 通过 A–D 本机验收。** 从 `4f1c0e4` 到 `632ec31` 完成文案、解析和展示，随后在 `455e5cf`、`b16d798` 同步指南。核对 214 个 ID，改写 74 个条目的原始描述或模板。展开后的 213 条正文中有 69 条发生变化，涉及 64 个 ID，其中 15 种敌人共 20 条技能。另 10 个 ID 只改变模板写法，玩家读到的正文相同。名字、关键词定义、抽取范围、结算、随机数、状态日志和操作格式保持原样。
 
@@ -19,7 +19,7 @@
 
 ## 数据与验证边界
 
-[生成器](../../godot/scripts/shared/data/card_description.gd)对目录深拷贝，按效果、属性和回调提取[已命名数值](../../godot/scripts/shared/data/description_values.gd)。[敌人和词条](../../godot/scripts/shared/data/encounter_values.gd)逐个核实读取键。生化蛞蝓与黑曜镇守者只有在触发门槛和截断值一致时才显示统一上限。装备中有 29 件的 36 个回调接收但未使用旧参数，[行为测试](../../godot/tests/unit/test_equipment_effects.gd)以原值和改为 999 的副本分别执行。对照表逐一列出[58 个保留直写数字的块](reference/governance-phase-3/wording.md#直写数字逐项对照)。
+[生成器](../../../godot/scripts/shared/data/card_description.gd)对目录深拷贝，按效果、属性和回调提取[已命名数值](../../../godot/scripts/shared/data/description_values.gd)。[敌人和词条](../../../godot/scripts/shared/data/encounter_values.gd)逐个核实读取键。生化蛞蝓与黑曜镇守者只有在触发门槛和截断值一致时才显示统一上限。装备中有 29 件的 36 个回调接收但未使用旧参数，[行为测试](../../../godot/tests/unit/test_equipment_effects.gd)以原值和改为 999 的副本分别执行。对照表逐一列出[58 个保留直写数字的块](../../work-orders/reference/governance-phase-3/wording.md#直写数字逐项对照)。
 
 | 项目 | Phase 2 | Phase 3 |
 |---|---:|---:|
@@ -31,7 +31,7 @@
 | 末句号 / 对白末引号 | 176 / 2 | 211 / 2 |
 | 客户端 / Windows 房间服 / Linux 房间服逻辑资源 | 345 / 58 / 58 | 347 / 60 / 60 |
 
-两版 Git 归档中脚本和伴随文件均配对，标识无重复。`rules_data.json`、规则脚本、动作、授权、超时、隐私裁剪、场景、音频、资产和发行工具均未修改。完整文件清单见[验证附录](reference/governance-phase-3/verification.md#实际文件)。
+两版 Git 归档中脚本和伴随文件均配对，标识无重复。`rules_data.json`、规则脚本、动作、授权、超时、隐私裁剪、场景、音频、资产和发行工具均未修改。完整文件清单见[验证附录](../../work-orders/reference/governance-phase-3/verification.md#实际文件)。
 
 ## 提交与回退
 
@@ -39,10 +39,10 @@
 |---|---|
 | `678cee7` | 只读解析及其测试。旧目录下的展开结果与基线逐字节一致。回退时包含两个新脚本及全部对应 UID。 |
 | `32f7fb7`、`0a6294b` | 装备回调、敌人门槛、五件同名赠牌的实际行为测试。覆盖旧目录和新目录。 |
-| `05721b2` | 只含 `content_catalog.json`、`test_data_integrity.gd`、`test_descriptions.gd` 和[对应说明](reference/governance-phase-3/wording.md#获准变更的精确期望)。四个文件一起切换。 |
+| `05721b2` | 只含 `content_catalog.json`、`test_data_integrity.gd`、`test_descriptions.gd` 和[对应说明](../../work-orders/reference/governance-phase-3/wording.md#获准变更的精确期望)。四个文件一起切换。 |
 | `5ea0b0e`、`a34ed9c` | 出牌摘要与实例附注，随后迁移卡面、详情和读屏。各带对应测试，恢复旧版时先退界面再退数据接口。 |
-| `1d01ecf`、`0945212`、`632ec31` | 地图与交易、战斗与首领、巨龙分行。对应[展示断言](reference/governance-phase-3/verification.md#精确文字变更)随各自提交回退。 |
-| `455e5cf`、`b16d798` | [游戏规则](../guides/game-rules.md)、[装备与卷轴](../guides/equipment-and-scrolls.md)、[怪物图鉴](../guides/monster-bestiary.md)、[扩展指南](../guides/content-extension.md)按目录版本同步。 |
+| `1d01ecf`、`0945212`、`632ec31` | 地图与交易、战斗与首领、巨龙分行。对应[展示断言](../../work-orders/reference/governance-phase-3/verification.md#精确文字变更)随各自提交回退。 |
+| `455e5cf`、`b16d798` | [游戏规则](../../guides/game-rules.md)、[装备与卷轴](../../guides/equipment-and-scrolls.md)、[怪物图鉴](../../guides/monster-bestiary.md)、[扩展指南](../../guides/content-extension.md)按目录版本同步。 |
 | `94003aa` | 仅加强冲动消费的保底断言。同时排除旧负号和新负号的虚假扣血提示，保留金币、装备和实际生命检查。 |
 
 完整源码回退以 `4f1c0e4` 为已验证基线，依上表逆序恢复。切换目录前先处理依赖新版描述的界面和断言。正式发布前应另存当时在线的旧客户端、房间服、频道清单及两版指纹，核对同版可用、跨版拒连，再成套切换或恢复。本次仅用本机临时密钥生成两套测试包和频道，未替换现有发行文件。
@@ -54,8 +54,8 @@
 | A · 生成与测试 | 导入、单元和完整检查通过，0 失败、0 运行错误、0 孤立节点。额外验证 297 个独立改值样例及 4 个上限冲突反例。覆盖 190 处占位符、全部 148 张装备和卷轴的界面文字。 |
 | B · 对局 | 本机 12 局共 38,247 步，日志与旧版逐字节一致。多人 6 局各跑两轮，每轮接受 25,665 次操作。6 份 JSONL 逐字节一致，汇总报告仅 `versions.content` 改变。真实回环 2、3、4 席分别接受 3,694、3,922、6,279 次操作，逐手校验通过，全员完赛并释放房间。 |
 | C · 导出 | 5 组隔离、3 种包的新旧版本指纹、4 种客户端与房间服组合、17 项启动器测试通过。Windows 导出包完成双进程回环。Linux 完成导出和 PCK 检查，未在 Linux 系统启动。 |
-| D · 展示 | 三种窗口的四组界面和 11 组桌面入口通过。420 对截图中 308 对像素一致，差异见[逐组记录](reference/governance-phase-3/verification.md#d--桌面截图与像素)。158 张 PNG 和 10 项工具测试通过。音频使用 Dummy 驱动，未试听。 |
+| D · 展示 | 三种窗口的四组界面和 11 组桌面入口通过。420 对截图中 308 对像素一致，差异见[逐组记录](../../work-orders/reference/governance-phase-3/verification.md#d--桌面截图与像素)。158 张 PNG 和 10 项工具测试通过。音频使用 Dummy 驱动，未试听。 |
 
-**一次未复现的异常。** 中间候选 `0945212` 的 Windows 回环有一次房主报告首掷摘要不同。原包重跑、追加 36 组双进程对照、最终候选源码与包回环均通过。首次日志缺少两侧的摘要输入，原因尚未确定。[失败记录](reference/governance-phase-3/verification.md#复测与失败记录)保留复测范围和限制。
+**一次未复现的异常。** 中间候选 `0945212` 的 Windows 回环有一次房主报告首掷摘要不同。原包重跑、追加 36 组双进程对照、最终候选源码与包回环均通过。首次日志缺少两侧的摘要输入，原因尚未确定。[失败记录](../../work-orders/reference/governance-phase-3/verification.md#复测与失败记录)保留复测范围和限制。
 
 本轮只做本机验证，未发布、部署或推送。专用验收目录、日志、截图、测试包和临时频道已清理。后续的阶段提示、子画面和终局样例见 [Phase 4 界面验收记录](governance-phase-4.md)。

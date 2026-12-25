@@ -1,6 +1,6 @@
 # Phase 2 验证明细
 
-[返回验收记录](../../governance-phase-2.md) · [原始复测命令](../governance-stage-0/verification.md#复测命令) · [逐局参考表](../governance-stage-0/verification.md#本机双人)
+[返回验收记录](../../../archive/work-orders/governance-phase-2.md) · [原始复测命令](../governance-stage-0/verification.md#复测命令) · [逐局参考表](../governance-stage-0/verification.md#本机双人)
 
 2026-12-24 在 Windows x64 使用 PowerShell 7.7.0、Godot `4.7.2.stable.steam.ed1daf0bf` 和对应模板、Python 3.12.7、Pillow 10.4.0。基线 `a0b726d` 和候选 `8161a6c` 各自从 Git 归档恢复。测试在导入副本执行，正式打包和多人验证从未导入的副本取源文件。每个引擎进程单独记录日志，核对退出码、错误行和通过标志。
 

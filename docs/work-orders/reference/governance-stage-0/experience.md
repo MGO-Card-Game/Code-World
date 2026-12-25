@@ -1,6 +1,6 @@
 # 界面、音频与像素表现审计
 
-[治理方案](../../governance-stage-0.md) · [验证命令、计数与失败](verification.md) · [文案逐项清单](content.md)
+[治理方案](../../../archive/work-orders/governance-stage-0.md) · [验证命令、计数与失败](verification.md) · [文案逐项清单](content.md)
 
 基线 `4c7248e`。下文 `UI/` 为 `godot/scripts/client/ui/`，`App/` 为 `godot/scripts/client/app/`，`Play/` 为 `godot/scripts/client/playback/`，`T/` 为 `godot/tests/`，`A/` 为 `godot/assets/`。音效表中未带前缀的规则文件均位于 `godot/scripts/shared/rules/`，未带前缀的 UI 文件沿用同一行上文所列目录。行号为基线物理行。标注“建议”的时长、文件名、强度和样式均未接入。
 

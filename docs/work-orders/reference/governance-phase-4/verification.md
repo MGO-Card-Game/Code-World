@@ -1,6 +1,6 @@
 # Phase 4 复测记录
 
-[验收结论与回退](../../governance-phase-4.md) · [阶段与子画面审计](../governance-stage-0/experience.md#界面与输入) · [首战精确期望](#首战精确期望) · [桌面差异](#桌面与像素) · [命令](#复测命令) · [实际文件](#实际文件)
+[验收结论与回退](../../../archive/work-orders/governance-phase-4.md) · [阶段与子画面审计](../governance-stage-0/experience.md#界面与输入) · [首战精确期望](#首战精确期望) · [桌面差异](#桌面与像素) · [命令](#复测命令) · [实际文件](#实际文件)
 
 2026-12-24，Windows x64，PowerShell 7.7.0，Godot `4.7.2.stable.steam.ed1daf0bf`，官方 4.7.2 模板，OpenGL Compatibility，音频 Dummy。Python 3.12.7，Pillow 10.4.0。基线 `3747700d2fcd4a3aa41ea3ba8f347d3bd8e21e17`，产品和测试候选 `661c096abb9c576c84d9a808b95636859f2faca6`。各组从 Git 归档独立导入，未复用工作区缓存。整组与分组有重叠，计数不相加。原始截图、对局、日志和临时脚本不入库。
 

@@ -1,6 +1,6 @@
 # Phase 3 验证明细
 
-2026-12-24 · [交付记录](../../governance-phase-3.md) · [原始块与文案变更](wording.md) · [Stage 0 逐局基线](../governance-stage-0/verification.md)
+2026-12-24 · [交付记录](../../../archive/work-orders/governance-phase-3.md) · [原始块与文案变更](wording.md) · [Stage 0 逐局基线](../governance-stage-0/verification.md)
 
 基线 `4f1c0e4`，最终产品与打包候选 `632ec31`。`94003aa` 只补测试，复测结果见 D 组。Windows 本机，Godot `4.7.2.stable.steam.ed1daf0bf` 和匹配的 4.7.2 导出模板，PowerShell 7.7、Python 3.12。每份快照分别从 Git 导出 `godot`、`scripts` 和 `launcher`。测试工程先导入，打包从另一份未导入的同版本快照开始。日志、截图、临时身份、安装测试和压缩包放在专用验收目录，报告保留结果及复测方法。两版 Git 归档中分别有 418、423 个资源标识，均无重复。Godot 导入后会重写测试副本的 `.import`，包括将 `invite-code.png.import` 标记为 `skip`。两版导入后 182 份 `.import` 逐字节一致。
 

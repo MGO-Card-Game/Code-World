@@ -25,6 +25,7 @@
 | WO30 | [怪物数值调整与「狡黠的」词条](work-orders/wo30-monster-tuning.md) · [怪物图鉴](../guides/monster-bestiary.md) |
 | WO31 | [鬼切动态稀有度与三次强化进化「里·鬼切」](work-orders/wo31-oni-evolution.md) |
 | WO32 | [武器与防具调整（新增两件、重做四件）](work-orders/wo32-equipment-rework.md) |
+| 治理 | [结构优化与规范治理](work-orders/governance-stage-0.md) · [Phase 1](work-orders/governance-phase-1.md) · [Phase 2](work-orders/governance-phase-2.md) · [Phase 3](work-orders/governance-phase-3.md) · [Phase 4](work-orders/governance-phase-4.md) · [Phase 5](work-orders/governance-phase-5.md) · [Phase 6](work-orders/governance-phase-6.md)，听感试听跟随 [WO15.5](../work-orders/wo15.5-audio-plan.md#试听验收) |
 
 ## 设计资料
 

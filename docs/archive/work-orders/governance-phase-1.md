@@ -1,6 +1,6 @@
 # 《骰境登峰》治理 Phase 1 验收记录
 
-2026-12-24 · [Stage 0 审计与分阶段计划](governance-stage-0.md) · [基线、命令与逐局摘要](reference/governance-stage-0/verification.md) · [工单索引](../godot-migration.md)
+2026-12-24 · [Stage 0 审计与分阶段计划](governance-stage-0.md) · [基线、命令与逐局摘要](../../work-orders/reference/governance-stage-0/verification.md) · [工单索引](../../godot-migration.md)
 
 **Phase 1 的 A–D 本机验收全部通过。** D1–D9 已采纳推荐方案，本阶段落实了 D1 和 D7 中的清理与修复。产品基线为 `4c7248e`，含审计文档的起点为 `fb6a71f`。代码、素材和测试候选为 `a3dadb5`。本文、工单状态、索引和两张取证截图随后单独提交。后续进度见[Phase 2 验收记录](governance-phase-2.md)。
 
@@ -46,7 +46,7 @@
 
 原种子、旅行者短靴、+25 金币、暂藏与恢复、选中第二张、只增加一张牌、金币不重复发放、交接、地道和混音检查全部保留。另用独立观察入口等待三张牌显示完成，预览后返回并核对待办没有变化。
 
-[![种子 108 首战三张候选卷轴](reference/governance-phase-1/seed-108-choices.png)](reference/governance-phase-1/seed-108-choices.png)
+[![种子 108 首战三张候选卷轴](../../work-orders/reference/governance-phase-1/seed-108-choices.png)](../../work-orders/reference/governance-phase-1/seed-108-choices.png)
 
 ### 代码与引用核对
 
@@ -73,20 +73,20 @@
 | `A/rewards/items.png` | 4 列 5 行，每格 48×48。前 16 格的 RGBA 像素完全一致。第 16、17 格四边至少留 2 px。第 18 格放入原 SVG 的「步步为营」，可见像素一致。第 19 格保持全透明。 |
 | `A/shop/lucky_spear.png`、`A/shop/soft_armor.png` | 半透明像素分别由 133、546 降至 0。两件均为 32×32，可见包围盒和保留像素的 RGB 不变。 |
 
-[按用途校验的规格](../../scripts/art/pixel_specs.py)区分同名文件，未登记路径会报错。正式目录缺图、错画布、半透明、边距和描边错误、错位、重复格、空格和保留格被占用均有检查。新增 [10 组工具测试](../../scripts/art/test_pixelize_asset.py)。原版源码、候选源码和候选 Windows PCK 分别加载 60 张卷轴及 6 类角标、88 件装备、8 个词条和 19 个领奖图标，核对缓存、可见像素、商人和未知防御牌回退。候选源码与 PCK 完全一致。原版与候选之间的图像差异限于上表。
+[按用途校验的规格](../../../scripts/art/pixel_specs.py)区分同名文件，未登记路径会报错。正式目录缺图、错画布、半透明、边距和描边错误、错位、重复格、空格和保留格被占用均有检查。新增 [10 组工具测试](../../../scripts/art/test_pixelize_asset.py)。原版源码、候选源码和候选 Windows PCK 分别加载 60 张卷轴及 6 类角标、88 件装备、8 个词条和 19 个领奖图标，核对缓存、可见像素、商人和未知防御牌回退。候选源码与 PCK 完全一致。原版与候选之间的图像差异限于上表。
 
-[![960×540 铁匠铺与金锤图标](reference/governance-phase-1/forge.png)](reference/governance-phase-1/forge.png)
+[![960×540 铁匠铺与金锤图标](../../work-orders/reference/governance-phase-1/forge.png)](../../work-orders/reference/governance-phase-1/forge.png)
 
 ## 验证记录
 
-Windows x64、PowerShell 7.7.0、Godot `4.7.2.stable.steam.ed1daf0bf` 与匹配的导出模板、Python 3.12.7、Pillow 10.4.0。使用本机已安装的 4.7.2，与[频道工具版本](../../launcher/tools/install-godot.ps1)一致。Stage 0 使用 4.8，因此在当前设备重建了未修改的基线。导入、预检、回放和导出使用独立副本。
+Windows x64、PowerShell 7.7.0、Godot `4.7.2.stable.steam.ed1daf0bf` 与匹配的导出模板、Python 3.12.7、Pillow 10.4.0。使用本机已安装的 4.7.2，与[频道工具版本](../../../launcher/tools/install-godot.ps1)一致。Stage 0 使用 4.8，因此在当前设备重建了未修改的基线。导入、预检、回放和导出使用独立副本。
 
 部分长测先在待提交副本启动，随后与 `a3dadb5` 的干净导入逐文件核对。除说明文档和系统换行外，实际游戏、测试、导入元数据一致。4.7.2 重新导入时会改写部分纹理参数，并将邀请码字形 PNG 标为由字体资源处理。基线与候选的 182 份保留导入描述经同版本导入后一致。工作区没有提交任何编辑器自动改写。
 
 | 组别 | 实际执行与结果 |
 |---|---|
 | A · 基础 | 独立导入、单元和完整入口均通过。新增的 4 项完整检查覆盖金锤、领奖图集布局、「步步为营」索引和地标底线。完整入口包含单元。 |
-| B · 本机 | 棋盘 363 项，本机调试 114 项，事件回环 16 组，商栈回环 4 组。基线和候选各跑 12 局，每局冠军、回合、操作、换手与[原表](reference/governance-stage-0/verification.md#本机双人)一致。每轮 38,247 次操作、3,304 次换手，胜局为 3 比 9。 |
+| B · 本机 | 棋盘 363 项，本机调试 114 项，事件回环 16 组，商栈回环 4 组。基线和候选各跑 12 局，每局冠军、回合、操作、换手与[原表](../../work-orders/reference/governance-stage-0/verification.md#本机双人)一致。每轮 38,247 次操作、3,304 次换手，胜局为 3 比 9。 |
 | B · 多人 | 房主 404 项，6 局 25,811 次请求，接受 25,665 次，拒绝 146 次。超时 27 个阶段、1,813 个样本，推进 816 次、保持 997 次。普通与截图模式的完整检查各 14,840、14,844 项。 |
 | B · 真实回环 | 源码验证 5 客户端、2 房间、房主和来客双进程。交易断线 30,050 ms，托管 30,119 ms，回座通过。2、3、4 席分别接受 3,694、3,922、6,279 次操作。每手的状态与各席视图校验均通过，三局全员完赛并释放房间。 |
 | C · 导出隔离 | Debug、Release、带调试脚本的测试 Release 共 5 组通过。各组核验 5 个着色器，4 组 Release 各阻止 14 项调试调用。 |
@@ -94,7 +94,7 @@ Windows x64、PowerShell 7.7.0、Godot `4.7.2.stable.steam.ed1daf0bf` 与匹配�
 | D · 界面 | 960×540、1280×720、1920×1080 三档初始窗口各跑 session、map、shop、battle，12 组全部通过，每档分别为 1,219、1,813、1,367、1,528 项。另跑铁匠铺每档 50 项，实测逻辑画布依次为 960×540、1280×720、960×540。F11 全屏为 2880×1800，逻辑画布为 960×600，退出后恢复。 |
 | D · 演出 | 首战普通、静音和 2× 各保存 29 帧。窗口检查及出牌 117 项、巨型首领 361 项、战利品 341 项、战斗操作 137 项、手牌 134 项、商店 790 项、地图事件 676 项全部通过。原入口合计 420 张 PNG，附加观察图单列。 |
 
-**多人轨迹。** 同环境重建的基线、候选普通模式和候选截图模式三者的 6 份 JSONL 逐字节一致，逐份匹配 [Stage 0 的 SHA-256](reference/governance-stage-0/verification.md#多人整局)。三份 `simulation.json` 的原始 SHA-256 均为 `d96cf43b999535ae6e3ac07fd0efe9ee6c7d4bdee8d3a3693357df7b154b6ce7`。仅在内存中将报告的引擎版本字符串换为 Stage 0 的 4.8 后，报告摘要也与旧记录相同，未改动原文件。
+**多人轨迹。** 同环境重建的基线、候选普通模式和候选截图模式三者的 6 份 JSONL 逐字节一致，逐份匹配 [Stage 0 的 SHA-256](../../work-orders/reference/governance-stage-0/verification.md#多人整局)。三份 `simulation.json` 的原始 SHA-256 均为 `d96cf43b999535ae6e3ac07fd0efe9ee6c7d4bdee8d3a3693357df7b154b6ce7`。仅在内存中将报告的引擎版本字符串换为 Stage 0 的 4.8 后，报告摘要也与旧记录相同，未改动原文件。
 
 **画面对照。** 7 组固定帧率专项共 333 帧。使用原基线、仅替换六张 PNG 的旧代码副本和最终候选三方对比。247 帧完全相同，84 帧差异可由换图复现。另两帧分别为 `scroll-casts/target.png` 的房间码区域和 `shops/camp-hurt-960x540.png` 的治疗按钮。独立控制悬停和移开后，两个状态各自的新旧截图逐字节一致。实时演出受帧时机影响，单独检查触发与关键帧。文中两张截图来自额外观察入口。
 
@@ -102,7 +102,7 @@ Windows x64、PowerShell 7.7.0、Godot `4.7.2.stable.steam.ed1daf0bf` 与匹配�
 
 ## 复测与后续
 
-完整命令按[复测附录 A–D](reference/governance-stage-0/verification.md#复测命令)执行。Windows 图形版引擎通过附录中的等待函数启动，记录独立日志并检查退出码、错误行和成功标记。三档界面分别使用[窗口循环](reference/governance-stage-0/verification.md#三档初始窗口与附加观察)。以下命令从仓库根目录执行。
+完整命令按[复测附录 A–D](../../work-orders/reference/governance-stage-0/verification.md#复测命令)执行。Windows 图形版引擎通过附录中的等待函数启动，记录独立日志并检查退出码、错误行和成功标记。三档界面分别使用[窗口循环](../../work-orders/reference/governance-stage-0/verification.md#三档初始窗口与附加观察)。以下命令从仓库根目录执行。
 
 ```powershell
 git diff --check fb6a71f..a3dadb5

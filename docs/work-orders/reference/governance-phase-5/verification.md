@@ -1,6 +1,6 @@
 # Phase 5 复测记录
 
-[验收结论与回退](../../governance-phase-5.md) · [原始审计](../governance-stage-0/experience.md#音频诊断与接入计划) · [短音清单](../../wo15.5-audio-plan.md#现有声音怎么用) · [复测命令](#复测命令) · [实际文件](#实际文件)
+[验收结论与回退](../../../archive/work-orders/governance-phase-5.md) · [原始审计](../governance-stage-0/experience.md#音频诊断与接入计划) · [短音清单](../../wo15.5-audio-plan.md#现有声音怎么用) · [复测命令](#复测命令) · [实际文件](#实际文件)
 
 2026-12-24，Windows x64，PowerShell 7.7.0，Godot `4.7.2.stable.steam.ed1daf0bf`，官方 4.7.2 模板，桌面用 OpenGL Compatibility 和 Dummy 音频驱动，Python 3.12.7，Pillow 10.4.0。两版分别从 Git 归档导入，不复用工作区缓存。基线 `1858725bd7e65bd6aa534c98d95bc28a1a54e446`，程序和测试候选 `fb1556e9422b45418adeae26eb6d042b2849e6aa`。`c2aa735` 仅同步说明和命令。
 

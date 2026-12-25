@@ -2,9 +2,9 @@
 
 **Stage 0 · 只读审计**　2026-12-24　基线 [4c7248e](https://github.com/MGO-Card-Game/Code-World/tree/4c7248eff51e0bf8835152f986997a9c1ca88566)
 
-> **后续进度**　D1–D9 已采纳推荐方案。[Phase 1 本机验收通过](governance-phase-1.md)，首战与像素检查已修复。[Phase 2 解耦通过本机验收](governance-phase-2.md)，协议与内容指纹不变。[Phase 3 文案通过本机验收](governance-phase-3.md)，协议 6 不变，内容指纹更新。[Phase 4 界面通过本机验收](governance-phase-4.md)，协议和内容指纹与本轮基线一致。[Phase 5 音频通过本机自动验收](governance-phase-5.md)，[六段获准拟音已接入](reference/governance-phase-5/sound-integration.md)。[Phase 6 骰子、卷轴与战斗演出已通过本机自动验收](governance-phase-6.md)，D6 及以下共用六面造型，高面共用 D20，协议与本轮内容指纹不变。以下保留审计时的结果与建议。
+> **后续进度**　D1–D9 已采纳推荐方案。[Phase 1 本机验收通过](governance-phase-1.md)，首战与像素检查已修复。[Phase 2 解耦通过本机验收](governance-phase-2.md)，协议与内容指纹不变。[Phase 3 文案通过本机验收](governance-phase-3.md)，协议 6 不变，内容指纹更新。[Phase 4 界面通过本机验收](governance-phase-4.md)，协议和内容指纹与本轮基线一致。[Phase 5 音频通过本机自动验收](governance-phase-5.md)，[六段获准拟音已接入](../../work-orders/reference/governance-phase-5/sound-integration.md)。[Phase 6 骰子、卷轴与战斗演出已通过本机自动验收](governance-phase-6.md)，D6 及以下共用六面造型，高面共用 D20，协议与本轮内容指纹不变。以下保留审计时的结果与建议。
 
-[待确认事项](#待确认事项) · [六维诊断](#六维诊断) · [分阶段交付](#分阶段交付) · [逐局基线与命令](reference/governance-stage-0/verification.md) · [214 项文案清单](reference/governance-stage-0/content.md) · [界面与视听清单](reference/governance-stage-0/experience.md)
+[待确认事项](#待确认事项) · [六维诊断](#六维诊断) · [分阶段交付](#分阶段交付) · [逐局基线与命令](../../work-orders/reference/governance-stage-0/verification.md) · [214 项文案清单](../../work-orders/reference/governance-stage-0/content.md) · [界面与视听清单](../../work-orders/reference/governance-stage-0/experience.md)
 
 **建议先确认种子 108 的表现样例和像素验收规格，再开始 Phase 1。** 固定种子整局可复现，当前桌面首战与两组像素检查有既存失败。先把这些问题与未来重构的回归区分开。此次仅新增本文和三份审计附录，代码、数据、测试、资产和部署配置均未修改。后续每次只做一个 Phase，验收后提交证据，再决定是否进入下一阶段。
 
@@ -35,13 +35,13 @@
 | D8 | 音效、贴图和外部制作 | 代码完成分拍、音池、音量、低面骰、边框、轨迹和微光。龙爪、木质与金属拟音、终局曲和大幅立绘先出需求单，待优质样本试听或审稿再接 | 先做触发链路和对照场景，暂沿用适合的旧声，缺声处保持静默。新制作另批，不用蜂鸣或拼接图占位 |
 | D9 | 视觉强度与 WO38 | 轻、中、重反馈分级，连打共享粒子预算，保留居中领奖方案 B。只为方案 A 记录 stageId 和构图接口 | 先做最低强度的轮廓和受击差异，暂不加粒子。若重启 WO38，先单独验收山脚两行与四行奖励草图 |
 
-具体术语和歧义改写见[原句与推荐句](reference/governance-stage-0/content.md#推荐文案规范与改写对照)。特别需要保留钢心药剂的防守时机与本轮额外攻击、逆风长靴的等号，以及带词条漫游怪也在寒铁长枪和护卫靴适用范围内。
+具体术语和歧义改写见[原句与推荐句](../../work-orders/reference/governance-stage-0/content.md#推荐文案规范与改写对照)。特别需要保留钢心药剂的防守时机与本轮额外攻击、逆风长靴的等号，以及带词条漫游怪也在寒铁长枪和护卫靴适用范围内。
 
 ## 六维诊断
 
 **范围与分级。** 审计时 Git 跟踪 1,272 个文件。检查 143 个产品 GDScript（27,287 物理行，23,693 非空行）、76 个测试脚本（20,837 行）、场景、Shader、数据、资源清单、根目录工具、指南、在办工单、启动器与发布边界。产品资源按文件头、哈希、加载、打包和关键帧抽查核实。文档中的历史媒体仅核查引用与归档边界。P0 表示已阻断验收或会造成兼容性、隐私、规则回归的高风险操作，P1 表示优先修复的可维护性或体验问题，P2 表示可延后优化。只在有证据处标为已复现。
 
-下文 `S/` 指 `godot/scripts/`，`UI/` 指 `godot/scripts/client/ui/`，`T/` 指 `godot/tests/`，`A/` 指 `godot/assets/`。行号以基线为准。完整的[测试日志摘要、命令和逐局 SHA-256](reference/governance-stage-0/verification.md)独立留档。
+下文 `S/` 指 `godot/scripts/`，`UI/` 指 `godot/scripts/client/ui/`，`T/` 指 `godot/tests/`，`A/` 指 `godot/assets/`。行号以基线为准。完整的[测试日志摘要、命令和逐局 SHA-256](../../work-orders/reference/governance-stage-0/verification.md)独立留档。
 
 ### 1 · 遗留逻辑、资产与仓库卫生
 
@@ -54,7 +54,7 @@
 | P1 图标 | `UI/art/pixel_sprites.gd:23,100–106,251`、`scripts/art/pixelize_asset.py:31–39`、`T/ui/test_art_integrity.gd:35–40,98–100` | `A/icons/scroll_{attack,defense,heal,utility}.png` 未见运行时消费，实际角标取剑、盾、心、骰、卷轴和骷髅。4 张源文件合计 2,655 字节，仍入包且生成器列出。先核工具分格和动态引用，保留源表各格坐标，再成对处理 .import，勿删现役角标 |
 | P2 小文件与回退 | `S/shared/rules/types.gd:4–5` 仅封装成员判断，`map.gd:4,71,84,88,96–97` 调用 5 次。`UI/art/pixel_sprites.gd:127–152` 在图集缺失时特判 5 种牌 | types 有调用。可并入唯一调用方，保持洗牌顺序与短路逻辑，联动 .uid。五种牌都已入图集，仅在失败路径比较特判与分类回退。保留 `T/ui/test_art_integrity.gd:121` 的未知防御牌山景保证 |
 | P1 现行指南 | `docs/guides/game-rules.md:669` 写不能查看剩余手牌，`:956` 明确公开。`:1925–1948` 仍示例 waitingForMovementRoll。`T/unit/test_room_host.gd:548,584,600–605` 和 `S/shared/rules/multiplayer.gd:125–191` 给出真实边界 | 区分公开持牌、私有货架、未提交材料和未揭晓选择。将 12 个 ts 代码块按示意或现行接口标注，阶段示例指向真实字典。修改文档不能改变裁剪策略 |
-| P1 链接与工单 | `docs/work-orders/wo34-treasure-mimic.md:26` 仍链到同级 WO28 并称未实施，已归档。`wo33-new-battle-scrolls.md:23,155` 仍以 52 种为基础。`wo15.5-improvements.md:19,30,47,94–95` 留有 npm 和 TypeScript 记录 | 修正 [WO28 归档入口](../archive/work-orders/wo28-treasure-rewards.md)及当前状态。WO33 评审基数改为 60/53 并保留原方案快照。给旧复测命令加历史上下文。`server-and-deploy.md:134`、`godot-migration.md:85,89` 是有日期或工单归属的历史，不批量替换 |
+| P1 链接与工单 | `docs/work-orders/wo34-treasure-mimic.md:26` 仍链到同级 WO28 并称未实施，已归档。`wo33-new-battle-scrolls.md:23,155` 仍以 52 种为基础。`wo15.5-improvements.md:19,30,47,94–95` 留有 npm 和 TypeScript 记录 | 修正 [WO28 归档入口](wo28-treasure-rewards.md)及当前状态。WO33 评审基数改为 60/53 并保留原方案快照。给旧复测命令加历史上下文。`server-and-deploy.md:134`、`godot-migration.md:85,89` 是有日期或工单归属的历史，不批量替换 |
 | P2 本机文件 | `.gitignore:1` 匹配两个 Vite 日志，`.codex-vite.log` 329 字节、`.codex-vite.err.log` 0 字节，均未跟踪 | 仅本机清理候选，无需 Git 删除。保留忽略规则、历史媒体、音乐母带和归档原文。Stage 0 未删除任何文件 |
 
 **元数据与发布边界。** 224 个 UID、187 个导入描述，共 411 个标识无重复，源文件与伴随文件双向无缺失。实际资产与静态路径核对未发现悬空的产品资源字面量。动态路径仍要用构建清单和实际加载确认。22 份音频均找到引用。`test_architecture.gd:54–61` 的运行扫描不含 tests 或工具，不能用“0 违规”替代资源引用检查。
@@ -105,7 +105,7 @@
 | P1 规则表达 | `content_catalog.json:682,891,1893–1894` 与 `S/shared/rules/content/scrolls.gd:4–6` | 寒铁长枪、护卫靴只写精英或首领，实际也命中带词条的漫游怪。宜补足描述，不改目标选择，不擅增规则关键词 |
 | P2 同步 | `UI/battle/battle_panel.gd:492–501`、`UI/inspect/inspect_overlay.gd:500–524`、`S/shared/data/content_catalog.gd:84–112` | 霜冻、崩解、首领阈值与强化铭刻附加行在多处独立拼接。首领阶段和实例详情用只读展示派生，已进入状态的日志原样保留 |
 
-[文案清单](reference/governance-stage-0/content.md)列出 60 张卷轴、88 件装备、12 个赐福、8 个词条、21 种敌人的 20 条技能及 25 个地图事件的目录与规则行号、模板构成和逐项验收重点。
+[文案清单](../../work-orders/reference/governance-stage-0/content.md)列出 60 张卷轴、88 件装备、12 个赐福、8 个词条、21 种敌人的 20 条技能及 25 个地图事件的目录与规则行号、模板构成和逐项验收重点。
 
 ### 4 · UI 设计与交互
 
@@ -116,7 +116,7 @@
 | P1 样例 | `T/ui/test_room_views.gd:243–267`、`UI/overlays/final_standings.gd:58–65` | 终局截图出现“击败怪物 0（含首领 1）”。样例直接写登顶标记，没有对应击杀。先修正样例一致性并对照真实累计，未判为正式对局计数缺陷 |
 | P2 体验 | `UI/common/hand_rail.gd:137–169`、`UI/board/trap_marker.gd:21–36`、`S/client/app/input_router.gd:68–143` | 页外牌、滚动列表和非交互动画不能仅按矩形判定错误。以可达焦点、实际遮挡、提示恢复和读屏内容为准。补多席同格、连续悬停和 Esc 路径 |
 
-[界面清单](reference/governance-stage-0/experience.md#按界面复核)分别记录大厅、等候室、棋盘、手牌、战斗、首领、商栈、铁匠铺、赌场、事件、战利品、交易、检视、设置与终局。桌面初始尺寸和实际逻辑画布要分开，`S/client/app/window_fit.gd:7–16` 在常规 1920×1080 窗口使用 960×540 逻辑画布的 2× 显示。专项也有主动设置宽画布的场景。
+[界面清单](../../work-orders/reference/governance-stage-0/experience.md#按界面复核)分别记录大厅、等候室、棋盘、手牌、战斗、首领、商栈、铁匠铺、赌场、事件、战利品、交易、检视、设置与终局。桌面初始尺寸和实际逻辑画布要分开，`S/client/app/window_fit.gd:7–16` 在常规 1920×1080 窗口使用 960×540 逻辑画布的 2× 显示。专项也有主动设置宽画布的场景。
 
 ### 5 · 音频与反馈
 
@@ -125,7 +125,7 @@
 | P1 复音与错配 | `S/client/audio/event_audio.gd:1–63`、`S/client/playback/playback_controller.gd:54–81` | 单声部、单 ID，起滚会抢占落定机会。构造已公开事件实测，踩中陷阱选展卷声，龙爪正伤选普通命中，零伤选格挡。先共享判定再改映射 |
 | P1 边界 | `UI/effects/opening_deal.gd:24–57,82–118`、`T/unit/test_architecture.gd:97–107,145–170` | 发牌特效直接持有两台播放器。架构扫描未报错不代表音频职责已经集中。迁移到 audio 层，保留发牌跨拍、暂停与防泄露 |
 | P1 静音 | `S/client/main.gd:300–325`、`S/client/net/game_client.gd:305–313`、`S/client/app/audio_director.gd:48–73` | 滑块归零时分总线还保留正增益，依靠多个开关静音。大厅探测无漏音。建议统一分总线静音并保留上次正增益，覆盖失焦、预听和新声部 |
-| P2 素材 | `docs/work-orders/wo15.5-audio-plan.md:210–245`、`godot/README.md:95` | 现有 10 个 WAV，3 个明确为原占位。先解决合拍、静音和降级，再按[声音需求单](reference/governance-stage-0/experience.md#待补声音资产)分批试听。不要把未公开事件做成特有提示音 |
+| P2 素材 | `docs/work-orders/wo15.5-audio-plan.md:210–245`、`godot/README.md:95` | 现有 10 个 WAV，3 个明确为原占位。先解决合拍、静音和降级，再按[声音需求单](../../work-orders/reference/governance-stage-0/experience.md#待补声音资产)分批试听。不要把未公开事件做成特有提示音 |
 
 ### 6 · 像素美术、特效与动画
 
@@ -137,11 +137,11 @@
 | P1 出牌 | `UI/effects/scroll_cast.gd:233–330`、`S/client/playback/event_queue.gd:42–44,87–99` | 目前有通用轨迹、角框和品质色。按类别和公开攻守上下文分层，通用双时机 10 张要按场景判定。鬼牌虚弱不可主动打出。连打不延长队列 |
 | P2 打击与场景 | `UI/battle/battle_panel.gd:427–463`、`battle_combatant.gd:443–511`、`UI/art/victory_art.gd:8–36` | 正伤统一四步震动，奖励光点位置固定。正伤分级，零伤区分防住与抵消，治疗独立反馈。仅在原进度内补微动效。WO38 大图保持暂缓 |
 
-[像素分组与视效方案](reference/governance-stage-0/experience.md#像素检查)包含资产实测、扩采样边界、19 个奖励图标去向、动效节奏、场景插画规格和无素材降级路径。
+[像素分组与视效方案](../../work-orders/reference/governance-stage-0/experience.md#像素检查)包含资产实测、扩采样边界、19 个奖励图标去向、动效节奏、场景插画规格和无素材降级路径。
 
 ## 分阶段交付
 
-以下均为计划。验收 A、B、C、D 的命令写在[验证附录](reference/governance-stage-0/verification.md#复测命令)。A 为导入、单元、完整与架构，B 为本机、多人、事件、商栈和真实回环，C 为隔离、导出和包回环，D 为可视桌面与像素。每阶段至少跑 A，按实际改动追加专项。仅 Phase 3 允许内容指纹改变，其他阶段必须与上一阶段一致。不能用历史通过记录代替当次执行。
+以下均为计划。验收 A、B、C、D 的命令写在[验证附录](../../work-orders/reference/governance-stage-0/verification.md#复测命令)。A 为导入、单元、完整与架构，B 为本机、多人、事件、商栈和真实回环，C 为隔离、导出和包回环，D 为可视桌面与像素。每阶段至少跑 A，按实际改动追加专项。仅 Phase 3 允许内容指纹改变，其他阶段必须与上一阶段一致。不能用历史通过记录代替当次执行。
 
 | 阶段 | 改动范围与提交顺序 | 回退边界 | 验收 |
 |---|---|---|---|
@@ -156,8 +156,8 @@
 
 ### 不变边界与每次报告
 
-- `shared/` 只使用共用代码和数据，规则不能回调网络、会话或表现。房间服不打包客户端、美术、音频或 Shader。业务界面通过注入回调派发动作，不直连 GameClient 或音频，`art/common/effects` 按[架构检查第 82–108 行](../../godot/tests/unit/test_architecture.gd#L82-L108)维持单向依赖。开发动态加载例外只保留该文件第 7–10 行的两个入口。
-- 保留 `res://scenes/main.tscn`、`res://scenes/room_server.tscn`、`GameClient` 自动加载、主场景关键节点路径与 `res://tests/run_tests.gd`。不改规则、数值、权重、卡池、费用、结算、RNG、动作结构、授权、超时或隐私裁剪。导出对照 [project-files.ps1](../../scripts/build/project-files.ps1#L3-L60)，调试、测试与私钥保持隔离。
+- `shared/` 只使用共用代码和数据，规则不能回调网络、会话或表现。房间服不打包客户端、美术、音频或 Shader。业务界面通过注入回调派发动作，不直连 GameClient 或音频，`art/common/effects` 按[架构检查第 82–108 行](../../../godot/tests/unit/test_architecture.gd#L82-L108)维持单向依赖。开发动态加载例外只保留该文件第 7–10 行的两个入口。
+- 保留 `res://scenes/main.tscn`、`res://scenes/room_server.tscn`、`GameClient` 自动加载、主场景关键节点路径与 `res://tests/run_tests.gd`。不改规则、数值、权重、卡池、费用、结算、RNG、动作结构、授权、超时或隐私裁剪。导出对照 [project-files.ps1](../../../scripts/build/project-files.ps1#L3-L60)，调试、测试与私钥保持隔离。
 - 每阶段报告基线和候选提交、实际文件清单、变更前后指标、执行命令和计数、截图或摘要、失败与未验项、协议及指纹、回退单位和下一入口。每个获准的精确断言变化分别列出原值、新值、理由和保持的行为。未经确认不进入任何实施阶段。
 
 **交付状态。** Stage 0 新增 4 份 Markdown。产品脚本 143 → 143，测试脚本 76 → 76，删除函数、常量和资产均为 0，改写目录条目 0，新增声音和动画 0。Phase 1–6 均未执行。

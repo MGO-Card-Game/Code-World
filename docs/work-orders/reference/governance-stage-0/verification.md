@@ -1,6 +1,6 @@
 # Stage 0 验证记录与复测命令
 
-[回到治理方案](../../governance-stage-0.md) · [文案逐项清单](content.md) · [界面与资产](experience.md)
+[回到治理方案](../../../archive/work-orders/governance-stage-0.md) · [文案逐项清单](content.md) · [界面与资产](experience.md)
 
 **结论为基线有失败。** 独立的单元、完整入口、整局和导出通过。首战桌面回放在同一条候选牌断言失败，两个文档指定的像素检查组也失败。后续阶段需要分别解决这些失败，不能把本次结果当成全绿的发布证明。
 

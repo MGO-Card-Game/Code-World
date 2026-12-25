@@ -20,8 +20,7 @@
 
 | 工单 | 状态 | 当前进展 | 下一步 |
 |---|---|---|---|
-| [结构优化与规范治理](work-orders/governance-stage-0.md) | Phase 1～6 已完成 | [清理](work-orders/governance-phase-1.md)、[职责解耦](work-orders/governance-phase-2.md)、[文案与双端联机](work-orders/governance-phase-3.md)、[界面与交互](work-orders/governance-phase-4.md)、[音频](work-orders/governance-phase-5.md)和[骰子与演出](work-orders/governance-phase-6.md)通过本机自动验收。 | [实拍和回归记录](work-orders/reference/governance-phase-6/verification.md)。[六段拟音](work-orders/reference/governance-phase-5/sound-integration.md)的实际听感仍按试听表核对。 |
-| [WO15.5 · 游戏改进](work-orders/wo15.5-improvements.md) | 部分完成 | [棋盘布局](work-orders/wo15.5-improvements.md#第一步验收)、[演出倍速](work-orders/wo15.5-improvements.md#第二步验收)、[战斗界面](work-orders/wo15.5-improvements.md#第三步验收)和[首领战场](work-orders/wo15.5-improvements.md#第四步验收)已验收。[配乐和篝火声](work-orders/wo15.5-audio-plan.md)已接入。 | 对比格挡、卷轴和战败的候选音效，完成[试听验收](work-orders/wo15.5-audio-plan.md#试听验收)。 |
+| [WO15.5 · 游戏改进](work-orders/wo15.5-improvements.md) | 部分完成 | [棋盘布局](work-orders/wo15.5-improvements.md#第一步验收)、[演出倍速](work-orders/wo15.5-improvements.md#第二步验收)、[战斗界面](work-orders/wo15.5-improvements.md#第三步验收)和[首领战场](work-orders/wo15.5-improvements.md#第四步验收)已验收。[配乐、篝火声](work-orders/wo15.5-audio-plan.md)和[六段拟音](work-orders/reference/governance-phase-5/sound-integration.md)已接入。 | 对比格挡、卷轴和战败的候选音效，完成[试听验收](work-orders/wo15.5-audio-plan.md#试听验收)。 |
 | [WO16 · Steam 好友联机](work-orders/wo16-steam-multiplayer.md) | 暂缓 | 独立房主与断线回座已通过[本地模拟](work-orders/wo16-steam-multiplayer.md#本地模拟验收)。 | 恢复后接入好友邀请、身份验证和传输，验证双机整局、3–4 人房间及暗牌保护。 |
 | [WO17 · 桌面导出与发行](work-orders/wo17-desktop-release.md) | 待验收 | Windows x64 联机测试包已通过[公网开局验证](guides/server-and-deploy.md)。 | 在干净系统用发行包复验离线启动、设置、日志和完整对局。Steam 好友局随 WO16 复验。 |
 | [WO21 · 卷轴与装备扩池](work-orders/wo21-pool-depth.md) | 部分完成 | [新增 5 件 N 和 7 件 R 装备](work-orders/wo21-pool-depth.md#低级装备扩池)，区分 6 件旧装备，已复测商栈同款率和单件战斗表现。 | 评审只有一种候选的高稀有度货位及防守、反击卷轴。 |
@@ -31,10 +30,14 @@
 | [WO29 · 鞋具效果调整](work-orders/wo29-boots-rework.md) | 部分完成 | 逆风长靴、猎踪靴已实施，士兵行军靴保留原效果。 | 恢复后继续处理[士兵行军靴](work-orders/wo29-boots-rework.md#32-士兵行军靴)的额外移动。 |
 | [WO33 · 新增七张战斗卷轴](work-orders/wo33-new-battle-scrolls.md) | 待确认 | 已确认五组规则。以 WO36 后的 60 种卷轴、53 种常规抽取为评审基数。 | 确认 [SR 卷轴铭刻基础价](work-orders/wo33-new-battle-scrolls.md#5-已确认口径与剩余细节)。 |
 | [WO34 · 新增宝箱怪](work-orders/wo34-treasure-mimic.md) | 待确认 | 已按 WO28 实施后的普通宝箱奖励表核对伏击方案。 | 确认[先攻、重复开箱、金币、赐福及目标判定](work-orders/wo34-treasure-mimic.md#6-实施前待确认)。 |
+| [WO35 · 新增 SR 饰品：王者之戒](work-orders/wo35-kings-ring.md) | 待确认 | 已登记高点无视防御、低点不造成伤害及向上取整阈值表，尚待确认口径。 | 确认[改骰取值、零伤与无视防御边界](work-orders/wo35-kings-ring.md#5-待确认口径)。 |
 | [WO36 · 八张卷轴与 PvE 撤退](work-orders/wo36-new-utility-scrolls.md) | 待试玩 | 已接入两张药剂、蛮力投掷、[四种地图陷阱](work-orders/reference/wo36/traps.png)、[鬼牌](work-orders/reference/wo36/collector.png)和[主动撤退](work-orders/reference/wo36/retreat.png)。 | 观察玩家是否看清陷阱、何时处理虚弱和选择撤退。 |
 | [WO37 · PvE 战后卷轴三选一](work-orders/wo37-pve-scroll-rewards.md) | 待试玩 | [战利品总览](work-orders/reference/wo37/elite-960x540.png)、[三选一](work-orders/reference/wo37/selected-960x540.png)、独立装备和高品质保底已接入。本机整局和多人回放已通过。 | 对照首轮模拟，观察真人选牌耗时、满手整理和卖牌收入。 |
 | [WO38 · PvE 胜利场景插画](work-orders/wo38-victory-scenery.md) | 暂缓 | 保留方案 A 的山脚、山腰和峰顶场景设计。当前使用[方案 B 的居中布局](work-orders/reference/wo37/elite-960x540.png)。 | 恢复后先用山脚构图稿对照两行和四行奖励。 |
 | [WO39 · 像素界面质感重构与去模板化](work-orders/wo39-ui-craft-redesign.md) | 阶段 1～5 已实现，视觉细节待收尾 | 方案 A 统一像素图集 `ui_kit.png`（[旅者手账](work-orders/reference/wo39/after-traveler-dossier.png)、[首领图鉴](work-orders/reference/wo39/after-boss-bestiary.png)、[结束回合与地图](work-orders/reference/wo39/after-map-hud.png)、[交易台](work-orders/reference/wo39/after-trade.png)、[赌场转盘](work-orders/reference/wo39/after-casino-wheel.png)）。交易误触、霜牙半血刻度和残血显示已修复。[档案属性区](work-orders/wo39-ui-craft-redesign.md#档案属性区复测)改用无内框排版和六边形面数标记，18,354 项完整回归通过。 | [视觉待办](work-orders/wo39-ui-craft-redesign.md#待打磨的视觉细节)及真人试玩反馈。[WPF 启动器](../launcher/src/Window.xaml)留待 WO17 发行前另评。 |
+| [WO40 · 新增怪物立绘](work-orders/wo40-new-enemy-portraits.md) | 待实施 | 已登记 [WO42](work-orders/wo42-new-enemies.md) 八种新敌人与龙骑士二阶段共 9 张像素立绘规格。 | 随 WO42 生成并接入 9 张像素立绘，补齐规格配置与切换测试。 |
+| [WO41 · 现有怪物新增特性](work-orders/wo41-existing-monster-traits.md) | 待实施 | 史莱姆「分裂」与荆背野猪「针刺后背」的触发次数、伤害来源与同归于尽口径已确认。 | 按[已确认口径](work-orders/wo41-existing-monster-traits.md#6-已确认口径记录)补齐战斗时点、数据与回归测试。 |
+| [WO42 · 新增八种敌人](work-orders/wo42-new-enemies.md) | 待实施 | 4 只精英怪与 4 只漫游怪的属性、特性、先攻、轮次与区域权重口径已确认。 | 定稿特性名称与 ID，连同 [WO40](work-orders/wo40-new-enemy-portraits.md) 立绘实施规则、数据与回归测试。 |
 
 ## 当前架构
 
@@ -66,6 +69,8 @@ Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/
 2026-12-14 主场景、数据和规则回归通过 6,772 项检查，无运行错误或孤立节点。[多人模拟](../scripts/verify/check-multiplayer.ps1)跑通 6 局、25 个阶段的 1,607 个超时样本。[独立房间服检查](../scripts/verify/check-room.ps1)覆盖真实连接、双进程开局和超时接管。[导出检查](../scripts/verify/check-export-isolation.ps1)验证了开发版与发行版的调试隔离。
 
 ## 已完成工单
+
+- **[结构优化与规范治理](archive/work-orders/governance-stage-0.md)**。[Phase 1 清理与像素修复](archive/work-orders/governance-phase-1.md)、[Phase 2 职责解耦](archive/work-orders/governance-phase-2.md)、[Phase 3 文案与双端联机](archive/work-orders/governance-phase-3.md)、[Phase 4 界面与交互](archive/work-orders/governance-phase-4.md)、[Phase 5 音频与六段拟音](archive/work-orders/governance-phase-5.md)及[Phase 6 骰子与演出](archive/work-orders/governance-phase-6.md)均通过本机自动验收。六段拟音的实际听感按 [WO15.5 试听表](work-orders/wo15.5-audio-plan.md#试听验收)核对。
 
 - **[WO32 · 武器与防具调整](archive/work-orders/wo32-equipment-rework.md)**。新增幸运之枪和柔软铠甲，重做疾风之刃、沉重壁垒、符匠刻刀和藤编背心。蛞蝓杀手暂缓。
 

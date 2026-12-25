@@ -31,7 +31,8 @@
 1. **严格完美像素**：以 960×540 为逻辑画布基准，所有新 UI 九宫格与控件贴图按最近邻整数像素绘制；字号保持 12 的整数倍（12 / 24 / 36 / 48）；淘汰平滑抗锯齿矢量圆弧与多边形。
 2. **按场景区分材质，不再万物深紫**：建立 **3 套基础材质锚点**——「暖木铜钉」（系统菜单、设置、大厅/等待室、商栈、旅商、交易台）、「羊皮纸 / 皮革手账」（旅者档案、冒险手记、战斗记录、事件正文）、「暗石 / 铸铁铭牌」（怪物与首领图鉴、战斗血槽、危险动作）。
 3. **按钮定宽、层次分明**：高频主按钮（结束回合、战斗掷骰/出牌、确认）采用带立体斜角、按压下沉与图标的专属像素件；常规弹窗按钮按文案与图标定宽或设上限，禁止无理由拉满 400+ px。
-4. **零规则与架构侵入**：
+4. **边框与信息层级**　边框用于划分功能区、标识可操作控件和提示选中或焦点状态。普通读数优先靠留白、对齐和字号分组，避免每个数值、说明和状态各套一个框。让玩家先看到关键数值，再看到图标和修正说明。参照[档案属性区前后对照](#档案属性区复测)。
+5. **零规则与架构侵入**：
    - 不改动 `godot/scripts/shared/`、`godot/scripts/server/`、`godot/data/`，协议版本与内容指纹保持不变。
    - 保持 [架构依赖规范](../../godot/tests/unit/test_architecture.gd)：`art/`、`common/`、`effects/` 不反向引用具体业务界面。
    - 保留既有节点路径、动作派发、键盘 Tab/Enter/Esc 导航、鼠标隐焦点框、悬停/读屏说明以及暗牌和交易草稿隐私边界。
@@ -179,8 +180,19 @@ godot --headless --path godot --script res://tests/run_tests.gd
 
 ### 待打磨的视觉细节
 
-- [ ] 可结束回合时增加克制的金边微光，保持按钮和点击区域固定。
-- [ ] 战斗记录按轮次分块，增加攻、防、生命图标。首领血槽补充阈值数字，并检查与状态提示的间距。
-- [ ] 赌场右侧赔率木牌去掉进度条，保留准确百分比和中奖提示。
-- [ ] 等待室增加在线灯火和断链图标，保留文字和读屏提示。
-- [ ] 对照旅者手账概念稿补齐物品详情图标。终局结算调整留白，增强冠军与其他名次的区分。
+以下为后续建议，尚未实施。以 `c3ea7e3` 的实机画面为对照。旅者与敌情档案的属性区已验收，后续调整聚焦其余区域。各项按[第 5 节](#5-验收清单与测试入口)复测，保留同场景前后截图。
+
+#### 优先改善战斗记录、赌场和结算
+
+- [ ] **[战斗记录](reference/wo39/after-battle-journal.png)按轮次分组**　用轮次标题和留白区分各轮，攻击、防御和生命变化使用小图标辅助定位。保留掷骰明细、实扣数值、原有事件顺序与读屏文本。多轮长记录能翻页，最新一轮清晰可见，未揭晓的选择仍保密。[记录内容](../../godot/scripts/client/ui/battle/battle_journal.gd) · [战斗面板](../../godot/scripts/client/ui/battle/battle_panel.gd)
+- [ ] **[赌场赔率](reference/wo39/after-casino-wheel.png)改为木牌清单**　去掉每行概率进度条和左侧色条，用与转盘一致的奖品图标、名称和右对齐的百分比展示。停转后突出命中项，核对指针、奖项和结算结果一致，保留概率读屏说明。[转盘与赔率绘制](../../godot/scripts/client/ui/shop/casino_wheel.gd)
+- [ ] **[终局榜单](reference/wo39/after-final-standings.png)突出冠军**　收紧胜者标题与榜单之间的空白，用现有金冠、字号和行距区分冠军与其他名次。分别检查双人和四人结算，长昵称、登顶回合、装备及底部操作都能看清，名次顺序不变。[榜单](../../godot/scripts/client/ui/overlays/final_standings.gd) · [结算布局](../../godot/scripts/client/ui/overlays/outcome_overlay.gd)
+
+#### 其余界面细节
+
+- [ ] **[首领战血槽](reference/wo39/after-summit-battle.png)标注阈值**　在战斗画面现有卡扣旁显示数字，复用图鉴的阈值来源。核对霜牙 30 血和巨龙 40、70 血前后的显示，确保不挡首领名、状态提示和伤害数字。[战斗血槽](../../godot/scripts/client/ui/battle/battle_combatant.gd)
+- [ ] **[首领阶段能力](reference/wo39/after-boss-bestiary.png)减少嵌套边框**　重点调整右侧阶段列表，把触发条件、技能名和效果放在一起，用文字和小印记区分未触发、生效中、已失效。保留实时伤害预警与长说明滚动，避免只靠颜色区分状态。[档案面板](../../godot/scripts/client/ui/inspect/inspect_overlay.gd)
+- [ ] **[交易台](reference/wo39/after-trade.png)缓解双栏拥挤**　把双方持有、报价和成交后变化分组对齐，给金币输入与快捷按钮留出间距。用满手牌、五位数金币和还价场景检查两栏，滚动时金额与提交按钮固定，输入框边缘无误触，发送中仍锁定编辑。[交易栏](../../godot/scripts/client/ui/trade/trade_side.gd)
+- [ ] **[旅者手账](reference/wo39/after-traveler-dossier.png)补齐详情图标**　参照[概念稿](reference/wo39/concept-03-traveler-dossier.png)，在羊皮纸详情标题旁显示所选装备或卷轴的小图标。切换或取消选择时同步更新，长说明和使用按钮不被挤出可视区。[物品详情](../../godot/scripts/client/ui/inspect/inspect_overlay.gd)
+- [ ] **[结束回合](reference/wo39/after-map-hud.png)增加轻微金边提示**　只在按钮可见且可操作时改变边缘亮度。进入选点、弹层遮挡或回合交接时停止，文字、按钮位置和点击区域保持固定。[地图操作栏](../../godot/scripts/client/ui/overlays/phase_overlay_router.gd)
+- [ ] **[集结等待室](reference/wo39/after-waiting-room.png)补齐连接状态图标**　在线用灯火、掉线用断链，保留状态文字和读屏说明。核对房主掉线、普通成员重连和空席显示，恢复连接时席位与昵称不跳动。[等待室](../../godot/scripts/client/ui/lobby/waiting_room_panel.gd)

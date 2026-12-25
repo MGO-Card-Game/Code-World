@@ -10,6 +10,7 @@ const Round = preload("res://scripts/shared/rules/battle_round.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 const TravelerStats = preload("res://scripts/client/ui/board/traveler_stats.gd")
+const Giants = preload("res://scripts/client/ui/battle/giant_arena.gd")
 
 
 ## 档案中的骰数与赐福加成只计入手牌区已揭晓的卷轴。
@@ -36,6 +37,7 @@ static func traveler(player: Dictionary, role: String, value: int, pending: Arra
 	if role == "defense" and stats.visible.equipment.any(func(item): return item.kind == "slimeSuit"):
 		var handler: String = rules.equipment.slimeSuit.effects.beforeRoll.handler
 		spec.y = mini(spec.y, int(rules.handlers[handler].parameters.defenseSidesCap))
+	result.spec = spec
 	result.die = dice(spec)
 	var label := "攻击" if role == "attack" else "防御"
 	if locked:
@@ -119,11 +121,7 @@ static func enemy_page(page: String, id: String, info: Dictionary, players: Dict
 		if battle.has("enemyAffix"):
 			view.affix = Catalog.affix_info(battle.enemyAffix)
 			view.affix_icon = battle.enemyAffix
-	if id == "dragon":
-		var dragon := Values.Encounter.enemy(Rules.load_rules(), id, "beforeRoll")
-		view.marks.assign([dragon.strikeHp, dragon.rageHp])
-	elif id == "frostFang":
-		view.marks.append(BossSkills.frost_threshold(view.stats.maxHp))
+	view.marks = Giants.health_marks(id, view.stats.maxHp)
 	view.gate = view.boss and not view.fighting
 	if view.gate:
 		view.conditions = StageProgress.new(region, players[viewer]).conditions
@@ -138,17 +136,13 @@ class BossSkills:
 	var warning := {}
 	var phases: Array[Dictionary] = []
 
-	static func frost_threshold(max_hp: int) -> int:
-		var frost := Values.Encounter.enemy(Rules.load_rules(), "frostFang", "beforeRoll")
-		return floori(float(max_hp) / frost.divisor)
-
 	func _init(id: String, enemy: Dictionary, mine: bool, frost: int) -> void:
 		var hp := int(enemy.hp)
 		var skills: Array = enemy.abilities
 		match id:
 			"dragon":
 				var dragon := Values.Encounter.enemy(Rules.load_rules(), id, "beforeRoll")
-				var initial: bool = hp >= dragon.rageHp
+				var initial := not Giants.threshold_passed(id, hp, dragon.rageHp)
 				if hp > 0 and enemy.has("strike"):
 					var target := "你" if mine else "参战旅者"
 					_warning("巨龙下次攻击    ·    掷骰前触发", skills[2].name,
@@ -166,12 +160,13 @@ class BossSkills:
 					dragon.attack, dragon.attackSides, dragon.defenseLoss, dragon.defenseSides], not initial)
 				_phase("低于 %d" % dragon.strikeHp, skills[2].name,
 					"攻击总值再 +%d。掷骰前造成 %d 点伤害，先扣除目标防御。" % [dragon.strikeAttack, dragon.strikeDamage],
-					hp < dragon.strikeHp, "未触发", true)
+					Giants.threshold_passed(id, hp, dragon.strikeHp), "未触发", true)
 			"frostFang":
 				var message: String = "参战旅者下次攻击总值 −%d。" % frost if frost > 0 else skills[1].description
 				_warning("霜冻生效中" if frost > 0 else "巨兽命中预警", skills[1].name, message, "frostNail")
-				var threshold := frost_threshold(enemy.maxHp)
-				_phase("高于 %d" % threshold, skills[0].name, skills[0].description, hp > threshold, "已失效")
+				var threshold := Giants.frost_threshold(enemy.maxHp)
+				_phase("高于 %d" % threshold, skills[0].name, skills[0].description,
+					not Giants.threshold_passed(id, hp, threshold), "已失效")
 				_phase("命中后", skills[1].name, skills[1].description, true)
 			"banditChief":
 				var first: bool = enemy.attacks == 0

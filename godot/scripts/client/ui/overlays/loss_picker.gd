@@ -66,10 +66,15 @@ func _init() -> void:
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	description.custom_minimum_size.y = 58
-	description.add_theme_stylebox_override("normal", Palette.flat_box(Palette.FIELD_BG, Palette.PANEL_RAISED, 2, 7))
+	var note_box := Palette.parchment_panel(8)
+	note_box.content_margin_top = 6
+	note_box.content_margin_bottom = 6
+	description.add_theme_stylebox_override("normal", note_box)
+	description.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	add_child(description)
 	Palette.style_primary_button(confirm, 12)
-	confirm.custom_minimum_size.y = 36
+	confirm.custom_minimum_size = Vector2(224, 36)
+	confirm.size_flags_horizontal = SIZE_SHRINK_CENTER
 	confirm.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	add_child(confirm)
 	confirm.pressed.connect(_confirm)
@@ -183,10 +188,10 @@ func _preview(button: Button) -> void:
 		key = equipment._buttons.find_key(button) if equipment.is_ancestor_of(button) else scrolls._buttons.find_key(button)
 	if not _offers.has(key):
 		description.text = "选择一张卷轴，确认后弃掉。" if _discard else "任选一种代价。交付的卷轴全桌可见。选择装备可预览交出后的属性。"
-		description.add_theme_color_override("font_color", Palette.MUTED)
+		description.add_theme_color_override("font_color", Palette.PARCHMENT_MUTED)
 		return
 	var offer: Dictionary = _offers[key]
-	description.add_theme_color_override("font_color", Palette.TEXT)
+	description.add_theme_color_override("font_color", Palette.PARCHMENT_INK)
 	description.text = "%s    ·    %s" % [offer.name, offer.description]
 	if not offer.delta.is_empty():
 		description.text += "\n交出后    " + str(offer.delta)

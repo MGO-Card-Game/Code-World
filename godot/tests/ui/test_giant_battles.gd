@@ -69,6 +69,52 @@ func _test_art() -> void:
 			and backdrop.get_size() == Vector2(480, 270), "近景保留独立原图和 480×270 场地 " + enemy)
 
 
+func _check_health_bar(enemy: String) -> void:
+	var bar := panel.side_b.bar
+	var expected := [30] if enemy == "frostFang" else [40, 70]
+	check.call(panel.side_b._boss_thresholds == expected, "首领战血槽显示对应的技能阈值 " + enemy)
+	for mark: int in expected:
+		check.call(not Giants.threshold_passed(enemy, mark + 1, mark)
+			and Giants.threshold_passed(enemy, mark, mark) == (enemy == "frostFang")
+			and Giants.threshold_passed(enemy, mark - 1, mark), "半血失效与低于阈值触发分别判定 " + enemy + str(mark))
+	var inner := Giants.Palette.hp_inner(bar.get_global_rect())
+	var width := inner.size.x
+	check.call(width == bar.size.x - 12 and Giants.Palette.hp_width(width, 0, bar.max_value) == 0
+		and Giants.Palette.hp_width(width, bar.max_value, bar.max_value) == width, "生命填充限制在两侧端盖之间 " + enemy)
+	if enemy == "dragon":
+		var widths := []
+		for hp in [1, 2, 3]:
+			widths.append(Giants.Palette.hp_width(width, hp, bar.max_value))
+		check.call(widths == [2.0, 4.0, 6.0], "巨龙 1 至 3 点生命的填充像素严格递增")
+	if DisplayServer.get_name() == "headless":
+		return
+	# 桌面冒烟采样真实帧，防止贴图边距吃掉末尾几个像素，或刻度被填充遮住。
+	var original := bar.value
+	var y := roundi(inner.get_center().y)
+	if enemy == "frostFang":
+		for hp in [31, 30, 29]:
+			bar.value = hp
+			await RenderingServer.frame_post_draw
+			var pixel := window.get_texture().get_image().get_pixel(roundi(inner.get_center().x), y)
+			var tint := Giants.Palette.GOLD_BRIGHT if hp > 30 else Giants.Palette.DANGER
+			check.call(pixel.to_rgba32() == tint.to_rgba32(), "霜牙半血刻度与阶段状态一致 " + str(hp))
+	else:
+		var sheet := Giants.Palette.UI_KIT.get_image()
+		var start := Vector2i(Giants.Palette.KIT_REGIONS[&"hp_fill_std"].position)
+		var red := sheet.get_pixelv(start + Vector2i(0, 6))
+		var cap := sheet.get_pixelv(start + Vector2i(31, 6))
+		for hp in [3, 2, 1, 0]:
+			bar.value = hp
+			await RenderingServer.frame_post_draw
+			var frame := window.get_texture().get_image()
+			var filled := 0
+			for x in range(int(inner.position.x), int(inner.position.x) + 10):
+				if frame.get_pixel(x, y) in [red, cap]:
+					filled += 1
+			check.call(filled == hp * 2, "巨龙残血实际像素与血量一致 " + str(hp))
+	bar.value = original
+
+
 func _composition(enemy: String) -> void:
 	client.start_local_game(108)
 	main._skip_playback()
@@ -133,6 +179,7 @@ func _composition(enemy: String) -> void:
 		check.call(not panel.opening.visible and panel.log_text.text.count("第 1 轮") == 1
 			and not main.playback.is_playing(), "返回近景不重播入场或重复记录回合")
 	if window.size == Vector2i(960, 540):
+		await _check_health_bar(enemy)
 		var original: String = player.color
 		for index in Giants.Palette.SEAT_COLORS.size():
 			var color: Color = Giants.Palette.SEAT_COLORS[index]

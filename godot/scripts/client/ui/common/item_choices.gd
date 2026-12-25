@@ -97,9 +97,9 @@ func _make_button(item: Dictionary) -> Button:
 	button.tooltip_text = Catalog.detail_text(info)
 	button.icon = Sprites.scroll_thumbnail(kind) if _scrolls else Art.equipment_icon(kind)
 	button.add_theme_constant_override("h_separation", 8)
-	var base := Palette.FIELD_BG.lerp(tint, 0.08)
+	var base := Palette.WOOD_GROUND.lerp(tint, 0.10)
 	button.add_theme_stylebox_override("normal", Palette.pixel_box(base, tint.darkened(0.3), 7))
-	button.add_theme_stylebox_override("hover", Palette.pixel_box(base.lightened(0.08), tint, 7))
+	button.add_theme_stylebox_override("hover", Palette.pixel_box(base.lightened(0.10), tint, 7))
 	var chosen := Palette.pixel_box(Palette.WOOD, Palette.GOLD_BRIGHT, 7)
 	for mode: String in ["pressed", "hover_pressed"]:
 		button.add_theme_stylebox_override(mode, chosen)
@@ -116,7 +116,8 @@ func _make_button(item: Dictionary) -> Button:
 func _draw_check(button: Button) -> void:
 	if not button.button_pressed:
 		return
-	var at := Vector2(button.size.x - 17, 3)
+	var at := Vector2(button.size.x - 18, 4)
+	button.draw_rect(Rect2(at - Vector2.ONE, Vector2(16, 14)), Palette.INK)
 	button.draw_rect(Rect2(at, Vector2(14, 12)), Palette.GOLD_BRIGHT)
 	for dot: Vector2 in [Vector2(2, 5), Vector2(4, 7), Vector2(6, 5), Vector2(8, 3), Vector2(10, 1)]:
 		button.draw_rect(Rect2(at + dot, Vector2(2, 3)), Palette.INK)

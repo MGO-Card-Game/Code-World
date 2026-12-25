@@ -14,7 +14,7 @@ var minimize := Button.new()
 var phase_key: Array = []
 var column := VBoxContainer.new()
 var header := HBoxContainer.new()
-var divider := HSeparator.new()
+var divider := Control.new()
 var body_scroll := ScrollContainer.new()
 var body := VBoxContainer.new()
 
@@ -80,6 +80,10 @@ func _init() -> void:
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Palette.apply_text_shadow(title, 2)
 	column.add_child(title)
+	divider.custom_minimum_size = Vector2(0, 8)
+	divider.mouse_filter = MOUSE_FILTER_IGNORE
+	divider.size_flags_horizontal = SIZE_EXPAND_FILL
+	divider.draw.connect(func() -> void: Palette.draw_pixel_divider(divider, 0, 0, divider.size.x, true))
 	column.add_child(divider)
 	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body_scroll.follow_focus = true

@@ -59,7 +59,8 @@ custom_minimum_size = Vector2(100, 32)
 [node name="Close" type="Button" parent="Layout/Header"]
 unique_name_in_owner = true
 text = "关闭"
-custom_minimum_size = Vector2(62, 32)
+custom_minimum_size = Vector2(26, 26)
+size_flags_vertical = 4
 
 [node name="Columns" type="HBoxContainer" parent="Layout"]
 size_flags_vertical = 3
@@ -106,8 +107,14 @@ mouse_filter = 2
 
 [node name="Badge" type="PanelContainer" parent="Layout/Columns/Profile/PortraitFrame/Stage"]
 unique_name_in_owner = true
-offset_left = 6.0
-offset_top = 6.0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -24.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
 
 [node name="Location" type="Label" parent="Layout/Columns/Profile/PortraitFrame/Stage/Badge"]
@@ -120,7 +127,7 @@ custom_minimum_size = Vector2(0, 110)
 unique_name_in_owner = true
 
 [node name="Stats" type="VBoxContainer" parent="Layout/Columns/Profile/ProfileStats"]
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="Health" type="HBoxContainer" parent="Layout/Columns/Profile/ProfileStats/Stats"]
 
@@ -131,7 +138,7 @@ mouse_filter = 2
 
 [node name="HPBar" type="ProgressBar" parent="Layout/Columns/Profile/ProfileStats/Stats/Health"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(36, 10)
+custom_minimum_size = Vector2(36, 16)
 size_flags_horizontal = 3
 size_flags_vertical = 4
 show_percentage = false
@@ -142,8 +149,8 @@ unique_name_in_owner = true
 [node name="Attrs" type="GridContainer" parent="Layout/Columns/Profile/ProfileStats/Stats"]
 unique_name_in_owner = true
 columns = 2
-theme_override_constants/h_separation = 20
-theme_override_constants/v_separation = 10
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 7
 
 [node name="BlessingGap" type="Control" parent="Layout/Columns/Profile"]
 unique_name_in_owner = true
@@ -160,7 +167,10 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 theme_type_variation = &"HeadingLabel"
 
-[node name="Divider" type="HSeparator" parent="Layout/Columns/Profile/BlessingPanel/List"]
+[node name="Divider" type="Control" parent="Layout/Columns/Profile/BlessingPanel/List"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+mouse_filter = 2
 
 
 [node name="BlessingScroll" type="ScrollContainer" parent="Layout/Columns/Profile/BlessingPanel/List"]

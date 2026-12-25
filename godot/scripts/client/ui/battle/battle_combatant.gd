@@ -52,6 +52,8 @@ var _dice_stack := BoxContainer.new()
 var _extra_dice := Label.new()
 var _score_space := Control.new()
 var total := Label.new()
+var _boss_id := ""
+var _boss_thresholds: Array[int] = []
 var _side := "a"
 var accent := Color.TRANSPARENT
 var _faces: Array[int] = []
@@ -145,12 +147,11 @@ func _build_hud() -> void:
 	_hud.add_theme_constant_override("separation", 5)
 	_hud.add_child(Sprites.icon(Sprites.scaled("heart", 12)))
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(112, 12)
+	bar.custom_minimum_size = Vector2(116, 16)
 	bar.size_flags_horizontal = SIZE_SHRINK_CENTER
 	bar.size_flags_vertical = SIZE_SHRINK_CENTER
-	var hp_fill := Palette.flat_box(Palette.HEALTH_FILL, Palette.HEALTH_FILL_BORDER, 0, 0)
-	hp_fill.border_width_top = 2
-	bar.add_theme_stylebox_override("fill", hp_fill)
+	Palette.style_hp_bar(bar)
+	bar.draw.connect(_draw_bar_thresholds)
 	bar.step = 0
 	_hud.add_child(bar)
 	hp_trail.color = Palette.GOLD_BRIGHT
@@ -189,7 +190,12 @@ func set_portrait(texture: Texture2D, arena := "") -> void:
 		anchor_right = 1.0 if giant or _side == "b" else 0.5
 		portrait.stretch_mode = TextureRect.STRETCH_SCALE if giant else TextureRect.STRETCH_KEEP_CENTERED
 		inspect_button.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-		bar.custom_minimum_size.x = 112
+		var is_boss_bar := giant and _side == "b"
+		bar.custom_minimum_size = Vector2(116, 20 if is_boss_bar else 16)
+		bar.add_theme_stylebox_override("background", Palette.hp_track_style(is_boss_bar))
+		_boss_id = arena if is_boss_bar else ""
+		_boss_thresholds.clear()
+		bar.queue_redraw()
 		_dice_stack.vertical = not giant
 		_dice_stack.alignment = BoxContainer.ALIGNMENT_CENTER if giant else BoxContainer.ALIGNMENT_BEGIN
 		if on_summit:
@@ -432,11 +438,29 @@ func show_stats(actor: Dictionary, hp: int, side: String, attacker: String, even
 	actor_name = actor.get("name", "—")
 	boss_name.text = actor_name if giant and _side == "b" else ""
 	inspect_button.accessibility_name = "查看%s详情" % actor_name
-	bar.max_value = maxi(1, int(actor.get("maxHp", 1)))
+	var maximum := maxi(1, int(actor.get("maxHp", 1)))
+	if not _boss_id.is_empty() and (bar.max_value != maximum or _boss_thresholds.is_empty()):
+		_boss_thresholds = Giants.health_marks(_boss_id, maximum)
+	bar.max_value = maximum
 	bar.value = hp
+	bar.queue_redraw()
 	health.text = "%d / %d" % [hp, bar.max_value]
 	_bind_health_change(event, side, result)
 	_bind_roll(actor, event, dice if dice.get("side") == side else {}, attacking, enemy)
+
+
+func _draw_bar_thresholds() -> void:
+	if _boss_thresholds.is_empty() or bar.max_value <= 0:
+		return
+	var inner := Palette.hp_inner(Rect2(Vector2.ZERO, bar.size))
+	for mark: int in _boss_thresholds:
+		var x := inner.position.x + Palette.hp_width(inner.size.x, mark, bar.max_value)
+		var passed := Giants.threshold_passed(_boss_id, bar.value, mark)
+		var rim := Palette.DANGER if passed else Palette.GOLD_BRIGHT
+		var mid := Color("9c262a") if passed else Palette.GOLD_DARK
+		bar.draw_rect(Rect2(x - 2, -1, 5, bar.size.y + 2), Palette.INK)
+		bar.draw_rect(Rect2(x - 1, 0, 3, bar.size.y), mid)
+		bar.draw_rect(Rect2(x, 1, 1, bar.size.y - 2), rim)
 
 
 func _bind_health_change(event: Dictionary, side: String, result: Dictionary) -> void:
@@ -602,10 +626,11 @@ func _animate_health(event: Dictionary, progress: float) -> void:
 		bar.value = moving
 	else:
 		bar.value = end
-	var left := roundi(minf(moving, end) / bar.max_value * bar.size.x)
-	var right := roundi(maxf(moving, end) / bar.max_value * bar.size.x)
-	hp_trail.position = Vector2(left, 1)
-	hp_trail.size = Vector2(right - left, maxf(0, bar.size.y - 2))
+	var inner := Palette.hp_inner(Rect2(Vector2.ZERO, bar.size))
+	var left := Palette.hp_width(inner.size.x, minf(moving, end), bar.max_value)
+	var right := Palette.hp_width(inner.size.x, maxf(moving, end), bar.max_value)
+	hp_trail.position = inner.position + Vector2(left, 0)
+	hp_trail.size = Vector2(right - left, inner.size.y)
 	hp_trail.visible = right > left
 
 

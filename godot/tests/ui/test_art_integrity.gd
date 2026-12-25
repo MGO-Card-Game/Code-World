@@ -21,6 +21,18 @@ func _test_player_colors() -> void:
 			"玩家色优先，缺失或错误时保留各视图传入的颜色 " + fallback.to_html())
 
 
+func _test_ui_kit() -> void:
+	_asset("ui/ui_kit")
+	var sheet := Palette.UI_KIT.get_image()
+	check.call(sheet.get_size() == Vector2i(256, 208), "UI 像素图集尺寸为 256×208")
+	for key: StringName in Palette.KIT_REGIONS:
+		var tile := Palette.kit_texture(key)
+		var region := Rect2i(Palette.KIT_REGIONS[key])
+		check.call(tile is AtlasTexture and tile.atlas == Palette.UI_KIT
+			and tile.get_size() == Vector2(region.size)
+			and sheet.get_region(region).get_used_rect().has_area(), "UI 控件切片完整 " + String(key))
+
+
 func _test_dice() -> void:
 	_asset("sprites/summit_d6")
 	_asset("sprites/d20")
@@ -49,6 +61,7 @@ func _test_dice() -> void:
 
 
 func run() -> void:
+	_test_ui_kit()
 	_test_dice()
 	_test_player_colors()
 	_test_scroll_art()

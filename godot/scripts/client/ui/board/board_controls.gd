@@ -23,8 +23,10 @@ const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 
 var _board: Board
 var _roster: Roster
-var _idle_style := Palette.pixel_box(Palette.LOBBY_GHOST_BG, Palette.BORDER, 2)
-var _active_style := Palette.pixel_box(Palette.WOOD, Palette.GOLD_BRIGHT, 2)
+var _idle_style := Palette.kit_box(&"btn_wood_normal", 6, 6, 6, 8, 2)
+var _hover_style := Palette.kit_box(&"btn_wood_hover", 6, 6, 6, 8, 2)
+var _active_style := Palette.kit_box(&"btn_tab_active", 6, 6, 6, 8, 2)
+var _disabled_style := Palette.kit_box(&"btn_disabled", 6, 6, 6, 8, 2)
 
 
 func _ready() -> void:
@@ -52,10 +54,10 @@ func style_tool(button: Button, glyph: String, title: String, hint := "") -> voi
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_stylebox_override("normal", _idle_style)
-	button.add_theme_stylebox_override("hover", Palette.pixel_box(Palette.PANEL_RAISED, Palette.GOLD, 2))
+	button.add_theme_stylebox_override("hover", _hover_style)
 	button.add_theme_stylebox_override("pressed", _active_style)
 	button.add_theme_stylebox_override("hover_pressed", _active_style)
-	button.add_theme_stylebox_override("disabled", Palette.pixel_box(Palette.LOBBY_CHIP_BG, Palette.LOBBY_TAB_IDLE_LINE, 2))
+	button.add_theme_stylebox_override("disabled", _disabled_style)
 	button.icon = Sprites.scaled("scroll", 24) if glyph == "journal" else Icons.get_icon(glyph)
 	_describe(button, title, hint)
 

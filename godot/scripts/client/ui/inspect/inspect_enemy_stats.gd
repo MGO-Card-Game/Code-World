@@ -4,20 +4,24 @@ extends Control
 const P = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Combat = preload("res://scripts/client/ui/inspect/inspect_combat.gd")
+const Attribute = preload("res://scripts/client/ui/inspect/inspect_attribute.gd")
+const Giants = preload("res://scripts/client/ui/battle/giant_arena.gd")
 var info: Dictionary
 var boss := false
 var thresholds: Array[int] = []
+var _enemy_id := ""
 
 
-func present(enemy: Dictionary, is_boss: bool, marks: Array[int]) -> void:
+func present(enemy: Dictionary, is_boss: bool, marks: Array[int], enemy_id: String) -> void:
 	info = enemy
+	_enemy_id = enemy_id
 	boss = is_boss
 	thresholds = marks
 	custom_minimum_size.y = 182 if boss else 112
 	var summary := "生命 %d/%d" % [info.get("hp", info.maxHp), info.maxHp]
 	for role: String in ["attack", "defense"]:
 		var label := "攻击" if role == "attack" else "防御"
-		summary += " · %s %d · %s骰 %s" % [label, info[role], label, _die(role)]
+		summary += " · %s %d · %s骰 %s" % [label, info[role], label, Combat.dice(_pool(role))]
 		var bonus := int(info.get(role + "Bonus", 0))
 		if bonus != 0:
 			summary += " · %s总值 %s" % [label, Combat.Values.signed(bonus)]
@@ -25,8 +29,8 @@ func present(enemy: Dictionary, is_boss: bool, marks: Array[int]) -> void:
 	queue_redraw()
 
 
-func _die(role: String) -> String:
-	return Combat.dice(Vector2i(int(info[role + "Dice"]), int(info[role + "Sides"])))
+func _pool(role: String) -> Vector2i:
+	return Vector2i(int(info[role + "Dice"]), int(info[role + "Sides"]))
 
 
 func _text(label: String, x: float, y: float, color: Color, pixels := 12, align := 0) -> void:
@@ -39,44 +43,45 @@ func _text(label: String, x: float, y: float, color: Color, pixels := 12, align 
 func _draw() -> void:
 	if info.is_empty():
 		return
-	var margin := 14 if boss else 2
+	var margin := 12 if boss else 2
 	if boss:
-		draw_style_box(P.flat_box(P.FIELD_BG, P.PANEL_RAISED, 2, 0), Rect2(Vector2.ZERO, size))
-	var full := int(info.maxHp)
+		draw_style_box(P.flat_box(P.STONE_INSET, P.STONE_LINE, 2, 0), Rect2(Vector2.ZERO, size))
+		draw_rect(Rect2(4, 3, size.x - 8, 2), Color(P.STONE_LINE, 0.35))
+	var full := maxi(1, int(info.maxHp))
 	var hp := int(info.get("hp", full))
-	var bar := Rect2(margin + 20, 12, size.x - 2 * margin - 82, 13)
-	draw_texture(Sprites.scaled("heart", 12), Vector2(margin, 12))
-	draw_rect(bar, P.INK)
-	bar = bar.grow(-2)
-	draw_rect(bar, P.BAR_BG)
-	var width := bar.size.x
-	bar.size.x = roundf(width * hp / maxi(1, full))
-	draw_rect(bar, P.HEALTH_FILL)
-	bar.size.y = 2
-	draw_rect(bar, P.HEALTH_FILL.lightened(0.25))
-	_text("%d/%d" % [hp, full], size.x - margin, 12, P.TEXT, 12, 2)
-	for mark in thresholds:
-		var x := bar.position.x + roundf(width * mark / full)
-		draw_rect(Rect2(x - 1, 10, 2, 17), P.GOLD_BRIGHT)
-		_text(str(mark), x, 31, P.MUTED, 12, 1)
-	var split := 55 if boss else 38
-	draw_rect(Rect2(margin, split, size.x - margin * 2, 1), P.PANEL_RAISED.lightened(0.12))
-	if boss:
-		_text("当前攻防" if info.has("hp") else "基础攻防", margin, 68, P.GOLD_BRIGHT)
-		_text("含阶段效果" if info.has("hp") else "挑战前", size.x - margin, 68, P.MUTED, 12, 2)
-	var y := 104 if boss else 49
-	draw_rect(Rect2(size.x * 0.5, y - 4, 1, 65), P.PANEL_RAISED.lightened(0.12))
+	var bar_h := 18.0 if boss else 16.0
+	var bar_y := 10.0 if boss else 8.0
+	var bar := Rect2(margin + 20, bar_y, size.x - 2 * margin - 84, bar_h)
+	draw_texture(Sprites.scaled("heart", 12), Vector2(margin + 2, bar_y + floorf((bar_h - 12) * 0.5)))
+	draw_style_box(P.hp_track_style(boss), bar)
+	var inner := P.hp_inner(bar)
+	P.draw_hp_fill(self, inner, hp, full)
+	_text("%d/%d" % [hp, full], size.x - margin, bar_y + floorf((bar_h - 12) * 0.5), P.TEXT, 12, 2)
+	for mark: int in thresholds:
+		var x := inner.position.x + P.hp_width(inner.size.x, mark, full)
+		var passed := Giants.threshold_passed(_enemy_id, hp, mark)
+		var rim := P.DANGER if passed else P.GOLD_BRIGHT
+		var mid := Color("9c262a") if passed else P.GOLD_DARK
+		draw_rect(Rect2(x - 2, bar_y - 2, 5, bar_h + 4), P.INK)
+		draw_rect(Rect2(x - 1, bar_y - 1, 3, bar_h + 2), mid)
+		draw_rect(Rect2(x, bar_y, 1, bar_h), rim)
+		_text(str(mark), x, bar_y + bar_h + 4, rim, 12, 1)
+	# 攻防各占一行，属性、骰池、总值修正按列对齐。紧凑图鉴复用同一排版。
+	var left := 16 if boss else 4
+	var right := size.x - (27 if boss else 10)
+	var pool_x := floorf(size.x / 2)
 	for i in 2:
 		var role := "attack" if i == 0 else "defense"
 		var label := "攻击" if i == 0 else "防御"
 		var tint := P.DANGER if i == 0 else P.INSPECT_ACCENT
-		var x := floorf(size.x * (0.25 + i * 0.5)) - 52
-		draw_texture(Sprites.scaled("sword" if i == 0 else "shield", 24), Vector2(x, y))
-		_text(label, x + 28, y + 6, P.MUTED)
-		_text(str(int(info[role])), x + 84, y, tint, 24, 1)
+		var y := 88 + i * 49 if boss else 49 + i * 38
+		var spec := _pool(role)
+		draw_texture(Sprites.scaled("sword" if i == 0 else "shield", 24), Vector2(left, y - 12))
+		Attribute.draw_text(self, label, Vector2(left + 45, y), P.TEXT)
+		Attribute.draw_text(self, str(int(info[role])), Vector2(left + 84, y), tint, 24)
+		Attribute.draw_pool(self, Vector2(pool_x + (15 if spec.x > 1 else 0), y), spec, true)
 		var bonus := int(info.get(role + "Bonus", 0))
 		if bonus != 0:
-			_text("%s总值 %s" % [label, Combat.Values.signed(bonus)], x + 52, y + 23, tint, 12, 1)
-		_text(label + "骰", x + 6, y + 42, P.TEXT)
-		draw_rect(Rect2(x + 62, y + 37, 44, 22), P.PANEL_RAISED)
-		_text(_die(role), x + 84, y + 42, tint, 12, 1)
+			Attribute.draw_text(self, "总值修正", Vector2(right - 54, y), P.MUTED_COOL)
+			draw_string(P.FONT, Vector2(right - 28, y + P.FONT.get_ascent(12) - 8),
+				Combat.Values.signed(bonus), HORIZONTAL_ALIGNMENT_RIGHT, 28, 12, tint)

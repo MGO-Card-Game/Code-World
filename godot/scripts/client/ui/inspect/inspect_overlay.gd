@@ -11,6 +11,7 @@ const Trading = preload("res://scripts/shared/rules/trading.gd")
 const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Combat = preload("res://scripts/client/ui/inspect/inspect_combat.gd")
+const Attribute = preload("res://scripts/client/ui/inspect/inspect_attribute.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Scenery = preload("res://scripts/client/ui/battle/battle_scenery.gd")
@@ -30,10 +31,12 @@ const Visual = preload("res://scripts/client/playback/visual_state.gd")
 @onready var close_button: Button = %Close
 @onready var restore: Button = %Restore
 
-var _attack := Label.new()
-var _defense := Label.new()
-var _movement := Label.new()
-var _gold := Label.new()
+var _attack := Attribute.new("攻击", "sword")
+var _defense := Attribute.new("防御", "shield")
+var _movement := Attribute.new("移动", "boot")
+var _gold := Attribute.new("金币", "coin")
+var _attack_die := _attack.die
+var _defense_die := _defense.die
 var _state: Dictionary
 var _viewer := ""
 var _playback: Playback
@@ -50,41 +53,40 @@ var _entry_key: Array = []
 
 @onready var _stats = %EnemyStats
 @onready var _stats_home: Container = _stats.get_parent()
-var _attack_die := Label.new()
-var _defense_die := Label.new()
+@onready var _columns: HBoxContainer = $Layout/Columns
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL, Color("bd8853"), 18))
-	for frame: PanelContainer in [%Shelf, %Cards, %ProfileStats, %BlessingPanel, %IntelPanel]:
-		var box := Palette.flat_box(Palette.FIELD_BG, Palette.INSPECT_DIVIDER, 2, 14)
-		box.content_margin_top = 6 if frame == %Cards else 10
+	add_theme_stylebox_override("panel", Palette.wood_panel(18))
+	for frame: PanelContainer in [%Shelf, %Cards, %ProfileStats, %BlessingPanel]:
+		var box := Palette.inset_panel(8 if frame == %ProfileStats else 10)
+		box.content_margin_top = 6 if frame == %Cards else (8 if frame == %ProfileStats else 10)
 		box.content_margin_bottom = box.content_margin_top
 		frame.add_theme_stylebox_override("panel", box)
-	%Cards.get_theme_stylebox("panel").content_margin_left = 10
-	%Cards.get_theme_stylebox("panel").content_margin_right = 10
-	%DetailFrame.add_theme_stylebox_override("panel", Palette.flat_box(Palette.PANEL_RAISED, Palette.BORDER_WARM, 2, 9))
-	%Threat.add_theme_stylebox_override("panel", Palette.flat_box(Color("382031"), Color("a95744"), 2, 14))
-	%Badge.add_theme_stylebox_override("panel", Palette.flat_box(Color("110d1fdd"), Color.TRANSPARENT, 0, 5))
+	%IntelPanel.add_theme_stylebox_override("panel", Palette.flat_box(Palette.STONE_INSET, Palette.STONE_LINE, 2, 12))
+	var parchment := Palette.parchment_panel(10)
+	parchment.content_margin_top = 8
+	parchment.content_margin_bottom = 8
+	%DetailFrame.add_theme_stylebox_override("panel", parchment)
+	%DetailTitle.add_theme_color_override("font_color", Palette.PARCHMENT_CRIMSON)
+	%DetailTitle.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	details.add_theme_color_override("font_color", Palette.PARCHMENT_INK)
+	details.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	%Reason.add_theme_color_override("font_color", Palette.PARCHMENT_CRIMSON)
+	%Reason.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	%Threat.add_theme_stylebox_override("panel", Palette.flat_box(Palette.BOSS_CRIMSON, Palette.BOSS_CRIMSON_RIM, 2, 12))
+	%Threat.draw.connect(_draw_threat_rivets)
+	var badge_box := Palette.nameplate_box(2)
+	badge_box.content_margin_left = 8
+	badge_box.content_margin_right = 8
+	%Badge.add_theme_stylebox_override("panel", badge_box)
+	Palette.style_hp_bar(%HPBar)
 	%Rule.draw.connect(_draw_rule)
+	%Divider.draw.connect(func() -> void: Palette.draw_pixel_divider(%Divider, 0, 0, %Divider.size.x, true))
+	_columns.draw.connect(_draw_book_spine)
 	%Heart.texture = Sprites.scaled("heart", 12)
-	for entry: Array in [["sword", _attack, _attack_die], ["shield", _defense, _defense_die], ["d6", _movement], ["coin", _gold]]:
-		var row := HBoxContainer.new()
-		row.size_flags_horizontal = SIZE_EXPAND_FILL
-		%Attrs.add_child(row)
-		row.add_child(Sprites.icon(Sprites.scaled(entry[0], 12)))
-		var label: Label = entry[1]
-		label.size_flags_horizontal = SIZE_EXPAND_FILL
-		row.add_child(label)
-		if entry.size() == 3:
-			var die: Label = entry[2]
-			die.custom_minimum_size = Vector2(38, 20)
-			die.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			die.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			die.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if die == _attack_die else Palette.INSPECT_ACCENT)
-			die.add_theme_stylebox_override("normal", Palette.flat_box(Palette.PANEL_RAISED, Palette.PANEL_RAISED, 0, 0))
-			row.add_child(die)
-	_gold.add_theme_color_override("font_color", Palette.GOLD)
+	for attribute: Attribute in [_attack, _defense, _movement, _gold]:
+		%Attrs.add_child(attribute)
 	%Center.resized.connect(_resize_landscape)
 	%Center.draw.connect(_draw_portrait_shadow)
 	Palette.style_primary_button(trade, Palette.FONT_SIZE)
@@ -92,7 +94,8 @@ func _ready() -> void:
 	trade.pressed.connect(func() -> void:
 		if trade.is_visible_in_tree() and not trade.disabled:
 			trade_requested.emit(_player_id, _selected_id))
-	Palette.style_ghost_button(close_button)
+	Palette.style_close_button(close_button, false)
+	Palette.style_wood_button(restore, Palette.FONT_SIZE)
 	Palette.style_primary_button(use_card, Palette.FONT_SIZE)
 	close_button.pressed.connect(close_requested.emit)
 	restore.pressed.connect(restore_requested.emit)
@@ -102,10 +105,32 @@ func _ready() -> void:
 
 func _draw_rule() -> void:
 	var rule: Control = %Rule
-	if rule.size.x > 10:
-		var y := floorf(rule.size.y * 0.5)
-		rule.draw_rect(Rect2(0, y, rule.size.x - 4, 1), Palette.INSPECT_DIVIDER)
-		rule.draw_rect(Rect2(rule.size.x - 5, y - 2, 5, 5), Palette.BORDER_WARM)
+	if rule.size.x > 20:
+		Palette.draw_pixel_divider(rule, 0, floorf((rule.size.y - 8) * 0.5), rule.size.x, _page == "resources")
+
+
+func _draw_book_spine() -> void:
+	if _page != "resources" or not %Profile.visible or not inventory.visible:
+		return
+	var x := roundf(%Profile.position.x + %Profile.size.x + 7.0)
+	var h := _columns.size.y
+	if h < 40:
+		return
+	_columns.draw_rect(Rect2(x - 3, 2, 6, h - 4), Palette.INK)
+	_columns.draw_rect(Rect2(x - 1, 2, 2, h - 4), Palette.WOOD_LINE.darkened(0.25))
+	for frac: float in [0.18, 0.5, 0.82]:
+		var cy := roundf(h * frac)
+		_columns.draw_rect(Rect2(x - 5, cy - 5, 10, 10), Palette.INK)
+		_columns.draw_rect(Rect2(x - 4, cy - 4, 8, 8), Palette.GOLD_DARK)
+		_columns.draw_rect(Rect2(x - 3, cy - 3, 6, 4), Palette.GOLD)
+		_columns.draw_rect(Rect2(x - 2, cy - 2, 4, 2), Palette.GOLD_BRIGHT)
+
+
+func _draw_threat_rivets() -> void:
+	var t: Control = %Threat
+	for pt: Vector2 in [Vector2(6, 6), Vector2(t.size.x - 10, 6), Vector2(6, t.size.y - 10), Vector2(t.size.x - 10, t.size.y - 10)]:
+		t.draw_rect(Rect2(pt, Vector2(4, 4)), Palette.INK)
+		t.draw_rect(Rect2(pt + Vector2(1, 1), Vector2(2, 2)), Palette.GOLD)
 
 
 func open_resources(player_id: String, selected_id := "") -> void:
@@ -145,6 +170,10 @@ func _open(page: String) -> void:
 	_page = page
 	trade.hide()
 	var resources := page == "resources"
+	var boss := page == "boss"
+	add_theme_stylebox_override("panel", Palette.wood_panel(18) if resources else (Palette.boss_panel(18) if boss else Palette.stone_panel(18)))
+	Palette.style_close_button(close_button, not resources)
+	_style_kicker_tag(resources, boss)
 	inventory.visible = resources
 	%ProfileStats.visible = resources
 	%BlessingGap.visible = resources
@@ -155,7 +184,6 @@ func _open(page: String) -> void:
 	%Badge.visible = true
 	_entry_key = []
 	%Threat.hide()
-	var boss := page == "boss"
 	var host: Container = %Profile if boss else _stats_home
 	if host != _stats.get_parent():
 		_stats.reparent(host, false)
@@ -178,6 +206,22 @@ func _open(page: String) -> void:
 	custom_minimum_size = bounds
 	size = bounds
 	position = ((get_parent().size - bounds) * 0.5).floor()
+	_columns.queue_redraw()
+	%Rule.queue_redraw()
+
+
+func _style_kicker_tag(resources: bool, boss: bool) -> void:
+	var bg := Color("1e3552") if resources else (Color("4c161e") if boss else Color("262238"))
+	var rim := Color("4a78a8") if resources else (Palette.BOSS_CRIMSON_RIM if boss else Color("5a5274"))
+	var box := Palette.flat_box(bg, rim, 1, 2)
+	box.content_margin_left = 7
+	box.content_margin_right = 7
+	kicker.add_theme_stylebox_override("normal", box)
+	var ctx_box := Palette.nameplate_box(3)
+	ctx_box.content_margin_left = 8
+	ctx_box.content_margin_right = 8
+	%Context.add_theme_stylebox_override("normal", ctx_box)
+	%Context.add_theme_color_override("font_color", Palette.TEXT)
 
 
 func has_scroll_selection() -> bool:
@@ -245,10 +289,11 @@ func _show_traveler(player: Dictionary, mine: bool, pending: Array) -> void:
 	%HPBar.max_value = maxi(1, maximum)
 	%HPBar.value = hp
 	%HP.text = "%d/%d" % [hp, maximum]
-	_gold.text = "金币 %d" % Visual.visual_gold(player, pending)
-	_show_stat(player, "attack", derived.attack, pending, _attack, _attack_die)
-	_show_stat(player, "defense", derived.defense, pending, _defense, _defense_die)
-	_movement.text = "移动 " + Combat.dice(Vector2i(derived.movementDiceCount, derived.movementSides))
+	_gold.present(Visual.visual_gold(player, pending))
+	_show_stat(player, "attack", derived.attack, pending, _attack)
+	_show_stat(player, "defense", derived.defense, pending, _defense)
+	var movement := Vector2i(derived.movementDiceCount, derived.movementSides)
+	_movement.present(0, movement, "移动骰 %s" % Combat.dice(movement))
 	_show_blessings(player, derived.blessingCapacity, pending)
 
 
@@ -276,14 +321,9 @@ func _show_inventory(player: Dictionary, mine: bool, pending: Array) -> void:
 		trade.accessibility_description = trade.tooltip_text
 
 
-func _show_stat(player: Dictionary, role: String, value: int, pending: Array, label: Label, die: Label) -> void:
+func _show_stat(player: Dictionary, role: String, value: int, pending: Array, attribute: Attribute) -> void:
 	var stat := Combat.traveler(player, role, value, pending, _playback.lingering_battle)
-	label.text = ("攻击 " if role == "attack" else "防御 ") + str(stat.value)
-	die.text = stat.die
-	for node: Control in [label, die, label.get_parent()]:
-		node.mouse_filter = MOUSE_FILTER_PASS
-		node.tooltip_text = stat.hint
-		node.accessibility_description = stat.hint
+	attribute.present(stat.value, stat.spec, stat.hint)
 
 
 func _show_portrait(texture: Texture2D, edge: Color, location: String) -> void:
@@ -338,7 +378,7 @@ func _show_blessings(player: Dictionary, capacity: int, pending: Array) -> void:
 	for kind: String in kinds:
 		var info := Catalog.blessing_info(kind)
 		var frame := PanelContainer.new()
-		frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		frame.add_theme_stylebox_override("panel", Palette.flat_box(Palette.WOOD_GROUND, Palette.WOOD_LINE, 1, 6))
 		%Blessings.add_child(frame)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
@@ -369,6 +409,7 @@ func _show_details(info: Dictionary) -> void:
 	if info.is_empty():
 		%DetailTitle.text = "物品详情"
 		%DetailType.text = ""
+		%DetailType.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 		details.text = "选择装备或卷轴查看效果。"
 	else:
 		_item_text(info)
@@ -377,7 +418,12 @@ func _show_details(info: Dictionary) -> void:
 func _item_text(info: Dictionary) -> void:
 	%DetailTitle.text = info.name
 	%DetailType.text = "%s · %s" % [Inventory.category_label(info), info.rarity]
-	%DetailType.add_theme_color_override("font_color", Palette.RARITY_LINE[info.rarity])
+	var rim: Color = Palette.RARITY_LINE[info.rarity]
+	var tag := Palette.flat_box(Palette.WOOD_INSET, rim, 1, 2)
+	tag.content_margin_left = 6
+	tag.content_margin_right = 6
+	%DetailType.add_theme_stylebox_override("normal", tag)
+	%DetailType.add_theme_color_override("font_color", rim)
 	details.text = Catalog.detail_text(info)
 
 
@@ -438,14 +484,26 @@ func _show_enemy() -> void:
 	kicker.text = "精英敌人" if enemy.get("tier") == "elite" else "山路敌人"
 	if boss:
 		kicker.text = "首领情报"
-	kicker.add_theme_color_override("font_color", Palette.ENEMY_NAME if boss else Palette.MUTED)
+	kicker.add_theme_color_override("font_color", Color("ffc6b8") if boss else Palette.MUTED_COOL)
 	%Context.text = "战斗中" if boss and view.fighting else region.get("name", "山路遭遇")
+	if boss and view.fighting:
+		var live_box := Palette.flat_box(Palette.BOSS_CRIMSON, Palette.BOSS_CRIMSON_RIM, 1, 3)
+		live_box.content_margin_left = 8
+		live_box.content_margin_right = 8
+		%Context.add_theme_stylebox_override("normal", live_box)
+		%Context.add_theme_color_override("font_color", Palette.DANGER)
+	else:
+		var ctx_box := Palette.nameplate_box(3)
+		ctx_box.content_margin_left = 8
+		ctx_box.content_margin_right = 8
+		%Context.add_theme_stylebox_override("normal", ctx_box)
+		%Context.add_theme_color_override("font_color", Palette.TEXT)
 	%Context.tooltip_text = ""
 	%Emblem.texture = Sprites.scaled("crown" if boss else "sword", 24)
 	var edge: Color = Palette.REGION_PALETTES.get(_region_id, Palette.REGION_PALETTES.foothill)[2]
 	_show_portrait(Sprites.boss(_enemy_id) if boss else Sprites.enemy_portrait(_enemy_id), edge, region.get("name", "山路遭遇"))
 	%Badge.visible = boss
-	_stats.present(enemy, boss, view.marks)
+	_stats.present(enemy, boss, view.marks, _enemy_id)
 	if _entry_key == view.key:
 		return
 	_entry_key = view.key
@@ -506,30 +564,54 @@ func _boss_skills(view: Combat.EnemyPage) -> void:
 
 
 func _phase(trigger: String, skill: String, effect: String, active: bool, inactive: String, accent: Color) -> void:
-	var tint := accent if active else Palette.MUTED
+	var tint := accent if active else Palette.MUTED_COOL
+	var danger := active and accent == Palette.DANGER
+	var card := PanelContainer.new()
+	var card_bg := Color("30141c") if danger else (Color("282019") if active else Palette.STONE_GROUND)
+	var card_rim := Palette.BOSS_CRIMSON_RIM if danger else (Palette.GOLD if active else Palette.STONE_LINE)
+	card.add_theme_stylebox_override("panel", Palette.flat_box(card_bg, card_rim, 2 if active else 1, 8))
+	%EnemyEntries.add_child(card)
 	var line := HBoxContainer.new()
-	line.custom_minimum_size.y = 59
 	line.add_theme_constant_override("separation", 10)
-	%EnemyEntries.add_child(HSeparator.new())
-	%EnemyEntries.add_child(line)
+	card.add_child(line)
+	var seal := PanelContainer.new()
+	seal.custom_minimum_size = Vector2(78, 44)
+	seal.size_flags_vertical = SIZE_SHRINK_CENTER
+	seal.add_theme_stylebox_override("panel", Palette.flat_box(card_bg.darkened(0.22), card_rim, 1, 4))
+	line.add_child(seal)
+	var seal_box := VBoxContainer.new()
+	seal_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	seal_box.add_theme_constant_override("separation", 2)
+	seal.add_child(seal_box)
 	var mark := Label.new()
-	mark.text = "◆   " + trigger
-	mark.custom_minimum_size.x = 88
-	mark.size_flags_vertical = SIZE_SHRINK_BEGIN
+	mark.text = trigger
+	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mark.add_theme_color_override("font_color", tint)
-	line.add_child(mark)
+	seal_box.add_child(mark)
+	var gem := Label.new()
+	gem.text = "◆"
+	gem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gem.add_theme_color_override("font_color", tint)
+	seal_box.add_child(gem)
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = SIZE_EXPAND_FILL
-	copy.add_theme_constant_override("separation", 8)
+	copy.alignment = BoxContainer.ALIGNMENT_CENTER
+	copy.add_theme_constant_override("separation", 4)
 	line.add_child(copy)
 	var heading := HBoxContainer.new()
+	heading.add_theme_constant_override("separation", 6)
 	copy.add_child(heading)
 	_add_label(heading, skill, tint)
 	var status := Label.new()
 	status.text = "生效中" if active else inactive
+	var badge_bg := Color("561c22") if danger else (Color("4c3718") if active else Palette.STONE_INSET)
+	var badge_box := Palette.flat_box(badge_bg, card_rim, 1, 2)
+	badge_box.content_margin_left = 6
+	badge_box.content_margin_right = 6
+	status.add_theme_stylebox_override("normal", badge_box)
 	status.add_theme_color_override("font_color", tint)
 	heading.add_child(status)
-	_add_label(copy, effect, Palette.TEXT if active else Palette.MUTED)
+	_add_label(copy, effect, Palette.TEXT if active else Palette.MUTED_COOL)
 
 
 static func _clear_entries(list: VBoxContainer) -> void:
@@ -549,14 +631,18 @@ static func _add_label(parent: Container, caption: String, tint: Color) -> void:
 
 static func _add_entry(list: VBoxContainer, heading: String, effect: String, edge: Color, icon: Texture2D = null, outlined := false) -> void:
 	var frame := PanelContainer.new()
-	var style := Palette.flat_box(Palette.PANEL_RAISED, edge, Palette.UNIT if outlined else 0, 6)
-	style.border_width_left = Palette.UNIT
+	var fill := Palette.STONE_GROUND.lerp(edge, 0.14 if outlined else 0.04)
+	var style := Palette.flat_box(fill, edge, Palette.UNIT if outlined else 1, 8)
+	style.border_width_left = Palette.UNIT + 1 if outlined else Palette.UNIT
 	frame.add_theme_stylebox_override("panel", style)
+	frame.draw.connect(func() -> void:
+		frame.draw_rect(Rect2(4, 3, maxf(0.0, frame.size.x - 8), 2), Color(edge, 0.22)))
 	list.add_child(frame)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 2)
+	content.add_theme_constant_override("separation", 3)
 	frame.add_child(content)
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
 	content.add_child(row)
 	if icon != null:
 		row.add_child(Sprites.icon(icon))

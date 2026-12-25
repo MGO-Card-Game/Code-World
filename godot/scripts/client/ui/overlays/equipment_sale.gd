@@ -61,19 +61,28 @@ class Slot extends Button:
 
 	func _draw() -> void:
 		var center := floorf(size.x / 2)
-		draw_string(Palette.FONT, Vector2(12, 21), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
+		var rect := Rect2(Vector2.ZERO, size)
 		if item.is_empty():
+			draw_style_box(Palette.socket_box(0), rect)
+			draw_string(Palette.FONT, Vector2(10, 20), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
 			var ghost := Sprites.equipment_icon(CATEGORIES[get_index()])
-			draw_texture(ghost, Vector2(center, 62) - ghost.get_size() / 2, Color(Color.WHITE, 0.35))
-			draw_string(Palette.FONT, Vector2(0, 106), "未装备", HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.MUTED)
+			draw_texture(ghost, Vector2(center, 62) - ghost.get_size() / 2, Color(Color.WHITE, 0.30))
+			draw_string(Palette.FONT, Vector2(0, 108), "未装备", HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.MUTED)
 			return
 		var color: Color = Palette.RARITY_LINE[info.rarity]
-		draw_string(Palette.FONT, Vector2(0, 21), info.rarity, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 12, color)
+		var ground: Color = Palette.RARITY_GROUND.get(info.rarity, Palette.WOOD_INSET)
+		var fill := Palette.WOOD_INSET.lerp(ground, 0.24 if not button_pressed else 0.38)
+		draw_rect(rect.grow(-2), fill)
+		draw_rect(Rect2(4, 4, size.x - 8, 2), Color(color, 0.32))
+		draw_string(Palette.FONT, Vector2(10, 20), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
+		draw_string(Palette.FONT, Vector2(0, 20), info.rarity, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 12, color)
 		draw_texture_rect(Art.equipment_icon(item.kind), Rect2(center - 32, 26, 64, 64), false)
 		if info.get("forged", false):
-			draw_texture(Sprites.FORGED, Vector2(size.x - 26, 74))
+			draw_texture(Sprites.FORGED, Vector2(size.x - 24, 74))
 		draw_string(Palette.FONT, Vector2(0, 103), info.name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, color)
 		draw_string(Palette.FONT, Vector2(0, 124), "+%d 金币" % amount, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.GOLD_BRIGHT)
+		if button_pressed or has_focus(true):
+			draw_rect(rect.grow(-1), Palette.GOLD_BRIGHT, false, 2)
 
 
 func _ready() -> void:
@@ -92,23 +101,28 @@ func _ready() -> void:
 		slots.add_child(slot)
 		slot.pressed.connect(_select.bind(slot))
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.FIELD_BG, Palette.PANEL_RAISED, 12))
+	var note_box := Palette.parchment_panel(10)
+	note_box.content_margin_top = 8
+	note_box.content_margin_bottom = 8
+	frame.add_theme_stylebox_override("panel", note_box)
 	body.add_child(frame)
 	var details := VBoxContainer.new()
-	details.add_theme_constant_override("separation", 9)
+	details.add_theme_constant_override("separation", 7)
 	frame.add_child(details)
 	for label: Label in [description, delta, warning]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 		details.add_child(label)
-	delta.add_theme_color_override("font_color", Palette.HEALING)
-	warning.add_theme_color_override("font_color", Palette.DANGER)
+	description.add_theme_color_override("font_color", Palette.PARCHMENT_INK)
+	delta.add_theme_color_override("font_color", Color("1d6336"))
+	warning.add_theme_color_override("font_color", Palette.PARCHMENT_CRIMSON)
 	var footer := HBoxContainer.new()
 	column.add_child(footer)
 	back.text = "返回柜台"
-	Palette.style_ghost_button(back)
+	Palette.style_wood_button(back, Palette.FONT_SIZE)
 	Palette.style_primary_button(confirm, 12, true)
 	for button: Button in [back, confirm]:
-		button.custom_minimum_size = Vector2(270 if button == confirm else 210, 38)
+		button.custom_minimum_size = Vector2(216 if button == confirm else 132, 38)
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		footer.add_child(button)
 	footer.add_spacer(false)

@@ -34,6 +34,7 @@
 | [WO36 · 八张卷轴与 PvE 撤退](work-orders/wo36-new-utility-scrolls.md) | 待试玩 | 已接入两张药剂、蛮力投掷、[四种地图陷阱](work-orders/reference/wo36/traps.png)、[鬼牌](work-orders/reference/wo36/collector.png)和[主动撤退](work-orders/reference/wo36/retreat.png)。 | 观察玩家是否看清陷阱、何时处理虚弱和选择撤退。 |
 | [WO37 · PvE 战后卷轴三选一](work-orders/wo37-pve-scroll-rewards.md) | 待试玩 | [战利品总览](work-orders/reference/wo37/elite-960x540.png)、[三选一](work-orders/reference/wo37/selected-960x540.png)、独立装备和高品质保底已接入。本机整局和多人回放已通过。 | 对照首轮模拟，观察真人选牌耗时、满手整理和卖牌收入。 |
 | [WO38 · PvE 胜利场景插画](work-orders/wo38-victory-scenery.md) | 暂缓 | 保留方案 A 的山脚、山腰和峰顶场景设计。当前使用[方案 B 的居中布局](work-orders/reference/wo37/elite-960x540.png)。 | 恢复后先用山脚构图稿对照两行和四行奖励。 |
+| [WO39 · 像素界面质感重构与去模板化](work-orders/wo39-ui-craft-redesign.md) | 阶段 1～5 已实现，视觉细节待收尾 | 方案 A 统一像素图集 `ui_kit.png`（[旅者手账](work-orders/reference/wo39/after-traveler-dossier.png)、[首领图鉴](work-orders/reference/wo39/after-boss-bestiary.png)、[结束回合与地图](work-orders/reference/wo39/after-map-hud.png)、[交易台](work-orders/reference/wo39/after-trade.png)、[赌场转盘](work-orders/reference/wo39/after-casino-wheel.png)）。交易误触、霜牙半血刻度和残血显示已修复。[档案属性区](work-orders/wo39-ui-craft-redesign.md#档案属性区复测)改用无内框排版和六边形面数标记，18,354 项完整回归通过。 | [视觉待办](work-orders/wo39-ui-craft-redesign.md#待打磨的视觉细节)及真人试玩反馈。[WPF 启动器](../launcher/src/Window.xaml)留待 WO17 发行前另评。 |
 
 ## 当前架构
 

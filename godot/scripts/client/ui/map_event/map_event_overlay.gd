@@ -46,7 +46,7 @@ class OptionText extends VBoxContainer:
 		name = "Caption"
 		alignment = BoxContainer.ALIGNMENT_CENTER
 		button.custom_minimum_size.y = 66 if with_check else 46
-		button.add_theme_stylebox_override("pressed", Palette.pixel_box(Palette.PANEL_RAISED, Palette.GOLD, 7))
+		button.add_theme_stylebox_override("pressed", Palette.kit_box(&"btn_wood_pressed", 10, 8, 10, 10, 7))
 		for setting in ["font_color", "font_pressed_color", "font_hover_color", "font_focus_color", "font_disabled_color"]:
 			button.add_theme_color_override(setting, Color.TRANSPARENT)
 		mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED

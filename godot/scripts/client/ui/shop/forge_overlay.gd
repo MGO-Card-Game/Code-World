@@ -69,21 +69,25 @@ class Slot extends Button:
 		queue_redraw()
 
 	func _draw() -> void:
-		draw_string(Palette.FONT, Vector2(10, 18), CATEGORIES[category], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
-		var fill := Palette.MUTED
-		var label := "未装备"
+		var rect := Rect2(Vector2.ZERO, size)
 		if item.is_empty():
+			draw_style_box(Palette.socket_box(0), rect)
+			draw_string(Palette.FONT, Vector2(10, 18), CATEGORIES[category], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
 			var ghost := Sprites.equipment_icon(category)
-			draw_texture(ghost, ((size - ghost.get_size()) * 0.5).floor(), Color(Color.WHITE, 0.36))
-		else:
-			var info := Catalog.equipped_info(item)
-			label = info.name
-			fill = Palette.RARITY_LINE[info.rarity]
-			draw_string(Palette.FONT, Vector2(0, 18), info.rarity, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 12, fill)
-			draw_texture_rect(Art.equipment_icon(item.kind), Rect2(floorf(size.x / 2) - 32, 17, 64, 64), false)
-			if info.get("forged", false):
-				draw_texture(Sprites.FORGED, Vector2(size.x - 22, 65))
-		draw_string(Palette.FONT, Vector2(0, size.y - 11), label, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, fill)
+			draw_texture(ghost, ((size - ghost.get_size()) * 0.5).floor(), Color(Color.WHITE, 0.32))
+			draw_string(Palette.FONT, Vector2(0, size.y - 11), "未装备", HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.MUTED)
+			return
+		var info := Catalog.equipped_info(item)
+		var fill: Color = Palette.RARITY_LINE[info.rarity]
+		var ground: Color = Palette.RARITY_GROUND.get(info.rarity, Palette.WOOD_INSET)
+		draw_rect(rect.grow(-3), Palette.WOOD_INSET.lerp(ground, 0.24 if not button_pressed else 0.36))
+		draw_rect(Rect2(4, 4, size.x - 8, 2), Color(fill, 0.3))
+		draw_string(Palette.FONT, Vector2(10, 18), CATEGORIES[category], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
+		draw_string(Palette.FONT, Vector2(0, 18), info.rarity, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 12, fill)
+		draw_texture_rect(Art.equipment_icon(item.kind), Rect2(floorf(size.x / 2) - 32, 17, 64, 64), false)
+		if info.get("forged", false):
+			draw_texture(Sprites.FORGED, Vector2(size.x - 22, 65))
+		draw_string(Palette.FONT, Vector2(0, size.y - 11), info.name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, fill)
 
 
 func _ready() -> void:
@@ -140,7 +144,7 @@ func _build_slots() -> void:
 func _build_preview() -> void:
 	column.add_child(stage)
 	_panel.size_flags_vertical = SIZE_EXPAND_FILL
-	_panel.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.FIELD_BG, Palette.BORDER_WARM, 9))
+	_panel.add_theme_stylebox_override("panel", Palette.inset_panel(9))
 	column.add_child(_panel)
 	var copy := VBoxContainer.new()
 	copy.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -196,7 +200,7 @@ func _portrait(parent: HBoxContainer) -> void:
 	sign.offset_right = -10
 	sign.offset_top = -80
 	sign.offset_bottom = -10
-	sign.add_theme_stylebox_override("panel", Palette.pixel_box(Color("170e21ef"), Palette.BORDER_WARM, 6))
+	sign.add_theme_stylebox_override("panel", Palette.pixel_box(Color(Palette.WOOD_INSET, 0.94), Palette.BORDER_WARM, 6))
 	var text := VBoxContainer.new()
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	sign.add_child(text)

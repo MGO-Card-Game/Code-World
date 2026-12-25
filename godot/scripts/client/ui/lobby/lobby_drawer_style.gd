@@ -25,8 +25,17 @@ static func profile(edit_button: Button, done_button: Button) -> void:
 
 static func audio_buttons(mute_button: Button, music_button: Button) -> void:
 	for button: Button in [mute_button, music_button]:
-		_style_button(button, Color("36463d"), Color("665b50"), 4, Color("e6dcb8"))
-		button.add_theme_stylebox_override("pressed", button.get_theme_stylebox("normal"))
+		button.add_theme_constant_override("h_separation", 4)
+		var normal := Palette.flat_box(Color("241b1c"), Color("5a4435"), 1, 2)
+		var hover := Palette.flat_box(Color("342520"), Palette.GOLD, 1, 2)
+		button.add_theme_stylebox_override("normal", normal)
+		button.add_theme_stylebox_override("hover", hover)
+		button.add_theme_stylebox_override("pressed", normal)
+		button.add_theme_stylebox_override("hover_pressed", hover)
+		button.add_theme_color_override("font_color", Color("c9bba8"))
+		button.add_theme_color_override("font_pressed_color", Palette.GOLD_BRIGHT)
+		button.add_theme_color_override("font_hover_color", Palette.GOLD_BRIGHT)
+		button.add_theme_color_override("font_hover_pressed_color", Palette.GOLD_BRIGHT)
 
 
 static func code_field(input: LineEdit) -> void:

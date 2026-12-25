@@ -75,12 +75,26 @@ func _ready() -> void:
 	minimize.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	log_button.toggled.connect(_set_journal_expanded)
 	log_text.add_theme_constant_override("line_spacing", 6)
-	%Journal.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL, Palette.BORDER_WARM, 14))
+	var journal_box := Palette.parchment_panel(16)
+	journal_box.content_margin_top = 18
+	journal_box.content_margin_bottom = 16
+	%Journal.add_theme_stylebox_override("panel", journal_box)
+	%Journal.draw.connect(func() -> void: Palette.draw_scroll_rods(%Journal, Rect2(Vector2.ZERO, %Journal.size)))
+	var j_heading: Label = %Journal/Column/Heading
+	j_heading.add_theme_color_override("font_color", Palette.PARCHMENT_CRIMSON)
+	j_heading.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	var j_sep := StyleBoxLine.new()
+	j_sep.color = Palette.PARCHMENT_RULE
+	j_sep.thickness = 2
+	%Journal/Column/Divider.add_theme_stylebox_override("separator", j_sep)
+	log_text.add_theme_color_override("font_color", Palette.PARCHMENT_INK)
+	log_text.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	log_text.add_theme_constant_override("outline_size", 0)
 	log_text.minimum_size_changed.connect(_fit_journal)
 	resized.connect(_fit_journal)
 	side_a.resized.connect(_fit_journal)
 	side_a.resized.connect(_place_prompts)
-	for label: Label in [beat_text, journal_note, log_preview, log_text, count_badge, %ToolHint]:
+	for label: Label in [beat_text, journal_note, log_preview, count_badge, %ToolHint]:
 		Palette.apply_text_outline(label, 1)
 	for label: Label in [initiative, duel]:
 		Palette.apply_text_outline(label, 2)
@@ -96,22 +110,18 @@ func _ready() -> void:
 	%Cards.add_child(hand)
 	hand.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	confirm.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	confirm.add_theme_stylebox_override("normal", Palette.primary_button_style())
-	confirm.add_theme_stylebox_override("hover", Palette.primary_button_style(Palette.PRIMARY_HOVER_BG))
-	confirm.add_theme_stylebox_override("pressed", Palette.primary_button_style(Palette.PRIMARY_PRESSED_BG, Palette.PRIMARY_PRESSED_BG))
-	confirm.add_theme_stylebox_override("disabled", Palette.pixel_box(Palette.PANEL, Palette.BORDER, 4))
-	count_badge.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.WOOD, Palette.GOLD_BRIGHT, 3))
+	Palette.style_pedestal_button(confirm)
+	count_badge.add_theme_stylebox_override("normal", Palette.wax_seal_box(2))
 	count_badge.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	confirm.pressed.connect(_submit)
 	confirm.focus_entered.connect(_update_hand_hint)
 	confirm.focus_exited.connect(_update_hand_hint)
-	Palette.style_ghost_button(retreat)
+	Palette.style_wood_button(retreat)
 	retreat.icon = Sprites.scaled("tent", 24)
 	retreat.accessibility_description = retreat.tooltip_text
 	Palette.style_primary_button(%KeepFighting, Palette.FONT_SIZE)
-	Palette.style_ghost_button(%ConfirmRetreat)
-	%ConfirmRetreat.add_theme_color_override("font_color", Palette.DANGER)
-	%RetreatReview/Panel.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL, Palette.BORDER_WARM, 16))
+	Palette.style_ghost_button(%ConfirmRetreat, true)
+	%RetreatReview/Panel.add_theme_stylebox_override("panel", Palette.wood_panel(16))
 	for button: Button in [retreat, %KeepFighting, %ConfirmRetreat]:
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	retreat.pressed.connect(_review_retreat)

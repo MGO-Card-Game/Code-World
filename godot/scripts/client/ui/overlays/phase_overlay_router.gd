@@ -101,7 +101,7 @@ func _ready() -> void:
 		if camp_shop.is_visible_in_tree():
 			camp_shop_requested.emit())
 	restore.pressed.connect(restore_requested.emit)
-	THEME_FACTORY.style_primary_button(end_turn, THEME_FACTORY.FONT_SIZE)
+	THEME_FACTORY.style_end_turn_button(end_turn)
 	end_turn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_style_tile_action(camp_shop, "tent")
 	_style_tile_action(boss_gate, "crown")
@@ -110,7 +110,7 @@ func _ready() -> void:
 	pressed_face.content_margin_top = 4
 	movement_die.add_theme_stylebox_override("pressed", pressed_face)
 	_set_dice_count(1)
-	spring_hint.add_theme_stylebox_override("normal", THEME_FACTORY.pixel_box(THEME_FACTORY.TOOLTIP_BG, THEME_FACTORY.HEALING, 6))
+	spring_hint.add_theme_stylebox_override("normal", THEME_FACTORY.tooltip_panel(6))
 	spring_hint.add_theme_color_override("font_color", THEME_FACTORY.HEALING)
 	var rim := THEME_FACTORY.flat_box(Color.TRANSPARENT, THEME_FACTORY.GOLD_BRIGHT, 2, 0)
 	rim.set_corner_radius_all(8)
@@ -136,15 +136,12 @@ func _style_tile_action(button: Button, glyph: String) -> void:
 	button.icon = Sprites.scaled(glyph, 24)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_constant_override("h_separation", 8)
-	for entry: Array in [
-		["normal", THEME_FACTORY.WOOD, THEME_FACTORY.GOLD, THEME_FACTORY.WOOD_DARK],
-		["hover", THEME_FACTORY.BUTTON_HOVER_BG, THEME_FACTORY.GOLD_BRIGHT, THEME_FACTORY.BUTTON_SHADE],
-		["pressed", THEME_FACTORY.BUTTON_PRESSED_BG, THEME_FACTORY.BUTTON_PRESSED_BORDER, THEME_FACTORY.BUTTON_PRESSED_SHADE],
-	]:
-		var style := THEME_FACTORY.pixel_box(entry[1], entry[2], 6, entry[3])
-		style.content_margin_left = 16
-		style.content_margin_right = 16
-		button.add_theme_stylebox_override(entry[0], style)
+	THEME_FACTORY.style_wood_button(button, THEME_FACTORY.FONT_SIZE)
+	for mode: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var style := button.get_theme_stylebox(mode).duplicate() as StyleBoxTexture
+		style.content_margin_left = 14
+		style.content_margin_right = 14
+		button.add_theme_stylebox_override(mode, style)
 
 
 ## 只让边缘明暗起伏，骰面和点击范围保持不动。

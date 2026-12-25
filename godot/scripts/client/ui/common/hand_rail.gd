@@ -5,6 +5,7 @@ extends Container
 ## 地图手牌按可用宽度决定何时翻页，战斗手牌沿用固定页长。
 
 const ScrollCardNode = preload("res://scripts/client/ui/common/scroll_card.gd")
+const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 
 const BATTLE_STACK_STEP := ScrollCardNode.CARD_SIZE.x - 8.0
 const BATTLE_MAX_ON_ONE_PAGE := 10
@@ -38,6 +39,16 @@ func _init(battle_hand := false) -> void:
 func _ready() -> void:
 	for arrow: Button in [previous, next]:
 		arrow.hide()
+		arrow.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for pair: Array in [["normal", &"btn_wood_normal"], ["hover", &"btn_wood_hover"], ["pressed", &"btn_wood_pressed"], ["disabled", &"btn_disabled"]]:
+			var box := Palette.kit_box(pair[1], 6, 8, 6, 10, 4)
+			box.content_margin_left = 7
+			box.content_margin_right = 7
+			arrow.add_theme_stylebox_override(pair[0], box)
+		arrow.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+		arrow.add_theme_color_override("font_hover_color", Palette.TEXT)
+		arrow.add_theme_color_override("font_pressed_color", Palette.GOLD_BRIGHT)
+		arrow.add_theme_color_override("font_disabled_color", Palette.BUTTON_DISABLED_TEXT)
 		add_child(arrow, false, Node.INTERNAL_MODE_BACK)
 	previous.tooltip_text = "查看前面的卷轴"
 	next.tooltip_text = "查看后面的卷轴"

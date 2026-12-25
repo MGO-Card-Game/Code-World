@@ -267,8 +267,8 @@ func set_muted(muted: bool, music_muted: bool) -> void:
 func _set_audio_switch(button: Button, label: String, muted: bool) -> void:
 	button.set_pressed_no_signal(not muted)
 	button.text = "关" if muted else "开"
-	button.alignment = HORIZONTAL_ALIGNMENT_RIGHT if muted else HORIZONTAL_ALIGNMENT_LEFT
-	button.get_node("Thumb").position.x = 5 if muted else 22
+	button.icon = Palette.kit_texture(&"switch_off" if muted else &"switch_on")
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.accessibility_name = label + "：" + button.text
 	button.tooltip_text = button.accessibility_name
 

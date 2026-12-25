@@ -33,7 +33,7 @@ func clear() -> void:
 
 
 static func panel_style() -> StyleBoxTexture:
-	var style := Palette.pixel_box(Palette.PANEL, Palette.BORDER_WARM, INSET)
+	var style := Palette.wood_panel(INSET)
 	style.content_margin_left = INSET + SIDE + 26
 	style.content_margin_right = 24
 	return style
@@ -82,11 +82,8 @@ func _draw_backdrop(panel: Control) -> void:
 
 
 func draw_rule(label: Label) -> void:
-	var left := Palette.FONT.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE).x + 16
-	var y := floorf(label.size.y * 0.5)
-	if left + 10 >= label.size.x:
+	var left := Palette.FONT.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE).x + 14
+	var y := floorf(label.size.y * 0.5) - 4.0
+	if left + 20 >= label.size.x:
 		return
-	label.draw_rect(Rect2(left, y, label.size.x - left - 2, 1), Color(color, 0.4))
-	for offset in range(-3, 4):
-		var h := 3 - absi(offset)
-		label.draw_rect(Rect2(left + offset, y - h, 1, 1 + h * 2), color)
+	Palette.draw_pixel_divider(label, left, y, label.size.x - left - 2, true)

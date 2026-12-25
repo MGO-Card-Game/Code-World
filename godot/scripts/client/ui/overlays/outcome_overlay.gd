@@ -110,6 +110,7 @@ func _set_phase_key(key: Array) -> void:
 			details.reparent(body, false)
 		body.move_child(details, 3)
 		details.remove_theme_color_override("font_color")
+		options.size_flags_horizontal = SIZE_FILL
 		body.alignment = BoxContainer.ALIGNMENT_BEGIN
 		body.size_flags_vertical = SIZE_FILL
 		_set_inset(_inset)
@@ -132,7 +133,7 @@ func _arrange(kind: String, state: Dictionary, player: Dictionary, choice: Dicti
 		half = Vector2(410, 198)
 	if _decision != kind:
 		_decision = kind
-		var frame := Palette.pixel_box(Palette.PANEL, Palette.BORDER_WARM, 16)
+		var frame := Palette.wood_panel(16)
 		if not growth:
 			frame.content_margin_left = 304
 		add_theme_stylebox_override("panel", frame)
@@ -246,9 +247,10 @@ func _show_standings(state: Dictionary, player: Dictionary, viewer: String, can_
 		details.text += "  你的「战争财阀」奖励「%s」。" % reward.name
 	standings.present(state, kills)
 	var action := "restart" if can_restart else "returnLobby"
+	options.size_flags_horizontal = SIZE_SHRINK_CENTER
 	options.set_action(action, "再来一局" if can_restart else "返回大厅", {"type":action})
 	Palette.style_primary_button(options.buttons[action], 12)
-	options.buttons[action].custom_minimum_size.y = 36
+	options.buttons[action].custom_minimum_size = Vector2(204, 38)
 
 
 ## 公开交牌和紧随的旁白先于落点或手牌取舍展示。卷轴入手也向全桌展示。

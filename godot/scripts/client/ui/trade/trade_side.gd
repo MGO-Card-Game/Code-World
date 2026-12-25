@@ -35,6 +35,8 @@ var health := Label.new()
 var selected_summary := ""
 var _wallet := HBoxContainer.new()
 var _available := Label.new()
+var _quick_gold: Array[Button] = []
+var _accent := Palette.BORDER_WARM
 var _right: bool
 var _offer := {}
 
@@ -85,7 +87,12 @@ func _init(right: bool) -> void:
 	column.add_child(changes)
 	health.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(health)
+	draw.connect(_draw_seat_trim)
 	clear_offer()
+
+
+func _draw_seat_trim() -> void:
+	draw_rect(Rect2(6, 5, maxf(0.0, size.x - 12), 2), Color(_accent, 0.72))
 
 
 func _build_editor() -> void:
@@ -93,7 +100,7 @@ func _build_editor() -> void:
 	editor.add_theme_constant_override("separation", 6)
 	column.add_child(editor)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 6)
 	row.add_child(Sprites.icon(Sprites.scaled("coin", 24)))
 	_available.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	row.add_child(_available)
@@ -102,8 +109,35 @@ func _build_editor() -> void:
 	gold.rounded = true
 	gold.update_on_text_changed = true
 	gold.size_flags_horizontal = SIZE_EXPAND_FILL
+	# 透明图标只隐藏箭头。还要撤掉步进区和间距，否则右键仍会把报价改为全部或零。
+	gold.add_theme_constant_override("set_min_buttons_width_from_icons", 0)
+	gold.add_theme_constant_override("buttons_width", 0)
+	gold.add_theme_constant_override("field_and_buttons_separation", 0)
+	var blank := ImageTexture.create_from_image(Image.create(1, 1, false, Image.FORMAT_RGBA8))
+	gold.add_theme_icon_override("updown", blank)
 	gold.value_changed.connect(func(_amount: float) -> void: selection_changed.emit())
 	row.add_child(gold)
+	for spec: Array in [["-10", -10], ["+10", 10], ["+50", 50], ["全部", -1]]:
+		var btn := Button.new()
+		btn.text = spec[0]
+		btn.custom_minimum_size = Vector2(36, 26)
+		btn.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		Palette.style_wood_button(btn, Palette.FONT_SIZE)
+		for mode: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var box := btn.get_theme_stylebox(mode).duplicate() as StyleBoxTexture
+			if box != null:
+				box.content_margin_left = 4
+				box.content_margin_right = 4
+				box.content_margin_top = 2
+				box.content_margin_bottom = 3
+				btn.add_theme_stylebox_override(mode, box)
+		var delta: int = spec[1]
+		btn.pressed.connect(func() -> void:
+			if not gold.editable:
+				return
+			gold.value = gold.max_value if delta == -1 else clampf(gold.value + delta, 0, gold.max_value))
+		row.add_child(btn)
+		_quick_gold.append(btn)
 	editor.add_child(row)
 	inventory.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	inventory.follow_focus = true
@@ -122,7 +156,9 @@ func _build_editor() -> void:
 
 func set_player(player: Dictionary, role: String, mine: bool) -> void:
 	var color := Palette.player_color(player, Palette.ROSTER_PLAYER_FALLBACK)
-	add_theme_stylebox_override("panel", Palette.pixel_box(Palette.FIELD_BG, color.darkened(0.26), 12))
+	_accent = color
+	add_theme_stylebox_override("panel", Palette.inset_panel(12))
+	queue_redraw()
 	portrait.texture = Sprites.map_portrait(color, _right)
 	player_name.text = "%s  ·  %s 席" % [player.name, player.id.trim_prefix("player")]
 	player_name.tooltip_text = player_name.text
@@ -191,6 +227,8 @@ func _reveal_selection() -> void:
 
 func lock(value: bool) -> void:
 	gold.editable = not value
+	for btn: Button in _quick_gold:
+		btn.disabled = value
 	for group: Choices in [scrolls, equipment]:
 		for button: Button in group._buttons.values():
 			button.disabled = value
@@ -242,7 +280,7 @@ func _add_card(info: Dictionary, category: String, texture: Texture2D) -> void:
 
 func _add_row(caption: String, effect: String, texture: Texture2D, tint: Color) -> void:
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.FIELD_BG.lerp(tint, 0.09), tint.darkened(0.35), 8))
+	frame.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.WOOD_GROUND.lerp(tint, 0.10), tint.darkened(0.32), 8))
 	frame.focus_mode = FOCUS_ALL
 	frame.accessibility_name = caption
 	frame.accessibility_description = effect

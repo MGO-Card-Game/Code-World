@@ -69,22 +69,37 @@ class PortraitRing extends Range:
 	func _draw() -> void:
 		if texture == null:
 			return
-		var center := size * 0.5
+		var center := (size * 0.5).floor()
 		var radius := 33.0 if large else 28.0
 		var half := radius - 4.0
 		draw_circle(center, half, Palette.INK)
-		draw_texture_rect(texture, Rect2(center - Vector2.ONE * half, Vector2.ONE * half * 2), false)
-		# 本席下沿给生命数字留空，其他旅者仅显示完整血环。
+		draw_texture_rect(texture, Rect2((center - Vector2.ONE * half).floor(), Vector2.ONE * half * 2), false)
+		# 纯像素阶梯血环，避免抗锯齿矢量圆弧破坏完美像素风。
 		var start := PI * 0.75 if large else -PI * 0.5
 		var span := PI * 1.5 if large else TAU
-		draw_arc(center, radius, start, start + span, 80, Palette.MAP_HP_TRACK, 4, true)
-		if painted_ratio > 0:
-			var ink := Palette.MAP_HP_LOW if ratio <= 0.25 else Palette.MAP_HP
-			draw_arc(center, radius, start, start + span * painted_ratio, 80, ink.lerp(Palette.HEALING, healing), 4, true)
-		if emphasis > 0.0:
-			var r := 40.0 if large else 32.0
-			draw_arc(center, r, 0, TAU, 80, Color(Palette.GOLD, 0.18 * emphasis), 4, true)
-			draw_arc(center, r, 0, TAU, 80, Color(Palette.GOLD_BRIGHT, emphasis), 2, true)
+		var ink := Palette.MAP_HP_LOW if ratio <= 0.25 else Palette.MAP_HP
+		var hp_color := ink.lerp(Palette.HEALING, healing)
+		var outer := int(radius) + (8 if emphasis > 0.0 else 4)
+		for dy in range(-outer, outer + 1, Palette.UNIT):
+			for dx in range(-outer, outer + 1, Palette.UNIT):
+				var dist := sqrt(float(dx * dx + dy * dy))
+				var pt := Rect2(center.x + dx, center.y + dy, Palette.UNIT, Palette.UNIT)
+				if emphasis > 0.0:
+					var aura_r := 39.0 if large else 32.0
+					if dist >= aura_r - 1.5 and dist <= aura_r + 1.5:
+						draw_rect(pt, Color(Palette.GOLD_BRIGHT, emphasis))
+						continue
+				if dist < radius - 3.5 or dist > radius + 2.5:
+					continue
+				if dist < radius - 2.0 or dist > radius + 1.0:
+					draw_rect(pt, Palette.INK)
+					continue
+				var ang := atan2(float(dy), float(dx))
+				if large and ang > PI * 0.25 and ang < PI * 0.75:
+					draw_rect(pt, Palette.INK)
+					continue
+				var frac := fposmod(ang - start, TAU) / span
+				draw_rect(pt, hp_color if painted_ratio > 0.0 and frac <= painted_ratio else Palette.MAP_HP_TRACK)
 		if _receipt != &"":
 			_draw_receipt(center, radius)
 
@@ -170,7 +185,7 @@ class PlayerCard extends StatButton:
 		rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rank_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rank_label.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-		rank_label.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.INK, Palette.GOLD, 2))
+		rank_label.add_theme_stylebox_override("normal", Palette.nameplate_box(2))
 		add_child(rank_label)
 		_info.size = Vector2(118, 48)
 		_info.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
@@ -202,7 +217,7 @@ class PlayerCard extends StatButton:
 		Palette.apply_text_outline(effect_line, 1)
 		add_child(effect_line)
 		focus_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		focus_hint.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.TOOLTIP_BG, Palette.BORDER_WARM, 6))
+		focus_hint.add_theme_stylebox_override("normal", Palette.tooltip_panel(6))
 		focus_hint.hide()
 		add_child(focus_hint)
 		focus_entered.connect(sync_focus_hint)
@@ -343,9 +358,9 @@ class TravelerInfo extends StatButton:
 	func _init() -> void:
 		size = Vector2(156, 74)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		for style: String in ["normal", "hover", "pressed"]:
-			var line := Palette.BORDER_WARM if style == "normal" else Palette.GOLD
-			add_theme_stylebox_override(style, Palette.pixel_box(Palette.PANEL if style != "pressed" else Palette.WOOD, line, 4))
+		add_theme_stylebox_override("normal", Palette.kit_box(&"wood_panel", 12, 12, 12, 12, 4))
+		add_theme_stylebox_override("hover", Palette.kit_box(&"btn_wood_hover", 10, 8, 10, 10, 4))
+		add_theme_stylebox_override("pressed", Palette.kit_box(&"btn_wood_pressed", 10, 8, 10, 10, 4))
 		var link := Label.new()
 		link.text = "档案 ▶"
 		link.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)

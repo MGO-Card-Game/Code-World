@@ -209,7 +209,8 @@ func _test_resources() -> void:
 	wearer = hero.merged({"equipment":[{"kind":"luckySpear","instanceId":"spear"},
 		{"kind":"blackSunShard","instanceId":"shard"}, {"kind":"softArmor","instanceId":"armor"}]}, true)
 	var fixed := InspectCombat.traveler(wearer, "attack", wearer.baseAttack, [])
-	check.call(fixed.die == "2D4" and fixed.hint.contains("异点取高，同点总和 × 2") and not fixed.hint.contains("黑日碎片")
+	check.call(fixed.die == "2D4" and fixed.spec == Vector2i(2, 4)
+		and fixed.hint.contains("异点取高，同点总和 × 2") and not fixed.hint.contains("黑日碎片")
 		and InspectCombat.traveler(wearer, "defense", wearer.baseDefense + 1, []).die == "D8",
 		"档案标明普攻锁定和实际防御骰，不计入被覆盖的额外骰")
 	wearer = hero.merged({"equipment":[{"instanceId":"boots", "kind":"headwindBoots"}], "blessings":[],
@@ -243,6 +244,11 @@ func _test_resources() -> void:
 		and inspect_ui._attack.tooltip_text.contains("基础攻击 4") and inspect_ui._defense.tooltip_text.contains("基础防御 2")
 		and inspect_ui._defense_die.text == "D7" and inspect_ui._defense_die.tooltip_text.contains("嗜血战甲")
 		and inspect_ui._movement.text == "移动 2D9", "profile uses effective stats and movement dice from the inspected seat")
+	check.call(inspect_ui._defense_die.spec == Vector2i(1, 7) and inspect_ui._movement.die.spec == Vector2i(2, 9)
+		and inspect_ui._defense_die.accessibility_name == "防御骰 D7"
+		and inspect_ui._movement.accessibility_name == "移动 2D9"
+		and inspect_ui._defense_die.tooltip_text == inspect_ui._defense.tooltip_text,
+		"六边形按真实骰面与颗数显示，读屏和属性来源提示保留完整骰式")
 	check.call(inspect_ui.get_node("%Location").text == "62  山道62" and inspect_ui._gold.text == "金币 %d" % hero.gold
 		and inspect_ui.get_node("%HP").text == "%d/%d" % [hero.hp, hero.maxHp], "profile location, HP and gold")
 	check.call(inspect_ui.portrait.texture.get_image().get_data() == load("res://assets/battle/travelers/seat_1.png").get_image().get_data(), "inspected seat uses its original portrait texture")
@@ -370,7 +376,9 @@ func _test_blessing_detail() -> void:
 		inspect_ui.sync(view, A, main.playback, false)
 		var heading := "积卷成锋 · 攻击骰 +%d 颗" % extra
 		check.call(_labels(inspect_ui.get_node("%Blessings")).contains(heading)
-			and inspect_ui._attack_die.text == ("D6" if extra == 0 else "%dD6" % (extra + 1)),
+			and inspect_ui._attack_die.text == ("D6" if extra == 0 else "%dD6" % (extra + 1))
+			and inspect_ui._attack_die.spec == Vector2i(extra + 1, 6)
+			and inspect_ui._attack.get_global_rect().encloses(inspect_ui._attack_die.get_global_rect()),
 			"已打开的对手档案按其战斗卷轴刷新加骰，计入临时牌并排除地图牌 " + heading)
 		if extra == 3:
 			var temporary: Button = inspect_ui.inventory.scroll_buttons["c9"]
@@ -414,6 +422,15 @@ func _test_inventory_sizes() -> void:
 	for canvas: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		window.size = canvas
 		await _settle_layout()
+		var attrs: GridContainer = inspect_ui.get_node("%Attrs")
+		check.call(attrs.columns == 2 and attrs.get_child_count() == 4
+			and attrs.find_children("*", "PanelContainer", true, false).is_empty()
+			and attrs.find_children("*", "TextureRect", true, false).is_empty()
+			and inspect_ui._attack.position.y == inspect_ui._defense.position.y
+			and inspect_ui._attack.position.x == inspect_ui._movement.position.x
+			and inspect_ui._defense.position.x == inspect_ui._gold.position.x
+			and inspect_ui.get_node("%ProfileStats").get_global_rect().encloses(attrs.get_global_rect()),
+			"无内框的四项属性在血槽下方对齐，无战斗骰贴图 %s" % canvas)
 		check.call(inspect_ui.title.accessibility_name == hero.name and inspect_ui.title.tooltip_text == hero.name
 			and not inspect_ui.title.get_global_rect().intersects(inspect_ui.close_button.get_global_rect()),
 			"长昵称完整可读且不遮住关闭按钮 %s" % canvas)
@@ -582,6 +599,10 @@ func _test_enemy_readouts() -> void:
 		and inspect_ui.get_node("%Estimate").text.contains("预计") and not _labels(inspect_ui).contains("挑战条件")
 		and inspect_ui.get_viewport_rect().encloses(inspect_ui.get_global_rect()),
 		"交战时显示阶段、预计伤害和阈值，隐藏战前解锁说明")
+	check.call(inspect_ui._stats._pool("attack") == Vector2i(1, 8) and inspect_ui._stats._pool("defense") == Vector2i(1, 6)
+		and inspect_ui._stats.accessibility_name.contains("攻击 8 · 攻击骰 D8 · 攻击总值 +4")
+		and inspect_ui._stats.accessibility_name.contains("防御 6 · 防御骰 D6 · 防御总值 −2"),
+		"首领按行区分攻防属性、骰面和总值修正，阶段加成不重复计入属性")
 	battle.hpB = 40
 	_broadcast()
 	check.call(inspect_ui._stats.info.attack == 8 and inspect_ui._stats.info.attackBonus == 2 and inspect_ui.get_node("%Warning").text.contains("再失去 1 点生命"),

@@ -52,24 +52,38 @@ class Slot extends Button:
 		queue_redraw()
 
 	func _draw() -> void:
-		var edge: Color = Palette.RARITY_LINE.get(info.get("rarity", ""), Palette.MUTED)
-		var ground: Color = Palette.RARITY_GROUND.get(info.get("rarity", ""), Palette.FIELD_BG)
-		var fill := Palette.PANEL.lerp(ground, 0.16)
+		var edge: Color = Palette.RARITY_LINE.get(info.get("rarity", ""), Palette.WOOD_LINE)
+		var ground: Color = Palette.RARITY_GROUND.get(info.get("rarity", ""), Palette.WOOD_INSET)
 		var rect := Rect2(Vector2.ZERO, size)
-		draw_rect(rect, fill.lightened(0.10) if not disabled and is_hovered() else fill)
-		draw_texture(art, ((size - art.get_size()) * 0.5 - Vector2(0, 4)).floor(), Color(1, 1, 1, 0.23) if disabled else Color.WHITE)
-		draw_string(Palette.FONT, Vector2(5, 15), CATEGORIES[category], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
 		if disabled:
-			draw_rect(rect.grow(-1), Palette.PANEL_RAISED, false, 2)
-		else:
-			draw_string(Palette.FONT, Vector2(0, 15), info.rarity, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5, 12, edge)
-			draw_rect(Rect2(0, size.y - 2, size.x, 2), edge)
-			if info.get("forged", false):
-				draw_texture(Sprites.FORGED, Vector2(size.x - 18, 33))
+			draw_style_box(Palette.socket_box(0), rect)
+			draw_texture(art, ((size - art.get_size()) * 0.5 - Vector2(0, 3)).floor(), Color(1, 1, 1, 0.25))
+			draw_string(Palette.FONT, Vector2(6, 15), CATEGORIES[category], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED.darkened(0.18))
+			draw_string(Palette.FONT, Vector2(0, size.y - 7), "未装备", HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.MUTED.darkened(0.22))
+			return
+		var fill := Palette.WOOD_INSET.lerp(ground, 0.26)
+		if is_hovered():
+			fill = fill.lightened(0.12)
+		draw_rect(rect, Palette.INK)
+		draw_rect(rect.grow(-2), fill)
+		draw_rect(Rect2(2, 2, size.x - 4, 2), Color(edge, 0.36))
+		draw_rect(rect.grow(-1), edge, false, 2)
+		draw_texture(art, ((size - art.get_size()) * 0.5 - Vector2(0, 4)).floor(), Color.WHITE)
+		draw_string(Palette.FONT, Vector2(6, 15), CATEGORIES[category], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
+		var badge_w := Palette.FONT.get_string_size(info.rarity, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 8
+		draw_rect(Rect2(size.x - badge_w - 4, 4, badge_w, 14), Palette.WOOD_INSET)
+		draw_rect(Rect2(size.x - badge_w - 4, 4, badge_w, 14), edge, false, 1)
+		draw_string(Palette.FONT, Vector2(0, 15), info.rarity, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 7, 12, edge)
+		draw_rect(Rect2(2, size.y - 20, size.x - 4, 18), Color(Palette.INK, 0.68))
+		draw_rect(Rect2(2, size.y - 2, size.x - 4, 2), edge)
+		if info.get("forged", false):
+			draw_texture(Sprites.FORGED, Vector2(size.x - 19, 31))
 		draw_string(Palette.FONT, Vector2(0, size.y - 7), info.get("name", "未装备"), HORIZONTAL_ALIGNMENT_CENTER,
-			size.x, 12, Palette.MUTED if disabled else Palette.TEXT)
+			size.x, 12, Palette.TEXT)
 		if button_pressed or has_focus(true):
 			draw_rect(rect.grow(-1), Palette.GOLD_BRIGHT, false, 2)
+			for corner: Vector2 in [Vector2(2, 2), Vector2(size.x - 6, 2), Vector2(2, size.y - 6), Vector2(size.x - 6, size.y - 6)]:
+				draw_rect(Rect2(corner, Vector2(4, 4)), Palette.GOLD_BRIGHT)
 
 
 func _ready() -> void:
@@ -82,7 +96,13 @@ func _ready() -> void:
 	%Prev.pressed.connect(_turn.bind(-1))
 	%Next.pressed.connect(_turn.bind(1))
 	for arrow: Button in [%Prev, %Next]:
-		Palette.style_map_button(arrow, Palette.GOLD_BRIGHT)
+		Palette.style_wood_button(arrow, Palette.FONT_SIZE)
+		for mode: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var box := arrow.get_theme_stylebox(mode).duplicate() as StyleBoxTexture
+			if box != null:
+				box.set_content_margin_all(2)
+				arrow.add_theme_stylebox_override(mode, box)
+		arrow.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		arrow.accessibility_name = "上一页卷轴" if arrow == %Prev else "下一页卷轴"
 	%Available.add_theme_color_override("font_color", Palette.HEALING)
 	%Available.text = "━  地图可用"

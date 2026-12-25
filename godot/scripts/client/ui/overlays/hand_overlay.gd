@@ -49,7 +49,10 @@ func _ready() -> void:
 	kicker.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
 	Palette.apply_text_shadow(kicker, 2)
 	header.add_child(_count)
-	_count.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.FIELD_BG, Palette.PANEL_RAISED, 6))
+	var count_box := Palette.nameplate_box(4)
+	count_box.content_margin_left = 8
+	count_box.content_margin_right = 8
+	_count.add_theme_stylebox_override("normal", count_box)
 	header.add_child(_hint)
 	_hint.size_flags_horizontal = SIZE_EXPAND_FILL
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -103,7 +106,7 @@ func _build_waiting() -> void:
 
 func _build_preview() -> void:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.FIELD_BG, Palette.BORDER_WARM, 9))
+	panel.add_theme_stylebox_override("panel", Palette.inset_panel(9))
 	panel.custom_minimum_size.x = 198
 	_content.add_child(panel)
 	var box := VBoxContainer.new()
@@ -128,7 +131,7 @@ func _build_preview() -> void:
 
 func _build_grid() -> void:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.FIELD_BG, Palette.PANEL_RAISED, 6))
+	panel.add_theme_stylebox_override("panel", Palette.inset_panel(6))
 	panel.size_flags_horizontal = SIZE_EXPAND_FILL
 	_content.add_child(panel)
 	var box := VBoxContainer.new()
@@ -154,7 +157,7 @@ func _build_grid() -> void:
 
 func _build_prices(box: VBoxContainer) -> void:
 	box.add_child(_price_strip)
-	_price_strip.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL, Palette.PANEL_RAISED, 7))
+	_price_strip.add_theme_stylebox_override("panel", Palette.nameplate_box(6))
 	var prices := HBoxContainer.new()
 	_price_strip.add_child(prices)
 	prices.alignment = BoxContainer.ALIGNMENT_CENTER

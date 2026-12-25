@@ -476,9 +476,9 @@ vertical_alignment = 1
 [node name="MusicLabel" type="Label" parent="Board"]
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 258.0
+offset_left = 246.0
 offset_top = -44.0
-offset_right = 287.0
+offset_right = 275.0
 offset_bottom = -18.0
 theme_override_colors/font_color = Color(0.76078, 0.69804, 0.71765, 1)
 theme_override_font_sizes/font_size = 12
@@ -490,44 +490,28 @@ unique_name_in_owner = true
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 77.0
-offset_top = -42.0
-offset_right = 115.0
-offset_bottom = -20.0
+offset_top = -43.0
+offset_right = 123.0
+offset_bottom = -19.0
 text = "开"
 mouse_default_cursor_shape = 2
 toggle_mode = true
-alignment = 0
+alignment = 1
 accessibility_name = "音效"
-
-[node name="Thumb" type="ColorRect" parent="Board/Mute"]
-offset_left = 22.0
-offset_top = 5.0
-offset_right = 32.0
-offset_bottom = 17.0
-mouse_filter = 2
-color = Color(0.70196, 0.77255, 0.60784, 1)
 
 [node name="MusicMute" type="Button" parent="Board"]
 unique_name_in_owner = true
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 289.0
-offset_top = -42.0
-offset_right = 327.0
-offset_bottom = -20.0
+offset_left = 279.0
+offset_top = -43.0
+offset_right = 325.0
+offset_bottom = -19.0
 text = "开"
 mouse_default_cursor_shape = 2
 toggle_mode = true
-alignment = 0
+alignment = 1
 accessibility_name = "音乐"
-
-[node name="Thumb" type="ColorRect" parent="Board/MusicMute"]
-offset_left = 22.0
-offset_top = 5.0
-offset_right = 32.0
-offset_bottom = 17.0
-mouse_filter = 2
-color = Color(0.70196, 0.77255, 0.60784, 1)
 
 [node name="LeftIcon" type="TextureRect" parent="Handle"]
 offset_left = 8.0

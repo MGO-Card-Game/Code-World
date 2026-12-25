@@ -59,19 +59,25 @@ class SeatSlot extends PanelContainer:
 		var color := Palette.SEAT_COLORS[index % Palette.SEAT_COLORS.size()]
 		var bg := Palette.SEAT_PORTRAIT_BG[index % Palette.SEAT_PORTRAIT_BG.size()]
 		var online := bool(member.get("connected", false))
-		add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL_RAISED, Palette.GOLD if is_host else color, 10))
+		add_theme_stylebox_override("panel", Palette.pixel_box(Palette.WOOD_GROUND, Palette.GOLD if is_host else color, 10))
 		seat_label.text = "%d 席" % (index + 1)
 		seat_label.add_theme_color_override("font_color", color)
 		if is_host:
-			badge_panel.add_theme_stylebox_override("panel", Palette.flat_box(Palette.GOLD, Palette.GOLD, 0, 2))
-			badge_label.text = " 房主 " if online else "房主掉线"
-			badge_label.add_theme_color_override("font_color", Palette.INK)
+			var host_box := Palette.flat_box(Palette.GOLD if online else Palette.BOSS_CRIMSON, Palette.GOLD_BRIGHT if online else Palette.BOSS_CRIMSON_RIM, 1, 2)
+			host_box.content_margin_left = 5
+			host_box.content_margin_right = 5
+			badge_panel.add_theme_stylebox_override("panel", host_box)
+			badge_label.text = "房主" if online else "房主掉线"
+			badge_label.add_theme_color_override("font_color", Palette.INK if online else Palette.DANGER)
 			badge_label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 		else:
-			badge_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-			badge_label.text = "● 在线" if online else "● 掉线"
+			var state_box := Palette.flat_box(Color("1c3324") if online else Palette.BOSS_CRIMSON, Palette.HEALING if online else Palette.BOSS_CRIMSON_RIM, 1, 2)
+			state_box.content_margin_left = 5
+			state_box.content_margin_right = 5
+			badge_panel.add_theme_stylebox_override("panel", state_box)
+			badge_label.text = "在线" if online else "掉线"
 			badge_label.add_theme_color_override("font_color", Palette.HEALING if online else Palette.DANGER)
-			badge_label.add_theme_color_override("font_shadow_color", Palette.TEXT_SHADOW)
+			badge_label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 		portrait_frame.add_theme_stylebox_override("panel", Palette.flat_box(bg, color, Palette.UNIT, 2))
 		portrait.texture = Sprites.traveler(color, 48)
 		portrait.modulate = Color.WHITE if online else Color(0.65, 0.65, 0.72, 0.85)
@@ -82,24 +88,24 @@ class SeatSlot extends PanelContainer:
 
 	func bind_empty(index: int) -> void:
 		var color := Palette.SEAT_COLORS[index % Palette.SEAT_COLORS.size()]
-		add_theme_stylebox_override("panel", Palette.flat_box(Palette.LOBBY_EMPTY_SLOT_BG, Palette.LOBBY_EMPTY_SLOT_LINE, Palette.UNIT, 10))
+		add_theme_stylebox_override("panel", Palette.inset_panel(10))
 		seat_label.text = "%d 席" % (index + 1)
-		seat_label.add_theme_color_override("font_color", Palette.FIELD_PLACEHOLDER)
+		seat_label.add_theme_color_override("font_color", Palette.MUTED)
 		badge_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		badge_label.text = "空席"
-		badge_label.add_theme_color_override("font_color", Palette.FIELD_PLACEHOLDER)
+		badge_label.add_theme_color_override("font_color", Palette.MUTED)
 		badge_label.add_theme_color_override("font_shadow_color", Palette.TEXT_SHADOW)
-		portrait_frame.add_theme_stylebox_override("panel", Palette.flat_box(Palette.LOBBY_EMPTY_PORTRAIT_BG, Palette.LOBBY_EMPTY_PORTRAIT_LINE, Palette.UNIT, 2))
+		portrait_frame.add_theme_stylebox_override("panel", Palette.socket_box(2))
 		portrait.texture = Sprites.traveler(color, 32)
 		portrait.modulate = Palette.LOBBY_SILHOUETTE
 		name_label.text = "等待旅者入席…"
 		name_label.accessibility_name = name_label.text
 		name_label.tooltip_text = ""
-		name_label.add_theme_color_override("font_color", Palette.FIELD_PLACEHOLDER)
+		name_label.add_theme_color_override("font_color", Palette.MUTED)
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", Palette.pixel_box(Palette.WOOD, Palette.BORDER_WARM, 18, Palette.WOOD_DARK))
+	add_theme_stylebox_override("panel", Palette.wood_panel(18))
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 14)
 	add_child(root)
@@ -132,7 +138,7 @@ func _ready() -> void:
 	title_col.add_child(_subtitle)
 
 	var code_plate := PanelContainer.new()
-	code_plate.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PARCHMENT, Palette.PARCHMENT_LINE, 8))
+	code_plate.add_theme_stylebox_override("panel", Palette.parchment_panel(8))
 	header.add_child(code_plate)
 	var code_row := HBoxContainer.new()
 	code_row.add_theme_constant_override("separation", 10)
@@ -143,13 +149,13 @@ func _ready() -> void:
 	code_row.add_child(code_col)
 	var code_caption := Label.new()
 	code_caption.text = "邀请房间码"
-	code_caption.add_theme_color_override("font_color", Palette.PARCHMENT_TEXT)
+	code_caption.add_theme_color_override("font_color", Palette.PARCHMENT_MUTED)
 	code_caption.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	code_col.add_child(code_caption)
 
 	code_label.text = "-----"
 	code_label.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
-	code_label.add_theme_color_override("font_color", Palette.PARCHMENT_LATEST)
+	code_label.add_theme_color_override("font_color", Palette.PARCHMENT_CRIMSON)
 	code_label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	code_col.add_child(code_label)
 
@@ -157,6 +163,7 @@ func _ready() -> void:
 	_copy_button.custom_minimum_size = Vector2(54, 30)
 	_copy_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_copy_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	Palette.style_wood_button(_copy_button, Palette.FONT_SIZE)
 	_copy_button.pressed.connect(func() -> void: copy_code_requested.emit(code_label.text))
 	code_row.add_child(_copy_button)
 
@@ -166,11 +173,7 @@ func _ready() -> void:
 	root.add_child(members_row)
 
 	# 底部：离开 + 就绪状态 + 开始登山
-	var sep := ColorRect.new()
-	sep.color = Palette.WOOD_DARK
-	sep.custom_minimum_size = Vector2(0, 2)
-	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(sep)
+	root.add_child(Palette.make_divider(true))
 
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 10)

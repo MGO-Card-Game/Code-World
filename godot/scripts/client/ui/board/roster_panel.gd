@@ -122,7 +122,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _ready() -> void:
-	hand_count.add_theme_stylebox_override("normal", Palette.pixel_box(Palette.FIELD_BG, Palette.BORDER_WARM, 5))
+	hand_count.add_theme_stylebox_override("normal", Palette.nameplate_box(4))
 	hand_count.tooltip_text = "常驻卷轴 / 手牌上限，战斗临时牌不占位置。\n地图用牌默认保留移动骰，例外见牌面和装备说明。"
 	add_child(deal)
 	add_child(cast)

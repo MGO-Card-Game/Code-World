@@ -119,6 +119,36 @@ func _check_trade_prefill(main: Node, client: Client) -> void:
 	main._on_leave_room()
 
 
+func _check_trade_gold(main: Node) -> void:
+	var panel = main.overlay_host.trade_overlay
+	var viewport := main.get_viewport()
+	for side in [panel.left, panel.right]:
+		var gold: SpinBox = side.gold
+		var field := gold.get_line_edit()
+		var original := gold.value
+		var rect := gold.get_global_rect()
+		check.call(field.get_global_rect() == rect, "金币输入框占满可点击区域，右边没有隐藏的步进按钮")
+		gold.value = 30
+		for y in [0.25, 0.75]:
+			var point := Vector2(rect.end.x - 8, rect.position.y + rect.size.y * y)
+			Pointer.click_at(viewport, point)
+			check.call(side.selection().gold == 30, "左键点击金币框右边缘不增减报价")
+			for down in [true, false]:
+				var event := InputEventMouseButton.new()
+				event.position = point
+				event.button_index = MOUSE_BUTTON_RIGHT
+				event.pressed = down
+				viewport.push_input(event, true)
+			field.get_menu().hide()
+			check.call(side.selection().gold == 30, "右键点击金币框右边缘不改为全部或清零")
+		for i in 4:
+			Pointer.click_button(side._quick_gold[i])
+			check.call(side.selection().gold == [20, 30, 80, 100][i], "快捷金币更新报价 " + side._quick_gold[i].text)
+		Pointer.click_button(side._quick_gold[2])
+		check.call(gold.value == gold.max_value, "增加金额不超过当前持有金币")
+		gold.value = original
+
+
 func _check_trade_list(main: Node) -> void:
 	var panel = main.overlay_host.trade_overlay
 	var submit: Rect2 = panel.primary.get_global_rect()
@@ -301,13 +331,16 @@ func run(main: Node, client: Client) -> void:
 		"交易跨地区显示双方真实报价，二席可直接接受")
 	Pointer.click_button(panel.counter)
 	await Pointer.settle(main)
+	_check_trade_gold(main)
 	await _check_trade_list(main)
 	check.call(panel.left.scrolls.selected_ids == ["scroll-2"] and panel.right.scrolls.selected_ids == ["scroll-1"]
 		and panel.primary.disabled, "发起还价时预选原单资源")
 	panel.left.gold.value = 11
 	client._in_flight_request = str(client.room.nextRequestId)
+	Pointer.click_button(panel.left._quick_gold[3])
 	check.call(panel.primary.disabled and panel.cancel.disabled and panel.left.scrolls._buttons["scroll-2"].disabled
-		and not panel.right.gold.editable, "交易请求提交中锁定双方物品和金币")
+		and not panel.right.gold.editable and panel.left._quick_gold[3].disabled and panel.left.gold.value == 11,
+		"交易请求提交中锁定双方物品、金币输入和快捷按钮")
 	client._clear_in_flight()
 	check.call(not panel.primary.disabled and panel.left.gold.value == 11, "解除请求锁后可以继续修改")
 	trade.reconnect("b", "returned")

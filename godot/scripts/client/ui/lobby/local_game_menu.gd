@@ -23,11 +23,9 @@ func _ready() -> void:
 	_frame.set_anchors_and_offsets_preset(PRESET_CENTER)
 	_frame.grow_horizontal = GROW_DIRECTION_BOTH
 	_frame.grow_vertical = GROW_DIRECTION_BOTH
-	var style := Palette.panel_style(Palette.BORDER_WARM)
-	style.set_content_margin_all(20)
-	_frame.add_theme_stylebox_override("panel", style)
+	_frame.add_theme_stylebox_override("panel", Palette.wood_panel(20))
 	_frame.add_child(_column)
-	_column.add_theme_constant_override("separation", 12)
+	_column.add_theme_constant_override("separation", 10)
 	var heading := HBoxContainer.new()
 	heading.alignment = BoxContainer.ALIGNMENT_CENTER
 	heading.add_theme_constant_override("separation", 8)
@@ -38,21 +36,27 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
 	title.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	heading.add_child(title)
+	_column.add_child(Palette.make_divider(true))
 	resume.text = "继续游戏"
-	resume.custom_minimum_size = Vector2(260, 40)
+	resume.custom_minimum_size = Vector2(228, 40)
+	resume.size_flags_horizontal = SIZE_SHRINK_CENTER
+	resume.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	Palette.style_primary_button(resume, Palette.FONT_SIZE)
 	_column.add_child(resume)
 	settings.text = "游戏设置"
-	settings.custom_minimum_size.y = 34
+	settings.custom_minimum_size = Vector2(228, 34)
+	settings.size_flags_horizontal = SIZE_SHRINK_CENTER
+	Palette.style_wood_button(settings, Palette.FONT_SIZE)
 	_column.add_child(settings)
 	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	_column.add_child(actions)
 	actions.add_theme_constant_override("separation", 8)
 	restart.text = "重新开局"
 	leave.text = "返回大厅"
 	for button: Button in [restart, leave]:
-		button.size_flags_horizontal = SIZE_EXPAND_FILL
-		button.custom_minimum_size.y = 32
+		button.custom_minimum_size = Vector2(110, 32)
+		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		Palette.style_ghost_button(button, true)
 		button.accessibility_description = "将丢失本局进度"
 		actions.add_child(button)
@@ -68,11 +72,12 @@ func enable_debug() -> void:
 		return
 	debug_button = Button.new()
 	debug_button.text = "本机调试    F3"
-	debug_button.custom_minimum_size.y = 32
-	Palette.style_ghost_button(debug_button)
+	debug_button.custom_minimum_size = Vector2(228, 32)
+	debug_button.size_flags_horizontal = SIZE_SHRINK_CENTER
+	Palette.style_wood_button(debug_button, Palette.FONT_SIZE)
 	debug_button.pressed.connect(debug_requested.emit)
 	_column.add_child(debug_button)
-	_column.move_child(debug_button, 2)
+	_column.move_child(debug_button, 3)
 
 
 func show_debug(guard: Callable) -> void:

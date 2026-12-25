@@ -59,7 +59,11 @@ func _ready() -> void:
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_description.max_lines_visible = 2
 	_description.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_description.add_theme_stylebox_override("normal", Palette.flat_box(Palette.FIELD_BG, Palette.PANEL_RAISED, 2, 8))
+	var note_box := Palette.parchment_panel(8)
+	note_box.content_margin_top = 6
+	note_box.content_margin_bottom = 6
+	_description.add_theme_stylebox_override("normal", note_box)
+	_description.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	column.add_child(_description)
 	var footer := HBoxContainer.new()
 	footer.custom_minimum_size.y = 36
@@ -69,11 +73,11 @@ func _ready() -> void:
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	footer.add_child(notice)
 	Palette.style_primary_button(primary, Palette.FONT_SIZE)
-	Palette.style_ghost_button(cancel)
-	Palette.style_ghost_button(counter)
+	Palette.style_wood_button(cancel, Palette.FONT_SIZE)
+	Palette.style_wood_button(counter, Palette.FONT_SIZE)
 	counter.text = "提出还价"
 	for button: Button in [cancel, counter, primary]:
-		button.custom_minimum_size = Vector2(124, 36)
+		button.custom_minimum_size = Vector2(118, 36)
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		footer.add_child(button)
 	primary.pressed.connect(_on_primary)
@@ -95,14 +99,18 @@ func _fit_panel() -> void:
 
 func _draw_exchange(arrows: Control) -> void:
 	var mid := (arrows.size * 0.5).floor()
+	arrows.draw_rect(Rect2(mid.x - 1, 14, 2, arrows.size.y - 28), Palette.WOOD_LINE)
+	arrows.draw_rect(Rect2(mid.x - 15, mid.y - 19, 30, 38), Palette.INK)
+	arrows.draw_rect(Rect2(mid.x - 14, mid.y - 18, 28, 36), Palette.WOOD_INSET)
+	arrows.draw_rect(Rect2(mid.x - 14, mid.y - 18, 28, 36), Palette.GOLD_DARK, false, 1)
 	for dir: int in [1, -1]:
-		var y := mid.y - dir * 6
-		arrows.draw_rect(Rect2(mid.x - 12, y - 2, 24, 4), Palette.GOLD)
+		var y := mid.y - dir * 7
+		arrows.draw_rect(Rect2(mid.x - 9, y - 2, 18, 4), Palette.GOLD)
 		for i in 4:
-			arrows.draw_rect(Rect2(mid.x + dir * (8 + i * 2) - 1, y - 8 + i * 2, 2, 16 - 4 * i), Palette.GOLD_BRIGHT)
-		var start := mid.y + dir * 24
-		arrows.draw_line(Vector2(mid.x, start), Vector2(mid.x, mid.y + dir * (mid.y - 16)), Palette.BORDER, 1)
-		arrows.draw_rect(Rect2(mid.x - 2, start - 2, 4, 4), Palette.BORDER_WARM)
+			arrows.draw_rect(Rect2(mid.x + dir * (4 + i * 2) - 1, y - 6 + i * 2, 2, 12 - 4 * i), Palette.GOLD_BRIGHT)
+	for cy: float in [16.0, arrows.size.y - 20.0]:
+		arrows.draw_rect(Rect2(mid.x - 3, cy, 6, 6), Palette.INK)
+		arrows.draw_rect(Rect2(mid.x - 2, cy + 1, 4, 4), Palette.GOLD)
 
 
 func _scrolled(_amount: float, pane: TradeSide) -> void:
@@ -122,7 +130,7 @@ func _preview(button: Button) -> void:
 		return
 	if button != null:
 		_description.text = "%s    ·    %s" % [button.accessibility_name, button.accessibility_description.replace("\n", "")]
-		_description.add_theme_color_override("font_color", Palette.TEXT)
+		_description.add_theme_color_override("font_color", Palette.PARCHMENT_INK)
 	else:
 		var offered := left.selected_summary
 		var requested := right.selected_summary
@@ -131,7 +139,7 @@ func _preview(button: Button) -> void:
 		else:
 			_description.text = "交出  %s    /    获得  %s" % [
 				"无" if offered.is_empty() else offered, "无" if requested.is_empty() else requested]
-		_description.add_theme_color_override("font_color", Palette.MUTED)
+		_description.add_theme_color_override("font_color", Palette.PARCHMENT_MUTED)
 	_description.tooltip_text = _description.text
 
 

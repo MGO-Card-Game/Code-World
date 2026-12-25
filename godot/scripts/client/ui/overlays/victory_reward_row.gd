@@ -94,18 +94,20 @@ func _layout() -> void:
 
 func _draw() -> void:
 	var hot := actionable and not disabled and (is_hovered() or has_focus(true))
-	var line := Palette.GOLD_BRIGHT if hot else (Palette.GOLD if _pending else Palette.BORDER_WARM.darkened(0.3))
-	var fill := Palette.PANEL.lerp(Palette.WOOD, 0.65 if _pending else 0.12)
+	var line := Palette.GOLD_BRIGHT if hot else (Palette.GOLD if _pending else Palette.BORDER_WARM.darkened(0.25))
+	var fill := Palette.WOOD_GROUND.lerp(Palette.WOOD, 0.70 if _pending else 0.16)
 	if hot:
 		fill = Palette.BUTTON_HOVER_BG
 	var rect := Rect2(Vector2.ZERO, size)
 	draw_style_box(Palette.pixel_box(fill, line, 0, Palette.INK), rect)
-	draw_rect(Rect2(7, 6, size.x - 14, 2), Color(line, 0.28))
+	draw_rect(Rect2(7, 6, size.x - 14, 2), Color(line, 0.30))
 	var center := Vector2(42, floorf(size.y / 2))
-	draw_rect(Rect2(72, 13, 2, size.y - 26), Color(line, 0.6))
+	draw_rect(Rect2(72, 13, 2, size.y - 26), Color(line, 0.55))
 	if badge.visible:
-		draw_rect(badge.get_rect(), Color(_tone, 0.09))
-		draw_rect(badge.get_rect(), Color(_tone, 0.44), false, 1)
+		var br := badge.get_rect()
+		draw_rect(br, Palette.WOOD_INSET)
+		draw_rect(Rect2(br.position + Vector2(1, 1), Vector2(br.size.x - 2, 2)), Color(_tone, 0.28))
+		draw_rect(br, _tone, false, 1)
 	Art.halo(self, center, 29, _tone.darkened(0.34))
 	if reveal < 1.0:
 		for i in 4:

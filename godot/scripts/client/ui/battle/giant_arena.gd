@@ -16,6 +16,8 @@ const DRAGON_CLAW := preload("res://assets/battle/giants/dragon_claw.png")
 const DIE_SIZE := 12
 ## 只替换兜帽与披风的三档蓝色，皮带、靴子、金属和轮廓共用底图。
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
+const Rules = preload("res://scripts/shared/data/rules_data.gd")
+const Values = preload("res://scripts/shared/data/description_values.gd")
 const CLOTH := [
 	[Color("70313a"), Color("e46742"), Color("ffb774")],
 	[Color("184770"), Color("3391c3"), Color("8ae9ed")],
@@ -23,6 +25,25 @@ const CLOTH := [
 	[Color("683687"), Color("bb76df"), Color("f1c3ff")],
 ]
 static var _traveler_textures: Dictionary[Texture2D, Dictionary] = {}
+
+
+static func frost_threshold(max_hp: int) -> int:
+	var frost := Values.Encounter.enemy(Rules.load_rules(), "frostFang", "beforeRoll")
+	return floori(float(max_hp) / frost.divisor)
+
+
+static func health_marks(enemy_id: String, max_hp: int) -> Array[int]:
+	if enemy_id == "frostFang":
+		return [frost_threshold(max_hp)]
+	if enemy_id == "dragon":
+		var dragon := Values.Encounter.enemy(Rules.load_rules(), enemy_id, "beforeRoll")
+		return [int(dragon.strikeHp), int(dragon.rageHp)]
+	return []
+
+
+## 霜锋之牙在半血时已失效，巨龙的两个阶段都要低于刻度才触发。
+static func threshold_passed(enemy_id: String, hp: float, mark: int) -> bool:
+	return hp <= mark if enemy_id == "frostFang" else hp < mark
 
 
 static func unit(field: Vector2) -> int:

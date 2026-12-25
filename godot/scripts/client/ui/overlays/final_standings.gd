@@ -33,12 +33,15 @@ func present(state: Dictionary, kills: Dictionary) -> void:
 		var player: Dictionary = state.players[seat]
 		var tint := Journey.cloak(player).lightened(0.28)
 		var frame := PanelContainer.new()
-		frame.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.WOOD if seat == winner else Palette.FIELD_BG,
-			Palette.GOLD if seat == winner else tint.darkened(0.44), 8))
+		var is_winner := seat == winner
+		frame.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.WOOD if is_winner else Palette.WOOD_INSET,
+			Palette.GOLD if is_winner else tint.darkened(0.44), 8))
 		add_child(frame)
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		row.add_theme_constant_override("separation", 8)
 		frame.add_child(row)
+		if is_winner:
+			row.add_child(Sprites.icon(Sprites.scaled("crown", 24)))
 		row.add_child(Sprites.icon(Sprites.map_portrait(Journey.cloak(player), false)))
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = SIZE_EXPAND_FILL

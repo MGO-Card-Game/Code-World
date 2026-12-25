@@ -28,7 +28,7 @@ func _ready() -> void:
 	frame.grow_horizontal = GROW_DIRECTION_BOTH
 	frame.grow_vertical = GROW_DIRECTION_BOTH
 	frame.custom_minimum_size.x = 448
-	frame.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.PANEL, Palette.BORDER_WARM, 24))
+	frame.add_theme_stylebox_override("panel", Palette.wood_panel(22))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	frame.add_child(column)
@@ -41,8 +41,8 @@ func _ready() -> void:
 	heading.add_spacer(false)
 	heading.add_child(_label("Esc  关闭", Palette.MUTED))
 	_section(column, "声音")
-	var grip := _grip(Palette.GOLD)
-	var bright := _grip(Palette.GOLD_BRIGHT)
+	var grip := Palette.kit_texture(&"slider_grip")
+	var bright := Palette.kit_texture(&"slider_grip_hi")
 	for key: String in CHANNELS:
 		_volume_row(column, key, grip, bright)
 	_section(column, "窗口")
@@ -50,13 +50,13 @@ func _ready() -> void:
 		_switch_row(column, key)
 	var actions := HBoxContainer.new()
 	column.add_child(actions)
-	actions.custom_minimum_size.y = 52
+	actions.custom_minimum_size.y = 48
 	defaults.text = "恢复默认"
-	Palette.style_ghost_button(defaults)
+	Palette.style_wood_button(defaults, Palette.FONT_SIZE)
 	done.text = "完成"
 	Palette.style_primary_button(done, Palette.FONT_SIZE)
 	for button: Button in [defaults, done]:
-		button.custom_minimum_size = Vector2(128, 38)
+		button.custom_minimum_size = Vector2(124, 38)
 		button.size_flags_vertical = SIZE_SHRINK_END
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		actions.add_child(button)
@@ -95,8 +95,7 @@ func sync(settings: Dictionary) -> void:
 		var button := switches[key]
 		button.set_pressed_no_signal(active)
 		button.text = "开" if active else "关"
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT if active else HORIZONTAL_ALIGNMENT_RIGHT
-		button.get_node("Thumb").position.x = 36 if active else 7
+		button.icon = Palette.kit_texture(&"switch_on" if active else &"switch_off")
 		button.accessibility_name = SWITCHES[key] + "，" + button.text
 
 
@@ -115,10 +114,16 @@ func _volume_row(column: VBoxContainer, key: String, grip: Texture2D, bright: Te
 	slider.custom_minimum_size.y = 30
 	slider.size_flags_horizontal = SIZE_EXPAND_FILL
 	slider.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	slider.add_theme_stylebox_override("slider", Palette.flat_box(Palette.INK, Palette.PANEL_RAISED, 2, 4))
-	slider.add_theme_stylebox_override("grabber_area", Palette.flat_box(Palette.GOLD, Palette.WOOD, 2, 4))
-	slider.add_theme_stylebox_override("grabber_area_highlight", Palette.flat_box(Palette.GOLD_BRIGHT, Palette.WOOD, 2, 4))
-	slider.add_theme_stylebox_override("focus", Palette.flat_box(Color.TRANSPARENT, Palette.BORDER_WARM, 2, 0))
+	var track := Palette.kit_box(&"slider_track", 6, 4, 6, 4, 0)
+	track.content_margin_top = 6
+	track.content_margin_bottom = 6
+	var fill := Palette.kit_box(&"slider_fill", 4, 4, 4, 4, 0)
+	fill.content_margin_top = 6
+	fill.content_margin_bottom = 6
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill)
+	slider.add_theme_stylebox_override("focus", Palette.flat_box(Color.TRANSPARENT, Palette.GOLD_BRIGHT, 2, 0))
 	slider.add_theme_icon_override("grabber", grip)
 	slider.add_theme_icon_override("grabber_highlight", bright)
 	slider.value_changed.connect(func(value: float) -> void:
@@ -145,23 +150,12 @@ func _switch_row(column: VBoxContainer, key: String) -> void:
 	var button := Button.new()
 	button.toggle_mode = true
 	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	button.custom_minimum_size = Vector2(60, 30)
-	var off := Palette.pixel_box(Palette.FIELD_BG, Palette.LOBBY_GHOST_LINE, 11)
-	var on := Palette.pixel_box(Palette.WOOD, Palette.GOLD, 11)
-	for style: StyleBox in [off, on]:
-		style.content_margin_top = 5
-		style.content_margin_bottom = 5
-	for mode: String in ["normal", "hover", "pressed", "hover_pressed"]:
-		var active := mode.contains("pressed")
-		button.add_theme_stylebox_override(mode, on if active else off)
-		button.add_theme_color_override("font_" + mode + "_color", Palette.GOLD_BRIGHT if active else Palette.TEXT)
-	var thumb := ColorRect.new()
-	thumb.name = "Thumb"
-	thumb.color = Palette.TEXT
-	thumb.position.y = 7
-	thumb.size = Vector2(16, 16)
-	thumb.mouse_filter = MOUSE_FILTER_IGNORE
-	button.add_child(thumb)
+	button.custom_minimum_size = Vector2(64, 30)
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.add_theme_constant_override("h_separation", 6)
+	Palette.style_wood_button(button, Palette.FONT_SIZE)
+	button.add_theme_color_override("font_pressed_color", Palette.GOLD_BRIGHT)
+	button.add_theme_color_override("font_hover_pressed_color", Palette.GOLD_BRIGHT)
 	button.toggled.connect(func(active: bool) -> void: setting_changed.emit(key, active))
 	row.add_child(button)
 	switches[key] = button
@@ -169,13 +163,10 @@ func _switch_row(column: VBoxContainer, key: String) -> void:
 
 func _section(column: VBoxContainer, text: String) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 10)
 	column.add_child(row)
 	row.add_child(_label(text, Palette.GOLD))
-	var rule := ColorRect.new()
-	rule.color = Palette.BORDER
-	rule.custom_minimum_size.y = 2
-	rule.size_flags_horizontal = SIZE_EXPAND_FILL
+	var rule := Palette.make_divider(true)
 	rule.size_flags_vertical = SIZE_SHRINK_CENTER
 	row.add_child(rule)
 
@@ -186,13 +177,3 @@ func _label(text: String, tint: Color) -> Label:
 	label.add_theme_color_override("font_color", tint)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return label
-
-
-func _grip(tint: Color) -> Texture2D:
-	var image := Image.create(14, 20, false, Image.FORMAT_RGBA8)
-	image.fill(Palette.INK)
-	image.fill_rect(Rect2i(2, 2, 10, 16), tint)
-	image.fill_rect(Rect2i(2, 2, 10, 2), Palette.TEXT)
-	image.fill_rect(Rect2i(2, 16, 10, 2), Palette.BORDER_WARM)
-	image.fill_rect(Rect2i(6, 6, 2, 8), Palette.WOOD)
-	return ImageTexture.create_from_image(image)

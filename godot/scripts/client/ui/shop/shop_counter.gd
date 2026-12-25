@@ -96,7 +96,7 @@ func _build_portrait() -> void:
 	_plaque_area.offset_left = 10
 	_plaque_area.offset_bottom = -10
 	var plaque := PanelContainer.new()
-	plaque.add_theme_stylebox_override("panel", Palette.pixel_box(Color(Palette.FIELD_BG, 0.94), Palette.BORDER_WARM, 10))
+	plaque.add_theme_stylebox_override("panel", Palette.pixel_box(Color(Palette.WOOD_INSET, 0.94), Palette.BORDER_WARM, 10))
 	plaque.size_flags_vertical = SIZE_SHRINK_END
 	_plaque_area.add_child(plaque)
 	_sign.add_theme_constant_override("separation", 4)
@@ -136,16 +136,17 @@ func _build_header() -> void:
 	_health_row.add_child(Sprites.icon(Sprites.scaled("heart", 24)))
 	_health_row.add_child(health)
 	_hp_bar.show_percentage = false
+	Palette.style_hp_bar(_hp_bar)
 	_hp_bar.size_flags_horizontal = SIZE_EXPAND_FILL
 	_hp_bar.size_flags_vertical = SIZE_SHRINK_CENTER
-	_hp_bar.custom_minimum_size.y = 10
+	_hp_bar.custom_minimum_size.y = 16
 	_health_row.add_child(_hp_bar)
 	_right.add_child(_health_row)
 
 
 func _build_detail() -> void:
 	_detail.custom_minimum_size.y = 70
-	var frame := Palette.flat_box(Palette.FIELD_BG, Palette.PANEL_RAISED, 2, 8)
+	var frame := Palette.inset_panel(8)
 	frame.content_margin_top = 6
 	frame.content_margin_bottom = 6
 	_detail.add_theme_stylebox_override("panel", frame)

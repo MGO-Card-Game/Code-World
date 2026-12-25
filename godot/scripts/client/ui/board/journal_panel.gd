@@ -8,34 +8,48 @@ const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 
 var lines := VBoxContainer.new()
-var _title := _ink_label("冒险手记", Palette.GOLD_BRIGHT)
+var _title := _ink_label("冒险手记", Palette.PARCHMENT_CRIMSON)
 var _empty := Label.new()
 var _key: Array = []
 var _texts: Array[String] = []
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var frame := Palette.parchment_panel(14)
+	frame.content_margin_top = 18
+	frame.content_margin_bottom = 16
+	add_theme_stylebox_override("panel", frame)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 3)
+	column.add_theme_constant_override("separation", 5)
 	add_child(column)
 	var heading := HBoxContainer.new()
 	column.add_child(heading)
 	heading.alignment = BoxContainer.ALIGNMENT_CENTER
+	heading.add_theme_constant_override("separation", 6)
 	heading.add_child(Sprites.icon(Sprites.scaled("scroll", 24)))
 	_title.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
 	heading.add_child(_title)
+	var rule := ColorRect.new()
+	rule.color = Palette.PARCHMENT_RULE
+	rule.custom_minimum_size = Vector2(0, 2)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(rule)
 	_empty.text = "暂无记录"
 	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_empty.theme_type_variation = &"HintLabel"
+	_empty.add_theme_color_override("font_color", Palette.PARCHMENT_MUTED)
+	_empty.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	column.add_child(_empty)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(scroll)
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lines.add_theme_constant_override("separation", 2)
+	lines.add_theme_constant_override("separation", 4)
 	scroll.add_child(lines)
+
+
+func _draw() -> void:
+	Palette.draw_scroll_rods(self, Rect2(Vector2.ZERO, size))
 
 
 func reset() -> void:
@@ -99,7 +113,7 @@ func _show(next: Array[String]) -> void:
 		var line: Label = lines.get_child(index)
 		line.text = next[index]
 		var turn_start := line.text.begins_with("第 ") and line.text.contains(" 回合 · ")
-		line.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if turn_start else (Palette.TEXT if index == 0 else Palette.MUTED))
+		line.add_theme_color_override("font_color", Palette.PARCHMENT_CRIMSON if turn_start else (Palette.PARCHMENT_INK if index == 0 else Palette.PARCHMENT_MUTED))
 
 
 func _ink_label(text: String, color: Color) -> Label:

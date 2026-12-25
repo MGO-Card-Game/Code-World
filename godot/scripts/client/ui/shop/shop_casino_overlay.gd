@@ -291,7 +291,7 @@ func _draw() -> void:
 func _mount_wheel() -> void:
 	if wheel.visible:
 		return
-	var frame := Palette.pixel_box(Palette.PANEL, Palette.BORDER_WARM, 20)
+	var frame := Palette.wood_panel(20)
 	frame.content_margin_left = 406
 	add_theme_stylebox_override("panel", frame)
 	set_anchors_preset(PRESET_CENTER)

@@ -206,24 +206,23 @@ func _apply_surface_styles() -> void:
 		button.focus_neighbor_bottom = other
 	room_leave.icon = BoardControls.Icons.get_icon("leave")
 	room_leave.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	room_leave.add_theme_stylebox_override("normal", THEME_FACTORY.pixel_box(THEME_FACTORY.FIELD_BG, THEME_FACTORY.DANGER, 8))
-	room_leave.add_theme_stylebox_override("hover", THEME_FACTORY.pixel_box(THEME_FACTORY.TOAST_ERR_BG, THEME_FACTORY.DANGER, 8))
-	room_leave.add_theme_color_override("font_color", THEME_FACTORY.DANGER)
+	THEME_FACTORY.style_ghost_button(room_leave, true)
 	playback_speed.icon = BoardControls.Icons.get_icon("speed")
 	playback_speed.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	playback_speed.add_theme_constant_override("h_separation", 2)
-	playback_speed.add_theme_stylebox_override("normal", THEME_FACTORY.pixel_box(THEME_FACTORY.LOBBY_GHOST_BG, THEME_FACTORY.BORDER, 4))
-	playback_speed.add_theme_stylebox_override("hover", THEME_FACTORY.pixel_box(THEME_FACTORY.PANEL_RAISED, THEME_FACTORY.GOLD, 4))
-	var fast := THEME_FACTORY.pixel_box(THEME_FACTORY.WOOD, THEME_FACTORY.GOLD_BRIGHT, 4)
+	playback_speed.add_theme_stylebox_override("normal", THEME_FACTORY.kit_box(&"btn_wood_normal", 6, 6, 6, 8, 2))
+	playback_speed.add_theme_stylebox_override("hover", THEME_FACTORY.kit_box(&"btn_wood_hover", 6, 6, 6, 8, 2))
+	var fast := THEME_FACTORY.kit_box(&"btn_tab_active", 6, 6, 6, 8, 2)
 	playback_speed.add_theme_stylebox_override("pressed", fast)
 	playback_speed.add_theme_stylebox_override("hover_pressed", fast)
+	playback_speed.add_theme_stylebox_override("disabled", THEME_FACTORY.kit_box(&"btn_disabled", 6, 6, 6, 8, 2))
 	speed_badge.corner_badge = true
-	speed_badge.add_theme_stylebox_override("normal", THEME_FACTORY.pixel_box(THEME_FACTORY.WOOD_DARK, THEME_FACTORY.BORDER_WARM, 2))
+	speed_badge.add_theme_stylebox_override("normal", THEME_FACTORY.nameplate_box(2))
 	THEME_FACTORY.apply_text_outline(speed_badge, 1)
 	playback_speed.add_child(speed_badge)
 	for label: Label in [game_room_code, game_connection]:
 		THEME_FACTORY.apply_text_shadow(label, 1)
-	var chip_style := THEME_FACTORY.flat_box(THEME_FACTORY.LOBBY_CHIP_BG, THEME_FACTORY.LOBBY_CHIP_LINE, THEME_FACTORY.UNIT, 4)
+	var chip_style := THEME_FACTORY.tooltip_panel(4)
 	chip_style.content_margin_left = 8
 	chip_style.content_margin_right = 8
 	status_chip.add_theme_stylebox_override("panel", chip_style)

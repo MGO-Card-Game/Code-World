@@ -103,6 +103,7 @@ def asset_specs():
     add("lobby", ["camp-travelers"], (168, 42), "strip")
     add("lobby", ["campfire"], (112, 28), "strip")
     add("lobby", ["drawer-trim"], (128, 48), "cutout")
+    add("ui", ["ui_kit"], (256, 208), "cutout")
     add("shop", ("campsite", "forest", "forge", "observatory", "snow_market"), (480, 270), "opaque")
     add("shop", (*regions, "snow_trader"), (160, 212), "opaque")
     add("shop", ["camp"], (160, 160), "opaque")

@@ -131,13 +131,14 @@ func _draw() -> void:
 	var active := button.is_hovered() or button.has_focus(true)
 	var pressed := button.button_pressed and not button.disabled
 	var line := tint.darkened(0.3 if not active else 0.0)
-	var fill := Palette.FIELD_BG.lerp(tint, 0.07 if not active else 0.18)
+	var fill := Palette.WOOD_INSET.lerp(tint, 0.08 if not active else 0.20)
 	if pressed:
 		fill = Palette.WOOD
 	if sold:
 		fill = Palette.BUTTON_DISABLED_BG
 		line = Palette.BUTTON_DISABLED_BORDER
 	draw_style_box(Palette.pixel_box(fill, line, 0), Rect2(Vector2.ZERO, size))
+	draw_rect(Rect2(6, 5, size.x - 12, 2), Color(line, 0.28))
 	if previewed or (_camp and active):
 		_draw_corners(Palette.GOLD_BRIGHT)
 	if _camp:
@@ -216,8 +217,12 @@ func _coin(center: float, y: float) -> void:
 
 
 func _light(at: Vector2) -> void:
-	for step in 10:
-		draw_circle(at, 37 - step * 3, Color(tint, 0.038))
+	# 阶梯像素光晕，避免平滑矢量圆破坏像素风。
+	for step in 5:
+		var r := 32 - step * 5
+		var c := Color(tint, 0.065)
+		draw_rect(Rect2(at.x - r, at.y - r + 4, r * 2, r * 2 - 8), c)
+		draw_rect(Rect2(at.x - r + 4, at.y - r, r * 2 - 8, r * 2), c)
 	if rarity in ["SR", "PR"]:
 		for offset in [Vector2(-38, 12), Vector2(36, -12)]:
 			draw_rect(Rect2(at + offset - Vector2(1, 4), Vector2(2, 8)), tint)

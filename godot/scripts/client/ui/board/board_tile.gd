@@ -90,8 +90,10 @@ func _tile_effect(tile: Dictionary, progress: Dictionary) -> String:
 		var rules := RulesData.load_rules()
 		var lines := PackedStringArray(["安全区 · 每次停留可锻造一次。", "工费按金币计，铭刻另消耗一张对应卷轴。"])
 		for rarity: String in rules.rarity.order:
-			lines.append("%s 装备 · 强化 %d · 铭刻 N 卷轴 %d / R 卷轴 %d" % [rarity,
-				rules.forge.enhancePrices[rarity], Forge.inscription_fee(rarity, "N", rules), Forge.inscription_fee(rarity, "R", rules)])
+			var fees := PackedStringArray()
+			for grade: String in rules.forge.inscriptionBasePrices:
+				fees.append("%s 卷轴 %d" % [grade, Forge.inscription_fee(rarity, grade, rules)])
+			lines.append("%s 装备 · 强化 %d · 铭刻 %s" % [rarity, rules.forge.enhancePrices[rarity], " / ".join(fees)])
 		return "\n".join(lines)
 	if kind == "spring":
 		var spring: Dictionary = RulesData.load_rules().limits.springHealing

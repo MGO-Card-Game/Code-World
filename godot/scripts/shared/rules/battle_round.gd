@@ -60,7 +60,8 @@ static func new_roll_modifiers() -> Dictionary:
 		"maxRollDice": 0, "fixedRollDice": 0, "fixedRollValue": 0, "bonusDamage": 0, "bonusDamageOnMaxRoll": 0,
 		"attackDamagePenalty": 0, "minimumDamage": 0, "extraAttacks": 0,
 		"damageReduction": 0, "damageCap": MAX_SAFE_INTEGER,
-		"fullDamageOnFailedDefense": false, "ignoreDefensePercent": 0, "postRoundSelfHpLoss": 0}
+		"fullDamageOnFailedDefense": false, "ignoreDefensePercent": 0, "postRoundSelfHpLoss": 0,
+		"rollGroupTwice": false, "halveDefenseTotal": false, "takeDefenseDamage": false}
 
 
 ## 特殊攻击骰只用于战斗，地图检定仍使用常规骰子。
@@ -106,7 +107,17 @@ func roll_for_side(side: String, die_kind: String, modifiers: Dictionary) -> Dic
 				Handlers.reject(state, result)
 				return {}
 			return result.value
-	return roll_dice(state, standard_dice_spec(player, battle, data, die_kind, modifiers), modifiers)
+	# 固定攻击骰（幸运之枪）已在上方结算，按原规则免疫重掷。
+	var spec := standard_dice_spec(player, battle, data, die_kind, modifiers)
+	var first := roll_dice(state, spec, modifiers)
+	if not modifiers.get("rollGroupTwice", false):
+		return first
+	# 两组共用最终规格。平点保留第一组，选定后才执行一次掷骰后钩子。
+	var second := roll_dice(state, spec, modifiers)
+	var selected := 1 if second.sum > first.sum else 0
+	var chosen: Dictionary = [first, second][selected].duplicate()
+	chosen.prophecy = {"attempts": [first, second], "selected": selected}
+	return chosen
 
 
 ## 战斗与地图检定共用逐颗投骰规则。调用方各自选择可生效的修正。
@@ -228,14 +239,19 @@ static func _roll_total(attribute: int, roll: Dictionary, modifiers: Dictionary)
 	return attribute + int(roll.sum) + int(modifiers.flatBonus)
 
 
-func _emit_roll(kind: String, side: String, base: int, roll: Dictionary, modifiers: Dictionary) -> int:
-	var total := _roll_total(base, roll, modifiers)
+func _emit_roll(kind: String, side: String, base: int, roll: Dictionary, modifiers: Dictionary, total: int) -> void:
 	var event := {"type": kind + "Rolled", "side": side, "dice": roll.dice, "die": roll.sum,
 		"sides": roll.sides, "base": base, "flatBonus": modifiers.flatBonus, "total": total}
 	if roll.has("pairMultiplier"):
 		event.pairMultiplier = roll.pairMultiplier
+	if roll.has("prophecy"):
+		event.prophecy = roll.prophecy
+	if roll.has("beforeSunder"):
+		event.beforeSunder = roll.beforeSunder
 	State.emit(state, event)
-	return total
+	if roll.has("prophecy"):
+		# 回座不会重新下发 lastEvents。只保存上一轮已揭晓的预言，供战报恢复。
+		battle.get_or_add("prophecyRolls", []).append(event)
 
 
 func _lose_hp(side: String, amount: int, line: String, details: Dictionary = {}) -> bool:
@@ -423,6 +439,7 @@ func _apply_scroll_effect(source: String, target: String, title: String, effect:
 				outcome.targetDefeated = _scroll_damage(source, target, _pre_roll_damage(target, raw), title)
 				return outcome.targetDefeated
 			var context := {"state": state, "battle": battle, "sourceSide": source, "targetSide": target,
+				"player": players[source], "rules": data, "title": title,
 				"modifiers": modifiers, "dealDamage": deal, "addBattleLog": _log}
 			var parameters: Dictionary = data.handlers.get(id, {}).get("parameters", {})
 			var result := Handlers.registry.dispatch(id, [context, parameters], data)
@@ -447,7 +464,7 @@ func _penalize_player(amount: int, line: String) -> void:
 		_log(line)
 
 
-func _settle_attack(attacker: String, defender: String, attack: Dictionary, defense: Dictionary) -> int:
+func _settle_attack(attacker: String, defender: String, attack: Dictionary, defense: Dictionary, first_hit: bool) -> int:
 	var enemy_attacks := not players.has(attacker)
 	var attack_context := {"dieKind": "attack", "modifiers": attack}
 	var defense_context := {"dieKind": "defense", "modifiers": defense}
@@ -486,18 +503,27 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 	# 每段攻击只比较一次。双方共用同一组总值，随后再计算实际抵扣。
 	var attack_stat := _stat(attacker, "attack")
 	var defense_stat := _stat(defender, "defense")
-	var totals := {"attackTotal": _roll_total(attack_stat, attack_roll, attack),
-		"defenseTotal": _roll_total(defense_stat, defense_roll, defense)}
+	var attack_total := _roll_total(attack_stat, attack_roll, attack)
+	var defense_total := _roll_total(defense_stat, defense_roll, defense)
+	if attack.halveDefenseTotal:
+		defense_roll.beforeSunder = defense_total
+		defense_total = maxi(0, floori(defense_total / 2.0))
+		_log("卸甲使防御总值从 %d 降至 %d。" % [defense_roll.beforeSunder, defense_total])
+	var totals := {"attackTotal": attack_total, "defenseTotal": defense_total}
 	if not _equipment_hooks(attacker, "afterOpposedRoll", attack_context.merged(totals)):
 		return -1
 	if not _equipment_hooks(defender, "afterDefensiveOpposedRoll", defense_context.merged(totals)):
 		return -1
-	var attack_total := _emit_roll("attack", attacker, attack_stat, attack_roll, attack)
-	var defense_total := _emit_roll("defense", defender, defense_stat, defense_roll, defense)
+	_emit_roll("attack", attacker, attack_stat, attack_roll, attack, attack_total)
+	_emit_roll("defense", defender, defense_stat, defense_roll, defense, defense_total)
 	var blocked := defense_total
 	var details := {}
-	# 幸运披风先比较原始攻防总值。里·鬼切只对剩余的防御总值向下取整。
-	if defense.fullDamageOnFailedDefense and defense_total < attack_total:
+	# 无视防御只改变抵扣。舍身斩的代价仍取卸甲后的防御总值。
+	if attack.ignoreDefensePercent == 100:
+		blocked = 0
+		details.effectiveDefense = 0
+		details.ignoreDefensePercent = 100
+	elif defense.fullDamageOnFailedDefense and defense_total < attack_total:
 		blocked = 0
 	elif attack.ignoreDefensePercent > 0:
 		blocked = floori(defense_total * (100 - attack.ignoreDefensePercent) / 100.0)
@@ -514,11 +540,25 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 	var hp_before: int = battle[hp_key]
 	var line := func(dealt: int) -> String:
 		return "%s 攻击总值 %d 对 防御总值 %d，%s受到 %d 点伤害。" % [names[attacker], attack_total, defense_total, names[defender], dealt]
-	if deal_battle_damage(attacker, defender, amount, line, details):
-		winner = attacker
-		return 0
+	var defender_fell := deal_battle_damage(attacker, defender, amount, line, details)
 	if state.has("_ruleRejection"):
 		return -1
+	# 即使首击致命，也要结算舍身斩的受击和保命。双方倒下时使用者负。
+	if first_hit and attack.takeDefenseDamage:
+		var cost := func(dealt: int) -> String:
+			return "%s使用舍身斩，自己受到 %d 点伤害。" % [names[attacker], dealt]
+		var attacker_fell := deal_battle_damage(attacker, attacker, defense_total, cost,
+			{"sacrificialSlash": true, "opponentDefeated": defender_fell})
+		if state.has("_ruleRejection"):
+			return -1
+		if attacker_fell:
+			winner = defender
+			if defender_fell:
+				_log("舍身斩使双方同时倒下，%s落败。" % names[attacker])
+			return 0
+	if defender_fell:
+		winner = attacker
+		return 0
 	if enemy_attacks:
 		battle.enemyAttacksPerformed += 1
 		if not _enemy_hooks("afterAttack", {"damageDealt": maxi(0, hp_before - int(battle[hp_key])),
@@ -529,6 +569,7 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 
 func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) -> bool:
 	_defense_damage_taken = 0
+	battle.erase("prophecyRolls")
 	var attacker: String = battle.attacker
 	var defender := "b" if attacker == "a" else "a"
 	var attack := new_roll_modifiers().merged(attack_changes, true)
@@ -564,7 +605,7 @@ func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) 
 		return true
 	var pending := 1
 	for settlement in int(data.limits.maxAttacksPerRound):
-		var extra := _settle_attack(attacker, defender, attack.duplicate(), defense.duplicate())
+		var extra := _settle_attack(attacker, defender, attack.duplicate(), defense.duplicate(), settlement == 0)
 		if extra < 0:
 			return false
 		if not winner.is_empty():

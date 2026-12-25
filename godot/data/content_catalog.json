@@ -2111,6 +2111,21 @@
       "keywords": [],
       "name": "磨损铁甲",
       "rarity": "R"
+    },
+    "longinusSpear": {
+      "category": "weapon",
+      "categoryName": "武器",
+      "descriptionBlocks": [
+        {
+          "modifiers": true
+        }
+      ],
+      "keywords": [],
+      "name": "朗基努斯之枪",
+      "rarity": "SR",
+      "terms": [
+        "attack"
+      ]
     }
   },
   "equipmentCategories": {
@@ -4281,6 +4296,182 @@
       "teleportMaxDistance": 1,
       "timings": [
         "map"
+      ]
+    },
+    "sunderArmor": {
+      "category": "attack",
+      "categoryName": "攻击牌",
+      "categorySigil": "攻",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本轮对方的防御总值减半，向下取整。不可叠加。"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "combatSwing",
+      "healsHp": false,
+      "keywords": [],
+      "mapConfig": "none",
+      "name": "卸甲",
+      "needsTarget": false,
+      "rarity": "SR",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "beforeAttackRoll"
+      ],
+      "terms": [
+        "defenseTotal"
+      ]
+    },
+    "sacrificialSlash": {
+      "category": "attack",
+      "categoryName": "攻击牌",
+      "categorySigil": "攻",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本轮攻击无视防御总值。首击后自己受到等同于对方防御总值的伤害，仅一次。双方同时倒下时你落败。"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "combatSwing",
+      "healsHp": false,
+      "keywords": [],
+      "mapConfig": "none",
+      "name": "舍身斩",
+      "needsTarget": false,
+      "rarity": "SR",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "beforeAttackRoll"
+      ],
+      "terms": [
+        "defenseTotal",
+        "damage"
+      ]
+    },
+    "bomb": {
+      "category": "attack",
+      "categoryName": "攻击牌",
+      "categorySigil": "攻",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "每个空装备槽使本次攻击总值 +{bonus}。"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "combatSwing",
+      "healsHp": false,
+      "keywords": [],
+      "mapConfig": "none",
+      "name": "炸弹",
+      "needsTarget": false,
+      "rarity": "R",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "beforeAttackRoll"
+      ],
+      "terms": [
+        "attackTotal"
+      ]
+    },
+    "catGrace": {
+      "category": "defense",
+      "categoryName": "防守牌",
+      "categorySigil": "防",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "每个空装备槽使本次防御总值 +{bonus}。"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "combatSwing",
+      "healsHp": false,
+      "keywords": [],
+      "mapConfig": "none",
+      "name": "猫之轻灵",
+      "needsTarget": false,
+      "rarity": "R",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "beforeDefenseRoll"
+      ],
+      "terms": [
+        "defenseTotal"
+      ]
+    },
+    "prophecy": {
+      "category": "universal",
+      "categoryName": "通用牌",
+      "categorySigil": "通",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "本轮每次将整组骰子掷两遍，选骰点总值较高的一组。不可叠加。幸运之枪的攻击骰除外。"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "diceBoost",
+      "healsHp": false,
+      "keywords": [],
+      "mapConfig": "none",
+      "name": "预言",
+      "needsTarget": false,
+      "rarity": "SR",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ],
+      "terms": [
+        "rollTotal"
+      ]
+    },
+    "punchWind": {
+      "category": "attack",
+      "categoryName": "攻击牌",
+      "categorySigil": "攻",
+      "descriptionBlocks": [
+        {
+          "effect": 0,
+          "text": "未装备武器时可用。本次攻击总值 +{value}。"
+        }
+      ],
+      "drawable": true,
+      "forfeitsMovement": false,
+      "group": "combatSwing",
+      "healsHp": false,
+      "keywords": [],
+      "mapConfig": "none",
+      "name": "拳风",
+      "needsTarget": false,
+      "rarity": "SR",
+      "replacesMovement": false,
+      "retracesPosition": false,
+      "teleportMaxDistance": null,
+      "timings": [
+        "beforeAttackRoll"
+      ],
+      "terms": [
+        "attackTotal"
       ]
     }
   },

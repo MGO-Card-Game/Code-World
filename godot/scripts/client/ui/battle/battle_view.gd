@@ -106,10 +106,8 @@ func _read_choice(state: Dictionary, instance: int) -> void:
 				continue
 			if scroll.instanceId in allowed:
 				cards[scroll.instanceId] = scroll
-			elif timing == "beforeAttackRoll" and Selectors.requires_weapon(rules.scrolls[scroll.kind]):
-				var effect: Dictionary = rules.scrolls[scroll.kind].effects[0]
-				if Catalog.Progress.weapon_throw(state.players[viewer], effect, rules).is_empty():
-					note = "%s需要装备武器" % Catalog.scroll_name(scroll.kind)
+			elif timing in rules.scrolls[scroll.kind].timings and note.is_empty():
+				note = Selectors.weapon_restriction(state.players[viewer], rules.scrolls[scroll.kind], rules)
 		if cards.is_empty():
 			var equipment: Array = state.players[viewer].get("equipment", [])
 			if timing == "beforeAttackRoll" and equipment.any(func(item: Dictionary) -> bool: return item.kind == "warcasterPauldron"):

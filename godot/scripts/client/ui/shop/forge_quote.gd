@@ -38,8 +38,8 @@ func _init(player: Dictionary, item: Dictionary, engraving: bool, selected_index
 
 func _inscription(player: Dictionary, item: Dictionary, rules: Dictionary) -> void:
 	if cards.is_empty():
-		preview = "没有可用的%s卷轴" % ("攻击" if category == "weapon" else "防守")
-		detail = "需要一张 N 或 R 级常规卷轴。已铭刻的同名卷轴不能重复使用。"
+		preview = "没有可用于此部位的铭刻材料"
+		detail = "仅限指定的 N、R 或 SR 卷轴。已铭刻的同名卷轴不能重复使用。"
 		return
 	index = clampi(index, 0, cards.size() - 1)
 	var card := cards[index]
@@ -56,7 +56,7 @@ func _inscription(player: Dictionary, item: Dictionary, rules: Dictionary) -> vo
 	speech += "%s 级装备加收 %d 金币。" % [rarity, cost - base] if cost > base else "%s 级装备不加价。" % rarity
 	for worn: Dictionary in player.equipment:
 		var blocked: Array = rules.equipment[worn.kind].get("effects", {}).get("blockedScrollTimings", [])
-		if rules.scrolls[card.kind].timings[0] in blocked:
+		if rules.scrolls[card.kind].timings.all(func(timing): return timing in blocked):
 			speech = "穿着%s时，这张卷轴用不了。" % Catalog.equipment_info(worn.kind).name
 			break
 	action = {"type":"forgeEquipment", "equipmentId":item.instanceId, "operation":"inscribe", "scrollId":card.instanceId}
@@ -70,10 +70,10 @@ func _enhancement(item: Dictionary, rules: Dictionary) -> void:
 	if offer.is_empty():
 		if not info.get("canEnhance", true):
 			preview = "%s · 不可强化" % info.name
-			detail = "此武器只能铭刻。可选择一张 N 或 R 级攻击卷轴。"
+			detail = "此武器只能铭刻。可选择符合条件的攻击牌或预言。"
 		elif info.has("evolvedFrom"):
 			preview = "%s · 已满级" % info.name
-			detail = "已完成进化，仍可铭刻 N 或 R 级卷轴。"
+			detail = "已完成进化，仍可铭刻符合条件的 N、R 或 SR 卷轴。"
 		else:
 			detail = "此装备已强化，无法重复强化。"
 		return

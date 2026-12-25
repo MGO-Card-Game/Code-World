@@ -165,7 +165,12 @@ func _effect_text(kind: String, info: Dictionary, state: Dictionary, playback: P
 				context.landing = state.map.tiles[int(ev.to)].label
 				break
 	var owner: Dictionary = state.get("players", {}).get(cast.get("playerId", ""), {})
-	return Catalog.cast_summary(kind, info, context, owner.get("equipment", []))
+	var equipment: Array = owner.get("equipment", [])
+	if _battle and not equipment.is_empty():
+		# 致胜一击的快照可能已穿上战利品。亮牌时只计算当时已经入手的装备。
+		var pending := playback.queue.pending_events()
+		equipment = equipment.filter(func(item): return Playback.Visual.is_revealed(item.get("instanceId", ""), pending))
+	return Catalog.cast_summary(kind, info, context, equipment)
 
 
 ## 从当前回合已经播完的事件还原，长帧跨牌、重复广播都不会增减张数。

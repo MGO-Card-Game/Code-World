@@ -310,9 +310,9 @@ func _opening() -> void:
 		and _attack_count(hero) == 2 and card.instanceId in game.view_for(A).viewerPlayableScrollIds.beforeAttackRoll,
 		"PvE 先攻选牌前临时牌已可用，9 张增至 10 张获得 1 颗攻击骰")
 	battle.hpB = 100
-	check.call(Pve.submit_scroll_choice(state, "a", [card.instanceId], r)
-		and state.lastEvents.any(func(e): return e.type == "attackRolled" and e.dice.size() == 1)
-		and hero.scrolls.size() == 9 and battle.attacker == "b", "用掉第 10 张后本次攻击重算骰数，敌方回合不发牌")
+	check.call(card.kind == "loadedDicePool" and Pve.submit_scroll_choice(state, "a", [card.instanceId], r)
+		and _attack_count(hero) == 1 and state.lastEvents.any(func(e): return e.type == "attackRolled" and e.dice.size() == 3)
+		and hero.scrolls.size() == 9 and battle.attacker == "b", "用掉第 10 张后积卷成锋失效，仅满载骰池加两颗，敌方回合不发牌")
 	check.call(Pve.submit_scroll_choice(state, "a", [], r) and hero.scrolls.size() == 10
 		and hero.scrolls.back().instanceId != card.instanceId, "下次主动攻击再次发牌")
 	check.call(Pve.finish_battle(state, hero, battle, "b", "狼", r)

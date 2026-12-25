@@ -52,6 +52,7 @@ const FOLDER := "res://assets/shop/"
 const UNIQUE_ICONS := {
 	"oniBladeAwakened": preload("res://assets/shop/oni_blade_awakened.png"),
 	"luckySpear": preload("res://assets/shop/lucky_spear.png"),
+	"longinusSpear": preload("res://assets/shop/longinus_spear.png"),
 	"softArmor": preload("res://assets/shop/soft_armor.png"),
 }
 const ICON_SIZE := 32

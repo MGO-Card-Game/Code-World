@@ -71,7 +71,18 @@ func _utility_scrolls() -> void:
 	var grades := {"N":0, "R":0, "SR":0, "PR":0}
 	for id: String in r.pools.scrolls:
 		grades[r.scrolls[id].rarity] += 1
-	check.call(r.scrolls.size() == 60 and grades == {"N":15,"R":21,"SR":13,"PR":4}, "60 种卷轴，53 种可抽取")
+	check.call(r.scrolls.size() == 66 and grades == {"N":15,"R":23,"SR":17,"PR":4}, "66 种卷轴，59 种可抽取")
+	check.call(r.equipment.size() == 89 and r.pools.equipment.size() == 88 and "longinusSpear" in r.pools.equipmentByCategory.weapon
+		and not r.scrolls.has("longinusSpear") and c.equipment.longinusSpear.description == "攻击 +4。", "朗基努斯之枪是常规纯数值武器")
+	for id in ["bomb", "catGrace", "sunderArmor", "sacrificialSlash", "prophecy", "punchWind"]:
+		var rarity := "R" if id in ["bomb","catGrace"] else "SR"
+		check.call(id in r.pools.scrolls and r.scrolls[id].drawable and c.scrolls[id].rarity == rarity,
+			"新卷轴按指定品质进入常规池 " + id)
+	var adjusted := r.duplicate(true)
+	adjusted.handlers["scrolls.emptySlotBonus"].parameters.bonus = 3
+	for id in ["bomb","catGrace"]:
+		check.call(Catalog.CardDescription.compose(c.scrolls[id], r.scrolls[id], c, adjusted).contains("+3。"),
+			"空槽加值读取实际处理器参数 " + id)
 	var traps := []
 	for kind: String in r.scrolls:
 		var rule: Dictionary = r.scrolls[kind]

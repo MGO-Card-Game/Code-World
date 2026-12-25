@@ -33,8 +33,8 @@ func run() -> void:
 	check.call(landmark.size == Vector2(40, 40) and landmark.get_rect().end.y == 37,
 		"铁匠铺裁去透明边后保留 20×20 原生轮廓和棋盘底线")
 	check.call(tile.get_node("Art").texture == Sprites.landmark("forge")
-		and tile.tooltip_text.contains("N 装备 · 强化 60 · 铭刻 N 卷轴 40 / R 卷轴 100")
-		and tile.tooltip_text.contains("PR 装备 · 强化 180 · 铭刻 N 卷轴 100 / R 卷轴 160"),
+		and tile.tooltip_text.contains("N 装备 · 强化 60 · 铭刻 N 卷轴 40 / R 卷轴 100 / SR 卷轴 180")
+		and tile.tooltip_text.contains("PR 装备 · 强化 180 · 铭刻 N 卷轴 100 / R 卷轴 160 / SR 卷轴 240"),
 		"铁匠铺地标显示各品质的锻造工费")
 	Pointer.click_button(main.router.movement_die)
 	check.call(game._state.phase.kind == "forge" and not forge.visible, "实际掷骰进入铁匠铺，落点前不遮挡棋盘")
@@ -47,6 +47,13 @@ func run() -> void:
 		"SR 武器强化前预览价格、效果和余额")
 	var original := hero.duplicate(true)
 	var weapon: Dictionary = forge._gear.weapon
+	var test_hero := hero.duplicate(true)
+	test_hero.scrolls = [{"kind":"prophecy", "instanceId":"p"}]
+	test_hero.equipment[1].kind = "warcasterPauldron"
+	for item in [weapon, test_hero.equipment[1]]:
+		var offer := Quote.new(test_hero, item, true, 0, game._data)
+		check.call(offer.cost == 220 and offer.preview.contains("预言") and offer.speech.contains("SR 级卷轴 180 金币")
+			and not offer.speech.contains("用不了"), "预言可刻 SR 武器和防具，魔战肩仍可防守时出牌")
 	var choice := Quote.new(hero, weapon, true, 2, game._data)
 	check.call(choice.cards.size() == 4 and choice.cards[2].price == choice.cost and choice.cost == 140
 		and choice.action == {"type":"forgeEquipment", "equipmentId":weapon.instanceId,

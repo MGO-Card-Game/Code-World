@@ -47,13 +47,17 @@ static func held_scroll_info(card: Dictionary) -> Dictionary:
 	return info.merged({"description": tag + info.description, "keywords": ["battleOnly"] + info.keywords}, true)
 
 
-## 只给投掷摘要传入当前武器、品质和对应伤害。加工品质与结算共用同一个读取入口。
+## 按出牌者当下的装备计算投掷伤害和空槽加值，不在目录中缓存人物状态。
 static func cast_summary(kind: String, info: Dictionary, context: Dictionary, equipment: Array = []) -> String:
 	var data := Rules.load_rules()
 	var effects: Array = data.scrolls.get(kind, {}).get("effects", [])
 	if effects.size() == 1 and effects[0].type == "weaponThrow":
 		var hit := Progress.weapon_throw({"equipment":equipment}, effects[0], data)
 		context = context.merged({"weapon":hit}, true)
+	elif effects.size() == 1 and effects[0].get("resolve", {}).get("handler") == "scrolls.emptySlotBonus":
+		var slots := Progress.empty_slots({"equipment":equipment}, data)
+		var bonus: int = data.handlers[effects[0].resolve.handler].parameters.bonus
+		context = context.merged({"emptySlots":slots, "slotBonus":bonus * slots}, true)
 	return CastSummary.compose(info, effects, context, load_catalog())
 
 

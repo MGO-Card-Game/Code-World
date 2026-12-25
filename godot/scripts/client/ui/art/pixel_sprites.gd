@@ -43,6 +43,7 @@ const SCROLL_SHEETS := {
 	"trickery": ["bodySwap", "caltrop", "disarm", "duelContract", "extortion", "lureHornTaunt", "plunder", "tripwire"],
 	"legends": ["battlefieldMedicine", "dragonStrike", "gameMeat", "regenerativeTonic", "reverseScale", "throneBreakerStrike"],
 	"utility": ["steelHeartPotion", "strengthPotion", "bruteThrow", "explosiveTrap", "pitfallTrap", "plague", "weakness", "paralysisTrap"],
+	"duel": ["sunderArmor", "sacrificialSlash", "bomb", "catGrace", "prophecy", "punchWind"],
 }
 # 占位旅者图里代表斗篷的两种颜色，换玩家识别色时替换它们
 const CLOAK := Color("55bde8")

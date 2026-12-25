@@ -206,7 +206,7 @@ static func playable_scrolls(player: Dictionary, timing: String, battle: Diction
 		var definition: Dictionary = data.scrolls[card.kind]
 		if timing not in definition.timings:
 			continue
-		if requires_weapon(definition) and Progress.weapon_throw(player, definition.effects[0], data).is_empty():
+		if not weapon_restriction(player, definition, data).is_empty():
 			continue
 		if definition.has("usableAgainst") and not battle.is_empty():
 			var id: String = definition.usableAgainst.handler
@@ -222,3 +222,12 @@ static func playable_scrolls(player: Dictionary, timing: String, battle: Diction
 
 static func requires_weapon(definition: Dictionary) -> bool:
 	return not definition.effects.is_empty() and definition.effects[0].type == "weaponThrow"
+
+
+## 选牌、提交与界面提示共用同一条件，包括铭刻生成的临时副本。
+static func weapon_restriction(player: Dictionary, definition: Dictionary, data: Dictionary) -> String:
+	if requires_weapon(definition) and Progress.weapon(player, data).is_empty():
+		return definition.name + "需要装备武器"
+	if definition.get("requiresUnarmed", false) and not Progress.weapon(player, data).is_empty():
+		return definition.name + "仅在未装备武器时可用"
+	return ""

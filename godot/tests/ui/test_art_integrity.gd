@@ -81,7 +81,7 @@ func run() -> void:
 	_same_ids(equipment, c.equipment.keys(), "装备图集和独立图标")
 	_asset("shop/oni_mask")
 	_asset("shop/oni_dusk")
-	for key in ["luckySpear","softArmor"]:
+	for key in ["luckySpear","softArmor","longinusSpear"]:
 		var icon := ShopArt.icon(key)
 		check.call(icon != null and icon.get_size() == Vector2(32, 32) and icon == ShopArt.equipment_icon(key)
 			and icon != ShopArt.icon("towerShield") and ShopArt.icon("luckySpear") != ShopArt.icon("softArmor"),
@@ -152,7 +152,7 @@ func _test_scroll_art() -> void:
 				and reward.name_label.text == info.name and reward.face.get_theme_stylebox("panel").border_color == card.Palette.RARITY_LINE[info.rarity],
 				"双倍领奖卡面复用手牌插图、稀有度和悬停角标 " + kind)
 			pictures[signature] = true
-	check.call(kinds.size() == 60 and kinds.size() == Catalog.load_catalog().scrolls.size()
+	check.call(kinds.size() == 66 and kinds.size() == Catalog.load_catalog().scrolls.size()
 		and icons.size() == 6 and rarities.size() == 5 and rarities.has("鬼牌"), "卷轴图集覆盖六种角标、常规四档和鬼牌")
 	check.call(Sprites.scroll_icon({"category":"attack", "rarity":"鬼牌"}) == "skull", "新鬼牌优先使用骷髅角标")
 	card.show_card(Catalog.scroll_info("weakness"), false, "weakness")

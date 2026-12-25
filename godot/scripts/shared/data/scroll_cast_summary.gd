@@ -34,6 +34,14 @@ static func compose(info: Dictionary, effects: Array, context: Dictionary, catal
 
 static func _single(rule: Dictionary, info: Dictionary, context: Dictionary, catalog: Dictionary) -> String:
 	match rule.type:
+		"custom":
+			match rule.resolve.handler:
+				"scrolls.emptySlotBonus":
+					if context.has("slotBonus"):
+						return "%d 个空装备槽\n%s总值 +%d" % [context.emptySlots, "攻击" if info.category == "attack" else "防御", context.slotBonus]
+				"scrolls.sunderArmor.effects.0.resolve": return "防御总值减半\n向下取整，不叠加"
+				"scrolls.sacrificialSlash.effects.0.resolve": return "无视防御总值\n首击后自身受等量伤害\n同时倒下时落败"
+				"scrolls.prophecy.effects.0.resolve": return "整组掷两遍\n选骰点总值较高的一组"
 		"heal": return "恢复 %d 点生命" % rule.amount
 		"rollTwice": return "每颗骰取高"
 		"extraDice": return "多掷 %d 颗骰" % rule.count

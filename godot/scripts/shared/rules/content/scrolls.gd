@@ -1,5 +1,27 @@
 extends RefCounted
 
+const Progress = preload("res://scripts/shared/data/equipment_progress.gd")
+
+
+static func empty_slot_bonus(context: Dictionary, parameters: Dictionary) -> void:
+	var slots := Progress.empty_slots(context.player, context.rules)
+	var bonus := slots * int(parameters.bonus)
+	context.modifiers.flatBonus += bonus
+	context.addBattleLog.call("%s计入 %d 个空装备槽，总值 +%d。" % [context.title, slots, bonus])
+
+
+static func sunder_armor(context: Dictionary, _parameters: Dictionary) -> void:
+	context.modifiers.halveDefenseTotal = true
+
+
+static func sacrificial_slash(context: Dictionary, _parameters: Dictionary) -> void:
+	context.modifiers.ignoreDefensePercent = 100
+	context.modifiers.takeDefenseDamage = true
+
+
+static func prophecy(context: Dictionary, _parameters: Dictionary) -> void:
+	context.modifiers.rollGroupTwice = true
+
 
 static func targets_elite_or_boss(battle: Dictionary, data: Dictionary) -> bool:
 	var enemy: Dictionary = data.enemies.get(battle.get("enemyId", ""), {})

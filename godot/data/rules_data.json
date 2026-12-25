@@ -2436,6 +2436,18 @@
       ],
       "name": "磨损铁甲",
       "rarity": "R"
+    },
+    "longinusSpear": {
+      "category": "weapon",
+      "modifiers": [
+        {
+          "stat": "attack",
+          "type": "statBonus",
+          "value": 4
+        }
+      ],
+      "name": "朗基努斯之枪",
+      "rarity": "SR"
     }
   },
   "events": {
@@ -3798,6 +3810,24 @@
     "scrolls.headhuntOrder.usableAgainst": {
       "parameters": {},
       "source": "content/scrolls/combatSwing.ts#targetsEliteOrBoss"
+    },
+    "scrolls.emptySlotBonus": {
+      "parameters": {
+        "bonus": 2
+      },
+      "source": "res://scripts/shared/rules/content/scrolls.gd#empty_slot_bonus"
+    },
+    "scrolls.sunderArmor.effects.0.resolve": {
+      "parameters": {},
+      "source": "res://scripts/shared/rules/content/scrolls.gd#sunder_armor"
+    },
+    "scrolls.sacrificialSlash.effects.0.resolve": {
+      "parameters": {},
+      "source": "res://scripts/shared/rules/content/scrolls.gd#sacrificial_slash"
+    },
+    "scrolls.prophecy.effects.0.resolve": {
+      "parameters": {},
+      "source": "res://scripts/shared/rules/content/scrolls.gd#prophecy"
     }
   },
   "initial": {
@@ -4282,7 +4312,8 @@
       "luckyCloak",
       "stoneRing",
       "luckySpear",
-      "softArmor"
+      "softArmor",
+      "longinusSpear"
     ],
     "equipmentByCategory": {
       "accessory": [
@@ -4378,7 +4409,8 @@
         "shieldbreakerMace",
         "dragonFang",
         "galeBlade",
-        "luckySpear"
+        "luckySpear",
+        "longinusSpear"
       ]
     },
     "regions": {
@@ -4872,7 +4904,13 @@
       "steelHeartPotion",
       "bruteThrow",
       "explosiveTrap",
-      "paralysisTrap"
+      "paralysisTrap",
+      "sunderArmor",
+      "sacrificialSlash",
+      "bomb",
+      "catGrace",
+      "prophecy",
+      "punchWind"
     ]
   },
   "rarity": {
@@ -5904,6 +5942,108 @@
       "timings": [
         "map"
       ]
+    },
+    "sunderArmor": {
+      "effects": [
+        {
+          "type": "custom",
+          "resolve": {
+            "handler": "scrolls.sunderArmor.effects.0.resolve"
+          }
+        }
+      ],
+      "keywords": [],
+      "name": "卸甲",
+      "rarity": "SR",
+      "timings": [
+        "beforeAttackRoll"
+      ],
+      "drawable": true
+    },
+    "sacrificialSlash": {
+      "effects": [
+        {
+          "type": "custom",
+          "resolve": {
+            "handler": "scrolls.sacrificialSlash.effects.0.resolve"
+          }
+        }
+      ],
+      "keywords": [],
+      "name": "舍身斩",
+      "rarity": "SR",
+      "timings": [
+        "beforeAttackRoll"
+      ],
+      "drawable": true
+    },
+    "bomb": {
+      "effects": [
+        {
+          "type": "custom",
+          "resolve": {
+            "handler": "scrolls.emptySlotBonus"
+          }
+        }
+      ],
+      "keywords": [],
+      "name": "炸弹",
+      "rarity": "R",
+      "timings": [
+        "beforeAttackRoll"
+      ],
+      "drawable": true
+    },
+    "catGrace": {
+      "effects": [
+        {
+          "type": "custom",
+          "resolve": {
+            "handler": "scrolls.emptySlotBonus"
+          }
+        }
+      ],
+      "keywords": [],
+      "name": "猫之轻灵",
+      "rarity": "R",
+      "timings": [
+        "beforeDefenseRoll"
+      ],
+      "drawable": true
+    },
+    "prophecy": {
+      "effects": [
+        {
+          "type": "custom",
+          "resolve": {
+            "handler": "scrolls.prophecy.effects.0.resolve"
+          }
+        }
+      ],
+      "keywords": [],
+      "name": "预言",
+      "rarity": "SR",
+      "timings": [
+        "beforeAttackRoll",
+        "beforeDefenseRoll"
+      ],
+      "drawable": true
+    },
+    "punchWind": {
+      "effects": [
+        {
+          "type": "flatBonus",
+          "value": 8
+        }
+      ],
+      "keywords": [],
+      "name": "拳风",
+      "rarity": "SR",
+      "timings": [
+        "beforeAttackRoll"
+      ],
+      "drawable": true,
+      "requiresUnarmed": true
     }
   },
   "shop": {
@@ -5941,11 +6081,11 @@
       "armor": {"type": "statBonus", "stat": "defense", "value": 1},
       "shoes": {"type": "dieSides", "die": "movement", "value": 1}
     },
-    "inscriptionBasePrices": {"N": 40, "R": 100},
+    "inscriptionBasePrices": {"N": 40, "R": 100, "SR": 180},
     "inscriptionSurcharges": {"N": 0, "R": 20, "SR": 40, "PR": 60},
     "inscriptions": {
-      "weapon": ["lightStrike", "might", "precision", "breachDrum", "decapitationOrder", "frenzy", "frostNail", "heavyStrike"],
-      "armor": ["guard", "ironWallOrder", "steadfast", "composure", "defenseDrum", "dodge"]
+      "weapon": ["lightStrike", "might", "precision", "breachDrum", "decapitationOrder", "frenzy", "frostNail", "heavyStrike", "sunderArmor", "sacrificialSlash", "bomb", "punchWind", "prophecy"],
+      "armor": ["guard", "ironWallOrder", "steadfast", "composure", "defenseDrum", "dodge", "catGrace", "prophecy"]
     }
   },
   "slots": {

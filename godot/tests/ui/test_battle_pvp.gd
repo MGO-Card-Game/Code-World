@@ -63,6 +63,7 @@ func _broadcast(viewer: String) -> void:
 func run() -> void:
 	main.router.dispatch_callable = _capture
 	_test_oni_journal()
+	_test_scroll_journal()
 	_test_spear_journal()
 	_test_choices()
 	_test_handover()
@@ -118,6 +119,32 @@ func _test_oni_journal() -> void:
 	journal.sync(1, A, {"a":"甲","b":"乙"}, events, {}, [], [], 1.0, 1)
 	check.call(journal.full_text().contains("防御总值 9 = 防御 5 + 骰点总值 3 + 修正 1")
 		and journal.hit.detail == "里·鬼切 · 攻击总值 11 − 实际抵扣 3 = 8", "战报保留原防御骰明细，按实际抵扣解释里·鬼切伤害")
+
+
+func _test_scroll_journal() -> void:
+	var journal := Battle.Journal.new()
+	var names := {"a":"甲","b":"乙"}
+	var roll := {"id":1,"type":"attackRolled","side":"a","dice":[6,4],"sides":6,"base":5,"die":10,"total":15,
+		"prophecy":{"attempts":[{"dice":[1,6],"sum":7},{"dice":[6,4],"sum":10}], "selected":1}}
+	var events := [
+		roll,
+		{"id":2,"type":"defenseRolled","side":"b","dice":[5],"base":2,"total":3,"beforeSunder":7},
+		{"id":3,"type":"battleDamage","targetSide":"b","effectiveDefense":0,"ignoreDefensePercent":100,"amount":15,"hpBefore":10,"hpAfter":0},
+		{"id":4,"type":"battleDamage","targetSide":"a","sacrificialSlash":true,"opponentDefeated":true,"amount":3,"hpBefore":2,"hpAfter":0},
+	]
+	var notes := ["卸甲使防御总值从 7 降至 3。", "甲使用舍身斩，自己受到 3 点伤害。"]
+	journal.sync(1, A, names, events, {}, [], notes, 1.0, 1)
+	var report := journal.full_text()
+	check.call("补充记录" not in report, "已解释的卸甲和舍身斩受击不再追加相同文字")
+	check.call(report.contains("预言 [1, 6] 共 7 点 / [6, 4] 共 10 点，选第 2 组")
+		and report.contains("卸甲前防御总值 7") and report.contains("减半后 3")
+		and report.contains("舍身斩 · 攻击总值 15") and "里·鬼切" not in report
+		and report.contains("双方同时倒下，出牌者落败") and not journal.hit.paired, "预言两组、卸甲、舍身斩的独立受击和双倒判负均可查")
+	journal.reset()
+	for i in 2:
+		journal.sync(1, A, names, [], {}, [], [], 1.0, 2, [roll])
+	check.call(journal.full_text().count("预言") == 1 and journal.hit.is_empty() and journal.attack.is_empty(),
+		"回座只补录上一轮结果一次，不污染本轮攻防")
 
 
 func _test_public_casts() -> void:

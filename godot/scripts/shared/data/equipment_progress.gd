@@ -19,13 +19,30 @@ static func rarity(item: Dictionary, data: Dictionary) -> String:
 
 
 ## 选牌、预览和结算都看当前实例。鬼切的两个中间品质没有单独的目录条目。
-static func weapon_throw(player: Dictionary, effect: Dictionary, data: Dictionary) -> Dictionary:
+static func weapon(player: Dictionary, data: Dictionary) -> Dictionary:
 	for item: Dictionary in player.get("equipment", []):
-		var info: Dictionary = data.equipment[item.kind]
-		if info.category == "weapon":
-			var grade := rarity(item, data)
-			return {"kind": item.kind, "rarity": grade, "amount": int(effect[grade])}
+		if data.equipment[item.kind].category == "weapon":
+			return item
 	return {}
+
+
+static func weapon_throw(player: Dictionary, effect: Dictionary, data: Dictionary) -> Dictionary:
+	var item := weapon(player, data)
+	if item.is_empty():
+		return {}
+	var grade := rarity(item, data)
+	return {"kind": item.kind, "rarity": grade, "amount": int(effect[grade])}
+
+
+static func empty_slots(player: Dictionary, data: Dictionary) -> int:
+	var free: Dictionary = data.slots.duplicate()
+	for item: Dictionary in player.equipment:
+		var category: String = data.equipment[item.kind].category
+		free[category] = maxi(0, int(free[category]) - 1)
+	var total := 0
+	for category: String in free:
+		total += int(free[category])
+	return total
 
 
 static func inscription_copies(item: Dictionary, data: Dictionary) -> int:

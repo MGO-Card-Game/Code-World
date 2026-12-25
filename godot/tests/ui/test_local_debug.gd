@@ -175,9 +175,9 @@ func _test_full_hand() -> void:
 	await _shot("hand")
 	await _act({"type":"rollMovement"})
 	var battle = main.battle_panel
-	check.call(client.room.state.phase.kind == "battle" and battle._buttons.size() == 78
+	check.call(client.room.state.phase.kind == "battle" and battle._buttons.size() == 93
 		and battle.hand.next.is_visible_in_tree() and battle._submission_note.contains("需要装备武器"),
-		"种子 108 史莱姆首战筛出 78 张可用卷轴，空手提示无法投掷")
+		"种子 108 史莱姆首战筛出 93 张可用卷轴，空手提示无法投掷")
 	Pointer.click_button(battle.hand.next)
 	var card: Button = battle.hand.get_child(8)
 	var point := card.global_position + Vector2(8, 46)
@@ -202,7 +202,10 @@ func _test_full_hand() -> void:
 	check.call(battle.side_a.bar.value == 26 and client.room.state.phase.battle.hpA == 26
 		and client.room.state.players[B].hp == 26 and battle._selected == draft and battle.hand.page == 1
 		and card.button_pressed, "回血和发牌保留战斗页码及未提交选择")
-	# 补齐武器后，三张蛮力投掷加入可用手牌，原选牌的位置会变。
+	check.call(battle._submission_note.contains("拳风仅在未装备武器时可用")
+		and hand.filter(func(c): return c.kind == "punchWind").all(func(c): return not battle._buttons.has(c.instanceId))
+		and hand.filter(func(c): return c.kind == "bruteThrow").all(func(c): return battle._buttons.has(c.instanceId)),
+		"补齐武器后拳风不可用且显示原因，蛮力投掷恢复可用")
 	Pointer.click_at(window, card.global_position + Vector2(8, 46))
 	_key(KEY_F3)
 	await _settle()

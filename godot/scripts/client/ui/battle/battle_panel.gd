@@ -382,7 +382,8 @@ func _bind_stats(state: Dictionary, playback: Playback, view: BattleView, giant_
 	var b := view.b
 	var names := {"a": a.get("name", "旅者"), "b": b.get("name", "对手")}
 	if journal.sync(playback.battle_instance, view.viewer_id, names, state.get("lastEvents", []),
-			view.current, view.pending, view.battle.get("log", []), view.progress, view.shown_round):
+			view.current, view.pending, view.battle.get("log", []), view.progress, view.shown_round,
+			view.battle.get("prophecyRolls", [])):
 		close_popups()
 		_clear_handoff()
 	_render_log()

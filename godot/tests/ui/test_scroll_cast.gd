@@ -70,6 +70,15 @@ func _check_cast_text() -> void:
 	var cast = main.battle_panel.cast
 	var label: Label = cast.effects[0]
 	var scrolls: Dictionary = Catalog.load_catalog().scrolls
+	var playback := PlaybackController.new()
+	playback.queue.enqueue([{"type":"scrollConsumed","id":1,"kind":"bomb","playerId":A},
+		{"type":"equipmentGranted","id":2,"kind":"shield","playerId":A,"instanceId":"reward"}])
+	var equipment := [{"kind":"sword","instanceId":"w"}, {"kind":"shield","instanceId":"reward"}]
+	var previous: bool = cast._battle
+	cast._battle = true
+	check.call(cast._effect_text("bomb", scrolls.bomb, {"players":{A:{"equipment":equipment}}}, playback, {"playerId":A})
+		== "4 个空装备槽\n攻击总值 +8", "战后刚掉落的装备不影响致胜炸弹的亮牌加值")
+	cast._battle = previous
 	for id: String in scrolls:
 		var info: Dictionary = scrolls[id]
 		if "beforeAttackRoll" not in info.timings and "beforeDefenseRoll" not in info.timings: continue

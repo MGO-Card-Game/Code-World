@@ -37,7 +37,7 @@ func reset() -> void:
 
 
 func sync(instance: int, viewer: String, names: Dictionary, events: Array, current: Dictionary,
-		pending: Array, authority: Array, progress: float, shown_round: int) -> bool:
+		pending: Array, authority: Array, progress: float, shown_round: int, previous_rolls: Array = []) -> bool:
 	var key := [instance, viewer]
 	var changed_view := _log_key != key
 	if _log_key.is_empty() or _log_key[0] != instance:
@@ -45,6 +45,11 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 		if not current.is_empty() and (events.is_empty() or int(events.front().id) > int(current.id)):
 			events = [current] + pending
 		events = Visual.battle_timeline(events)
+		if events.is_empty() and current.is_empty() and not previous_rolls.is_empty():
+			# 只恢复已公开的上一轮记录，不重播骰子或重新应用伤害。
+			_start_round(maxi(1, shown_round - 1))
+			for roll: Dictionary in previous_rolls:
+				_event_lines.insert(1, "%s · %s" % [names.get(roll.side, "旅者"), _roll_breakdown(roll)])
 		# 中途回座可能只收到本次交锋。先按交接前的轮归档，再随演出推进。
 		var advance := Visual.first_of_type(events, "battleRoundAdvanced")
 		_start_round(maxi(1, int(advance.get("fromRound", shown_round))))
@@ -54,7 +59,8 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 	_log_names = names
 	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "note", "rollA", "rollB",
 		"sides", "dice", "die", "pairMultiplier", "base", "flatBonus", "total", "effectiveDefense", "amount",
-		"hpBefore", "hpAfter", "outcome", "weaponThrow", "trueDamage"]
+		"hpBefore", "hpAfter", "outcome", "weaponThrow", "trueDamage", "prophecy", "beforeSunder",
+		"ignoreDefensePercent", "sacrificialSlash", "opponentDefeated"]
 	for event: Dictionary in events:
 		var id := int(event.id)
 		if id <= _last_queued_id:
@@ -133,6 +139,8 @@ func _record_beat(event: Dictionary) -> bool:
 			else:
 				defense = event
 			line = "%s · %s" % [_log_names.get(event.side, "旅者"), _roll_breakdown(event)]
+			if event.has("beforeSunder"):
+				represented_note = "卸甲使防御总值从 %d 降至 %d。" % [int(event.beforeSunder), int(event.total)]
 		"battleDamage":
 			hit = damage_result(event, attack, defense)
 			line = "%s · %s · 生命 %d → %d" % [_log_names.get(event.targetSide, "旅者"), hit.detail, int(event.hpBefore), int(event.hpAfter)]
@@ -142,6 +150,8 @@ func _record_beat(event: Dictionary) -> bool:
 				_last_attacker = attack.side
 				represented_note = "%s 攻击总值 %d 对 防御总值 %d，%s受到 %d 点伤害。" % [
 					_log_names[attack.side], int(attack.total), int(defense.total), _log_names[event.targetSide], int(event.amount)]
+			elif event.get("sacrificialSlash", false):
+				represented_note = "%s使用舍身斩，自己受到 %d 点伤害。" % [_log_names[event.targetSide], int(event.amount)]
 			# 一次攻防只对应一笔伤害，后续反伤、生命代价等独立结算。
 			attack = {}
 			defense = {}
@@ -193,16 +203,28 @@ static func _roll_breakdown(event: Dictionary) -> String:
 		parts.append("%s %d" % [role, int(event.base)])
 	if has_roll:
 		parts.append("骰点总值 %d" % points)
-	if has_roll and event.has("base") and int(event.base) + points + bonus == int(event.total):
+	if has_roll and event.has("base") and int(event.base) + points + bonus == int(event.get("beforeSunder", event.total)):
+		if event.has("beforeSunder"):
+			total = "卸甲前防御总值 %d" % int(event.beforeSunder)
 		total += " = " + " + ".join(parts)
 		if bonus != 0:
 			total += " %s 修正 %d" % ["+" if bonus > 0 else "−", absi(bonus)]
+		if event.has("beforeSunder"):
+			total += "，减半后 %d" % int(event.total)
 	else:
 		# 旧事件缺少分项时只展示已有信息，不补算属性。
 		if bonus != 0:
 			parts.append("修正 " + Values.signed(bonus))
 		if not parts.is_empty():
 			total += " · " + " · ".join(parts)
+	if event.has("prophecy"):
+		var attempts := PackedStringArray()
+		for group: Dictionary in event.prophecy.attempts:
+			var values := PackedStringArray()
+			for face in group.dice:
+				values.append(str(int(face)))
+			attempts.append("[%s] 共 %d 点" % [", ".join(values), int(group.sum)])
+		return total + "\n预言 %s，选第 %d 组" % [" / ".join(attempts), 1 + int(event.prophecy.selected)]
 	return total if dice.is_empty() else total + " · " + dice
 
 
@@ -238,7 +260,11 @@ static func damage_result(event: Dictionary, offense: Dictionary, guard: Diction
 		else:
 			detail = "攻击总值 %d 对 %s %d · %s" % [atk, defense_label, def, detail]
 		if event.has("effectiveDefense"):
-			detail = "里·鬼切 · " + detail
+			detail = ("舍身斩 · " if event.get("ignoreDefensePercent") == 100 else "里·鬼切 · ") + detail
+	if event.get("sacrificialSlash", false):
+		detail = "舍身斩 · 自己受到 %d 点伤害" % amount
+		if defeated and event.get("opponentDefeated", false):
+			detail += "，双方同时倒下，出牌者落败"
 	if event.get("trueDamage", false):
 		detail = "真实伤害 %d" % amount
 	if event.has("weaponThrow"):

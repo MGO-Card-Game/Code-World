@@ -494,6 +494,11 @@ func _bind_roll(actor: Dictionary, event: Dictionary, dice: Dictionary, attackin
 	_roll_text = "%s %s" % ["攻击骰" if attacking else "防御骰", Values.dice(maxi(1, faces.size()), _sides)]
 	if dice.has("pairMultiplier") and faces.size() == 2:
 		_roll_text = "对子 × %d" % int(dice.pairMultiplier) if faces[0] == faces[1] else "取高 · %d" % int(dice.die)
+	elif dice.has("prophecy"):
+		var trials: Array = dice.prophecy.attempts
+		_roll_text = "%d/%d 取%d" % [int(trials[0].sum), int(trials[1].sum), int(dice.die)]
+	elif dice.has("beforeSunder"):
+		_roll_text = "卸甲 %d→%d" % [int(dice.beforeSunder), int(dice.total)]
 
 
 func animate(side: String, event: Dictionary, progress: float, paired_hit := false, thrust := 0.0, shake := Vector2.ZERO) -> void:

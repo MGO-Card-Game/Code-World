@@ -13,6 +13,7 @@ const MARK := {"type":"forgeEquipment", "equipmentId":"w", "operation":"inscribe
 func run() -> void:
 	_layout()
 	_recipes()
+	_battle_scrolls()
 	_price_tiers()
 	_carvers_knife()
 	_costs()
@@ -54,20 +55,59 @@ func _recipes() -> void:
 		var timing := "beforeAttackRoll" if category == "weapon" else "beforeDefenseRoll"
 		for kind: String in r.forge.inscriptions[category]:
 			var card: Dictionary = r.scrolls[kind]
-			check.call(card.rarity in ["N", "R"] and kind in r.pools.scrolls and card.timings == [timing],
+			var expected := ["beforeAttackRoll", "beforeDefenseRoll"] if kind == "prophecy" else [timing]
+			check.call(card.rarity in ["N", "R", "SR"] and kind in r.pools.scrolls and card.timings == expected,
 				"常规卷轴匹配部位 " + kind)
 
 
+func _battle_scrolls() -> void:
+	var weapons := ["bomb","sunderArmor","sacrificialSlash","punchWind","prophecy"]
+	var armor := ["catGrace","prophecy"]
+	for kind: String in weapons + ["catGrace"]:
+		check.call((kind in r.forge.inscriptions.weapon) == (kind in weapons)
+			and (kind in r.forge.inscriptions.armor) == (kind in armor), "新铭刻部位 " + kind)
+	for slot in [0, 1]:
+		for kind: String in (weapons if slot == 0 else armor):
+			var game := Game.new(39)
+			_setup(game)
+			var hero: Dictionary = game._state.players[A]
+			var gear: Dictionary = hero.equipment[slot]
+			gear.kind = "longinusSpear" if slot == 0 else "warcasterPauldron"
+			gear.inscription = "might" if slot == 0 else "guard"
+			hero.scrolls = [{"instanceId":"p", "kind":kind}]
+			_visit(game)
+			var price := 140 if kind in ["bomb","catGrace"] else 220
+			var action := MARK.merged({"equipmentId":gear.instanceId}, true)
+			hero.gold = price - 1
+			_reject(game, A, action)
+			hero.gold = price
+			check.call(game.submit(A, action) and game._state.phase.forge.receipt.cost == price
+				and game._state.phase.forge.receipt.replaced == gear.inscription and game._state.players[A].gold == 0
+				and game._state.players[A].scrolls.is_empty() and game.submit(A, LEAVE), "覆盖按新材料扣费且不返还 " + kind)
+			if slot == 0:
+				_visit(game)
+				game._state.players[A].gold = 140
+				check.call(game.submit(A, SWORD) and game.submit(A, LEAVE) and Selectors.derived(game._state.players[A], r).attack == 10
+					and Forge.enhance_price(game._state.players[A].equipment[0], r) == 0, "朗基努斯之枪攻击 +4，强化一次变为 +5")
+			hero = game._state.players[A]
+			Pve.start_battle(game._state, hero, "pve", "wolf", r)
+			check.call(hero.scrolls.size() == 1 and hero.scrolls[0].temporary and hero.scrolls[0].kind == kind,
+				"保留铭刻并发放一张临时副本 " + kind)
+			check.call(Pve.retreat(game._state, r) and hero.scrolls.is_empty(), "撤退清理临时副本 " + kind)
+	check.call(Forge.inscription_price({"kind":"sword"}, {"kind":"reverseScale"}, r) == 0
+		and Forge.inscription_price({"kind":"sword"}, {"kind":"dragonStrike"}, r) == 0, "旧 SR 与 PR 卷轴仍按名单限制")
+
+
 func _price_tiers() -> void:
-	# 每行依次为强化、铭刻 N 卷轴、铭刻 R 卷轴。
-	var prices := {"N":[60, 40, 100], "R":[100, 60, 120], "SR":[140, 80, 140], "PR":[180, 100, 160]}
+	# 每行依次为强化、铭刻 N、R、SR 卷轴。
+	var prices := {"N":[60, 40, 100, 180], "R":[100, 60, 120, 200], "SR":[140, 80, 140, 220], "PR":[180, 100, 160, 240]}
 	for kind: String in r.pools.equipment:
 		var info: Dictionary = r.equipment[kind]
 		var item := {"kind":kind}
 		var row: Array = prices[info.rarity]
 		check.call(Forge.enhance_price(item, r) == (0 if info.category == "accessory" or kind == "sigilCarversKnife" else row[0]), "强化报价 " + kind)
 		for scroll: String in r.forge.inscriptions.get(info.category, []):
-			var expected: int = row[1 if r.scrolls[scroll].rarity == "N" else 2]
+			var expected: int = row[1 + ["N", "R", "SR"].find(r.scrolls[scroll].rarity)]
 			check.call(Forge.inscription_price(item, {"kind":scroll}, r) == expected, "铭刻报价 " + kind + " " + scroll)
 	var actions := [SWORD, MARK, MARK.merged({"scrollId":"f"}, true)]
 	for weapon: String in ["sword", "blackIronGreatsword", "echoBlade", "throneBreaker"]:

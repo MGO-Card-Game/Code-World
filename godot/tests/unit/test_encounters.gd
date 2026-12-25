@@ -1,5 +1,6 @@
 extends "res://tests/support/rules_case.gd"
 
+const Random = preload("res://scripts/shared/rules/random.gd")
 const TradeRules = Game.EngineRules.Trading
 
 
@@ -10,6 +11,7 @@ func run() -> void:
 	_pvp_retreat()
 	_duel_at_camp()
 	_penalty()
+	_loot_timeout()
 
 
 func _trade() -> void:
@@ -152,12 +154,12 @@ func _pvp_retreat() -> void:
 		var moves: Array = s.lastEvents.filter(func(e): return e.type == "playerMoved")
 		check.call(moves.size() == 1 and moves[0].playerId == loser.id and moves[0].from == 34
 			and moves[0].to == 33 and moves[0].steps == -1, "仅败方播放实际退回的一格")
-		check.call(game.submit(loser.id, {"type":"choosePvpPenalty", "choice":"gold"})
+		check.call(game.submit(winner.id, {"type":"choosePvpPenalty", "choice":"gold"})
 			and game._state.players[loser.id].gold == 80 and game._state.players[loser.id].position == 33
 			and game._state.phase.kind == ("springRoll" if winner.id == A else "turnComplete"),
-			"交付不重复后退，行动席获胜才结算原格泉水")
+			"领取不重复后退，行动席获胜才结算原格泉水")
 
-	# 行动席无资源可交、胜者满血，直接跳过交付。用实际出牌路径检查胜负结算。
+	# 行动席只有装备和赐福、胜者满血，直接跳过战利品。用实际出牌路径检查胜负结算。
 	var game := Game.new(108)
 	var s := game._state
 	s.activePlayerId = A
@@ -165,7 +167,8 @@ func _pvp_retreat() -> void:
 	s.players[B].position = 13
 	s.map.tiles[13].type = "spring"
 	s.map.tiles[8].type = "treasure"
-	s.players[A].gold = 0
+	s.players[A].gold = 4
+	s.players[A].equipment = [{"instanceId":"kept-shield","kind":"shield"}]
 	s.players[A].scrolls.clear()
 	s.players[A].blessings = [{"kind":"dragonScale", "instanceId":"kept"}]
 	s.players[B].scrolls = [{"kind":"mutualDestruction", "instanceId":"hit"}]
@@ -174,8 +177,9 @@ func _pvp_retreat() -> void:
 	check.call(game.submit(A, {"type":"submitScrollChoice", "side":"a"})
 		and game.submit(B, {"type":"submitScrollChoice", "side":"b", "instanceIds":["hit"]})
 		and game._state.phase.kind == "turnComplete" and game._state.players[A].position == 8
+		and game._state.players[A].equipment == s.players[A].equipment
 		and game._state.players[A].blessings == s.players[A].blessings and game._state.players[B].blessings.is_empty(),
-		"无法支付时仍要后退，胜者有空槽也不夺赐福，跳过原格和后退落点")
+		"没有战利品时仍后退，装备和赐福保留，跳过原格和后退落点")
 
 
 func _duel_at_camp() -> void:
@@ -192,9 +196,9 @@ func _duel_at_camp() -> void:
 		and s.phase.kind == "pvpPenalty" and s.phase.penalty.retreatSteps == 0
 		and s.players[B].position == 65 and s.players[B].hp == 9 and s.message.text.contains("留在")
 		and not s.lastEvents.any(func(e): return e.type == "playerMoved"), "营地战败不移动、不回血，也不产生走格动画")
-	check.call(game.submit(B, {"type":"choosePvpPenalty", "choice":"gold"})
+	check.call(game.submit(A, {"type":"choosePvpPenalty", "choice":"gold"})
 		and game._state.players[B].gold == 80 and game._state.players[B].position == 65
-		and game._state.phase.kind == "turnComplete", "原地战败照常交付一次代价")
+		and game._state.phase.kind == "turnComplete", "决斗获胜后照常掠夺金币")
 
 
 func _penalty() -> void:
@@ -206,14 +210,63 @@ func _penalty() -> void:
 	state.map.tiles[10].type = "spring"
 	Pve.start_battle(state, state.players[A], "pvp", B, r, {"pvpResume":"turnComplete"})
 	Pve.finish_battle(state, state.players[A], state.phase.battle, "a", "", r)
-	var pay := {"type":"choosePvpPenalty", "choice":"resource", "resourceType":"scroll"}
-	_reject(game, A, {"type":"choosePvpPenalty", "choice":"gold"}, "胜者不能替败者支付")
-	_reject(game, B, pay.merged({"instanceId":"missing"}), "处罚不能转移不存在的资源")
-	_reject(game, B, {"type":"choosePvpPenalty", "choice":"hp"}, "胜者满血不转移生命")
-	var card: Dictionary = state.players[B].scrolls[0]
-	check.call(game.submit(B, pay.merged({"instanceId":card.instanceId})) and game._state.phase.kind == "turnComplete"
-		and card in game._state.players[A].scrolls and card not in game._state.players[B].scrolls,
-		"决斗契约胜者收取卷轴后不触发所在格")
+	var loot := {"type":"choosePvpPenalty", "choice":"scroll"}
+	check.call(game.current_actor() == A and game.waiting_for(A) and not game.waiting_for(B), "只有胜方等待选择战利品")
+	_reject(game, B, {"type":"choosePvpPenalty", "choice":"gold"}, "败者无权选择")
+	_reject(game, A, loot.merged({"instanceId":state.players[B].scrolls[0].instanceId}), "胜者不能指定卷轴")
+	_reject(game, A, {"type":"choosePvpPenalty", "choice":"hp"}, "胜者满血不转移生命")
+	state.rngSeed = 12345
+	var cursor := {"rngSeed":state.rngSeed}
+	var index := Random.index(cursor, state.players[B].scrolls.size())
+	var card: Dictionary = state.players[B].scrolls[index]
+	check.call(index > 0 and game.submit(A, loot) and game._state.phase.kind == "turnComplete"
+		and game._state.rngSeed == cursor.rngSeed and card in game._state.players[A].scrolls and card not in game._state.players[B].scrolls,
+		"胜者确认后仅抽一次，转移原卷轴实例，决斗契约不触发所在格")
 	check.call(game._state.players[A].position == 10 and game._state.players[B].position == 16,
-		"异地决斗没有赐福也从败方自己的位置后退五格")
-	_reject(game, B, {"type":"choosePvpPenalty", "choice":"gold"}, "同一场代价只能支付一次")
+		"异地决斗从败方自己的位置后退五格")
+	_reject(game, A, {"type":"choosePvpPenalty", "choice":"gold"}, "同一场战利品只能领取一次")
+
+	for sample in [[10, 10, 5], [15, 6, 5], [16, 10, 4], [19, 10, 1], [10, 3, 2], [10, 1, 0]]:
+		game = Game.new(108)
+		state = game._state
+		state.activePlayerId = A
+		state.players[A].hp = sample[0]
+		state.players[B].hp = sample[1]
+		state.players[B].gold = 104
+		state.players[B].scrolls = [{"kind":"guard","instanceId":"temp","temporary":true}]
+		Pve.start_battle(state, state.players[A], "pvp", B, r, {"pvpResume":"turnComplete"})
+		state.phase.battle.hpA = 1
+		state.phase.battle.hpB = 0
+		Pve.finish_battle(state, state.players[A], state.phase.battle, "a", "", r)
+		check.call(game.view_for(A).pvpPenaltyAmounts == {"gold":20, "hp":sample[2], "scroll":0},
+			"按战前生命显示可汲取量，金币向下取整，清除临时牌 " + str(sample))
+		_reject(game, A, loot, "无常驻手牌不能夺取")
+		var drain := {"type":"choosePvpPenalty","choice":"hp"}
+		if sample[2] == 0:
+			_reject(game, A, drain, "败方保留最后 1 点生命")
+		else:
+			check.call(game.submit(A, drain) and game._state.players[A].hp == sample[0] + sample[2]
+				and game._state.players[B].hp == sample[1] - sample[2] and game._state.rngSeed == state.rngSeed,
+				"只转移实际恢复量，双方生命守恒且不消耗随机数 " + str(sample))
+
+
+func _loot_timeout() -> void:
+	for reward in ["gold", "hp", "scroll"]:
+		var game := Game.new(108)
+		var s := game._state
+		s.activePlayerId = A
+		var loser: Dictionary = s.players[A]
+		var winner: Dictionary = s.players[B]
+		loser.gold = 50 if reward == "gold" else 0
+		winner.hp = winner.maxHp if reward == "scroll" else 10
+		loser.scrolls = [{"kind":"guard", "instanceId":"prize"}]
+		Pve.start_battle(s, loser, "pvp", B, r)
+		Pve.finish_battle(s, loser, s.phase.battle, "b", "", r)
+		game.set_online(B, false)
+		check.call(game.handle_disconnect_timeout(B) and game._state.phase.kind == "turnComplete"
+			and game.current_actor() == A, "胜者超时后交还行动席 " + reward)
+		var after: Dictionary = game._state.players[B]
+		check.call(after.gold == winner.gold + (10 if reward == "gold" else 0)
+			and after.hp == winner.hp + (5 if reward == "hp" else 0)
+			and (loser.scrolls[0] in after.scrolls) == (reward == "scroll")
+			and not game.handle_disconnect_timeout(B), "超时按金币、生命、卷轴顺序只领取一项 " + reward)

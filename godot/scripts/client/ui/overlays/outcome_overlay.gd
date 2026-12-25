@@ -200,14 +200,14 @@ func _present_decision(view: OutcomeView, state: Dictionary, player: Dictionary,
 	var mine := view.mine
 	match kind:
 		"pvpPenalty":
-			kicker.text = "相遇战代价"
-			title.text = "%s选择交付" % player.name
+			kicker.text = "相遇战结算"
+			title.text = "%s选择战利品" % player.name
 			var retreat := "已后退 %d 格" % decision.retreatSteps if decision.retreatSteps > 0 else "留在营地"
-			details.text = "%s获胜。败方%s，双方生命已回溯，消耗的卷轴不返还。" % [
-				state.players[decision.winnerId].name, retreat]
-			waiting.text = "等待%s选择代价……" % player.name
+			details.text = "%s%s。双方生命已回溯，消耗的卷轴不返还。" % [
+				state.players[decision.loserId].name, retreat]
+			waiting.text = "等待%s选择战利品……" % player.name
 			if mine:
-				loss.present(player, state.pvpPenaltyAmounts, decision, options.locked)
+				loss.present_loot(player, state.players[decision.loserId], state.pvpPenaltyAmounts, options.locked)
 		"pveReward":
 			options.hide()
 			waiting.hide()
@@ -220,7 +220,7 @@ func _present_decision(view: OutcomeView, state: Dictionary, player: Dictionary,
 			details.text = "由持牌玩家选择一张可弃的卷轴，确认后弃掉。"
 			waiting.text = "等待%s选择弃牌……" % player.name
 			if mine:
-				loss.present(player, {}, decision, options.locked)
+				loss.present_discard(player, decision, options.locked)
 		"bossGateChoice":
 			_show_gate(decision, state, player, mine)
 		"blessingReward":
@@ -276,8 +276,8 @@ func _show_pickup(state: Dictionary, viewer: String, playback: Playback) -> bool
 			kicker.text = "搜刮"
 			title.text = "%s从%s手中抽走了「%s」。" % [receiver, giver, item.name]
 		else:
-			kicker.text = "相遇战代价"
-			title.text = "%s将「%s」交给了%s。" % [giver, item.name, receiver]
+			kicker.text = "相遇战结算"
+			title.text = "%s从%s手中随机夺取了「%s」。" % [receiver, giver, item.name]
 	else:
 		kicker.text = PICKUP_TITLES[resource]
 		title.text = "沿途商栈" if state.phase.kind == "shop" else state.players[ev.get("playerId", viewer)].name

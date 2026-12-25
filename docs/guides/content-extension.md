@@ -35,7 +35,7 @@
 
 按实际读取或改变的数值选择术语。永久成长修改 `baseAttack` 或 `baseDefense`，写「基础攻击」「基础防御」。装备和赐福提供的 `statBonus` 写「攻击」「防御」。战斗中的 `flatBonus` 写「攻击总值」「防御总值」，保留本次、下次或本场等时机。骰面与骰数只写相应骰子。用 `rollTotal` 表示按掷骰规则算出的骰点总值。
 
-涉及双方总值比较时，在正文明确写出攻击方、防守方和高低关系。两方装备读取同一次判定的 `attackTotal` 和 `defenseTotal`，触发后的减伤、折半或免抵扣不回溯改变结果。描述中的数字继续绑定实际效果参数。
+涉及双方总值比较时，在正文明确写出攻击方、防守方和高低关系。两方装备读取同一次判定的 `attackTotal` 和 `defenseTotal`，触发后的减伤或实际抵扣变化不回溯改变结果。描述中的数字继续绑定实际效果参数。
 
 词条名称与解释放在目录的 `ruleTerms` 和 `keywords`，新增关键词同时更新 `keywordOrder`。描述单颗骰子的触发条件用「达到上限」，直接指定结果用「取上限值」，修改面数用「攻击骰上限 +2」等对应属性。两份 JSON 中的卡牌、词条和敌人技能按相同顺序声明 `keywords`。一般关键词在正文首次出现处自动标出，`forms` 可指定允许的文字变体。`tag: true` 默认把标签放在最前面。若正文已写出该标签的名称，则只标注它在句中的首次出现。同一个标记跨行只出现一次。独立标题和解释性提及不增加规则标签。详情追加定义，界面不再二次标记。
 
@@ -84,7 +84,7 @@
 
 在两份数据中把 `rarity` 设为 `"鬼牌"`。设 `drawable: false`，由指定来源按 ID 发放，保持常规牌池和 `rarity.order` 不变。所有鬼牌共用 `rarity.specialScrolls.鬼牌.exchangeRarity` 与 `economy.scrollResale.鬼牌`，分别决定收藏家换回的常规稀有度与商店回收价。选牌预览和房主结算都调用 [Hand.exchange_rarity](../../godot/scripts/shared/rules/scroll_hand.gd)。
 
-鬼牌的具体效果由牌本身定义。以虚弱为例，空的 `timings` 使其无法打出，`heldAttackPenalty` 决定每张占用手牌时的攻击减值。[属性计算](../../godot/scripts/shared/rules/selectors.gd)读取当前已入手的实例。不要在交易、交付、超限和卖牌时再维护另一份层数。复测时覆盖[手牌流转](../../godot/tests/unit/test_utility_scrolls.gd)、[满手与落点衔接](../../godot/tests/unit/test_map_traps.gd)、混合置换和暗牌复用。
+鬼牌的具体效果由牌本身定义。以虚弱为例，空的 `timings` 使其无法打出，`heldAttackPenalty` 决定每张占用手牌时的攻击减值。[属性计算](../../godot/scripts/shared/rules/selectors.gd)读取当前已入手的实例。不要在交易、夺牌、超限和卖牌时再维护另一份层数。复测时覆盖[手牌流转](../../godot/tests/unit/test_utility_scrolls.gd)、[满手与落点衔接](../../godot/tests/unit/test_map_traps.gd)、混合置换和暗牌复用。
 
 ### 装备与赐福
 
@@ -92,7 +92,7 @@
 2. 使用[商栈图集](../../godot/assets/shop/items.png)时同步 [ShopArt.SHEETS](../../godot/scripts/client/ui/art/shop_art.gd)，独立图标登记在同文件的 `UNIQUE_ICONS`。实际购买、交易和满槽替换分别查看 [shop.gd](../../godot/scripts/shared/rules/shop.gd)、[trading.gd](../../godot/scripts/shared/rules/trading.gd) 和 [rewards.gd](../../godot/scripts/shared/rules/rewards.gd)。
 3. 赐福在两份数据的 `blessings` 登记，核对 `enabled`、`weight`、`pools.blessings` 和领奖图标。验证 [blessings.gd](../../godot/scripts/shared/rules/blessings.gd) 中的获得、替换和移交行为。
 
-鬼切是动态稀有度试点。规则用 `evolvesTo` 和 `evolvedFrom` 关联同槽的两种形态，强化时按 `rarity.order` 逐档推进。抽取读目录的初始稀有度，已穿戴、交易和交付的装备通过[强化进度](../../godot/scripts/shared/data/equipment_progress.gd)读取实例的等级和品质。回收传入完整装备实例，界面通过 `Catalog.equipped_info(item)` 获取当前卡面。进化时保留原实例 ID 和铭刻。
+鬼切是动态稀有度试点。规则用 `evolvesTo` 和 `evolvedFrom` 关联同槽的两种形态，强化时按 `rarity.order` 逐档推进。抽取读目录的初始稀有度，已穿戴和交易中的装备通过[强化进度](../../godot/scripts/shared/data/equipment_progress.gd)读取实例的等级和品质。回收传入完整装备实例，界面通过 `Catalog.equipped_info(item)` 获取当前卡面。进化时保留原实例 ID 和铭刻。
 
 ### 敌人、词条与地图事件
 

@@ -513,7 +513,7 @@ func _lethal(origin: int, steps: int, mutual := false) -> void:
 		_advance(main.playback.queue.remaining_ms() + 0.01)
 	check.call(verdict == "战斗结束", "相遇战使用常规结算提示 " + title)
 	check.call(moved == (steps > 0) and main.board._positions[B] == origin - steps and main.outcome_overlay.visible
-		and main.outcome_overlay.details.text.contains(retreat), "败退动画与交付提示一致 " + retreat)
+		and main.outcome_overlay.details.text.contains(retreat), "败退动画与战利品提示一致 " + retreat)
 	check.call(exposed == [title] and not cast.visible, "提前击败时不亮出未结算的防守牌 " + title)
 	main._on_leave_room()
 

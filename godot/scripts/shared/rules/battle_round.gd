@@ -60,7 +60,7 @@ static func new_roll_modifiers() -> Dictionary:
 		"maxRollDice": 0, "fixedRollDice": 0, "fixedRollValue": 0, "bonusDamage": 0, "bonusDamageOnMaxRoll": 0,
 		"attackDamagePenalty": 0, "minimumDamage": 0, "extraAttacks": 0,
 		"damageReduction": 0, "damageCap": MAX_SAFE_INTEGER,
-		"fullDamageOnFailedDefense": false, "halveDefenseTotal": false, "postRoundSelfHpLoss": 0}
+		"fullDamageOnFailedDefense": false, "ignoreDefensePercent": 0, "postRoundSelfHpLoss": 0}
 
 
 ## 特殊攻击骰只用于战斗，地图检定仍使用常规骰子。
@@ -483,7 +483,7 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 	if attack.bonusDamageOnMaxRoll > 0 and attack_roll.sides in attack_roll.dice:
 		attack.bonusDamage += attack.bonusDamageOnMaxRoll
 		_log("逆鳞触发，攻击骰达到上限（%d 点），本次伤害 +%d。" % [attack_roll.sides, attack.bonusDamageOnMaxRoll])
-	# 每段攻击只比较一次。双方共用同一组总值，随后再处理防御减半或不抵扣。
+	# 每段攻击只比较一次。双方共用同一组总值，随后再计算实际抵扣。
 	var attack_stat := _stat(attacker, "attack")
 	var defense_stat := _stat(defender, "defense")
 	var totals := {"attackTotal": _roll_total(attack_stat, attack_roll, attack),
@@ -496,11 +496,11 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 	var defense_total := _emit_roll("defense", defender, defense_stat, defense_roll, defense)
 	var blocked := defense_total
 	var details := {}
-	# 幸运披风先比较原始攻防总值。里·鬼切将属性、骰点与本次修正合计后再折半。
+	# 幸运披风先比较原始攻防总值。里·鬼切只对剩余的防御总值向下取整。
 	if defense.fullDamageOnFailedDefense and defense_total < attack_total:
 		blocked = 0
-	elif attack.halveDefenseTotal:
-		blocked = floori(defense_total / 2.0)
+	elif attack.ignoreDefensePercent > 0:
+		blocked = floori(defense_total * (100 - attack.ignoreDefensePercent) / 100.0)
 		details.effectiveDefense = blocked
 		_log("里·鬼切触发，防御总值 %d，本次实际抵扣 %d。" % [defense_total, blocked])
 	var amount := maxi(0, maxi(0, attack_total - blocked) + int(attack.bonusDamage) - int(defense.damageReduction))

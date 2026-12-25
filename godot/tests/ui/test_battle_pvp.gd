@@ -113,11 +113,11 @@ func _test_oni_journal() -> void:
 	var events := [
 		{"id":1, "type":"attackRolled", "side":"a", "dice":[3], "base":8, "total":11},
 		{"id":2, "type":"defenseRolled", "side":"b", "dice":[3], "base":5, "flatBonus":1, "total":9},
-		{"id":3, "type":"battleDamage", "targetSide":"b", "amount":7, "effectiveDefense":4, "hpBefore":20, "hpAfter":13},
+		{"id":3, "type":"battleDamage", "targetSide":"b", "amount":8, "effectiveDefense":3, "hpBefore":20, "hpAfter":12},
 	]
 	journal.sync(1, A, {"a":"甲","b":"乙"}, events, {}, [], [], 1.0, 1)
 	check.call(journal.full_text().contains("防御总值 9 = 防御 5 + 骰点总值 3 + 修正 1")
-		and journal.hit.detail == "里·鬼切 · 攻击总值 11 − 实际抵扣 4 = 7", "战报保留原防御骰明细，按实际抵扣解释里·鬼切伤害")
+		and journal.hit.detail == "里·鬼切 · 攻击总值 11 − 实际抵扣 3 = 8", "战报保留原防御骰明细，按实际抵扣解释里·鬼切伤害")
 
 
 func _test_public_casts() -> void:
@@ -273,25 +273,28 @@ func _test_handover() -> void:
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": []})
 
 
-func _play_to_battle_end() -> void:
+func _play_to_battle_end(viewer := A) -> void:
 	state.phase = {"kind": "pvpPenalty", "penalty": {"winnerId": B, "loserId": A, "tileIndex": 1, "retreatSteps": 5, "resume": "turnComplete"}}
-	state.pvpPenaltyAmounts = {"gold": 14, "hp": 3}
+	state.pvpPenaltyAmounts = {"gold": 14, "hp": 5, "scroll": 1}
+	state.players[B].hp = state.players[B].maxHp - 5
 	state.players[B].scrolls = []
 	state.lastEvents = [
 		{"id": 5, "type": "battleDamage", "targetSide": "a", "hpBefore": 16, "hpAfter": 0, "amount": 16, "hpMax": 18},
 		{"id": 6, "type": "battleEnded", "battleKind": "pvp", "winnerSide": "b", "outcome": "pvpDecided"},
-		{"id": 7, "type": "narration", "text": "青岚需要选择代价。"},
+		{"id": 7, "type": "narration", "text": "白石选择战利品。"},
 	]
-	_broadcast(A)
+	_broadcast(viewer)
 	check.call(panel.is_visible_in_tree() and not outcome.visible, "killing blow holds battle over penalty")
 	main._process(main.playback.queue.remaining_ms() / 1000.0)
 	check.call(main.playback.queue.current_event().type == "battleEnded" and panel.visible and not outcome.visible, "battleEnded owns full slot")
 	check.call(not panel.side_a.attack_ring_visible and not panel.side_b.attack_ring_visible and not panel.side_a.is_attacking and not panel.side_b.is_attacking, "battleEnded clears the attack stance for both PvP seats")
-	check.call(main.audio.event_audio.latest.stream == main.audio.event_audio.DEFEAT, "losing PvP seat hears defeat")
+	var audio = main.audio.event_audio
+	check.call(audio.latest.stream == (audio.DEFEAT if viewer == A else audio.VICTORY), "相遇战音效按胜负区分")
 
 
 func _test_ending(skip: bool) -> void:
-	_play_to_battle_end()
+	_broadcast(B)
+	_play_to_battle_end(B)
 	main.playback_speed.button_pressed = true
 	if skip:
 		main._skip_playback()
@@ -301,60 +304,54 @@ func _test_ending(skip: bool) -> void:
 		check.call(is_equal_approx(main.playback.queue.remaining_ms(), 320.0), "a frame crossing out of combat keeps the selected speed")
 	main.playback_speed.button_pressed = false
 	check.call(not panel.visible and outcome.is_visible_in_tree(), "penalty revealed after battleEnded")
-	check.call(outcome.kicker.text == "相遇战代价" and outcome.title.text == "青岚选择交付"
-		and outcome.details.text == "白石获胜。败方已后退 5 格，双方生命已回溯，消耗的卷轴不返还。", "相遇战交付界面说明已后退的格数")
+	check.call(outcome.kicker.text == "相遇战结算" and outcome.title.text == "白石选择战利品"
+		and outcome.details.text == "青岚已后退 5 格。双方生命已回溯，消耗的卷轴不返还。"
+		and outcome.art.player.id == B and outcome.art.opponent.id == A, "胜者面板展示败退格数和正确的双方立绘")
 	if skip:
-		check.call(not outcome.loss.gold.disabled, "skip immediately unlocks penalty")
+		check.call(not outcome.loss.gold.disabled, "跳过演出后可立即领取")
 		outcome.loss.gold.pressed.emit()
 		_press(outcome.loss.confirm, {"type": "choosePvpPenalty", "choice": "gold"})
 		return
 	actions.clear()
-	for button: Button in [outcome.loss.confirm, outcome.loss.gold, outcome.loss.life, outcome.loss.scrolls._buttons["scroll-2"], outcome.loss.equipment._buttons["equipment-1"]]:
-		check.call(button.disabled, "penalty option locked during narration")
+	for button: Button in [outcome.loss.confirm, outcome.loss.gold, outcome.loss.life, outcome.loss.scroll]:
+		check.call(button.disabled, "旁白播放时不能领取")
 		button.pressed.emit()
-	check.call(actions.is_empty(), "locked penalty cannot dispatch")
+	check.call(actions.is_empty(), "锁定期间不提交战利品")
 	main._process(main.playback.queue.remaining_ms() / 1000.0)
 	_test_penalty_options()
 
 
 func _test_penalty_options() -> void:
 	var picker := outcome.loss
-	var card: Button = picker.scrolls._buttons["scroll-2"]
-	var gear: Button = picker.equipment._buttons["equipment-1"]
-	var choices := [{"choice":"gold"}, {"choice":"resource","resourceType":"scroll","instanceId":"scroll-2"},
-		{"choice":"resource","resourceType":"equipment","instanceId":"equipment-1"}, {"choice":"hp"}]
-	var buttons := [picker.gold, card, gear, picker.life]
-	check.call(picker.gold.text.contains("14 金币") and picker.life.text.contains("3 点生命") and picker.confirm.disabled,
-		"展示本次实际交付数额，未选时无法提交")
+	var choices := ["gold", "scroll", "hp"]
+	var buttons := [picker.gold, picker.scroll, picker.life]
+	check.call(picker.gold.accessibility_name.contains("14 金币") and picker.life.accessibility_name.contains("5 点生命") and picker.confirm.disabled
+		and picker.scroll.accessibility_name.contains("随机 1 张") and not picker.description.visible and not picker.list.visible and picker.scrolls._buttons.is_empty(),
+		"仅展示三种战利品，没有装备或指定卷轴选项")
 	for i in buttons.size():
-		if i == 2:
-			picker.gear_tab.pressed.emit()
 		actions.clear()
 		buttons[i].pressed.emit()
-		_broadcast(A)
-		check.call(actions.is_empty() and buttons[i].button_pressed and not picker.confirm.disabled, "重复广播保留代价，不提前提交")
-		if i == 2:
-			check.call(picker.description.text.contains("攻击 5 → 4"), "交出铁剑的实际攻击变化")
-		_press(picker.confirm, choices[i].merged({"type":"choosePvpPenalty"}))
-	state.players[A].gold = 0
-	state.pvpPenaltyAmounts.gold = 0
-	_broadcast(A)
-	check.call(not picker.gold.visible and picker.life.visible and picker.equipment._buttons["equipment-1"] == gear, "金币不足时只撤下金币选项")
-	state.players[A].gold = 70
-	state.pvpPenaltyAmounts = {"gold": 14, "hp": 0}
-	state.players[B].hp = state.players[B].maxHp
-	_broadcast(A)
-	check.call(not picker.life.visible and picker.gold.visible and picker.confirm.disabled and picker.scrolls._buttons["scroll-2"] == card,
-		"失效的生命选项清除确认并保留物品按钮")
-	for viewer: String in [B, C]:
-		_broadcast(viewer)
-		check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待青岚选择代价……" and not outcome.loss.visible and outcome.loss.scrolls._buttons.is_empty(), "winner and spectator see waiting only")
-		_check_private_text()
+		_broadcast(B)
+		check.call(actions.is_empty() and buttons[i].button_pressed and not picker.confirm.disabled, "重复广播保留选择，不提前领取")
+		_press(picker.confirm, {"type":"choosePvpPenalty","choice":choices[i]})
 	state.players[A].gold = 0
 	state.players[A].scrolls = []
-	state.players[A].equipment = []
-	state.playerDerived[A].attack = 4
+	state.pvpPenaltyAmounts = {"gold":0, "hp":3, "scroll":0}
+	_broadcast(B)
+	check.call(picker.gold.visible and picker.gold.disabled and picker.scroll.visible and picker.scroll.disabled
+		and not picker.life.disabled and picker.life.gain == "3 点生命", "金额不足或无牌时禁用，汲取显示实际点数")
+	state.players[A].gold = 70
+	state.pvpPenaltyAmounts = {"gold":14, "hp":0, "scroll":0}
+	state.players[B].hp = state.players[B].maxHp
+	_broadcast(B)
+	check.call(picker.life.visible and picker.life.disabled and picker.life.hint == "你已满血" and not picker.gold.disabled and picker.confirm.disabled,
+		"满血禁用汲取生命，清除已失效的选择")
+	for viewer: String in [A, C]:
+		_broadcast(viewer)
+		check.call(outcome.waiting.is_visible_in_tree() and outcome.waiting.text == "等待白石选择战利品……"
+			and not outcome.loss.visible and outcome.loss.scrolls._buttons.is_empty(), "败方和旁观者只能等待")
+	state.players[A].gold = 0
 	state.phase.penalty.merge({"waived": true, "waiveReason": "noPayable"})
 	state.erase("pvpPenaltyAmounts")
-	_broadcast(A)
-	check.call(not outcome.visible and outcome.options.get_child_count() == 0, "waived penalty has no payable modal")
+	_broadcast(B)
+	check.call(not outcome.visible and outcome.options.get_child_count() == 0, "败方只有装备时跳过领奖")

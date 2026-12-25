@@ -20,9 +20,9 @@ func _init(state: Dictionary, viewer: String, can_restart: bool) -> void:
 	match kind:
 		"pvpPenalty":
 			decision = state.phase.penalty
-			owner = decision.loserId
+			owner = decision.winnerId
 			if not decision.get("waived", false):
-				key = [kind, state.turn, decision.winnerId, owner, viewer]
+				key = [kind, state.turn, owner, decision.loserId, viewer]
 		"pveReward":
 			decision = state.phase.notice
 			owner = decision.playerId

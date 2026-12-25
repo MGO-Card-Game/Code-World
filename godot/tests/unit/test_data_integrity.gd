@@ -173,7 +173,7 @@ func _card_descriptions() -> void:
 		and c.equipment.stormstepBoots.description.contains("第 1 轮由你先攻"), "首颗骰和先攻")
 	check.call(c.equipment.oniBlade.rarity == "N" and c.equipment.oniBlade.description.contains("第三次进化为里·鬼切")
 		and not c.equipment.oniBlade.description.contains("精英") and not c.keywords.has("damageFloor")
-		and c.equipment.oniBladeAwakened.rarity == "PR" and c.equipment.oniBladeAwakened.description.contains("按对方防御总值的一半抵扣，向下取整"),
+		and c.equipment.oniBladeAwakened.rarity == "PR" and c.equipment.oniBladeAwakened.description.contains("无视对方 60% 的防御总值，剩余部分向下取整"),
 		"鬼切与里·鬼切分开登记，移除精英胜场和旧伤害下限")
 	check.call(c.equipment.oathkeeperCloak.description == "防御骰上限 +1。\n对方基础攻击高于自身基础防御时，本次防御总值 +3。",
 		"缄誓披风显示常驻骰面与条件防御加成")

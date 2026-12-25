@@ -33,9 +33,9 @@ static func dragon_fang_attack_start(c: Dictionary, parameters: Dictionary, _dat
 		c.grantBattleScroll.call(parameters.scroll)
 
 
-static func awakened_oni_before_roll(c: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+static func awakened_oni_before_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:
 	if c.dieKind == "attack":
-		c.modifiers.halveDefenseTotal = true
+		c.modifiers.ignoreDefensePercent = int(parameters.ignoreDefensePercent)
 
 
 static func shadowless_after_opposed_roll(c: Dictionary, parameters: Dictionary, _data: Dictionary) -> void:

@@ -237,15 +237,13 @@ func _lake_transfer() -> void:
 		and info.description.contains("湖中女神 · 武器攻击 +1") and info.description.contains("强化 3 次")
 		and not Catalog.equipment_info(evolved.kind).description.contains("湖中女神"), "进化后加成与铭刻保留，目录不变")
 	game._state.phase = {"kind":"pvpPenalty","penalty":{"winnerId":B,"loserId":A,"tileIndex":1,"resume":"turnComplete"}}
-	check.call(game.submit(A, {"type":"choosePvpPenalty","choice":"resource","resourceType":"equipment","instanceId":"w"})
-		and game.submit(B, {"type":"chooseEquipment","replaceInstanceId":"other"})
-		and game.view_for(A).playerDerived[A].attack == 5 and game.view_for(A).playerDerived[B].attack == 9,
-		"战败交付并替换后只有新持有者获得女神加成")
-	game._state.activePlayerId = B
-	game._state.players[B].position = tile.id
+	_reject(game, B, {"type":"choosePvpPenalty","choice":"resource","resourceType":"equipment","instanceId":"w"})
+	check.call(game.submit(B, {"type":"choosePvpPenalty","choice":"scroll"})
+		and game.view_for(A).playerDerived[A].attack == 9 and game.view_for(A).playerDerived[B].attack == 5,
+		"战败后女神加成、强化和铭刻仍归原持有者")
 	_visit(game)
-	check.call(game.submit(B, {"type":"sellEquipment","equipmentId":"w","accept":true})
-		and game._state.players[B].equipment.is_empty() and game.view_for(A).playerDerived[B].attack == 5,
+	check.call(game.submit(A, {"type":"sellEquipment","equipmentId":"w","accept":true})
+		and game._state.players[A].equipment.is_empty() and game.view_for(A).playerDerived[A].attack == 5,
 		"回收后武器的全部攻击修正失效")
 	var plain := {"kind":"sword","instanceId":"plain","lakeAttackBonus":1}
 	check.call(not Catalog.equipped_info(plain).forged and not Forge.enhancement_offer(plain, r).is_empty(),
@@ -270,15 +268,11 @@ func _evolution_transfer() -> void:
 	game._state.players[B].gold = 140
 	_visit(game)
 	check.call(game.submit(B, SWORD) and game.submit(B, LEAVE), "新持有者只需再强化一次")
+	var evolved: Dictionary = game._state.players[B].equipment[0]
+	check.call(evolved.kind == "oniBladeAwakened" and evolved.inscription == "might"
+		and game.view_for(A).playerDerived[B].attack == 8, "交易后进化保留强化和铭刻")
 	game._state.phase = {"kind":"pvpPenalty","penalty":{"winnerId":A,"loserId":B,"tileIndex":1,"resume":"turnComplete"}}
-	check.call(game.submit(B, {"type":"choosePvpPenalty","choice":"resource","resourceType":"equipment","instanceId":"w"})
-		and game._state.phase.kind == "equipmentChoice", "交付里·鬼切进入满槽选择")
-	var gold: int = game._state.players[A].gold
-	var declined := Game.EngineRules.game_reducer(game._state, {"type":"chooseEquipment"}, r, 0)
-	check.call(declined.players[A].gold == gold + 60 and declined.players[A].equipment == [fresh], "放弃交来的里·鬼切按 PR 半价回收")
-	check.call(game.submit(A, {"type":"chooseEquipment","replaceInstanceId":"other"}) and game._state.players[A].gold == gold + 10
-		and game._state.players[A].equipment[0].inscription == "might" and game.view_for(B).playerDerived[A].attack == 8
-		and game.view_for(B).playerDerived[B].attack == 5, "接受里·鬼切只回收旧 N 武器，进化和铭刻不丢失")
+	_reject(game, A, {"type":"choosePvpPenalty","choice":"equipment","instanceId":"w"})
 
 
 func _evolution_network() -> void:
@@ -380,13 +374,9 @@ func _transfer() -> void:
 		and game.view_for(A).playerDerived[A].attack == 5 and game.view_for(B).playerDerived[B].attack == 7,
 		"交易转移原装备与效果，卖方失去加成")
 	s = game._state
-	s.players[A].equipment.append({"kind":"sword","instanceId":"old"})
 	s.phase = {"kind":"pvpPenalty","penalty":{"winnerId":A,"loserId":B,"tileIndex":1,"resume":"turnComplete"}}
-	check.call(game.submit(B, {"type":"choosePvpPenalty","choice":"resource","resourceType":"equipment","instanceId":"w"})
-		and game._state.phase.kind == "equipmentChoice" and game._state.phase.choice.offered == item
-		and game.submit(A, {"type":"chooseEquipment","replaceInstanceId":"old"}) and item in game._state.players[A].equipment
-		and game.view_for(A).playerDerived[A].attack == 7 and game.view_for(B).playerDerived[B].attack == 5,
-		"对战交付与满槽替换保留铭刻和强化")
+	_reject(game, B, {"type":"choosePvpPenalty","choice":"resource","resourceType":"equipment","instanceId":"w"})
+	_reject(game, A, {"type":"choosePvpPenalty","choice":"resource","resourceType":"equipment","instanceId":"w"})
 
 
 func _network() -> void:

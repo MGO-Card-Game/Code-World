@@ -523,7 +523,8 @@ func _evolution_caption(revealed: bool) -> void:
 	else:
 		preview.add_theme_color_override("font_color", Palette.RARITY_LINE[receipt.toRarity])
 		preview.text = "%s → %s   %s" % [receipt.fromRarity, receipt.toRarity, _rules.equipment[_gear.weapon.kind].name]
-		detail.text = "累计%s  ·  攻击时按对方防御总值的一半抵扣，向下取整" % Catalog.enhancement_text("weapon", receipt.enhanceLevel)
+		detail.text = "累计%s  ·  %s" % [Catalog.enhancement_text("weapon", receipt.enhanceLevel),
+			Catalog.equipment_info(_gear.weapon.kind).description]
 
 
 func _confirm() -> void:

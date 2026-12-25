@@ -14,7 +14,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 - 房主可以创建 2–4 人房间，玩家凭房间码加入。等待页显示在线状态，断线后客户端会用原玩家身份尝试回到座位。
 - Godot 已覆盖对局的 28 种阶段，含等待未登顶玩家回座。玩家可在三阶段棋盘移动，点地图节点指定步行或传送的落点，处理相遇、交易、地图事件、宝箱、赐福、商店、铁匠铺和赌场。
 - 停在泉水格后，点击棋盘中央的骰子，按点数加 4 恢复 5～10 点生命，最多回满。泉水骰不消耗移动骰。
-- 战斗支持 PvE/PvP 选牌或直接掷骰，显示先攻、攻守骰、伤害和生命值，并能处理战利品、战败代价、首领挑战和全员登顶结算。点头像展开旅者信息卡，点守关门查看首领情报。
+- 战斗支持 PvE/PvP 选牌或直接掷骰，显示先攻、攻守骰、伤害和生命值，并能处理战利品、败退、首领挑战和全员登顶结算。点头像展开旅者信息卡，点守关门查看首领情报。
 - 底栏按本机房主或房间服发来的事件顺序播放旁白。棋子、生命、金币和新获得的手牌在相应事件播到时更新。重复广播会按事件 ID 去重。
 - 右上角的双箭头显示 1× 或 2×。[掷骰和走格](../docs/work-orders/reference/wo15.5/travel-960x540.png)、[战斗](../docs/work-orders/reference/wo15.5/battle/guard-960x540.png)、旁白、换手和[领奖](../docs/work-orders/reference/wo15.5/reward-speed-960x540.png)共用同一倍率，中途切换会从当前进度继续。选牌、决定和领奖仍需本人操作。
 - **联机时由入座顺序中首位在线且未登顶的旅者切换倍速。** 开局沿用房主上次的选择。房主离开或登顶后，调速权自动交接，房间倍率不变。离房后恢复各自的本机偏好。按 Esc 跳过发牌、走格等演出只影响自己的画面。
@@ -64,7 +64,7 @@ WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为�
 
 敌人由 `--enemy` 指定单怪规格，可加 `--preserve-accents` 保留眼睛、毒滴和雷羽等小面积亮色。看守者飞龙按完整轮廓居中，地面怪按脚部居中。[阶段二原始参数](../docs/work-orders/reference/wo12/stage2-prompts.json) · [飞龙对照](../docs/work-orders/reference/wo12/stage2-wyvern-fit.png)
 
-[高频图标](assets/icons/)中，8 种词条、霜冻与崩解使用 16×16 原图，4 类装备使用 24×24 原图。`--group categories` 仍按 4 列 2 行切分原稿，只导出首行的四件装备图标。[狡黠的](assets/icons/affix_cunning.png)和 [12×12 金锤](assets/icons/forged.png)分别用 `--group cunning` 和 `--group forged` 从单图生成。卷轴角标取自 [sprites](assets/sprites/) 下的剑、盾、心、骰子、卷轴和骷髅六种 12×12 图标。背包空槽使用装备分类小图。装备领奖、穿戴、商栈货架、购物入包、交易、交付、装备取舍和终局战绩共用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。战利品总览使用原尺寸图标，单件领奖时按整数倍放大到 96×96，保留稀有度光晕和星芒。缺图时回退到分类图。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
+[高频图标](assets/icons/)中，8 种词条、霜冻与崩解使用 16×16 原图，4 类装备使用 24×24 原图。`--group categories` 仍按 4 列 2 行切分原稿，只导出首行的四件装备图标。[狡黠的](assets/icons/affix_cunning.png)和 [12×12 金锤](assets/icons/forged.png)分别用 `--group cunning` 和 `--group forged` 从单图生成。卷轴角标取自 [sprites](assets/sprites/) 下的剑、盾、心、骰子、卷轴和骷髅六种 12×12 图标。背包空槽使用装备分类小图。装备领奖、穿戴、商栈货架、购物入包、交易、装备取舍和终局战绩共用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。战利品总览使用原尺寸图标，单件领奖时按整数倍放大到 96×96，保留稀有度光晕和星芒。缺图时回退到分类图。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
 
 ```powershell
 python scripts/art/pixelize_asset.py sprite raw-traveler.png traveler.png --size 80 --baseline 77 --height 68 --outline --accent "#55bde8"
@@ -144,9 +144,9 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 手牌栏和档案共用 [map_scroll_use.gd](scripts/client/ui/board/map_scroll_use.gd) 中的操作分类。新增沿用已有效果的牌时，无需按牌名增加分支。新增选点效果时，在该文件补充落点和动作参数的映射，并在[移动牌测试](tests/ui/test_map_scroll_and_inspect_ui.gd)覆盖可达范围与提交动作。
 
-### 交付、成长和结算
+### 战利品、成长和结算
 
-- 相遇战落败时，保留全部赐福，最多后退 5 格，退到本阶段营地即停。已在营地时留在原地，照常选择支付金币、转移生命或交出一件物品。后退不触发落点，行动玩家战败时也跳过原格。卷轴和装备分栏查看，选中装备可预览交出后的属性。点「确认交付」才会提交。被缴械时，由目标玩家选中一张卷轴，再点「确认弃牌」。
+- 相遇战和决斗契约结束后，败方最多后退 5 格，退到本阶段营地即停。双方保留装备和赐福。胜方可掠夺对方 20% 金币（向下取整）、随机夺取 1 张常驻卷轴或汲取最多 5 点生命，选一项后点「确认领取」。不可用的选项置灰，无可选项时自动跳过。后退不触发落点，行动玩家战败时也跳过原格。被缴械时，由目标玩家选中一张卷轴，再点「确认弃牌」。
 - 装备槽满时，悬停或按 Tab 聚焦「替换」或「放弃新装备」，可查看回收金币及属性变化。回收金额计入点石成金的加成。
 - 赌场的扇区和概率表共用规则中的奖池权重。转盘按房主返回的结果停下，跟随演出倍速，按 Esc 可跳过。若装备槽已满，处理完装备取舍后直接领奖。
 - 首领入口会列出技能、挑战进度和购买钥匙后的余额。击败前两位首领后，选择一张永久成长卡即可生效。
@@ -191,7 +191,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 [开箱](../docs/work-orders/reference/wo13/reward-chest.png)、[事件奖励](../docs/work-orders/reference/wo18/campfire-960x540.png)、赐福和转盘结果共用领奖布局。地图事件使用压暗的场景插画做背景。卷轴直接显示两倍手牌，保留原插图、牌名、分类角标和稀有度。所有席位都能查看奖励，领取和取舍由对应玩家操作。「拿来主义」向全桌展示本次拿走的卷轴及其来源，交牌者可通过「来自你」认出自己的牌，回座后也能查看。装备、赐福和金币用独立图标展示。需要替换时，[现有物品和新物品并排对照](../docs/work-orders/reference/wo13/reward-blessing-choice.png)，操作按钮对应上方的物品。
 
-「搜刮」和相遇战交付卷轴时，全桌都会看到本次转移的牌面、交牌人和收牌人。演出结束后自动继续，回座后可在手记查到牌名和双方。交易会一并移交报价列出的所有物品，手记记录实际成交内容。
+「搜刮」和相遇战随机夺取卷轴时，全桌都会看到本次转移的牌面、交牌人和收牌人。演出结束后自动继续，回座后可在手记查到牌名和双方。交易会一并移交报价列出的所有物品，手记记录实际成交内容。
 
 奖励多时用滚轮或 Page Up / Page Down 翻看。Esc 可跳过演出，之后仍需确认领取。点「暂时隐藏」可回到棋盘检查背包，再从棋盘或档案恢复原来的结果。商栈购买、复制卷轴等直接入包的物品只在演出期间展示，结束后自动返回。营地旅商在新卡面下方保留继续购买和离开的操作。
 

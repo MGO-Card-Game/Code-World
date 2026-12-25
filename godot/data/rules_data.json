@@ -3383,7 +3383,9 @@
       "source": "content/equipment/weapons.ts#equipment.oldKnightSword.effects.afterRoll"
     },
     "equipment.oniBladeAwakened.effects.beforeRoll": {
-      "parameters": {},
+      "parameters": {
+        "ignoreDefensePercent": 60
+      },
       "source": "res://scripts/shared/rules/content/equipment_weapons.gd"
     },
     "equipment.parryShield.effects.beforeDamage": {
@@ -3896,7 +3898,7 @@
     "battleLog": 8,
     "defeatDivisor": 2,
     "history": 12,
-    "hpTransfer": 3,
+    "hpTransfer": 5,
     "maxAttacksPerRound": 4,
     "minimumDie": 2,
     "movementDie": 6,

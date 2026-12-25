@@ -1,6 +1,6 @@
 extends VBoxContainer
 
-## 交易可多选；交付和缴械由外层统一管理单选。
+## 交易可多选；缴械由外层统一管理单选。
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")

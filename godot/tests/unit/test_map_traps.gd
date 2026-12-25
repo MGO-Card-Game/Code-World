@@ -281,7 +281,7 @@ func _encounter() -> void:
 			and game._state.phase.battle.hpA == 14, "爆裂扣血先于 PvP 开场")
 		var s := game._state
 		Pve.finish_battle(s, s.players[A], s.phase.battle, "a" if win else "b", "", r)
-		check.call(game.submit(B if win else A, {"type":"choosePvpPenalty","choice":"gold"})
+		check.call(game.submit(A if win else B, {"type":"choosePvpPenalty","choice":"gold"})
 			and game._state.players[A].hp == 14 and game._state.traps.keys() == ["3"]
 			and game._state.phase.kind == ("springRoll" if win else "turnComplete"),
 			"败退不触发陷阱，回溯不恢复陷阱扣血，仅落地者胜利时继续原格")

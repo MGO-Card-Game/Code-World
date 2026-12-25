@@ -179,12 +179,8 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 				_offer({"type":"chooseEncounterIntent", "side":side, "intent":"battle"})
 		"tradeOffer": _trade(state, p.trade)
 		"pvpPenalty":
-			var loser: Dictionary = state.players[p.penalty.loserId]
-			for kind: String in ["scroll", "equipment"]:
-				for item in (loser.scrolls if kind == "scroll" else loser.equipment):
-					_offer({"type":"choosePvpPenalty", "choice":"resource", "resourceType":kind, "instanceId":item.instanceId})
-			_offer({"type":"choosePvpPenalty", "choice":"gold"})
-			_offer({"type":"choosePvpPenalty", "choice":"hp"})
+			for choice: String in ["scroll", "gold", "hp"]:
+				_offer({"type":"choosePvpPenalty", "choice":choice})
 		"equipmentChoice": _equipment(state, p.choice, {"type":"chooseEquipment"})
 		"blessingChoice":
 			_offer({"type":"chooseBlessing", "replace":false})

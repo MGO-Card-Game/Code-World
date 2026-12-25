@@ -251,8 +251,8 @@ func _transfer() -> void:
 						Resources.grant_scroll(state, state.players[B], r, "guard")
 				Pve.start_battle(state, state.players[A], "pvp", B, r)
 				Pve.finish_battle(state, state.players[A], state.phase.battle, "b", "", r)
-				check.call(game.submit(A, {"type":"choosePvpPenalty", "choice":"resource", "resourceType":"scroll", "instanceId":"x"}),
-					"PvP 败者可以交付虚弱")
+				check.call(game.submit(B, {"type":"choosePvpPenalty", "choice":"scroll"}),
+					"PvP 随机夺牌可能抽中虚弱")
 				if method == "overflow":
 					var id: String = state.players[B].scrolls.front().instanceId
 					check.call(game._state.phase.kind == "handOverflow" and game.view_for(A).playerDerived[B].attack == 5

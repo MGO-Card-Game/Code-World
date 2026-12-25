@@ -86,7 +86,7 @@ func _enhancement(item: Dictionary, rules: Dictionary) -> void:
 		preview_rarity = offer.toRarity
 		if evolves:
 			speech = "最后一锤，唤醒刀中之鬼。"
-			detail = "进化后累计%s，攻击时按对方防御总值的一半抵扣，向下取整。保留铭刻。" % bonus
+			detail = "进化后累计%s。%s保留铭刻。" % [bonus, Catalog.equipment_info(offer.item.kind).description]
 		else:
 			detail = "第 %d 次强化后累计%s。第三次强化时进化为里·鬼切。" % [offer.item.enhanceLevel, bonus]
 	else:

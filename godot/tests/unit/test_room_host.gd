@@ -314,11 +314,11 @@ func _overlapping_timeouts() -> void:
 	check.call(settled.players[B].gold == 120 and settled.players[C].gold == 80 and settled.activePlayerId == A
 		and settled.phase.kind == "awaitingRoll", "多人同时超时按实际截止顺序判负和交接")
 	sim.advance(30000)
-	check.call(sim.host.snapshot() == settled, "两人先后超时不重复支付代价")
+	check.call(sim.host.snapshot() == settled, "两人先后超时不重复领取战利品")
 	sim.reconnect("c", "c2")
 	sim.reconnect("b", "b2")
 	check.call(sim.rooms.c2.state.lastEvents.is_empty() and sim.rooms.b2.state.lastEvents.is_empty()
-		and sim.rooms.a.state.unavailablePlayerIds.is_empty(), "两人先后回座没有旧战斗和支付演出")
+		and sim.rooms.a.state.unavailablePlayerIds.is_empty(), "两人先后回座没有旧战斗和领奖演出")
 
 
 func _encounter_intents() -> void:
@@ -465,8 +465,12 @@ func _battle() -> void:
 		"旧连接的选择已过期，回座后能重新选牌")
 	sim.host.disconnect_peer("back")
 	sim.advance(30000)
-	check.call(sim.host.snapshot().phase.kind == "turnComplete" and sim.host.snapshot().players[B].gold == 80
-		and sim.host.snapshot().players[B].position == 27, "PvP 超时败方后退五格并支付一次代价")
+	check.call(sim.host.snapshot().phase.kind == "pvpPenalty" and game.current_actor() == A
+		and sim.host.snapshot().players[B].gold == 100 and sim.host.snapshot().players[B].position == 27,
+		"败方超时后退五格，在线胜者仍可选择战利品")
+	check.call(sim.act("a", {"type":"choosePvpPenalty","choice":"gold"}).is_empty()
+		and sim.host.snapshot().phase.kind == "turnComplete" and sim.host.snapshot().players[B].gold == 80,
+		"胜者确认后才转移金币")
 	sim = _encounter()
 	sim.act("a", {"type":"chooseEncounterIntent", "side":"a", "intent":"battle"})
 	var other := sim.request("b", {"type":"submitScrollChoice", "side":"b"})
@@ -591,15 +595,15 @@ func _pvp_scroll_payment() -> void:
 	state.activePlayerId = B
 	state.phase = {"kind":"pvpPenalty", "penalty":{"winnerId":B, "loserId":A, "tileIndex":1, "resume":"turnComplete"}}
 	var payment := {"instanceId":"payment", "kind":"guard"}
-	state.players[A].scrolls = [{"instanceId":"spare", "kind":"dragonStrike"}, payment]
+	state.players[A].scrolls = [payment]
 	while not Resources.Hand.full(state.players[B], sim.host._game._data):
 		Resources.grant_scroll(state, state.players[B], sim.host._game._data, "might")
 	sim.host._broadcast()
 	check.call(sim.rooms.c.state.players[A].scrolls == state.players[A].scrolls
-		and not sim.act("c", {"type":"choosePvpPenalty","choice":"resource","resourceType":"scroll","instanceId":"payment"}).is_empty(),
-		"相遇战确认前手牌公开，但旁观者不能替败者选牌")
-	check.call(sim.act("a", {"type":"choosePvpPenalty", "choice":"resource", "resourceType":"scroll",
-		"instanceId":payment.instanceId}).is_empty(), "败方确认交付指定卷轴")
+		and not sim.act("c", {"type":"choosePvpPenalty","choice":"scroll"}).is_empty()
+		and not sim.act("a", {"type":"choosePvpPenalty","choice":"scroll"}).is_empty(),
+		"败方与旁观者不能代替胜者夺牌")
+	check.call(sim.act("b", {"type":"choosePvpPenalty","choice":"scroll"}).is_empty(), "胜者选择随机夺牌")
 	_check_public_transfer(sim, "pvpPenalty", payment)
 	check.call(sim.rooms.b.state.phase.kind == "handOverflow" and sim.rooms.b.state.phase.choice.cards == [payment]
 		and not sim.rooms.c.state.phase.choice.has("cards"), "交付结果公开，满手取舍只交给胜者")

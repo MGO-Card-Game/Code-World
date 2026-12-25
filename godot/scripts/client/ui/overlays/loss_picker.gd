@@ -1,27 +1,24 @@
 extends VBoxContainer
 
-## 代价和弃牌均先在本地单选。只有明确确认后才向房主发送原有动作。
+## 战利品和弃牌均先在本地单选。只有明确确认后才向房主发送动作。
 signal confirmed(action: Dictionary)
 
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
-const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
+const Journey = preload("res://scripts/client/ui/art/journey_art.gd")
+const Spark = preload("res://scripts/client/ui/art/pixel_sparks.gd")
 const Choices = preload("res://scripts/client/ui/common/item_choices.gd")
-const Preview = preload("res://scripts/client/ui/overlays/equipment_preview.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 
-var gold := Button.new()
-var life := Button.new()
+var gold := LootCard.new("掠夺金币", "purse", Palette.GOLD)
+var scroll := LootCard.new("夺取卷轴", "mystery", Palette.ARCANE)
+var life := LootCard.new("汲取生命", "maxHp", Palette.DANGER)
 var list := ScrollContainer.new()
 var scrolls := Choices.new("卷轴", true)
-var equipment := Choices.new("装备", true)
 var description := Label.new()
 var confirm := Button.new()
-var _payments := HBoxContainer.new()
-var _tabs := HBoxContainer.new()
-var cards_tab := Button.new()
-var gear_tab := Button.new()
-var _gear_page := false
+var _rewards := HBoxContainer.new()
+var _buttons := {"gold":gold, "scroll":scroll, "hp":life}
 var _offers := {}
 var _selected := ""
 var _locked := false
@@ -29,40 +26,81 @@ var _discard := false
 var _hovered: Button
 
 
+class LootCard extends Button:
+	var caption: String
+	var picture: Texture2D
+	var tone: Color
+	var gain: String
+	var hint: String
+
+	func _init(title: String, art: String, accent: Color) -> void:
+		caption = title
+		picture = Art.icon(art)
+		tone = accent
+		toggle_mode = true
+		size_flags_horizontal = SIZE_EXPAND_FILL
+		custom_minimum_size.y = 220
+		texture_filter = TEXTURE_FILTER_NEAREST
+		var empty := StyleBoxEmpty.new()
+		for mode in ["normal", "pressed", "hover", "hover_pressed", "disabled"]:
+			add_theme_stylebox_override(mode, empty)
+
+	func present(value: String, note: String) -> void:
+		gain = value
+		hint = note
+		accessibility_name = caption + " · " + gain
+		accessibility_description = hint
+		queue_redraw()
+
+	func _draw() -> void:
+		var active := not disabled and (is_hovered() or has_focus(true))
+		var selected := button_pressed
+		var accent := Palette.BUTTON_DISABLED_TEXT if disabled else tone
+		var line := Palette.GOLD_BRIGHT if selected else (accent if active else accent.darkened(0.40))
+		var fill := Palette.FIELD_BG.lerp(accent, 0.20 if selected or active else 0.09)
+		var rect := Rect2(0, 8, size.x, size.y - 18)
+		draw_style_box(Palette.pixel_box(fill, line, 0, Palette.INK), rect)
+		if selected:
+			draw_rect(rect.grow(-7), Palette.GOLD, false, 2)
+		var center := floorf(size.x / 2)
+		var point := Vector2(center, floorf(rect.get_center().y) - 12)
+		var ink := Palette.MUTED if disabled else Palette.TEXT
+		Journey.text(self, caption, Vector2(center, rect.position.y + 33), ink, 24)
+		if not disabled:
+			for i in range(10, 0, -1):
+				draw_circle(point, 14 + i * 4, Color(accent, 0.048 if selected or active else 0.028))
+			for offset: Vector2 in [Vector2(-54, -22), Vector2(47, -35), Vector2(57, 14), Vector2(-46, 30)]:
+				Spark.star(self, point + offset, 5 if selected else 3, accent)
+		draw_texture_rect(picture, Rect2(point - Vector2(48, 48), Vector2(96, 96)), false,
+			Color(1, 1, 1, 0.32 if disabled else 1.0))
+		var y := rect.end.y - 80
+		for side: int in [-1, 1]:
+			draw_rect(Rect2(center + (10 if side > 0 else -58), y, 48, 2), line)
+		Spark.diamond(self, Vector2(center, y + 1), 5, accent)
+		Journey.text(self, gain, Vector2(center, y + 27), accent, 24 if gain.length() <= 8 else 12, int(size.x) - 18)
+		Journey.text(self, hint, Vector2(center, y + 56), ink, 12, int(size.x) - 18)
+
+
 func _init() -> void:
 	hide()
 	size_flags_vertical = SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 7)
-	add_child(_payments)
-	for button: Button in [gold, life]:
-		_payments.add_child(button)
-		Palette.style_tab_button(button)
-		button.custom_minimum_size.y = 46
-		button.size_flags_horizontal = SIZE_EXPAND_FILL
-		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	gold.icon = Art.icon("purse")
-	life.icon = Sprites.scaled("heart", 24)
-	gold.pressed.connect(_select.bind("gold"))
-	life.pressed.connect(_select.bind("hp"))
-	add_child(_tabs)
-	for tab: Button in [cards_tab, gear_tab]:
-		_tabs.add_child(tab)
-		Palette.style_tab_button(tab)
-		tab.custom_minimum_size = Vector2(128, 26)
-		tab.pressed.connect(_page.bind(tab == gear_tab))
+	_rewards.size_flags_vertical = SIZE_EXPAND_FILL
+	_rewards.add_theme_constant_override("separation", 10)
+	add_child(_rewards)
+	for key: String in _buttons:
+		var button: Button = _buttons[key]
+		_rewards.add_child(button)
+		button.pressed.connect(_select.bind(key))
 	list.follow_focus = true
 	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	list.size_flags_vertical = SIZE_EXPAND_FILL
 	list.get_v_scroll_bar().value_changed.connect(_scrolled, CONNECT_DEFERRED)
 	add_child(list)
-	var groups := VBoxContainer.new()
-	groups.size_flags_horizontal = SIZE_EXPAND_FILL
-	groups.add_theme_constant_override("separation", 8)
-	list.add_child(groups)
-	for group: Choices in [scrolls, equipment]:
-		groups.add_child(group)
-		group.picked.connect(_select)
-		group.preview.connect(_preview)
+	scrolls.size_flags_horizontal = SIZE_EXPAND_FILL
+	list.add_child(scrolls)
+	scrolls.picked.connect(_select)
+	scrolls.preview.connect(_preview)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	description.custom_minimum_size.y = 58
@@ -83,71 +121,56 @@ func _init() -> void:
 func clear() -> void:
 	hide()
 	_selected = ""
-	_gear_page = false
 	_hovered = null
 	_offers.clear()
-	for group: Choices in [scrolls, equipment]:
-		group.set_cards([])
+	scrolls.set_cards([])
 	list.scroll_vertical = 0
 	description.text = ""
 	confirm.text = ""
 	confirm.disabled = true
 
 
-func present(player: Dictionary, amounts: Dictionary, choice: Dictionary, locked: bool) -> void:
+func present_discard(player: Dictionary, choice: Dictionary, locked: bool) -> void:
 	show()
-	_discard = choice.has("candidateIds")
+	_discard = true
 	_locked = locked
+	_rewards.hide()
+	description.show()
+	list.show()
 	_offers.clear()
 	var cards: Array = player.scrolls.filter(func(item: Dictionary) -> bool:
-		return not item.get("hidden", false) and (not _discard or item.instanceId in choice.candidateIds))
-	var gear: Array = [] if _discard else player.equipment
+		return not item.get("hidden", false) and item.instanceId in choice.candidateIds)
 	scrolls.set_cards(cards)
-	equipment.set_cards(gear)
-	_tabs.visible = not _discard and not (cards.is_empty() and gear.is_empty())
-	cards_tab.text = "卷轴  ·  %d" % cards.size()
-	gear_tab.text = "装备  ·  %d" % gear.size()
-	cards_tab.disabled = cards.is_empty()
-	gear_tab.disabled = gear.is_empty()
-	_page(not gear.is_empty() and (_gear_page or cards.is_empty()))
-	for item: Dictionary in cards + gear:
-		var is_gear := equipment._buttons.has(item.instanceId)
-		var button: Button = (equipment if is_gear else scrolls)._buttons[item.instanceId]
-		var action := {"type":"chooseScrollDiscard", "instanceId":item.instanceId} if _discard else {
-			"type":"choosePvpPenalty", "choice":"resource", "instanceId":item.instanceId,
-			"resourceType":"equipment" if is_gear else "scroll"}
-		_offers[item.instanceId] = {"name": button.accessibility_name, "action": action,
-			"description": button.accessibility_description, "delta": Preview.describe(player, item) if is_gear else ""}
-	var cost := int(amounts.get("gold", 0))
-	var hp := int(amounts.get("hp", 0))
-	gold.visible = cost > 0
-	life.visible = hp > 0
-	_payments.visible = gold.visible or life.visible
-	if gold.visible:
-		var rate: int = Rules.load_rules().economy.pvpTransferPercent
-		_payment(gold, "gold", "支付 %d 金币（%d%%）" % [cost, rate], "金币 %d → %d" % [player.gold, player.gold - cost])
-	if life.visible:
-		_payment(life, "hp", "转移 %d 点生命" % hp, "生命 %d → %d" % [player.hp, player.hp - hp])
-	if not _offers.has(_selected):
-		_selected = ""
+	for item: Dictionary in cards:
+		var button: Button = scrolls._buttons[item.instanceId]
+		_offers[item.instanceId] = {"name":button.accessibility_name, "description":button.accessibility_description,
+			"action":{"type":"chooseScrollDiscard", "instanceId":item.instanceId}}
 	_sync()
 
 
-func _page(gear: bool) -> void:
-	if _gear_page != gear:
-		list.scroll_vertical = 0
-		_preview(null)
-	_gear_page = gear
-	cards_tab.set_pressed_no_signal(not gear)
-	gear_tab.set_pressed_no_signal(gear)
-	scrolls.visible = not gear and not cards_tab.disabled
-	equipment.visible = gear
+func present_loot(winner: Dictionary, loser: Dictionary, amounts: Dictionary, locked: bool) -> void:
+	show()
+	_discard = false
+	_locked = locked
+	list.hide()
+	description.hide()
+	_rewards.show()
+	_offers.clear()
+	var coins := int(amounts.gold)
+	var hp := int(amounts.hp)
+	var rate: int = Rules.load_rules().economy.pvpTransferPercent
+	_reward("gold", coins > 0, "%d 金币" % coins, "对方金币的 %d%%" % rate if coins else "对方金币不足")
+	_reward("scroll", amounts.scroll > 0, "随机 1 张", "对方有 %d 张手牌" % loser.scrolls.size() if amounts.scroll else "对方没有卷轴")
+	_reward("hp", hp > 0, "%d 点生命" % hp, "生命 %d → %d" % [winner.hp, winner.hp + hp] if hp
+		else ("你已满血" if winner.hp == winner.maxHp else "对方仅剩 1 点生命"))
+	_sync()
 
 
-func _payment(button: Button, key: String, caption: String, delta: String) -> void:
-	button.text = caption + "\n" + delta
-	_offers[key] = {"name": caption, "description": delta, "delta": "",
-		"action": {"type":"choosePvpPenalty", "choice":key}}
+func _reward(key: String, available: bool, value: String, hint: String) -> void:
+	var card: LootCard = _buttons[key]
+	card.present(value if available else "不可领取", hint)
+	if available:
+		_offers[key] = {"name":card.caption, "action":{"type":"choosePvpPenalty", "choice":key}}
 
 
 func _select(id: String) -> void:
@@ -158,17 +181,22 @@ func _select(id: String) -> void:
 
 
 func _sync() -> void:
-	gold.disabled = _locked
-	life.disabled = _locked
-	gold.set_pressed_no_signal(_selected == "gold")
-	life.set_pressed_no_signal(_selected == "hp")
-	scrolls.mark_only(_selected, _locked)
-	equipment.mark_only(_selected, _locked)
+	if not _offers.has(_selected):
+		_selected = ""
+	if _discard:
+		scrolls.mark_only(_selected, _locked)
+	else:
+		for key: String in _buttons:
+			var button: Button = _buttons[key]
+			button.disabled = _locked or not _offers.has(key)
+			button.mouse_default_cursor_shape = CURSOR_ARROW if button.disabled else CURSOR_POINTING_HAND
+			button.set_pressed_no_signal(_selected == key)
 	confirm.disabled = _locked or _selected.is_empty()
-	confirm.text = "确认弃牌" if _discard else "确认交付"
+	confirm.text = "确认弃牌" if _discard else "确认领取"
 	if not _selected.is_empty():
 		confirm.text += "    ·    " + str(_offers[_selected].name)
-	_preview(null)
+	if _discard:
+		_preview(null)
 
 
 func _scrolled(_value: float) -> void:
@@ -182,19 +210,19 @@ func _scrolled(_value: float) -> void:
 
 
 func _preview(button: Button) -> void:
+	if not _discard:
+		return
 	_hovered = button
 	var key := _selected
 	if button != null:
-		key = equipment._buttons.find_key(button) if equipment.is_ancestor_of(button) else scrolls._buttons.find_key(button)
+		key = scrolls._buttons.find_key(button)
 	if not _offers.has(key):
-		description.text = "选择一张卷轴，确认后弃掉。" if _discard else "任选一种代价。交付的卷轴全桌可见。选择装备可预览交出后的属性。"
+		description.text = "选择一张卷轴，确认后弃掉。"
 		description.add_theme_color_override("font_color", Palette.PARCHMENT_MUTED)
 		return
 	var offer: Dictionary = _offers[key]
 	description.add_theme_color_override("font_color", Palette.PARCHMENT_INK)
 	description.text = "%s    ·    %s" % [offer.name, offer.description]
-	if not offer.delta.is_empty():
-		description.text += "\n交出后    " + str(offer.delta)
 
 
 func _confirm() -> void:

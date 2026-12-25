@@ -35,11 +35,11 @@ func _test_dock_permissions() -> void:
 func _test_outcomes() -> void:
 	var phases := _phase_fixtures()
 	var view := {"phase":phases.pvpPenalty, "turn":7}
-	var penalty := OutcomeView.new(view, A, false)
-	check.call(penalty.key == ["pvpPenalty", 7, B, A, A] and penalty.mine and not penalty.reward_layout,
-		"相遇战代价按胜方、败方和本席区分")
+	var penalty := OutcomeView.new(view, B, false)
+	check.call(penalty.key == ["pvpPenalty", 7, B, A, B] and penalty.mine and not penalty.reward_layout,
+		"战利品按胜方、败方和本席区分")
 	view.phase.penalty.waived = true
-	check.call(OutcomeView.new(view, A, false).key.is_empty(), "免除代价没有待办")
+	check.call(OutcomeView.new(view, A, false).key.is_empty(), "无战利品时没有待办")
 	view.phase = phases.pveReward
 	view.phase.notice.revealAfterEventId = 17
 	var reward := OutcomeView.new(view, B, false)

@@ -5,6 +5,7 @@ const MapEvents = preload("res://scripts/shared/rules/map_events.gd")
 const Casino = preload("res://scripts/shared/rules/casino.gd")
 const Stages = preload("res://scripts/shared/rules/stages.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
+const PvpPenalty = preload("res://scripts/shared/rules/pvp_penalty.gd")
 const PveRewards = preload("res://scripts/shared/rules/pve_rewards.gd")
 const State = preload("res://scripts/shared/rules/state.gd")
 
@@ -23,7 +24,7 @@ static func current_actor(state: Dictionary) -> String:
 			return phase.encounter.aPlayerId if phase.encounter.choiceA.status == "pending" else phase.encounter.bPlayerId
 		"tradeOffer": return phase.trade.toId
 		"blessingChoice": return phase.choice.winnerId
-		"pvpPenalty": return phase.penalty.loserId
+		"pvpPenalty": return phase.penalty.winnerId
 		"pveReward", "treasureReward", "blessingReward", "mapEventNotice": return phase.notice.playerId
 		"shop": return phase.shop.playerId
 		"forge": return phase.forge.playerId
@@ -79,7 +80,7 @@ static func can_act(state: Dictionary, action: Dictionary, actor: String) -> boo
 				and (action.type == "leaveForge" or not phase.forge.has("receipt"))
 		"spinCasino", "leaveCasino": return phase.kind == "casino" and phase.casino.playerId == actor and phase.casino.get("result") == null
 		"acknowledgeCasinoResult": return phase.kind == "casino" and phase.casino.playerId == actor and phase.casino.get("result") != null
-		"choosePvpPenalty": return phase.kind == "pvpPenalty" and not phase.penalty.get("waived", false) and phase.penalty.loserId == actor
+		"choosePvpPenalty": return phase.kind == "pvpPenalty" and not phase.penalty.get("waived", false) and phase.penalty.winnerId == actor
 		"chooseEquipment": return phase.kind == "equipmentChoice" and phase.choice.playerId == actor
 		"chooseStatGrowth": return phase.kind == "statGrowthChoice" and phase.choice.playerId == actor
 		"retreatPve": return phase.kind == "battle" and phase.battle.aPlayerId == actor and Selectors.can_retreat(phase.battle)
@@ -160,8 +161,7 @@ static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dic
 			if not phase.penalty.get("waived", false):
 				var winner: Dictionary = state.players[phase.penalty.winnerId]
 				var loser: Dictionary = state.players[phase.penalty.loserId]
-				view.pvpPenaltyAmounts = {"gold": Economy.pvp_gold_transfer_amount(loser, data),
-					"hp": Selectors.pvp_hp_transfer_amount(winner, loser, data)}
+				view.pvpPenaltyAmounts = PvpPenalty.loot_amounts(winner, loser, data)
 		"awaitingRoll", "turnComplete":
 			if viewer == state.activePlayerId:
 				view.viewerPlayableScrollIds = {"map": Selectors.playable_map_scrolls(state, data)}

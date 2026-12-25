@@ -23,7 +23,7 @@ static func grant_scroll(state: Dictionary, player: Dictionary, data: Dictionary
 	return {"resourceType": "scroll", "name": data.scrolls[kind].name}
 
 
-## 搜刮和相遇战交付标记来源，便于在地图上播放单张转移。交易和拿来主义各有整批清单。
+## 搜刮和相遇战夺牌标记来源，便于在地图上播放单张转移。交易和拿来主义各有整批清单。
 static func transfer_public_scroll(state: Dictionary, giver: Dictionary, receiver: Dictionary, index: int, source: String, data: Dictionary) -> String:
 	var card: Dictionary = giver.scrolls.pop_at(index)
 	Hand.receive(state, receiver, card, data)

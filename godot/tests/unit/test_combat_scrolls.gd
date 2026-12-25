@@ -346,7 +346,7 @@ func _handover() -> void:
 	check.call(duel.resolve({}, {"flatBonus":50}) and b.scrolls.size() == 1
 		and duel.resolve({}, {"flatBonus":50}) and a.scrolls.size() == 2, "双方各自检查半血，恢复后停止发牌")
 	Pve.finish_battle(state, a, duel.battle, "a", b.name, r)
-	check.call(a.scrolls.is_empty() and b.scrolls.is_empty(), "相遇战胜负双方均在处理代价前回收临时卷轴")
+	check.call(a.scrolls.is_empty() and b.scrolls.is_empty(), "相遇战胜负双方均在选择战利品前回收临时卷轴")
 
 
 func _public_draw() -> void:

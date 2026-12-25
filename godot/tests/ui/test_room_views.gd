@@ -169,7 +169,7 @@ func _check_trade_list(main: Node) -> void:
 
 
 func _public_transfers(main: Node, client: Client) -> void:
-	for source: String in ["搜刮", "相遇战代价"]:
+	for source: String in ["搜刮", "相遇战结算"]:
 		var sim := Sim.new([4])
 		sim.open(4, {A:"青岚", B:"白石"})
 		var state := sim.host._game._state
@@ -183,7 +183,7 @@ func _public_transfers(main: Node, client: Client) -> void:
 			var tile: int = state.map.tiles.find_custom(func(t): return t.type == "treasure")
 			state.players[B].position = tile
 			state.phase = {"kind":"pvpPenalty", "penalty":{"winnerId":B, "loserId":A, "tileIndex":tile}}
-			sim.act("a", {"type":"choosePvpPenalty", "choice":"resource", "resourceType":"scroll", "instanceId":"given"})
+			sim.act("b", {"type":"choosePvpPenalty", "choice":"scroll"})
 		for peer: String in ["a", "b", "c", "d"]:
 			client._handle_message(JSON.parse_string(sim.packets[peer].get_string_from_utf8()))
 			var panel: OutcomeOverlay = main.outcome_overlay
@@ -206,7 +206,7 @@ func _public_transfers(main: Node, client: Client) -> void:
 				check.call(not panel.visible and client.room.state.phase.kind == "awaitingRoll", "搜刮后可继续地图行动")
 			else:
 				check.call(panel.is_visible_in_tree() and panel.kicker.text == "宝箱已开启" and panel.options.visible == (peer == "b"),
-					"相遇战先展示交牌，再由胜者确认原格宝箱 " + peer)
+					"相遇战先展示夺牌，再由胜者确认原格宝箱 " + peer)
 			main._on_leave_room()
 
 

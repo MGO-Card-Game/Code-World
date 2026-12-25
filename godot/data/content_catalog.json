@@ -1426,7 +1426,8 @@
           "modifiers": true
         },
         {
-          "text": "攻击时，按对方防御总值的一半抵扣，向下取整。"
+          "hook": "beforeRoll",
+          "text": "攻击时，无视对方 {ignoreDefensePercent}% 的防御总值，剩余部分向下取整。"
         }
       ],
       "keywords": [],
@@ -2960,7 +2961,7 @@
         },
         {
           "effect": 0,
-          "text": "败方最多后退 {pvpRetreatSteps} 格，退到营地即停，仍须支付代价。"
+          "text": "败方最多后退 {pvpRetreatSteps} 格，退到营地即停。胜方选择战利品。"
         }
       ],
       "drawable": true,
@@ -4234,7 +4235,7 @@
           "text": "每持有一张，攻击 −{heldAttackPenalty}。"
         },
         {
-          "text": "无法打出，可在 PvP 战败后交付。"
+          "text": "无法打出。相遇战落败时可能被夺走。"
         }
       ],
       "drawable": false,

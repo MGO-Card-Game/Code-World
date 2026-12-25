@@ -36,7 +36,7 @@ func _broadcast(viewer := A) -> void:
 	match view.phase.kind:
 		"bossGateChoice": view.bossGateKeyPrice = 100
 		"casino": view.casinoSpinPrice = 100
-		"pvpPenalty": view.pvpPenaltyAmounts = {"hp": 2, "gold": 14}
+		"pvpPenalty": view.pvpPenaltyAmounts = {"hp": 2, "gold": 14, "scroll": 1}
 	if view.phase.kind == "battle":
 		view.viewerPlayableScrollIds = {"beforeAttackRoll": [], "beforeDefenseRoll": []}
 	if view.phase.kind == "mapEventNotice" and viewer != view.phase.notice.playerId:

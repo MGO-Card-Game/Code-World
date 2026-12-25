@@ -17,7 +17,7 @@ func edit_reason(seat: String, command: String, value: Variant = null) -> String
 	if kind == "gameOver":
 		return "对局已结束，请先重新开局"
 	if kind == "pvpPenalty":
-		return "请先选择战败代价，再修改对局"
+		return "请先选择战利品，再修改对局"
 	if kind == "tradeOffer" and command in ["grant", "stock", "clear", "fill", "move"]:
 		return "请先完成或取消交易，再修改手牌、装备或位置"
 	match command:

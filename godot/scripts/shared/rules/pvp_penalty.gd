@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Economy = preload("res://scripts/shared/rules/economy.gd")
+const Random = preload("res://scripts/shared/rules/random.gd")
 const Movement = preload("res://scripts/shared/rules/movement.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const Selectors = preload("res://scripts/shared/rules/selectors.gd")
@@ -19,6 +20,13 @@ func _init(draft: Dictionary, rules: Dictionary, tile_resolver: Callable) -> voi
 	resolve_tile = tile_resolver
 
 
+## 战斗临时牌在 PvP 结束时已清除。此处仅计算可领取的数量，不提前抽牌。
+static func loot_amounts(winner: Dictionary, loser: Dictionary, rules: Dictionary) -> Dictionary:
+	return {"gold": Economy.pvp_gold_transfer_amount(loser, rules),
+		"hp": Selectors.pvp_hp_transfer_amount(winner, loser, rules),
+		"scroll": 0 if loser.scrolls.is_empty() else 1}
+
+
 static func finish_pvp(draft: Dictionary, battle: Dictionary, winner_side: String, rules: Dictionary) -> bool:
 	var winner: Dictionary = draft.players[battle[winner_side + "PlayerId"]]
 	var loser: Dictionary = draft.players[battle.bPlayerId if winner_side == "a" else battle.aPlayerId]
@@ -31,14 +39,13 @@ static func finish_pvp(draft: Dictionary, battle: Dictionary, winner_side: Strin
 	penalty.retreatSteps = steps
 	var retreat := "后退 %d 格至" % steps if steps > 0 else "留在"
 	var line := "%s赢得相遇战，%s%s「%s」" % [winner.name, loser.name, retreat, draft.map.tiles[loser.position].label]
-	var waived: bool = (Economy.pvp_gold_transfer_amount(loser, rules) == 0 and loser.scrolls.is_empty()
-		and loser.equipment.is_empty() and Selectors.pvp_hp_transfer_amount(winner, loser, rules) == 0)
-	if waived:
+	var amounts := loot_amounts(winner, loser, rules)
+	if amounts.gold == 0 and amounts.hp == 0 and amounts.scroll == 0:
 		penalty.waived = true
 		penalty.waiveReason = "noPayable"
-		line += "，无可支付的金币、资源或生命，免除额外代价。"
+		line += "，没有可领取的战利品。"
 	else:
-		line += "，需选择一项额外代价。"
+		line += "，由%s选择一项战利品。" % winner.name
 	draft.phase = {"kind": "pvpPenalty", "penalty": penalty}
 	State.add_history(draft, line, {}, rules.limits.history)
 	return true
@@ -68,13 +75,17 @@ func choose_pvp_penalty(action: Dictionary) -> bool:
 	var penalty: Dictionary = state.phase.penalty
 	var winner: Dictionary = state.players[penalty.winnerId]
 	var loser: Dictionary = state.players[penalty.loserId]
+	# 只接受战利品类别，客户端不能指定实例、数量或抽牌位置。
+	for key in action:
+		if key not in ["type", "choice"]:
+			return false
 	var line: String
 	match action.get("choice"):
 		"gold":
 			var amount := Economy.transfer_pvp_gold(state, loser, winner, data)
 			if amount <= 0:
 				return false
-			line = "%s支付 %d 金币给%s。" % [loser.name, amount, winner.name]
+			line = "%s从%s处夺取了 %d 金币。" % [winner.name, loser.name, amount]
 		"hp":
 			var amount := Selectors.pvp_hp_transfer_amount(winner, loser, data)
 			if amount <= 0:
@@ -87,25 +98,13 @@ func choose_pvp_penalty(action: Dictionary) -> bool:
 				"maxHp": loser.maxHp, "reason": "pvpTransfer"})
 			State.emit(state, {"type": "playerHpChanged", "playerId": winner.id, "from": winner_before, "to": winner.hp,
 				"maxHp": winner.maxHp, "reason": "pvpTransfer"})
-			line = "%s转移 %d 点生命给%s。" % [loser.name, amount, winner.name]
-		"resource":
-			var id: Variant = action.get("instanceId")
-			if id is not String or id.is_empty():
+			line = "%s从%s身上汲取了 %d 点生命。" % [winner.name, loser.name, amount]
+		"scroll":
+			if loser.scrolls.is_empty():
 				return false
-			if action.get("resourceType") == "scroll":
-				var index: int = loser.scrolls.find_custom(func(card: Dictionary) -> bool: return card.instanceId == id)
-				if index < 0:
-					return false
-				var scroll := Resources.transfer_public_scroll(state, loser, winner, index, "pvpPenalty", data)
-				line = "%s将「%s」交给了%s。" % [loser.name, scroll, winner.name]
-			elif action.get("resourceType") == "equipment":
-				if not _transfer_equipment(winner, loser, id, penalty):
-					return false
-				if state.phase.kind == "equipmentChoice":
-					return true
-				line = "%s交出一件资源给%s。" % [loser.name, winner.name]
-			else:
-				return false
+			var index := Random.index(state, loser.scrolls.size())
+			var scroll := Resources.transfer_public_scroll(state, loser, winner, index, "pvpPenalty", data)
+			line = "%s从%s手中随机夺取了「%s」。" % [winner.name, loser.name, scroll]
 		_:
 			return false
 	State.add_history(state, line, {}, data.limits.history)
@@ -116,33 +115,14 @@ func choose_pvp_penalty(action: Dictionary) -> bool:
 	return _finish_penalty(penalty)
 
 
-func _transfer_equipment(winner: Dictionary, loser: Dictionary, id: String, penalty: Dictionary) -> bool:
-	var item := Resources.remove_equipment_stats(state, loser, id, data)
-	if item.is_empty():
-		return false
-	State.emit(state, {"type": "equipmentTransferred", "fromId": loser.id, "toId": winner.id, "instanceId": id, "kind": item.kind})
-	if Resources.has_free_equipment_slot(winner, item.kind, data):
-		return Resources.apply_equipment_stats(state, winner, item, data)
-	var resume := {"kind": "turnComplete"} if penalty.get("resume") == "turnComplete" else {"kind": "resolveTile", "tileIndex": penalty.tileIndex}
-	state.phase = {"kind": "equipmentChoice", "choice": {"playerId": winner.id, "offered": item, "source": "transfer", "resume": resume}}
-	State.add_history(state, "%s交出%s；%s需要选择是否替换同类装备。" % [loser.name, data.equipment[item.kind].name, winner.name], {}, data.limits.history)
-	return true
-
-
 func settle_unavailable_pvp_penalty() -> bool:
 	if state.phase.kind != "pvpPenalty":
 		return false
 	var penalty: Dictionary = state.phase.penalty
-	var winner: Dictionary = state.players[penalty.winnerId]
-	var loser: Dictionary = state.players[penalty.loserId]
 	if penalty.get("waived", false):
 		return settle_waived_pvp_penalty()
-	if Economy.pvp_gold_transfer_amount(loser, data) > 0:
-		return choose_pvp_penalty({"choice": "gold"})
-	if Selectors.pvp_hp_transfer_amount(winner, loser, data) > 0:
-		return choose_pvp_penalty({"choice": "hp"})
-	if not loser.scrolls.is_empty():
-		return choose_pvp_penalty({"choice": "resource", "resourceType": "scroll", "instanceId": loser.scrolls[0].instanceId})
-	if not loser.equipment.is_empty():
-		return choose_pvp_penalty({"choice": "resource", "resourceType": "equipment", "instanceId": loser.equipment[0].instanceId})
+	var amounts := loot_amounts(state.players[penalty.winnerId], state.players[penalty.loserId], data)
+	for choice: String in ["gold", "hp", "scroll"]:
+		if amounts[choice] > 0:
+			return choose_pvp_penalty({"choice": choice})
 	return _finish_penalty(penalty)

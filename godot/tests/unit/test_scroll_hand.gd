@@ -227,12 +227,13 @@ func _penalty() -> void:
 		s.players[A].position = 2
 		s.players[B].position = 2
 		_fill(s.players[B], 20)
+		s.players[A].scrolls = [s.players[A].scrolls.front()]
 		Pve.start_battle(s, s.players[mover], "pvp", A if mover == B else B, r)
 		Pve.finish_battle(s, s.players[mover], s.phase.battle, "a" if mover == B else "b", "", r)
 		var gift: Dictionary = s.players[A].scrolls.front()
-		check.call(game.submit(A, {"type":"choosePvpPenalty", "choice":"resource", "resourceType":"scroll", "instanceId":gift.instanceId})
+		check.call(game.submit(B, {"type":"choosePvpPenalty", "choice":"scroll"})
 			and game.current_actor() == B and game._state.phase.kind == "handOverflow"
-			and gift not in game._state.players[A].scrolls, "败方交牌后由胜者先整理手牌")
+			and gift not in game._state.players[A].scrolls, "胜者夺牌后先整理手牌")
 		_reject(game, A, _discard(["old-2"]))
 		if scenario == "winnerOffline":
 			game.set_online(B, false)

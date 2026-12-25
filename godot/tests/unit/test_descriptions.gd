@@ -133,7 +133,7 @@ func _wording() -> void:
 		"steelHeartPotion":"防守时恢复 5 点生命。\n本轮防御骰上限 +2。",
 		"strengthPotion":"攻击时恢复 5 点生命。\n本轮攻击骰上限 +2。",
 		"bruteThrow":"需武器。按当前品质 N/R/SR/PR 造成 3/5/7/9 点伤害。\n保留武器。若战斗继续，照常攻击。",
-		"weakness":"每持有一张，攻击 −1。\n无法打出，可在 PvP 战败后交付。可卖 1 金币或找收藏家换 N 牌。",
+		"weakness":"每持有一张，攻击 −1。\n无法打出。相遇战落败时可能被夺走。可卖 1 金币或找收藏家换 N 牌。",
 	}
 	for id: String in expected:
 		check.call(c.scrolls[id].description == expected[id], "WO36 生效对象、时机、代价和句末 " + id)
@@ -214,8 +214,8 @@ func _instances_and_casts() -> void:
 		and Catalog.cast_summary("strengthPotion", c.scrolls.strengthPotion, {}) == "攻击时恢复 5 点生命\n本轮攻击骰上限 +2",
 		"药剂摘要区分攻防时机与本轮加面")
 	check.call(Catalog.cast_summary("moonwalk", c.scrolls.moonwalk, {}) == "自己或对手后退 2 格，触发落点"
-		and Catalog.cast_summary("duelContract", c.scrolls.duelContract, {}).ends_with("败方最多后退 5 格，退到营地即停，仍须支付代价"),
-		"指向卷轴保留自选边界和战败代价")
+		and Catalog.cast_summary("duelContract", c.scrolls.duelContract, {}).ends_with("败方最多后退 5 格，退到营地即停。胜方选择战利品"),
+		"指向卷轴保留自选边界和胜方战利品")
 
 
 func _substitutions() -> void:

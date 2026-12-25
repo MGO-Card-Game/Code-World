@@ -4,7 +4,7 @@ const Encounter = preload("res://scripts/shared/data/encounter_values.gd")
 # 只开放规则中已命名且由回调读取的参数。装备的 body.*、位标记等旧字段不可用。
 const HOOK_FIELDS := [
 	"attack", "bonus", "bonusDamage", "bonusPerScroll", "damageCap", "defenseBonus", "defenseSidesCap",
-	"firstRound", "foothill", "heal", "hpPercent", "lastRound", "maxBonus", "maxDamage", "minimumDice",
+	"firstRound", "foothill", "heal", "hpPercent", "ignoreDefensePercent", "lastRound", "maxBonus", "maxDamage", "minimumDice",
 	"minimumRoll", "mountainside", "pairMultiplier", "penalty", "reduction", "roundCap", "sides", "summit", "threshold",
 ]
 const EFFECT_FIELDS := [

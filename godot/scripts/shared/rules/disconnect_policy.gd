@@ -178,7 +178,8 @@ static func _forfeit(draft: Dictionary, seat: String, data: Dictionary) -> bool:
 	# PvE 超时只会战败，PvP 使用玩家名称，两条路径均不需要敌人名。
 	if not Pve.finish_battle(draft, draft.players[battle.aPlayerId], battle, winner, "", data):
 		return false
-	if draft.phase.kind == "pvpPenalty":
-		if not Penalty.new(draft, data, Tiles.resolve_tile).settle_unavailable_pvp_penalty():
+	# 战斗中超时的是败方。胜方仍有自己的选择和回座时间。
+	if draft.phase.kind == "pvpPenalty" and draft.phase.penalty.get("waived", false):
+		if not Penalty.new(draft, data, Tiles.resolve_tile).settle_waived_pvp_penalty():
 			return false
 	return _finish_turn(draft, seat, data)

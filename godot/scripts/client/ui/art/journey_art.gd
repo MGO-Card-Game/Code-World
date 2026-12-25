@@ -23,7 +23,7 @@ var turns := 0
 func present(state: Dictionary, owner: Dictionary, decision: Dictionary) -> void:
 	kind = state.phase.kind
 	player = owner
-	var other: String = decision.get("winnerId", decision.get("sourcePlayerId", ""))
+	var other: String = decision.get("loserId", decision.get("sourcePlayerId", ""))
 	opponent = state.players.get(other, {})
 	region = decision.get("stageId", Art.region(state.map, int(player.position)))
 	enemy = decision.get("bossEnemyId", "")
@@ -92,7 +92,7 @@ func draw(canvas: Control, progress := 1.0) -> void:
 		text(canvas, "生命 %d    攻击 %d    防御 %d" % [info.maxHp, info.attack, info.defense], bottom + Vector2(0, 17), tone)
 	else:
 		var discard := kind == "scrollDiscardChoice"
-		text(canvas, "被缴械" if discard else "战败", bottom + Vector2(-65, -12), Palette.DANGER)
-		text(canvas, "施术者" if discard else "胜者", bottom + Vector2(65, -12), Palette.HEALING)
+		text(canvas, "被缴械" if discard else "胜者", bottom + Vector2(-65, -12), Palette.DANGER if discard else Palette.HEALING)
+		text(canvas, "施术者" if discard else "战败", bottom + Vector2(65, -12), Palette.HEALING if discard else Palette.DANGER)
 		text(canvas, player.name, bottom + Vector2(-65, 11), Palette.TEXT, 12, 115)
 		text(canvas, opponent.get("name", ""), bottom + Vector2(65, 11), Palette.TEXT, 12, 115)

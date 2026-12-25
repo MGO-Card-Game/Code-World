@@ -270,14 +270,15 @@ func _awakened_duel(armor := []) -> Round:
 
 
 func _awakened_oni() -> void:
-	for defense in [0, 1, 2, 5, 7]:
+	var blocked_by_total := {3:1, 4:1, 5:2, 8:3, 10:4, 11:4}
+	for total: int in blocked_by_total:
 		var fight := _awakened_duel()
-		fight.players.b.baseDefense = defense
+		fight.players.b.baseDefense = total - 3
 		var hit := _roll(fight, "a", 3, 3)
 		check.call(hit.attackRolled.base == 8 and hit.attackRolled.sides == 6 and hit.attackRolled.flatBonus == 0
-			and hit.defenseRolled.base == defense and hit.defenseRolled.dice == [3] and hit.defenseRolled.total == defense + 3
-			and hit.battleDamage.effectiveDefense == floori((defense + 3) / 2.0)
-			and hit.battleDamage.amount == 11 - hit.battleDamage.effectiveDefense, "里·鬼切减半防御总值 %d，向下取整" % (defense + 3))
+			and hit.defenseRolled.base == total - 3 and hit.defenseRolled.dice == [3] and hit.defenseRolled.total == total
+			and hit.battleDamage.effectiveDefense == blocked_by_total[total]
+			and hit.battleDamage.amount == 11 - blocked_by_total[total], "里·鬼切按防御总值 %d 的 40%% 向下取整抵扣" % total)
 		var reply := _roll(fight, "b", 3, 3)
 		check.call(reply.battleDamage.amount == 3 and not reply.battleDamage.has("effectiveDefense"), "持有者防守时不减防")
 
@@ -287,13 +288,13 @@ func _awakened_oni() -> void:
 	duel.battle.choiceB = {"status":"chosen", "instanceIds":[duel.players.b.scrolls.front().instanceId]}
 	var guarded := _roll(duel, "a", 3, 6)
 	check.call(guarded.defenseRolled.flatBonus == 3 and guarded.defenseRolled.total == 14
-		and guarded.battleDamage.effectiveDefense == 7 and guarded.battleDamage.amount == 4,
-		"防御 5、骰点 6、护盾卷轴 3 先相加再减半，攻击 11 造成 4 点伤害")
+		and guarded.battleDamage.effectiveDefense == 5 and guarded.battleDamage.amount == 6,
+		"防御 5、骰点 6、护盾卷轴 3 合计 14，实际抵扣 5，攻击 11 造成 6 点伤害")
 	duel = _awakened_duel()
 	duel.battle.attacker = "a"
 	check.call(duel.resolve({"fixedRollDice":1,"fixedRollValue":3},
-		{"extraDice":1,"fixedRollDice":2,"fixedRollValue":3}) and duel.battle.hpB == 13,
-		"防御 2 加两颗 3 点防御骰，合计 8 抵扣 4")
+		{"extraDice":1,"fixedRollDice":2,"fixedRollValue":3}) and duel.battle.hpB == 12,
+		"防御 2 加两颗 3 点防御骰，合计 8 抵扣 3")
 	duel = _awakened_duel(["shield"])
 	duel.players.b.baseDefense = 3
 	duel.players.b.equipment[0].enhanced = true
@@ -304,25 +305,25 @@ func _awakened_oni() -> void:
 		{"fixedRollDice":1,"fixedRollValue":3,"flatBonus":1}), "每击追加一次攻击，直至本轮攻击次数上限")
 	var hits: Array = duel.state.lastEvents.filter(func(e): return e.type == "battleDamage")
 	var guards: Array = duel.state.lastEvents.filter(func(e): return e.type == "defenseRolled")
-	check.call(hits.size() == r.limits.maxAttacksPerRound and hits.all(func(e): return e.effectiveDefense == 4 and e.amount == 7)
+	check.call(hits.size() == r.limits.maxAttacksPerRound and hits.all(func(e): return e.effectiveDefense == 3 and e.amount == 8)
 		and guards.size() == hits.size() and guards.all(func(e): return e.base == 5 and e.flatBonus == 1 and e.total == 9)
-		and Pve.Selectors.derived(duel.players.b, r).defense == 5, "强化木盾计入属性，原防御 9 每段各抵扣 4，无永久减益")
+		and Pve.Selectors.derived(duel.players.b, r).defense == 5, "强化木盾计入属性，原防御 9 每段各抵扣 3，无永久减益")
 	duel = _awakened_duel(["luckyCloak"])
 	duel.players.b.baseDefense = 5
-	check.call(_roll(duel, "a", 1, 4).battleDamage.amount == 5, "幸运披风原始攻防相等，减半后只受差额")
+	check.call(_roll(duel, "a", 1, 4).battleDamage.amount == 6, "幸运披风原始攻防相等，9 点防御总值仍抵扣 3 点")
 	check.call(_roll(duel, "a", 1, 3).battleDamage.amount == 9, "幸运披风原始防御不足时仍承受完整攻击")
 	duel = _awakened_duel(["steadfastCloak"])
 	var cloaked := _roll(duel, "a", 1, 4)
-	check.call(cloaked.defenseRolled.total == 6 and cloaked.battleDamage.effectiveDefense == 3
-		and cloaked.battleDamage.amount == 4, "里·鬼切将 6 点防御总值折半抵扣，坚毅披风再将 6 点伤害减至 4 点")
+	check.call(cloaked.defenseRolled.total == 6 and cloaked.battleDamage.effectiveDefense == 2
+		and cloaked.battleDamage.amount == 5, "里·鬼切使 6 点防御总值抵扣 2 点，坚毅披风再将 7 点伤害减至 5 点")
 	duel = _awakened_duel(["riposteKiteShield"])
 	var parried := _roll(duel, "a", 1, 5)
-	check.call(parried.battleDamage.amount == 6 and not duel.players.b.equipment[0].has("battleMemo"),
+	check.call(parried.battleDamage.amount == 7 and not duel.players.b.equipment[0].has("battleMemo"),
 		"防御骰更高但防御总值更低，回锋鸢盾不触发")
 	duel.players.b.baseDefense = 5
 	parried = _roll(duel, "a", 1, 5)
-	check.call(parried.battleDamage.amount == 4 and duel.players.b.equipment[0].has("battleMemo"),
-		"防御总值 10 高于攻击总值 9，触发回锋鸢盾后里·鬼切仍按 5 抵扣")
+	check.call(parried.battleDamage.amount == 5 and duel.players.b.equipment[0].has("battleMemo"),
+		"防御总值 10 高于攻击总值 9，触发回锋鸢盾后里·鬼切仍按 4 抵扣")
 	duel = _awakened_duel()
 	duel.players.b.baseDefense = 5
 	for kind in ["heavyStrike", "lightStrike"]:
@@ -330,8 +331,8 @@ func _awakened_oni() -> void:
 	duel.battle.choiceA = {"status":"chosen", "instanceIds":duel.players.a.scrolls.map(func(card): return card.instanceId)}
 	_roll(duel, "a", 3, 3)
 	hits = duel.state.lastEvents.filter(func(e): return e.type == "battleDamage")
-	check.call(hits.map(func(e): return e.amount) == [5, 3, 7] and not hits[0].has("effectiveDefense")
-		and not hits[1].has("effectiveDefense"), "痛击与轻击无视防御，只有普通攻击减半防御")
+	check.call(hits.map(func(e): return e.amount) == [5, 3, 8] and not hits[0].has("effectiveDefense")
+		and not hits[1].has("effectiveDefense"), "痛击与轻击单独造成的伤害不受里·鬼切影响")
 	duel = _awakened_duel(["stoneRing"])
 	check.call(_roll(duel, "a", 6, 1, {"bonusDamage":3}).battleDamage.amount == 5, "减防和额外伤害仍受石之戒指上限限制")
 	duel = _awakened_duel(["undyingKingPlate"])
@@ -345,8 +346,8 @@ func _awakened_oni() -> void:
 	Pve.start_battle(state, hero, "boss", "banditChief", r)
 	var boss_hit := _roll(Round.new(state, r), "a", 3, 3)
 	check.call(boss_hit.defenseRolled.base == 3 and boss_hit.defenseRolled.total == 6
-		and boss_hit.battleDamage.effectiveDefense == 3 and boss_hit.battleDamage.amount == 8,
-		"PvE 首领防御 3 加骰点 3，合计 6 抵扣 3")
+		and boss_hit.battleDamage.effectiveDefense == 2 and boss_hit.battleDamage.amount == 9,
+		"PvE 首领防御 3 加骰点 3，合计 6 抵扣 2")
 
 
 func _headwind_boots() -> void:

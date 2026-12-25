@@ -5,6 +5,7 @@ signal event_started(event: Dictionary)
 signal event_completed(event: Dictionary, overrun_ms: float)
 signal restarted
 
+const RollSequence = preload("res://scripts/client/playback/roll_sequence.gd")
 const DEFAULT_DURATIONS := {
 	"narration": 420,
 	"gameStarted": 900,
@@ -77,6 +78,8 @@ func enqueue(events: Array, speed: float = 1.0) -> bool:
 			and previous.playerId == event.playerId and int(previous.id) + 1 == int(event.id)
 		if opening_deal:
 			base = DEAL_MS
+		elif RollSequence.active(event):
+			base = RollSequence.duration_ms(event)
 		elif turn_draw:
 			base = TURN_DRAW_MS
 		elif event.get("reason") == "pveReward" and event.type == "scrollGranted":

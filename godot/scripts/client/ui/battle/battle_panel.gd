@@ -15,6 +15,7 @@ const BattleDuel = preload("res://scripts/client/ui/battle/battle_duel.gd")
 
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
+const RollSequence = preload("res://scripts/client/playback/roll_sequence.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const HandRailNode = preload("res://scripts/client/ui/common/hand_rail.gd")
 const ScrollCardNode = preload("res://scripts/client/ui/common/scroll_card.gd")
@@ -24,6 +25,7 @@ const Giants = preload("res://scripts/client/ui/battle/giant_arena.gd")
 const DragonStrike = preload("res://scripts/client/ui/battle/dragon_strike.gd")
 const Impact = preload("res://scripts/client/ui/battle/battle_impact.gd")
 const ScrollCast = preload("res://scripts/client/ui/effects/scroll_cast.gd")
+const RollComparison = preload("res://scripts/client/ui/battle/roll_comparison.gd")
 const HANDOFF_SECONDS := 2.8
 
 @onready var opening: Opening = %Opening
@@ -48,6 +50,7 @@ var hand := HandRailNode.new(true)
 var journal := Journal.new()
 var strike := DragonStrike.new()
 var cast := ScrollCast.new()
+var comparison := RollComparison.new()
 var _buttons: Dictionary[String, ScrollCardNode] = {}
 var _selected: Array[String] = []
 var _submission_note := ""
@@ -107,6 +110,7 @@ func _ready() -> void:
 	side_b.add_child(strike)
 	side_b.move_child(strike, 1)
 	$Stage.add_child(cast)
+	$Stage.add_child(comparison)
 	%Cards.add_child(hand)
 	hand.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	confirm.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -294,6 +298,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 func _clear_battle() -> void:
 	_clear_handoff()
 	cast.clear()
+	comparison.hide()
 	close_popups()
 	opening.hide()
 	initiative.hide()
@@ -425,6 +430,7 @@ func animate(event: Dictionary, progress: float) -> void:
 	if not visible:
 		return
 	cast.animate(progress)
+	comparison.present(event, progress, side_a)
 	if journal.reveal(event, progress):
 		_render_log()
 	var striking := side_b.summit != null and Visual.is_dragon_strike(event)
@@ -475,7 +481,7 @@ func animate(event: Dictionary, progress: float) -> void:
 			initiative.text = "掷先攻骰" if progress < Visual.ROLL_LAND_AT else "%s先攻" % first.actor_name
 		initiative.add_theme_font_size_override("font_size", 12 if side_a.giant or initiative.text.length() > 14 else 24)
 		initiative.modulate.a = 1.0 - smoothstep(0.76, 1.0, progress)
-	if kind == "defenseRolled" and thrust == 0 and progress >= Visual.ROLL_LAND_AT \
+	if kind == "defenseRolled" and thrust == 0 and progress >= RollSequence.reveal_at(event) \
 			and journal.defense.get("id") == event.id and not journal.attack.is_empty() and journal.attack.side != event.side:
 		if journal.attack.side == "a":
 			duel.show_exchange(journal.attack.total, event.total, true)

@@ -23,6 +23,7 @@ func _beat(id: int, cue: StringName, step: int) -> void:
 
 func run() -> void:
 	_dice_and_claw()
+	_double_rolls()
 	_movement()
 	_receipts()
 	_public_effects()
@@ -78,6 +79,32 @@ func _dice_and_claw() -> void:
 	_playback.drain()
 	_tick(1000)
 	_check.call(_hits == [[1, &"roll", 0]], "跳过不补落定")
+
+
+func _double_rolls() -> void:
+	var pair := {"mode":"highest", "attempts":[[2],[4]], "selected":[1]}
+	var group := {"dice":[4], "sum":4}
+	for nested in [false, true]:
+		if nested:
+			group.perDie = pair
+		var roll := {"type":"attackRolled","id":1,"prophecy":{"attempts":[group, group],"selected":0}}
+		_begin([roll])
+		var times := [150, 435, 1020, 1305] if nested else [200, 580]
+		var elapsed := 0
+		for i in times.size():
+			_tick(times[i] - elapsed - 1)
+			_check.call(_hits.size() == i, "落定前不响")
+			_tick(1)
+			elapsed = times[i]
+			_check.call(_hits.size() == i + 1 and _hits.back() == [1, &"land", i+1], "每次真实落骰只响一次")
+		_tick(_playback.queue.remaining_ms())
+		_check.call(_hits.size() == times.size(), "整组比较和最终合计不再落骰")
+	_begin([{"type":"defenseRolled","id":1,"perDie":pair}])
+	_tick(600)
+	_check.call(_hits == [[1, &"land", 2]], "长帧只报告最后一次落骰")
+	_playback.drain()
+	_tick(1000)
+	_check.call(_hits.size() == 1, "跳过双掷不补播")
 
 
 func _movement() -> void:

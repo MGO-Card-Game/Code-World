@@ -4,6 +4,7 @@ extends RefCounted
 signal reached(event_id: int, cue: StringName, step: int)
 
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
+const RollSequence = preload("res://scripts/client/playback/roll_sequence.gd")
 const Result = preload("res://scripts/client/playback/battle_result.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
 
@@ -112,6 +113,12 @@ func _sample(queue: Queue, event: Dictionary, progress: float, viewer: String, s
 		if movement.x > _step:
 			_step = movement.x
 			reached.emit(id, &"step", _step)
+		return
+	if RollSequence.active(event):
+		var landed := RollSequence.new(event, progress).landing_step()
+		if landed > _step:
+			_step = landed
+			reached.emit(id, &"land", _step)
 		return
 	var cue := _crossed(queue, event, before, progress, viewer, side)
 	if not cue.is_empty():

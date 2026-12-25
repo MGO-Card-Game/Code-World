@@ -2,6 +2,7 @@ extends "res://tests/support/pve_case.gd"
 
 func run() -> void:
 	_test_music()
+	_test_double_rolls()
 	_broadcast()
 	check.call(not main.overlay_host.is_visible_in_tree(), "idle overlay leaves the board accessible")
 	_test_hand()
@@ -141,6 +142,56 @@ func _test_dice_faces() -> void:
 	actor.animate("a", initiative, Battle.Visual.ROLL_LAND_AT)
 	check.call(actor.dice_grid.get_child(0).uses_d20 and actor.roll.text == "先攻 · D7"
 		and actor.total.text == "2", "装备提升先攻上限后，低点数仍使用多面骰")
+
+
+func _test_double_rolls() -> void:
+	var fixture := room.duplicate(true)
+	fixture.code = "ROLLS"
+	fixture.state.phase = {"kind":"battle", "battle":_battle()}
+	fixture.state.battleEnemy = {"name":"诡异肉块","maxHp":100,"attack":8,"defense":0}
+	var pair := {"mode":"lowest","attempts":[[1,6],[6,4]],"selected":[0,1]}
+	var groups := [{"dice":[1,6],"sum":7},{"dice":[6,4],"sum":10}]
+	var attack := {"id":4,"type":"attackRolled","side":"a","sides":6,"dice":[1,4],"die":5,"total":10,"perDie":pair}
+	var guard := {"id":5,"type":"defenseRolled","side":"b","sides":6,"dice":[6,4],"die":10,"total":12,
+		"prophecy":{"attempts":groups,"selected":1}}
+	fixture.state.lastEvents = [attack, guard]
+	_send_room(fixture)
+	var tray := panel.comparison
+	main._process(0.3 / main._presentation_rate)
+	check.call(tray.visible and tray._faces[0]._face == 1 and tray._faces[1]._face == 6
+		and not tray._faces[2].visible and not panel.side_a.total.visible, "先展示第一排真实落点")
+	main._process(0.17 / main._presentation_rate)
+	check.call(tray._faces[0]._glint == -1 and tray._faces[2]._glint >= 0 and tray._faces[3]._glint >= 0,
+		"保留初掷，第二排同时滚动")
+	main._process(0.45 / main._presentation_rate)
+	_send_room(fixture)
+	check.call(tray._faces[0].modulate.a == 1 and tray._faces[1].modulate.a < 0.5
+		and tray._faces[2].modulate.a < 0.5 and tray._faces[3].modulate.a == 1
+		and panel.journal.attack.is_empty() and not panel.side_a.total.visible, "逐颗取低，重发不提前揭晓总值")
+	main._process(0.3 / main._presentation_rate)
+	check.call(not tray.visible and panel.side_a.total.text == "10" and panel.log_text.text.contains("逐颗取低 1/6→1、6/4→4"),
+		"取值结束才在原位置显示合计并记录两次骰面")
+	_step()
+	main._process(0.92 / main._presentation_rate)
+	check.call(tray.visible and tray._whole and tray._faces[0].modulate.a < 0.5 and tray._faces[1].modulate.a < 0.5
+		and tray._faces[2].modulate.a == 1 and tray._faces[3].modulate.a == 1
+		and not panel.duel.visible and panel.journal.defense.is_empty(), "预言高亮整组，防御结果和攻防比较保持隐藏")
+	main._process(0.3 / main._presentation_rate)
+	check.call(not tray.visible and panel.duel.visible and panel.side_b.total.text == "12"
+		and panel.log_text.text.contains("预言 [1, 6] 共 7 点 / [6, 4] 共 10 点，选第 2 组"), "整组落定后揭晓攻防")
+	main._skip_playback()
+	var nested := guard.duplicate(true)
+	nested.id = 6
+	nested.prophecy.attempts[0] = {"dice":[1,4],"sum":5,"perDie":pair}
+	nested.prophecy.attempts[1].perDie = {"mode":"lowest","attempts":[[6,5],[6,4]],"selected":[0,1]}
+	fixture.state.lastEvents = [nested]
+	_send_room(fixture)
+	main._process(1.45 / main._presentation_rate)
+	check.call(tray.visible and not tray._whole and tray._faces[1]._face == 5, "预言第二组独立挑选骰面")
+	main._process(0.6 / main._presentation_rate)
+	check.call(tray._whole and tray._faces[1]._face == 4 and tray._faces[2]._glint == -1, "比较修正后的两组，不再投骰")
+	main._skip_playback()
+	check.call(not tray.visible and panel.log_text.text.contains("第 2 组 逐颗取低 6/6→6、5/4→4"), "跳过后只留战报")
 
 
 func _test_pose() -> void:

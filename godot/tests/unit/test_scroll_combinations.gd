@@ -11,6 +11,7 @@ func run() -> void:
 	_sunder()
 	_slash()
 	_double_knockout()
+	_per_die()
 	_prophecy()
 	_pve_replay()
 	_room_choices()
@@ -134,7 +135,38 @@ func _double_knockout() -> void:
 			check.call(game._state.phase.kind != "pveReward" and game._state.players[A].hp == 10, "双倒按战败恢复，不领奖")
 
 
+func _per_die() -> void:
+	for low in [false, true]:
+		var gear := ["blackIronGreatsword"] if low else []
+		var duel := _duel(["frenzy", "breachDrum"], ["composure"], gear, [], 56)
+		check.call(duel.resolve(), "攻防各投两次")
+		var attack: Dictionary = _events(duel, "attackRolled")[0]
+		var guard: Dictionary = _events(duel, "defenseRolled")[0]
+		var cursor := {"rngSeed":56}
+		for i in 6:
+			Pve.State.roll_die(cursor, 6)
+		check.call(attack.perDie.attempts == [[1,6],[6,4]] and attack.perDie.selected == ([0,1] if low else [1,0])
+			and attack.perDie.mode == ("lowest" if low else "highest") and attack.dice == ([1,4] if low else [6,6])
+			and guard.perDie.attempts == [[4],[1]] and guard.perDie.selected == [0] and guard.dice == [4]
+			and duel.state.rngSeed == cursor.rngSeed and _events(duel, "battleDamage").size() == 1,
+			"按列取值，取低优先，保留原随机顺序且只结算一次")
+	var fixed := _duel(["frenzy"], ["composure"], [], [], 56)
+	check.call(fixed.resolve({"fixedRollDice":1, "fixedRollValue":3})
+		and _events(fixed,"attackRolled")[0].perDie.selected == [1] and _events(fixed,"attackRolled")[0].dice == [3],
+		"先展示逐颗选择，再按定点修正结算")
+	var tied := _duel([], ["composure"], [], [], 56)
+	check.call(tied.resolve() and not _events(tied,"attackRolled")[0].has("perDie")
+		and _events(tied,"defenseRolled")[0].perDie == {"attempts":[[6],[6]],"selected":[0],"mode":"highest"},
+		"单掷不带比较信息，平点保留初掷")
+
+
 func _prophecy() -> void:
+	var nested := _duel(["prophecy","frenzy","breachDrum"], [], [], [], 56)
+	check.call(nested.resolve(), "预言叠加狂暴")
+	var roll: Dictionary = _events(nested, "attackRolled")[0]
+	check.call(not roll.has("perDie") and roll.prophecy.attempts[0].perDie.attempts == [[1,6],[6,4]]
+		and roll.prophecy.attempts[1].perDie.attempts == [[4,5],[1,1]] and roll.prophecy.selected == 0
+		and roll.dice == [6,6], "两组独立保留逐颗取值过程，最终只选一组")
 	var duel := _duel(["prophecy","breachDrum","prophecy","might"], ["prophecy","guard"], [], [], 56)
 	check.call(duel.resolve(), "攻防同时预言")
 	var attack: Dictionary = _events(duel,"attackRolled")[0]

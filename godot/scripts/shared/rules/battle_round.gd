@@ -126,8 +126,11 @@ static func roll_dice(cursor: Dictionary, spec: Vector2i, modifiers: Dictionary)
 	var sides := spec.y
 	var dice := []
 	var sum := 0
+	# 保持逐颗连续取随机数的顺序，按投掷轮次记录修正前的骰面。
+	var attempts := [[], []] if modifiers.rollAttempts == 2 else []
+	var picks := []
+	var lowest: bool = modifiers.rollSelection == "lowest"
 	for index in count:
-		var lowest: bool = modifiers.rollSelection == "lowest"
 		var selected := sides if lowest else 1
 		for attempt in maxi(1, modifiers.rollAttempts):
 			var face: int
@@ -135,7 +138,11 @@ static func roll_dice(cursor: Dictionary, spec: Vector2i, modifiers: Dictionary)
 				face = 1 if State.roll_die(cursor, 2) == 1 else sides
 			else:
 				face = State.roll_die(cursor, sides)
+			if not attempts.is_empty():
+				attempts[attempt].append(face)
 			selected = mini(selected, face) if lowest else maxi(selected, face)
+		if not attempts.is_empty():
+			picks.append(0 if selected == attempts[0][index] else 1)
 		var value := mini(sides, maxi(modifiers.minimumRoll, selected))
 		if index < modifiers.maxRollDice:
 			value = sides
@@ -143,7 +150,10 @@ static func roll_dice(cursor: Dictionary, spec: Vector2i, modifiers: Dictionary)
 			value = mini(sides, modifiers.fixedRollValue)
 		dice.append(value)
 		sum += value
-	return {"sides": sides, "dice": dice, "sum": sum}
+	var roll := {"sides": sides, "dice": dice, "sum": sum}
+	if not attempts.is_empty():
+		roll.perDie = {"attempts": attempts, "selected": picks, "mode": modifiers.rollSelection}
+	return roll
 
 
 func _log(line: String) -> void:
@@ -246,6 +256,8 @@ func _emit_roll(kind: String, side: String, base: int, roll: Dictionary, modifie
 		event.pairMultiplier = roll.pairMultiplier
 	if roll.has("prophecy"):
 		event.prophecy = roll.prophecy
+	elif roll.has("perDie"):
+		event.perDie = roll.perDie
 	if roll.has("beforeSunder"):
 		event.beforeSunder = roll.beforeSunder
 	State.emit(state, event)

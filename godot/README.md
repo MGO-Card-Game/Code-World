@@ -204,6 +204,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 - 联机旁观其他玩家战斗时，点右上角「暂时隐藏」可在本机查看棋盘、手记和旅者档案。战斗继续进行，点棋盘右下角或档案里的「返回观战」回到当前进度。本场结束后正常显示结算，下一场默认展开。参战双方和本机同屏模式没有这个按钮。
 - 右下角的骰子按钮用于[直接掷骰](../docs/work-orders/reference/wo15.5/battle/choice-960x540.png)。选择一张或多张卷轴后，同一位置显示[卷轴叠骰子和已选张数](../docs/work-orders/reference/wo15.5/battle/cards-960x540.png)，点击即可出牌并提交。再点选中的牌可取消选择。超过 10 张牌后每页显示 8 张，跨页保留选择。
 - 本机双人对战在底部[提示接手人及其攻守身份](../docs/work-orders/reference/wo15.5/battle/handoff-960x540.png)。联机对战提交后锁定本次操作。公开出牌前，对方只能看到是否已提交。
+- 触发取高或取低时，初掷和再掷上下对齐，每列保留一颗骰子。预言比较两组的骰点总值，保留整组。两种效果叠加时，先在每组内逐颗选取，再比较两组。战斗记录可回看每次骰点。
 - [防御骰落定](../docs/work-orders/reference/wo15.5/battle/duel-1920x1080.png)后，中央数字按双方位置排列，箭头指向防守方。防御足够时显示「防御成功」和「格挡」。攻击超过防御却没造成伤害时，显示「伤害抵消」和「0」。击倒时若伤害超过剩余生命，飘字下方会标明实际扣除的生命。
 - 手牌上方默认只显示最近一次结算。点右上角的卷轴图标，展开[战斗记录](../docs/work-orders/reference/wo15.5/battle/journal-960x540.png)查看先攻、攻防算式和装备效果。战斗回合数只在记录中显示，每场从「第 1 回合」开始，最新回合排在最上方。用滚轮或 Page Up / Page Down 翻看，按 Esc、点图标或点外部收起。悬停或聚焦手牌时，这一行临时显示卡牌说明。
 - PvE 胜利后打开[战利品总览](../docs/work-orders/reference/wo37/elite-960x540.png)。点「暂时隐藏」可查看地图和玩家资源，从「查看战斗奖励」返回，原来的候选和预选会保留。
@@ -275,7 +276,7 @@ godot --path godot -- --profile=p2
 
 手牌和阶段操作通过 `dispatch_callable` 提交。主场景默认注入 `GameClient.dispatch`，测试可以替换回调。新增决策弹层时在 `OverlayHost` 的协调器里接入最小化、恢复和清理。换席、重开和同席回座都要复测。
 
-[界面目录](../docs/guides/game-rules.md#24-godot-项目目录)按功能划分。主题和图集放在 [art/](scripts/client/ui/art/)，通用控件和弹层基类放在 [common/](scripts/client/ui/common/)，发牌和亮牌动画放在 [effects/](scripts/client/ui/effects/)。这三处都不引用具体业务界面。装备图标通过 [ShopArt.equipment_icon](scripts/client/ui/art/shop_art.gd) 处理缺图回退，落骰画面和音效共用 [VisualState.ROLL_LAND_AT](scripts/client/playback/visual_state.gd)。
+[界面目录](../docs/guides/game-rules.md#24-godot-项目目录)按功能划分。主题和图集放在 [art/](scripts/client/ui/art/)，通用控件和弹层基类放在 [common/](scripts/client/ui/common/)，发牌和亮牌动画放在 [effects/](scripts/client/ui/effects/)。这三处都不引用具体业务界面。装备图标通过 [ShopArt.equipment_icon](scripts/client/ui/art/shop_art.gd) 处理缺图回退。普通落骰画面和音效共用 [VisualState.ROLL_LAND_AT](scripts/client/playback/visual_state.gd)。战斗双掷由 [RollSequence](scripts/client/playback/roll_sequence.gd) 同步两次落骰、取值和战报揭晓。
 
 Shader 与对应的 `.uid` 放在 [shaders/](shaders/)。新增时同步更新[必需资源](../scripts/build/project-files.ps1)与[导出加载测试](tests/integration/export_isolation_probe.gd)。正式房间服不包含该目录。
 

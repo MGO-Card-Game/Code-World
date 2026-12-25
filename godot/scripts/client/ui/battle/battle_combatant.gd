@@ -4,6 +4,7 @@ const Values = preload("res://scripts/shared/data/description_values.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
+const RollSequence = preload("res://scripts/client/playback/roll_sequence.gd")
 const Giants = preload("res://scripts/client/ui/battle/giant_arena.gd")
 const Summit = preload("res://scripts/client/ui/battle/summit_layout.gd")
 const Face = preload("res://scripts/client/ui/common/roll_face.gd")
@@ -532,6 +533,13 @@ func _place_impact() -> void:
 
 
 func _animate_dice(side: String, event: Dictionary, progress: float, thrust: float) -> void:
+	if RollSequence.comparing(event, progress):
+		_dice_stack.hide()
+		total.hide()
+		total.text = ""
+		total.accessibility_name = ""
+		roll.text = ""
+		return
 	var kind: String = event.get("type", "")
 	var initiative := kind == "initiativeRolled"
 	var rolling: bool = initiative or (kind in ["attackRolled", "defenseRolled"] and event.get("side") == side)

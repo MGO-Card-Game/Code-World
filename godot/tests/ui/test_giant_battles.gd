@@ -166,6 +166,15 @@ func _composition(enemy: String) -> void:
 			and panel.strike.global_position.x > eyes.end.x and panel.strike.global_position.y < rim
 			and panel.strike.to_global(Vector2(35, 108)).y > rim
 			and absf(rim - boss.summit.rim - 2) < 1, "常态前爪扣住祭坛边缘 " + str(window.size))
+	var double_roll := {"type":"attackRolled", "side":"a", "dice":[5,6], "sides":6,
+		"perDie":{"mode":"highest","attempts":[[5,1],[2,6]],"selected":[0,1]}}
+	panel.comparison.present(double_roll, 0.59, hero)
+	for die in panel.comparison._faces:
+		if die.visible:
+			var rect := die.get_global_rect()
+			check.call(arena.encloses(rect) and not rect.intersects(eyes) and not rect.intersects(hero.portrait.get_global_rect())
+				and (enemy != "frostFang" or rect.position.y >= art.end.y), "双掷不挡首领眼睛与旅者 " + enemy + str(window.size))
+	panel.comparison.hide()
 	for actor in [boss, hero]:
 		Pointer.click_button(actor.inspect_button)
 		await _settle()

@@ -4,6 +4,7 @@ extends RefCounted
 const Values = preload("res://scripts/shared/data/description_values.gd")
 const Result = preload("res://scripts/client/playback/battle_result.gd")
 const Visual = preload("res://scripts/client/playback/visual_state.gd")
+const RollSequence = preload("res://scripts/client/playback/roll_sequence.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 
 var _log_key: Array = []
@@ -59,7 +60,7 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 	_log_names = names
 	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "note", "rollA", "rollB",
 		"sides", "dice", "die", "pairMultiplier", "base", "flatBonus", "total", "effectiveDefense", "amount",
-		"hpBefore", "hpAfter", "outcome", "weaponThrow", "trueDamage", "prophecy", "beforeSunder",
+		"hpBefore", "hpAfter", "outcome", "weaponThrow", "trueDamage", "prophecy", "perDie", "beforeSunder",
 		"ignoreDefensePercent", "sacrificialSlash", "opponentDefeated"]
 	for event: Dictionary in events:
 		var id := int(event.id)
@@ -85,7 +86,7 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 func reveal(event: Dictionary, progress: float) -> bool:
 	if Visual.claw_approaching(event, progress):
 		return false
-	if event.get("type") in ["initiativeRolled", "attackRolled", "defenseRolled"] and progress < Visual.ROLL_LAND_AT:
+	if event.get("type") in ["initiativeRolled", "attackRolled", "defenseRolled"] and progress < RollSequence.reveal_at(event):
 		return false
 	return _reveal_beats(int(event.get("id", -1)))
 
@@ -219,13 +220,27 @@ static func _roll_breakdown(event: Dictionary) -> String:
 			total += " · " + " · ".join(parts)
 	if event.has("prophecy"):
 		var attempts := PackedStringArray()
+		var detail := ""
 		for group: Dictionary in event.prophecy.attempts:
 			var values := PackedStringArray()
 			for face in group.dice:
 				values.append(str(int(face)))
 			attempts.append("[%s] 共 %d 点" % [", ".join(values), int(group.sum)])
-		return total + "\n预言 %s，选第 %d 组" % [" / ".join(attempts), 1 + int(event.prophecy.selected)]
+			if group.has("perDie"):
+				detail += "\n第 %d 组 " % attempts.size() + _pairs(group.perDie)
+		return total + "\n预言 %s，选第 %d 组" % [" / ".join(attempts), 1 + int(event.prophecy.selected)] + detail
+	if event.has("perDie"):
+		dice += "\n" + _pairs(event.perDie)
 	return total if dice.is_empty() else total + " · " + dice
+
+
+static func _pairs(per_die: Dictionary) -> String:
+	var pairs := PackedStringArray()
+	var rows: Array = per_die.attempts
+	for i in per_die.selected.size():
+		var picked := int(per_die.selected[i])
+		pairs.append("%d/%d→%d" % [int(rows[0][i]), int(rows[1][i]), int(rows[picked][i])])
+	return ("逐颗取低 " if per_die.mode == "lowest" else "逐颗取高 ") + "、".join(pairs)
 
 
 ## 伤害用规则结算值，生命变化另记。溢出伤害、保命与减伤都不能从骰差反推。

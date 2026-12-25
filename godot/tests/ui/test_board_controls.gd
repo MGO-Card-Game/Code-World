@@ -397,8 +397,9 @@ func _test_party(resolution: String) -> void:
 		"离开旅商后可原地打开首领入口 " + resolution)
 	Pointer.click_button(first)
 	await _settle()
-	check.call(info.is_visible_in_tree() and info.title.text == state.players.player1.name and info.task.text.contains("钥匙")
-		and _fits_text(info.task)
+	check.call(info.is_visible_in_tree() and info.title.text == state.players.player1.name and _fits_text(info.title)
+		and info.find_children("*", "Label", false, false).size() == 5
+		and first.tooltip_text.contains("钥匙")
 		and info.position.x == 224 and info.get_rect().end.x <= main.board_controls.region_prev.global_position.x
 		and info.get_rect().end.y < board._tile_buttons[2].position.y, "信息卡避开地区栏与路点 " + resolution)
 	await _shot("party-info-" + resolution)
@@ -408,7 +409,7 @@ func _test_party(resolution: String) -> void:
 	check.call(not info.visible, "再点原头像收起 " + resolution)
 	Pointer.click_at(window, local.hp_bar.get_global_rect().get_center())
 	await _settle()
-	check.call(info.task.text.contains("1/1") and _fits_text(info.task)
+	check.call(local.tooltip_text.contains("1/1") and _fits_text(info.title)
 		and info.life.text == local.hp_text.text and info.gold.text == local.gold_value.text
 		and not info.get_global_rect().intersects(hand.get_global_rect()), "本席信息卡与手牌分开 " + resolution)
 	await _shot("party-local-" + resolution)

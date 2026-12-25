@@ -69,37 +69,22 @@ class PortraitRing extends Range:
 	func _draw() -> void:
 		if texture == null:
 			return
-		var center := (size * 0.5).floor()
+		var center := size * 0.5
 		var radius := 33.0 if large else 28.0
 		var half := radius - 4.0
 		draw_circle(center, half, Palette.INK)
-		draw_texture_rect(texture, Rect2((center - Vector2.ONE * half).floor(), Vector2.ONE * half * 2), false)
-		# 纯像素阶梯血环，避免抗锯齿矢量圆弧破坏完美像素风。
+		draw_texture_rect(texture, Rect2(center - Vector2.ONE * half, Vector2.ONE * half * 2), false)
+		# 本席下沿给生命数字留空，其他旅者仅显示完整血环。
 		var start := PI * 0.75 if large else -PI * 0.5
 		var span := PI * 1.5 if large else TAU
-		var ink := Palette.MAP_HP_LOW if ratio <= 0.25 else Palette.MAP_HP
-		var hp_color := ink.lerp(Palette.HEALING, healing)
-		var outer := int(radius) + (8 if emphasis > 0.0 else 4)
-		for dy in range(-outer, outer + 1, Palette.UNIT):
-			for dx in range(-outer, outer + 1, Palette.UNIT):
-				var dist := sqrt(float(dx * dx + dy * dy))
-				var pt := Rect2(center.x + dx, center.y + dy, Palette.UNIT, Palette.UNIT)
-				if emphasis > 0.0:
-					var aura_r := 39.0 if large else 32.0
-					if dist >= aura_r - 1.5 and dist <= aura_r + 1.5:
-						draw_rect(pt, Color(Palette.GOLD_BRIGHT, emphasis))
-						continue
-				if dist < radius - 3.5 or dist > radius + 2.5:
-					continue
-				if dist < radius - 2.0 or dist > radius + 1.0:
-					draw_rect(pt, Palette.INK)
-					continue
-				var ang := atan2(float(dy), float(dx))
-				if large and ang > PI * 0.25 and ang < PI * 0.75:
-					draw_rect(pt, Palette.INK)
-					continue
-				var frac := fposmod(ang - start, TAU) / span
-				draw_rect(pt, hp_color if painted_ratio > 0.0 and frac <= painted_ratio else Palette.MAP_HP_TRACK)
+		draw_arc(center, radius, start, start + span, 80, Palette.MAP_HP_TRACK, 4, true)
+		if painted_ratio > 0:
+			var ink := Palette.MAP_HP_LOW if ratio <= 0.25 else Palette.MAP_HP
+			draw_arc(center, radius, start, start + span * painted_ratio, 80, ink.lerp(Palette.HEALING, healing), 4, true)
+		if emphasis > 0.0:
+			var r := 40.0 if large else 32.0
+			draw_arc(center, r, 0, TAU, 80, Color(Palette.GOLD, 0.18 * emphasis), 4, true)
+			draw_arc(center, r, 0, TAU, 80, Color(Palette.GOLD_BRIGHT, emphasis), 2, true)
 		if _receipt != &"":
 			_draw_receipt(center, radius)
 
@@ -173,6 +158,8 @@ class PlayerCard extends StatButton:
 
 	func _init() -> void:
 		Palette.style_map_button(self)
+		# 键盘导航由头像旁的进度提示标明位置，避免矩形焦点框圈住整行属性。
+		add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hp_bar.focus_mode = Control.FOCUS_NONE
 		add_child(hp_bar)
@@ -350,26 +337,20 @@ class TravelerInfo extends StatButton:
 	var gold := Label.new()
 	var attack := Label.new()
 	var defense := Label.new()
-	var task := Label.new()
 
 	func _get_tooltip(at_position: Vector2) -> String:
 		return _stat_hint(at_position, attack, defense)
 
 	func _init() -> void:
-		size = Vector2(156, 74)
+		size = Vector2(156, 60)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		add_theme_stylebox_override("normal", Palette.kit_box(&"wood_panel", 12, 12, 12, 12, 4))
-		add_theme_stylebox_override("hover", Palette.kit_box(&"btn_wood_hover", 10, 8, 10, 10, 4))
-		add_theme_stylebox_override("pressed", Palette.kit_box(&"btn_wood_pressed", 10, 8, 10, 10, 4))
-		var link := Label.new()
-		link.text = "档案 ▶"
-		link.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-		_label(title, 8, 6, 94)
-		_label(link, 108, 6, 42)
-		_label(task, 8, 52, 142)
-		task.add_theme_color_override("font_color", Palette.GOLD)
+		var frame := Palette.nameplate_box()
+		for mode in ["normal", "pressed", "hover_pressed"]:
+			add_theme_stylebox_override(mode, frame)
+		add_theme_stylebox_override("hover", Palette.tooltip_panel(4))
+		_label(title, 8, 6, 140)
 		for item: Array in [["heart", life, 8, 22], ["coin", gold, 82, 22],
-				["sword", attack, 8, 37], ["shield", defense, 82, 37]]:
+				["sword", attack, 8, 38], ["shield", defense, 82, 38]]:
 			var icon := Sprites.icon(Sprites.scaled(item[0], 12))
 			icon.position = Vector2(item[2], item[3] + 2)
 			add_child(icon)
@@ -387,7 +368,7 @@ class TravelerInfo extends StatButton:
 	func present(card: PlayerCard, count: int) -> void:
 		var local := card.hp_bar.large
 		set_anchors_preset(PRESET_BOTTOM_LEFT if local else PRESET_TOP_LEFT)
-		position = card.position + Vector2(88, 7) if local else Vector2(20 + (count - 1) * PlayerCard.SLOT, 4)
+		position = card.position + Vector2(88, 6) if local else Vector2(20 + (count - 1) * PlayerCard.SLOT, 8)
 		title.text = card.name_label.text
 		title.add_theme_color_override("font_color", card.name_label.get_theme_color("font_color"))
 		life.text = card.hp_text.text
@@ -397,7 +378,6 @@ class TravelerInfo extends StatButton:
 		attack.tooltip_text = card.attack_value.tooltip_text
 		defense.tooltip_text = card.defense_value.tooltip_text
 		gold.text = card.gold_value.text
-		task.text = card.progress_icons.progress.short_hint
 		tooltip_text = "查看旅者档案 · " + card.tooltip_text
 		accessibility_name = "查看旅者档案 · " + card.accessibility_name
 		show()

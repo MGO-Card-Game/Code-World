@@ -406,9 +406,9 @@ func _test_crossing_gate() -> void:
 	client.room_changed.emit(room.duplicate(true))
 	var card: Button = main.roster._cards[A]
 	card.pressed.emit()
-	check.call(main.roster.info_card.task.text.contains("已绕场 0/1 圈"), "信息卡沿用落地前的圈数")
+	check.call(card.tooltip_text.contains("已绕场 0/1 圈"), "头像提示沿用落地前的圈数")
 	main.roster.info_card.pressed.emit()
-	check.call(main.inspect_overlay.get_node("%Location").text.contains("31 ")
+	check.call(main.inspect_overlay.is_visible_in_tree() and not main.inspect_overlay.get_node("%Badge").visible
 		and card.progress_icons.progress.laps == 0 and not card.progress_icons.is_visible_in_tree(),
 		"等待席查看档案、圈数或首领提示不会提前获知落点")
 	main.inspect_overlay.close_button.pressed.emit()

@@ -1,11 +1,10 @@
 extends RefCounted
 
-## 头像、信息卡和守关门都从已播到的地区进度取值。预览地区时由调用方指定地区。
+## 头像和守关门都从已播到的地区进度取值。预览地区时由调用方指定地区。
 var target := 0
 var laps := 0
 var has_key := false
 var hint := ""
-var short_hint := ""
 var conditions := ""
 
 
@@ -43,6 +42,5 @@ func _init(region: Dictionary, player: Dictionary) -> void:
 		next = "可在守关门购买钥匙，再从「首领入口」发起挑战。"
 	else:
 		next = "%s，已满足挑战条件，可在守关门购买钥匙。" % hint
-	short_hint = "%s  %s" % [region.name, hint]
 	hint = "%s · %s" % [region.name, hint]
 	conditions = "%s · %s\n%s" % [region.name, "无需阶段任务" if goals.is_empty() else " · ".join(goals), next]

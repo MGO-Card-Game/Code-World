@@ -10,7 +10,7 @@ const B := "player2"
 const EVENT_CHOICES := {
 	"mapEventScrollChoice": {"eventKind": "twinSlayer", "candidateIds": ["s-2"]},
 	"mapEventEquipmentChoice": {"eventKind": "weaponCollector", "candidateIds": ["armor"]},
-	"mapEventTravelChoice": {"eventKind": "commerceOutpost", "targetTileIndex": 3, "price": 30},
+	"mapEventTravelChoice": {"eventKind": "commerceOutpost", "targetTileIndex": 3, "price": 50},
 	"mapEventHarmonyChoice": {"eventKind": "harmony", "amount": 1},
 }
 

@@ -186,6 +186,9 @@ func _text() -> String:
 
 func _notice(id: String) -> void:
 	await _start(id)
+	if id == "commerceOutpost":
+		client._local_host._game._state.players[client.room.seat].gold = 49
+		client._publish_local_room()
 	# 这两条通知专测无人有牌时的分支，有牌分支在 _transfers 和 _lists 中覆盖。
 	if id in ["requisition", "twinSlayer"]:
 		for seat: String in client.room.state.players:
@@ -217,7 +220,7 @@ func _notice(id: String) -> void:
 	await _confirm()
 	check.call(client.room.state.phase.kind == NEXT.get(id, "turnComplete"), "确认后进入预期阶段 " + id)
 	if id == "commerceOutpost":
-		check.call(event.options.buttons.accept.disabled and _text().contains("还差 50 金币"), "商队车费不足")
+		check.call(event.options.buttons.accept.disabled and _text().contains("还差 1 金币"), "商队车费不足")
 		await _shot("commerceOutpost-choice")
 		Pointer.click_button(event.options.buttons.decline)
 		check.call(client.room.state.phase.kind == "turnComplete", "放弃行程")
@@ -557,11 +560,10 @@ func _edges() -> void:
 	main._on_leave_room()
 
 	await _start("commerceOutpost")
-	client._local_host._game._state.players[client.room.seat].gold = 100
-	client._publish_local_room()
 	await _roll()
 	await _confirm()
-	check.call(not event.options.buttons.accept.disabled and _text().contains("支付后剩余 0 金币"), "车费刚好足够")
+	check.call(client.room.state.phase.choice.price == 50 and not event.options.buttons.accept.disabled
+		and _text().contains("支付后剩余 0 金币"), "初始 50 金币刚好足够支付车费")
 	Pointer.click_button(event.options.buttons.accept)
 	main._skip_playback()
 	check.call(client.room.state.phase.kind == "shop" and client.room.state.players[client.room.seat].gold == 0, "付费一次并进入商店")

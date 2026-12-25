@@ -57,9 +57,7 @@ class Slot extends Button:
 		var rect := Rect2(Vector2.ZERO, size)
 		if disabled:
 			draw_style_box(Palette.socket_box(0), rect)
-			draw_texture(art, ((size - art.get_size()) * 0.5 - Vector2(0, 3)).floor(), Color(1, 1, 1, 0.25))
-			draw_string(Palette.FONT, Vector2(6, 15), CATEGORIES[category], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED.darkened(0.18))
-			draw_string(Palette.FONT, Vector2(0, size.y - 7), "未装备", HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.MUTED.darkened(0.22))
+			draw_texture(art, ((size - art.get_size()) * 0.5).floor(), Color(1, 1, 1, 0.4))
 			return
 		var fill := Palette.WOOD_INSET.lerp(ground, 0.26)
 		if is_hovered():

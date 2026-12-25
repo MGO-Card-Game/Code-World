@@ -174,6 +174,7 @@ func _open(page: String) -> void:
 	add_theme_stylebox_override("panel", Palette.wood_panel(18) if resources else (Palette.boss_panel(18) if boss else Palette.stone_panel(18)))
 	Palette.style_close_button(close_button, not resources)
 	_style_kicker_tag(resources, boss)
+	%Context.visible = not resources
 	inventory.visible = resources
 	%ProfileStats.visible = resources
 	%BlessingGap.visible = resources
@@ -181,7 +182,7 @@ func _open(page: String) -> void:
 	%IntelFrame.visible = not resources
 	%IntelScroll.scroll_vertical = 0
 	_stats.visible = not resources
-	%Badge.visible = true
+	%Badge.visible = boss
 	_entry_key = []
 	%Threat.hide()
 	var host: Container = %Profile if boss else _stats_home
@@ -217,11 +218,6 @@ func _style_kicker_tag(resources: bool, boss: bool) -> void:
 	box.content_margin_left = 7
 	box.content_margin_right = 7
 	kicker.add_theme_stylebox_override("normal", box)
-	var ctx_box := Palette.nameplate_box(3)
-	ctx_box.content_margin_left = 8
-	ctx_box.content_margin_right = 8
-	%Context.add_theme_stylebox_override("normal", ctx_box)
-	%Context.add_theme_color_override("font_color", Palette.TEXT)
 
 
 func has_scroll_selection() -> bool:
@@ -261,28 +257,22 @@ func _render() -> void:
 func _show_resources() -> void:
 	var pending := _playback.queue.pending_events()
 	var player := Combat.visible_traveler(_state.players[_player_id], pending)
-	var mine := _player_id == _viewer
-	_show_traveler(player, mine, pending)
-	_show_inventory(player, mine, pending)
+	_show_traveler(player, pending)
+	_show_inventory(player, _player_id == _viewer, pending)
 
 
-func _show_traveler(player: Dictionary, mine: bool, pending: Array) -> void:
+func _show_traveler(player: Dictionary, pending: Array) -> void:
 	var derived: Dictionary = _state.playerDerived[_player_id]
 	var color := Palette.player_color(player, Palette.ROSTER_PLAYER_FALLBACK)
 	var shown_position := Visual.visual_position(player, pending)
-	var tile := _tile_at(shown_position)
-	_region_id = tile.get("region", "")
+	_region_id = _tile_at(shown_position).get("region", "")
 	var region := _region(shown_position)
 	_region_id = region.get("id", _region_id)
 	title.text = player.name
 	kicker.text = "旅者档案"
 	kicker.add_theme_color_override("font_color", Palette.INSPECT_ACCENT)
-	var context := "战斗中" if not _playback.lingering_battle.is_empty() else "地图阶段"
-	%Context.text = ("我的背包" if mine else "对手") + "    ·    " + context
-	%Context.tooltip_text = region.get("name", "")
 	%Emblem.texture = Sprites.scaled("bag", 24)
-	_show_portrait(Sprites.traveler_portrait(color), color, "%02d  %s" % [
-		shown_position, tile.get("label", "—")])
+	_show_portrait(Sprites.traveler_portrait(color), color)
 
 	var hp := Visual.visual_hp(player, pending, _playback.lingering_battle)
 	var maximum := Visual.visual_max_hp(player, pending)
@@ -326,15 +316,13 @@ func _show_stat(player: Dictionary, role: String, value: int, pending: Array, at
 	attribute.present(stat.value, stat.spec, stat.hint)
 
 
-func _show_portrait(texture: Texture2D, edge: Color, location: String) -> void:
+func _show_portrait(texture: Texture2D, edge: Color) -> void:
 	portrait.texture = texture
 	%Landscape.texture = Scenery.LANDSCAPES.get(_region_id, Scenery.LANDSCAPES.foothill)
 	var frame: PanelContainer = %PortraitFrame
 	var border := frame.get_theme_stylebox("panel") as StyleBoxFlat
 	if border == null or border.border_color != edge:
 		frame.add_theme_stylebox_override("panel", Palette.flat_box(Palette.FIELD_BG, edge, 2, 2))
-	%Location.text = location
-	%Badge.reset_size()
 	_resize_landscape()
 
 
@@ -498,11 +486,11 @@ func _show_enemy() -> void:
 		ctx_box.content_margin_right = 8
 		%Context.add_theme_stylebox_override("normal", ctx_box)
 		%Context.add_theme_color_override("font_color", Palette.TEXT)
-	%Context.tooltip_text = ""
 	%Emblem.texture = Sprites.scaled("crown" if boss else "sword", 24)
 	var edge: Color = Palette.REGION_PALETTES.get(_region_id, Palette.REGION_PALETTES.foothill)[2]
-	_show_portrait(Sprites.boss(_enemy_id) if boss else Sprites.enemy_portrait(_enemy_id), edge, region.get("name", "山路遭遇"))
-	%Badge.visible = boss
+	_show_portrait(Sprites.boss(_enemy_id) if boss else Sprites.enemy_portrait(_enemy_id), edge)
+	%Location.text = region.get("name", "山路遭遇")
+	%Badge.reset_size()
 	_stats.present(enemy, boss, view.marks, _enemy_id)
 	if _entry_key == view.key:
 		return

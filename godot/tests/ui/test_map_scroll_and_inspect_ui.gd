@@ -249,8 +249,8 @@ func _test_resources() -> void:
 		and inspect_ui._movement.accessibility_name == "移动 2D9"
 		and inspect_ui._defense_die.tooltip_text == inspect_ui._defense.tooltip_text,
 		"六边形按真实骰面与颗数显示，读屏和属性来源提示保留完整骰式")
-	check.call(inspect_ui.get_node("%Location").text == "62  山道62" and inspect_ui._gold.text == "金币 %d" % hero.gold
-		and inspect_ui.get_node("%HP").text == "%d/%d" % [hero.hp, hero.maxHp], "profile location, HP and gold")
+	check.call(not inspect_ui.get_node("%Badge").visible and inspect_ui._gold.text == "金币 %d" % hero.gold
+		and inspect_ui.get_node("%HP").text == "%d/%d" % [hero.hp, hero.maxHp], "人物立绘不显示位置牌，保留生命与金币")
 	check.call(inspect_ui.portrait.texture.get_image().get_data() == load("res://assets/battle/travelers/seat_1.png").get_image().get_data(), "inspected seat uses its original portrait texture")
 	bag.scroll_buttons.gameMeat.pressed.emit()
 	_press(inspect_ui.use_card, {"type": "useMapScroll", "instanceId": "gameMeat"})
@@ -269,6 +269,7 @@ func _test_resources() -> void:
 	inspect_ui.close_button.pressed.emit()
 	main.roster._cards[B].pressed.emit()
 	main.roster.info_card.pressed.emit()
+	check.call(not inspect_ui.get_node("%Context").visible, "对方档案不显示身份和阶段标签")
 	check.call(inspect_ui.get_node("%ScrollHeading").text.contains("1 / 20") and bag.scroll_buttons.size() == 1
 		and inspect_ui.trade.is_visible_in_tree() and not inspect_ui.trade.disabled and not inspect_ui.use_card.visible, "对方档案可查手牌并发起交易")
 	var card := bag.scroll_buttons["theirs"]
@@ -513,11 +514,13 @@ func _test_combatant_profiles() -> void:
 	_broadcast()
 	var before: Dictionary = main._current_room.state.phase.duplicate(true)
 	await _click(main.battle_panel.side_a.inspect_button)
+	check.call(not inspect_ui.get_node("%Context").visible, "战斗中查看自己的档案也不显示身份和阶段标签")
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == hero.name and inspect_ui.inventory.visible
 		and inspect_ui.portrait.texture.get_size() == Vector2(80, 80), "left combatant opens the traveler profile")
 	await _click(inspect_ui.close_button)
 	check.call(main.battle_panel.side_a.inspect_button.has_focus(), "关闭档案回到参战旅者")
 	await _click(main.battle_panel.side_b.inspect_button)
+	check.call(inspect_ui.get_node("%Context").is_visible_in_tree(), "切换到敌人情报后仍显示地区标签")
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "看守者飞龙" and inspect_ui.kicker.text == "精英敌人"
 		and inspect_ui.get_node("%Location").text == "山巅" and inspect_ui.get_node("%EnemyStats").accessibility_name.contains("20/30")
 		and _labels(inspect_ui.get_node("%EnemyEntries")).contains("负伤狂怒"), "right combatant opens this elite's terrain, live HP, and ability")

@@ -262,7 +262,7 @@
   },
   "economy": {
     "bossKeyPerStage": 100,
-    "commerceOutpostTravel": 100,
+    "commerceOutpostTravel": 50,
     "equipmentSalvage": {
       "N": 20,
       "PR": 120,
@@ -2629,7 +2629,7 @@
           "narration": {
             "handler": "events.commerceOutpost.effects.0.narration"
           },
-          "price": 100,
+          "price": 50,
           "tileType": "shop",
           "type": "offerPaidTravelToNextTile"
         }

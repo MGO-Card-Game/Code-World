@@ -373,7 +373,8 @@ func _test_traveler_focus() -> void:
 	check.call(card.has_focus() and not card.has_focus(true) and not card.focus_hint.visible,
 		"切到鼠标时隐藏旅者焦点框与进度提示，保留键盘当前位置")
 	Pointer.key(viewport, KEY_ENTER)
-	check.call(card.has_focus(true) and main.roster.info_card.visible, "回车从原位置继续操作并恢复焦点框")
+	check.call(card.has_focus(true) and main.roster.info_card.visible and card.get_theme_stylebox("focus") is StyleBoxEmpty,
+		"回车从原位置继续操作，头像与属性外不画矩形焦点框")
 	# 展开时信息卡覆盖右半区。点左侧头像才能命中原按钮。
 	Pointer.click_at(viewport, card.hp_bar.get_global_rect().get_center())
 	check.call(not main.roster.info_card.visible and card.has_focus() and not card.has_focus(true),
@@ -389,6 +390,15 @@ func _test_traveler_focus() -> void:
 	await Pointer.settle(main)
 	check.call(not main.inspect_overlay.visible and card.has_focus() and not card.has_focus(true)
 		and not card.focus_hint.visible and card.hp_bar.active, "鼠标关闭档案只保留行动席圆环")
+	Pointer.click_button(card)
+	await Pointer.settle(main)
+	Pointer.click_button(main.roster.info_card)
+	await Pointer.settle(main)
+	Pointer.hover_at(viewport, Vector2(250, 265))
+	Pointer.key(viewport, KEY_ESCAPE)
+	await Pointer.settle(main)
+	check.call(not main.inspect_overlay.visible and card.has_focus() and not card.has_focus(true)
+		and not card.focus_hint.visible, "鼠标开档案后按 Esc 返回，不弹出头像焦点框和进度提示")
 	Pointer.key(viewport, KEY_TAB)
 	var next := viewport.gui_get_focus_owner()
 	check.call(next != null and next != card and next.has_focus(true), "切回 Tab 导航时下一控件恢复焦点框")
@@ -426,7 +436,7 @@ func _test_map_input(actions: Array[Dictionary]) -> void:
 		and main.inspect_overlay.close_button.has_focus(), "键盘查看旅者档案，焦点进入档案")
 	Pointer.key(main.get_viewport(), KEY_ESCAPE)
 	check.call(main.roster._cards[A].has_focus(true) and main.roster._cards[A].focus_hint.visible
-		and not main.local_menu.visible, "Esc 从档案回到旅者，显示焦点与进度，不打开菜单")
+		and not main.local_menu.visible, "键盘打开档案后按 Esc 回到旅者，保留进度提示，不打开菜单")
 	await _test_traveler_focus()
 	actions.clear()
 	_activate_by_tab(main.router.movement_die)

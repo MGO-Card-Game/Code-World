@@ -78,6 +78,9 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventMouseButton or event is InputEventScreenTouch:
 			_set_pointer_mode(true)
 		elif event is InputEventKey or event is InputEventJoypadButton:
+			# 用 Esc 关档案时沿用当前输入方式，鼠标打开的档案返回后不弹出键盘提示。
+			if event.is_action_pressed("ui_cancel") and overlay_host != null and overlay_host.inspect_overlay.is_visible_in_tree():
+				return
 			_set_pointer_mode(false)
 
 

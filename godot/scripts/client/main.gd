@@ -209,15 +209,14 @@ func _apply_surface_styles() -> void:
 	THEME_FACTORY.style_ghost_button(room_leave, true)
 	playback_speed.icon = BoardControls.Icons.get_icon("speed")
 	playback_speed.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	playback_speed.add_theme_constant_override("h_separation", 2)
-	playback_speed.add_theme_stylebox_override("normal", THEME_FACTORY.kit_box(&"btn_wood_normal", 6, 6, 6, 8, 2))
-	playback_speed.add_theme_stylebox_override("hover", THEME_FACTORY.kit_box(&"btn_wood_hover", 6, 6, 6, 8, 2))
-	var fast := THEME_FACTORY.kit_box(&"btn_tab_active", 6, 6, 6, 8, 2)
+	# 双箭头贴图右侧已有 4 像素留白，倍率紧跟图标并与它垂直居中。
+	playback_speed.add_theme_constant_override("h_separation", 0)
+	playback_speed.add_theme_stylebox_override("normal", THEME_FACTORY.kit_box(&"btn_wood_normal", 6, 6, 6, 8, 6))
+	playback_speed.add_theme_stylebox_override("hover", THEME_FACTORY.kit_box(&"btn_wood_hover", 6, 6, 6, 8, 6))
+	var fast := THEME_FACTORY.kit_box(&"btn_tab_active", 6, 6, 6, 8, 6)
 	playback_speed.add_theme_stylebox_override("pressed", fast)
 	playback_speed.add_theme_stylebox_override("hover_pressed", fast)
-	playback_speed.add_theme_stylebox_override("disabled", THEME_FACTORY.kit_box(&"btn_disabled", 6, 6, 6, 8, 2))
-	speed_badge.corner_badge = true
-	speed_badge.add_theme_stylebox_override("normal", THEME_FACTORY.nameplate_box(2))
+	playback_speed.add_theme_stylebox_override("disabled", THEME_FACTORY.kit_box(&"btn_disabled", 6, 6, 6, 8, 6))
 	THEME_FACTORY.apply_text_outline(speed_badge, 1)
 	playback_speed.add_child(speed_badge)
 	for label: Label in [game_room_code, game_connection]:

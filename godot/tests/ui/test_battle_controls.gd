@@ -98,9 +98,10 @@ func _test_choices(resolution: String) -> void:
 	var badge: Label = main.speed_badge
 	var speed: Button = main.playback_speed
 	Pointer.click_at(window, badge.get_global_rect().get_center())
-	check.call(badge.is_visible_in_tree() and badge.text == "2×" and badge.global_position.y <= speed.global_position.y
-		and badge.global_position.x > speed.get_global_rect().get_center().x and not panel.log_button.button_pressed,
-		"角标透传点击到倍速按钮 " + resolution)
+	check.call(badge.is_visible_in_tree() and badge.text == "2×" and speed.get_global_rect().encloses(badge.get_global_rect())
+		and badge.get_rect().get_center().y == speed.size.y * 0.5
+		and badge.position.x == speed.get_theme_stylebox("pressed").get_margin(SIDE_LEFT) + speed.icon.get_width()
+		and not panel.log_button.button_pressed, "倍率文字紧邻双箭头居中，点击文字切换倍速 " + resolution)
 	Pointer.click_button(speed)
 	check.call(action.is_visible_in_tree() and action.text.is_empty() and area.size == Vector2(76, 76) and icon != null
 		and action.accessibility_name == "直接掷骰" and not panel.count_badge.visible, "直接掷骰的固定方形按钮 " + resolution)

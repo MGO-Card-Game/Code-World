@@ -448,7 +448,6 @@ static func make_divider(gold := true) -> Control:
 ## Godot 的 Button 不绘制文字投影。保留原生 text 供布局与无障碍使用，
 ## 由这个不接收输入的 Label 按按钮当前状态绘制同一句文字。
 class ButtonCaption extends Label:
-	var corner_badge := false
 	const MODES := {
 		BaseButton.DRAW_NORMAL: [&"normal", &"font_color"],
 		BaseButton.DRAW_HOVER: [&"hover", &"font_hover_color"],
@@ -472,14 +471,7 @@ class ButtonCaption extends Label:
 		button.draw.connect(_sync)
 
 	func _ready() -> void:
-		if corner_badge:
-			set_anchors_preset(Control.PRESET_TOP_RIGHT)
-			offset_left = -21
-			offset_right = 1
-			offset_top = -2
-			offset_bottom = 18
-		else:
-			set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_sync()
 
 	func _sync() -> void:
@@ -500,8 +492,6 @@ class ButtonCaption extends Label:
 		language = _button.language
 		clip_text = _button.clip_text
 		text_overrun_behavior = _button.text_overrun_behavior
-		if corner_badge:
-			return
 		var style: StringName = state[0]
 		if mode == BaseButton.DRAW_HOVER_PRESSED and not _button.has_theme_stylebox(style):
 			style = &"pressed"

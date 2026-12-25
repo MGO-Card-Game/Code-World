@@ -231,8 +231,8 @@ func _test_hand() -> void:
 	check.call(blade.art.texture == main.roster._buttons.blade.art.texture and med.art.texture == main.roster._buttons.med.art.texture
 		and blade.art.texture != med.art.texture, "战斗和地图按卷轴实例显示同一张独立插图")
 	check.call(blade.card_name == "力量卷轴" and blade.category_icon.texture == Battle.Sprites.scaled("sword", 12)
-		and blade.tooltip_text.contains("攻击牌") and blade.tooltip_text.contains("本次攻击总值 +3")
-		and med.category_icon.texture == Battle.Sprites.scaled("heart", 12), "battle cards use category art with full text in the tooltip")
+		and blade.accessibility_name.contains("攻击牌") and blade.accessibility_description.contains("本次攻击总值 +3")
+		and med.category_icon.texture == Battle.Sprites.scaled("heart", 12), "battle cards use category art with a readable description")
 	check.call(not panel.journal_note.visible and panel.confirm.disabled and blade.disabled, "no generic choice hint and inputs locked during PvE opening")
 	main._skip_playback()
 	check.call(not panel.opening.visible and not panel.initiative.visible, "skipping the opening removes both names immediately")
@@ -286,7 +286,7 @@ func _test_hand() -> void:
 	state.battleEnemy = {"name": "生命旺盛的诡异肉块", "maxHp": 107, "attack": 8, "defense": 0}
 	state.viewerPlayableScrollIds.beforeAttackRoll = ["blade", "med", "elite"]
 	_broadcast()
-	check.call(panel.hand.get_child_count() == 3 and panel.hand.get_child(2).tooltip_text.contains("仅可对【强敌】使用。"), "authorized elite scroll shows localized keywords")
+	check.call(panel.hand.get_child_count() == 3 and panel.hand.get_child(2).accessibility_description.contains("仅可对【强敌】使用。"), "authorized elite scroll shows localized keywords")
 
 	battle.kind = "pvp"
 	state.erase("battleEnemy")

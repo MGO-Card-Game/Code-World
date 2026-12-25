@@ -197,8 +197,8 @@ func _traps() -> void:
 		state.players[B].scrolls.append({"kind":kind,"instanceId":kind})
 	client._publish_local_room()
 	await _settle()
-	check.call(main.roster._buttons.weakness.tooltip_text.contains("无法打出")
-		and main.roster._buttons.weakness.tooltip_text.contains("鬼牌")
+	check.call(main.roster._buttons.weakness.accessibility_description.contains("无法打出")
+		and main.roster._buttons.weakness.accessibility_description.contains("鬼牌")
 		and main.roster._buttons.weakness.category_icon.texture == Sprites.scaled("skull", 12)
 		and main.roster._cards[B].attack_value.text == "4" and main.roster._cards[B].attack_value.tooltip_text.contains("虚弱"),
 		"虚弱手牌正确提示无法打出，面板显示攻击减值")
@@ -302,7 +302,10 @@ func _weapon_throw() -> void:
 	main._skip_playback()
 	await _settle()
 	var card: Button = panel._buttons["throw"]
-	check.call(card.tooltip_text.contains("鬼切 (SR)") and card.tooltip_text.contains("造成 7 点伤害"), "出牌前预览武器品级与伤害")
+	Pointer.hover_at(window, card.get_global_rect().get_center())
+	await main.get_tree().create_timer(0.2).timeout
+	var preview: String = panel.tooltip.body.get_parsed_text()
+	check.call(panel.tooltip.visible and preview.contains("鬼切 (SR)") and preview.contains("造成 7 点伤害"), "出牌前预览武器品级与伤害")
 	Pointer.click_button(card)
 	Pointer.click_button(panel._buttons["heal"])
 	Pointer.click_button(panel.confirm)

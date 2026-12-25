@@ -384,8 +384,8 @@ func _test_party(resolution: String) -> void:
 		and hand.next.get_global_rect().end.x + 12 <= end.global_position.x, "翻页键贴近牌列，两侧操作留有间隔 " + resolution)
 	await _shot("party-" + resolution)
 	Pointer.hover_at(window, shown[0].global_position + Vector2(12, 40))
-	await _settle()
-	check.call(main.router.card_detail.is_visible_in_tree() and not main.router.card_detail.get_global_rect().intersects(camp_rect)
+	await main.get_tree().create_timer(0.2).timeout
+	check.call(main.roster.tooltip.is_visible_in_tree() and not main.roster.tooltip.primary.intersects(camp_rect)
 		and camp.get_global_rect() == camp_rect, "悬停手牌时旅商按钮位置稳定，说明不遮挡 " + resolution)
 	Pointer.click_button(camp)
 	await _settle()

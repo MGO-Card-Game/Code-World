@@ -5,7 +5,7 @@ const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Art = preload("res://scripts/client/ui/art/victory_art.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
-const Modal = preload("res://scripts/client/ui/common/phase_modal.gd")
+const Tooltip = preload("res://scripts/client/ui/common/scroll_tooltip.gd")
 const WIDTH := 244
 const HEIGHT := 290
 const PICTURE := Rect2(58, 16, 128, 128)
@@ -13,7 +13,7 @@ const PICTURE := Rect2(58, 16, 128, 128)
 var kind: String
 var rarity: String
 var face := Control.new()
-var effect := Label.new()
+var effect := RichTextLabel.new()
 var selected := false
 var _tone: Color
 var _picture: Texture2D
@@ -42,13 +42,16 @@ func _init(id: String) -> void:
 	_label(Label.new(), info.name, Rect2(6, 149, WIDTH - 12, 31), Palette.TEXT, 24)
 	_label(Label.new(), rarity, Rect2(WIDTH - 51, 19, 38, 22), _tone)
 	_label(Label.new(), info.categoryName, Rect2(8, 181, WIDTH - 16, 20), _tone)
-	effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	effect.add_theme_constant_override("line_spacing", 2)
-	_label(effect, Modal.wrapped_description(info), Rect2(15, 201, WIDTH - 30, 76), Palette.TEXT)
+	Tooltip.configure_text(effect)
 	effect.name = "Effect"
+	effect.position = Vector2(15, 201)
+	effect.size = Vector2(WIDTH - 30, 76)
+	effect.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	effect.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	effect.text = Tooltip.effect_text(info)
+	face.add_child(effect)
 	accessibility_name = "%s · %s · %s" % [info.name, rarity, info.categoryName]
 	accessibility_description = Catalog.detail_text(info)
-	tooltip_text = accessibility_description if accessibility_description != info.description else ""
 	# 焦点留在同一张牌上时，切换输入方式也会重绘按钮。
 	draw.connect(_sync_highlight)
 

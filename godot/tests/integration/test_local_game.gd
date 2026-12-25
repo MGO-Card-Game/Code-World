@@ -685,8 +685,9 @@ func _test_pvp() -> void:
 	check.call(panel._buttons.has(attack_id) and panel.viewer_side == attacker, "PvP 先交给攻方选牌")
 	_check_seating("PvP 进攻")
 	var card: Button = panel._buttons[attack_id]
-	card.grab_focus()
-	var hint: String = panel.journal_note.text
+	Pointer.hover_at(window, card.get_global_rect().get_center())
+	await main.get_tree().create_timer(0.2).timeout
+	var hint: String = panel.tooltip.body.text
 	Pointer.click_button(card)
 	Pointer.click_button(panel.confirm)
 	main._skip_playback()
@@ -694,7 +695,7 @@ func _test_pvp() -> void:
 	var submitted: Dictionary = client.room.state.phase.battle["choice" + attacker.to_upper()]
 	check.call(not hint.is_empty() and submitted == {"status":"submitted"} and panel.viewer_side == defender
 		and panel._buttons.has(defend_id) and not panel._buttons.has(attack_id) and panel._selected.is_empty()
-		and panel.journal_note.text != hint and panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible, "防守席看不到攻方选牌、卡图和悬停提示")
+		and panel.tooltip.body.text != hint and panel.confirm.accessibility_name == "直接掷骰" and not panel.count_badge.visible, "防守席看不到攻方选牌、卡图和悬停提示")
 	_check_seating("PvP 防守")
 	Pointer.click_button(panel.confirm)
 	check.call(client.room.state.lastEvents.any(func(event: Dictionary) -> bool: return event.type == "defenseRolled"),
@@ -704,8 +705,9 @@ func _test_pvp() -> void:
 func _test_discard() -> void:
 	await _deal(false)
 	var old_card: Button = main.roster._buttons["a-attack"]
-	old_card.grab_focus()
-	check.call(not main.router.card_detail.text.is_empty() and main.roster.journal.texts().has("一席的私密记录"),
+	Pointer.hover_at(window, old_card.get_global_rect().get_center())
+	await main.get_tree().create_timer(0.2).timeout
+	check.call(not main.roster.tooltip.body.text.is_empty() and main.roster.journal.texts().has("一席的私密记录"),
 		"一席可查看自己手牌与私密手记")
 	client.dispatch({"type":"useMapScroll", "instanceId":"effect"})
 	check.call(main.roster.cast.is_visible_in_tree() and main.roster.cast.cards[0].card_name == "缴械"
@@ -722,7 +724,7 @@ func _test_discard() -> void:
 		and main.outcome_overlay.loss.scrolls._buttons.has("b-attack"), "缴械由目标席操作，保留原回合行动者")
 	_check_seating("缴械弃牌")
 	check.call(client.room.state.players[A].scrolls == [{"instanceId":"a-attack","kind":"might"},{"instanceId":"a-block","kind":"guard"}]
-		and not is_instance_valid(old_card) and main.router.card_detail.text.is_empty() and main.roster._peeked.is_empty()
+		and not is_instance_valid(old_card) and main.roster.tooltip.body.text.is_empty() and main.roster.tooltip.source == null
 		and not main.roster.journal.texts().has("一席的私密记录"), "交接保留公开手牌，清除上席操作按钮、焦点和私密手记")
 	Pointer.click_button(main.outcome_overlay.loss.scrolls._buttons["b-attack"])
 	check.call(client.room.state.phase.kind == "scrollDiscardChoice" and not main.outcome_overlay.loss.confirm.disabled, "选择后等待弃牌确认")

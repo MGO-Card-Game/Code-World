@@ -455,14 +455,6 @@ autowrap_mode = 3
 max_lines_visible = 2
 text_overrun_behavior = 3
 
-[node name="CardDetail" type="Label" parent="Game/ActionDock/Info"]
-visible = false
-layout_mode = 2
-horizontal_alignment = 1
-autowrap_mode = 3
-max_lines_visible = 3
-text_overrun_behavior = 3
-
 [node name="TargetChoices" type="HBoxContainer" parent="Game/ActionDock/Info"]
 visible = false
 layout_mode = 2

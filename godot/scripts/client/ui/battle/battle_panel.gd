@@ -4,6 +4,7 @@ extends Control
 signal action_requested(action: Dictionary)
 signal inspected(side: String)
 
+const Tooltip = preload("res://scripts/client/ui/common/scroll_tooltip.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Modal = preload("res://scripts/client/ui/common/phase_modal.gd")
 const Encounter = preload("res://scripts/shared/data/encounter_values.gd")
@@ -54,7 +55,7 @@ var comparison := RollComparison.new()
 var _buttons: Dictionary[String, ScrollCardNode] = {}
 var _selected: Array[String] = []
 var _submission_note := ""
-var _peeked_card := ""
+var tooltip := Tooltip.new()
 var _draft_key: Array = []
 var viewer_side := ""
 var spectator_minimized := false
@@ -111,6 +112,9 @@ func _ready() -> void:
 	side_b.move_child(strike, 1)
 	$Stage.add_child(cast)
 	$Stage.add_child(comparison)
+	tooltip.compact_hand = true
+	tooltip.avoid.assign([side_a.bar.get_parent(), side_b.bar.get_parent(), journal_note, log_preview])
+	add_child(tooltip)
 	%Cards.add_child(hand)
 	hand.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	confirm.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -412,7 +416,7 @@ func _bind_choice(state: Dictionary, view: BattleView, handoff: bool) -> void:
 		_selected.clear()
 		hand.page = 0
 		hand.queue_sort()
-		_peeked_card = ""
+		tooltip.clear()
 		_draft_key = view.draft_key
 	_choosing_side = view.choosing_side
 	_playing = view.playing
@@ -557,8 +561,6 @@ func _sync_cards(cards: Dictionary, playing: bool, player: Dictionary = {}) -> v
 		if not cards.has(id):
 			var old := _buttons[id]
 			_buttons.erase(id)
-			if _peeked_card == id:
-				_peeked_card = ""
 			hand.remove_child(old)
 			old.queue_free()
 			_selected.erase(id)
@@ -569,25 +571,21 @@ func _sync_cards(cards: Dictionary, playing: bool, player: Dictionary = {}) -> v
 			var button := ScrollCardNode.new()
 			button.toggle_mode = true
 			button.pressed.connect(_toggle.bind(id))
-			button.mouse_entered.connect(_peek.bind(id))
-			button.focus_entered.connect(_peek.bind(id))
-			button.mouse_exited.connect(_unpeek.bind(id))
-			button.focus_exited.connect(_unpeek.bind(id))
 			hand.add_child(button)
 			_buttons[id] = button
 		var button := _buttons[id]
 		var info := Catalog.held_scroll_info(cards[id])
 		button.show_card(info, not playing, cards[id].kind)
-		var caption := "%s · %s · %s\n" % [info.name, info.rarity, info.categoryName]
+		var note := ""
 		var definition: Dictionary = rules.scrolls[cards[id].kind]
 		if Selectors.requires_weapon(definition):
 			var hit := Catalog.Progress.weapon_throw(player, definition.effects[0], rules)
 			if not hit.is_empty():
-				caption = "%s · %s (%s) · 造成 %d 点伤害\n" % [info.name, rules.equipment[hit.kind].name, hit.rarity, hit.amount]
-		button.tooltip_text = caption + Catalog.detail_text(info)
-		button.accessibility_name = info.name
-		button.accessibility_description = caption + info.description.replace("\n", " ")
+				note = "%s (%s) · 造成 %d 点伤害" % [rules.equipment[hit.kind].name, hit.rarity, hit.amount]
+		button.accessibility_name = "%s · %s · %s" % [info.name, info.rarity, info.categoryName]
+		button.accessibility_description = Catalog.detail_text(info) + ("\n" + note if not note.is_empty() else "")
 		button.disabled = playing
+		tooltip.bind(button, info, note)
 		button.set_chosen(id in _selected)
 		if button.get_index() != index:
 			hand.move_child(button, index)
@@ -595,24 +593,11 @@ func _sync_cards(cards: Dictionary, playing: bool, player: Dictionary = {}) -> v
 	_update_hand_hint()
 
 
-func _peek(id: String) -> void:
-	_peeked_card = id
-	_update_hand_hint()
-
-
-func _unpeek(id: String) -> void:
-	if id == _peeked_card:
-		_peeked_card = ""
-		_update_hand_hint()
-
-
 func _update_hand_hint() -> void:
-	var card := _buttons.get(_peeked_card) as ScrollCardNode
+	tooltip.blocked = _opening or _playing or _request_pending or %Journal.visible
 	var hint := _submission_note
 	if not _handoff.is_empty():
 		hint = _handoff
-	if card != null:
-		hint = card.accessibility_description
 	if confirm.has_focus() and not confirm.disabled:
 		hint = confirm.tooltip_text
 	if _request_pending and confirm.visible:

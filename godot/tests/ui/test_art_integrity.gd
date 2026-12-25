@@ -163,7 +163,6 @@ func _test_scroll_art() -> void:
 	check.call(card.back_mark.visible and not card.button_pressed and not card._selection_outline.visible
 		and card.art.texture == null and card.category_icon.texture == null and card.tooltip_text.is_empty()
 		and card.accessibility_name == "未知卷轴" and card.accessibility_description.is_empty(), "复用为暗牌时删除全部可识别信息")
-	card.set_exposed_width(55)
 	reward.show_card({}, true, "", "一张卷轴")
 	check.call(Sprites.SCROLL_BACK.get_size() == ScrollCardNode.CARD_SIZE and Sprites.SCROLL_BACK_SMALL.get_size() == Vector2(44, 56),
 		"手牌与商栈使用各自原生尺寸的牌背")

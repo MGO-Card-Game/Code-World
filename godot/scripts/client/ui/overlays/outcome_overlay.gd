@@ -49,6 +49,8 @@ func _ready() -> void:
 	_reward_footer.add_child(comparison.footer)
 	comparison.chosen.connect(action_requested.emit)
 	body.add_child(victory)
+	# 释义可伸到三张卡片外，不能放进裁切正文的滚动区。
+	add_child(victory.tooltip)
 	_reward_footer.add_child(victory.footer)
 	header.add_child(victory.tools)
 	header.move_child(victory.tools, 0)

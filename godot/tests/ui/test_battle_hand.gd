@@ -62,10 +62,12 @@ func _test_paged_hand() -> void:
 	var third: ScrollCardNode = rail.get_child(2)
 	var eighth: ScrollCardNode = rail.get_child(7)
 	var ninth: ScrollCardNode = rail.get_child(8)
-	check.call(second.temporary_badge.is_visible_in_tree() and second.tooltip_text.contains("不能交易或出售")
+	check.call(second.temporary_badge.is_visible_in_tree() and second.accessibility_description.contains("不能交易或出售")
 		and second.accessibility_description.contains("【临时】") and not first.temporary_badge.visible
-		and not first.tooltip_text.contains("【临时】"), "同名临时卷轴带角标与时限，常驻卷轴不受影响")
+		and not first.accessibility_description.contains("【临时】"), "同名临时卷轴带角标与时限，常驻卷轴不受影响")
 	check.call(rail.next.is_visible_in_tree() and rail.previous.disabled and ninth.focus_mode == Control.FOCUS_NONE, "long battle hand shows eight focusable cards")
+	check.call(first.name_label.get_rect() == Rect2(4, 70, 64, 18) and first._plate.get_rect() == first.name_label.get_rect()
+		and first.name_label.get_global_rect().intersects(second.get_global_rect()), "战斗手牌叠放时牌名底板保持原宽")
 	var hit_rect := first.get_global_rect()
 	var overlap := hit_rect.intersection(second.get_global_rect())
 	check.call(_all_full_size(rail) and overlap.size.x > 0 and overlap.size.x < hit_rect.size.x, "paged cards retain 72x92 faces with a shared horizontal strip")
@@ -73,6 +75,16 @@ func _test_paged_hand() -> void:
 	var first_strip := Vector2((hit_rect.position.x + second.global_position.x) * 0.5, hit_rect.end.y - 9)
 	var second_strip := Vector2((second.global_position.x + third.global_position.x) * 0.5, hit_rect.end.y - 9)
 	Pointer.hover_at(viewport, first_strip)
+	await main.get_tree().create_timer(0.2).timeout
+	var tip := panel.tooltip
+	check.call(tip.visible and not tip.rules.visible and first.tooltip_text.is_empty()
+		and tip.body.get_parsed_text().contains("Shift 按住展示更多") and not tip.body.text.contains("[bgcolor")
+		and tip.body.text.contains("]Shift[/color]"), "扩展提示仅给 Shift 文字着色，无按键底框或原生提示")
+	Pointer.shift(viewport, true)
+	check.call(tip.rules.visible and tip.rules.get_parsed_text().contains("攻击方骰点总值") and not tip.body.get_parsed_text().contains("Shift")
+		and not tip.primary.intersects(panel.side_a.bar.get_global_rect()) and not tip.secondary.intersects(panel.side_b.bar.get_global_rect()),
+		"战斗悬停与 Shift 扩展避开血条")
+	Pointer.shift(viewport, false)
 	var hover_y := first.face.position.y
 	Pointer.click_at(viewport, first_strip)
 	check.call(first.button_pressed and hover_y == -5 and first.face.position.y == -10 and first._selection_outline.is_visible_in_tree()
@@ -80,6 +92,13 @@ func _test_paged_hand() -> void:
 		and rail.get_global_rect().encloses(first._selection_outline.get_global_rect()) and first.get_global_rect() == hit_rect, "selection lifts above hover with its entire outline visible and hit area fixed")
 	# Under this visible edge, the next card also owns the same horizontal coordinates.
 	Pointer.hover_at(viewport, second_strip)
+	check.call(tip.source == second and not tip.rules.visible and tip.body.get_parsed_text().contains("Shift 按住展示更多"),
+		"快速换牌先显示临时牌效果")
+	Pointer.shift(viewport, true)
+	check.call(tip.rules.is_visible_in_tree() and tip.rules.get_parsed_text().contains("不能交易或出售")
+		and tip.rules.get_parsed_text().contains("攻击方骰点总值") and not tip.body.get_parsed_text().contains("松开"),
+		"按住 Shift 同时展示临时关键词和攻击总值，不显示松开提示")
+	Pointer.shift(viewport, false)
 	check.call(viewport.gui_get_hovered_control() == second and not second.button_pressed, "neighbor's exposed strip takes hover without changing the draft")
 	check.call(second.has_focus() and first.button_pressed and first.face.position.y == -10 and second.face.position.y == -5
 		and first.get_global_rect() == hit_rect, "战斗连续悬停与键盘同指一张牌，不改变已选与点击区")
@@ -102,14 +121,14 @@ func _test_paged_hand() -> void:
 	rail.next.grab_focus()
 	_press_space()
 	check.call(rail.page == 1 and ninth.has_focus() and first.focus_mode == Control.FOCUS_NONE, "turning page focuses a visible card and skips parked cards")
-	check.call(panel.journal_note.is_visible_in_tree() and panel.journal_note.text.contains("本次攻击总值 +3"), "keyboard focus reveals the full card effect")
+	check.call(tip.source == ninth and tip.visible and tip.body.get_parsed_text().contains("本次攻击总值 +3") and not panel.journal_note.text.contains("本次攻击"), "keyboard focus reveals the full card effect")
 	_press_space()
 	_broadcast()
 	check.call(rail.page == 1 and ninth.has_focus() and first.button_pressed and second.button_pressed and ninth.button_pressed and _all_full_size(rail), "rebroadcast preserves full-size cards, a multi-page draft and keyboard focus")
 	_press(panel.confirm, {"type": "submitScrollChoice", "side": "a", "instanceIds": ["tactical-0", "tactical-1", "tactical-8"]})
 	room.seat = "player3"
 	_broadcast()
-	check.call(not rail.next.is_visible_in_tree() and rail.get_child_count() == 0 and not panel.journal_note.text.contains("本次攻击"), "handover clears card details and pager for spectators")
+	check.call(not rail.next.is_visible_in_tree() and rail.get_child_count() == 0 and not tip.visible and tip.body.text.is_empty() and not panel.journal_note.text.contains("本次攻击"), "handover clears card details and pager for spectators")
 	room.seat = "player1"
 	state.phase = {"kind": "turnComplete"}
 	_broadcast()

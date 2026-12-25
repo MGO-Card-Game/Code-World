@@ -29,6 +29,13 @@ static func key(viewport: Viewport, code: Key) -> void:
 		viewport.push_input(event, true)
 
 
+static func shift(viewport: Viewport, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_SHIFT
+	event.pressed = pressed
+	viewport.push_input(event, true)
+
+
 static func settle(scene: Node, frames := 3) -> void:
 	for frame in frames:
 		await scene.get_tree().process_frame

@@ -10,8 +10,7 @@ const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const CARD_SIZE := Vector2(72, 92)
 const ART_RECT := Rect2(4, 4, 64, 64)
 const ICON_RECT := Rect2(6, 6, 12, 12)
-const NAME_HEIGHT := 18
-const LINE_HEIGHT := 14
+const NAME_RECT := Rect2(4, 70, 64, 18)
 const LIFT := 5
 const CHOSEN_LIFT := 10
 const OUTLINE_WIDTH := 2
@@ -19,7 +18,6 @@ const OUTLINE_WIDTH := 2
 var card_name := ""
 var rarity := ""
 var lift_face := true
-var _exposed_width := CARD_SIZE.x
 var _pixel_scale := 1
 var _small_badge: Texture2D
 var _full_badge: Texture2D
@@ -74,7 +72,7 @@ func _init(pixel_scale := 1) -> void:
 	face.add_child(_plate)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_label.add_theme_constant_override("line_spacing", -2 * _pixel_scale)
+	name_label.clip_text = true
 	name_label.add_theme_font_size_override("font_size", Palette.FONT_SIZE * _pixel_scale)
 	Palette.apply_text_shadow(name_label, _pixel_scale)
 	if _pixel_scale > 1:
@@ -92,13 +90,19 @@ func _init(pixel_scale := 1) -> void:
 	_selection_outline.draw.connect(_draw_selection)
 	_selection_outline.hide()
 	face.add_child(_selection_outline)
+	# 叠放由相邻卡面自然遮挡，抬起时仅改变层级和位置。
+	_place(_plate, NAME_RECT)
 	_ignore_mouse(face)
-	_arrange()
 
 	mouse_entered.connect(_preview.bind(true))
 	mouse_exited.connect(_set_raised.bind(false))
 	focus_entered.connect(_preview.bind(false))
 	focus_exited.connect(_set_raised.bind(false))
+
+
+func _ready() -> void:
+	# 等游戏字体生效后再确定单行高度，避免默认字体把标签撑出底板。
+	_place(name_label, NAME_RECT)
 
 
 ## info 为内容目录里的卷轴条目；暗牌传空字典。
@@ -126,7 +130,7 @@ func show_card(info: Dictionary, usable: bool, kind := "", back_name := "未知�
 	_full_badge = null if hidden else Sprites.scroll_badge(info)
 	_sync_badge()
 	face.modulate = Color.WHITE if usable or hidden else Palette.CARD_UNUSABLE_TINT
-	_arrange()
+	name_label.text = card_name
 
 
 ## 鬼牌被动持有。只在明牌图内画两排暗红倒刺，让叠牌露出的一侧也能辨认。
@@ -149,12 +153,6 @@ func _draw_selection() -> void:
 		_selection_outline.draw_rect(Rect2(origin + dot, Vector2(2, 3)), Palette.INK)
 
 
-func set_exposed_width(width: float) -> void:
-	if _exposed_width != width:
-		_exposed_width = width
-		_arrange()
-
-
 ## 抬起和外框只作用在卡面，点同一位置可以连续选中或取消。
 func set_chosen(chosen: bool) -> void:
 	set_pressed_no_signal(chosen)
@@ -172,33 +170,6 @@ func _sync_badge() -> void:
 	var large := _pixel_scale > 1 or _raised
 	category_icon.texture = _full_badge if large else _small_badge
 	category_icon.size = ICON_RECT.size * (2 if large else 1)
-
-
-func _arrange() -> void:
-	# 牌背始终铺满整张卡，叠放时只由邻牌遮挡。
-	if back_mark.visible:
-		name_label.text = card_name
-		return
-	# 卡图始终固定。叠放时牌名避开邻牌的阴影，放不下才按两字换行。
-	var width := ART_RECT.size.x
-	if not _raised:
-		width = clampf(_exposed_width - ART_RECT.position.x - 3, 2 * Palette.FONT_SIZE, width)
-	var text_width := Palette.FONT.get_string_size(card_name, HORIZONTAL_ALIGNMENT_LEFT, -1, Palette.FONT_SIZE).x
-	name_label.text = _wrap(card_name, 2) if text_width > width else card_name
-	var height := NAME_HEIGHT + LINE_HEIGHT * name_label.text.count("\n")
-	var rect := Rect2(ART_RECT.position.x, CARD_SIZE.y - ART_RECT.position.y - height, width, height)
-	_place(_plate, rect)
-	_place(name_label, rect)
-
-
-## 纯英文数字的名称（如 D20）不拆开。
-static func _wrap(text: String, per_line: int) -> String:
-	if text.to_utf8_buffer().size() == text.length():
-		return text
-	var parts := PackedStringArray()
-	for start in range(0, text.length(), per_line):
-		parts.append(text.substr(start, per_line))
-	return "\n".join(parts)
 
 
 ## 仅在同一手牌区内跟随输入切换，避免预览相邻牌时回车仍操作上一张。
@@ -225,8 +196,6 @@ func _set_raised(value: bool) -> void:
 	z_index = 10 if _raised else 0
 	if hover_changed:
 		_sync_badge()
-		if _exposed_width < CARD_SIZE.x:
-			_arrange()
 
 
 func _has_point(point: Vector2) -> bool:

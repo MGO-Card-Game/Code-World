@@ -85,7 +85,7 @@ func _test_movement_cards() -> void:
 	_broadcast()
 	await _click(hand.reach)
 	var one_step := {"type":"useMapScroll", "instanceId":"reach", "distance":1}
-	check.call(actions == [one_step] and not picker.visible and not inspect_ui.visible and hand.reach.tooltip_text == "立即使用",
+	check.call(actions == [one_step] and not picker.visible and not inspect_ui.visible and hand.reach.accessibility_description.ends_with("立即使用"),
 		"触手可得点牌直接前进一格")
 	main.overlay_host.open_resources(A, "reach")
 	check.call(inspect_ui.use_card.text == "立即使用", "档案内触手可得使用同一操作分类")

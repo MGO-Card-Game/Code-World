@@ -167,8 +167,8 @@ func _bind_board_tools() -> void:
 	board.camera.tile_actions = router.tile_actions
 	board.camera.side_actions = router.extras
 	board_controls.bind(board, roster)
+	roster.tooltip.avoid.assign([router.movement_die, router.spring_hint, router.tile_actions, router.info, board.summary])
 	board_controls.center_changed.connect(_sync_map_center)
-	roster.card_peeked.connect(_show_card_detail)
 	playback_speed.toggled.connect(_on_playback_speed_toggled)
 	GameClient.playback_speed_changed.connect(_set_playback_speed)
 	battle_panel.bind_tools(game_menu, playback_speed)
@@ -228,11 +228,6 @@ func _apply_surface_styles() -> void:
 	notice_banner.add_theme_stylebox_override("panel", THEME_FACTORY.pixel_box(THEME_FACTORY.TOAST_ERR_BG, THEME_FACTORY.TOAST_ERR_LINE, 6))
 
 
-func _show_card_detail(detail: String) -> void:
-	router.show_card_detail(detail)
-	_sync_map_center()
-
-
 ## 掷骰时只清空棋盘中央的其他内容，保留顶部信息、旅者头像和手牌。
 func _sync_map_center() -> void:
 	var playing := playback.is_playing() and not battle_panel.spectator_minimized
@@ -248,6 +243,8 @@ func _sync_map_center() -> void:
 	var roll_event := playback.rolling_map_die()
 	# 领奖背景透明，收起下层重复的阶段标题、旁白和位置，最小化后恢复。
 	var casting := roster.cast.visible or roster.target_cast.visible
+	roster.tooltip.blocked = picking or overlay_host.visible or local_menu.visible or reading or router.choices.visible \
+		or board.travel.visible or roll_event or casting or roster.deal.visible
 	router.sync_info(picking or modal_open or reading or board.travel.visible or roll_event or casting, board.is_preview(), picking)
 	board.set_center_occupied(picking or modal_open or reading or casting or roster.deal.visible or router.info.visible or router.movement_die.visible, router.info.visible or picking)
 
@@ -729,7 +726,7 @@ func _clear_game_ui(keep_board := false, keep_event := false) -> void:
 		board_controls.focus_toggle.button_pressed = false
 		board.reset_selection()
 	router.reset_phase()
-	router.show_card_detail("")
+	roster.tooltip.clear()
 	board_controls.close_map_tools()
 	overlay_host.clear_panels(keep_event)
 

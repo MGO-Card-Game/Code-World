@@ -66,7 +66,6 @@ const DockState = preload("res://scripts/client/ui/overlays/dock_state.gd")
 @onready var extras: VBoxContainer = $Extras
 @onready var restore: Button = $Extras/Restore
 @onready var message: Label = $Info/Message
-@onready var card_detail: Label = $Info/CardDetail
 @onready var choices: HBoxContainer = $Info/TargetChoices
 @onready var guidance: Label = $Info/Guidance
 @onready var movement_die: Button = $MovementDie
@@ -119,7 +118,6 @@ func _ready() -> void:
 	roll_glow.add_theme_stylebox_override("panel", rim)
 	movement_die.visibility_changed.connect(_sync_die_glow)
 	THEME_FACTORY.apply_text_shadow(guidance, 2)
-	THEME_FACTORY.apply_text_shadow(card_detail, 1)
 
 
 func _set_dice_count(count: int) -> void:
@@ -281,11 +279,7 @@ func sync_info(covered := false, preview := false, picking := false) -> void:
 	if restore.get_parent() != restore_parent:
 		restore.reparent(restore_parent, false)
 	tile_actions.visible = boss_gate.visible or camp_shop.visible or restore_parent == tile_actions
-	# 等待玩家选择时，手牌悬停和键盘焦点都不能盖住问题。
-	card_detail.visible = not card_detail.text.is_empty() and not choices.visible
-	message.visible = not card_detail.visible
-	guidance.visible = not card_detail.visible
-	info.visible = not covered and (playing or pending or card_detail.visible or choices.visible) \
+	info.visible = not covered and (playing or pending or choices.visible) \
 		and not (playing and _playback.queue.is_dealing())
 	movement_die.visible = not movement_die.disabled and not covered and not preview and not info.visible
 
@@ -346,8 +340,3 @@ func dispatch_action(action: Dictionary) -> void:
 		return_to_lobby_requested.emit()
 	else:
 		dispatch_callable.call(action)
-
-
-## 看某张手牌时，用它的说明顶替旁白；传空串恢复旁白。
-func show_card_detail(detail: String) -> void:
-	card_detail.text = detail

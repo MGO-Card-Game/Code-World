@@ -50,6 +50,10 @@ func _click(button: Button) -> void:
 func _catalog_layout() -> void:
 	var samples := Control.new()
 	samples.modulate.a = 0
+	samples.position = Vector2(88, 151)
+	samples.size = Vector2(784, 304)
+	var tooltip := View.Tooltip.new(true)
+	samples.add_child(tooltip)
 	samples.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	main.add_child(samples)
 	var pool: Dictionary = View.Rules.load_rules().pools
@@ -59,18 +63,28 @@ func _catalog_layout() -> void:
 		samples.add_child(row)
 		if kind in pool.scrolls:
 			row.present_item(View.Sprites.scroll_thumbnail(kind), View.Catalog.scroll_info(kind), "已选定", View.Row.Mode.DETAILS)
-			samples.add_child(View.Card.new(kind))
+			var card := View.Card.new(kind)
+			samples.add_child(card)
+			tooltip.bind(card, View.Catalog.scroll_info(kind))
 		else:
 			row.present_item(View.ShopArt.icon(kind), View.Catalog.equipment_info(kind), "待取舍", View.Row.Mode.PENDING)
 	await _settle()
+	Pointer.shift(window, true)
 	for sample in samples.get_children():
 		if sample is View.Card:
-			check.call(sample.effect.get_visible_line_count() == sample.effect.get_line_count()
+			sample.grab_focus()
+			var info := View.Catalog.scroll_info(sample.kind)
+			var annotated: bool = not info.keywords.is_empty() or not info.get("terms", []).is_empty()
+			check.call(tooltip.visible == annotated and (not annotated or (tooltip.secondary.position.y >= 44
+				and tooltip.secondary.end.y < samples.position.y and window.get_visible_rect().encloses(tooltip.secondary))),
+				"最小画布展开释义不遮挡工具栏和候选牌 " + sample.kind)
+			check.call(sample.effect.get_content_height() <= sample.effect.size.y and sample.effect.get_visible_line_count() == sample.effect.get_line_count()
 				and sample.effect.get_rect().end.y < View.Card.HEIGHT - 8, "三选一卡面完整展示 " + sample.kind)
-		else:
+		elif sample is View.Row:
 			check.call(sample.badge.get_rect().end.x <= sample.status.position.x
 				and sample.note.get_visible_line_count() == sample.note.get_line_count()
 				and sample.note.get_rect().end.y <= sample.size.y - 4, "奖励行文字无重叠和截断 " + sample.caption.text)
+	Pointer.shift(window, false)
 	samples.queue_free()
 	await _settle()
 
@@ -85,7 +99,7 @@ func _bounds(label: String) -> void:
 		for card: View.Card in view.cards.get_children():
 			check.call(card.face.get_global_rect().encloses(card.effect.get_global_rect())
 				and card.effect.get_visible_line_count() == card.effect.get_line_count()
-				and card.effect.text.replace("\u2060", "") == View.Card.Modal.card_description(View.Catalog.scroll_info(card.kind)),
+				and card.effect.get_parsed_text().replace("\u2060", "") == View.Catalog.scroll_info(card.kind).description,
 				label + " 卡面展示完整效果 " + card.kind)
 	else:
 		var center := view.get_viewport_rect().get_center().x
@@ -157,6 +171,12 @@ func _elite() -> void:
 	_key(KEY_RIGHT)
 	_key(KEY_ENTER)
 	await _settle()
+	var focused := view.cards.get_child(2)
+	Pointer.shift(window, true)
+	check.call(view.tooltip.visible and view.tooltip.source == focused
+		and view.tooltip.rules.get_parsed_text().contains("防守方骰点总值"), "键盘聚焦卸甲，Shift 展开防御总值")
+	Pointer.shift(window, false)
+	check.call(view.tooltip.rules.get_parsed_text() == "Shift 按住展示更多", "松开 Shift 后还原查看规则提示")
 	check.call(view.cards.get_child(2).has_focus() and view.confirm.accessibility_description.contains(
 		View.Catalog.scroll_name(phase.notice.scrollOptions[2])) and client.room.state.phase == phase,
 		"方向键和回车只更新预选，确认前不发牌")
@@ -164,7 +184,7 @@ func _elite() -> void:
 	check.call(not card.selected and view.cards.get_child(2).selected, "只能预选一张")
 	await _capture("selected")
 	client._in_flight_request = "37"
-	check.call(view.confirm.disabled and view.skip.disabled and card.disabled, "回包前锁定选牌")
+	check.call(not view.tooltip.visible and view.confirm.disabled and view.skip.disabled and card.disabled, "回包前锁定选牌")
 	_key(KEY_ESCAPE)
 	check.call(view.cards.is_visible_in_tree() and not main.local_menu.visible and client.room.state.phase == phase
 		and view.confirm.accessibility_description.contains("结算中"),
@@ -229,6 +249,20 @@ func _equipment() -> void:
 	check.call(view.overview.visible and view.gear.actionable, "未决定时可退出装备取舍")
 	await _click(view.scroll)
 	_bounds("长说明")
+	var medicine := view.cards.get_child(1)
+	Pointer.hover_at(window, medicine.get_global_rect().get_center())
+	await main.get_tree().create_timer(0.2).timeout
+	var tip := view.tooltip
+	check.call(tip.visible and tip.rules.get_parsed_text() == "Shift 按住展示更多", "只有关键词的候选牌也等 Shift 展开")
+	Pointer.shift(window, true)
+	check.call(tip.visible and tip.source == medicine and not tip.body.visible and tip.rules.get_parsed_text().contains("跳过本回合的移动骰")
+		and not tip.rules.get_parsed_text().contains("恢复") and not tip.secondary.intersects(view.cards.get_global_rect())
+		and window.get_visible_rect().encloses(tip.secondary) and view.confirm.disabled and not notice.has("selectedScroll"),
+		"候选牌只补充关键词，悬停不改预选或提交 " + str(window.size))
+	Pointer.shift(window, false)
+	Pointer.hover_at(window, view.cards.get_child(0).get_global_rect().get_center())
+	check.call(not tip.visible and view.cards.get_child(0).has_focus(), "无额外释义的牌不重复展示效果，回车跟随悬停牌")
+	Pointer.hover_at(window, Vector2(4, 4))
 	await _capture("long")
 	await _click(view.skip)
 	check.call(view.scroll.caption.text == "已跳过卷轴" and view.confirm.disabled and view.blessing.visible, "跳过保留赠牌，装备尚未处理")
@@ -324,6 +358,11 @@ func _spectator() -> void:
 	await _click(view.scroll)
 	check.call(view.cards.is_visible_in_tree() and view.waiting.visible and not view.capacity.visible and not view.confirm.visible and not view.skip.visible
 		and view.cards.get_children().all(func(c): return c.disabled), "旁观席可以看牌，不能领取或跳过")
+	Pointer.hover_at(window, view.cards.get_child(2).get_global_rect().get_center())
+	Pointer.shift(window, true)
+	await main.get_tree().create_timer(0.2).timeout
+	check.call(view.tooltip.visible and view.tooltip.rules.get_parsed_text().contains("防守方骰点总值"), "旁观席也能查看公开奖励释义")
+	Pointer.shift(window, false)
 	var n: Dictionary = sim.rooms.b.state.phase.notice
 	sim.act("b", {"type":"choosePveScroll","rewardId":n.revealAfterEventId,"option":n.scrollOptions[0]})
 	client.room_changed.emit(sim.rooms.a)

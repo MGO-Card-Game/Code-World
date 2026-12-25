@@ -198,7 +198,7 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 	var movement: ScrollCardNode = roster.hand_list.get_child(1)
 	check.call(card.hp_bar.value == 16 and card.hp_text.text == "16/18" and card.gold_value.text == "70" and card.tooltip_text.contains("金币 70"), "initial HP and gold")
 	check.call(playable.card_name == Catalog.scroll_name("plunder") and movement.card_name == Catalog.scroll_name("remoteDice"), "catalog hand labels")
-	check.call(not movement.disabled and movement.tooltip_text == "点击后在地图选择落点", "movement card selects a tile")
+	check.call(not movement.disabled and movement.accessibility_description.ends_with("点击后在地图选择落点"), "movement card selects a tile")
 	state.players.player1.hp = 7
 	state.players.player1.gold = 31
 	state.unavailablePlayerIds = ["player2"]
@@ -210,15 +210,16 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 	state.phase = {"kind": "turnComplete"}
 	roster.set_game_state(state, "player1")
 	_press(playable, {"type": "useMapScroll", "instanceId": "s-1"})
-	check.call(not movement.disabled and movement.tooltip_text == "点击后在地图选择落点", "掷骰后移动卷轴仍可用")
+	check.call(not movement.disabled and movement.accessibility_description.ends_with("点击后在地图选择落点"), "掷骰后移动卷轴仍可用")
 	state.activePlayerId = "player2"
 	state.erase("viewerPlayableScrollIds")
 	roster.set_game_state(state, "player1")
-	check.call(not playable.disabled and playable.tooltip_text == "现在不是你的地图阶段" and not card.hp_bar.active and card.tooltip_text.contains("待机"), "inactive viewer may inspect")
+	check.call(not playable.disabled and playable.accessibility_description.ends_with("现在不是你的地图阶段") and not card.hp_bar.active and card.tooltip_text.contains("待机"), "inactive viewer may inspect")
 	state.activePlayerId = "player1"
 	state.phase = {"kind": "encounterChoice"}
 	roster.set_game_state(state, "player1")
-	check.call(not playable.disabled and playable.tooltip_text == "现在不是你的地图阶段", "out-of-phase interference card is inspectable")
+	check.call(not playable.disabled and playable.accessibility_description.ends_with("现在不是你的地图阶段"), "out-of-phase interference card is inspectable")
+	movement.mouse_entered.emit()
 	state.players.player1.scrolls = [{"instanceId": "s-2", "hidden": true}, {"instanceId": "s-3", "kind": "plunder"}]
 	state.turnOrder.reverse()
 	roster.set_game_state(state, "player1")
@@ -227,7 +228,7 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 	check.call(updated_hand[0] == hand[1] and not hand.has(updated_hand[1]), "only changed scroll replaced")
 	check.call(movement.card_name == "未知卷轴" and movement.disabled and movement.back_mark.visible
 		and movement.art.texture == null and movement.category_icon.texture == null
-		and movement.accessibility_name == "未知卷轴" and movement.accessibility_description.is_empty(), "reused hidden card clears art, icon and accessible details")
+		and roster.tooltip.source != movement and movement.accessibility_name == "未知卷轴" and movement.accessibility_description.is_empty(), "reused hidden card clears art, icon and accessible details")
 
 
 func _test_phases(router: Router, state: Dictionary) -> void:

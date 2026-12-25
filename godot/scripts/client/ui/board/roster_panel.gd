@@ -6,12 +6,11 @@ extends Control
 signal player_inspected(player_id: String)
 signal trade_requested(player_id: String)
 signal scroll_configure_requested(instance_id: String)
-## 悬停或聚焦到某张手牌时给出它的说明，移开时给出空串。
-signal card_peeked(detail: String)
 
 const Cards = preload("res://scripts/client/ui/board/roster_cards.gd")
 const PlayerCard = Cards.PlayerCard
 const Trading = preload("res://scripts/shared/rules/trading.gd")
+const Tooltip = preload("res://scripts/client/ui/common/scroll_tooltip.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const MapUse = preload("res://scripts/client/ui/board/map_scroll_use.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
@@ -32,9 +31,8 @@ var dispatch_callable: Callable
 var _cards: Dictionary[String, PlayerCard] = {}
 var _buttons: Dictionary[String, Button] = {}
 var _direct_actions: Dictionary[String, Dictionary] = {}
-var _details: Dictionary[String, String] = {}
+var tooltip := Tooltip.new()
 var _empty_hand: Label
-var _peeked := ""
 var _hand_owner := ""
 var _picking_movement := false
 var info_card := Cards.TravelerInfo.new()
@@ -124,6 +122,7 @@ func _input(event: InputEvent) -> void:
 func _ready() -> void:
 	hand_count.add_theme_stylebox_override("normal", Palette.nameplate_box(4))
 	hand_count.tooltip_text = "常驻卷轴 / 手牌上限，战斗临时牌不占位置。\n地图用牌默认保留移动骰，例外见牌面和装备说明。"
+	add_child(tooltip)
 	add_child(deal)
 	add_child(cast)
 	add_child(target_cast)
@@ -252,8 +251,7 @@ func _bind_owner(viewer: String) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus != null and hand_list.is_ancestor_of(focus):
 		focus.release_focus()
-	if not _peeked.is_empty():
-		_unpeek(_peeked)
+	tooltip.clear()
 	hand_list.page = 0
 	hand_list.queue_sort()
 
@@ -262,7 +260,6 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 	_bind_owner(viewer)
 	var scrolls: Array = state.players[viewer].scrolls
 	_direct_actions.clear()
-	_details.clear()
 	var present := {}
 	var single: bool = dealing and _event.type == "scrollGranted"
 	# 交接、单抽、轮到本席的旁白连续播放，保持同一套明暗，结束后再开放操作。
@@ -292,18 +289,12 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 	_sync_hand_size(present, visible_count, permanent)
 	if dealing:
 		_prepare_deal(viewer, single, dealt_cards)
-	elif not _peeked.is_empty():
-		card_peeked.emit(_details.get(_peeked, ""))
 
 
 func _button_for(id: String) -> ScrollCardNode:
 	if not _buttons.has(id):
 		var new_button := ScrollCardNode.new()
 		new_button.pressed.connect(_play_scroll.bind(id))
-		new_button.mouse_entered.connect(_peek.bind(id))
-		new_button.focus_entered.connect(_peek.bind(id))
-		new_button.mouse_exited.connect(_unpeek.bind(id))
-		new_button.focus_exited.connect(_unpeek.bind(id))
 		_buttons[id] = new_button
 		hand_list.add_child(new_button)
 	return _buttons[id]
@@ -326,16 +317,13 @@ func _bind_scroll(button: ScrollCardNode, scroll: Dictionary, state: Dictionary,
 				hint = "点击选格放置"
 			elif info.needsTarget:
 				hint = "点击后选择玩家"
-		button.tooltip_text = hint
 		button.show_card(info, reason.is_empty(), kind)
 		button.accessibility_name = "%s · %s" % [info.name, info.categoryName]
-		_details[id] = "%s：%s（%s）" % [info.name, info.description, hint]
-		button.accessibility_description = _details[id]
+		button.accessibility_description = Catalog.detail_text(info) + "\n" + hint
+		tooltip.bind(button, info, hint, not reason.is_empty())
 	else:
-		button.tooltip_text = ""
 		button.show_card({}, false)
-		button.accessibility_name = button.card_name
-		button.accessibility_description = ""
+		tooltip.bind(button, {})
 
 
 func _sync_hand_size(present: Dictionary, visible_count: int, permanent: int) -> void:
@@ -369,8 +357,7 @@ func _prepare_deal(viewer: String, single: bool, dealt_cards: Array[ScrollCardNo
 	elif single and not dealt_cards.is_empty():
 		hand_list.show_newest_card()
 	deal.prepare(hand_list, dealt_cards, recipient, _event.get("kind", ""))
-	if not _peeked.is_empty():
-		_unpeek(_peeked)
+	tooltip.clear()
 
 
 func set_movement_pick(picking: bool, id := "") -> void:
@@ -385,21 +372,8 @@ func set_movement_pick(picking: bool, id := "") -> void:
 		var card: ScrollCardNode = _buttons[key]
 		card.modulate = Color(0.58, 0.58, 0.66) if picking and key != id else Color.WHITE
 		card.show_targeting(picking and key == id)
-	if picking and not _peeked.is_empty():
-		_unpeek(_peeked)
-
-
-func _peek(id: String) -> void:
-	if _picking_movement:
-		return
-	_peeked = id
-	card_peeked.emit(_details.get(id, ""))
-
-
-func _unpeek(id: String) -> void:
-	if _peeked == id:
-		_peeked = ""
-		card_peeked.emit("")
+	if picking:
+		tooltip.clear()
 
 
 func _play_scroll(id: String) -> void:
@@ -412,7 +386,5 @@ func _play_scroll(id: String) -> void:
 
 
 func _retire(node: Control) -> void:
-	if node is ScrollCardNode:
-		_unpeek(_buttons.find_key(node))
 	node.get_parent().remove_child(node)
 	node.queue_free()

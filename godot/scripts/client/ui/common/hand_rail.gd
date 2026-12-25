@@ -1,7 +1,7 @@
 class_name HandRail
 extends Container
 
-## 把手牌排成一排。张数多时缩短步距，卡图和角标保持原位，牌名按露出的宽度换行。
+## 把手牌排成一排。张数多时缩短步距，整张牌保持原尺寸，由下一张牌自然遮挡右侧。
 ## 地图手牌按可用宽度决定何时翻页，战斗手牌沿用固定页长。
 
 const ScrollCardNode = preload("res://scripts/client/ui/common/scroll_card.gd")
@@ -150,8 +150,6 @@ func _arrange(show_newest := false) -> void:
 		var card := cards[index]
 		var on_page := index >= first and index < first + count
 		var left := roundf(x + (index - first) * step) if on_page else PARKED_X
-		var covered := on_page and index < first + count - 1 and step < width
-		card.set_exposed_width(roundf(x + (index - first + 1) * step) - left if covered else width)
 		card.focus_mode = Control.FOCUS_ALL if on_page else Control.FOCUS_NONE
 		card.focus_previous = NodePath("")
 		card.focus_next = NodePath("")

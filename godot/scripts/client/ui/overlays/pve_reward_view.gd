@@ -4,6 +4,7 @@ extends VBoxContainer
 signal action_requested(action: Dictionary)
 signal heading_changed(heading: String, subtitle: String)
 
+const Tooltip = preload("res://scripts/client/ui/common/scroll_tooltip.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Art = preload("res://scripts/client/ui/art/victory_art.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
@@ -23,6 +24,7 @@ var gear := Row.new()
 var blessing := Row.new()
 var scroll := Row.new()
 var cards := HBoxContainer.new()
+var tooltip := Tooltip.new(true)
 var comparison := Comparison.new()
 var footer := VBoxContainer.new()
 var tools := HBoxContainer.new()
@@ -155,6 +157,7 @@ func present(notice: Dictionary, player: Dictionary, mine: bool, locked: bool) -
 		for kind: String in notice.scrollOptions:
 			var card := Card.new(kind)
 			cards.add_child(card)
+			tooltip.bind(card, Catalog.scroll_info(kind))
 			card.pressed.connect(_select.bind(card))
 	if changed:
 		_summary()
@@ -295,6 +298,7 @@ func go_back() -> bool:
 
 
 func _lock() -> void:
+	tooltip.blocked = _locked or not cards.visible
 	var read_only := not _mine or _notice.has("selectedScroll")
 	for card: Card in cards.get_children():
 		card.disabled = read_only or _locked

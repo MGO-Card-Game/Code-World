@@ -369,7 +369,7 @@ func _test_blessing_detail() -> void:
 	var cards := [{"instanceId":"map", "kind":"anywhereDoor"}]
 	for i in 20:
 		cards.append({"instanceId":"c%d" % i, "kind":"guard", "temporary":i == 9})
-	for sample: Array in [[9, 0], [10, 1], [15, 2], [20, 3], [14, 1], [9, 0]]:
+	for sample: Array in [[9, 0], [10, 1], [15, 1], [19, 1], [20, 2], [19, 1], [9, 0]]:
 		var extra: int = sample[1]
 		other.scrolls = cards.slice(0, 1 + sample[0])
 		inspect_ui.sync(view, A, main.playback, false)
@@ -379,7 +379,7 @@ func _test_blessing_detail() -> void:
 			and inspect_ui._attack_die.spec == Vector2i(extra + 1, 6)
 			and inspect_ui._attack.get_global_rect().encloses(inspect_ui._attack_die.get_global_rect()),
 			"已打开的对手档案按其战斗卷轴刷新加骰，计入临时牌并排除地图牌 " + heading)
-		if extra == 3:
+		if extra == 2:
 			var temporary: Button = inspect_ui.inventory.scroll_buttons["c9"]
 			check.call(temporary.accessibility_description == Catalog.held_scroll_info(cards[10]).description
 				and temporary.accessibility_description.count("【临时】") == 1, "公开临时手牌的读屏包含一次限定标签")

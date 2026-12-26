@@ -147,7 +147,7 @@
         {
           "type": "combatScrollAttackDice",
           "threshold": 10,
-          "step": 5
+          "step": 10
         }
       ],
       "enabled": true,

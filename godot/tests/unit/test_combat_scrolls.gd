@@ -282,12 +282,12 @@ func _hand_thresholds() -> void:
 		if count > 0:
 			var kind := "firstAidBandage" if count == 9 else "guard"
 			hero.scrolls.append({"instanceId":str(count), "kind":kind, "temporary":count == 10})
-		var expected := 4 if count == 20 else (3 if count >= 15 else (2 if count >= 10 else 1))
+		var expected := 3 if count == 20 else (2 if count >= 10 else 1)
 		check.call(_attack_count(hero) == expected, "积卷成锋按战斗卷轴实例计数，地图牌不计：%d" % count)
 	check.call(Pve.Selectors.bonus(hero, "diceCount", "defense", r) == 0 and Hand.count(hero) == 20,
 		"临时牌参与加骰，不计入常驻上限，也不影响防御骰")
 	Pve.Resources.grant_equipment(state, hero, r, "warcasterPauldron")
-	check.call(_attack_count(hero) == 5 and Pve.Selectors.playable_scrolls(hero, "beforeAttackRoll", {}, r).is_empty(),
+	check.call(_attack_count(hero) == 4 and Pve.Selectors.playable_scrolls(hero, "beforeAttackRoll", {}, r).is_empty(),
 		"魔战肩与赐福的骰数相加，禁用攻击卷轴不影响库存计数")
 	Pve.Blessings.detach_blessing(state, hero, r)
 	check.call(_attack_count(hero) == 2, "移交赐福后立即移除额外攻击骰")
@@ -388,8 +388,8 @@ func _public_draw() -> void:
 		and game.submit(B, {"type":"submitScrollChoice", "side":"b", "instanceIds":[]}), "实际提交本轮刚发的巨龙打击")
 	var after: Dictionary = game._state.players[A]
 	check.call(after.scrolls.size() == 21 and normal in after.scrolls and temp.back() not in after.scrolls
-		and game._state.lastEvents.any(func(e): return e.type == "attackRolled" and e.dice.size() == 4),
-		"PvP 消耗所选临时实例，同名常驻牌保留，余下 21 张战斗卷轴仍提供 3 颗攻击骰")
+		and game._state.lastEvents.any(func(e): return e.type == "attackRolled" and e.dice.size() == 3),
+		"PvP 消耗所选临时实例，同名常驻牌保留，余下 21 张战斗卷轴额外提供 2 颗攻击骰")
 
 
 func _rejected_actions() -> void:

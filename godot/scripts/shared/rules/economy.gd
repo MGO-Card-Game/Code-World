@@ -30,8 +30,12 @@ static func gold_gain(player: Dictionary, base_amount: float, data: Dictionary) 
 
 
 static func grant_gold(state: Dictionary, player: Dictionary, base_amount: float, reason: String, data: Dictionary) -> int:
-	var amount := gold_gain(player, base_amount, data)
-	if amount == 0:
+	return credit_gold(state, player, gold_gain(player, base_amount, data), reason)
+
+
+## 返还已扣除的金币时按原额入账，只有新收益才应用赐福倍率。
+static func credit_gold(state: Dictionary, player: Dictionary, amount: int, reason: String) -> int:
+	if amount <= 0:
 		return 0
 	var before: int = player.gold
 	player.gold += amount

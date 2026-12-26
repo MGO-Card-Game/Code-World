@@ -112,10 +112,14 @@ static func battle_has_elite_enemy(battle: Dictionary, data: Dictionary) -> bool
 static func enemy_stats(battle: Dictionary, data: Dictionary) -> Dictionary:
 	var enemy: Dictionary = data.enemies[battle.enemyId]
 	var modifiers := enemy_modifiers(battle, data)
+	var revived: bool = battle.get("enemyPhase", 1) == 2
+	if revived:
+		enemy = enemy.revival
 	var title: String = enemy.name
 	if battle.has("enemyAffix"):
 		title = str(data.affixes[battle.enemyAffix].name) + title
-	return {"name":title, "maxHp":int(enemy.maxHp) + _sum(modifiers, "maxHp", ""),
+	# 复活生命按新形态指定值，沿用同一词条的攻防和骰面修正。
+	return {"name":title, "maxHp":int(enemy.maxHp) + (0 if revived else _sum(modifiers, "maxHp", "")),
 		"attack":int(enemy.attack) + _sum(modifiers, "statBonus", "attack"),
 		"defense":int(enemy.defense) + _sum(modifiers, "statBonus", "defense")}
 

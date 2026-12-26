@@ -44,7 +44,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 左右对峙的战斗使用 `assets/battle/` 下的独立资产。四席旅者采用 80×80 透明立绘，脚底位于从 0 起算的第 77 行。旅者原图朝右，PvP 右侧旅者使用水平翻转的副本，史莱姆原图朝左。山脚、山腰、峰顶各有一张 480×270 背景。背景与战斗立绘的每个美术像素占 2×2 画布像素，大画布向两侧延展山景。[阶段一实机截图](../docs/work-orders/reference/wo12/stage1-seed108.png)
 
-内容目录中的 [25 种敌人](../docs/work-orders/reference/wo40/lineup.png)均在 `assets/battle/enemies/` 下有同名侧身 PNG。史莱姆为 64×56，[宝箱怪](assets/battle/enemies/mimic.png)为 88×76，镰鼬为 88×72，冰冻食人魔和丧尸武士为 96×96，看守者飞龙为 112×88，峰顶巨龙为 120×104。地图保留守关门地标，首领情报弹窗使用 1× 原图。地面单位与旅者共用脚底基线，岩穴蝠群、霜幕怨灵、雷羽鹰、看守者飞龙和撼雷鹏在原图底边留出 11px，阴影与攻守光圈绘在下方地面上。[单怪体型表](../scripts/art/enemy_art_specs.json) · [旅者与 21 种敌人的原生比例尺](../docs/work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](../docs/work-orders/reference/wo12/stage3-live.png) · [阶段三生成提示词与处理命令](../docs/work-orders/reference/wo12/stage3-prompts.json)
+内容目录中的 [30 种敌人](../docs/work-orders/reference/wo40/lineup.png)均在 `assets/battle/enemies/` 下有同名侧身 PNG。飞龙骑兵的第二阶段额外使用 [龙骑士](assets/battle/enemies/dragonKnight.png)，共 31 张。史莱姆为 64×56，[宝箱怪](assets/battle/enemies/mimic.png)为 88×76，镰鼬为 88×72，冰冻食人魔和丧尸武士为 96×96，看守者飞龙为 112×88，峰顶巨龙为 120×104。地图保留守关门地标，首领情报弹窗使用 1× 原图。地面单位与旅者共用脚底基线，岩穴蝠群、霜幕怨灵、雷羽鹰、看守者飞龙、撼雷鹏、飞龙骑兵和龙骑士在原图底边留出 11px，阴影与攻守光圈绘在下方地面上。[单怪体型表](../scripts/art/enemy_art_specs.json) · [旅者与 21 种敌人的原生比例尺](../docs/work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](../docs/work-orders/reference/wo12/stage3-live.png) · [阶段三生成提示词与处理命令](../docs/work-orders/reference/wo12/stage3-prompts.json)
 
 点击左下角的头像直接查看自己的旅者档案。查看其他旅者时，先点左上角的头像，再点展开的信息卡。档案左侧显示双倍立绘、生命、金币、攻防、常驻骰面与赐福。悬停攻防数值或骰面可查看加成来源。右侧有五个固定装备槽，手牌每页六张，用箭头、滚轮或 Page Up / Page Down 翻页。绿线标出当前地图可用的卷轴。点选装备或卷轴查看详情。移动卷轴根据是否需要选择落点显示「立即使用」或「地图选点」。对手手牌也能翻页查看，卡图、品质和说明全部公开，只有持有者能使用。
 
@@ -62,7 +62,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 WO12 使用内置 ImageGen，以 `summit-camp.png` 和 `camp-travelers.png` 为风格参考生成原创图。原图保存在项目外。仓库根目录下的后处理脚本使用 Python 3.10+ 和 Pillow，将角色按脚底居中、最近邻采样并清理透明边。背景按 16:9 居中裁切，`--horizon` 指定原图中平台起始高度的比例。以下命令分别处理单张素材、检查游戏资产和生成验收合图。[生成提示词](../docs/work-orders/reference/wo12/stage1-prompts.json) · [后处理脚本](../scripts/art/pixelize_asset.py)
 
-敌人由 `--enemy` 指定单怪规格，可加 `--preserve-accents` 保留眼睛、毒滴和雷羽等小面积亮色。看守者飞龙、岩穴蝠群、雷羽鹰和前扑的镰鼬按完整轮廓居中，其余按脚部居中。[阶段二原始参数](../docs/work-orders/reference/wo12/stage2-prompts.json) · [飞龙对照](../docs/work-orders/reference/wo12/stage2-wyvern-fit.png)
+敌人由 `--enemy` 指定单怪规格，可加 `--preserve-accents` 保留眼睛、毒滴和雷羽等小面积亮色。看守者飞龙、岩穴蝠群、雷羽鹰、飞龙骑兵、龙骑士和前扑的镰鼬按完整轮廓居中，其余按脚部居中。[阶段二原始参数](../docs/work-orders/reference/wo12/stage2-prompts.json) · [飞龙对照](../docs/work-orders/reference/wo12/stage2-wyvern-fit.png)
 
 [高频图标](assets/icons/)中，8 种词条、霜冻与崩解使用 16×16 原图，4 类装备使用 24×24 原图。`--group categories` 仍按 4 列 2 行切分原稿，只导出首行的四件装备图标。[狡黠的](assets/icons/affix_cunning.png)和 [12×12 金锤](assets/icons/forged.png)分别用 `--group cunning` 和 `--group forged` 从单图生成。卷轴角标取自 [sprites](assets/sprites/) 下的剑、盾、心、骰子、卷轴和骷髅六种 12×12 图标。背包空槽使用装备分类小图。装备领奖、穿戴、商栈货架、购物入包、交易、装备取舍和终局战绩共用[逐件绘制的 32×32 图标](../docs/work-orders/reference/wo19/gallery.png)。战利品总览使用原尺寸图标，单件领奖时按整数倍放大到 96×96，保留稀有度光晕和星芒。缺图时回退到分类图。[原生与两倍对照](../docs/work-orders/reference/wo12/stage4-icons.png) · [种子 108 实战](../docs/work-orders/reference/wo12/stage4-live.png) · [原稿提示词及切图命令](../docs/work-orders/reference/wo12/stage4-prompts.json)
 
@@ -220,7 +220,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 **本机双人**由 Godot 在本机结算，无需启动房间服。窗口自动切到当前需要操作的席位，包括相遇意向、交易双方、战斗攻守方和缴械弃牌者。各席手牌都能查看，战斗选牌在揭晓前保密。战斗换席时会在操作区提示，交易等弹层标明需要操作的席位。
 
-要复现史莱姆首战，可在仓库根目录运行 `godot --path godot -- --local-seed=108`，再选择「本机双人」。二席先动，掷骰后进入史莱姆战。这个参数只固定本次进程中的本机开局与重开种子。去掉参数即可恢复随机开局。
+要复现史莱姆首战，可在仓库根目录运行 `godot --path godot -- --local-seed=1525`，再选择「本机双人」。二席先动，掷骰后进入史莱姆战。这个参数只固定本次进程中的本机开局与重开种子。去掉参数即可恢复随机开局。
 
 **本机调试**只在编辑器或 Debug 包的「本机双人」里可用。按 `F3` 或从「菜单 → 本机调试」展开[面板](../docs/work-orders/reference/wo15/panel.png)，选择一席或二席即可发牌、清空手牌、补装备、设为 1 点生命、回满或直接定位到全图 96 格中的一格。切换目标保留当前操作席。定位不会结算落点。按 `F3` 收起，`Esc` 会先退出搜索。[WO15 验收记录](../docs/archive/work-orders/wo15-local-debug.md)
 
@@ -318,7 +318,7 @@ godot --path godot --resolution 960x540 --script res://tests/integration/run_pre
 
 [混音回放](tests/integration/run_audio_smoke.gd)使用临时档案和真实混音时钟，分别从正常与静音启动，再在测试内切换两路开关。用 Dummy 驱动，保持实时帧率。它检查分轨静音、轮到自己、重复广播、旁观胜负、失焦、预听和翻面时的主总线峰值。录音和听感仍需按[试听表](../docs/work-orders/wo15.5-audio-plan.md#试听验收)另行核对。
 
-桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 108 覆盖开局与首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。`--pve-rewards` 依次检查 960×540、1280×720 和 1920×1080 画布下的奖励总览、候选卡面、行囊与装备取舍，同时检查所有可抽卡牌和装备的说明排版。`--window-fit` 检查设置开关与 F11 切换、全屏偏好保存及切换前后的实际画布尺寸，需要从图形桌面窗口启动。
+桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 1525 覆盖开局与史莱姆首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。`--pve-rewards` 依次检查 960×540、1280×720 和 1920×1080 画布下的奖励总览、候选卡面、行囊与装备取舍，同时检查所有可抽卡牌和装备的说明排版。`--window-fit` 检查设置开关与 F11 切换、全屏偏好保存及切换前后的实际画布尺寸，需要从图形桌面窗口启动。
 
 以下命令从仓库根目录运行。多人模拟和导出测试会创建隔离工程，默认输出到 `builds/checks/`。PowerShell 脚本支持通过 `-Godot` 或环境变量 `GODOT_BIN` 指定引擎。
 

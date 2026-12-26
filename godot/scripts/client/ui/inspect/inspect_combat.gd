@@ -61,6 +61,9 @@ static func enemy(info: Dictionary, battle: Dictionary, player: Dictionary, pend
 	duel.hpA = Visual.visual_battle_hp(duel, "a", pending)
 	duel.hpB = Visual.visual_battle_hp(duel, "b", pending)
 	duel.round = Visual.visual_battle_round(duel, pending)
+	# 巨石面板与战斗预警都显示它下一次出手的总值。
+	if id == "rollingBoulder" and Visual.visual_attacker(duel, pending) == "a":
+		duel.round += 1
 	# 房间快照已结算整次交锋，头目的首击和熊的卷轴计数需等对应演出播到。
 	for event: Dictionary in pending:
 		if event.type == "attackRolled" and event.get("side") == "b":
@@ -81,8 +84,10 @@ static func enemy(info: Dictionary, battle: Dictionary, player: Dictionary, pend
 		var context := {"dieKind": role, "modifiers": mods, "dealDamage": preview._ability_damage}
 		preview._enemy_hooks("beforeRoll", context)
 		var spec := Round.dice_spec({}, duel, rules, role, mods)
-		result[role] = int(info[role])
-		result[role + "Bonus"] = int(mods.flatBonus)
+		result[role] = 0 if mods.has("fixedTotal") else int(info[role])
+		result[role + "Bonus"] = int(mods.get("fixedTotal", mods.flatBonus))
+		if role == "attack" and id == "rollingBoulder":
+			result.nextAttackTotal = mods.fixedTotal
 		result[role + "Sides"] = spec.y
 		result[role + "Dice"] = spec.x
 	for event: Dictionary in draft.lastEvents:
@@ -116,7 +121,8 @@ static func enemy_page(page: String, id: String, info: Dictionary, players: Dict
 	view.affix = info.get("affix", {})
 	view.stats = info
 	if view.fighting:
-		var active := info.merged(playback.lingering_battle_enemy, true)
+		var form := Catalog.enemy_info(id, battle.enemyPhase) if battle.has("enemyPhase") else info
+		var active := form.merged(playback.lingering_battle_enemy, true)
 		view.stats = enemy(active, battle, players[view.hero_id], playback.queue.pending_events())
 		if battle.has("enemyAffix"):
 			view.affix = Catalog.affix_info(battle.enemyAffix)

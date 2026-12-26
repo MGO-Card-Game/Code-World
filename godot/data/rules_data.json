@@ -393,6 +393,30 @@
       "name": "山匪头目",
       "tier": "boss"
     },
+    "banditLackey": {
+      "abilities": [
+        {
+          "name": "顺手牵羊"
+        }
+      ],
+      "attack": 2,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 1,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "afterDamage": {
+          "handler": "enemies.banditLackey.effects.afterDamage"
+        }
+      },
+      "maxHp": 17,
+      "name": "山贼喽啰",
+      "regions": {
+        "foothill": 1
+      },
+      "tier": "roaming"
+    },
     "bioSlug": {
       "abilities": [
         {
@@ -478,6 +502,31 @@
       "name": "断崖巨魔",
       "regions": {
         "mountainside": 2
+      },
+      "tier": "elite"
+    },
+    "cockatrice": {
+      "abilities": [
+        {
+          "name": "石化凝视"
+        }
+      ],
+      "attack": 4,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 3,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "onBattleStart": {
+          "handler": "enemies.cockatrice.effects.onBattleStart"
+        }
+      },
+      "maxHp": 26,
+      "name": "鸡蛇兽",
+      "regions": {
+        "mountainside": 1,
+        "summit": 1
       },
       "tier": "elite"
     },
@@ -642,6 +691,30 @@
         "summit": 2
       },
       "tier": "elite"
+    },
+    "hibernatingBear": {
+      "abilities": [
+        {
+          "name": "冬眠"
+        }
+      ],
+      "attack": 3,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 2,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "beforeRoll": {
+          "handler": "enemies.hibernatingBear.effects.beforeRoll"
+        }
+      },
+      "maxHp": 20,
+      "name": "冬眠的熊",
+      "regions": {
+        "mountainside": 1
+      },
+      "tier": "roaming"
     },
     "iceShellLizard": {
       "attack": 2,
@@ -870,6 +943,30 @@
       },
       "tier": "elite"
     },
+    "rollingBoulder": {
+      "abilities": [
+        {
+          "name": "势不可挡"
+        }
+      ],
+      "attack": 0,
+      "attackDice": 0,
+      "attackSides": 6,
+      "defense": 5,
+      "defenseDice": 0,
+      "defenseSides": 6,
+      "effects": {
+        "beforeRoll": {
+          "handler": "enemies.rollingBoulder.effects.beforeRoll"
+        }
+      },
+      "maxHp": 27,
+      "name": "滚动的巨石",
+      "regions": {
+        "summit": 1
+      },
+      "tier": "elite"
+    },
     "slime": {
       "attack": 1,
       "attackDice": 1,
@@ -1034,6 +1131,51 @@
         "summit": 1
       },
       "tier": "roaming"
+    },
+    "wyvernRider": {
+      "abilities": [
+        {
+          "name": "负伤狂怒"
+        },
+        {
+          "name": "龙血觉醒"
+        },
+        {
+          "name": "巨龙打击"
+        }
+      ],
+      "attack": 5,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 4,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "beforeRoll": {
+          "handler": "enemies.wyvernRider.effects.beforeRoll"
+        },
+        "onDefeat": {
+          "handler": "enemies.wyvernRider.effects.onDefeat"
+        }
+      },
+      "initiative": {
+        "max": 5,
+        "min": 2,
+        "type": "range"
+      },
+      "maxHp": 30,
+      "name": "飞龙骑兵",
+      "regions": {
+        "summit": 1
+      },
+      "revival": {
+        "name": "龙骑士",
+        "portrait": "dragonKnight",
+        "maxHp": 25,
+        "attack": 4,
+        "defense": 3
+      },
+      "tier": "elite"
     },
     "zombieSamurai": {
       "abilities": [
@@ -3191,12 +3333,22 @@
       },
       "source": "content/enemies/boss.ts#enemies.banditChief.effects.beforeRoll"
     },
+    "enemies.banditLackey.effects.afterDamage": {
+      "parameters": {
+        "gold": 10
+      },
+      "source": "res://scripts/shared/rules/content/enemies.gd"
+    },
     "enemies.bioSlug.effects.beforeDamage": {
       "parameters": {
         "body.body[0].test.right": 3,
         "body.body[1].expression.arguments[0]": 3
       },
       "source": "content/enemies/roaming.ts#enemies.bioSlug.effects.beforeDamage"
+    },
+    "enemies.cockatrice.effects.onBattleStart": {
+      "parameters": {},
+      "source": "res://scripts/shared/rules/content/enemies.gd"
     },
     "enemies.dragon.effects.beforeRoll": {
       "parameters": {
@@ -3244,6 +3396,10 @@
       },
       "source": "res://scripts/shared/rules/content/enemies.gd"
     },
+    "enemies.hibernatingBear.effects.beforeRoll": {
+      "parameters": {},
+      "source": "res://scripts/shared/rules/content/enemies.gd"
+    },
     "enemies.kamaitachi.effects.beforeRoll": {
       "parameters": {
         "startRound": 3,
@@ -3286,6 +3442,12 @@
       },
       "source": "content/enemies/elite.ts#enemies.razorbackAlpha.effects.beforeRoll"
     },
+    "enemies.rollingBoulder.effects.beforeRoll": {
+      "parameters": {
+        "factor": 4
+      },
+      "source": "res://scripts/shared/rules/content/enemies.gd"
+    },
     "enemies.thunderRoc.effects.afterRoll": {
       "parameters": {
         "body.body[1].expression.right": 2
@@ -3311,6 +3473,18 @@
         "body.body[1].expression.right": 2
       },
       "source": "content/enemies/elite.ts#enemies.watcherWyvern.effects.beforeRoll"
+    },
+    "enemies.wyvernRider.effects.beforeRoll": {
+      "parameters": {
+        "divisor": 2,
+        "bonus": 2,
+        "strikeDamage": 10
+      },
+      "source": "res://scripts/shared/rules/content/enemies.gd"
+    },
+    "enemies.wyvernRider.effects.onDefeat": {
+      "parameters": {},
+      "source": "res://scripts/shared/rules/content/enemies.gd"
     },
     "enemies.zombieSamurai.effects.beforeRoll": {
       "parameters": {
@@ -4716,6 +4890,10 @@
           [
             "kamaitachi",
             1
+          ],
+          [
+            "banditLackey",
+            1
           ]
         ]
       },
@@ -4735,6 +4913,10 @@
           ],
           [
             "golem",
+            1
+          ],
+          [
+            "cockatrice",
             1
           ]
         ],
@@ -4872,6 +5054,10 @@
           [
             "frostOgre",
             1
+          ],
+          [
+            "hibernatingBear",
+            1
           ]
         ]
       },
@@ -4899,6 +5085,18 @@
           ],
           [
             "zombieSamurai",
+            1
+          ],
+          [
+            "cockatrice",
+            1
+          ],
+          [
+            "rollingBoulder",
+            1
+          ],
+          [
+            "wyvernRider",
             1
           ]
         ],

@@ -23,7 +23,9 @@ func present(enemy: Dictionary, is_boss: bool, marks: Array[int], enemy_id: Stri
 		var label := "攻击" if role == "attack" else "防御"
 		summary += " · %s %d · %s骰 %s" % [label, info[role], label, Combat.dice(_pool(role))]
 		var bonus := int(info.get(role + "Bonus", 0))
-		if bonus != 0:
+		if role == "attack" and info.has("nextAttackTotal"):
+			summary += " · 下次攻击总值 %d" % int(info.nextAttackTotal)
+		elif bonus != 0:
 			summary += " · %s总值 %s" % [label, Combat.Values.signed(bonus)]
 	accessibility_name = summary
 	queue_redraw()
@@ -79,9 +81,14 @@ func _draw() -> void:
 		draw_texture(Sprites.scaled("sword" if i == 0 else "shield", 24), Vector2(left, y - 12))
 		Attribute.draw_text(self, label, Vector2(left + 45, y), P.TEXT)
 		Attribute.draw_text(self, str(int(info[role])), Vector2(left + 84, y), tint, 24)
-		Attribute.draw_pool(self, Vector2(pool_x + (15 if spec.x > 1 else 0), y), spec, true)
+		if spec.x == 0:
+			Attribute.draw_text(self, "不掷骰", Vector2(pool_x, y), P.MUTED_COOL)
+		else:
+			Attribute.draw_pool(self, Vector2(pool_x + (15 if spec.x > 1 else 0), y), spec, true)
 		var bonus := int(info.get(role + "Bonus", 0))
-		if bonus != 0:
+		if role == "attack" and info.has("nextAttackTotal"):
+			_text("下次攻击总值 %d" % int(info.nextAttackTotal), right, y - 8, tint, 12, 2)
+		elif bonus != 0:
 			Attribute.draw_text(self, "总值修正", Vector2(right - 54, y), P.MUTED_COOL)
 			draw_string(P.FONT, Vector2(right - 28, y + P.FONT.get_ascent(12) - 8),
 				Combat.Values.signed(bonus), HORIZONTAL_ALIGNMENT_RIGHT, 28, 12, tint)

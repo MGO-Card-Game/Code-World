@@ -491,7 +491,7 @@ func _show_enemy() -> void:
 		%Context.add_theme_color_override("font_color", Palette.TEXT)
 	%Emblem.texture = Sprites.scaled("crown" if boss else "sword", 24)
 	var edge: Color = Palette.REGION_PALETTES.get(_region_id, Palette.REGION_PALETTES.foothill)[2]
-	_show_portrait(Sprites.boss(_enemy_id) if boss else Sprites.enemy_portrait(_enemy_id), edge)
+	_show_portrait(Sprites.boss(_enemy_id) if boss else Sprites.enemy_portrait(enemy.get("portrait", _enemy_id)), edge)
 	%Location.text = region.get("name", "山路遭遇")
 	%Badge.reset_size()
 	_stats.present(enemy, boss, view.marks, _enemy_id)

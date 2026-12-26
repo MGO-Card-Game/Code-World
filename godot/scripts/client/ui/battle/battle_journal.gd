@@ -59,6 +59,7 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 	_log_key = key
 	_log_names = names
 	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "note", "rollA", "rollB",
+		"enemyPhase", "enemyAfter", "abilitySource",
 		"sides", "dice", "die", "pairMultiplier", "base", "flatBonus", "total", "effectiveDefense", "amount",
 		"hpBefore", "hpAfter", "outcome", "weaponThrow", "trueDamage", "prophecy", "perDie", "beforeSunder",
 		"ignoreDefensePercent", "sacrificialSlash", "opponentDefeated", "attackNote", "preventAttackDamage"]
@@ -159,7 +160,14 @@ func _record_beat(event: Dictionary) -> bool:
 			attack = {}
 			defense = {}
 		"battleHealed":
-			line = "%s · 治疗 %d · 生命 %d → %d" % [_log_names.get(event.targetSide, "旅者"), int(event.amount), int(event.hpBefore), int(event.hpAfter)]
+			if event.has("enemyPhase"):
+				_log_names.b = event.enemyAfter.name
+				line = event.note
+				represented_note = line
+				attack = {}
+				defense = {}
+			else:
+				line = "%s · 治疗 %d · 生命 %d → %d" % [_log_names.get(event.targetSide, "旅者"), int(event.amount), int(event.hpBefore), int(event.hpAfter)]
 			latest = line
 		"battleRoundAdvanced":
 			_start_round(int(event.get("round", _round + 1)))
@@ -190,6 +198,10 @@ static func _roll_breakdown(event: Dictionary) -> String:
 	var role := "攻击" if event.type == "attackRolled" else "防御"
 	var total := "%s总值 %d" % [role, int(event.total)]
 	var dice := " + ".join(faces)
+	if event.has("dice") and faces.is_empty():
+		if event.has("beforeSunder"):
+			return "卸甲前防御总值 %d，减半后 %d · 不掷骰" % [int(event.beforeSunder), int(event.total)]
+		return total + " · 不掷骰"
 	if event.has("pairMultiplier") and faces.size() == 2:
 		if faces[0] == faces[1]:
 			dice = "对子 (%s + %s) × %d" % [faces[0], faces[1], int(event.pairMultiplier)]
@@ -286,6 +298,8 @@ static func damage_result(event: Dictionary, offense: Dictionary, guard: Diction
 			detail += "，双方同时倒下，出牌者落败"
 	if event.get("trueDamage", false):
 		detail = "真实伤害 %d" % amount
+	if event.get("abilitySource") == "wyvernRider":
+		detail = "巨龙打击 · 受到 %d 点伤害" % amount
 	if event.has("weaponThrow"):
 		var weapon: Dictionary = event.weaponThrow
 		detail = "蛮力投掷 · 收回%s (%s) · %s" % [Catalog.equipment_info(weapon.kind).name, weapon.rarity, detail]

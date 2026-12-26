@@ -350,7 +350,10 @@ func _bind_stage(state: Dictionary, view: BattleView) -> String:
 		side_b.set_portrait(Sprites.battle_traveler(Palette.player_color(b, Palette.PIECE_FALLBACK), true))
 	else:
 		var is_boss: bool = battle.get("kind") == "boss"
-		side_b.set_portrait(Sprites.battle_enemy(battle.enemyId, is_boss))
+		var portrait: String = battle.enemyId
+		if battle.has("enemyPhase"):
+			portrait = Catalog.enemy_info(battle.enemyId, battle.enemyPhase).portrait
+		side_b.set_portrait(Sprites.battle_enemy(portrait, is_boss))
 	var region: String = battle.get("stageId", "foothill")
 	var tile_id := int(battle.get("tileIndex", a.get("position", -1)))
 	for tile: Dictionary in state.get("map", {}).get("tiles", []):
@@ -528,6 +531,8 @@ func _show_status(battle: Dictionary, pending: Array = []) -> void:
 func _show_choice(state: Dictionary, view: BattleView, viewer: String) -> void:
 	var mine := view.mine
 	_submission_note = view.note
+	if _submission_note.is_empty() and not view.pvp:
+		_submission_note = _enemy_intent(view)
 	beat_text.text = view.hint
 	%BeatIcon.texture = Sprites.scaled("scroll" if mine and view.cards.is_empty() else "sword", 24)
 	var locked := _playing or _request_pending
@@ -548,6 +553,29 @@ func _show_choice(state: Dictionary, view: BattleView, viewer: String) -> void:
 		beat_text.text = ""
 	_update_confirm()
 	_update_hand_hint()
+
+
+func _enemy_intent(view: BattleView) -> String:
+	var battle := view.battle
+	match battle.get("enemyId", ""):
+		"rollingBoulder":
+			var next := view.shown_round + int(view.attacker == "a")
+			var factor: int = Encounter.enemy(Catalog.Rules.load_rules(), "rollingBoulder", "beforeRoll").factor
+			return "势不可挡 · 第 %d 轮攻击总值 %d" % [next, next * factor]
+		"cockatrice":
+			if view.shown_round == 1:
+				return "石化凝视 · 本轮进场攻击和防御归零，骰点与临时加成保留"
+		"hibernatingBear":
+			if view.shown_round == 1:
+				return "冬眠 · 本轮攻防为零，不掷攻防骰"
+		"banditLackey":
+			if battle.has("stolenGold"):
+				return "已被偷走 %d 金币 · 击败山贼喽啰后取回" % battle.stolenGold
+		"wyvernRider":
+			if battle.get("enemyPhase", 1) == 2 and not battle.get("dragonStrikeUsed", false):
+				var damage: int = Encounter.enemy(Catalog.Rules.load_rules(), "wyvernRider", "beforeRoll").strikeDamage
+				return "巨龙打击 · 下次攻击前先造成 %d 点伤害，可防御和减伤" % damage
+	return ""
 
 
 func set_request_pending(pending: bool) -> void:

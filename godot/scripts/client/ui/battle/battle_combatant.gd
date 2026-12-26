@@ -493,8 +493,8 @@ func _bind_roll(actor: Dictionary, event: Dictionary, dice: Dictionary, attackin
 	if event.get("type") == "initiativeRolled" and not enemy and actor.has("equipment"):
 		var rules := Rules.load_rules()
 		_sides = maxi(int(rules.limits.minimumDie), int(rules.limits.baseDie) + Selectors.bonus(actor, "dieSides", "initiative", rules))
-	_subtotal = "—" if faces.is_empty() else str(int(dice.total))
-	_roll_text = "%s %s" % ["攻击骰" if attacking else "防御骰", Values.dice(maxi(1, faces.size()), _sides)]
+	_subtotal = str(int(dice.total)) if dice.has("total") else "—"
+	_roll_text = "%s %s" % ["攻击骰" if attacking else "防御骰", Values.dice(faces.size(), _sides)]
 	if dice.has("pairMultiplier") and faces.size() == 2:
 		_roll_text = "对子 × %d" % int(dice.pairMultiplier) if faces[0] == faces[1] else "取高 · %d" % int(dice.die)
 	elif dice.has("prophecy"):
@@ -551,7 +551,8 @@ func _animate_dice(side: String, event: Dictionary, progress: float, thrust: flo
 	var rolling: bool = initiative or (kind in ["attackRolled", "defenseRolled"] and event.get("side") == side)
 	var faces: Array = [int(event.get("rollA" if side == "a" else "rollB", 0))] if initiative else _faces
 	_present_dice(faces, _sides, progress if rolling else 1.0)
-	_dice_stack.visible = thrust == 0 and not faces.is_empty() and (not giant or kind in ["initiativeRolled", "attackRolled", "defenseRolled"])
+	var no_dice := not initiative and faces.is_empty() and _subtotal != "—"
+	_dice_stack.visible = thrust == 0 and (no_dice or not faces.is_empty()) and (not giant or kind in ["initiativeRolled", "attackRolled", "defenseRolled"])
 	_dice_stack.modulate.a = 1.0 - smoothstep(0.76, 1.0, progress) if initiative else 1.0
 	var landed := not rolling or progress >= Visual.ROLL_LAND_AT
 	if not landed and not faces.is_empty():
@@ -564,7 +565,7 @@ func _animate_dice(side: String, event: Dictionary, progress: float, thrust: flo
 	_score_space.visible = giant and not landed
 	total.text = (str(faces[0]) if initiative else _subtotal) if landed or faces.is_empty() else ""
 	var label := "先攻骰点" if initiative else ("攻击总值" if is_attacking else "防御总值")
-	total.accessibility_name = label + " " + total.text if landed and not faces.is_empty() else ""
+	total.accessibility_name = label + " " + total.text if landed and (no_dice or not faces.is_empty()) else ""
 
 
 func _animate_cast(progress: float) -> void:

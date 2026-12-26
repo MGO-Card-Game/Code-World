@@ -17,15 +17,27 @@ var lingering_battle: Dictionary:
 	get:
 		if not _remembered_battle.is_empty() and not Visual.first_of_type(queue.pending_events(), "battleStarted").is_empty():
 			return {}
-		if _live_battle:
-			return _remembered_battle
-		if _remembered_battle.is_empty() or not Visual.is_battle_ending(queue.current_event(), queue.pending_events()):
-			return {}
-		return Visual.battle_with_damage(_remembered_battle, Visual.battle_timeline(queue.seen_events()))
+		var battle := _remembered_battle
+		if not _live_battle:
+			if battle.is_empty() or not Visual.is_battle_ending(queue.current_event(), queue.pending_events()):
+				return {}
+			battle = Visual.battle_with_damage(battle, Visual.battle_timeline(queue.seen_events()))
+		# 房主已处理完整轮次。复活事件播放前仍使用第一阶段的名称、血条与立绘。
+		if battle.has("enemyPhase") and queue.pending_events().any(func(e): return e.has("enemyPhase")):
+			battle = battle.duplicate()
+			battle.erase("enemyPhase")
+			battle.erase("dragonStrikeUsed")
+		return battle
 
 var lingering_battle_enemy: Dictionary:
 	get:
-		return {} if lingering_battle.is_empty() else _remembered_battle_enemy
+		var battle := lingering_battle
+		if battle.is_empty():
+			return {}
+		for event: Dictionary in queue.pending_events():
+			if event.has("enemyBefore"):
+				return event.enemyBefore
+		return _remembered_battle_enemy
 
 
 func _init() -> void:
@@ -49,6 +61,9 @@ func sync_state(state: Dictionary) -> void:
 		_remembered_battle_enemy = state.get("battleEnemy", {}).duplicate(true)
 	else:
 		_live_battle = false
+		for event: Dictionary in events:
+			if event.has("enemyAfter"):
+				_remembered_battle_enemy = event.enemyAfter
 		_release_finished_battle()
 
 

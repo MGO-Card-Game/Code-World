@@ -11,6 +11,51 @@ func run() -> void:
 	_test_impacts()
 	await _test_battle_art()
 	_test_status_icons()
+	_test_phase_change()
+
+
+func _test_phase_change() -> void:
+	var before := {"name":"飞龙骑兵", "maxHp":30, "attack":5, "defense":4}
+	var after := {"name":"龙骑士", "maxHp":25, "attack":4, "defense":3}
+	var damage := {"type":"battleDamage", "id":1, "targetSide":"b", "amount":4, "hpBefore":1, "hpAfter":0, "hpMax":30}
+	var revive := {"type":"battleHealed", "id":2, "targetSide":"b", "amount":25, "hpBefore":0, "hpAfter":25, "hpMax":25,
+		"enemyPhase":2, "enemyBefore":before, "enemyAfter":after, "note":"龙血觉醒"}
+	for ended in [false, true]:
+		var playback := Battle.Playback.new()
+		var battle := _battle()
+		battle.enemyId = "wyvernRider"
+		battle.hpB = 1
+		playback.sync_state({"phase":{"kind":"battle", "battle":battle}, "battleEnemy":before})
+		var events := [damage, revive]
+		battle.enemyPhase = 2
+		battle.hpB = 25
+		var snapshot := {"phase":{"kind":"battle", "battle":battle}, "battleEnemy":after, "lastEvents":events}
+		if ended:
+			events.append({"type":"battleDamage", "id":3, "targetSide":"b", "amount":30, "hpBefore":25, "hpAfter":0, "hpMax":25})
+			events.append({"type":"battleEnded", "id":4, "outcome":"playerWon"})
+			snapshot.phase = {"kind":"turnComplete"}
+			snapshot.erase("battleEnemy")
+		playback.sync_state(snapshot)
+		check.call(playback.lingering_battle_enemy == before and not playback.lingering_battle.has("enemyPhase")
+			and Battle.Visual.visual_battle_hp(playback.lingering_battle, "b", playback.queue.pending_events()) == 0,
+			"复活播放前停留在骑兵零血画面")
+		playback.advance(playback.queue.remaining_ms())
+		check.call(playback.lingering_battle_enemy == after and playback.lingering_battle.enemyPhase == 2
+			and Battle.Visual.visual_battle_hp(playback.lingering_battle, "b", playback.queue.pending_events()) == 25,
+			"收到最终快照仍在复活事件切换形态与血条")
+		if ended:
+			playback.advance(playback.queue.remaining_ms())
+			check.call(playback.lingering_battle_enemy == after and playback.lingering_battle.hpB == 0,
+				"龙骑士倒下后保留二阶段至战斗结束")
+		else:
+			playback.resume_from_snapshot()
+			snapshot.lastEvents = []
+			playback.sync_state(snapshot)
+			check.call(playback.lingering_battle_enemy == after and not playback.is_playing(), "回座直接呈现二阶段")
+	var second := Battle.Catalog.enemy_info("wyvernRider", 2)
+	check.call(second.name == "龙骑士" and second.portrait == "dragonKnight" and second.abilities.size() == 1
+		and second.abilities[0].name == "巨龙打击" and Battle.Catalog.enemy_info("wyvernRider").abilities.size() == 2,
+		"两阶段各自展示技能与名称，不改写原始目录")
 
 
 func _test_impacts() -> void:
@@ -396,11 +441,13 @@ func _test_battle_art() -> void:
 
 
 func _check_enemy_catalog(battle: Dictionary) -> void:
-	const FLYING := ["caveBats", "frostWraith", "thunderEagle", "thunderRoc", "watcherWyvern"]
-	const SIZES := {"kamaitachi": Vector2i(88, 72), "frostOgre": Vector2i(96, 96), "zombieSamurai": Vector2i(96, 96)}
+	const FLYING := ["caveBats", "frostWraith", "thunderEagle", "thunderRoc", "watcherWyvern", "wyvernRider", "dragonKnight"]
+	const SIZES := {"kamaitachi": Vector2i(88, 72), "frostOgre": Vector2i(96, 96), "zombieSamurai": Vector2i(96, 96),
+		"banditLackey": Vector2i(80, 80), "cockatrice": Vector2i(96, 88), "hibernatingBear": Vector2i(88, 84),
+		"rollingBoulder": Vector2i(88, 80), "wyvernRider": Vector2i(112, 96), "dragonKnight": Vector2i(112, 104)}
 	var entries: Dictionary = Battle.Catalog.load_catalog().enemies
 	var images := {}
-	for id: String in entries:
+	for id: String in entries.keys() + ["dragonKnight"]:
 		var path := "res://assets/battle/enemies/%s.png" % id
 		if not ResourceLoader.exists(path):
 			check.call(false, "缺少正式战斗立绘 " + id)
@@ -415,15 +462,19 @@ func _check_enemy_catalog(battle: Dictionary) -> void:
 			and Battle.Sprites.enemy_portrait(id).get_image().get_data() == original.get_data(),
 			"敌情页使用独立原图，落地和悬空余量正确 " + id)
 		images[signature] = true
-		battle.enemyId = id
+		battle.enemyId = "wyvernRider" if id == "dragonKnight" else id
+		if id == "dragonKnight":
+			battle.enemyPhase = 2
 		_broadcast()
 		var texture := Battle.Sprites.battle_enemy(id)
 		original.resize(original.get_width() * 2, original.get_height() * 2, Image.INTERPOLATE_NEAREST)
 		check.call(texture.get_image().get_data() == original.get_data() and panel.side_b.portrait.texture == texture
 			and not panel.side_b.portrait.flip_h and panel.side_b._actor_slot.size == texture.get_size(),
 			"战斗按两倍原生像素显示同一立绘 " + id)
+	battle.erase("enemyPhase")
 	check.call(images.has(hash(Battle.Sprites.enemy_portrait("mimic").get_image().get_data()))
-		and images.size() == entries.size(), "包括宝箱怪在内的全部敌人均有独立贴图")
+		and not entries.has("dragonKnight") and entries.size() == 30 and images.size() == 31,
+		"包括宝箱怪在内的 30 种敌人及龙骑士二阶段共 31 张独立贴图")
 
 
 func _check_enemy_portrait(enemy: String) -> void:

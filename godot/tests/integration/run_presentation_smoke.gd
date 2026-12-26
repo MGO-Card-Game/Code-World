@@ -81,10 +81,10 @@ func _play() -> void:
 	if not failure.is_empty():
 		return
 	process_frame.connect(_measure)
-	await _seed_108()
+	await _seed_1525()
 	if failure.is_empty():
 		print("Presentation speed: ", main.playback_speed.text)
-		print("Seed 108: movement 1/2/3, initiative 3:2, HP 8/2/0, block 20/20, reward hidden, inspected, restored and acknowledged; muted=", muted, ", audio peaks by event=", peaks)
+		print("Seed 1525: movement 1/2/3, initiative 4:2, HP 8/2/0, block 20/20, reward hidden, inspected, restored and acknowledged; muted=", muted, ", audio peaks by event=", peaks)
 		await _local_handoff()
 		if failure.is_empty():
 			await _tunnel()
@@ -193,8 +193,8 @@ func _check_music_speed(music: AudioStreamPlayer) -> void:
 			return
 
 
-func _seed_108() -> void:
-	client.local_seed_source = func() -> int: return 108
+func _seed_1525() -> void:
+	client.local_seed_source = func() -> int: return 1525
 	if not await _update(Pointer.click_button.bind(main.lobby_panel.local_button), "awaitingRoll"):
 		return
 	if client.status != "local" or client._socket != null or client.room.seat != "player2":
@@ -266,7 +266,7 @@ func _seed_108() -> void:
 	if main.playback_speed.button_pressed != double_speed or not main.playback_speed.is_visible_in_tree():
 		failure = "speed did not carry over from the map to initiative"
 		return
-	if not panel.visible or panel.side_a.roll.text != "先攻骰" or panel.side_a.total.text != "3" or panel.side_b.total.text != "2" or panel.initiative.text != "苍潮旅者先攻":
+	if not panel.visible or panel.side_a.roll.text != "先攻骰" or panel.side_a.total.text != "4" or panel.side_b.total.text != "2" or panel.initiative.text != "苍潮旅者先攻":
 		failure = "initiative not readable"
 		return
 	if panel.opening.visible or not panel.side_a.attack_ring_visible or panel.side_b.attack_ring_visible:
@@ -291,7 +291,7 @@ func _seed_108() -> void:
 			await _capture_battle_sizes("choice")
 		if round_index == 2:
 			Pointer.click_button(panel.log_button)
-			if not panel.log_text.is_visible_in_tree() or panel.log_preview.visible or not panel.log_text.text.contains("先攻 3 : 2"):
+			if not panel.log_text.is_visible_in_tree() or panel.log_preview.visible or not panel.log_text.text.contains("先攻 4 : 2"):
 				failure = "full journal should retain the initiative result"
 				return
 			if not captures.is_empty():
@@ -303,7 +303,7 @@ func _seed_108() -> void:
 		var hit := 11 + round_index * 4
 		if not await _at(hit - 1, 0.45):
 			return
-		var exchanges := ["8 » 2", "6 « 2", "7 » 2"]
+		var exchanges := ["11 » 5", "5 « 4", "10 » 6"]
 		if panel.duel.text != exchanges[round_index] or not panel.duel.is_visible_in_tree():
 			failure = "missing revealed attack and defense in round %d" % round_index
 			return
@@ -320,23 +320,24 @@ func _seed_108() -> void:
 		await _snapshot("duel-%d" % (round_index + 1))
 		if not await _at(hit, 0.22):
 			return
-		var totals := [8, 2, 7]
-		var guards := [2, 6, 2]
-		var changes := ["−6", "格挡", "−5"]
+		var totals := [11, 4, 10]
+		var guards := [5, 5, 6]
+		var changes := ["−6", "格挡", "−4"]
 		var hp := ["2 / 8", "20 / 20", "0 / 8"]
 		var verdicts := ["命中", "防御成功", "击倒"]
 		if attack.roll.text != "攻击骰 D6" or target.roll.text != "防御骰 D6" or attack.total.text != str(totals[round_index]) or target.total.text != str(guards[round_index]):
 			failure = "round %d should show the roll roles and totals in the arena" % round_index
 			return
 		# 只核对本轮，不能用第一轮相同的防御结果替代第三轮。
-		var attacks := ["攻击总值 8 = 攻击 5 + 骰点总值 3 · D6（3）", "攻击总值 2 = 攻击 1 + 骰点总值 1 · D6（1）",
-			"攻击总值 7 = 攻击 5 + 骰点总值 2 · D6（2）"]
-		var guards_log := "防御总值 6 = 防御 2 + 骰点总值 4 · D6（4）" if round_index == 1 else "防御总值 2 = 防御 0 + 骰点总值 2 · D6（2）"
-		var damage_lines := ["攻击总值 8 − 防御总值 2 = 6 · 生命 8 → 2", "攻击总值 2 对 防御总值 6 · 伤害 0 · 生命 20 → 20",
-			"攻击总值 7 − 防御总值 2 = 5 · 造成 5 点伤害 · 生命 2 → 0"]
+		var attacks := ["攻击总值 11 = 攻击 5 + 骰点总值 6 · D6（6）", "攻击总值 4 = 攻击 1 + 骰点总值 3 · D6（3）",
+			"攻击总值 10 = 攻击 5 + 骰点总值 5 · D6（5）"]
+		var guards_log := ["防御总值 5 = 防御 0 + 骰点总值 5 · D6（5）", "防御总值 5 = 防御 2 + 骰点总值 3 · D6（3）",
+			"防御总值 6 = 防御 0 + 骰点总值 6 · D6（6）"]
+		var damage_lines := ["攻击总值 11 − 防御总值 5 = 6 · 生命 8 → 2", "攻击总值 4 对 防御总值 5 · 伤害 0 · 生命 20 → 20",
+			"攻击总值 10 − 防御总值 6 = 4 · 造成 4 点伤害 · 生命 2 → 0"]
 		var log_lines: PackedStringArray = panel.log_text.text.split("\n")
 		if log_lines.size() < 4 or not log_lines[1].ends_with(damage_lines[round_index]) \
-				or not log_lines[2].ends_with(guards_log) or not log_lines[3].ends_with(attacks[round_index]) \
+				or not log_lines[2].ends_with(guards_log[round_index]) or not log_lines[3].ends_with(attacks[round_index]) \
 				or panel.log_preview.text != log_lines[1]:
 			failure = "round %d missing roll or damage calculation in the journal" % round_index
 			return
@@ -366,7 +367,7 @@ func _seed_108() -> void:
 	if main.playback_speed.button_pressed != double_speed or not main.playback_speed.is_visible_in_tree():
 		failure = "speed did not carry over to the pending reward"
 		return
-	if not _check_seed_108_loot("首战"):
+	if not _check_seed_1525_loot("首战"):
 		return
 	await _snapshot("07-reward")
 	if not await _inspect_pending_reward():
@@ -382,14 +383,14 @@ func _seed_108() -> void:
 	if not await _update(Pointer.click_button.bind(view.confirm), "pveReward"):
 		return
 	await Pointer.settle(main)
-	if not view.overview.visible or client.room.state.phase.notice.selectedScroll != "firstAidBandage":
-		failure = "选定急救绷带后未回到总览"
+	if not view.overview.visible or client.room.state.phase.notice.selectedScroll != "catGrace":
+		failure = "选定猫之轻灵后未回到总览"
 		return
 	if not await _update(Pointer.click_button.bind(view.confirm), "turnComplete"):
 		return
 	await _idle()
 	winner = client.room.state.players[winner_id]
-	if int(winner.gold) != gold_before or winner.scrolls.slice(0,-1) != scrolls_before or winner.scrolls.back().kind != "firstAidBandage":
+	if int(winner.gold) != gold_before or winner.scrolls.slice(0,-1) != scrolls_before or winner.scrolls.back().kind != "catGrace":
 		failure = "继续后只应增加选择的卷轴，金币不能重复发放"
 		return
 	if main.overlay_host.visible or main.router.restore.is_visible_in_tree() or main.router.end_turn.disabled:
@@ -446,13 +447,13 @@ func _capture_battle_sizes(beat: String) -> void:
 	main.set_process(true)
 
 
-func _check_seed_108_loot(step: String) -> bool:
+func _check_seed_1525_loot(step: String) -> bool:
 	var view: PveRewardTests.View = main.outcome_overlay.victory
 	if not main.outcome_overlay.visible or not view.overview.is_visible_in_tree() \
-			or view.coins.caption.text != "+25 金币" or view.gear.caption.text != "旅行者短靴":
-		failure = step + "奖励总览应展示旅行者短靴和 25 金币"
+			or view.coins.caption.text != "+25 金币" or view.gear.caption.text != "粘液服":
+		failure = step + "奖励总览应展示粘液服和 25 金币"
 		return false
-	const EXPECTED := ["decapitationOrder", "firstAidBandage", "pitfallTrap"]
+	const EXPECTED := ["caltrop", "catGrace", "octahedralDieSeal"]
 	var options: Array = client.room.state.phase.notice.scrollOptions
 	var cards := view.cards.get_children().map(func(card): return card.kind)
 	if options != EXPECTED or cards != EXPECTED:
@@ -499,7 +500,7 @@ func _inspect_pending_reward() -> bool:
 	if client.room.state.phase != pending or inspect_ui.visible or not reward.is_visible_in_tree() or main.battle_panel.visible or not main.board.is_visible_in_tree():
 		failure = "returning from resources did not reopen the same pending reward"
 		return false
-	if not _check_seed_108_loot("恢复后"):
+	if not _check_seed_1525_loot("恢复后"):
 		return false
 	if not reward.victory.scroll.is_visible_in_tree() or reward.victory.scroll.disabled or not reward.victory.confirm.disabled:
 		failure = "恢复奖励后必须先选择或跳过才能继续"
@@ -524,7 +525,7 @@ func _local_handoff() -> void:
 		failure = "local handoff forgot playback speed"
 		return
 	if state.players.player2.scrolls.size() != 6 or not state.players.player2.scrolls.all(
-			func(card: Dictionary): return card.has("kind")) or state.players.player2.scrolls.back().kind != "firstAidBandage":
+			func(card: Dictionary): return card.has("kind")) or state.players.player2.scrolls.back().kind != "catGrace":
 		failure = "public reward missing after handing the window to seat one"
 		return
 	await _snapshot("08-handoff")

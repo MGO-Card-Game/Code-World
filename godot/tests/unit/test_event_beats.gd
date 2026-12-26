@@ -50,6 +50,10 @@ func _tick(ms: float, viewer := "a", side := "") -> void:
 
 
 func _dice_and_claw() -> void:
+	for kind in ["attackRolled", "defenseRolled"]:
+		_begin([{"type":kind, "id":1, "dice":[], "side":"b", "total":0}])
+		_tick(1000)
+		_check.call(_hits.is_empty(), "无骰回合不播放骰子落地音 " + kind)
 	for rate in [1, 2]:
 		_begin([{"type":"movementRolled","id":1}])
 		_tick((224.0 / rate - 1) * rate)

@@ -52,7 +52,7 @@ func _init(state: Dictionary, viewer: String, playback: Playback, same_screen: b
 	if battle.has("enemyId"):
 		b = playback.lingering_battle_enemy
 		if b.is_empty():
-			b = Catalog.enemy_info(battle.enemyId)
+			b = Catalog.enemy_info(battle.enemyId, battle.get("enemyPhase", 1))
 	_read_timeline(playback)
 	_read_choice(state, playback.battle_instance)
 

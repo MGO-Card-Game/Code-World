@@ -100,6 +100,10 @@
 
 特殊遭遇可参考 `mimic`。两份数据使用 `tier: "special"`，在 `treasure.ambush` 指定来源和奖励，独立于区域池。战斗仍使用 PvE 流程。实际防御骰由基础 D6 和 `dieSides` 修正共同决定，须与图鉴的 `defenseSides` 一致。
 
+无骰敌人可参考 `rollingBoulder`。将对应的 `attackDice` 或 `defenseDice` 设为 0，保留常规基础面数。仅单轮不掷骰且总值固定时，可参考 `hibernatingBear` 在 `beforeRoll` 设置 `fixedTotal`。空骰组不消耗随机数，另一方正常掷骰。
+
+阶段复活可参考 [飞龙骑兵](../archive/work-orders/wo42-new-enemies.md#34-飞龙骑兵)。在两份数据中同步 `revival` 属性和立绘名，目录以 `abilities[].phase` 区分技能。规则由 `onDefeat` 处理换形，客户端按 `battleHealed` 中的形态信息切换显示。回座直接读取 `battle.enemyPhase`。第二形态沿用原敌人 ID 和奖励流程。
+
 - 敌人使用 `enemies`。同步基础属性和 `tier`。普通、精英敌人加入 `pools.regions.<区域>.roaming` 或 `elite`，首领关联 `map.regions[].bossEnemyId`。在 [battle/enemies](../../godot/assets/battle/enemies/) 添加同名 PNG。精英词条在目录的 `eliteAffixes` 与规则的 `affixes` 登记，另补 `pools.affixes` 和 `icons/affix_<ID>.png`。
 - 地图事件在目录的 `mapEvents` 与规则的 `events` 登记。同步事件的 `regions` 和 `pools.regions.<区域>.events` 权重，在 [events](../../godot/assets/events/) 添加同名 PNG。带选择的事件还要验证 [map_events.gd](../../godot/scripts/shared/rules/map_events.gd) 中的继续结算、[multiplayer.gd](../../godot/scripts/shared/rules/multiplayer.gd) 中的可见范围和 [断线策略](../../godot/scripts/shared/rules/disconnect_policy.gd)。
 - 检定事件参考 `events.banditRaid` 和 `events.shrineWager`。用 `checks` 列出路线，`defaultOption` 指向免费路线。每条路线填写 `name`、`die`、`difficulty`、可选的 `price`，以及 `success`、`failure` 的 `text` 和生命或金币变化。普通检定固定掷 D6。攻防检定只调用显式标有 `eventCheck: true` 的装备投骰钩子，钩子不得依赖对手、战斗轮次或改写装备实例。改动事件权重后核对[首掷种子](../../godot/tests/ui/test_map_events.gd)和[多人样本](../../godot/tests/support/journey_policy.gd)。

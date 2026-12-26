@@ -20,11 +20,22 @@ static func bandit_chief_after_roll(context: Dictionary, parameters: Dictionary)
 	context.addBattleLog.call("山匪头目的重斧砸中要害，本次伤害 +%d。" % bonus)
 
 
+static func bandit_lackey_after_damage(context: Dictionary, parameters: Dictionary) -> void:
+	var stolen: int = context.stealGold.call(int(parameters.gold))
+	if stolen > 0:
+		context.addBattleLog.call("山贼喽啰顺手牵羊，偷走 %d 金币，本场累计 %d 金币。" % [stolen, context.battle.stolenGold])
+
+
 static func bio_slug_before_damage(context: Dictionary, parameters: Dictionary) -> void:
 	if int(context.incoming) <= int(parameters["body.body[0].test.right"]):
 		return
 	context.capDamage.call(int(parameters["body.body[1].expression.arguments[0]"]))
 	context.addBattleLog.call("生化蛞蝓的凝胶质吸收了冲击，本次伤害被压到 3 点。")
+
+
+static func cockatrice_on_battle_start(context: Dictionary, _parameters: Dictionary) -> void:
+	context.battle.petrifiedStats = {"attack":context.playerStat.call("attack"), "defense":context.playerStat.call("defense")}
+	context.addBattleLog.call("石化凝视使玩家进场时的攻击和防御在首轮归零。")
 
 
 static func dragon_before_roll(context: Dictionary, parameters: Dictionary) -> void:
@@ -73,6 +84,13 @@ static func frost_wraith_before_roll(context: Dictionary, parameters: Dictionary
 		return
 	context.modifiers.flatBonus += int(parameters["body.body[1].expression.right"])
 	context.addBattleLog.call("霜幕笼罩怨灵，本次防御总值 +2。")
+
+
+static func hibernating_bear_before_roll(context: Dictionary, _parameters: Dictionary) -> void:
+	if context.battle.round == 1:
+		context.modifiers.fixedTotal = 0
+		context.modifiers.preventAttackDamage = true
+		context.addBattleLog.call("冬眠的熊尚未苏醒，本轮攻防为零，不掷攻防骰。")
 
 
 static func kamaitachi_before_roll(context: Dictionary, parameters: Dictionary) -> void:
@@ -139,6 +157,13 @@ static func razorback_alpha_before_roll(context: Dictionary, parameters: Diction
 	context.addBattleLog.call("刃脊头狼借势扑杀，本次攻击总值 +2。")
 
 
+static func rolling_boulder_before_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if context.dieKind == "attack":
+		var total := int(context.battle.round) * int(parameters.factor)
+		context.modifiers.fixedTotal = total
+		context.addBattleLog.call("势不可挡，第 %d 轮攻击总值为 %d，不掷攻击骰。" % [context.battle.round, total])
+
+
 static func thunder_roc_after_roll(context: Dictionary, parameters: Dictionary) -> void:
 	if not _rolled_max_attack(context):
 		return
@@ -166,6 +191,23 @@ static func watcher_wyvern_before_roll(context: Dictionary, parameters: Dictiona
 		return
 	context.modifiers.flatBonus += int(parameters["body.body[1].expression.right"])
 	context.addBattleLog.call("负伤的看守者飞龙陷入狂怒，本次攻击总值 +2。")
+
+
+static func wyvern_rider_before_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if context.dieKind != "attack":
+		return
+	if context.battle.get("enemyPhase", 1) == 1:
+		if context.ownHp * int(parameters.divisor) < context.ownMaxHp:
+			context.modifiers.flatBonus += int(parameters.bonus)
+			context.addBattleLog.call("飞龙骑兵负伤狂怒，本次攻击总值 +%d。" % int(parameters.bonus))
+	elif not context.battle.get("dragonStrikeUsed", false):
+		context.battle.dragonStrikeUsed = true
+		context.dealDamage.call(int(parameters.strikeDamage), "巨龙打击")
+
+
+static func wyvern_rider_on_defeat(context: Dictionary, _parameters: Dictionary) -> void:
+	if context.battle.get("enemyPhase", 1) == 1:
+		context.revive.call("龙血觉醒")
 
 
 static func zombie_samurai_before_roll(context: Dictionary, parameters: Dictionary) -> void:

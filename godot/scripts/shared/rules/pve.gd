@@ -114,7 +114,7 @@ static func _supports_opponents(state: Dictionary, player: Dictionary, battle: D
 			var binding := Handlers.registry.lookup(id, data)
 			if not binding.ok:
 				return Handlers.reject(state, binding)
-			if timing not in ["beforeRoll", "afterRoll", "beforeDamage", "afterAttack"]:
+			if timing not in ["onBattleStart", "beforeRoll", "afterRoll", "beforeDamage", "afterDamage", "afterAttack", "onDefeat"]:
 				return Handlers.reject(state, Handlers.Registry.rejection("Unsupported enemy timing: " + timing, id))
 	for participant: Dictionary in participants:
 		for item: Dictionary in participant.equipment:
@@ -206,6 +206,10 @@ static func finish_battle(state: Dictionary, player: Dictionary, battle: Diction
 		"outcome": "playerWon" if winner == "a" else "playerLost"}
 	State.emit(state, ended)
 	if winner == "a":
+		if battle.has("stolenGold"):
+			var returned := Economy.credit_gold(state, player, battle.stolenGold, "stolenGoldReturned")
+			battle.erase("stolenGold")
+			State.add_history(state, "%s取回了被%s偷走的 %d 金币。" % [player.name, enemy_name, returned], {}, data.limits.history)
 		if battle.kind == "boss":
 			return _boss_victory(state, player, battle, enemy_name, data)
 		# 同归于尽获胜后以 1 点生命继续探索。首领战沿用过关休整或终局结算。

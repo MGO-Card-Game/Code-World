@@ -457,8 +457,8 @@ func _test_menu() -> void:
 	Pointer.click_button(main.router.movement_die)
 	main._skip_playback()
 	await _settle()
-	check.call(client.room.state.phase.kind == "battle" and client.room.state.phase.battle.enemyId == "slime",
-		"可控种子 108 仍复现史莱姆首战")
+	check.call(client.room.state.phase.kind == "battle" and client.room.state.phase.battle.enemyId == "wolf",
+		"山脚漫游池总权重为 8，种子 108 重开后首战山狼")
 	Pointer.click_button(main.game_menu)
 	Pointer.click_button(main.local_menu.restart)
 	main._skip_playback()

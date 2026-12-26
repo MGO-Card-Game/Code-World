@@ -14,6 +14,8 @@ const EFFECT_FIELDS := [
 
 
 static func dice(count: int, sides: int) -> String:
+	if count == 0:
+		return "不掷骰"
 	return ("D%d" % sides) if count == 1 else "%dD%d" % [count, sides]
 
 

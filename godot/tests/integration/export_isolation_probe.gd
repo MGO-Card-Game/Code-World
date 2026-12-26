@@ -97,7 +97,7 @@ func _verify() -> void:
 			valid = valid and report.directBlocked
 		client.dispatch({"type":"rollMovement"})
 		main._skip_playback()
-		report.battle = client.room.state.phase.kind == "battle" and client.room.state.phase.battle.enemyId == "slime"
+		report.battle = client.room.state.phase.kind == "battle" and client.room.state.phase.battle.enemyId == "wolf"
 		valid = valid and report.locked and report.f3Closed and report.noEntry and report.blocked == 14 and report.unchanged and report.battle
 	if debug:
 		client.start_local_game(108)

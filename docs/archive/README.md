@@ -31,6 +31,8 @@
 | WO35 | [SR 饰品王者之戒](work-orders/wo35-kings-ring.md) |
 | WO36 | [八张卷轴、地图陷阱与 PvE 主动撤退](work-orders/wo36-new-utility-scrolls.md) |
 | WO37 | [PvE 战后卷轴三选一与独立装备掉落](work-orders/wo37-pve-scroll-rewards.md) · [首轮模拟数据](work-orders/wo37-pve-scroll-rewards.md#首轮模拟数据) |
+| WO40 | [九张怪物立绘与两阶段切换](work-orders/wo40-new-enemy-portraits.md) · [全敌人立绘对照](../work-orders/reference/wo40/lineup.png) |
+| WO42 | [新增四种精英与四种漫游怪](work-orders/wo42-new-enemies.md) · [怪物图鉴](../guides/monster-bestiary.md) |
 | 治理 | [结构优化与规范治理](work-orders/governance-stage-0.md) · [Phase 1](work-orders/governance-phase-1.md) · [Phase 2](work-orders/governance-phase-2.md) · [Phase 3](work-orders/governance-phase-3.md) · [Phase 4](work-orders/governance-phase-4.md) · [Phase 5](work-orders/governance-phase-5.md) · [Phase 6](work-orders/governance-phase-6.md)，听感试听跟随 [WO15.5](../work-orders/wo15.5-audio-plan.md#试听验收) |
 
 ## 设计资料

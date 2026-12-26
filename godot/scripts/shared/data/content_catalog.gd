@@ -82,8 +82,13 @@ static func is_movement_scroll(kind: String) -> bool:
 	return scroll_info(kind).get("group", "") == "movement"
 
 
-static func enemy_info(kind: String) -> Dictionary:
-	return _info("enemies", kind)
+static func enemy_info(kind: String, phase := 1) -> Dictionary:
+	var info := _info("enemies", kind)
+	if not info.has("revival"):
+		return info
+	var form := info.merged(info.revival, true) if phase == 2 else info.duplicate()
+	form.abilities = info.abilities.filter(func(skill): return skill.get("phase", 1) == phase)
+	return form
 
 
 static func enemy_name(kind: String) -> String:

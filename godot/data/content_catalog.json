@@ -263,6 +263,30 @@
       "tier": "boss",
       "tierName": "首领"
     },
+    "banditLackey": {
+      "abilities": [
+        {
+          "descriptionBlocks": [
+            {
+              "hook": "afterDamage",
+              "text": "每次对玩家造成伤害时，偷取最多 {gold} 金币。被击败后，返还本场偷取的全部金币。"
+            }
+          ],
+          "keywords": [],
+          "name": "顺手牵羊"
+        }
+      ],
+      "attack": 2,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 1,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "maxHp": 17,
+      "name": "山贼喽啰",
+      "tier": "roaming",
+      "tierName": "漫游"
+    },
     "bioSlug": {
       "abilities": [
         {
@@ -321,6 +345,30 @@
       "defenseSides": 6,
       "maxHp": 28,
       "name": "断崖巨魔",
+      "tier": "elite",
+      "tierName": "精英"
+    },
+    "cockatrice": {
+      "abilities": [
+        {
+          "descriptionBlocks": [
+            {
+              "hook": "onBattleStart",
+              "text": "战斗首轮，玩家进场时的攻击和防御归零。骰点和开战后获得的加成照常生效。"
+            }
+          ],
+          "keywords": [],
+          "name": "石化凝视"
+        }
+      ],
+      "attack": 4,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 3,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "maxHp": 26,
+      "name": "鸡蛇兽",
       "tier": "elite",
       "tierName": "精英"
     },
@@ -487,6 +535,30 @@
       "name": "石像守卫",
       "tier": "elite",
       "tierName": "精英"
+    },
+    "hibernatingBear": {
+      "abilities": [
+        {
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "战斗首轮，攻击和防御均为零，不掷攻防骰。下一轮苏醒。"
+            }
+          ],
+          "keywords": [],
+          "name": "冬眠"
+        }
+      ],
+      "attack": 3,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 2,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "maxHp": 20,
+      "name": "冬眠的熊",
+      "tier": "roaming",
+      "tierName": "漫游"
     },
     "iceShellLizard": {
       "abilities": [],
@@ -674,6 +746,30 @@
       "tier": "elite",
       "tierName": "精英"
     },
+    "rollingBoulder": {
+      "abilities": [
+        {
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "不掷攻防骰。攻击总值等于当前战斗轮次 × {factor}，可被防御和减伤抵消。"
+            }
+          ],
+          "keywords": [],
+          "name": "势不可挡"
+        }
+      ],
+      "attack": 0,
+      "attackDice": 0,
+      "attackSides": 6,
+      "defense": 5,
+      "defenseDice": 0,
+      "defenseSides": 6,
+      "maxHp": 27,
+      "name": "滚动的巨石",
+      "tier": "elite",
+      "tierName": "精英"
+    },
     "slime": {
       "abilities": [],
       "attack": 1,
@@ -810,6 +906,60 @@
       "name": "山狼",
       "tier": "roaming",
       "tierName": "漫游"
+    },
+    "wyvernRider": {
+      "abilities": [
+        {
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "自身生命低于上限的 {hpPercent}% 时，攻击总值 +{bonus}。"
+            }
+          ],
+          "keywords": [],
+          "name": "负伤狂怒",
+          "phase": 1
+        },
+        {
+          "descriptionBlocks": [
+            {
+              "hook": "onDefeat",
+              "text": "首次倒下时以 {reviveHp} 点生命化为龙骑士。下次攻击前先发动巨龙打击。"
+            }
+          ],
+          "keywords": [],
+          "name": "龙血觉醒",
+          "phase": 1
+        },
+        {
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "化为龙骑士后首次攻击时，掷骰前先造成 {strikeDamage} 点伤害，先扣除玩家防御，再结算减伤。随后正常攻击。"
+            }
+          ],
+          "keywords": [],
+          "name": "巨龙打击",
+          "phase": 2
+        }
+      ],
+      "attack": 5,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 4,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "maxHp": 30,
+      "name": "飞龙骑兵",
+      "revival": {
+        "name": "龙骑士",
+        "portrait": "dragonKnight",
+        "maxHp": 25,
+        "attack": 4,
+        "defense": 3
+      },
+      "tier": "elite",
+      "tierName": "精英"
     },
     "zombieSamurai": {
       "abilities": [

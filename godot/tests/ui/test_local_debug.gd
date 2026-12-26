@@ -177,7 +177,7 @@ func _test_full_hand() -> void:
 	var battle = main.battle_panel
 	check.call(client.room.state.phase.kind == "battle" and battle._buttons.size() == 93
 		and battle.hand.next.is_visible_in_tree() and battle._submission_note.contains("需要装备武器"),
-		"种子 108 史莱姆首战筛出 93 张可用卷轴，空手提示无法投掷")
+		"种子 108 山狼首战筛出 93 张可用卷轴，空手提示无法投掷")
 	Pointer.click_button(battle.hand.next)
 	var card: Button = battle.hand.get_child(8)
 	var point := card.global_position + Vector2(8, 46)

@@ -11,6 +11,7 @@ const FIELDS := {
 	"enemies.banditChief.effects.afterRoll": MAX_ROLL,
 	"enemies.banditChief.effects.beforeRoll": {
 		"previousAttacks":"body.body[0].test.right.right", "extraAttacks":"body.body[1].expression.right"},
+	"enemies.banditLackey.effects.afterDamage": {"gold":"gold"},
 	"enemies.bioSlug.effects.beforeDamage": DAMAGE_CAP,
 	"enemies.dragon.effects.beforeRoll": {
 		"rageHp":"body.body[0].test.right",
@@ -30,10 +31,12 @@ const FIELDS := {
 	"enemies.mistSpider.effects.afterRoll": {"bonusDamage":"body.body[2].expression.right"},
 	"enemies.obsidianSentinel.effects.beforeDamage": DAMAGE_CAP,
 	"enemies.razorbackAlpha.effects.beforeRoll": {"bonus":"body.body[1].expression.right"},
+	"enemies.rollingBoulder.effects.beforeRoll": {"factor":"factor"},
 	"enemies.thunderRoc.effects.afterRoll": MAX_ROLL,
 	"enemies.uncannyFlesh.effects.afterAttack": {"collapseAt":"body.body[0].test.right"},
 	"enemies.uncannyFlesh.effects.beforeRoll": {"secondAttack":"secondAttack", "thirdAttack":"thirdAttack"},
 	"enemies.watcherWyvern.effects.beforeRoll": HALF_HP,
+	"enemies.wyvernRider.effects.beforeRoll": {"divisor":"divisor", "bonus":"bonus", "strikeDamage":"strikeDamage"},
 	"enemies.zombieSamurai.effects.beforeRoll": {"extraAttacks":"extraAttacks"},
 }
 
@@ -62,6 +65,11 @@ static func resolve(handler: String, rule: Dictionary, rules: Dictionary) -> Dic
 		if values.divisor <= 0:
 			return {}
 		values.hpPercent = 100.0 / values.divisor
+	if handler == "enemies.wyvernRider.effects.onDefeat":
+		var hp: Variant = rule.get("revival", {}).get("maxHp")
+		if not integer(hp):
+			return {}
+		values.reviveHp = int(hp)
 	if handler == "enemies.uncannyFlesh.effects.beforeRoll":
 		# 膨胀把目标值与怪物原始攻击之差加到总值，词条加成另算。
 		if not integer(rule.get("attack")):

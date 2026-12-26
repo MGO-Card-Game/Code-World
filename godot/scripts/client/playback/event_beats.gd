@@ -132,6 +132,8 @@ static func _crossed(queue: Queue, event: Dictionary, before: float, now: float,
 		return receipt if first and receipt != &"finalBattle" else &""
 	match event.type:
 		"movementRolled", "springRolled", "coinRainRolled", "mapEventRolled", "initiativeRolled", "attackRolled", "defenseRolled":
+			if event.type in ["attackRolled", "defenseRolled"] and event.get("dice") == []:
+				return &""
 			if before < Visual.ROLL_LAND_AT and now >= Visual.ROLL_LAND_AT:
 				return &"land"
 			if first and event.type == "movementRolled":

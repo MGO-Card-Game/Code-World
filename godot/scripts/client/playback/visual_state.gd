@@ -94,7 +94,7 @@ static func visual_roll(role: String, events: Array, pending: Array) -> Dictiona
 			continue
 		if event.type == wanted:
 			return event
-		if event.type == "battleRoundAdvanced" or (role == "defense" and event.type == "attackRolled"):
+		if event.has("enemyPhase") or event.type == "battleRoundAdvanced" or (role == "defense" and event.type == "attackRolled"):
 			break
 	return {}
 
@@ -107,6 +107,9 @@ static func battle_with_damage(battle: Dictionary, events: Array) -> Dictionary:
 	var hp_a = battle.get("hpA")
 	var hp_b = battle.get("hpB")
 	for event: Dictionary in events:
+		# 同一次提交中可以接连击倒两种形态，此时没有中间战斗快照。
+		if event.has("enemyPhase"):
+			battle = battle.merged({"enemyPhase":event.enemyPhase}, true)
 		if event.get("type") in ["battleDamage", "battleHealed"]:
 			if event.targetSide == "a":
 				hp_a = event.hpAfter

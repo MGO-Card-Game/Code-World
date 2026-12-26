@@ -6,6 +6,7 @@ const Selectors = preload("res://scripts/shared/rules/selectors.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
 const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
+const Economy = preload("res://scripts/shared/rules/economy.gd")
 const MAX_SAFE_INTEGER := 9007199254740991
 
 var state: Dictionary
@@ -30,12 +31,18 @@ func _init(draft: Dictionary, rules: Dictionary) -> void:
 		players.b = state.players[battle.bPlayerId]
 		names.b = players.b.name
 	else:
-		enemy = data.enemies[battle.enemyId]
-		enemy_stats = Selectors.enemy_stats(battle, data)
-		names.b = enemy_stats.name
-		effects = [enemy.get("effects", {})]
+		_bind_enemy()
+		effects = [data.enemies[battle.enemyId].get("effects", {})]
 		if battle.has("enemyAffix"):
 			effects.append(data.affixes[battle.enemyAffix].get("effects", {}))
+
+
+func _bind_enemy() -> void:
+	enemy = data.enemies[battle.enemyId]
+	if battle.get("enemyPhase", 1) == 2:
+		enemy = enemy.revival
+	enemy_stats = Selectors.enemy_stats(battle, data)
+	names.b = enemy_stats.name
 
 
 func _max_hp(side: String) -> int:
@@ -46,7 +53,10 @@ func _stat(side: String, kind: String) -> int:
 	if not players.has(side):
 		return enemy_stats[kind]
 	# 相遇战的生命只记在本场战斗里，不能从地图角色读取。
-	return Selectors.combat_stat(players[side], kind, data, battle["hp" + side.to_upper()])
+	var current := Selectors.combat_stat(players[side], kind, data, battle["hp" + side.to_upper()])
+	if side == "a" and battle.has("petrifiedStats") and battle.round == 1:
+		return maxi(0, current - int(battle.petrifiedStats[kind]))
+	return current
 
 
 func _sync_pve_hp() -> void:
@@ -89,6 +99,8 @@ static func standard_dice_spec(player: Dictionary, encounter: Dictionary, rules:
 		sides_bonus = Selectors.bonus(player, "dieSides", die_kind, rules)
 		count_bonus = Selectors.bonus(player, "diceCount", die_kind, rules)
 	else:
+		if modifiers.has("fixedTotal") or rules.enemies[encounter.enemyId].get(die_kind + "Dice", 1) == 0:
+			return Vector2i.ZERO
 		sides_bonus = Selectors.enemy_die_sides_bonus(encounter, die_kind, rules)
 		count_bonus = Selectors.enemy_dice_count_bonus(encounter, die_kind, rules)
 	var base: int = rules.limits.baseDie if modifiers.get("sidesOverride") == null else modifiers.sidesOverride
@@ -193,6 +205,8 @@ func _equipment_hooks(side: String, timing: String, extra: Dictionary = {}) -> b
 
 
 func start_battle() -> bool:
+	if not _enemy_hooks("onBattleStart", {"playerStat": _entry_stat}):
+		return false
 	for side: String in players:
 		if not _equipment_hooks(side, "onBattleStart", {"grantBattleScroll": _grant_battle_scroll.bind(players[side])}):
 			return false
@@ -201,6 +215,10 @@ func start_battle() -> bool:
 				for i in Progress.inscription_copies(item, data):
 					_grant_battle_scroll(item.inscription, players[side])
 	return _start_attack_round()
+
+
+func _entry_stat(kind: String) -> int:
+	return _stat("a", kind)
 
 
 ## 先攻与换手共用同一个发牌时机。多段攻击和跳过的回合都不会重复发牌。
@@ -231,6 +249,11 @@ func _equipment_scroll_use(side: String, kinds: Array) -> bool:
 
 func _enemy_hooks(timing: String, extra: Dictionary) -> bool:
 	for source: Dictionary in effects:
+		# 固定总值不再叠加词条总值修正。冬眠攻击连额外伤害也一起跳过。
+		if timing == "beforeRoll" and extra.modifiers.has("fixedTotal"):
+			break
+		if timing == "afterRoll" and extra.modifiers.has("fixedTotal") and extra.modifiers.preventAttackDamage:
+			break
 		if not source.has(timing):
 			continue
 		var id: String = source[timing].handler
@@ -282,7 +305,29 @@ func _lose_hp(side: String, amount: int, line: String, details: Dictionary = {})
 	State.emit(state, event)
 	_log(line)
 	_sync_pve_hp()
+	if side == "b" and battle.hpB == 0 and not players.has("b"):
+		_enemy_hooks("onDefeat", {"revive": _revive_enemy})
 	return battle[key] == 0
+
+
+## 每段伤害在这里完成换形，后续独立伤害仍在原战斗中结算。
+func _revive_enemy(ability: String) -> void:
+	var previous := enemy_stats
+	battle.enemyPhase = 2
+	_bind_enemy()
+	battle.hpB = enemy_stats.maxHp
+	var note := "%s触发%s，化为%s，生命恢复至 %d 点。" % [previous.name, ability, names.b, battle.hpB]
+	_log(note)
+	State.emit(state, {"type":"battleHealed", "targetSide":"b", "amount":battle.hpB, "hpBefore":0,
+		"hpAfter":battle.hpB, "hpMax":battle.hpB, "enemyPhase":2, "enemyBefore":previous, "enemyAfter":enemy_stats, "note":note})
+
+
+func _steal_gold(limit: int) -> int:
+	var stolen := mini(limit, players.a.gold)
+	if not Economy.spend_gold(state, players.a, stolen, "banditTheft"):
+		return 0
+	battle.stolenGold = int(battle.get("stolenGold", 0)) + stolen
+	return stolen
 
 
 func _pre_roll_damage(target: String, raw: int) -> int:
@@ -316,7 +361,11 @@ func deal_battle_damage(source: String, target: String, amount: int, line: Calla
 			return false
 	# 即使格挡或累计上限把本次伤害降到零，也先加最终承伤，再判断是否致命。
 	var resolved := mini(remaining.damage, remaining.cap) + int(remaining.finalBonus)
-	return _finish_damage(target, resolved, line, details, true)
+	var hp_before: int = battle.hpA
+	var defeated := _finish_damage(target, resolved, line, details, true)
+	if source == "b" and target == "a" and not players.has("b") and battle.hpA < hp_before:
+		_enemy_hooks("afterDamage", {"damageDealt":hp_before - battle.hpA, "stealGold":_steal_gold})
+	return defeated
 
 
 ## 真伤跳过受击处理，也不占石之戒指的当轮额度。两种伤害共享保命判定，失去生命则直接扣血。
@@ -520,6 +569,12 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 	# 每段攻击只比较一次。双方共用同一组总值，随后再计算实际抵扣。
 	var attack_stat := _stat(attacker, "attack")
 	var defense_stat := _stat(defender, "defense")
+	if attack.has("fixedTotal"):
+		attack_stat = 0
+		attack.flatBonus = attack.fixedTotal
+	if defense.has("fixedTotal"):
+		defense_stat = 0
+		defense.flatBonus = defense.fixedTotal
 	var attack_total := _roll_total(attack_stat, attack_roll, attack)
 	var defense_total := _roll_total(defense_stat, defense_roll, defense)
 	if attack.halveDefenseTotal:
@@ -652,6 +707,7 @@ func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) 
 		winner = defender if attacker_fell else attacker
 		return true
 	var previous_round: int = battle.round
+	battle.erase("petrifiedStats")
 	battle.round += 1
 	battle.attacker = defender
 	battle.choiceA = {"status": "pending"}

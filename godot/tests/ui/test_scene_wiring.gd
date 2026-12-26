@@ -194,8 +194,8 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 	var cards := _child_ids(roster.players_list)
 	var hand := _child_ids(roster.hand_list)
 	var card: Roster.PlayerCard = roster.players_list.get_child(0)
-	var playable: ScrollCardNode = roster.hand_list.get_child(0)
-	var movement: ScrollCardNode = roster.hand_list.get_child(1)
+	var movement: ScrollCardNode = roster.hand_list.get_child(0)
+	var playable: ScrollCardNode = roster.hand_list.get_child(1)
 	check.call(card.hp_bar.value == 16 and card.hp_text.text == "16/18" and card.gold_value.text == "70" and card.tooltip_text.contains("金币 70"), "initial HP and gold")
 	check.call(playable.card_name == Catalog.scroll_name("plunder") and movement.card_name == Catalog.scroll_name("remoteDice"), "catalog hand labels")
 	check.call(not movement.disabled and movement.accessibility_description.ends_with("点击后在地图选择落点"), "movement card selects a tile")
@@ -225,7 +225,7 @@ func _test_roster(roster: Roster, state: Dictionary) -> void:
 	roster.set_game_state(state, "player1")
 	check.call(_child_ids(roster.players_list) == [cards[1], cards[0]], "reordered players keep cards")
 	var updated_hand := _child_ids(roster.hand_list)
-	check.call(updated_hand[0] == hand[1] and not hand.has(updated_hand[1]), "only changed scroll replaced")
+	check.call(updated_hand[1] == hand[0] and not hand.has(updated_hand[0]), "隐藏牌保留原按钮，排在已知类别之后")
 	check.call(movement.card_name == "未知卷轴" and movement.disabled and movement.back_mark.visible
 		and movement.art.texture == null and movement.category_icon.texture == null
 		and roster.tooltip.source != movement and movement.accessibility_name == "未知卷轴" and movement.accessibility_description.is_empty(), "reused hidden card clears art, icon and accessible details")

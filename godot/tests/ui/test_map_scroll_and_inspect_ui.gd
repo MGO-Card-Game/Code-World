@@ -234,6 +234,9 @@ func _test_resources() -> void:
 	_press(main.roster._buttons.gameMeat, {"type": "useMapScroll", "instanceId": "gameMeat"})
 	main.roster._cards[A].pressed.emit()
 	var bag := inspect_ui.inventory
+	check.call(bag._order.slice(0, 6) == ["s-2", "shortRangeTeleportCharm", "anywhereDoor", "retrace", "gameMeat", "battlefieldMedicine"]
+		and bag._order.map(func(id): return main.roster._buttons[id]) == main.roster.hand_list.get_children(),
+		"地图档案和底栏顺序一致，先四张移动牌再两张回复牌")
 	check.call(inspect_ui.get_node("%BlessingHeading").text.contains("1/2")
 		and _labels(inspect_ui.get_node("%Blessings")).contains(Catalog.blessing_info("giantStrength").description)
 		and inspect_ui.get_node("%Blessings").find_children("*", "TextureRect", true, false)[0].texture == Inspect.Sprites.reward_icon("giantStrength"),
@@ -512,6 +515,8 @@ func _test_combatant_profiles() -> void:
 	_broadcast()
 	var before: Dictionary = main._current_room.state.phase.duplicate(true)
 	await _click(main.battle_panel.side_a.inspect_button)
+	check.call(inspect_ui.inventory._order == hero.scrolls.map(func(card): return card.instanceId),
+		"战斗档案仍按原手牌顺序展示")
 	check.call(not inspect_ui.kicker.visible and not inspect_ui.get_node("%Context").visible, "战斗中自己的档案也不显示档案和阶段标签")
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == hero.name and inspect_ui.inventory.visible
 		and inspect_ui.portrait.texture.get_size() == Vector2(80, 80), "left combatant opens the traveler profile")

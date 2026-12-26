@@ -118,13 +118,14 @@ func _test_hand_layouts() -> void:
 		check.call(card.category_icon.get_global_rect().end.x <= shown[index + 1].global_position.x
 			and card.name_label.get_rect() == Rect2(4, 70, 64, 18) and card._plate.get_rect() == card.name_label.get_rect()
 			and card.name_label.text == card.card_name, "叠牌时底板与牌名单行居中，不挤占插画 " + card.card_name)
-	var long_card: ScrollCardNode = shown[7]
+	var long_card: ScrollCardNode = main.roster._buttons.h7
+	var neighbor: ScrollCardNode = shown[long_card.get_index() + 1]
 	var full_art := long_card.art.get_rect()
-	check.call(long_card.name_label.text == "短程传送符" and shown[4].name_label.text == "D20"
-		and long_card.name_label.get_global_rect().intersects(shown[8].get_global_rect()), "长牌名由相邻牌自然遮挡")
+	check.call(long_card.name_label.text == "短程传送符" and main.roster._buttons.h4.name_label.text == "D20"
+		and long_card.name_label.get_global_rect().intersects(neighbor.get_global_rect()), "长牌名由相邻牌自然遮挡")
 	long_card.mouse_entered.emit()
 	check.call(long_card.name_label.text == "短程传送符" and long_card.name_label.get_rect() == Rect2(4, 70, 64, 18)
-		and long_card.art.get_rect() == full_art and long_card.z_index > shown[8].z_index, "悬停后整张牌置顶，牌名与插画不重排")
+		and long_card.art.get_rect() == full_art and long_card.z_index > neighbor.z_index, "悬停后整张牌置顶，牌名与插画不重排")
 	check.call(long_card.category_icon.get_rect() == Rect2(6, 6, 24, 24)
 		and long_card.category_icon.texture == Sprites.scaled("scroll", 24),
 		"悬停时地图卷轴角标原样放大到 24px")
@@ -138,11 +139,14 @@ func _test_hand_layouts() -> void:
 	var rail: Control = main.roster.hand_list
 	shown = _on_page()
 	check.call(shown.size() == 8 and _cards().size() == 14 and _exposed(shown) >= 62.0, "960 画布翻页时每页八张，每张至少露出 62 像素")
+	var order := ["h1", "h6", "h7", "h9", "h11", "h0", "h13", "h2", "h3", "h5", "h8", "h10", "h4", "h12"]
+	check.call(_cards() == order.map(func(id): return main.roster._buttons[id]),
+		"整手先分组再分页，移动和回复在最左，同组保留入手顺序")
 	check.call(rail.next.is_visible_in_tree() and rail.next.text.ends_with("6") and rail.previous.disabled, "pager counts hidden cards")
 	_activate_by_tab(rail.next)
 	await Pointer.settle(main)
 	shown = _on_page()
-	check.call(shown.size() == 6 and shown[0].card_name == "痛击" and shown[0].has_focus()
+	check.call(shown.size() == 6 and shown[0] == main.roster._buttons.h3 and shown[0].has_focus()
 		and rail.previous.text.ends_with("8") and rail.next.disabled, "翻页后焦点移到新页第一张牌")
 	_broadcast()
 	await Pointer.settle(main)
@@ -158,7 +162,7 @@ func _test_hand_layouts() -> void:
 		"缩窄后自动显示聚焦牌所在页")
 	# 第三页只剩一张。移除后不能继续聚焦页外牌，也不能显示已离手的说明。
 	for i in range(14, 17):
-		state.players[A].scrolls.append({"instanceId":"h%d" % i, "kind":"might"})
+		state.players[A].scrolls.append({"instanceId":"h%d" % i, "kind":"fate"})
 	_broadcast()
 	await Pointer.settle(main)
 	Pointer.click_button(rail.next)
@@ -222,7 +226,7 @@ func _test_card_detail() -> void:
 	await Pointer.settle(main)
 	var tip = main.roster.tooltip
 	var viewport := main.get_viewport()
-	var card: Button = _cards()[2]
+	var card: Button = main.roster._buttons.h2
 	var rest := card.get_global_rect()
 	Pointer.hover_at(viewport, Vector2(4, 4))
 	await main.get_tree().create_timer(0.12).timeout
@@ -238,7 +242,7 @@ func _test_card_detail() -> void:
 		and not tip.primary.intersects(tip.secondary), "Shift 展开术语，不挡效果")
 	Pointer.shift(viewport, false)
 	check.call(not tip.rules.visible and tip.visible, "松开 Shift 仅收起术语")
-	var door: Button = _cards()[6]
+	var door: Button = main.roster._buttons.h6
 	Pointer.hover_at(viewport, door.get_global_rect().get_center())
 	check.call(tip.source == door and not tip.rules.visible and tip.body.get_parsed_text().contains("Shift 按住展示更多")
 		and tip.body.get_parsed_text().replace("\u2060", "").contains("【传送】"), "悬停任意门只高亮传送，不直接展示解释")
@@ -250,7 +254,7 @@ func _test_card_detail() -> void:
 	check.call(not tip.rules.visible and tip.rules.text.is_empty() and tip.visible, "松开 Shift 收起关键词解释，保留正文")
 	Pointer.hover_at(viewport, Vector2(4, 4))
 	check.call(not tip.visible and main.router.message.visible and card.face.position.y == 0, "leaving clears preview")
-	var adjacent: Button = _cards()[3]
+	var adjacent: Button = main.roster._buttons.h3
 	card.grab_focus()
 	Pointer.hover_at(viewport, adjacent.get_global_rect().get_center())
 	check.call(adjacent.has_focus() and card.face.position.y == 0 and adjacent.face.position.y < 0
@@ -433,20 +437,21 @@ func _test_map_input(actions: Array[Dictionary]) -> void:
 	actions.clear()
 	_activate_by_tab(main.router.movement_die)
 	check.call(actions == [{"type": "rollMovement"}], "十张手牌时 Tab 仍可掷骰")
-	var cards := _on_page()
-	check.call(cards[0].face.modulate == Color.WHITE and cards[2].face.modulate == Palette.CARD_UNUSABLE_TINT,
+	var direct: ScrollCardNode = main.roster._buttons.h0
+	var movement: ScrollCardNode = main.roster._buttons.h1
+	check.call(direct.face.modulate == Color.WHITE and main.roster._buttons.h2.face.modulate == Palette.CARD_UNUSABLE_TINT,
 		"可用卷轴保持原色，战斗卷轴变暗")
 	actions.clear()
-	_activate_by_tab(cards[0])
+	_activate_by_tab(direct)
 	check.call(actions == [{"type": "useMapScroll", "instanceId": "h0"}] and main.roster.tooltip.visible,
 		"键盘聚焦显示卷轴说明并可直接使用")
-	_activate_by_tab(cards[1])
+	_activate_by_tab(movement)
 	await Pointer.settle(main)
-	check.call(cards[1]._selection_outline.is_visible_in_tree() and main.board.movement_picker.visible
+	check.call(movement._selection_outline.is_visible_in_tree() and main.board.movement_picker.visible
 		and main.board.movement_picker.targets.size() == 6 and not main.inspect_overlay.visible, "灵活行动在地图上选择六个可达落点")
 	Pointer.key(main.get_viewport(), KEY_ESCAPE)
 	actions.clear()
-	Pointer.click_at(main.get_viewport(), cards[0].global_position + Vector2(12, 40))
+	Pointer.click_at(main.get_viewport(), direct.global_position + Vector2(12, 40))
 	check.call(actions == [{"type": "useMapScroll", "instanceId": "h0"}], "鼠标可点击叠牌露出部分直接出牌")
 	state.phase = {"kind": "turnComplete"}
 	_broadcast()

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Movement = preload("res://scripts/shared/rules/movement.gd")
 const Traps = preload("res://scripts/shared/rules/traps.gd")
 
@@ -23,6 +24,23 @@ func _init(id: String, info: Dictionary) -> void:
 				action.distance = 1
 			else:
 				mode = Mode.PICK_TILE
+
+
+## 地图底栏和档案共用展示顺序。同类按入手顺序排列，不改规则快照或战斗手牌。
+static func hand_order(state: Dictionary, player: Dictionary) -> Array:
+	if state.phase.kind == "battle":
+		return player.scrolls
+	var groups := {"movement": [], "recovery": [], "interference": [], "trap": [],
+		"combatSwing": [], "diceBoost": [], "passive": []}
+	for card: Dictionary in player.scrolls:
+		var group := ""
+		if not card.get("hidden", false) and card.has("kind"):
+			group = Catalog.scroll_info(card.kind).get("group", "")
+		groups.get_or_add(group, []).append(card)
+	var ordered := []
+	for cards: Array in groups.values():
+		ordered.append_array(cards)
+	return ordered
 
 
 ## 守关门拦停时合并相同路径，绕行一整圈到达同一格则保留两条路径。

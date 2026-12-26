@@ -271,7 +271,7 @@ func _bind_owner(viewer: String) -> void:
 
 func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Array, dealing: bool) -> void:
 	_bind_owner(viewer)
-	var scrolls: Array = state.players[viewer].scrolls
+	var scrolls := MapUse.hand_order(state, state.players[viewer])
 	_direct_actions.clear()
 	var present := {}
 	var single: bool = dealing and _event.type == "scrollGranted"
@@ -367,7 +367,7 @@ func _prepare_deal(viewer: String, single: bool, dealt_cards: Array[ScrollCardNo
 			return
 		recipient = _cards[_event.playerId].hp_bar
 	elif single and not dealt_cards.is_empty():
-		hand_list.show_newest_card()
+		hand_list.show_card(dealt_cards[0])
 	deal.prepare(hand_list, dealt_cards, recipient, _event.get("kind", ""))
 	tooltip.clear()
 

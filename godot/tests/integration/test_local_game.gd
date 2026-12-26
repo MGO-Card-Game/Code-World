@@ -60,7 +60,7 @@ func _test_opening_deal() -> void:
 		if key in [&"slide", &"chime"]:
 			played.append([id, key, index, voice.pitch_scale, voice.volume_db])
 	sounds.started.connect(observe)
-	var cards: Array = main.roster._buttons.values()
+	var cards: Array = main.roster.hand_list.get_children()
 	var original := client._local_host._game.snapshot()
 	check.call(deal.visible and cards.size() == 5 and main.router.info.visible
 		and cards.all(func(card): return card.disabled and not card.face.visible), "先攻期间保留五张牌的落点，牌面不可见且不能操作")
@@ -93,13 +93,16 @@ func _test_opening_deal() -> void:
 	main.presentation_rate_changed.disconnect(record)
 	check.call(rates == [0.0, 1.0, 2.0], "暂停、恢复、变速各通知一次，重复广播不重复派发")
 	main._process(0.1)
-	check.call(not sounds.paused and played.size() == count + 2 and cards[1].rarity == "R"
-		and played[count].slice(0, 3) == [deal_id, &"chime", 1] and is_equal_approx(played[count][3], 1.0)
-		and is_equal_approx(played[count][4], -17.0) and played[count + 1].slice(0, 3) == [deal_id, &"slide", 4]
-		and is_equal_approx(played[count + 1][3], 1.08), "切速后先揭晓第二张稀有牌再滑出第五张，分别保留原音高")
+	check.call(not sounds.paused and played.size() == count + 1 and cards[1].rarity == "N"
+		and played[count].slice(0, 3) == [deal_id, &"slide", 4] and is_equal_approx(played[count][3], 1.08),
+		"切速后第五张滑出，按排序后的牌面判断第二张无需稀有提示")
 	check.call(is_equal_approx(deal._time, 1000.0) and cards[1].face.visible and not cards[2].face.visible,
 		"发牌途中切到双倍速，翻面顺序不变")
-	main._process(0.41)
+	main._process(0.05)
+	check.call(played.size() == count + 2 and cards[2].rarity == "R" and cards[2].face.visible
+		and played.back().slice(0, 3) == [deal_id, &"chime", 2] and is_equal_approx(played.back()[3], 1.0)
+		and is_equal_approx(played.back()[4], -17.0), "第三张稀有牌翻面时播放对应音高和音量")
+	main._process(0.36)
 	check.call(not deal.visible and main.router.movement_die.visible and cards.all(func(card):
 		return card.face.visible and card.face.scale == Vector2.ONE and not card.disabled)
 		and client._local_host._game.snapshot() == original, "发牌完成后交还操作，手牌和规则事件不变")
@@ -205,6 +208,26 @@ func _test_turn_draw() -> void:
 		"旁观者也能看到回合新牌的正面和稀有度")
 	main._on_leave_room()
 	check.call(not deal.visible and deal._recipient == null and not sound.playing(), "离房清除飞牌、头像引用和尾音")
+	# 种子 9 在山脚第二回合补到短程传送符。原始手牌末尾在第二页，移动牌在首页。
+	client.start_local_game(9)
+	main._skip_playback()
+	game = client._local_host._game
+	for i in 5:
+		Resources.grant_scroll(game._state, game._state.players[B], game._data, "guard")
+	for i in 2:
+		game._state.phase = {"kind":"turnComplete"}
+		client.dispatch({"type":"endTurn"})
+		if i == 0: main._skip_playback()
+	await _settle()
+	var drawn: Dictionary = client.room.state.players[B].scrolls.back()
+	main._process(0.72 / main._presentation_rate)
+	var target: Button = roster._buttons[drawn.instanceId]
+	check.call(drawn.kind == "shortRangeTeleportCharm" and rail.next.visible and rail.page == 0
+		and deal._cards == [target] and rail.get_global_rect().encloses(target.get_global_rect()),
+		"移动新牌飞到排序后的实际位置，底层仍按发牌顺序保存")
+	main._skip_playback()
+	check.call(rail.page == 0 and not target.disabled, "补牌结束停留在移动牌所在页")
+	main._on_leave_room()
 	window.size = old_size
 	window.content_scale_mode = old_mode
 	main.set_process(running)

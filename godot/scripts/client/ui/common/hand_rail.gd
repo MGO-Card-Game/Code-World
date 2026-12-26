@@ -73,8 +73,9 @@ func _notification(what: int) -> void:
 		_arrange()
 
 
-func show_newest_card() -> void:
-	_arrange(true)
+## 新牌按类别插入，翻到它实际所在的页。
+func show_card(card: ScrollCardNode) -> void:
+	_arrange(card)
 
 
 func _map_capacity(area: float) -> int:
@@ -91,7 +92,7 @@ func _map_arrow_width(total: int) -> float:
 	return maxf(ARROW_WIDTH, text_width + next.get_theme_stylebox("normal").get_minimum_size().x)
 
 
-func _arrange(show_newest := false) -> void:
+func _arrange(reveal: ScrollCardNode = null) -> void:
 	# 棋盘手牌区左侧留给头像与展开信息，右侧留给回合按钮。
 	# 牌少时与骰子对齐，空间不够时才向右借用余量。
 	var center := size.x * 0.5 if _battle_hand else get_parent_control().size.x * 0.5 - position.x
@@ -115,8 +116,8 @@ func _arrange(show_newest := false) -> void:
 			slots = _map_capacity(size.x - 2.0 * (arrow_width + ARROW_GAP))
 	if _battle_hand and not paged:
 		_anchor_index = 0
-	elif show_newest:
-		_anchor_index = cards.size() - 1
+	elif reveal != null:
+		_anchor_index = cards.find(reveal)
 	elif not _battle_hand and slots != _page_size:
 		var focus := get_viewport().gui_get_focus_owner()
 		if focus is ScrollCardNode and focus.get_parent() == self and focus.visible:

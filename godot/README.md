@@ -113,6 +113,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 [山脚荒径](../docs/work-orders/reference/wo13/map-foothill.png)、[云雾山腰](../docs/work-orders/reference/wo13/map-mountainside.png)和[雷鸣峰顶](../docs/work-orders/reference/wo13/map-summit.png)分别以木寨、冰巢和龙坛为关隘。32 个路点按顺时针方向围成一圈，棋子站在路点内侧，同格时最多排成两列。悬停路点可查看编号、地名、效果和驻留玩家。每次开箱独立判定 8% [宝箱怪伏击](../docs/archive/work-orders/wo34-treasure-mimic.md)。正常开箱或击败宝箱怪后，悬停可查看本席的领奖记录。
 
 - 左下角的大头像和手牌属于本席。本机双人时，两者随当前操作席交接。联机时，其他玩家行动或本机回座都保持本席在左下角。其他旅者按座号排在左上角。行动者的头像和棋子亮起金圈，掉线时头像变灰。
+- 地图底栏和旅者档案按类别展示卷轴，移动牌排在最左侧，接着是回复牌。同类保留入手顺序。战斗中的手牌顺序不变。
 - 本席血环下沿显示当前和最大生命，名字下方显示当前攻击、防御和金币。点本席头像或属性区直接打开完整档案。
 - 点其他旅者的头像在右侧展开[旅者信息卡](../docs/work-orders/reference/wo39/traveler-ribbon-960x540.png)，后面的头像向右让位。点卡片进入档案，点另一个旅者的头像切换。再点原头像、点空白处或按 Esc 收起。
 - 头像、信息卡和档案显示同一组攻防数值。悬停剑、盾或对应数字可查看基础值、净修正和明细，包括装备、赐福与限时减益的剩余回合。详细档案还列出常驻骰面和骰数。战斗中临时生效的卷轴和条件效果在投骰时结算。

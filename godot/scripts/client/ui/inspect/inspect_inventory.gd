@@ -137,7 +137,7 @@ func show_items(state: Dictionary, player_id: String, viewer: String, pending: A
 	var count := 0
 	var temporary := 0
 	_order.clear()
-	for card: Dictionary in player.scrolls:
+	for card: Dictionary in MapUse.hand_order(state, player):
 		var id: String = card.instanceId
 		if not Visual.is_revealed(id, pending):
 			continue

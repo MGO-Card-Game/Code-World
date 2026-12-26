@@ -167,7 +167,8 @@ static func _crossed(queue: Queue, event: Dictionary, before: float, now: float,
 			if event.get("hpAfter", 0) > event.get("hpBefore", 0):
 				return &"heal"
 		"playerHpChanged":
-			if event.get("reason") != "shop" and event.get("to", 0) > event.get("from", 0):
+			# 购买治疗和战败恢复分别沿用买入声、战败声。
+			if event.get("reason") not in ["shop", "defeatRecovery"] and event.get("to", 0) > event.get("from", 0):
 				return &"heal"
 		"battleEnded":
 			match event.get("outcome"):

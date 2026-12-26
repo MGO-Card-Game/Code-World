@@ -18,8 +18,8 @@ func _round(observing: bool) -> void:
 	var shop: ShopCasinoOverlay = main.shop_casino_overlay
 	var actor := peers[1]
 	var offer: Dictionary = actor.room.state.phase.shop.offers[0]
-	var secret: String = offer.stock.kind
-	var label := shop.Catalog.scroll_name(secret)
+	var scroll: String = offer.stock.kind
+	var label := shop.Catalog.scroll_name(scroll)
 	var witness := actor if observing else peers[0]
 	if not _correct_view(shop, observing, label):
 		failure = "购前货架错误"
@@ -32,7 +32,7 @@ func _round(observing: bool) -> void:
 	for frame in 5:
 		await process_frame
 	if not client.room.state.lastEvents.is_empty() or not _correct_view(shop, observing, label):
-		failure = "回座错误或泄露牌面"
+		failure = "回座后货架展示或选购权限错误"
 		return
 	var request := int(actor.room.nextRequestId)
 	if peers.size() == 2 and not captures.is_empty():
@@ -54,7 +54,7 @@ func _round(observing: bool) -> void:
 	if not await _until("售罄", func(): return peers.all(func(p: Client): return p.room.state.phase.shop.offers[0].get("sold", false))): return
 	main._skip_playback()
 	var buyer: Dictionary = actor.room.state.players.player2
-	if int(actor.room.nextRequestId) != request + 1 or buyer.scrolls.size() != 6 or buyer.scrolls.back().kind != secret \
+	if int(actor.room.nextRequestId) != request + 1 or buyer.scrolls.size() != 6 or buyer.scrolls.back().kind != scroll \
 			or int(buyer.gold) != 50 - int(offer.price) or not shop.options.buttons["offer-0"].disabled \
 			or not shop.options.buttons["offer-0"].text.contains("已售罄") or not _correct_view(shop, observing, label, true):
 		failure = "扣款、发牌、售罄或重复提交错误"
@@ -62,8 +62,8 @@ func _round(observing: bool) -> void:
 	for peer in peers:
 		if peer == actor: continue
 		var view: Dictionary = peer.room.state
-		if view.phase.shop.offers[0].stock.get("kind") != secret or view.players.player2.scrolls != buyer.scrolls \
-				or not view.lastEvents.any(func(e: Dictionary): return e.type == "scrollGranted" and e.get("kind") == secret):
+		if view.phase.shop.offers[0].stock.get("kind") != scroll or view.players.player2.scrolls != buyer.scrolls \
+				or not view.lastEvents.any(func(e: Dictionary): return e.type == "scrollGranted" and e.get("kind") == scroll):
 			failure = "购入卷轴后已售货位、手牌和发放记录应公开"
 			return
 	actor.dispatch({"type":"leaveShop"})
@@ -81,7 +81,7 @@ func _correct_view(shop: ShopCasinoOverlay, observing: bool, label: String, sold
 		return false
 	var button := shop.options.buttons["offer-0"]
 	var card := button.get_node("Goods") as ShopCasinoOverlay.Card
-	if observing and not sold:
-		return button.disabled and card.art == null and card.rarity == "" and not button.accessibility_name.contains(label) \
-			and not shop.counter.preview_name.text.contains(label) and shop.counter.description.text.contains("仅对正在选购")
-	return card.art != null and card.caption == label and button.accessibility_name.contains(label)
+	var shelf: Array = peers[1].room.state.phase.shop.offers
+	return peers.all(func(p: Client): return p.room.state.phase.shop.offers == shelf) \
+		and button.disabled == (observing or sold) and card.sold == sold and card.art != null \
+		and not card.rarity.is_empty() and card.caption == label and button.accessibility_name.contains(label)

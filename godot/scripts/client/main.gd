@@ -287,6 +287,7 @@ func _setup_settings() -> void:
 	settings.setting_changed.connect(_on_setting_changed)
 	settings.defaults_requested.connect(_reset_settings)
 	settings.close_requested.connect(_close_settings)
+	settings.done.pressed.connect(audio.confirm_local)
 	settings.preview_requested.connect(audio.play_preview)
 	_preferences = GameClient.load_settings()
 	if _preferences.fullscreen:

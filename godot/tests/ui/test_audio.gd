@@ -59,6 +59,7 @@ func run(main: Node) -> void:
 	_starts.clear()
 	pool.free()
 	_test_steps(main.audio.event_audio)
+	_test_claw_overlap(main.audio.event_audio)
 	_test_duck(main)
 
 
@@ -71,6 +72,18 @@ func _test_steps(sound: EventAudio) -> void:
 	var taps := sound.voices.filter(func(v: Pool.Voice): return v.playing and v.stream == EventAudio.STEP)
 	_check.call(taps.size() == 2 and sound.latest.step == 6 and landing.playing and landing.stream == EventAudio.LAND,
 		"密集脚步最多两路，保留最后一步和落骰尾音")
+	sound.reset()
+
+
+func _test_claw_overlap(sound: EventAudio) -> void:
+	# 快速推进多轮攻防时，落骰和命中尾音可能已占满声部。
+	for i in Pool.CAPACITY:
+		sound.beats.reached.emit(i + 1, &"impact" if i % 3 == 2 else &"land", 0)
+	sound.beats.reached.emit(7, &"claw", 0)
+	var windup := sound.latest
+	sound.beats.reached.emit(7, &"clawHit", 0)
+	_check.call(windup != sound.latest and windup.playing and windup.stream == EventAudio.CLAW_WINDUP
+		and sound.latest.stream == EventAudio.CLAW_LAND, "满池时探爪与落爪仍能衔接，不截断破风声")
 	sound.reset()
 
 
@@ -92,7 +105,8 @@ func _test_duck(main: Node) -> void:
 	queue.enqueue([dragon.merged({"id":1}), dragon.merged({"id":2}), dragon.merged({"id":3, "amount":0}, true)])
 	queue.advance(139)
 	sound.beats.present(queue, "player1", "a")
-	_check.call(is_equal_approx(music.volume_db, level) and sound.latest == null, "龙爪探出不压低配乐")
+	_check.call(is_equal_approx(music.volume_db, level) and sound.latest != null
+		and sound.latest.cue == &"claw" and sound.latest.stream == sound.CLAW_WINDUP, "探爪只响破风声，不压低配乐")
 	queue.advance(1)
 	sound.beats.present(queue, "player1", "a")
 	_check.call(sound.latest.cue == &"clawHit" and sound.latest.stream == sound.CLAW_LAND and is_equal_approx(music.volume_db, level - 3),

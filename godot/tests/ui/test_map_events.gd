@@ -154,6 +154,8 @@ func _coin_rain() -> void:
 		and card.gold_value.text == "300" and event.title.text.contains("掷出 5 点")
 		and event.loot.get_child(0).get_node("Stage/Art/CardName").text == "+250 金币"
 		and event.loot.get_child(0).get_node("Note").text == "50 → 300", "掷骰后按点数只入账一次，确认等待演出")
+	check.call(_cue_matches(main.playback.queue.current_event().id, &"coin", main.audio.event_audio.COIN),
+		"金钱雨从落骰切到实际入账时播放金币声")
 	main._skip_playback()
 	await _settle()
 

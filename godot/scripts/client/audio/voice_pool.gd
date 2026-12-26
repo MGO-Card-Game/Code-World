@@ -4,7 +4,7 @@ extends Node
 signal started(event_id: int, cue: StringName, step: int, voice: AudioStreamPlayer)
 
 const CAPACITY := 6
-enum Priority { DETAIL, CAST, RESULT, CONTACT }
+enum Priority { UI, DETAIL, CAST, RESULT, CONTACT }
 
 class Voice extends AudioStreamPlayer:
 	var event_id := -1
@@ -24,8 +24,9 @@ var muted := false:
 var paused := false:
 	set(value):
 		paused = value
+		# 暂停只冻结对局演出，菜单内的本地确认仍可播放。
 		for voice: Voice in voices:
-			if voice.has_stream_playback():
+			if voice.priority != Priority.UI and voice.has_stream_playback():
 				voice.stream_paused = value
 
 
@@ -59,7 +60,7 @@ func stop_cue(cue: StringName) -> void:
 
 func play_cue(event_id: int, cue: StringName, step: int, stream: AudioStream, priority: int,
 		gain_db: float, pitch := 1.0, limit := CAPACITY) -> void:
-	if muted or paused or stream == null:
+	if muted or (paused and priority != Priority.UI) or stream == null:
 		return
 	var voice := _allocate(cue, priority, limit)
 	if voice == null:

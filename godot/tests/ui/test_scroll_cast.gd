@@ -274,9 +274,10 @@ func _traps() -> void:
 	check.call(board.trail._trap and board._motion.type == "trapTriggered", "触发亮牌时地格同步播放齿纹")
 	sound.beats.reached.disconnect(observe)
 	sound.started.disconnect(listen)
-	var expected := [[&"roll", 0, sound.ROLL], [&"land", 0, sound.LAND], [&"step", 2, sound.STEP]]
+	var expected := [[&"roll", 0, sound.ROLL], [&"land", 0, sound.LAND], [&"step", 2, sound.STEP],
+		[&"trapSnap", 0, sound.TRAP_SNAP]]
 	check.call(beats == [[&"roll",0], [&"land",0], [&"step",2], [&"trapSnap",0]]
-		and played == ([] if muted else expected) and (not muted or sound.latest == null), "实走两格的长帧只响终点，踩中陷阱不播展卷或布置声")
+		and played == ([] if muted else expected) and (not muted or sound.latest == null), "长帧保留终点脚步，踩中只响一次触发声")
 	await _shot("trap-triggered")
 	main._skip_playback()
 	check.call(not cast.visible and client.room.state.phase.kind == "springRoll" and game._state.players[B].hp == 18

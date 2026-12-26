@@ -4,6 +4,8 @@ const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const RollFace = preload("res://scripts/client/ui/common/roll_face.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
+const ShopCard = preload("res://scripts/client/ui/shop/shop_card.gd")
+const Inventory = preload("res://scripts/client/ui/inspect/inspect_inventory.gd")
 const ScrollCardNode = preload("res://scripts/client/ui/common/scroll_card.gd")
 
 
@@ -66,6 +68,7 @@ func run() -> void:
 	_test_player_colors()
 	_test_scroll_art()
 	_test_reward_art()
+	_test_kings_ring()
 	check.call(Sprites.FORGED.get_size() == Vector2(12, 12)
 		and Sprites.scaled("hammer", 12).get_image().get_data() == Sprites.FORGED.get_image().get_data()
 		and Sprites.scaled("hammer", 24).get_size() == Vector2(24, 24), "金锤使用原生图标及整数倍放大")
@@ -81,10 +84,11 @@ func run() -> void:
 	_same_ids(equipment, c.equipment.keys(), "装备图集和独立图标")
 	_asset("shop/oni_mask")
 	_asset("shop/oni_dusk")
-	for key in ["luckySpear","softArmor","longinusSpear"]:
+	for key in ["luckySpear","softArmor","longinusSpear","kingsRing"]:
 		var icon := ShopArt.icon(key)
 		check.call(icon != null and icon.get_size() == Vector2(32, 32) and icon == ShopArt.equipment_icon(key)
-			and icon != ShopArt.icon("towerShield") and ShopArt.icon("luckySpear") != ShopArt.icon("softArmor"),
+			and icon != ShopArt.icon("towerShield") and icon != ShopArt.icon("stoneRing")
+			and ShopArt.icon("luckySpear") != ShopArt.icon("softArmor"),
 			"商栈与战利品共用独立装备图标 " + key)
 	var awakened := ShopArt.icon("oniBladeAwakened")
 	check.call(awakened != null and awakened.get_size() == Vector2(32, 32) and awakened != ShopArt.icon("oniBlade"),
@@ -101,6 +105,22 @@ func run() -> void:
 		_asset("battle/backgrounds/" + id)
 		_asset("shop/" + id)
 		_asset("shop/" + ShopArt.SCENES[id])
+
+
+func _test_kings_ring() -> void:
+	var slot := Inventory.Slot.new("accessory")
+	slot.bind_item({"kind":"kingsRing", "instanceId":"ring"}, true)
+	var button := Button.new()
+	var card := ShopCard.new(button)
+	card.show_offer({"stock":{"kind":"kingsRing","type":"equipment"},"price":220}, 300, true)
+	check.call(slot.art == ShopArt.icon("kingsRing") and slot.art == card.art
+		and slot.accessibility_name == "饰品 · 王者之戒 · SR" and button.accessibility_name.contains("王者之戒")
+		and button.accessibility_description == slot.accessibility_description
+		and slot.accessibility_description.contains("D6 需掷出 4～6，D7 需掷出 5～7")
+		and slot.accessibility_description.contains("不造成伤害") and slot.accessibility_description.contains("向上取整"),
+		"王者之戒货架和装备槽共用专属图标、名称与完整判定说明")
+	button.free()
+	slot.free()
 
 
 func _test_scroll_art() -> void:

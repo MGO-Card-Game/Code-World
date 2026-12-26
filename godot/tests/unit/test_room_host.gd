@@ -541,6 +541,13 @@ func _shop() -> void:
 	game._state.players[buyer].gold = 1000
 	Resources.grant_equipment(game._state, game._state.players[buyer], game._data, "sword")
 	sim.act(owner, ROLL)
+	var shelf: Array = sim.rooms[owner].state.phase.shop.offers
+	check.call(shelf[0].stock.has("kind") and sim.rooms.values().all(func(room): return room.state.phase.shop.offers == shelf),
+		"商栈开门时所有席位收到同一份货架，含未售卷轴的牌面和价格")
+	var before := sim.host.snapshot()
+	check.call(not sim.act(viewer, {"type":"buyShopOffer", "offerId":0}).is_empty()
+		and not sim.act(viewer, {"type":"leaveShop"}).is_empty() and sim.host.snapshot() == before,
+		"旁观者不能代购或代为离店")
 	var buy := sim.request(owner, {"type":"buyShopOffer", "offerId":0})
 	sim.host.receive(owner, buy)
 	var bought := sim.host.snapshot()
@@ -549,7 +556,7 @@ func _shop() -> void:
 	var card: Dictionary = bought.players[buyer].scrolls.back()
 	var stock: Dictionary = sim.rooms[owner].state.phase.choice.resume.shop.offers[0].stock
 	check.call(card.kind == stock.kind and sim.rooms[viewer].state.players[buyer].scrolls.back() == card
-		and not sim.rooms[viewer].state.phase.choice.has("resume"), "购入的卷轴公开，暂停的商栈不暴露货架")
+		and not sim.rooms[viewer].state.phase.choice.has("resume"), "购入的卷轴公开，只有选购席收到换装后的恢复信息")
 	for peer: String in sim.rooms:
 		var frame: String = sim.packets[peer].get_string_from_utf8()
 		check.call(not frame.contains('"seed"') and not frame.contains('"rngSeed"') and not frame.contains('"nextInstanceId"')

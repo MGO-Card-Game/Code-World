@@ -72,8 +72,12 @@ func _utility_scrolls() -> void:
 	for id: String in r.pools.scrolls:
 		grades[r.scrolls[id].rarity] += 1
 	check.call(r.scrolls.size() == 66 and grades == {"N":15,"R":23,"SR":17,"PR":4}, "66 种卷轴，59 种可抽取")
-	check.call(r.equipment.size() == 89 and r.pools.equipment.size() == 88 and "longinusSpear" in r.pools.equipmentByCategory.weapon
+	check.call("longinusSpear" in r.pools.equipmentByCategory.weapon
 		and not r.scrolls.has("longinusSpear") and c.equipment.longinusSpear.description == "攻击 +4。", "朗基努斯之枪是常规纯数值武器")
+	check.call(r.equipment.size() == 90 and r.pools.equipment.size() == 89
+		and "kingsRing" in r.pools.equipmentByCategory.accessory and r.equipment.kingsRing.rarity == "SR"
+		and r.equipment.kingsRing.modifiers.is_empty() and c.equipment.kingsRing.name == "王者之戒"
+		and c.equipment.kingsRing.description.contains("向上取整"), "王者之戒是常规 SR 饰品，无常驻加成")
 	for id in ["bomb", "catGrace", "sunderArmor", "sacrificialSlash", "prophecy", "punchWind"]:
 		var rarity := "R" if id in ["bomb","catGrace"] else "SR"
 		check.call(id in r.pools.scrolls and r.scrolls[id].drawable and c.scrolls[id].rarity == rarity,

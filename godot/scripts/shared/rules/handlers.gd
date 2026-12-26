@@ -141,6 +141,7 @@ class Registry:
 		"equipment.fateCrown.effects.onBattleStart": Accessories.fate_crown_battle_start,
 		"equipment.frayedBracers.effects.onScrollUsed": Accessories.frayed_bracers_on_scroll_used,
 		"equipment.herbPouch.effects.onBattleStart": Accessories.herb_pouch_battle_start,
+		"equipment.kingsRing.effects.afterRoll": Accessories.kings_ring_after_roll,
 		"equipment.lureHorn.effects.onBattleStart": Accessories.lure_horn_battle_start,
 		"equipment.resonanceBell.effects.beforeRoll": Accessories.resonance_bell_before_roll,
 		"equipment.reverseHourglass.effects.beforeRoll": Accessories.reverse_hourglass_before_roll,

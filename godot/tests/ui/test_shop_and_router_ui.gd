@@ -44,10 +44,6 @@ func _broadcast(viewer := A) -> void:
 	if viewer != A:
 		view.erase("canOpenBossGate")
 		view.erase("canUseCampShop")
-		if view.phase.kind == "shop":
-			for offer: Dictionary in view.phase.shop.offers:
-				if offer.stock.type == "scroll" and not offer.get("sold", false):
-					offer.stock.erase("kind")
 	var room := {"code": "MTHRB", "status": "playing", "capacity": 2, "hostSeat": B, "seat": viewer, "state": view,
 		"members": [{"seat": A, "name": hero.name, "connected": true}, {"seat": B, "name": state.players[B].name, "connected": true}]}
 	_send_room(room)
@@ -297,6 +293,13 @@ func _test_shop() -> void:
 	_press(shelf[0], {"type": "buyShopOffer", "offerId": 0})
 	check.call(typeof(actions[0].offerId) == TYPE_INT, "wire offer ID dispatches as integer")
 	_press(shop.leave_shop, {"type": "leaveShop"})
+	_broadcast(B)
+	var unsold := shop.options.buttons["offer-0"]
+	check.call(unsold.text.contains("搜刮") and unsold.text.contains("100 金币")
+		and unsold.text.contains(Catalog.scroll_info("plunder").description), "旁观席购前可见卷轴、价格与效果")
+	_locked(unsold)
+	_broadcast()
+	shelf = shop.options.get_children()
 	offers[0].sold = true
 	hero.gold = 150
 	shelf[1].grab_focus()

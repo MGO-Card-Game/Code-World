@@ -58,7 +58,7 @@ static func new_roll_modifiers() -> Dictionary:
 	return {"flatBonus": 0, "dieSidesBonus": 0, "dieSidesCap": MAX_SAFE_INTEGER, "extraDice": 0,
 		"rollAttempts": 1, "rollSelection": "highest", "extremeFaces": false, "minimumRoll": 1,
 		"maxRollDice": 0, "fixedRollDice": 0, "fixedRollValue": 0, "bonusDamage": 0, "bonusDamageOnMaxRoll": 0,
-		"attackDamagePenalty": 0, "minimumDamage": 0, "extraAttacks": 0,
+		"attackDamagePenalty": 0, "minimumDamage": 0, "extraAttacks": 0, "preventAttackDamage": false,
 		"damageReduction": 0, "damageCap": MAX_SAFE_INTEGER,
 		"fullDamageOnFailedDefense": false, "ignoreDefensePercent": 0, "postRoundSelfHpLoss": 0,
 		"rollGroupTwice": false, "halveDefenseTotal": false, "takeDefenseDamage": false}
@@ -528,31 +528,22 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 		return -1
 	_emit_roll("attack", attacker, attack_stat, attack_roll, attack, attack_total)
 	_emit_roll("defense", defender, defense_stat, defense_roll, defense, defense_total)
-	var blocked := defense_total
 	var details := {}
-	# 无视防御只改变抵扣。舍身斩的代价仍取卸甲后的防御总值。
-	if attack.ignoreDefensePercent == 100:
-		blocked = 0
-		details.effectiveDefense = 0
-		details.ignoreDefensePercent = 100
-	elif defense.fullDamageOnFailedDefense and defense_total < attack_total:
-		blocked = 0
-	elif attack.ignoreDefensePercent > 0:
-		blocked = floori(defense_total * (100 - attack.ignoreDefensePercent) / 100.0)
-		details.effectiveDefense = blocked
-		_log("里·鬼切触发，防御总值 %d，本次实际抵扣 %d。" % [defense_total, blocked])
-	var amount := maxi(0, maxi(0, attack_total - blocked) + int(attack.bonusDamage) - int(defense.damageReduction))
-	# 普攻输出代价不改攻防总值或骰点总值。受击方的伤害上下限和受击装备仍在其后生效。
-	if attack.attackDamagePenalty > 0 and amount > 0:
-		var lost := mini(amount, attack.attackDamagePenalty)
-		amount -= lost
-		_log("柔软铠甲使本次伤害 −%d。" % lost)
-	amount = mini(defense.damageCap, maxi(attack.minimumDamage, amount))
+	if attack.has("attackNotes"):
+		details.attackNote = "、".join(attack.attackNotes.values())
 	var hp_key := "hp" + defender.to_upper()
 	var hp_before: int = battle[hp_key]
 	var line := func(dealt: int) -> String:
-		return "%s 攻击总值 %d 对 防御总值 %d，%s受到 %d 点伤害。" % [names[attacker], attack_total, defense_total, names[defender], dealt]
-	var defender_fell := deal_battle_damage(attacker, defender, amount, line, details)
+		var prefix: String = details.attackNote + "。" if details.has("attackNote") else ""
+		return prefix + "%s 攻击总值 %d 对 防御总值 %d，%s受到 %d 点伤害。" % [names[attacker], attack_total, defense_total, names[defender], dealt]
+	var defender_fell := false
+	if attack.preventAttackDamage:
+		# 保留本段出手及零伤事件，跳过防守方受击。舍身斩代价和后续攻击仍照常结算。
+		details.preventAttackDamage = true
+		_lose_hp(defender, 0, line.call(0), details)
+	else:
+		var amount := _attack_damage(attack, defense, attack_total, defense_total, details)
+		defender_fell = deal_battle_damage(attacker, defender, amount, line, details)
 	if state.has("_ruleRejection"):
 		return -1
 	# 即使首击致命，也要结算舍身斩的受击和保命。双方倒下时使用者负。
@@ -577,6 +568,27 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 			"loseHp": _enemy_hp_loss, "penalizeNextPlayerAttack": _penalize_player}):
 			return -1
 	return maxi(0, attack.extraAttacks)
+
+
+func _attack_damage(attack: Dictionary, defense: Dictionary, attack_total: int, defense_total: int, details: Dictionary) -> int:
+	var blocked := defense_total
+	# 无视防御只改变抵扣。舍身斩的代价仍取卸甲后的防御总值。
+	if attack.ignoreDefensePercent == 100:
+		blocked = 0
+		details.effectiveDefense = 0
+		details.ignoreDefensePercent = 100
+	elif defense.fullDamageOnFailedDefense and defense_total < attack_total:
+		blocked = 0
+	elif attack.ignoreDefensePercent > 0:
+		blocked = floori(defense_total * (100 - attack.ignoreDefensePercent) / 100.0)
+		details.effectiveDefense = blocked
+		_log("里·鬼切触发，防御总值 %d，本次实际抵扣 %d。" % [defense_total, blocked])
+	var amount := maxi(0, maxi(0, attack_total - blocked) + int(attack.bonusDamage) - int(defense.damageReduction))
+	if attack.attackDamagePenalty > 0 and amount > 0:
+		var lost := mini(amount, attack.attackDamagePenalty)
+		amount -= lost
+		_log("柔软铠甲使本次伤害 −%d。" % lost)
+	return mini(defense.damageCap, maxi(attack.minimumDamage, amount))
 
 
 func resolve(attack_changes: Dictionary = {}, defense_changes: Dictionary = {}) -> bool:

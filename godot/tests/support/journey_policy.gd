@@ -10,8 +10,8 @@ const Forge = preload("res://scripts/shared/rules/forge.gd")
 const Traps = preload("res://scripts/shared/rules/traps.gd")
 # 本机 12 同时覆盖报价、还价、拒绝与成交。108 仍用于开局和首战演出检查。
 const LOCAL_SEEDS = [52, 12, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 保留 WebSocket 回放种子 6、108 和 1829526068。WO33 扩池后用 3 席种子 9、4 席种子 14 覆盖第三、第四席获胜。
-const GAMES = [[2, 1], [2, 6], [3, 108], [3, 9], [4, 1829526068], [4, 14]]
+# 保留 WebSocket 回放种子 6、108 和 1829526068。WO35 扩池后，3 席种子 6 覆盖相遇选人和第三席获胜。
+const GAMES = [[2, 1], [2, 6], [3, 108], [3, 6], [4, 1829526068], [4, 14]]
 const LIMIT := 22000
 var rules := Game.RulesData.load_rules()
 var _cursor: int

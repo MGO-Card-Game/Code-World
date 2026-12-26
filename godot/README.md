@@ -84,11 +84,15 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 开局确定先手和之后每次交接地图回合时，轮到行动的玩家会听到一声[双音铃](assets/audio/your_turn.wav)。联机时只有该玩家能听到，本机双人每次换手都会响。可在大厅关闭「音效」。
 
-音乐和音效滑条拉到零会静音对应总线，快捷开关可以恢复上次非零音量。本机暂停会冻结短音尾声。跳过、切席和回座不补播历史声音。开局和补牌的稀有度提示要等牌面公开。
+音乐和音效滑条拉到零会静音对应总线，快捷开关可以恢复上次非零音量。本机暂停时对局音效随演出暂停，打开设置和点「完成」仍有按钮声。本机切换倍速生效时也有确认声。跳过、切席和回座不补播历史声音。开局和补牌的稀有度提示要等牌面公开。
 
-[六段新音效](../docs/work-orders/wo15.5-audio-plan.md#现有声音怎么用)随客户端打包。地图移动骰起滚和落定各响一次，棋子按实际走过的格子发声。布置陷阱时先听到展卷，标记出现时再响机关声。踩中时不会重复这两声。
+地图移动骰起滚和落定各响一次，棋子按实际走过的格子发声。布置陷阱时先听到展卷，标记出现时再响机关声。踩中时单独响一声绳索弹扣。
 
-战斗中，防御成功、伤害抵消和普通命中各有不同的声音。缺少攻防记录的零伤仍用 `block.wav`。巨龙落爪并造成伤害时响重击，战斗音乐同期降低 3 dB，约 240 毫秒后恢复。
+普通金币入账时能听到两下清脆的碰撞声。宝箱揭晓、商栈买入、卖出卷轴或装备各有专用音效，同笔奖励只响一次。泉水和战斗治疗按实际回血播放，满血、购买治疗和战败恢复不追加治疗声。[完整音效清单](../docs/work-orders/wo15.5-audio-plan.md#现有声音怎么用)
+
+公开使用卷轴时响起纸卷展开声，同组连打只响一次。获得赐福时能听到三声上行风铃，赌场转盘停针时响起棘轮声。多人交易只在实际成交时响一次，报价、还价和拒绝均不响。
+
+战斗中，防御成功、伤害抵消和普通命中各有不同的声音。缺少攻防记录的零伤仍用 `block.wav`。巨龙探爪时先响破风声，落爪造成伤害才响重击，战斗音乐同期降低 3 dB，约 240 毫秒后恢复。战败时响起两声下行拨弦，PvP 旁观者听不到个人胜负提示。
 
 三张地图各有独立的播放列表。每局首次到达时从 A 版开始，接着播放 B 版，再回到 A 版。山脚荒径[《松针小径》](assets/audio/foothill.tres)每轮约 3 分 04 秒，云雾山腰[《雾里回声》](assets/audio/mountainside.tres)约 3 分 13 秒，雷鸣峰顶[《雷云之上》](assets/audio/summit.tres)约 3 分 24 秒。全部音频随客户端打包，离线可听。
 
@@ -98,7 +102,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 - 本机双人按进度最快的旅者所在阶段播放。第一人进入山腰后，轮到山脚的旅者操作也继续播放山腰曲。
 - 跨区时等棋子落地再换曲。同一区域战后从原处续播。手动预览、镜头跟随和切换 1× / 2× 都不会改变选曲或音乐速度。
 
-战斗音效 `block.wav`、`cast_scroll.wav` 和 `defeat.wav` 是本项目用正弦波及三次谐波合成的原创占位音效，可随项目商用。
+中性零伤音效 `block.wav` 是本项目用正弦波及三次谐波合成的原创占位音效。
 
 ## 主界面
 
@@ -158,7 +162,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 在商栈、营地和守关门的旅商、铁匠铺都可[回收装备](../docs/guides/game-rules.md#回收装备)。选中装备后先查看[卸下后的属性变化和实收金币](../docs/work-orders/reference/equipment-resale/equipment-remove-shop-960x540.png)，再确认回收。可按 Esc 返回。每次到店按品质独立报价，浮动范围为基价的 ±10%，[铁匠铺的回收基价](../docs/work-orders/reference/equipment-resale/equipment-quote-forge-960x540.png)高 25%。回收不占用加工机会。
 
-[山脚](../docs/work-orders/reference/wo19/foothill-960x540.png)、[山腰](../docs/work-orders/reference/wo22/cloud-shop-960x540.png)和[峰顶](../docs/work-orders/reference/wo19/summit-960x540.png)各有自己的店主。悬停或按 Tab 查看商品、购买后余额和[同类装备对比](../docs/work-orders/reference/wo19/compare-4-960x540.png)。单击或按 Enter 直接购买。点「我的背包」查看当前物品，关闭后回到货架。点「暂时隐藏」可查看棋盘。未售卷轴只有选购者能看见，买下后向全桌亮出牌面。
+[山脚](../docs/work-orders/reference/wo19/foothill-960x540.png)、[山腰](../docs/work-orders/reference/wo22/cloud-shop-960x540.png)和[峰顶](../docs/work-orders/reference/wo19/summit-960x540.png)各有自己的店主。全桌都能查看货架，悬停即可查看未售卷轴的效果。只有进店的玩家能买卖，可按 Tab 浏览商品、购买后余额和[同类装备对比](../docs/work-orders/reference/wo19/compare-4-960x540.png)。单击或按 Enter 直接购买。点「我的背包」查看当前物品，关闭后回到货架。点「暂时隐藏」可查看棋盘。
 
 商栈和旅商都可[批量出售卷轴](../docs/work-orders/reference/scroll-hand/sale-960x540.png)。N、R、SR、PR 每张分别回收 5、15、25、40 金币，鬼牌每张 1 金币。勾选后可预览总价、余额和剩余张数。包含 SR 或 PR 的交易会列出各自张数并要求[再次确认](../docs/work-orders/reference/scroll-hand/confirm-960x540.png)。按 Esc 返回上一步。[满手时](../docs/work-orders/reference/scroll-hand/shelf-960x540.png)须先腾出位置才能购买卷轴，出售后仍是原货架。
 

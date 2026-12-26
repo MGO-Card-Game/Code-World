@@ -14,6 +14,7 @@ func run() -> void:
 	_combat_equipment()
 	_knife_and_vest_shop()
 	_spear_and_armor_shop()
+	_kings_ring_shop()
 	_commerce()
 
 
@@ -178,6 +179,23 @@ func _knife_and_vest_shop() -> void:
 		and offers[2].stock.kind == "wickerVest" and offers[2].price == 60, "同一商栈按 R 档出售刻刀，按 N 档出售背心")
 	check.call(Pve.Economy.salvage_equipment(s, buyer, offers[1].stock, r) == 20
 		and Pve.Economy.salvage_equipment(s, buyer, offers[2].stock, r) == 10, "自动回收按对应品质基价折半")
+
+
+func _kings_ring_shop() -> void:
+	var game := Game.new(108)
+	var s := game._state
+	var buyer: Dictionary = s.players[s.activePlayerId]
+	buyer.gold = 300
+	s.rngSeed = 8
+	s.phase = {"kind":"shop","shop":Shop.roll_shop_stock(s, buyer, r)}
+	var offer: Dictionary = s.phase.shop.offers[4]
+	check.call(offer.stock.kind == "kingsRing" and offer.price == 270
+		and game.submit(buyer.id, {"type":"buyShopOffer","offerId":offer.id}), "商栈饰品货位按 SR 档报价并购买王者之戒")
+	buyer = game._state.players[buyer.id]
+	check.call(buyer.gold == 30 and buyer.equipment[0].kind == "kingsRing"
+		and game.submit(buyer.id, {"type":"sellEquipment","equipmentId":buyer.equipment[0].instanceId,"accept":true})
+		and game._state.players[buyer.id].equipment.is_empty() and game._state.players[buyer.id].gold in range(102,119),
+		"空槽自动穿戴，商栈按 SR 档回收王者之戒")
 
 
 func _spear_and_armor_shop() -> void:

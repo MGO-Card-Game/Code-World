@@ -30,6 +30,9 @@ func run() -> void:
 	_reworked_gear_trade()
 	_lucky_cloak()
 	_stone_ring()
+	_kings_ring_faces()
+	_kings_ring_damage()
+	_kings_ring_transfer()
 	_rejection()
 
 
@@ -727,6 +730,101 @@ func _stone_ring() -> void:
 		"山匪头目开场连击共享 5 点上限，第二击仍结算")
 
 
+func _kings_ring_faces() -> void:
+	var first_high := {2:2, 4:3, 5:4, 6:4, 7:5, 8:5, 9:6, 10:6, 11:7, 20:11}
+	for sides: int in first_high:
+		var duel := _duel(["kingsRing", "kingsRing"])
+		duel.players.b.maxHp = 100
+		for face in range(1, sides + 1):
+			duel.battle.hpB = 100
+			var hit := _roll(duel, "a", face, 6, {"sidesOverride":sides, "flatBonus":10})
+			var damage: Dictionary = hit.battleDamage
+			var high: bool = face >= first_high[sides]
+			check.call(hit.attackRolled.sides == sides and hit.attackRolled.dice == [face]
+				and damage.get("preventAttackDamage", false) == (not high)
+				and damage.get("effectiveDefense", -1) == (0 if high else -1)
+				and damage.amount == (15 + face if high else 0)
+				and damage.get("attackNote", "").count("王者之戒") == 1,
+				"双戒逐面判定一次 D%d 掷出 %d" % [sides, face])
+	var mixed := _duel(["kingsRing"])
+	for count in [2, 3, 4]:
+		for low in range(-1, count):
+			var faces := []
+			faces.resize(count)
+			faces.fill(4)
+			if low >= 0:
+				faces[low] = 3
+			var mods := Round.new_roll_modifiers()
+			check.call(mixed._equipment_hooks("a", "afterRoll", {"dieKind":"attack", "modifiers":mods,
+				"roll":{"sides":6,"dice":faces}}) and mods.preventAttackDamage == (low >= 0)
+				and mods.ignoreDefensePercent == (100 if low < 0 else 0), "任意位置低点均阻止伤害 " + str(faces))
+	var defending := _roll(mixed, "b", 1, 1)
+	check.call(defending.battleDamage.amount == 3 and not defending.battleDamage.has("attackNote"), "防守时不判戒指")
+
+
+func _kings_ring_damage() -> void:
+	for armor in ["wickerVest", "parryShield", "undyingKingPlate"]:
+		var duel := _duel(["kingsRing", "shadowlessSword"], [armor])
+		duel.battle.hpB = 1
+		var hit := _roll(duel, "a", 3, 1, {"flatBonus":20, "minimumDamage":12, "bonusDamage":4})
+		check.call(hit.battleDamage.amount == 0 and duel.battle.hpB == 1 and duel.winner.is_empty()
+			and not duel.players.b.equipment[0].has("battleMemo") and duel.battle.round == 2,
+			"低点压过加伤与保底，不触发受击或保命 " + armor)
+	var riposte := _duel(["kingsRing"], ["riposteKiteShield"])
+	check.call(_roll(riposte, "a", 1, 6).battleDamage.amount == 0
+		and _roll(riposte, "b", 1, 1).attackRolled.flatBonus == 2, "低点仍比较总值，回锋鸢盾的反击加成保留")
+	for pair in [["wickerVest",11], ["stoneRing",5], ["slimeSuit",3], ["ashenIronCuirass",8]]:
+		var duel := _duel(["kingsRing"], [pair[0]])
+		check.call(_roll(duel, "a", 4, 6).battleDamage.amount == pair[1], "无视防御后照常结算 " + pair[0])
+	var king := _duel(["kingsRing"], ["undyingKingPlate"])
+	king.battle.hpB = 3
+	check.call(_roll(king, "a", 6, 6).battleDamage.amount == 0 and king.battle.hpB == 10, "全高点仍可触发王铠保命")
+	for bonus in [0, 1, 2]:
+		var duel := _duel(["kingsRing", "shadowlessSword"], ["riposteKiteShield"])
+		duel.players.b.baseDefense += bonus
+		var hit := _roll(duel, "a", 4, 6)
+		check.call(hit.attackRolled.total == 9 and hit.defenseRolled.total == 8 + bonus
+			and hit.battleDamage.amount == (14 if bonus == 0 else 9)
+			and duel.players.b.equipment[0].has("battleMemo") == (bonus == 2), "王者之戒不改变双方总值比较 " + str(bonus))
+	var capped := _awakened_duel()
+	Resources.grant_equipment(capped.state, capped.players.a, r, "kingsRing")
+	Resources.grant_equipment(capped.state, capped.players.a, r, "softArmor")
+	check.call(_roll(capped, "a", 6, 6, {"bonusDamage":2}).battleDamage.amount == 15,
+		"全高点优先于里·鬼切，仍有伤害加成和柔软铠甲代价")
+	capped.battle.hpB = 20
+	capped.battle.attacker = "a"
+	check.call(capped.resolve({"minimumRoll":6, "bonusDamage":2, "minimumDamage":16},
+		{"flatBonus":30, "damageReduction":2, "damageCap":13}) and capped.battle.hpB == 7,
+		"全高点照常处理减伤、下限与上限")
+
+
+func _kings_ring_transfer() -> void:
+	var game := Game.new(108)
+	var s := game._state
+	s.activePlayerId = A
+	Resources.grant_equipment(s, s.players[A], r, "kingsRing")
+	var id: String = s.players[A].equipment[0].instanceId
+	var trade := Game.EngineRules.Trading.proposal(B, {"equipmentIds":[id]}, {"gold":1})
+	check.call(game.submit(A, trade) and game.submit(B, {"type":"respondTrade","accept":true}), "交易新获得的王者之戒")
+	s = game._state
+	Pve.start_battle(s, s.players[A], "pvp", B, r)
+	var duel := Round.new(s, r)
+	check.call(_roll(duel, "a", 1, 1).battleDamage.amount == 3 and _roll(duel, "b", 1, 1).battleDamage.amount == 0,
+		"交付后只判定新持有者的攻击")
+	check.call(not Resources.remove_equipment_stats(s, s.players[B], id, r).is_empty()
+		and _roll(duel, "b", 1, 1).battleDamage.amount == 3, "移除实例后不保留低点效果")
+	game = Game.new(108)
+	s = game._state
+	s.activePlayerId = A
+	for kind in ["kingsRing", "stoneRing", "inkBambooBracelet"]:
+		Resources.grant_equipment(s, s.players[A], r, kind)
+	var replace := {"type":"chooseEquipment", "replaceInstanceId":s.players[A].equipment[0].instanceId}
+	var gold: int = s.players[A].gold
+	check.call(game.submit(A, replace) and game._state.players[A].gold == gold + 40
+		and game._state.players[A].equipment.map(func(e): return e.kind) == ["stoneRing","inkBambooBracelet"],
+		"满槽替换只回收选中的王者之戒，按 SR 档自动折价")
+
+
 func _rejection() -> void:
 	var rules := r.duplicate(true)
 	for kind: String in ["travelerBoots", "houndstepBoots"]:
@@ -737,7 +835,7 @@ func _rejection() -> void:
 		rules.equipment[kind].effects.beforeMovementRoll.handler = "missing"
 		check.call(not game.submit(hero.id, {"type":"rollMovement"}) and game.snapshot() == before,
 			kind + " 移动处理器缺失时不改变位置或随机序列")
-	var hooks := {"scoutShortbow":"beforeRoll", "headwindBoots":"modifiers"}
+	var hooks := {"scoutShortbow":"beforeRoll", "headwindBoots":"modifiers", "kingsRing":"afterRoll"}
 	for kind: String in hooks:
 		var game := Game.new(108, {}, [A, B], rules)
 		var hero: Dictionary = game._state.players[game._state.activePlayerId]

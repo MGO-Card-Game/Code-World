@@ -468,8 +468,9 @@ func _strike(event: Dictionary, rate: float) -> void:
 	main._process(0.09 / rate)
 	await _settle()
 	check.call(claw.is_visible_in_tree() and claw.active and hero.bar.value == event.hpBefore and not hero.change.visible
-		and not panel.duel.visible and panel.log_preview.text == before and (main.audio.event_audio.latest == null or main.audio.event_audio.latest.event_id != event.id),
-		"探爪时保持命中前的生命、战报和音效")
+		and not panel.duel.visible and panel.log_preview.text == before
+		and _cue_matches(event.id, &"claw", main.audio.event_audio.CLAW_WINDUP),
+		"探爪时只响破风声，保持命中前的生命和战报")
 	await _shot("dragon-windup")
 	check.call(not hero.impact.visible and hero.impact.kind == &"", "探爪不预告伤害类型")
 	var stable := hero._hud.global_position
@@ -548,8 +549,9 @@ func _strike_edges() -> void:
 			main._process(0.07 / rate)
 			var stamp := panel.strike.progress
 			client._publish_local_room()
-			check.call(stamp > 0.0 and stamp == panel.strike.progress and panel.side_a.bar.value == initial_hp,
-				"重复广播保持起手进度与受击前血量 " + scenario)
+			check.call(stamp > 0.0 and stamp == panel.strike.progress and panel.side_a.bar.value == initial_hp
+				and _cue_matches(queue.current_event().id, &"claw", main.audio.event_audio.CLAW_WINDUP),
+				"完全减免与致命打击使用相同探爪声，重发时保持起手进度与受击前血量 " + scenario)
 			main._set_local_menu(true)
 			main._process(0.70)
 			check.call(panel.strike.progress == stamp, "暂停时前爪停在原位")

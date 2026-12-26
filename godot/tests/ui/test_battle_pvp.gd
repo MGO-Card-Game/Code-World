@@ -63,6 +63,7 @@ func _broadcast(viewer: String) -> void:
 func run() -> void:
 	main.router.dispatch_callable = _capture
 	_test_oni_journal()
+	_test_kings_ring_journal()
 	_test_scroll_journal()
 	_test_spear_journal()
 	_test_choices()
@@ -119,6 +120,32 @@ func _test_oni_journal() -> void:
 	journal.sync(1, A, {"a":"甲","b":"乙"}, events, {}, [], [], 1.0, 1)
 	check.call(journal.full_text().contains("防御总值 9 = 防御 5 + 骰点总值 3 + 修正 1")
 		and journal.hit.detail == "里·鬼切 · 攻击总值 11 − 实际抵扣 3 = 8", "战报保留原防御骰明细，按实际抵扣解释里·鬼切伤害")
+
+
+func _test_kings_ring_journal() -> void:
+	for high in [true, false]:
+		var journal := Battle.Journal.new()
+		var note := "王者之戒全部高点，无视防御总值" if high else "王者之戒出现低点，本次攻击不造成伤害"
+		var amount := 9 if high else 0
+		var total := 9 if high else 8
+		var hit := {"id":3,"type":"battleDamage","targetSide":"b","amount":amount,"hpBefore":20,
+			"hpAfter":20 - amount,"attackNote":note}
+		if high:
+			hit.merge({"effectiveDefense":0,"ignoreDefensePercent":100})
+		else:
+			hit.preventAttackDamage = true
+		var events := [
+			{"id":1,"type":"attackRolled","side":"a","dice":[total - 5],"base":5,"total":total},
+			{"id":2,"type":"defenseRolled","side":"b","dice":[6],"base":5,"total":11}, hit]
+		var authority := [note + "。甲 攻击总值 %d 对 防御总值 11，乙受到 %d 点伤害。" % [total,amount]]
+		journal.sync(1, A, {"a":"甲","b":"乙"}, events, events[0], [], authority, 0.0, 1)
+		check.call("王者之戒" not in journal.full_text(), "未揭晓前不显示戒指判定")
+		journal.sync(1, A, {"a":"甲","b":"乙"}, events, {}, [], authority, 1.0, 1)
+		var report := journal.full_text()
+		check.call(report.count(note) == 1 and "舍身斩" not in report and "里·鬼切" not in report
+			and "补充记录" not in report and journal.hit.paired
+			and ("实际抵扣 0" in report if high else journal.hit.kind == &"zero" and journal.hit.floating == "0"),
+			"战报解释戒指来源，低点不显示格挡，高点仅忽略抵扣")
 
 
 func _test_scroll_journal() -> void:

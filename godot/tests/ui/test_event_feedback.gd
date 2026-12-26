@@ -72,6 +72,8 @@ func _map_receipts(state: Dictionary) -> void:
 				break
 			_beat(1.0001)
 		_beat(0.5)
+		check.call(_cue_matches(state.lastEvents[0].id, &"trade", main.audio.event_audio.TRADE_DONE),
+			"首次转移时播放成交声，包含零时长的物品交接 " + kind)
 		check.call(roster._traders.has(A) and roster._traders.has(B)
 			and roster._cards[A].hp_bar._receipt == &"trade" and roster._cards[B].hp_bar._receipt == &"trade",
 			"成交只标记双方头像 " + kind)
@@ -106,6 +108,8 @@ func _rewards(state: Dictionary, rules: Dictionary) -> void:
 	panel.loot.finish_reveal()
 	var at: float = panel._reveal
 	check.call(panel.is_visible_in_tree() and panel._receipt == &"chest" and is_equal_approx(at, 0.46), "开箱按首份公开奖励揭晓")
+	check.call(_cue_matches(main.playback.queue.current_event().id, &"chest", main.audio.event_audio.CHEST),
+		"金币宝箱揭晓时使用开箱声")
 	await _settle()
 	await _shot("chest")
 	main._set_local_menu(true)
@@ -122,6 +126,8 @@ func _rewards(state: Dictionary, rules: Dictionary) -> void:
 	_beat(0.5)
 	panel.loot.finish_reveal()
 	check.call(panel.visible and panel._receipt == &"blessing" and is_equal_approx(panel._reveal, 0.5), "赐福与公开回执同步")
+	check.call(_cue_matches(main.playback.queue.current_event().id, &"blessing", main.audio.event_audio.BLESSING),
+		"赐福揭晓时响起风铃")
 	await _settle()
 	await _shot("blessing")
 	main._skip_playback()
@@ -166,6 +172,8 @@ func _combat(state: Dictionary, rules: Dictionary) -> void:
 	check.call(panel.side_a.impact.kind == &"heal" and panel.side_a.impact.visible and not panel.side_b.impact.visible,
 		"战场治疗只在目标侧上浮")
 	check.call(panel.side_a.health.text.begins_with("17 /") and panel.side_a.change.text == "+3", "恢复量与生命结果一致")
+	check.call(_cue_matches(main.playback.queue.current_event().id, &"heal", main.audio.event_audio.HEAL),
+		"战斗治疗声与实际回血同步")
 	await _shot("battle-heal")
 	main._skip_playback()
 	check.call(not panel.side_a.impact.visible and not panel.side_b.impact.visible, "跳过后双侧无旧效果")

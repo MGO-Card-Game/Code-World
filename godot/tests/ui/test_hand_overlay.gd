@@ -255,6 +255,8 @@ func _sales() -> void:
 	await _settle()
 	check.call(shop.scenery.playing() and shop.scenery.amount.text.contains("+85 金币")
 		and shop.scenery.note.text == "180  →  265", "出售到账显示正值和原余额")
+	check.call(_cue_matches(main.playback.queue.current_event().id, &"sell", main.audio.event_audio.SELL),
+		"批量卖出卷轴时使用卖出声")
 	await _shot("paid")
 	main._skip_playback()
 	await _settle()
@@ -343,6 +345,8 @@ func _equipment_sale(place: String) -> void:
 		main._process(0.08 / main._presentation_rate)
 	check.call(shop.scenery.playing() and shop.scenery.amount.text == "回收装备  +%d 金币" % price
 		and shop.scenery.note.text == "180  →  %d" % (180 + price), "播放回收实收金额和余额")
+	check.call(_cue_matches(main.playback.queue.current_event().id, &"sell", main.audio.event_audio.SELL),
+		"回收装备在实际到账时使用卖出声")
 	main._skip_playback()
 	await _settle()
 	var after: Dictionary = game._state.players[hero.id]

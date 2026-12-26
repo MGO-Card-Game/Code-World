@@ -64,7 +64,7 @@
 
 1. 用同一 ID 在两份数据的 `scrolls` 登记。可参考 `might` 的基础效果或 `headhuntOrder` 的条件效果。核对名称、稀有度、可用时机、说明、关键词和目标选择。
 2. 常规卷轴设置 `drawable: true`，加入 `pools.scrolls`。事件或装备专属卷轴设置为 `false`，只从对应效果发放。地图出牌由 [map_actions.gd](../../godot/scripts/shared/rules/map_actions.gd) 结算，战斗时机见 [selectors.gd](../../godot/scripts/shared/rules/selectors.gd) 和 [battle_round.gd](../../godot/scripts/shared/rules/battle_round.gd)。
-3. 在 [scrolls](../../godot/assets/scrolls/) 补齐图集，按实际格子顺序更新 [PixelSprites.SCROLL_SHEETS](../../godot/scripts/client/ui/art/pixel_sprites.gd)。检查各席手牌、出牌演出、交易清单、未购商品的牌背和背包详情。
+3. 在 [scrolls](../../godot/assets/scrolls/) 补齐图集，按实际格子顺序更新 [PixelSprites.SCROLL_SHEETS](../../godot/scripts/client/ui/art/pixel_sprites.gd)。检查各席手牌、出牌演出、交易清单、商栈卷轴的公开牌面和背包详情。
 4. [PvE 三选一](../../godot/scripts/shared/rules/pve_rewards.gd)只从 `pools.scrolls` 取牌，每个可连续抽中的品质至少保留 3 个不同 ID。`economy.stageRewards` 下的 `scrollChoices` 配置每个位置的品质权重，每行合计 100。`battleScroll` 保留给「战争财阀」等原有单抽。调整后运行[数据检查](../../godot/tests/unit/test_data_integrity.gd)与[战利品界面测试](../../godot/tests/ui/test_pve_rewards.gd)。
 5. 铭刻资格按 `forge.inscriptions` 分部位登记，卷轴工费取 `inscriptionBasePrices` 加装备附加费。可参考双时机的 `prophecy`。临时副本继续走 `Selectors.playable_scrolls`，例如 `requiresUnarmed` 限制对铭刻的拳风同样有效。
 6. 逐颗掷两次用 `rollTwice`。整组掷两次用预言的处理器，事件的 `dice`、`die`、`total` 只表示选中的一组，`prophecy.attempts` 保留两次结果。改变防御总值应在比较装备之前处理，只改变实际抵扣则使用 `ignoreDefensePercent`。

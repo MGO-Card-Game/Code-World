@@ -1993,6 +1993,17 @@
       "name": "坚毅披风",
       "rarity": "PR"
     },
+    "kingsRing": {
+      "category": "accessory",
+      "effects": {
+        "afterRoll": {
+          "handler": "equipment.kingsRing.effects.afterRoll"
+        }
+      },
+      "modifiers": [],
+      "name": "王者之戒",
+      "rarity": "SR"
+    },
     "stoneRing": {
       "category": "accessory",
       "effects": {
@@ -3506,6 +3517,10 @@
       },
       "source": "res://scripts/shared/rules/content/equipment_armor.gd"
     },
+    "equipment.kingsRing.effects.afterRoll": {
+      "parameters": {},
+      "source": "res://scripts/shared/rules/content/equipment_accessories.gd"
+    },
     "equipment.stoneRing.effects.beforeDamage": {
       "parameters": {
         "roundCap": 5
@@ -4313,7 +4328,8 @@
       "stoneRing",
       "luckySpear",
       "softArmor",
-      "longinusSpear"
+      "longinusSpear",
+      "kingsRing"
     ],
     "equipmentByCategory": {
       "accessory": [
@@ -4337,7 +4353,8 @@
         "herbPouch",
         "resonanceBell",
         "twinJadePendant",
-        "stoneRing"
+        "stoneRing",
+        "kingsRing"
       ],
       "armor": [
         "bloodthirstyBattleplate",

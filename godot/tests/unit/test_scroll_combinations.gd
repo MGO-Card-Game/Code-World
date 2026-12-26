@@ -13,6 +13,9 @@ func run() -> void:
 	_double_knockout()
 	_per_die()
 	_prophecy()
+	_kings_ring_rolls()
+	_kings_ring_costs()
+	_kings_ring_room()
 	_pve_replay()
 	_room_choices()
 
@@ -195,6 +198,82 @@ func _prophecy() -> void:
 	duel = _duel(["prophecy"], ["prophecy"], ["luckySpear"])
 	check.call(duel.resolve() and not _events(duel,"attackRolled")[0].has("prophecy")
 		and _events(duel,"defenseRolled")[0].has("prophecy"), "幸运之枪锁定攻击骰，防守方的预言照常生效")
+
+
+func _kings_ring_rolls() -> void:
+	var cases := [
+		[["precision","loadedDicePool"], [], 1, [4,4,4], 17],
+		[["crackedDieFaceLock"], [], 1, [4], 9],
+		[["crackedDieFaceLock","octahedralDieSeal"], [], 1, [4], 0],
+		[["frenzy"], [], 56, [6], 11],
+		[["frenzy"], ["blackIronGreatsword"], 56, [1], 0],
+		[["prophecy","breachDrum"], [], 13430, [6,3], 0],
+		[["prophecy","breachDrum"], ["twinJadePendant"], 56, [6,4], 17],
+		[["prophecy","precision"], ["luckySpear"], 56, [1,4], 0],
+		[["precision"], ["luckySpear"], 8672, [3,3], 17],
+		[[], ["fateCoin"], 1, [1], 0],
+		[[], ["fateCoin"], 8672, [10], 15],
+		[["reverseScale","rewriteFate"], [], 1, [6,1,4], 0],
+	]
+	for args in cases:
+		var duel := _duel(args[0], [], ["kingsRing"] + args[1], [], args[2])
+		check.call(duel.resolve() and _events(duel,"attackRolled")[0].dice == args[3]
+			and _events(duel,"battleDamage")[0].amount == args[4], "戒指只判定生效的逐颗骰点 " + str(args))
+	var chain := _duel([], [], ["kingsRing"], [], 1)
+	var control := _duel([], [], [], [], 1)
+	check.call(chain.resolve({"extraAttacks":1}) and control.resolve({"extraAttacks":1})
+		and _events(chain,"battleDamage").map(func(e): return e.amount) == [0,9,9,0]
+		and chain.state.rngSeed == control.state.rngSeed, "每段独立判定，低点不中断后续攻击，也不多耗随机数")
+
+
+func _kings_ring_costs() -> void:
+	var duel := _duel(["lightStrike","sacrificialSlash","sunderArmor"], ["guard"], ["kingsRing"], [], 1)
+	check.call(duel.resolve({"extraAttacks":1})
+		and _events(duel,"battleDamage").map(func(e): return e.amount) == [3,0,3,9,9,0]
+		and duel.battle.hpA == 97 and duel.battle.hpB == 79 and duel.battle.scrollsUsedA == 3,
+		"低点保留轻击，舍身斩按卸甲后防御总值受击一次，后续攻击重新判定")
+	duel = _duel(["sacrificialSlash"], [], ["kingsRing"])
+	duel.battle.hpA = 1
+	check.call(duel.resolve() and duel.winner == "b" and duel.battle.hpB == 100, "首击低点仍可因舍身斩代价落败")
+	duel = _duel(["lightStrike","precision"], [], ["kingsRing"], ["stoneRing"])
+	check.call(duel.resolve() and _events(duel,"battleDamage").map(func(e): return e.amount) == [3,2],
+		"全高点与先前轻击共用防守方累计上限")
+	var s := Game.new(108)._state
+	Resources.grant_equipment(s, s.players[A], r, "kingsRing")
+	Pve.start_battle(s, s.players[A], "pve", "wolf", r, {}, "cunning")
+	var fight := Round.new(s, r)
+	fight.battle.attacker = "a"
+	s.rngSeed = 1
+	check.call(fight.resolve() and not fight.battle.has("cunningUsed"), "PvE 低点不消耗狡黠免伤")
+	fight.battle.attacker = "a"
+	check.call(fight.resolve({"minimumRoll":4}) and fight.battle.cunningUsed and fight.battle.hpB == fight.enemy_stats.maxHp,
+		"PvE 全高点仍会被狡黠免伤")
+
+
+func _kings_ring_room() -> void:
+	for seats in [2, 3, 4]:
+		var sim := Sim.new([108])
+		sim.open(seats)
+		var s := sim.host._game._state
+		Resources.grant_equipment(s, s.players[A], r, "kingsRing")
+		s.players[A].scrolls = [{"kind":"precision","instanceId":"precise"}]
+		Pve.start_battle(s, s.players[A], "pvp", B, r)
+		s.phase.battle.attacker = "a"
+		s.rngSeed = 1
+		sim.host._broadcast()
+		var ids := [] if seats == 3 else ["precise"]
+		check.call(sim.act("a", {"type":"submitScrollChoice","side":"a","instanceIds":ids}).is_empty()
+			and sim.rooms.b.state.phase.battle.choiceA == {"status":"submitted"}
+			and sim.act("b", PASS).is_empty(), "房主等双方确认后判王者之戒")
+		var hits: Array = sim.host._game._state.lastEvents.filter(func(e): return e.type == "battleDamage")
+		check.call(hits.size() == 1 and hits[0].amount == (0 if ids.is_empty() else 9), "房主按最终骰点判定")
+		for room: Dictionary in sim.rooms.values():
+			var events: Array = room.state.lastEvents.filter(func(e): return e.type == "battleDamage")
+			check.call(events.size() == 1 and events[0].attackNote == hits[0].attackNote
+				and events[0].amount == hits[0].amount and room.state.players[A].equipment[0].kind == "kingsRing",
+				"%d 席参战者和旁观者使用相同公开结果" % seats)
+		check.call(sim.reconnect("a","back").is_empty() and sim.rooms.back.state.lastEvents.is_empty()
+			and sim.rooms.back.state.phase.battle.log[0].contains(hits[0].attackNote), "回座保留判定理由，不重播扣血")
 
 
 func _pve_replay() -> void:

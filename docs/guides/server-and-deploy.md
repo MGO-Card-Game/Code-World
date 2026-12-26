@@ -20,7 +20,7 @@
 
 ## 如何维护
 
-服务入口是 [room_server.tscn](../../godot/scenes/room_server.tscn) 和 [server_main.gd](../../godot/scripts/server/server_main.gd)。[WebSocket 传输](../../godot/scripts/server/websocket_server.gd)处理 TCP、TLS、心跳、队列和速率限制。[房间目录](../../godot/scripts/server/room_registry.gd)管理五位邀请码、连接与玩家令牌摘要。[RoomHost](../../godot/scripts/server/room_host.gd) 绑定座位、检查动作、执行 [Godot 规则](../../godot/scripts/shared/session/local_game.gd)，再通过[协议](../../godot/scripts/shared/net/room_protocol.gd)分别发给每一席。当前源码使用协议版本 6，客户端和房间服需要同步更新。所有席位都能看到玩家手牌、已发出的交易报价、PvE 战后三张候选和已确认的领奖结果。未揭晓的战斗选牌、待整理的清单和未购买的商栈卷轴按席位处理。
+服务入口是 [room_server.tscn](../../godot/scenes/room_server.tscn) 和 [server_main.gd](../../godot/scripts/server/server_main.gd)。[WebSocket 传输](../../godot/scripts/server/websocket_server.gd)处理 TCP、TLS、心跳、队列和速率限制。[房间目录](../../godot/scripts/server/room_registry.gd)管理五位邀请码、连接与玩家令牌摘要。[RoomHost](../../godot/scripts/server/room_host.gd) 绑定座位、检查动作、执行 [Godot 规则](../../godot/scripts/shared/session/local_game.gd)，再通过[协议](../../godot/scripts/shared/net/room_protocol.gd)分别发给每一席。当前源码使用协议版本 6，客户端和房间服需要同步更新。所有席位都能看到玩家手牌、商栈货架上的卷轴、已发出的交易报价、PvE 战后三张候选和已确认的领奖结果。未揭晓的战斗选牌和待整理的清单按席位处理。
 
 - [战后奖励](../work-orders/wo37-pve-scroll-rewards.md)的选牌、跳过、装备取舍和继续动作都需要本场的 `rewardId`。房间服仅接受领奖席操作，回座恢复同一份奖励。断线超时会保留已选牌，跳过待选基础牌，放弃待处理的新装备，再按原规则整理手牌、处理首领成长。
 - 开局由房主发起。进入对局后禁止联机重开。随机种子、完整状态与回放只保留在服务器。游戏行动请求携带局号、版本号和连续请求号，重复发送只返回结果。协议握手会比对版本及两份 JSON 的内容指纹。

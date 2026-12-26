@@ -53,6 +53,23 @@ static func herb_pouch_battle_start(context: Dictionary, parameters: Dictionary,
 		context.heal.call(int(parameters.heal), "草药囊")
 
 
+static func kings_ring_after_roll(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
+	if context.dieKind != "attack":
+		return
+	# 只记在本段攻击的修正里。同名双戒共用一次判定，下一段重新读取选中的骰点。
+	var notes: Dictionary = context.modifiers.get_or_add("attackNotes", {})
+	if notes.has(context.item.kind):
+		return
+	var threshold := ceili(context.roll.sides / 2.0)
+	for face: int in context.roll.dice:
+		if face <= threshold:
+			context.modifiers.preventAttackDamage = true
+			notes[context.item.kind] = "王者之戒出现低点，本次攻击不造成伤害"
+			return
+	context.modifiers.ignoreDefensePercent = 100
+	notes[context.item.kind] = "王者之戒全部高点，无视防御总值"
+
+
 static func lure_horn_battle_start(context: Dictionary, _parameters: Dictionary, _data: Dictionary) -> void:
 	context.grantBattleScroll.call("lureHornTaunt")
 

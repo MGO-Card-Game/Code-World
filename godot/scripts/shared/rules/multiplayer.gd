@@ -113,7 +113,7 @@ static func redact_phase(source: Dictionary, viewer: String) -> Dictionary:
 	return phase
 
 
-## 已入手的牌面公开。隐藏未揭晓的选择、他人的待整理清单和未公开的商栈货架。
+## 手牌和商栈货架公开。隐藏未揭晓的选择和他人的待整理清单。
 static func _redact_phase(phase: Dictionary, viewer: String) -> void:
 	match phase.kind:
 		"battle": _redact_choices(phase.battle, "choice", viewer)
@@ -128,11 +128,6 @@ static func _redact_phase(phase: Dictionary, viewer: String) -> void:
 			phase.choice.erase("resume")
 			if phase.choice.playerId != viewer:
 				phase.choice.erase("cards")
-		"shop":
-			if phase.shop.playerId != viewer:
-				for offer: Dictionary in phase.shop.offers:
-					if offer.stock.type == "scroll" and not offer.get("sold", false):
-						offer.stock = {"type":"scroll"}
 
 
 static func view_for(state: Dictionary, viewer: String, data: Dictionary) -> Dictionary:

@@ -9,7 +9,9 @@ static func resolve(event: Dictionary, offense: Dictionary, guard: Dictionary) -
 	var defense := int(event.get("effectiveDefense", guard.get("total", 0)))
 	var amount := int(event.get("amount", 0))
 	var kind := &"impact"
-	if amount == 0:
+	if event.get("preventAttackDamage", false):
+		kind = &"zero"
+	elif amount == 0:
 		kind = (&"guard" if attack <= defense else &"absorb") if paired else &"zero"
 	return {"paired":paired, "attack":attack, "defense":defense, "amount":amount, "kind":kind,
 		"defeated":int(event.get("hpBefore", 0)) > 0 and int(event.get("hpAfter", -1)) == 0}

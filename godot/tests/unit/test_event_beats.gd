@@ -160,6 +160,10 @@ func _receipts() -> void:
 	_begin([pay.merged({"reason":"shop"}, true), {"id":2,"type":"playerHpChanged","reason":"shop","from":1,"to":5}])
 	_tick(380)
 	_check.call(_hits == [[1, &"buy", 0]], "购买治疗只有一次成交提示")
+	_begin([{"id":1,"type":"battleEnded","outcome":"playerLost"},
+		{"id":2,"type":"playerHpChanged","reason":"defeatRecovery","from":0,"to":10}])
+	_tick(700)
+	_check.call(_hits == [[1, &"defeat", 0]], "败退或原地复活的生命恢复不追加治疗声")
 	var gold := pay.merged({"reason":"pveReward","to":150}, true)
 	_begin([gold, gold.merged({"id":2}, true)])
 	_tick(380)

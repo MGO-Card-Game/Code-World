@@ -61,7 +61,7 @@ func sync(instance: int, viewer: String, names: Dictionary, events: Array, curre
 	const FIELDS := ["id", "type", "round", "side", "targetSide", "firstAttacker", "note", "rollA", "rollB",
 		"sides", "dice", "die", "pairMultiplier", "base", "flatBonus", "total", "effectiveDefense", "amount",
 		"hpBefore", "hpAfter", "outcome", "weaponThrow", "trueDamage", "prophecy", "perDie", "beforeSunder",
-		"ignoreDefensePercent", "sacrificialSlash", "opponentDefeated"]
+		"ignoreDefensePercent", "sacrificialSlash", "opponentDefeated", "attackNote", "preventAttackDamage"]
 	for event: Dictionary in events:
 		var id := int(event.id)
 		if id <= _last_queued_id:
@@ -151,6 +151,8 @@ func _record_beat(event: Dictionary) -> bool:
 				_last_attacker = attack.side
 				represented_note = "%s 攻击总值 %d 对 防御总值 %d，%s受到 %d 点伤害。" % [
 					_log_names[attack.side], int(attack.total), int(defense.total), _log_names[event.targetSide], int(event.amount)]
+				if event.has("attackNote"):
+					represented_note = event.attackNote + "。" + represented_note
 			elif event.get("sacrificialSlash", false):
 				represented_note = "%s使用舍身斩，自己受到 %d 点伤害。" % [_log_names[event.targetSide], int(event.amount)]
 			# 一次攻防只对应一笔伤害，后续反伤、生命代价等独立结算。
@@ -274,7 +276,9 @@ static func damage_result(event: Dictionary, offense: Dictionary, guard: Diction
 				detail += " · 造成 %d 点伤害" % amount
 		else:
 			detail = "攻击总值 %d 对 %s %d · %s" % [atk, defense_label, def, detail]
-		if event.has("effectiveDefense"):
+		if event.has("attackNote"):
+			detail = event.attackNote + " · " + detail
+		elif event.has("effectiveDefense"):
 			detail = ("舍身斩 · " if event.get("ignoreDefensePercent") == 100 else "里·鬼切 · ") + detail
 	if event.get("sacrificialSlash", false):
 		detail = "舍身斩 · 自己受到 %d 点伤害" % amount

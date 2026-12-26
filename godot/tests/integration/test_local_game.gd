@@ -333,6 +333,8 @@ func _test_spring() -> void:
 	main._process(0.44 / main._presentation_rate)
 	check.call(not travel.visible and card.hp_text.text == "15/20" and main.router.guidance.text.contains("+8")
 		and not main.router.end_turn.visible, "掷骰动画结束后再更新血条并显示实际恢复量")
+	check.call(_cue_matches(main.playback.queue.current_event().id, &"heal", main.audio.event_audio.HEAL),
+		"泉水实际回血时播放治疗声")
 	main._process(0.50 / main._presentation_rate)
 	check.call(main.router.guidance.text.contains("+8") and main.router.message.text.contains("掷出 4"),
 		"泉水旁白显示掷出的点数和实际恢复量")
@@ -357,6 +359,7 @@ func _test_spring() -> void:
 	main._process(0.21)
 	check.call(not travel.visible and main.router.guidance.text.contains("生命已满") and main.roster._cards[B].hp_text.text == "20/20",
 		"双倍速下满血掷骰后直接提示生命已满")
+	check.call(main.audio.event_audio.latest.stream == main.audio.event_audio.LAND, "满血泉水只响落骰声")
 	main.playback_speed.set_pressed_no_signal(fast)
 	main._set_playback_speed(fast)
 	main._on_leave_room()

@@ -50,7 +50,8 @@ func show_offer(offer: Dictionary, gold: int, mine: bool, full := false) -> void
 	hand_full = mine and full and stock.type == "scroll"
 	cost = int(offer.price)
 	sold = offer.get("sold", false)
-	_concealed = stock.type == "scroll" and ((not mine and not sold) or not stock.has("kind") or stock.get("hidden", false))
+	# 货架对全桌公开。只有旧房间服未提供牌面时才回退到牌背。
+	_concealed = stock.type == "scroll" and (not stock.has("kind") or stock.get("hidden", false))
 	var info := {}
 	art = null
 	slot = ""
@@ -76,7 +77,7 @@ func show_offer(offer: Dictionary, gold: int, mine: bool, full := false) -> void
 	caption = info.get("name", "一张卷轴" if _concealed else category)
 	rarity = info.get("rarity", "")
 	button.tooltip_text = Catalog.detail_text(info) if info.has("descriptionBlocks") else ""
-	effect = "牌面仅对正在选购的玩家可见" if _concealed else Modal.card_description(info)
+	effect = "暂无卷轴详情" if _concealed else Modal.card_description(info)
 	tint = Palette.RARITY_LINE.get(rarity, Palette.MUTED if _concealed else Palette.HEALING)
 	price_note = "还差 %d" % (cost - gold) if mine and not sold and gold < cost else ""
 	var label := caption + " · " + effect if _concealed else " · ".join(

@@ -1724,6 +1724,25 @@
         "damage"
       ]
     },
+    "kingsRing": {
+      "category": "accessory",
+      "categoryName": "饰品",
+      "descriptionBlocks": [
+        {
+          "hook": "afterRoll",
+          "text": "攻击时，若每颗攻击骰的骰点均高于其上限的一半（向上取整），本次攻击无视对方的防御总值。否则，本次攻击不造成伤害。"
+        }
+      ],
+      "detailNote": "D6 需掷出 4～6，D7 需掷出 5～7。每段各判一次，双戒不叠加。",
+      "keywords": [],
+      "name": "王者之戒",
+      "rarity": "SR",
+      "terms": [
+        "dieFace",
+        "defenseTotal",
+        "damage"
+      ]
+    },
     "stoneRing": {
       "category": "accessory",
       "categoryName": "饰品",

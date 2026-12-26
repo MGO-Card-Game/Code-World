@@ -79,7 +79,7 @@ func run() -> void:
 			await _mountain("summit")
 			await _full_slots()
 			await _long_text()
-			await _privacy()
+			await _public_shelf()
 		await _camp(size.x == 960)
 	main._on_leave_room()
 	window.size = original
@@ -223,6 +223,8 @@ func _shelf(extended: bool) -> void:
 		await _settle()
 		check.call(main.playback.queue.current_event().type == "goldChanged" and shop.scenery.playing() \
 			and shop.scenery.amount.text == "支付 110 金币" and shop.scenery.note.text == "160  →  50", "付款事件显示扣款额")
+		check.call(_cue_matches(main.playback.queue.current_event().id, &"buy", main.audio.event_audio.BUY),
+			"商栈扣款时播放买入声")
 		await _shot("payment")
 		var progress: float = main.playback.queue.progress()
 		var speed: bool = main.playback_speed.button_pressed
@@ -331,7 +333,7 @@ func _long_text() -> void:
 	main._on_leave_room()
 
 
-func _privacy() -> void:
+func _public_shelf() -> void:
 	var sim := Sim.new([10])
 	sim.open(4)
 	var state := sim.host._game._state
@@ -349,21 +351,31 @@ func _privacy() -> void:
 	main._skip_playback()
 	await _settle()
 	var face := _button(0)
-	var secret: String = face.get_node("Goods").caption
-	check.call(face.get_node("Goods").art != null and shop.leave_shop.is_visible_in_tree(), "四人房选购席能看卷轴和离店")
+	var card := face.get_node("Goods") as Store.Card
+	var caption := card.caption
+	var art := card.art
+	var rarity := card.rarity
+	var effect := card.effect
+	var tooltip := face.tooltip_text
+	check.call(art != null and not rarity.is_empty() and not tooltip.is_empty() and shop.leave_shop.is_visible_in_tree(),
+		"四人房选购席能看卷轴和离店")
 	client._handle_message({"type":"roomState", "room":sim.rooms[observer]})
 	main._skip_playback()
 	await _settle()
-	var covered := _button(0)
-	Pointer.hover_at(window, covered.get_global_rect().get_center())
+	var offer := _button(0)
+	var shown := offer.get_node("Goods") as Store.Card
+	Pointer.hover_at(window, _button(1).get_global_rect().get_center())
 	await _settle()
-	check.call(not is_instance_valid(face) and covered.get_node("Goods").art == null and not shop.leave_shop.visible \
-		and covered.get_node("Goods").rarity == "" and not covered.accessibility_name.contains(secret)
-		and covered.accessibility_description.is_empty() and covered.tooltip_text.is_empty() \
-		and not shop.counter.preview_name.text.contains(secret) and shop.counter.description.text.contains("仅对正在选购") \
-		and shop.options.get_children().all(func(button): return button.disabled), "切席隐藏图案、预览、稀有度和读屏内容")
-	check.call(shop.counter.balance_hint.text.is_empty() and not shop.counter._comparison.visible,
-		"旁观者没有私有商品的差额或装备对比")
+	Pointer.hover_at(window, offer.get_global_rect().get_center())
+	await _settle()
+	check.call(not is_instance_valid(face) and shown.caption == caption and shown.art == art and shown.rarity == rarity
+		and offer.accessibility_name.contains(caption) and offer.accessibility_description == tooltip and offer.tooltip_text == tooltip
+		and shop.counter.preview_name.text.contains(caption) and shop.counter.description.text == effect.replace("\n", ""),
+		"切到旁观席后未售卷轴的牌名、插图、稀有度、悬停说明与读屏信息一致")
+	check.call(not shop.leave_shop.visible and not shop.counter.sell.visible and not shop.counter.recycle.visible
+		and shop.options.get_children().all(func(button): return button.disabled)
+		and shop.counter.balance_hint.text.is_empty() and not shop.counter._comparison.visible,
+		"旁观席只能查看商品，不显示买卖操作、余额差额或装备对比")
 	_fits(shop.options.get_children() + [shop.waiting, shop.counter.bag, shop.minimize])
 	await _shot("waiting")
 	var before := client.room.duplicate(true)

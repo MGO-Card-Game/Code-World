@@ -23,8 +23,9 @@ func _measure(label: String, seconds := 0.32) -> float:
 
 
 ## 65 ms 的脚步可能整段落在两次绘制之间。读取混音帧，保持原来的可听阈值。
-func _clip_peak(meter: AudioEffectCapture, cue: StringName) -> float:
-	await create_timer(0.5).timeout
+func _clip_peak(meter: AudioEffectCapture, cue: StringName, duration: float) -> float:
+	# 赐福尾音超过半秒，按素材时长留出混音线程结束播放的时间。
+	await create_timer(maxf(0.5, duration + 0.15)).timeout
 	var count := meter.get_frames_available()
 	var level := 0.0
 	for frame: Vector2 in meter.get_buffer(count):
@@ -38,11 +39,16 @@ func _foley(sound: Audio) -> void:
 	var files := {
 		&"roll":"dice_roll.wav", &"step":"pawn_step.wav", &"trapSet":"trap_set.wav",
 		&"guard":"guard.wav", &"absorb":"absorb.wav", &"clawHit":"claw_land.wav",
+		&"coin":"coin_pouch.wav", &"heal":"heal.wav", &"chest":"chest_open.wav",
+		&"trapSnap":"trap_snap.wav", &"buy":"shop_buy.wav", &"sell":"shop_sell.wav",
+		&"confirm":"ui_confirm.wav",
+		&"cast":"cast_scroll.wav", &"blessing":"blessing.wav", &"claw":"claw_windup.wav",
+		&"defeat":"defeat.wav", &"wheel":"wheel_stop.wav", &"trade":"trade_done.wav",
 	}
 	main._on_mute_toggled(true, true)
 	for cue: StringName in files:
 		sound.beats.reached.emit(6, cue, 1 if cue == &"step" else 0)
-	_check(await _measure("foley-off", 0.5) <= QUIET and sound.latest == null, "关闭音效后六段拟音全部静默")
+	_check(await _measure("foley-off", 0.5) <= QUIET and sound.latest == null, "关闭音效后全部拟音静默")
 	main._on_mute_toggled(false, true)
 	main.audio.set_presentation_rate(2)
 	var bus := AudioServer.get_bus_index(&"Master")
@@ -55,8 +61,9 @@ func _foley(sound: Audio) -> void:
 		sound.beats.reached.emit(7, cue, 1 if cue == &"step" else 0)
 		var voice := sound.latest
 		_check(voice != null and voice.cue == cue and voice.bus == &"SFX" and voice.pitch_scale == 1.0
+			and voice.stream is AudioStreamWAV and voice.stream.mix_rate == 48000
 			and voice.stream.resource_path == "res://assets/audio/" + files[cue], "双倍速原调播放 " + files[cue])
-		var peak := await _clip_peak(meter, cue)
+		var peak := await _clip_peak(meter, cue, voice.stream.get_length() if voice != null else 0.0)
 		_check(peak > AUDIBLE and peak < 1.0 and not sound.playing(), "单次输出有效且按时停止 " + files[cue])
 	_check(meter.get_discarded_frames() == 0, "混音测试无溢出丢帧")
 	AudioServer.remove_bus_effect(bus, slot)
@@ -104,7 +111,10 @@ func _play() -> void:
 	queue.advance(700)
 	queue.enqueue([{"id":4, "type":"trapTriggered", "kind":"pitfallTrap", "castCards":[{}], "castCount":1}])
 	sound.beats.present(queue, "player1", "")
-	_check(await _measure("trap") <= QUIET, "踩中陷阱不借用展卷声")
+	_check(await _measure("trap") > AUDIBLE and sound.latest != null and sound.latest.stream == Audio.TRAP_SNAP,
+		"踩中陷阱时播放机关触发声")
+	sound.beats.present(queue, "player1", "")
+	_check(await _measure("trap-repeat") <= QUIET, "重复呈现不重放陷阱触发声")
 	main._on_setting_changed("mute_unfocused", true)
 	main.get_window().focus_exited.emit()
 	audio.play_preview()

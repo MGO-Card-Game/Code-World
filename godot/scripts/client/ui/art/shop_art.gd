@@ -50,6 +50,7 @@ const PORTRAITS := ["foothill", "mountainside", "summit", "camp"]
 const SCENES := {"foothill":"forest", "mountainside":"snow_market", "summit":"observatory", "camp":"campsite"}
 const FOLDER := "res://assets/shop/"
 const UNIQUE_ICONS := {
+	"kingsRing": preload("res://assets/shop/kings_ring.png"),
 	"oniBladeAwakened": preload("res://assets/shop/oni_blade_awakened.png"),
 	"luckySpear": preload("res://assets/shop/lucky_spear.png"),
 	"longinusSpear": preload("res://assets/shop/longinus_spear.png"),

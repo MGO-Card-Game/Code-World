@@ -58,13 +58,15 @@ func _spin(cursor: int, kind: String, full: bool) -> void:
 		phase = phase.choice.resume
 	check.call(phase.casino.result.kind == kind and wheel.prize == kind and wheel.is_visible_in_tree()
 		and shop.options.get_child_count() == 0 and not snapshot.lastEvents[0].has("wheelPrize"), "转动跟随实际奖项，原始事件不变 " + kind)
-	main.playback.advance(650)
-	shop.animate_spin(main.playback.queue.current_event(), main.playback.queue.progress())
+	main._process(0.65 / main._presentation_rate)
 	var angle: float = wheel.angle
 	client._publish_local_room()
 	check.call(is_equal_approx(wheel.angle, angle) and angle > 0 and game.snapshot() == snapshot, "重复广播不重转也不额外扣款")
-	main.playback.advance(1320)
-	shop.animate_spin(main.playback.queue.current_event(), main.playback.queue.progress())
+	main._process(1.153 / main._presentation_rate)
+	check.call(not wheel.settled and main.audio.event_audio.latest == null, "停针前没有奖项提示音 " + kind)
+	main._process(0.002 / main._presentation_rate)
+	check.call(_cue_matches(main.playback.queue.current_event().id, &"wheel", main.audio.event_audio.WHEEL_STOP),
+		"指针停下时响起棘轮声 " + kind)
 	var segment: Dictionary = wheel.slices.filter(func(s): return s.kind == kind).front()
 	check.call(wheel.settled and absf(wrapf(wheel.angle + segment.start + segment.arc / 2 - wheel.POINTER, -PI, PI)) < 0.001,
 		"指针停在对应扇区中心 " + kind)

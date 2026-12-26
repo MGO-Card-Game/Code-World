@@ -163,6 +163,8 @@ static func scroll_exchange_hint() -> String:
 
 static func detail_text(info: Dictionary) -> String:
 	var lines := PackedStringArray([info.description])
+	if info.has("detailNote"):
+		lines.append(info.detailNote)
 	for key: String in info.get("keywords", []):
 		var keyword := keyword_info(key)
 		lines.append("【%s】%s" % [keyword.label, keyword.rule])

@@ -92,6 +92,7 @@ func run() -> void:
 	Pointer.click_button(panel.done)
 	check.call(not panel.visible and main.lobby_settings.has_focus() and not main.lobby_settings.has_focus(true),
 		"鼠标点完成返回大厅，设置入口不显示焦点框")
+	check.call(_cue_matches(0, &"confirm", main.audio.event_audio.CONFIRM), "设置完成按钮播放本地确认声")
 
 	client.start_local_game(108)
 	await _settle()
@@ -100,6 +101,8 @@ func run() -> void:
 	check.call(main.local_menu.resume.has_focus() and main.local_menu.restart.accessibility_description.contains("丢失本局进度")
 		and main.local_menu.leave.accessibility_description.contains("丢失本局进度"), "暂停默认继续，两个放弃进度的操作均有说明")
 	Pointer.click_button(main.local_menu.settings)
+	check.call(main.audio.event_audio.paused and _cue_matches(0, &"confirm", main.audio.event_audio.CONFIRM)
+		and not main.audio.event_audio.latest.stream_paused, "暂停菜单打开设置仍可听到确认声")
 	var remaining: float = main.playback.queue.remaining_ms()
 	main._process(0.1)
 	check.call(panel.visible and main.local_menu.visible and main.playback.queue.remaining_ms() == remaining,

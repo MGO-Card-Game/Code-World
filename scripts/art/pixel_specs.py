@@ -94,6 +94,8 @@ def asset_specs():
         add("map/landmarks", [name], (24, 32 if name.startswith("gate_") else 24), "landmark")
     add("rewards", ["items"], (REWARD_COLUMNS * REWARD_SIZE, REWARD_ROWS * REWARD_SIZE), "rewards")
     add("scrolls", ("essentials", "legends"), (192, 128), "scrolls")
+    # WO33 uses native 64px illustrations, without the older 32px doubling.
+    add("scrolls", ["duel"], (192, 128), "native_scrolls")
     add("scrolls", ("assault", "bulwark", "dice", "journey", "trickery", "utility"), (256, 128), "scrolls")
 
     catalog = json.loads((ASSETS.parent / "data/content_catalog.json").read_text(encoding="utf-8"))
@@ -105,10 +107,16 @@ def asset_specs():
     add("lobby", ["drawer-trim"], (128, 48), "cutout")
     add("ui", ["ui_kit"], (256, 208), "cutout")
     add("shop", ("campsite", "forest", "forge", "observatory", "snow_market"), (480, 270), "opaque")
+    add("shop", ("forest_counter", "cloud_counter", "star_counter", "forge_workshop"), (480, 270), "opaque")
+    add("shop", ["forge_tools"], (128, 64), "forge_tools")
+    add("shop", ("displays", "cloud_displays", "star_displays"), (288, 128), "displays")
+    add("shop", ("forest_nav", "cloud_nav", "star_nav"), (78, 72), "market_nav")
     add("shop", (*regions, "snow_trader"), (160, 212), "opaque")
     add("shop", ["camp"], (160, 160), "opaque")
     add("shop", ["items"], (320, 320), "shop")
-    add("shop", ("lucky_spear", "soft_armor"), (32, 32), "gear")
+    add("shop", ("lucky_spear", "soft_armor", "kings_ring"), (32, 32), "gear")
+    # The diagonal spear tip reaches the top and right edges of its standalone tile.
+    add("shop", ["longinus_spear"], (32, 32), "cutout")
     add("shop", ["smith_hammer"], (20, 20), "cutout")
     add("shop", ["oni_dusk"], (288, 116), "opaque")
     add("shop", ["oni_mask"], (50, 43), "cutout")
@@ -200,13 +208,14 @@ def validation_errors(asset, rgba):
     errors = []
     if sum(mask.histogram()[1:255]):
         errors.append("non-binary alpha")
-    if purpose in ("opaque", "scrolls"):
+    if purpose in ("opaque", "scrolls", "native_scrolls"):
         if mask.getextrema() != (255, 255):
             errors.append("expected opaque image")
         if purpose == "scrolls":
             half = rgba.resize((rgba.width // 2, rgba.height // 2), NEAREST)
             if half.resize(size, NEAREST).tobytes() != rgba.tobytes():
                 errors.append("unequal art pixels")
+        if purpose in ("scrolls", "native_scrolls"):
             errors.extend(grid_errors(rgba, (64, 64), rgba.width // 32))
         return errors
     if mask.getextrema()[0] != 0:
@@ -215,6 +224,12 @@ def validation_errors(asset, rgba):
         errors.extend(grid_errors(rgba, (REWARD_SIZE, REWARD_SIZE), REWARD_COUNT, 2, clean=True))
     elif purpose == "shop":
         errors.extend(grid_errors(rgba, (32, 32), 91, 1))
+    elif purpose == "displays":
+        errors.extend(grid_errors(rgba, (96, 64), 6, bottom=True))
+    elif purpose == "market_nav":
+        errors.extend(grid_errors(rgba, (78, 36), 2))
+    elif purpose == "forge_tools":
+        errors.extend(grid_errors(rgba, (64, 64), 2, 1))
     elif purpose == "font":
         errors.extend(grid_errors(rgba, (31, 32), 36, clean=True))
     elif purpose == "strip":

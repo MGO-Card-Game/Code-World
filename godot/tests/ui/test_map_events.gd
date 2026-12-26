@@ -33,11 +33,8 @@ func run() -> void:
 	_check_art()
 	for size: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		window.size = size
-		# 手动推进演出时已关闭 _process，同时手动执行其中的整数倍画布调整。
-		main._process(0.0)
 		await _settle()
-		var canvas := Vector2i(960, 540) if size.x == 1920 else size
-		check.call(Vector2i(main.size) == canvas, "实际画布与窗口整数倍相符 " + str(size))
+		check.call(main.size == Vector2(960, 540), "事件画布固定 " + str(size))
 		if size.x == 960:
 			for id: String in SEEDS:
 				if id not in ["banditRaid", "shrineWager", "scrollCollector", "lakeGoddess"]:

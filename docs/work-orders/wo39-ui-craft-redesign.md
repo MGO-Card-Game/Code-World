@@ -182,28 +182,28 @@ godot --headless --path godot --script res://tests/run_tests.gd
 
 以下为后续建议，尚未实施。以 `c3ea7e3` 的实机画面为对照。旅者与敌情档案的属性区已验收，后续调整聚焦其余区域。各项按[第 5 节](#5-验收清单与测试入口)复测，保留同场景前后截图。
 
-#### 优先改善战斗记录、赌场和结算
+#### 优先改善战斗记录和结算
 
 - [ ] **[战斗记录](reference/wo39/after-battle-journal.png)按轮次分组**　用轮次标题和留白区分各轮，攻击、防御和生命变化使用小图标辅助定位。保留掷骰明细、实扣数值、原有事件顺序与读屏文本。多轮长记录能翻页，最新一轮清晰可见，未揭晓的选择仍保密。[记录内容](../../godot/scripts/client/ui/battle/battle_journal.gd) · [战斗面板](../../godot/scripts/client/ui/battle/battle_panel.gd)
-- [ ] **[赌场赔率](reference/wo39/after-casino-wheel.png)改为木牌清单**　去掉每行概率进度条和左侧色条，用与转盘一致的奖品图标、名称和右对齐的百分比展示。停转后突出命中项，核对指针、奖项和结算结果一致，保留概率读屏说明。[转盘与赔率绘制](../../godot/scripts/client/ui/shop/casino_wheel.gd)
 - [ ] **[终局榜单](reference/wo39/after-final-standings.png)突出冠军**　收紧胜者标题与榜单之间的空白，用现有金冠、字号和行距区分冠军与其他名次。分别检查双人和四人结算，长昵称、登顶回合、装备及底部操作都能看清，名次顺序不变。[榜单](../../godot/scripts/client/ui/overlays/final_standings.gd) · [结算布局](../../godot/scripts/client/ui/overlays/outcome_overlay.gd)
 
 #### 其余界面细节
 
 - [ ] **[首领战血槽](reference/wo39/after-summit-battle.png)标注阈值**　在战斗画面现有卡扣旁显示数字，复用图鉴的阈值来源。核对霜牙 30 血和巨龙 40、70 血前后的显示，确保不挡首领名、状态提示和伤害数字。[战斗血槽](../../godot/scripts/client/ui/battle/battle_combatant.gd)
 - [ ] **[首领阶段能力](reference/wo39/after-boss-bestiary.png)减少嵌套边框**　重点调整右侧阶段列表，把触发条件、技能名和效果放在一起，用文字和小印记区分未触发、生效中、已失效。保留实时伤害预警与长说明滚动，避免只靠颜色区分状态。[档案面板](../../godot/scripts/client/ui/inspect/inspect_overlay.gd)
-- [ ] **[交易台](reference/wo39/after-trade.png)缓解双栏拥挤**　把双方持有、报价和成交后变化分组对齐，给金币输入与快捷按钮留出间距。用满手牌、五位数金币和还价场景检查两栏，滚动时金额与提交按钮固定，输入框边缘无误触，发送中仍锁定编辑。[交易栏](../../godot/scripts/client/ui/trade/trade_side.gd)
 - [ ] **[旅者手账](reference/wo39/after-traveler-dossier.png)补齐详情图标**　参照[概念稿](reference/wo39/concept-03-traveler-dossier.png)，在羊皮纸详情标题旁显示所选装备或卷轴的小图标。切换或取消选择时同步更新，长说明和使用按钮不被挤出可视区。[物品详情](../../godot/scripts/client/ui/inspect/inspect_overlay.gd)
 - [ ] **[结束回合](reference/wo39/after-map-hud.png)增加轻微金边提示**　只在按钮可见且可操作时改变边缘亮度。进入选点、弹层遮挡或回合交接时停止，文字、按钮位置和点击区域保持固定。[地图操作栏](../../godot/scripts/client/ui/overlays/phase_overlay_router.gd)
 - [ ] **[集结等待室](reference/wo39/after-waiting-room.png)补齐连接状态图标**　在线用灯火、掉线用断链，保留状态文字和读屏说明。核对房主掉线、普通成员重连和空席显示，恢复连接时席位与昵称不跳动。[等待室](../../godot/scripts/client/ui/lobby/waiting_room_panel.gd)
 
-## 8. 长期方向（仅规划，暂不实施）
+## 8. 经营场景重构（转 WO43）
+
+**2026-12-26 · 已转入 [WO43](wo43-immersive-shops.md)。** 本节保留原始构图和分层思路。山脚试做、[赌场赔率木牌](wo43-immersive-shops.md#阶段-5-赌场)和[交易台双栏调整](wo43-immersive-shops.md#阶段-6-交易台)统一在新工单跟踪。
 
 **让玩家直接与场景中的人和物互动，减少表单感。** 设计一页界面时，先想玩家身处哪里、眼前摆着什么、想对哪件物品做什么。能通过物品的位置、外形和状态传达的信息，尽量少用重复的卡框、标签和按钮。价格、操作后果和关键提示仍要清楚易读。
 
 ### 山脚商栈效果图与分层方案
 
-**2026-12-25 · 已确认视觉方向，暂不开发。** 首版优先复用现有商品贴图，按类别制作通用底座。等试摆后再决定哪些单品需要精绘陈列图。本节不计入 WO39 当前验收。
+**2026-12-25 · 已确认视觉方向。** 首版优先复用现有商品贴图，按类别制作通用底座。等试摆后再决定哪些单品需要精绘陈列图。本节不计入 WO39 当前验收。
 
 ![山脚林间杂货铺效果图，店主站在柜台后，六件商品使用游戏原贴图并配有独立价签](reference/wo39/foothill-shop-original-sprites.png)
 
@@ -240,10 +240,4 @@ godot --headless --path godot --script res://tests/run_tests.gd
 - **购买**　保留单击或 Enter 购买。缺钱时在价签旁说明差额，手牌已满时提示如何腾出位置。售出后原位留下空托盘或售罄牌，其他商品不挪位，方便继续选购。
 - **其他操作**　可尝试用旅者的行囊、店主的收购盘和店门承载背包、出售与离开入口，保留简短文字、明确热区和键盘焦点。批量出售、回收损失等需要核对的信息仍集中展示。
 
-#### 后续试做清单
-
-- [ ] 先在 960×540 逻辑画布试摆山脚商栈，检查六件商品、价签和余额能否同时看清。再核对 1280×720 和 1920×1080 下的布局。
-- [ ] 试摆混合商品和重复品类，检查浏览、键盘聚焦、余额不足、满手及售罄状态。买走一件后，其他商品与价签保持原位。
-- [ ] 核对[现有商栈操作与联机可见性](../../godot/README.md#沿途商栈铁匠铺和旅商补给)。全桌都能查看未售卷轴的牌名、插图、稀有度、价格和效果。旁观席可查看悬停说明和读屏信息，不能买卖或代为离店。
-
-山脚商栈验证后，再考虑旅商的摊布、铁匠铺的砧台和交易双方的托盘，其他页面暂不联动改造。
+试摆任务与实机验收清单见 [WO43 阶段 1](wo43-immersive-shops.md#阶段-1-山脚商栈)。

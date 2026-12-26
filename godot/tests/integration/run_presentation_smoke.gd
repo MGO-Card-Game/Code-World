@@ -143,6 +143,27 @@ func _window_fit() -> void:
 	if DisplayServer.get_name() == "headless" or root.mode != Window.MODE_WINDOWED:
 		failure = "窗口测试需要从桌面窗口模式启动"
 		return
+	var original := root.size
+	for strict in [false, true]:
+		main._on_setting_changed("integer_scale", strict)
+		for size: Vector2i in [Vector2i(960, 540), Vector2i(800, 500), Vector2i(1024, 768), Vector2i(1280, 720),
+				Vector2i(1366, 768), Vector2i(1600, 900), Vector2i(1920, 1000), Vector2i(1919, 1079),
+				Vector2i(1920, 1080), Vector2i(2560, 1348), Vector2i(2560, 1440), Vector2i(2880, 1620),
+				Vector2i(3440, 1440), Vector2i(3840, 2080), Vector2i(3840, 2160)]:
+			root.size = size
+			await Pointer.settle(main)
+			_check_display(strict)
+			if size == Vector2i(3440, 1440):
+				# 输入客户区像素，先点左侧留边，再点缩放后的设置按钮。
+				var center: Vector2 = root.get_final_transform() * main.lobby_settings.get_global_rect().get_center()
+				_window_click(Vector2(12, center.y))
+				_check(not main.settings.visible, "留边不接收按钮点击")
+				_window_click(center.round())
+				_check(main.settings.visible, "窗口坐标命中设置")
+				Pointer.key(root, KEY_ESCAPE)
+	root.size = original
+	main._on_setting_changed("integer_scale", false)
+	await Pointer.settle(main)
 	for mode in [Window.MODE_FULLSCREEN, Window.MODE_WINDOWED]:
 		for pressed in [true, false]:
 			var key := InputEventKey.new()
@@ -151,9 +172,9 @@ func _window_fit() -> void:
 			root.push_input(key, true)
 		await process_frame
 		await process_frame
-		var factor := maxi(1, mini(root.size.x / 960, root.size.y / 540))
-		if root.mode != mode or root.content_scale_size != (root.size / factor).max(Vector2i(960, 540)):
-			failure = "F11 切换后窗口或整数缩放不匹配"
+		_check_display(false)
+		if root.mode != mode:
+			failure = "F11 切换后窗口模式不匹配"
 			return
 		if main.settings.switches.fullscreen.button_pressed != (mode == Window.MODE_FULLSCREEN) \
 				or client.load_settings().fullscreen != (mode == Window.MODE_FULLSCREEN):
@@ -171,7 +192,50 @@ func _window_fit() -> void:
 	await Pointer.settle(main)
 	if not main.settings.visible or root.mode != Window.MODE_WINDOWED or main.settings.switches.fullscreen.button_pressed:
 		failure = "设置界面内按 F11 没有还原窗口"
+	Pointer.click_button(main.settings.switches.integer_scale)
+	await Pointer.settle(main)
+	_check(client.load_settings().integer_scale and main.get_global_rect().encloses(main.settings.frame.get_global_rect()),
+		"整倍偏好写入本机，设置页完整显示")
+	await _snapshot("integer-scaling")
+	Pointer.click_button(main.settings.switches.integer_scale)
 	Pointer.click_button(main.settings.done)
+	root.size = Vector2i(1280, 540)
+	client.start_local_game(52)
+	main._skip_playback()
+	await Pointer.settle(main)
+	var toggle: Button = main.board_controls.view_toggle
+	_window_click(root.get_final_transform() * toggle.get_global_rect().get_center())
+	_check(main.board_controls.view_tools.visible, "宽屏可打开棋盘视角菜单")
+	_window_click(Vector2(8, 220))
+	_check(main.board_controls.view_tools.visible, "点左侧留边不收起棋盘视角菜单")
+	_window_click(Vector2(1240, 220))
+	_check(main.board_controls.view_tools.visible, "点右侧留边不收起棋盘视角菜单")
+	_window_click(Vector2(620, 250))
+	_check(not main.board_controls.view_tools.visible, "点画面内部空白仍可收起菜单")
+	main._on_leave_room()
+	root.size = original
+	print("Window: %d checks" % checks)
+
+
+func _check_display(strict: bool) -> void:
+	var base := Vector2(960, 540)
+	var factor := minf(root.size.x / base.x, root.size.y / base.y)
+	if strict and factor >= 1:
+		factor = floorf(factor)
+	var rect := root.get_final_transform() * Rect2(Vector2.ZERO, base)
+	var delta := (rect.size - base * factor).abs()
+	var gap := (Vector2(root.size) - rect.end - rect.position).abs()
+	_check(main.size == base and root.content_scale_size == Vector2i(base) and delta.x <= 1 and delta.y <= 1
+		and gap.x <= 1.01 and gap.y <= 1.01, "缩放或居中错误 %s %s %s" % [root.size, strict, rect])
+
+
+func _window_click(point: Vector2) -> void:
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = point
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		root.push_input(event, false)
 
 
 ## 用真实时间对照音乐游标，往返切速后保持本次回放原有的倍率。

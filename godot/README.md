@@ -29,11 +29,13 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 ## 画面与素材
 
-画面按**完美像素**方式绘制，先画到 960×540 的画布上，再按整数倍放大。默认窗口 1920×1080 是 2 倍，**F11** 切换全屏。放不下默认窗口的屏幕以 960×540（1 倍）启动。[WindowFit.fill](scripts/client/app/window_fit.gd) 每帧核对窗口尺寸，必要时扩大画布以填满窗口。例如 2560×1440 使用 2 倍缩放，画布为 1280×720。
+所有场景使用 **960×540 固定画布**。游戏按窗口比例把整幅画面居中放到最大，保留完整的 16∶9 构图。默认窗口为 1920×1080（2×），桌面可用空间不足时以 960×540（1×）启动。**F11** 切换原生全屏。3840×2160 可整倍铺满，超宽屏两侧会留边。点留边不会操作棋盘或关掉菜单。
+
+在[游戏设置](../docs/work-orders/reference/wo44/integer-scaling.png)打开「整数倍缩放」，可以让每个像素等宽。以 2560×1440 为例，默认放大 2⅔ 倍铺满，部分像素宽度会差 1 个屏幕像素。打开后按 2 倍显示 1920×1080，周围留边。窗口小于 960×540 时临时缩小以保留全部按钮，放大窗口后自动恢复偏好。[实机对照与验收](../docs/work-orders/wo44-resolution-and-scaling.md)
 
 写界面时注意：
 
-- 尺寸按画布像素填写，布局要在 960×540 里放得下，画布变大时能拉伸。
+- 以 960×540 逻辑坐标排版和命中。整帧输出交给 [Godot 视口](project.godot)和 [WindowFit](scripts/client/app/window_fit.gd)，各界面不用根据显示器分辨率调整布局或再换算鼠标位置。
 - 字号取 12 的整数倍。字体导入时关闭了抗锯齿、微调和子像素定位。
 - 控件使用原生尺寸，动效用整像素位移或逐帧图片。棋盘查看时只对地形、道路、路点和棋子的共同父节点做整数倍缩放。
 
@@ -78,7 +80,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 在大厅或等候室点右上角「设置」，对局内点右上角菜单里的「游戏设置」。拖动滑条或用左右方向键分别调节总音量、音乐和音效，调整音效后可以听到掷骰声。设置即时生效并自动保存到当前本机档案，按 Esc 或点「完成」可关闭。本机双人保持暂停，联机对局继续进行。
 
-全屏开关与 F11 同步。开启「窗口失焦时静音」后，切出游戏临时静音，切回恢复原音量。「恢复默认」将三项音量还原为 100%（原始混音），切回窗口模式并关闭失焦静音，保留昵称和演出倍速。
+全屏开关与 F11 同步。开启「窗口失焦时静音」后，切出游戏临时静音，切回恢复原音量。「恢复默认」将三项音量还原为 100%（原始混音），切回窗口模式，关闭整数倍缩放和失焦静音，保留昵称和演出倍速。
 
 大厅和等候室使用[《火光下的远山》A 版与《松柴轻响》B 版](../docs/work-orders/wo15.5-audio-plan.md)。木牌底部的「音乐」控制配乐，「音效」控制篝火与对局音效。旧档沿用原静音选择。把音乐或音效调到 0% 会关闭对应开关，重新开启时恢复上次的非零音量。建房、入座时两条音轨继续播放，开始登山时一起淡出，回到大厅时续播。
 
@@ -164,11 +166,13 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 在商栈、营地和守关门的旅商、铁匠铺都可[回收装备](../docs/guides/game-rules.md#回收装备)。选中装备后先查看[卸下后的属性变化和实收金币](../docs/work-orders/reference/equipment-resale/equipment-remove-shop-960x540.png)，再确认回收。可按 Esc 返回。每次到店按品质独立报价，浮动范围为基价的 ±10%，[铁匠铺的回收基价](../docs/work-orders/reference/equipment-resale/equipment-quote-forge-960x540.png)高 25%。回收不占用加工机会。
 
-[山脚](../docs/work-orders/reference/wo19/foothill-960x540.png)、[山腰](../docs/work-orders/reference/wo22/cloud-shop-960x540.png)和[峰顶](../docs/work-orders/reference/wo19/summit-960x540.png)各有自己的店主。全桌都能查看货架，悬停即可查看未售卷轴的效果。只有进店的玩家能买卖，可按 Tab 浏览商品、购买后余额和[同类装备对比](../docs/work-orders/reference/wo19/compare-4-960x540.png)。单击或按 Enter 直接购买。点「我的背包」查看当前物品，关闭后回到货架。点「暂时隐藏」可查看棋盘。
+[林间杂货铺](../docs/work-orders/reference/wo43/after-foothill-960x540.png)、[云海商栈](../docs/work-orders/reference/wo43/cloud-counter-960x540.png)和[星月遗迹](../docs/work-orders/reference/wo43/star-counter-960x540.png)各有自己的店主与柜台。全桌都能查看货架，悬停即可查看未售卷轴的效果。只有进店的玩家能买卖，可按 Tab 浏览商品、购买后余额和[同类装备对比](../docs/work-orders/reference/wo43/star-comparison-960x540.png)。单击商品或价签、按 Enter 均可直接购买。点背包查看当前物品，关闭后回到货架。点「暂时隐藏」可查看棋盘。
+
+点击[店主或对话气泡](../docs/work-orders/reference/wo43/merchant-960x540.png)打开「出售卷轴」「回收装备」，也可以点[山腰店主的指南针](../docs/work-orders/reference/wo43/cloud-merchant-960x540.png)或[峰顶店主的浮晶](../docs/work-orders/reference/wo43/star-merchant-960x540.png)。按 Esc 或点菜单外收起，这次点击不会买到下方商品。取消出售或回收会回到店主菜单，成交后直接回到柜台。[两地实机演示](../docs/work-orders/reference/wo43/markets-demo.mp4)
 
 商栈和旅商都可[批量出售卷轴](../docs/work-orders/reference/scroll-hand/sale-960x540.png)。N、R、SR、PR 每张分别回收 5、15、25、40 金币，鬼牌每张 1 金币。勾选后可预览总价、余额和剩余张数。包含 SR 或 PR 的交易会列出各自张数并要求[再次确认](../docs/work-orders/reference/scroll-hand/confirm-960x540.png)。按 Esc 返回上一步。[满手时](../docs/work-orders/reference/scroll-hand/shelf-960x540.png)须先腾出位置才能购买卷轴，出售后仍是原货架。
 
-每层有一座[雪岭铁匠铺](../docs/work-orders/reference/wo22/inscribe-960x540.png)。每次停留可强化或铭刻一次。加工后的装备带有[金锤标记](../docs/work-orders/reference/wo22/equipment-960x540.png)。[山腰新店主](assets/shop/snow_trader.png)和[云海商栈背景](assets/shop/snow_market.png)由 ImageGen 生成，分别以 160×212 和 480×270 导入。铁匠铺沿用原山腰店主和炉火场景。[落锤动画](scripts/client/ui/shop/forge_stage.gd)和敲击音效跟随同一付款事件的进度。
+每层有一座[雪岭铁匠铺](../docs/work-orders/reference/wo43/forge-960x540.png)。在右墙挂架选择身上的武器、防具或鞋具。点锻锤看强化，点刻刀选[铭刻卷轴](../docs/work-orders/reference/wo43/forge-inscribe.png)。工单显示效果、消耗、工费和余额，确认后才加工。每次停留最多加工一次，完成的装备带有[金锤标记](../docs/work-orders/reference/wo22/equipment-960x540.png)。点铁匠或气泡可回收装备，不占加工次数。取消回收会返回选材。落锤、音效和扣款同步。[实机演示](../docs/work-orders/reference/wo43/forge-demo.mp4) · [加工与回收规则](../docs/guides/game-rules.md#57-雪岭铁匠铺)
 
 在安全营地或守关门完成行动后，可以打开[旅商补给](../docs/work-orders/reference/wo19/camp-960x540.png)。购买前能看到实际恢复量或金币缺口，结算后可继续购买。在仓库根目录用 `godot --path godot -- --local-seed=10` 启动，选「本机双人」后首掷进入商栈。[素材总览、测试条件与复测命令](../docs/archive/work-orders/wo19-shop-ui.md)
 
@@ -318,7 +322,7 @@ godot --path godot --resolution 960x540 --script res://tests/integration/run_pre
 
 [混音回放](tests/integration/run_audio_smoke.gd)使用临时档案和真实混音时钟，分别从正常与静音启动，再在测试内切换两路开关。用 Dummy 驱动，保持实时帧率。它检查分轨静音、轮到自己、重复广播、旁观胜负、失焦、预听和翻面时的主总线峰值。录音和听感仍需按[试听表](../docs/work-orders/wo15.5-audio-plan.md#试听验收)另行核对。
 
-桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 1525 覆盖开局与史莱姆首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。`--pve-rewards` 依次检查 960×540、1280×720 和 1920×1080 画布下的奖励总览、候选卡面、行囊与装备取舍，同时检查所有可抽卡牌和装备的说明排版。`--window-fit` 检查设置开关与 F11 切换、全屏偏好保存及切换前后的实际画布尺寸，需要从图形桌面窗口启动。
+桌面演出不加 `--muted` 时会检查音乐、音效和峰顶两首曲子的衔接。种子 1525 覆盖开局与史莱姆首战，175 覆盖地道移动。传入 `--captures=<已有目录>` 可保存截图。`--pve-rewards` 单独关闭缩放以检查 960×540、1280×720 和 1920×1080 组件布局下的奖励总览、候选卡面、行囊与装备取舍，同时检查所有可抽卡牌和装备的说明排版。`--window-fit` 检查等比与整倍两种缩放、F11、偏好保存、实际窗口坐标命中及留边点击，需要从图形桌面窗口启动。
 
 以下命令从仓库根目录运行。多人模拟和导出测试会创建隔离工程，默认输出到 `builds/checks/`。PowerShell 脚本支持通过 `-Godot` 或环境变量 `GODOT_BIN` 指定引擎。
 

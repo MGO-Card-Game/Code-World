@@ -49,6 +49,27 @@ const SHEETS := {
 const PORTRAITS := ["foothill", "mountainside", "summit", "camp"]
 const SCENES := {"foothill":"forest", "mountainside":"snow_market", "summit":"observatory", "camp":"campsite"}
 const FOLDER := "res://assets/shop/"
+## 经营场景按所在格的地区整套选取。SCENES 继续保留旅商背景和原分栏插图。
+const MARKETS := {
+	"foothill": {
+		"room": preload("res://assets/shop/forest_counter.png"),
+		"displays": preload("res://assets/shop/displays.png"),
+		"nav": preload("res://assets/shop/forest_nav.png"),
+		"paper": Color("ffe6a9"), "rim": Color("a96629"), "ink": Color("421e12"),
+	},
+	"mountainside": {
+		"room": preload("res://assets/shop/cloud_counter.png"),
+		"displays": preload("res://assets/shop/cloud_displays.png"),
+		"nav": preload("res://assets/shop/cloud_nav.png"),
+		"paper": Color("f0e6cd"), "rim": Color("668d9e"), "ink": Color("152835"),
+	},
+	"summit": {
+		"room": preload("res://assets/shop/star_counter.png"),
+		"displays": preload("res://assets/shop/star_displays.png"),
+		"nav": preload("res://assets/shop/star_nav.png"),
+		"paper": Color("e5dafb"), "rim": Color("b48948"), "ink": Color("29143c"),
+	},
+}
 const UNIQUE_ICONS := {
 	"kingsRing": preload("res://assets/shop/kings_ring.png"),
 	"oniBladeAwakened": preload("res://assets/shop/oni_blade_awakened.png"),
@@ -69,7 +90,7 @@ static func portrait(id: String) -> Texture2D:
 static func region(board: Dictionary, index: int) -> String:
 	var tiles: Array = board.get("tiles", [])
 	var id: String = tiles[index].get("region", "") if index >= 0 and index < tiles.size() else ""
-	return id if SCENES.has(id) else "foothill"
+	return id if MARKETS.has(id) else "foothill"
 
 
 static func backdrop(id: String) -> Texture2D:

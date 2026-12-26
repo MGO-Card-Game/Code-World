@@ -71,6 +71,11 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# 留边不参与点空白收起菜单或取消选点，拖出画布时仍要收到松开事件。
+	if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed \
+			and not get_viewport().get_visible_rect().has_point(event.position):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseMotion:
 		if not event.relative.is_zero_approx():
 			_set_pointer_mode(true)
@@ -154,6 +159,8 @@ func handle_unhandled_key(event: InputEvent) -> bool:
 	if overlay_host.trade_overlay.cancel_edit():
 		return true
 	if overlay_host.equipment_sale.cancel_sale() or overlay_host.hand_overlay.cancel_selection():
+		return true
+	if overlay_host.shop_casino_overlay.counter.market.close_menu():
 		return true
 	if overlay_host.battle_panel.is_visible_in_tree() and overlay_host.battle_panel.close_popups():
 		return true

@@ -158,15 +158,11 @@ func _run_view_cases(main: Node, client: Client, group: String) -> void:
 
 func _test_window_fit(main: Node) -> void:
 	var original := root.size
-	for sample: Array in [
-		[Vector2i(960, 540), Vector2i(960, 540)],
-		[Vector2i(1280, 720), Vector2i(1280, 720)],
-		[Vector2i(1920, 1080), Vector2i(960, 540)],
-		[Vector2i(1936, 1092), Vector2i(968, 546)],
-		[Vector2i(1938, 1094), Vector2i(969, 547)],
-	]:
-		root.size = sample[0]
+	for sample: Vector2i in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1919, 1079),
+			Vector2i(1920, 1080), Vector2i(2560, 1348), Vector2i(3440, 1440), Vector2i(3840, 2160)]:
+		root.size = sample
 		main._process(0.0)
-		_check(root.content_scale_size == sample[1], "每帧按整数缩放更新画布 %s" % sample[0])
+		_check(root.content_scale_size == Vector2i(960, 540) and main.size == Vector2(960, 540)
+			and root.content_scale_aspect == Window.CONTENT_SCALE_ASPECT_KEEP, "固定构图 " + str(sample))
 	root.size = original
 	main._process(0.0)

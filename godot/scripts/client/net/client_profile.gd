@@ -78,6 +78,7 @@ func load_settings() -> Dictionary:
 		"muted": muted, "music_muted": bool(config.get_value("audio", "music_muted", muted)),
 		"mute_unfocused": bool(config.get_value("audio", "mute_unfocused", false)),
 		"fullscreen": bool(config.get_value("display", "fullscreen", false)),
+		"integer_scale": bool(config.get_value("display", "integer_scale", false)),
 	}
 	for key: String in ["master", "music", "sfx"]:
 		var value: Variant = config.get_value("audio", key, 100)
@@ -93,6 +94,7 @@ func save_settings(settings: Dictionary) -> Error:
 	for key: String in ["master", "music", "sfx", "muted", "music_muted", "mute_unfocused"]:
 		config.set_value("audio", key, settings[key])
 	config.set_value("display", "fullscreen", settings.fullscreen)
+	config.set_value("display", "integer_scale", settings.get("integer_scale", false))
 	return config.save(path)
 
 

@@ -1,0 +1,112 @@
+WO44 / WO43  2026-12-26
+Godot 4.8 stable   Windows   125%
+
+[full]
+Architecture: 180 files, 0 violations
+Godot tests: 21214 checks, 0 failed, 0 runtime errors during tests, 0 orphan nodes
+[window]
+F11 mode=3 window=(2560, 1440) canvas=(960, 540)
+F11 mode=0 window=(960, 540) canvas=(960, 540)
+Window: 41 checks
+Scene smoke PASS: , 0 runtime errors, 0 orphan nodes
+[shops]
+Shop UI: 1642 checks, PASS
+Scene smoke PASS: , 0 runtime errors, 0 orphan nodes
+[forge]
+Forge: 133 checks, PASS
+Scene smoke PASS: , 0 runtime errors, 0 orphan nodes
+[hands]
+Hand UI: 229 checks, PASS
+Scene smoke PASS: , 0 runtime errors, 0 orphan nodes
+[map-events]
+Map events: 730 checks, PASS
+Scene smoke PASS: , 0 runtime errors, 0 orphan nodes
+[battle-controls]
+Battle UI battle: 149 checks, PASS
+Scene smoke PASS: , 0 runtime errors, 0 orphan nodes
+[giant-battles]
+Battle UI giants: 451 checks, PASS
+Scene smoke PASS: , 0 runtime errors, 0 orphan nodes
+[pve-rewards]
+PvE rewards: 454 checks, PASS
+Scene smoke PASS: , 0 runtime errors, 0 orphan nodes
+
+[Windows export isolation]
+debug   shop=True   workshop=True
+release   shop=True   workshop=True
+release-dev-tools   shop=True   workshop=True
+release-with-scripts   shop=True   workshop=True
+release-with-scripts-dev-tools   shop=True   workshop=True
+Isolation PASS {"battle":true,"battleUI":true,"blocked":14,"canvas":"(960.0, 540.0)","chineseWrap":true,"debug":false,"devTools":false,"displays":[[0,120],[1,120]],"dragonStrike":true,"eventArt":25,"f3Closed":true,"giants":["frostFang","dragon"],"local":true,"locked":true,"noEntry":true,"output":"(1280, 720)","regionalShops":["mountainside","summit"],"release":true,"scripts":[],"shaders":["battle_landscape","board_shade","impact_flash","map_landscape","trail_surface"],"shop":true,"shopItems":96,"shopMenu":true,"shopScenes":4,"speed":true,"unchanged":true,"version":"4.8-stable (official)","workshop":true}
+Isolation PASS {"battle":true,"battleUI":true,"blocked":14,"canvas":"(960.0, 540.0)","chineseWrap":true,"debug":false,"devTools":false,"displays":[],"dragonStrike":true,"eventArt":25,"f3Closed":true,"giants":["frostFang","dragon"],"local":true,"locked":true,"noEntry":true,"output":"(2560, 1440)","regionalShops":["mountainside","summit"],"release":true,"scripts":[],"shaders":["battle_landscape","board_shade","impact_flash","map_landscape","trail_surface"],"shop":true,"shopItems":96,"shopMenu":true,"shopScenes":4,"speed":true,"unchanged":true,"version":"4.8-stable (official)","workshop":true}
+
+[Screen switching, maximize and restore]
+Current 1 count 2
+0 (2560, 1440) usable=[P: (0, 0), S: (2560, 1380)] DPI 120 scale 1.25
+at 0 final [X: (1.333333, 0.0), Y: (0.0, 1.333333), O: (0.0, 0.0)]
+1 (2560, 1440) usable=[P: (2560, 0), S: (2560, 1380)] DPI 120 scale 1.25
+at 1 final [X: (1.333333, 0.0), Y: (0.0, 1.333333), O: (0.0, 0.0)]
+maximized (2560, 1351) [X: (2.501042, 0.0), Y: (0.0, 2.501852), O: (80.0, 0.0)]
+restored (1280, 720) [X: (1.333333, 0.0), Y: (0.0, 1.333333), O: (0.0, 0.0)]
+Scene smoke PASS: , 0 runtime errors, 0 orphan nodes
+
+[Viewport transforms]
+shop-1280x720-fit [X: (1.333333, 0.0), Y: (0.0, 1.333333), O: (0.0, 0.0)]
+shop-1280x720-pixel [X: (1.0, 0.0), Y: (0.0, 1.0), O: (160.0, 90.0)]
+shop-1919x1079-fit [X: (1.997917, 0.0), Y: (0.0, 1.998148), O: (1.0, 0.0)]
+shop-1919x1079-pixel [X: (1.0, 0.0), Y: (0.0, 1.0), O: (480.0, 270.0)]
+shop-1920x1080-fit [X: (2.0, 0.0), Y: (0.0, 2.0), O: (0.0, 0.0)]
+shop-1920x1080-pixel [X: (2.0, 0.0), Y: (0.0, 2.0), O: (0.0, 0.0)]
+shop-2560x1348-fit [X: (2.495833, 0.0), Y: (0.0, 2.496296), O: (82.0, 0.0)]
+shop-2560x1348-pixel [X: (2.0, 0.0), Y: (0.0, 2.0), O: (320.0, 134.0)]
+shop-2560x1440-fit [X: (2.666667, 0.0), Y: (0.0, 2.666667), O: (0.0, 0.0)]
+shop-2560x1440-pixel [X: (2.0, 0.0), Y: (0.0, 2.0), O: (320.0, 180.0)]
+
+[Physical window vs logical pixel centers]
+Fraction of 960 x 540 samples matching within one RGB level per channel. Board animations can differ by a frame.
+Bars checked in the remaining area. The Windows full-screen capture included two extra rows outside the 1440p client area.
+battle-1280x720-fit 1.0000 bars True
+battle-1280x720-pixel 1.0000 bars True
+battle-1919x1079-fit 1.0000 bars True
+battle-1919x1079-pixel 1.0000 bars True
+battle-1920x1080-fit 1.0000 bars True
+battle-1920x1080-pixel 1.0000 bars True
+battle-2560x1348-fit 1.0000 bars True
+battle-2560x1348-pixel 1.0000 bars True
+battle-2560x1440-fit 1.0000 bars True
+battle-2560x1440-pixel 1.0000 bars True
+board-1280x720-fit 0.9992 bars True
+board-1280x720-pixel 0.9999 bars True
+board-1919x1079-fit 0.9998 bars True
+board-1919x1079-pixel 0.9997 bars True
+board-1920x1080-fit 1.0000 bars True
+board-1920x1080-pixel 0.9993 bars True
+board-2560x1348-fit 1.0000 bars True
+board-2560x1348-pixel 0.9996 bars True
+board-2560x1440-fit 0.9995 bars True
+board-2560x1440-pixel 0.9995 bars True
+forge-1280x720-fit 1.0000 bars True
+forge-1280x720-pixel 1.0000 bars True
+forge-1919x1079-fit 1.0000 bars True
+forge-1919x1079-pixel 1.0000 bars True
+forge-1920x1080-fit 1.0000 bars True
+forge-1920x1080-pixel 1.0000 bars True
+forge-2560x1348-fit 1.0000 bars True
+forge-2560x1348-pixel 1.0000 bars True
+forge-2560x1440-fit 1.0000 bars True
+forge-2560x1440-pixel 1.0000 bars True
+shop-1280x720-fit 1.0000 bars True
+shop-1280x720-pixel 1.0000 bars True
+shop-1919x1079-fit 1.0000 bars True
+shop-1919x1079-pixel 1.0000 bars True
+shop-1920x1080-fit 1.0000 bars True
+shop-1920x1080-pixel 1.0000 bars True
+shop-2560x1348-fit 1.0000 bars True
+shop-2560x1348-pixel 1.0000 bars True
+shop-2560x1440-fit 1.0000 bars True
+shop-2560x1440-pixel 1.0000 bars True
+Verified 40
+
+[Additional forge order layout coverage]
+Smoke 1181 previews. Max lines 2 height 86.0
+Scene smoke PASS: , 0 runtime errors, 0 orphan nodes

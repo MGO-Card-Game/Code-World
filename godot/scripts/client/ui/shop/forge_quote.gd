@@ -69,12 +69,13 @@ func _enhancement(item: Dictionary, rules: Dictionary) -> void:
 	preview = Catalog.enhancement_text(category)
 	if offer.is_empty():
 		if not info.get("canEnhance", true):
-			preview = "%s · 不可强化" % info.name
+			preview = "不可强化"
 			detail = "此武器只能铭刻。可选择符合条件的攻击牌或预言。"
 		elif info.has("evolvedFrom"):
-			preview = "%s · 已满级" % info.name
+			preview = "已满级"
 			detail = "已完成进化，仍可铭刻符合条件的 N、R 或 SR 卷轴。"
 		else:
+			preview = "已强化　" + preview
 			detail = "此装备已强化，无法重复强化。"
 		return
 	action = {"type":"forgeEquipment", "equipmentId":item.instanceId, "operation":"enhance"}

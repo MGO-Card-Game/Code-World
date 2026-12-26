@@ -86,6 +86,11 @@ func run() -> void:
 	_same_ids(equipment, c.equipment.keys(), "装备图集和独立图标")
 	_asset("shop/oni_mask")
 	_asset("shop/oni_dusk")
+	_asset("shop/forge_workshop")
+	_asset("shop/forge_tools")
+	for file in ["forest_counter", "displays", "forest_nav", "cloud_counter", "cloud_displays", "cloud_nav",
+			"star_counter", "star_displays", "star_nav"]:
+		_asset("shop/" + file)
 	for key in ["luckySpear","softArmor","longinusSpear","kingsRing"]:
 		var icon := ShopArt.icon(key)
 		check.call(icon != null and icon.get_size() == Vector2(32, 32) and icon == ShopArt.equipment_icon(key)

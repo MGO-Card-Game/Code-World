@@ -24,11 +24,17 @@ class ActionList extends GridContainer:
 	signal chosen(action: Dictionary)
 	var buttons: Dictionary[String, Button] = {}
 	var locked := false
+	## 自定义热区仍走相同的动作绑定、锁定和焦点处理。
+	var button_factory := Callable()
 
 	func set_action(key: String, label: String, action: Dictionary, unavailable := false, art: Texture2D = null,
 			center_icon := false) -> void:
 		if key not in buttons:
-			var button := Palette.CenteredIconButton.new() if center_icon else Button.new()
+			var button: Button
+			if button_factory.is_valid():
+				button = button_factory.call()
+			else:
+				button = Palette.CenteredIconButton.new() if center_icon else Button.new()
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.add_theme_constant_override("h_separation", 8)

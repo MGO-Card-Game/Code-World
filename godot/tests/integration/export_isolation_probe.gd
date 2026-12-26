@@ -6,6 +6,7 @@ const Pve = preload("res://scripts/shared/rules/pve.gd")
 const Giants = preload("res://scripts/client/ui/battle/giant_arena.gd")
 const EventArt = preload("res://scripts/client/ui/map_event/map_event_art.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
+const Resources = preload("res://scripts/shared/rules/resources.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Tooltip = preload("res://scripts/client/ui/common/scroll_tooltip.gd")
 
@@ -190,5 +191,90 @@ func _verify() -> void:
 		report.shop = shop.is_visible_in_tree() and shop.options.buttons["offer-0"].disabled \
 			and client.room.state.players[client.room.seat].gold == 10
 	valid = valid and report.shop and report.shopMenu
+	report.regionalShops = []
+	for region: String in ["mountainside", "summit"]:
+		if await _check_market(main, client, region):
+			report.regionalShops.append(region)
+	valid = valid and report.regionalShops.size() == 2
+	report.workshop = await _check_workshop(main, client)
+	valid = valid and report.workshop
+	if DisplayServer.get_name() != "headless":
+		report.displays = []
+		var window := get_window()
+		var original := window.current_screen
+		if window.mode == Window.MODE_WINDOWED:
+			for index in DisplayServer.get_screen_count():
+				window.current_screen = index
+				await get_tree().process_frame
+				await get_tree().process_frame
+				report.displays.append([window.current_screen, DisplayServer.screen_get_dpi(index)])
+				valid = valid and window.current_screen == index and main.size == Vector2(960, 540)
+			window.current_screen = original
+		report.output = str(window.size)
+		report.canvas = str(main.size)
+		valid = valid and main.size == Vector2(960, 540)
 	print("Isolation %s %s" % ["PASS" if valid else "FAIL", JSON.stringify(report)])
 	get_tree().quit(0 if valid else 1)
+
+
+## 导出包中也要按实际格子加载店景、陈列台和按钮，并能从店主菜单回到可买的同一货架。
+func _check_market(main, client, region: String) -> bool:
+	client.start_local_game(10)
+	main._skip_playback()
+	var state: Dictionary = client._local_host._game._state
+	var hero: Dictionary = state.players[state.activePlayerId]
+	for tile: Dictionary in state.map.tiles:
+		if tile.type == "shop" and tile.region == region:
+			hero.position = tile.id - 1
+			hero.forcedMovementRoll = 1
+			hero.gold = 850
+			break
+	client._publish_local_room()
+	client.dispatch({"type":"rollMovement"})
+	main._skip_playback()
+	await get_tree().process_frame
+	var shop = main.shop_casino_overlay
+	var theme: Dictionary = ShopArt.MARKETS[region]
+	if not shop.is_visible_in_tree() or shop.counter.place != region or shop.scenery.picture != theme.room \
+			or theme.displays.get_size() != Vector2(288, 128) or theme.nav.get_size() != Vector2(78, 72) \
+			or shop.options.buttons.size() != 6 or not shop.counter.market.merchant.is_visible_in_tree():
+		return false
+	shop.counter.market.merchant.pressed.emit()
+	if not shop.counter.sell.is_visible_in_tree() or not shop.counter.market.close_menu():
+		return false
+	var price: int = client.room.state.phase.shop.offers[0].price
+	shop.options.buttons["offer-0"].pressed.emit()
+	main._skip_playback()
+	return shop.is_visible_in_tree() and shop.options.buttons["offer-0"].disabled \
+		and client.room.state.players[client.room.seat].gold == 850 - price
+
+
+## 真实导出资源中验证新工具、等比视口和一次完整的选材与铭刻。
+func _check_workshop(main, client) -> bool:
+	var window := get_window()
+	if window.content_scale_size != Vector2i(960, 540) or window.content_scale_aspect != Window.CONTENT_SCALE_ASPECT_KEEP:
+		return false
+	client.start_local_game(59)
+	var game = client._local_host._game
+	var hero: Dictionary = game._state.players[client.room.seat]
+	hero.gold = 240
+	hero.scrolls.clear()
+	Resources.grant_equipment(game._state, hero, game._data, "echoBlade")
+	Resources.grant_scroll(game._state, hero, game._data, "precision")
+	client._publish_local_room()
+	main._skip_playback()
+	client.dispatch({"type":"rollMovement"})
+	main._skip_playback()
+	await get_tree().process_frame
+	var forge = main.overlay_host.forge_overlay
+	if not forge.is_visible_in_tree() or forge.BACKDROP.get_size() != Vector2(480, 270) \
+			or forge.Fixtures.Tools.get_size() != Vector2(128, 64) or forge.inscribe.disabled:
+		return false
+	forge.inscribe.pressed.emit()
+	if not forge.preview.text.contains("精准卷轴") or not forge.balance.text.contains("160"):
+		return false
+	forge.submit.pressed.emit()
+	main._skip_playback()
+	var after: Dictionary = client.room.state.players[client.room.seat]
+	return after.gold == 160 and after.scrolls.is_empty() and after.equipment.front().get("inscription") == "precision" \
+		and not forge.submit.visible and forge.stage.is_visible_in_tree()

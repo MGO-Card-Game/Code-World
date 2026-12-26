@@ -3,17 +3,13 @@ extends RefCounted
 const SMALL_WINDOW := Vector2i(960, 540)
 
 
-## The canvas is drawn at low resolution and scaled by a whole number. Godot keeps the
-## base size and letterboxes the remainder, so grow the canvas to cover the window.
-static func fill(window: Window) -> void:
-	var base := Vector2i(
-		ProjectSettings.get_setting("display/window/size/viewport_width"),
-		ProjectSettings.get_setting("display/window/size/viewport_height"),
-	)
-	var factor := maxi(1, mini(window.size.x / base.x, window.size.y / base.y))
-	var canvas := (window.size / factor).max(base)
-	if window.content_scale_size != canvas:
-		window.content_scale_size = canvas
+## 引擎统一缩放整个视口并映射输入。小于 1× 时整数模式会裁掉右下角，暂时允许缩小。
+static func apply_scaling(window: Window, integer_scale: bool) -> void:
+	var size := window.size
+	var use_integer := integer_scale and size.x >= SMALL_WINDOW.x and size.y >= SMALL_WINDOW.y
+	var stretch := Window.CONTENT_SCALE_STRETCH_INTEGER if use_integer else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
+	if window.content_scale_stretch != stretch:
+		window.content_scale_stretch = stretch
 
 
 ## The default window is 1920×1080 (2×); screens that cannot hold it start at 1×.
@@ -34,4 +30,3 @@ static func fullscreen(window: Window) -> bool:
 static func set_fullscreen(window: Window, enabled: bool) -> void:
 	if fullscreen(window) != enabled:
 		window.mode = Window.MODE_FULLSCREEN if enabled else Window.MODE_WINDOWED
-		fill(window)

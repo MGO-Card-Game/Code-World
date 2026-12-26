@@ -1,7 +1,7 @@
 extends Control
 
 ## 按钮负责焦点、按压、禁用和读屏。此层只画货架或旅商的商品，价格和效果来自同一条记录。
-const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
+const Display = preload("res://scripts/client/ui/shop/market_display.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
@@ -19,6 +19,9 @@ var effect := ""
 var cost := 0
 var price_note := ""
 var sold := false
+var display := -1
+var region := "foothill"
+var stock_type := ""
 var hand_full := false
 var art: Texture2D
 var tint := Palette.GOLD
@@ -28,7 +31,6 @@ var previewed := false:
 			previewed = value
 			queue_redraw()
 var _compact := false
-var _camp := false
 var _concealed := false
 
 
@@ -46,8 +48,10 @@ func _init(host: Button) -> void:
 	button.draw.connect(queue_redraw)
 
 
-func show_offer(offer: Dictionary, gold: int, mine: bool, full := false) -> void:
+func show_offer(offer: Dictionary, gold: int, mine: bool, full := false, market := "foothill") -> void:
+	region = market
 	var stock: Dictionary = offer.stock
+	stock_type = stock.type
 	hand_full = mine and full and stock.type == "scroll"
 	cost = int(offer.price)
 	sold = offer.get("sold", false)
@@ -75,6 +79,7 @@ func show_offer(offer: Dictionary, gold: int, mine: bool, full := false) -> void
 			art = Art.icon(stock.option)
 			if art == null:
 				art = Sprites.scaled("star", 48)
+	display = Display.category(self)
 	caption = info.get("name", "一张卷轴" if _concealed else category)
 	rarity = info.get("rarity", "")
 	button.tooltip_text = Catalog.detail_text(info) if info.has("descriptionBlocks") else ""
@@ -94,7 +99,7 @@ func show_offer(offer: Dictionary, gold: int, mine: bool, full := false) -> void
 
 
 func show_supply(scroll: bool, player: Dictionary, compact: bool, full := false) -> void:
-	_camp = true
+	display = -1
 	hand_full = scroll and full
 	button.tooltip_text = ""
 	_compact = compact
@@ -132,50 +137,18 @@ func _set_button(label: String, height: int, unavailable: bool) -> void:
 func _draw() -> void:
 	var active := button.is_hovered() or button.has_focus(true)
 	var pressed := button.button_pressed and not button.disabled
+	if display >= 0:
+		Display.draw(self, pressed)
+		return
 	var line := tint.darkened(0.3 if not active else 0.0)
 	var fill := Palette.WOOD_INSET.lerp(tint, 0.08 if not active else 0.20)
 	if pressed:
 		fill = Palette.WOOD
-	if sold:
-		fill = Palette.BUTTON_DISABLED_BG
-		line = Palette.BUTTON_DISABLED_BORDER
 	draw_style_box(Palette.pixel_box(fill, line, 0), Rect2(Vector2.ZERO, size))
 	draw_rect(Rect2(6, 5, size.x - 12, 2), Color(line, 0.28))
-	if previewed or (_camp and active):
+	if active:
 		_draw_corners(Palette.GOLD_BRIGHT)
-	if _camp:
-		_draw_supply(pressed)
-	else:
-		_draw_offer(pressed)
-
-
-func _draw_offer(pressed: bool) -> void:
-	var center := floorf(size.x * 0.5)
-	var at := Vector2(center, 42 + (2 if pressed else 0))
-	var ink := Palette.MUTED if sold else tint
-	var tag: String = {"明牌卷轴":"卷轴", "永久成长":"成长"}.get(category, category)
-	_text(tag, 12, 11, ink)
-	RarityMark.draw_top(self, rarity)
-	if _concealed:
-		var back := Sprites.SCROLL_BACK_SMALL
-		draw_texture(back, at - back.get_size() * 0.5, Palette.CARD_UNUSABLE_TINT if sold else Color.WHITE)
-	elif art != null:
-		if not sold:
-			_light(at)
-		var side := art.get_width() * maxi(1, 64 / art.get_width())
-		draw_texture_rect(art, Rect2(at - Vector2.ONE * (side / 2), Vector2.ONE * side), false,
-			Palette.CARD_UNUSABLE_TINT if sold else Color.WHITE)
-	_text(caption, center, 78, Palette.MUTED if sold else Palette.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	if previewed:
-		for i in range(4):
-			draw_rect(Rect2(8 + 2 * i, 46 + 2 * i, 2, 14 - 4 * i), Palette.GOLD_BRIGHT)
-	var strip := Rect2(6, size.y - 30, size.x - 12, 24)
-	draw_rect(strip, Color(Palette.INK, 0.62))
-	draw_rect(Rect2(strip.position, Vector2(strip.size.x, 1)), Color(ink, 0.35))
-	if sold:
-		_text("已售罄", center, size.y - 24, Palette.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	else:
-		_draw_price(center, size.y - 24)
+	_draw_supply(pressed)
 
 
 func _draw_supply(pressed: bool) -> void:

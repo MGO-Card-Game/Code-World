@@ -30,6 +30,8 @@
 | [WO38 · PvE 胜利场景插画](work-orders/wo38-victory-scenery.md) | 暂缓 | 保留方案 A 的山脚、山腰和峰顶场景设计。当前使用[方案 B 的居中布局](work-orders/reference/wo37/elite-960x540.png)。 | 恢复后先用山脚构图稿对照两行和四行奖励。 |
 | [WO39 · 像素界面质感重构与去模板化](work-orders/wo39-ui-craft-redesign.md) | 阶段 1～5 已实现，视觉细节待收尾 | 方案 A 统一像素图集 `ui_kit.png`（[旅者手账](work-orders/reference/wo39/after-traveler-dossier.png)、[首领图鉴](work-orders/reference/wo39/after-boss-bestiary.png)、[结束回合与地图](work-orders/reference/wo39/after-map-hud.png)、[交易台](work-orders/reference/wo39/after-trade.png)、[赌场转盘](work-orders/reference/wo39/after-casino-wheel.png)）。交易误触、霜牙半血刻度和残血显示已修复。[档案属性区](work-orders/wo39-ui-craft-redesign.md#档案属性区复测)改用无内框排版和六边形面数标记，18,354 项完整回归通过。 | [视觉待办](work-orders/wo39-ui-craft-redesign.md#待打磨的视觉细节)及真人试玩反馈。[WPF 启动器](../launcher/src/Window.xaml)留待 WO17 发行前另评。 |
 | [WO41 · 现有怪物新增特性](work-orders/wo41-existing-monster-traits.md) | 待实施 | 史莱姆「分裂」与荆背野猪「针刺后背」的触发次数、伤害来源与同归于尽口径已确认。 | 按[已确认口径](work-orders/wo41-existing-monster-traits.md#6-已确认口径记录)补齐战斗时点、数据与回归测试。 |
+| [WO43 · 沉浸式经营场景重构](work-orders/wo43-immersive-shops.md) | 阶段 1～3 已完成 | [三地商栈](work-orders/reference/wo43/markets-demo.mp4)已能直接选购。新[雪岭铁匠铺](work-orders/wo43-immersive-shops.md#阶段-3-铁匠铺)支持挂架换件、强化、选材铭刻与点铁匠回收。[23 秒实机](work-orders/reference/wo43/forge-demo.mp4) | [阶段 4](work-orders/wo43-immersive-shops.md#阶段-4-旅商补给) 旅商补给。 |
+| [WO44 · 全局分辨率与像素缩放](work-orders/wo44-resolution-and-scaling.md) | 已实施，跨 DPI 复测待补 | 固定 960×540 构图，默认等比居中，可选[整数倍缩放](work-orders/reference/wo44/integer-scaling.png)。[实机对照](work-orders/wo44-resolution-and-scaling.md#实机结果)覆盖 40 组画面，Windows 导出包通过双屏 125% 缩放和全屏验证。 | 补测 100%、150% 及不同 DPI 显示器之间的切换。 |
 
 ## 当前架构
 

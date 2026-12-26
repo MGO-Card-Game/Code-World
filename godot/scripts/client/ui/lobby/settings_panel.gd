@@ -8,7 +8,7 @@ signal preview_requested
 
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const CHANNELS := {"master": "总音量", "music": "音乐", "sfx": "音效"}
-const SWITCHES := {"fullscreen": "全屏显示", "mute_unfocused": "窗口失焦时静音"}
+const SWITCHES := {"fullscreen": "全屏显示", "integer_scale": "整数倍缩放", "mute_unfocused": "窗口失焦时静音"}
 
 var frame := PanelContainer.new()
 var sliders: Dictionary[String, HSlider] = {}
@@ -146,6 +146,8 @@ func _switch_row(column: VBoxContainer, key: String) -> void:
 	row.add_child(_label(SWITCHES[key], Palette.TEXT))
 	if key == "fullscreen":
 		row.add_child(_label("F11", Palette.MUTED))
+	elif key == "integer_scale":
+		row.add_child(_label("像素等宽，画面可能留边", Palette.MUTED))
 	row.add_spacer(false)
 	var button := Button.new()
 	button.toggle_mode = true

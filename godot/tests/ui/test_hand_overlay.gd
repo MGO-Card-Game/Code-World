@@ -28,6 +28,10 @@ func run() -> void:
 		await _camp()
 		for place in ["shop", "start", "forge"]:
 			await _equipment_sale(place)
+		if canvas.x == 960:
+			for region: String in ["mountainside", "summit"]:
+				await _sales(region)
+				await _equipment_sale("shop", region)
 	window.size = original
 	main._process(0.0)
 	main.set_process(processing)
@@ -206,19 +210,27 @@ func _batch() -> void:
 	main._on_leave_room()
 
 
-func _sales() -> void:
+func _sales(region := "foothill") -> void:
 	_start()
+	var prefix := "" if region == "foothill" else region + "-"
 	var state := game._state
 	var hero: Dictionary = state.players[client.room.seat]
-	hero.gold = 180
+	var initial := 180 if region == "foothill" else 400
+	hero.gold = initial
 	_fill(hero, 20)
+	if region != "foothill":
+		var tile: Dictionary = state.map.tiles.filter(func(t): return t.type == "shop" and t.region == region).front()
+		hero.position = tile.id - 1
+		hero.forcedMovementRoll = 1
+		main.board.reset_selection()
 	var ids: Array = hero.scrolls.map(func(c): return c.instanceId)
 	await _refresh()
 	await _click(main.router.movement_die)
 	var shop = main.shop_casino_overlay
-	check.call(shop.counter.sell.is_visible_in_tree() and shop.options.buttons["offer-0"].disabled
+	check.call(shop.counter.place == region and shop.counter.market.merchant.is_visible_in_tree() and shop.options.buttons["offer-0"].disabled
 		and shop.counter.balance_hint.text.contains("手牌已满"), "商栈满手时只拦截卷轴购买")
-	await _shot("shelf")
+	await _shot(prefix + "shelf")
+	await _click(shop.counter.market.merchant)
 	await _click(shop.counter.sell)
 	if not panel.is_visible_in_tree():
 		check.call(false, "未打开出售面板")
@@ -231,18 +243,18 @@ func _sales() -> void:
 	await _click(panel.buttons[ids[7]])
 	_refresh_same()
 	await _settle()
-	check.call(panel.summary.text.contains("85 金币") and panel._hint.text.contains("265") and panel.buttons[ids[2]].button_pressed,
+	check.call(panel.summary.text.contains("85 金币") and panel._hint.text.contains(str(initial + 85)) and panel.buttons[ids[2]].button_pressed,
 		"四档回收合计与到账预览，刷新保留选择")
-	await _shot("sale")
+	await _shot(prefix + "sale")
 	var first_button := panel.confirm.get_global_rect()
 	await _click(panel.confirm)
 	check.call(panel._review and panel.back.has_focus() and panel.summary.text.contains("SR × 1、PR × 1")
 		and panel.confirm.text.contains("+85 金币")
 		and panel.confirm.accessibility_description.contains("无法撤销")
 		and panel.confirm.accessibility_description.contains(panel.buttons[ids[7]].card_name)
-		and not first_button.intersects(panel.confirm.get_global_rect()) and game._state.players[hero.id].gold == 180,
+		and not first_button.intersects(panel.confirm.get_global_rect()) and game._state.players[hero.id].gold == initial,
 		"稀有牌列明张数，二次确认按钮避开原点击位置，默认聚焦返回")
-	await _shot("confirm")
+	await _shot(prefix + "confirm")
 	_key(KEY_ESCAPE)
 	await _settle()
 	check.call(panel.visible and not panel._review and panel._selected.size() == 4, "取消稀有确认保留草稿")
@@ -254,27 +266,33 @@ func _sales() -> void:
 	main._process(0.12 / main._presentation_rate)
 	await _settle()
 	check.call(shop.scenery.playing() and shop.scenery.amount.text.contains("+85 金币")
-		and shop.scenery.note.text == "180  →  265", "出售到账显示正值和原余额")
+		and shop.scenery.note.text == "%d  →  %d" % [initial, initial + 85]
+		and shop.scenery.place == region, "出售到账显示正值和原余额 " + region)
 	check.call(_cue_matches(main.playback.queue.current_event().id, &"sell", main.audio.event_audio.SELL),
 		"批量卖出卷轴时使用卖出声")
-	await _shot("paid")
+	await _shot(prefix + "paid")
 	main._skip_playback()
 	await _settle()
 	var after: Dictionary = game._state.players[hero.id]
-	check.call(not panel.visible and shop.visible and after.gold == 265 and after.scrolls.size() == 16
+	check.call(not panel.visible and shop.visible and not shop.counter.market.menu.visible and after.gold == initial + 85 and after.scrolls.size() == 16
 		and not shop.options.buttons["offer-0"].disabled and not game._state.phase.shop.offers[0].get("sold", false),
 		"批量到账一次，货架原样恢复，空出位置后可购买")
+	await _click(shop.counter.market.merchant)
 	await _click(shop.counter.sell)
 	await _click(panel.buttons[ids[1]])
 	_key(KEY_ESCAPE)
 	await _settle()
-	check.call(not panel.visible and shop.visible and game._state.players[hero.id].gold == 265, "取消出售不改变手牌和余额")
+	check.call(not panel.visible and shop.visible and game._state.players[hero.id].gold == initial + 85, "取消出售不改变手牌和余额")
+	check.call(shop.counter.sell.has_focus(), "取消出售后回到店主菜单")
+	_key(KEY_ESCAPE)
+	await _settle()
 	await _click(shop.leave_shop)
 	main._on_leave_room()
 
 
-func _equipment_sale(place: String) -> void:
+func _equipment_sale(place: String, region := "foothill") -> void:
 	_start()
+	var label := place if region == "foothill" else region
 	var state := game._state
 	var hero: Dictionary = state.players[client.room.seat]
 	hero.gold = 180
@@ -284,7 +302,7 @@ func _equipment_sale(place: String) -> void:
 		if kind == "oniBladeAwakened":
 			item.inscription = "might"
 		Resources.apply_equipment_stats(state, hero, item, game._data)
-	var tile: Dictionary = state.map.tiles.filter(func(t): return t.type == place).front()
+	var tile: Dictionary = state.map.tiles.filter(func(t): return t.type == place and (place != "shop" or t.region == region)).front()
 	hero.position = tile.id
 	Tiles.resolve_tile(state, tile, false, game._data)
 	await _refresh()
@@ -294,9 +312,11 @@ func _equipment_sale(place: String) -> void:
 	var entry: Button = forge.recycle if place == "forge" else shop.counter.recycle
 	if place == "start":
 		await _click(main.router.camp_shop)
+	elif place == "shop":
+		await _click(shop.counter.market.merchant)
 	check.call(entry.is_visible_in_tree() and not entry.disabled and main.get_global_rect().encloses(entry.get_global_rect()),
 		place + " 可从柜台打开装备回收")
-	await _shot("equipment-" + place)
+	await _shot("equipment-" + label)
 	await _click(entry)
 	if not sale.is_visible_in_tree():
 		check.call(false, place + " 回收面板未打开")
@@ -313,7 +333,7 @@ func _equipment_sale(place: String) -> void:
 	check.call(sale.confirm.text.contains("里·鬼切") and sale.confirm.accessibility_description.contains("铭刻「力量卷轴」")
 		and sale.confirm.accessibility_description.contains("强化") and sale.confirm.accessibility_description.contains("无法撤销")
 		and not sale.confirm.accessibility_description.contains("湖中女神"), "确认回收前只读出当前装备会失去的加成")
-	await _shot("equipment-quote-" + place)
+	await _shot("equipment-quote-" + label)
 	await _click(sale.slots.get_child(1))
 	check.call(sale.delta.text.contains("移动 2D4 → 2D6"), "回收龟壳后可恢复移动骰面")
 	check.call(not sale.confirm.accessibility_description.contains("强化") and not sale.confirm.text.contains("里·鬼切"),
@@ -329,7 +349,7 @@ func _equipment_sale(place: String) -> void:
 	await _settle()
 	check.call(second.amount == price and second.button_pressed and sale.delta.text.contains("28/28 → 24/24")
 		and sale.confirm.text.contains("+%d 金币" % price), "重开和重复广播保持报价，预览扣除生命上限")
-	await _shot("equipment-remove-" + place)
+	await _shot("equipment-remove-" + label)
 	main._on_decision_request_pending(true)
 	check.call(sale.confirm.disabled and sale.back.disabled and second.disabled, "等待房主确认时锁定选择")
 	_key(KEY_ESCAPE)
@@ -350,7 +370,11 @@ func _equipment_sale(place: String) -> void:
 	main._skip_playback()
 	await _settle()
 	var after: Dictionary = game._state.players[hero.id]
-	check.call(entry.is_visible_in_tree() and not sale.visible and after.gold == 180 + price and after.equipment.size() == 4
+	var returned := entry.is_visible_in_tree()
+	if place == "shop":
+		returned = shop.counter.market.merchant.is_visible_in_tree() and not shop.counter.market.menu.visible \
+			and shop.scenery.place == region and shop.counter.place == region
+	check.call(returned and not sale.visible and after.gold == 180 + price and after.equipment.size() == 4
 		and after.hp == 24 and after.equipment.back().instanceId == "3", place + " 回收后返回原柜台，实收与预览一致")
 	if place == "forge":
 		await _click(forge.slots.get_child(1))

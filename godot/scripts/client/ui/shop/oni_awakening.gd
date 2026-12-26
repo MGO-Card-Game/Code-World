@@ -11,14 +11,12 @@ const CUT := Vector2(0.758, -0.652)
 
 
 static func draw_reveal(canvas: Control, blade: Texture2D, t: float) -> void:
-	var bounds := Rect2(Vector2.ZERO, canvas.size)
 	var backdrop := DUSK.get_size() * 2
 	var corner := ((canvas.size - backdrop) * 0.5).round()
 	var center := corner + Vector2(288, 102)
 	var flash := 1.0 - smoothstep(0.0, 0.16, t)
-	canvas.draw_rect(bounds, EDGE)
-	canvas.draw_texture_rect(DUSK, Rect2(corner, backdrop), false)
-	canvas.draw_rect(bounds, Color("200c26", 0.56 * (1.0 - smoothstep(0.31, 0.58, t))))
+	if t < 1.0:
+		_dusk(canvas, corner, backdrop, t)
 	_embers(canvas, center, t)
 	_halo(canvas, center, t)
 	if t < 0.63:
@@ -28,8 +26,28 @@ static func draw_reveal(canvas: Control, blade: Texture2D, t: float) -> void:
 	if t > 0.30 and t < 0.61:
 		_slash(canvas, center, (t - 0.30) / 0.31)
 	if flash > 0:
-		canvas.draw_rect(bounds, Color("ff793a", flash * 0.48))
 		_glint(canvas, center, 136 * flash)
+
+
+## 夕照从砧面上方浮现，边缘渐隐，保留两侧炉火与铁匠。
+static func _dusk(canvas: Control, corner: Vector2, extent: Vector2, t: float) -> void:
+	var xs := [0, 100, int(extent.x) - 100, int(extent.x)]
+	var ys := [0, 40, int(extent.y) - 40, int(extent.y)]
+	var ink := Color("816388").lerp(Color.WHITE, smoothstep(0.31, 0.58, t))
+	ink.a = 1.0 - smoothstep(0.76, 1.0, t)
+	for x in 3:
+		for y in 3:
+			var points := PackedVector2Array()
+			var uvs := PackedVector2Array()
+			var colors := PackedColorArray()
+			for step: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.ONE, Vector2i.DOWN]:
+				var i := x + step.x
+				var j := y + step.y
+				var pos := Vector2(xs[i], ys[j])
+				points.append(corner + pos)
+				uvs.append(pos / extent)
+				colors.append(ink if i in [1, 2] and j in [1, 2] else Color(ink, 0))
+			canvas.draw_primitive(points, colors, uvs, DUSK)
 
 
 static func _mask(canvas: Control, center: Vector2, t: float) -> void:

@@ -125,6 +125,13 @@ class PixelChecks(unittest.TestCase):
     def test_other_atlases(self):
         for name, box, expected in (
             ("shop/items.png", (0, 288, 32, 320), "empty cell 90"),
+            ("shop/displays.png", (192, 64, 288, 128), "empty cell 5"),
+            ("shop/cloud_displays.png", (0, 0, 96, 64), "empty cell 0"),
+            ("shop/star_displays.png", (96, 64, 192, 128), "empty cell 4"),
+            ("shop/forest_nav.png", (0, 36, 78, 72), "empty cell 1"),
+            ("shop/forge_tools.png", (64, 0, 128, 64), "empty cell 1"),
+            ("shop/cloud_nav.png", (0, 0, 78, 36), "empty cell 0"),
+            ("shop/star_nav.png", (0, 36, 78, 72), "empty cell 1"),
             ("fonts/invite-code.png", (93, 64, 124, 96), "empty cell 35"),
             ("lobby/campfire.png", (56, 0, 84, 28), "empty cell 2"),
             ("sprites/d20.png", (176, 0, 200, 24), "missing 24px die"),
@@ -138,6 +145,10 @@ class PixelChecks(unittest.TestCase):
         image = self.load(name)
         image.putpixel((0, 0), (255, 0, 0, 255))
         self.rejects(name, image, "unequal art pixels")
+        name = "scrolls/duel.png"
+        image = self.load(name)
+        image.paste(image.crop((0, 0, 64, 64)), (64, 0))
+        self.rejects(name, image, "duplicate cell 1")
 
     def test_generator_preserves_grid(self):
         sheet = art.rewards(self.load("rewards/items.png"))

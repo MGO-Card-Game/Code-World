@@ -7,18 +7,17 @@ const Quote = preload("res://scripts/client/ui/shop/forge_quote.gd")
 const Forge = preload("res://scripts/shared/rules/forge.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Stage = preload("res://scripts/client/ui/shop/forge_stage.gd")
-const BACKDROP = preload("res://assets/shop/forge.png")
-const SMITH = preload("res://assets/shop/mountainside.png")
-const CATEGORIES := {"weapon": "武器", "armor": "防具", "shoes": "鞋具"}
+const Fixtures = preload("res://scripts/client/ui/shop/forge_fixtures.gd")
+const BACKDROP = preload("res://assets/shop/forge_workshop.png")
 const PAGE_SIZE := 3
 
-var portrait := TextureRect.new()
-var speech := Label.new()
+var recycle := Fixtures.Smith.new()
+var speech := recycle.bubble
 var wallet := Label.new()
 var slots := HBoxContainer.new()
-var enhance := Button.new()
-var inscribe := Button.new()
-var materials := HBoxContainer.new()
+var enhance := Fixtures.Tool.new(false)
+var inscribe := Fixtures.Tool.new(true)
+var materials := Control.new()
 var previous := Button.new()
 var following := Button.new()
 var preview := Label.new()
@@ -26,9 +25,13 @@ var detail := Label.new()
 var balance := Label.new()
 var submit := Button.new()
 var leave := Button.new()
-var recycle := Button.new()
 var stage := Stage.new()
-var _tabs := HBoxContainer.new()
+var _room := Control.new()
+var _beam := Palette.wood_panel(6)
+var _tools := Control.new()
+var _heading := Label.new()
+var _line := HBoxContainer.new()
+var _copy := VBoxContainer.new()
 var _description := Label.new()
 var _panel := PanelContainer.new()
 var _pickers: Array[Button] = []
@@ -42,196 +45,138 @@ var _locked := false
 var _selected := ""
 var _engraving := false
 var _overwriting := false
+var _elapsed := 0.0
+var presentation_rate := 1.0
 var _index := 0
 var _action := {}
 var _revealed := false
-var _frame := Palette.panel_style(Palette.BORDER_WARM)
-
-
-class Slot extends Button:
-	const Modal = preload("res://scripts/client/ui/common/phase_modal.gd")
-	var item := {}
-	var category: String
-
-	func _init(key: String) -> void:
-		category = key
-		custom_minimum_size = Vector2(0, 104)
-		size_flags_horizontal = SIZE_EXPAND_FILL
-		Palette.style_tab_button(self)
-		mouse_default_cursor_shape = CURSOR_POINTING_HAND
-
-	func show_item(gear: Dictionary, selected: bool, locked: bool) -> void:
-		item = gear
-		disabled = gear.is_empty() or locked
-		set_pressed_no_signal(selected)
-		var info := {} if item.is_empty() else Catalog.equipped_info(item)
-		accessibility_name = CATEGORIES[category] + " · " + ("未装备" if gear.is_empty() else info.name + " · " + info.rarity)
-		tooltip_text = "" if item.is_empty() else Modal.item_tooltip(info)
-		accessibility_description = tooltip_text
-		queue_redraw()
-
-	func _draw() -> void:
-		var rect := Rect2(Vector2.ZERO, size)
-		if item.is_empty():
-			draw_style_box(Palette.socket_box(0), rect)
-			draw_string(Palette.FONT, Vector2(10, 18), CATEGORIES[category], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
-			var ghost := Sprites.equipment_icon(category)
-			draw_texture(ghost, ((size - ghost.get_size()) * 0.5).floor(), Color(Color.WHITE, 0.32))
-			draw_string(Palette.FONT, Vector2(0, size.y - 11), "未装备", HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.MUTED)
-			return
-		var info := Catalog.equipped_info(item)
-		var fill: Color = Palette.RARITY_LINE[info.rarity]
-		var ground: Color = Palette.RARITY_GROUND.get(info.rarity, Palette.WOOD_INSET)
-		draw_rect(rect.grow(-3), Palette.WOOD_INSET.lerp(ground, 0.24 if not button_pressed else 0.36))
-		draw_rect(Rect2(4, 4, size.x - 8, 2), Color(fill, 0.3))
-		draw_string(Palette.FONT, Vector2(10, 18), CATEGORIES[category], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
-		RarityMark.draw_top(self, info.rarity)
-		draw_texture_rect(Art.equipment_icon(item.kind), Rect2(floorf(size.x / 2) - 32, 17, 64, 64), false)
-		if info.get("forged", false):
-			draw_texture(Sprites.FORGED, Vector2(size.x - 22, 65))
-		draw_string(Palette.FONT, Vector2(0, size.y - 11), info.name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, fill)
 
 
 func _ready() -> void:
+	visibility_changed.connect(func() -> void: set_process(is_visible_in_tree()))
+	set_process(is_visible_in_tree())
 	texture_filter = TEXTURE_FILTER_NEAREST
-	get_parent_control().resized.connect(queue_redraw)
-	custom_minimum_size = Vector2(900, 456)
-	var border := StyleBoxEmpty.new()
-	border.set_content_margin_all(16)
-	add_theme_stylebox_override("panel", border)
-	var layout := HBoxContainer.new()
-	layout.add_theme_constant_override("separation", 18)
-	add_child(layout)
-	_portrait(layout)
-	column.reparent(layout, false)
-	column.size_flags_horizontal = SIZE_EXPAND_FILL
-	title.hide()
-	body_scroll.hide()
-	divider.hide()
-	emblem.texture = Sprites.scaled("hammer", 24)
-	kicker.text = "雪岭铁匠铺"
-	kicker.add_theme_font_size_override("font_size", 24)
-	header.add_child(Sprites.icon(Art.icon("purse")))
-	wallet.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-	wallet.add_theme_font_size_override("font_size", 24)
-	header.add_child(wallet)
-	header.move_child(minimize, -1)
+	accessibility_name = "雪岭铁匠铺"
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	column.hide()
+	add_child(_room)
+	_place(recycle, Rect2(40, 24, 328, 350))
+	_place(stage, Rect2(192, 78, 576, 220))
 	_build_slots()
 	_build_preview()
 	_build_footer()
+	var purse := PanelContainer.new()
+	purse.add_theme_stylebox_override("panel", Palette.wood_panel(10))
+	_place(purse, Rect2(12, 12, 0, 0))
+	var line := HBoxContainer.new()
+	purse.add_child(line)
+	line.add_theme_constant_override("separation", 8)
+	line.add_child(Sprites.icon(Art.icon("purse")))
+	wallet.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+	wallet.add_theme_font_size_override("font_size", 24)
+	line.add_child(wallet)
+	minimize.reparent(_room, false)
+	minimize.position = Vector2(780, 12)
+	minimize.size = Vector2(74, 32)
+
+
+func _place(control: Control, rect: Rect2) -> void:
+	_room.add_child(control)
+	control.position = rect.position
+	control.size = rect.size
 
 
 func _build_slots() -> void:
-	column.add_child(slots)
-	slots.add_theme_constant_override("separation", 8)
-	for key: String in CATEGORIES:
-		var slot := Slot.new(key)
+	_place(slots, Rect2(652, 80, 288, 144))
+	slots.add_theme_constant_override("separation", 6)
+	for key: String in Fixtures.CATEGORIES:
+		var slot := Fixtures.Slot.new(key)
 		slots.add_child(slot)
 		slot.pressed.connect(_select.bind(key))
-	column.add_child(_description)
-	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_description.custom_minimum_size.y = 44
-	_description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	column.add_child(_tabs)
-	_tabs.add_theme_constant_override("separation", 8)
+	_place(_tools, Rect2(188, 310, 552, 136))
 	for button in [enhance, inscribe]:
-		Palette.style_tab_button(button)
-		button.custom_minimum_size.y = 32
-		button.size_flags_horizontal = SIZE_EXPAND_FILL
-		_tabs.add_child(button)
+		_tools.add_child(button)
+		button.size = Vector2(128, 134)
 		button.pressed.connect(_mode.bind(button == inscribe))
-	enhance.text = "强化"
+	inscribe.position.x = 424
+	_place(materials, Rect2(748, 235, 200, 202))
+	_material_buttons()
 
 
 func _build_preview() -> void:
-	column.add_child(stage)
-	_panel.size_flags_vertical = SIZE_EXPAND_FILL
-	_panel.add_theme_stylebox_override("panel", Palette.inset_panel(9))
-	column.add_child(_panel)
-	var copy := VBoxContainer.new()
-	copy.alignment = BoxContainer.ALIGNMENT_CENTER
-	copy.add_theme_constant_override("separation", 5)
-	_panel.add_child(copy)
-	copy.add_child(materials)
-	_material_buttons()
-	for label: Label in [preview, detail]:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_panel.add_theme_stylebox_override("panel", Palette.parchment_panel(8))
+	_panel.minimum_size_changed.connect(func() -> void: _panel.size.y = 82)
+	_panel.draw.connect(func() -> void: Palette.draw_scroll_rods(_panel, Rect2(Vector2.ZERO, _panel.size)))
+	_place(_panel, Rect2(148, 450, 628, 82))
+	_copy.alignment = BoxContainer.ALIGNMENT_CENTER
+	_copy.add_theme_constant_override("separation", 1)
+	_panel.add_child(_copy)
+	_line.add_theme_constant_override("separation", 14)
+	_copy.add_child(_line)
+	_line.add_child(_heading)
+	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	balance.size_flags_horizontal = SIZE_EXPAND_FILL
+	_line.add_child(balance)
+	for label: Label in [_heading, balance, preview, _description, detail]:
+		label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+		label.add_theme_color_override("font_color", Palette.PARCHMENT_INK)
+	for label: Label in [preview, _description, detail]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		copy.add_child(label)
-	preview.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+		_copy.add_child(label)
+	_heading.add_theme_color_override("font_color", Color("6a2816"))
+	preview.add_theme_color_override("font_color", Color("733211"))
+	_description.add_theme_constant_override("line_spacing", 0)
+
+
+## 强化的短数值和装备名同排，给加工附注保留三行。铭刻的消耗和覆盖提示单列。
+func _format_order(show_stats: bool) -> void:
+	_description.visible = show_stats
+	detail.visible = not show_stats
+	var parent: Container = _line if show_stats else _copy
+	if preview.get_parent() != parent:
+		preview.reparent(parent, false)
+		parent.move_child(preview, 1)
+	preview.autowrap_mode = TextServer.AUTOWRAP_OFF if show_stats else TextServer.AUTOWRAP_WORD_SMART
 
 
 func _build_footer() -> void:
-	var footer := HBoxContainer.new()
-	footer.add_theme_constant_override("separation", 6)
-	column.add_child(footer)
 	leave.text = "离开铁匠铺"
-	Palette.style_ghost_button(leave)
-	leave.custom_minimum_size = Vector2(116, 36)
+	Palette.style_wood_button(leave, 12)
+	_place(leave, Rect2(12, 468, 122, 46))
 	leave.pressed.connect(_exit_shop)
-	footer.add_child(leave)
-	recycle.text = "回收装备"
-	recycle.icon = Sprites.scaled("coin", 12)
-	Palette.style_ghost_button(recycle)
-	recycle.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-	recycle.custom_minimum_size = Vector2(96, 36)
-	footer.add_child(recycle)
-	balance.size_flags_horizontal = SIZE_EXPAND_FILL
-	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	footer.add_child(balance)
 	Palette.style_primary_button(submit, 12)
-	submit.custom_minimum_size = Vector2(154, 36)
+	_place(submit, Rect2(792, 463, 156, 56))
 	submit.pressed.connect(_confirm)
-	footer.add_child(submit)
-	for button: Button in [enhance, inscribe, leave, recycle, submit]:
+	for button: Button in [leave, submit]:
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 
 
-func _portrait(parent: HBoxContainer) -> void:
-	portrait.texture = SMITH
-	portrait.custom_minimum_size.x = 320
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_SCALE
-	parent.add_child(portrait)
-	portrait.draw.connect(func() -> void:
-		portrait.draw_rect(Rect2(-3, -3, 326, 430), Palette.GOLD, false, 2))
-	var sign := PanelContainer.new()
-	portrait.add_child(sign)
-	sign.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	sign.offset_left = 10
-	sign.offset_right = -10
-	sign.offset_top = -80
-	sign.offset_bottom = -10
-	sign.add_theme_stylebox_override("panel", Palette.pixel_box(Color(Palette.WOOD_INSET, 0.94), Palette.BORDER_WARM, 6))
-	var text := VBoxContainer.new()
-	text.alignment = BoxContainer.ALIGNMENT_CENTER
-	sign.add_child(text)
-	var label := Label.new()
-	label.text = "雪岭铁匠"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 24)
-	label.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
-	text.add_child(label)
-	speech.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	text.add_child(speech)
-
-
 func _material_buttons() -> void:
-	materials.add_theme_constant_override("separation", 5)
 	for button in [previous, following]:
-		Palette.style_ghost_button(button)
-		button.custom_minimum_size.x = 28
-		button.text = "‹" if button == previous else "›"
-		button.accessibility_name = "上一页" if button == previous else "下一页"
+		Palette.style_wood_button(button, 12)
+		button.position = Vector2(0 if button == previous else 104, 162)
+		button.size = Vector2(96, 36)
+		button.text = "上一页" if button == previous else "下一页"
 		button.pressed.connect(_page.bind(-1 if button == previous else 1))
 		materials.add_child(button)
 	for i in PAGE_SIZE:
 		var button := Button.new()
-		Palette.style_tab_button(button)
-		button.size_flags_horizontal = SIZE_EXPAND_FILL
-		button.custom_minimum_size.y = 46
+		button.position = Vector2(0, i * 54)
+		button.size = Vector2(200, 48)
+		button.toggle_mode = true
 		button.clip_text = true
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var style := Palette.parchment_panel(8)
+			if state in ["pressed", "hover_pressed"]:
+				style.modulate_color = Color(0.8, 1.1, 1.6)
+			elif state == "hover":
+				style.modulate_color = Color(1.18, 1.16, 1.12)
+			button.add_theme_stylebox_override(state, style)
+		for key in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
+			button.add_theme_color_override(key, Palette.PARCHMENT_INK)
+		button.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 		button.pressed.connect(_pick.bind(i))
 		button.add_child(RarityMark.new())
 		materials.add_child(button)
@@ -240,12 +185,29 @@ func _material_buttons() -> void:
 
 
 func _draw() -> void:
-	var canvas := get_parent_control().size
-	var scale_factor := maxi(2, ceili(maxf(canvas.x / BACKDROP.get_width(), canvas.y / BACKDROP.get_height())))
-	var extent := BACKDROP.get_size() * scale_factor
-	draw_texture_rect(BACKDROP, Rect2(((size - extent) * 0.5).round(), extent), false)
-	draw_rect(Rect2(-position, canvas), Color(Palette.INK, 0.42))
-	draw_style_box(_frame, Rect2(Vector2.ZERO, size))
+	draw_texture_rect(BACKDROP, Rect2(Vector2.ZERO, size), false)
+	for i in 12:
+		var t := fmod(_elapsed * (0.31 + i * 0.021) + i * 0.37, 1.0)
+		var x := 6 + i * 19 % 34 + 8 * sin(t * 7 + i) + t * t * 47
+		var p := Vector2(x, 280 - t * 142).round()
+		draw_rect(Rect2(p, Vector2(2, 2 + i % 3)), Color(Palette.GOLD_BRIGHT, sin(PI * t)))
+	if not slots.visible:
+		return
+	# 两根吊带支撑挂架。背板穿过三个挂钩，顶部给菜单和倍速留出空间。
+	for x in [681, 910]:
+		draw_rect(Rect2(x, 0, 10, 71), Palette.INK)
+		for y in range(0, 70, 12):
+			draw_rect(Rect2(x + 2, y, 6, 10), Color("744c41"))
+			draw_rect(Rect2(x + 2, y, 4, 2), Color("dfa366"))
+	draw_style_box(_beam, Rect2(638, 60, 314, 38))
+
+
+## 只有炉膛余烬使用环境时钟。锤击、计费和进化始终由演出队列驱动。
+func _process(delta: float) -> void:
+	var tick := floori(_elapsed * 10)
+	_elapsed += delta * presentation_rate
+	if tick != floori(_elapsed * 10):
+		queue_redraw()
 
 
 func set_game_state(state: Dictionary, viewer: String, playback: Playback, pending := false) -> void:
@@ -278,12 +240,13 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 	_sync_gear(changed)
 	stage.visible = done
 	_panel.modulate.a = 1.0
-	_panel.custom_minimum_size.y = 100 if done else 0
-	_panel.size_flags_vertical = SIZE_FILL if done else SIZE_EXPAND_FILL
 	balance.visible = true
-	slots.visible = not done
-	_tabs.visible = not done and _mine and not _gear.is_empty()
-	_description.visible = not done and not _gear.is_empty()
+	var rack := not done or not playback.is_playing()
+	if slots.visible != rack:
+		slots.visible = rack
+		queue_redraw()
+	_tools.visible = not done and _mine and not _gear.is_empty()
+	_heading.text = "雪岭铁匠铺"
 	_wallet(_player.gold)
 	if done:
 		_receipt(playback)
@@ -295,13 +258,13 @@ func _sync_gear(changed: bool) -> void:
 	_gear.clear()
 	for item: Dictionary in _player.equipment:
 		var category: String = _rules.equipment[item.kind].category
-		if category in CATEGORIES:
+		if category in Fixtures.CATEGORIES:
 			_gear[category] = item
 	if changed or _selected not in _gear:
 		_selected = ""
 		_index = 0
 		_engraving = false
-		for category: String in CATEGORIES:
+		for category: String in Fixtures.CATEGORIES:
 			if _gear.has(category):
 				_selected = category
 				break
@@ -314,8 +277,9 @@ func _wallet(gold: int) -> void:
 func _select(key: String) -> void:
 	if _locked or key not in _gear:
 		return
-	_selected = key
-	_index = 0
+	if _selected != key:
+		_selected = key
+		_index = 0
 	_engraving = _engraving and key in _rules.forge.inscriptions
 	_refresh()
 
@@ -323,8 +287,9 @@ func _select(key: String) -> void:
 func _mode(engraving: bool) -> void:
 	if _locked:
 		return
-	_engraving = engraving
-	_index = 0
+	if _engraving != engraving:
+		_engraving = engraving
+		_index = 0
 	_refresh()
 
 
@@ -347,7 +312,10 @@ func _clear_offer() -> void:
 	submit.hide()
 	submit.text = ""
 	submit.accessibility_description = ""
-	inscribe.text = ""
+	inscribe.tooltip_text = ""
+	enhance.tooltip_text = ""
+	enhance.set_pressed_no_signal(false)
+	inscribe.set_pressed_no_signal(false)
 	materials.hide()
 	for picker: Button in _pickers:
 		_clear_picker(picker)
@@ -365,49 +333,52 @@ func _clear_picker(picker: Button) -> void:
 
 func _refresh() -> void:
 	var item: Dictionary = _gear.get(_selected, {})
-	for slot: Slot in slots.get_children():
-		slot.show_item(_gear.get(slot.category, {}), slot.category == _selected, _locked)
+	for slot: Fixtures.Slot in slots.get_children():
+		slot.show_item(_gear.get(slot.category, {}), _mine and slot.category == _selected, _locked)
 	balance.text = ""
-	preview.add_theme_font_size_override("font_size", 12)
-	preview.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	var info := Catalog.equipped_info(item) if not item.is_empty() else {}
 	_description.text = "" if item.is_empty() else equipment_summary(item.kind, info)
 	_description.tooltip_text = info.get("description", "")
 	_description.accessibility_name = _description.tooltip_text
 	if not _mine:
+		_format_order(false)
 		_clear_offer()
 		speech.text = "这炉是给另一位旅者准备的。"
 		preview.text = "等待%s选择" % _player.name
 		detail.text = "每次停留可强化或铭刻一件装备。"
 		return
 	if item.is_empty():
+		_format_order(false)
 		_clear_offer()
-		speech.text = Quote.DEFAULT_SPEECH
+		speech.text = "可以回收旧装备。" if not recycle.disabled else Quote.DEFAULT_SPEECH
 		preview.text = "还没有可锻造的装备"
 		detail.text = "穿上武器、防具或鞋具再来吧。饰品无法锻造。"
 		return
-	materials.hide()
-	submit.hide()
-	submit.accessibility_description = ""
 	var quote := Quote.new(_player, item, _engraving, _index, _rules)
 	_cards = quote.cards
 	_index = quote.index
+	stage.show()
+	stage.present(item.kind, _engraving, "", true)
+	_heading.text = "%s　·　%s　·　%s" % [info.name, Fixtures.CATEGORIES[quote.category], info.rarity]
 	enhance.set_pressed_no_signal(not _engraving)
 	inscribe.set_pressed_no_signal(_engraving)
 	enhance.disabled = _locked or not quote.can_enhance
 	inscribe.disabled = _locked or not quote.can_inscribe
-	inscribe.text = "铭刻 · %d 张可用" % _cards.size() if quote.can_inscribe else "鞋具无法铭刻"
-	if not _engraving:
-		preview.add_theme_font_size_override("font_size", 24)
-	elif not _cards.is_empty():
+	enhance.tooltip_text = "强化" if quote.can_enhance else "这件装备只能铭刻"
+	inscribe.tooltip_text = "铭刻 · %d 张可用" % _cards.size() if quote.can_inscribe else "鞋具无法铭刻"
+	materials.visible = _engraving and not _cards.is_empty()
+	if materials.visible:
 		_show_materials()
 	preview.text = quote.preview
 	detail.text = quote.detail
-	speech.text = quote.speech
-	if not quote.preview_rarity.is_empty():
-		preview.add_theme_color_override("font_color", Palette.RARITY_LINE[quote.preview_rarity])
+	speech.text = "要回收旧装备吗？" if quote.speech == Quote.DEFAULT_SPEECH else quote.speech
+	_format_order(not _engraving and quote.preview_rarity.is_empty() and quote.can_enhance)
 	_action = quote.action
-	if not _action.is_empty():
+	if _action.is_empty():
+		submit.hide()
+		submit.text = ""
+		submit.accessibility_description = ""
+	else:
 		var overwrite := _engraving and item.has("inscription")
 		if _overwriting != overwrite:
 			_overwriting = overwrite
@@ -417,7 +388,6 @@ func _refresh() -> void:
 
 
 func _show_materials() -> void:
-	materials.show()
 	var start := _index / PAGE_SIZE * PAGE_SIZE
 	previous.visible = _cards.size() > PAGE_SIZE
 	following.visible = previous.visible
@@ -446,15 +416,19 @@ func _show_materials() -> void:
 func _offer(caption: String, cost: int) -> void:
 	submit.visible = true
 	submit.disabled = _locked or cost > _player.gold
-	submit.text = "%s   %d 金币" % [caption, cost]
+	submit.text = "%s\n%d 金币" % [caption, cost]
 	var left := int(_player.gold) - cost
-	balance.add_theme_color_override("font_color", Palette.HEALING if left >= 0 else Palette.DANGER)
+	balance.add_theme_color_override("font_color", Color("285331") if left >= 0 else Palette.PARCHMENT_CRIMSON)
 	balance.text = "加工后剩余 %d 金币" % left if left >= 0 else "还差 %d 金币" % -left
 
 
 func _receipt(playback: Playback) -> void:
 	_clear_offer()
+	_format_order(false)
 	var receipt: Dictionary = _visit.receipt
+	for slot: Fixtures.Slot in slots.get_children():
+		var gear: Dictionary = _gear.get(slot.category, {})
+		slot.show_item(gear, gear.get("instanceId") == receipt.equipmentId, true)
 	var item := {}
 	for gear: Dictionary in _gear.values():
 		if gear.instanceId == receipt.equipmentId:
@@ -463,14 +437,13 @@ func _receipt(playback: Playback) -> void:
 	if item.is_empty():
 		# 加工后也可回收，保留本次加工凭据，避免再次开炉。
 		stage.hide()
-		_panel.size_flags_vertical = SIZE_EXPAND_FILL
 		speech.text = "这把火用完了，下回再来！"
 		preview.text = "加工过的装备已回收"
 		detail.text = "本次加工已完成，仍可回收其他装备。"
 		balance.text = "已支付 %d 金币" % receipt.cost
 		return
 	_show_receipt_item(item, receipt)
-	balance.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+	balance.add_theme_color_override("font_color", Color("285331"))
 	balance.text = "已支付 %d 金币" % receipt.cost
 	animate(playback.queue.current_event(), playback.queue.progress())
 
@@ -479,11 +452,10 @@ func _show_receipt_item(item: Dictionary, receipt: Dictionary) -> void:
 	var info := Catalog.equipped_info(item)
 	var engraved: bool = receipt.operation == "inscribe"
 	stage.present(item.kind, engraved, receipt.get("evolvedFrom", ""))
-	preview.add_theme_font_size_override("font_size", 24)
+	_heading.text = "加工凭据"
 	if stage.evolving:
 		_evolution_caption(false)
 		return
-	preview.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 	preview.text = "%s · %s" % [info.name, "铭刻完成" if engraved else "强化完成"]
 	if engraved:
 		detail.text = "每场开战时获得 %d 张「%s」的临时副本。" % [
@@ -492,14 +464,13 @@ func _show_receipt_item(item: Dictionary, receipt: Dictionary) -> void:
 			detail.text += "已覆盖「%s」。" % Catalog.scroll_name(receipt.replaced)
 	elif receipt.has("enhanceLevel"):
 		preview.text = "%s → %s   %s" % [receipt.fromRarity, receipt.toRarity, info.name]
-		preview.add_theme_color_override("font_color", Palette.RARITY_LINE[info.rarity])
 		detail.text = "累计%s  ·  强化 %d 次" % [Catalog.enhancement_text(info.category, receipt.enhanceLevel), receipt.enhanceLevel]
 	else:
 		detail.text = Catalog.enhancement_text(info.category)
 
 
 func animate(event: Dictionary, progress: float) -> void:
-	if not visible or not stage.visible:
+	if not visible or not stage.visible or not _visit.has("receipt"):
 		return
 	var forging: bool = event.get("reason") == "forge" and event.get("type") == "goldChanged"
 	stage.animate(progress if forging else 1.0)
@@ -520,17 +491,17 @@ func animate(event: Dictionary, progress: float) -> void:
 		speech.text = "趁热收好，下回再来！" if stage.progress >= 0.68 else "火候正好！"
 		if stage.evolving:
 			speech.text = "里·鬼切，出鞘！" if stage.progress >= 0.68 else "听，是刀鸣！"
+		if not recycle.disabled:
+			speech.text = "收好啦！还有旧装备要回收吗？"
 
 
 func _evolution_caption(revealed: bool) -> void:
 	_revealed = revealed
 	var receipt: Dictionary = _visit.receipt
 	if not revealed:
-		preview.add_theme_color_override("font_color", Palette.RARITY_LINE[receipt.fromRarity])
 		preview.text = "%s · %s" % [receipt.fromRarity, _rules.equipment[receipt.evolvedFrom].name]
 		detail.text = "第三次强化  ·  即将进化"
 	else:
-		preview.add_theme_color_override("font_color", Palette.RARITY_LINE[receipt.toRarity])
 		preview.text = "%s → %s   %s" % [receipt.fromRarity, receipt.toRarity, _rules.equipment[_gear.weapon.kind].name]
 		detail.text = "累计%s  ·  %s" % [Catalog.enhancement_text("weapon", receipt.enhanceLevel),
 			Catalog.equipment_info(_gear.weapon.kind).description]

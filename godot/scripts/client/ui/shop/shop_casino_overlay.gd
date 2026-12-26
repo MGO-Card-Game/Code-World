@@ -119,6 +119,9 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 		key = ["campShop", _camp_turn, viewer]
 	var receipt := _camp_turn >= 0 and not _receipt_kind.is_empty()
 	var browsing := not spinning and (kind == "shop" or (_camp_turn >= 0 and not receipt))
+	# 取消收购时回到店主菜单，已成交的入账演出结束后直接看货。
+	if playing and counter.market.visible:
+		counter.market.reset_menu()
 	if not browsing or key != phase_key:
 		counter.unmount(self)
 	var show_wheel: bool = spinning or (kind == "casino" and not state.phase.casino.has("result"))
@@ -157,14 +160,14 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, pendi
 		details.text = "金币    %d → %d" % [_paid_spin.from, _paid_spin.to]
 		options.keep_order([])
 		return
+	var region := Art.region(state.map, state.phase.shop.tileIndex) if kind == "shop" else "camp"
 	if browsing:
-		counter.mount(self, camp_shop_open)
+		counter.mount(self, region)
 	else:
 		options.columns = 3 if receipt else 1
 	match kind:
 		"shop":
 			var shop: Dictionary = state.phase.shop
-			var region := Art.region(state.map, shop.tileIndex)
 			var region_name := ""
 			for area: Dictionary in state.map.regions:
 				if area.id == region:
@@ -245,7 +248,7 @@ func _show_camp(player: Dictionary) -> void:
 		receipt.instanceId = _receipt_id
 		loot.present([receipt])
 	else:
-		counter.present("camp", player, true, options.locked)
+		counter.present(player, true, options.locked)
 	for id: String in ["scroll", "healing"]:
 		options.set_action(id, "", {"type": "buyShopItem", "item": id})
 		_goods(id).show_supply(id == "scroll", player, _reward_layout, Hand.full(player, Rules.load_rules()))
@@ -256,21 +259,21 @@ func _show_shop(shop: Dictionary, player: Dictionary, mine: bool, region: String
 	kicker.text = "沿途商栈"
 	details.text = ("%d 金币" if mine else "选购者持有 %d 金币") % player.gold
 	details.add_theme_font_size_override("font_size", 24 if mine else 12)
-	_bind_offers(shop.offers, player, mine)
+	_bind_offers(shop.offers, player, mine, region)
 	if not mine:
 		waiting.text = "等待%s选购……" % player.name
 		waiting.show()
-	counter.present(region, player, mine, options.locked, region_name)
+	counter.present(player, mine, options.locked, region_name)
 
 
-func _bind_offers(offers: Array, player: Dictionary, mine: bool) -> void:
+func _bind_offers(offers: Array, player: Dictionary, mine: bool, region: String) -> void:
 	var keys := []
 	var full := mine and Hand.full(player, Rules.load_rules())
 	for offer: Dictionary in offers:
 		var key := "offer-%d" % offer.id
 		keys.append(key)
 		options.set_action(key, "", {"type": "buyShopOffer", "offerId": int(offer.id)})
-		_goods(key).show_offer(offer, player.gold, mine, full)
+		_goods(key).show_offer(offer, player.gold, mine, full, region)
 	options.keep_order(keys)
 
 

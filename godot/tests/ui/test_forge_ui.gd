@@ -40,11 +40,13 @@ func run() -> void:
 	check.call(game._state.phase.kind == "forge" and not forge.visible, "实际掷骰进入铁匠铺，落点前不遮挡棋盘")
 	main._skip_playback()
 	await _settle()
-	check.call(forge.is_visible_in_tree() and forge.portrait.texture.resource_path.ends_with("mountainside.png")
-		and forge.BACKDROP.resource_path.ends_with("forge.png") and Art.portrait("mountainside").resource_path.ends_with("snow_trader.png")
+	check.call(forge.is_visible_in_tree() and forge.get_global_rect() == main.get_global_rect()
+		and forge.BACKDROP.resource_path.ends_with("forge_workshop.png") and Art.portrait("mountainside").resource_path.ends_with("snow_trader.png")
 		and Art.backdrop("mountainside").resource_path.ends_with("snow_market.png"), "原白胡子店主和炉火留给铁匠，山腰商栈使用独立素材")
 	check.call(forge.submit.text.contains("140") and forge.balance.text.contains("100") and forge.preview.text == "攻击 +1",
 		"SR 武器强化前预览价格、效果和余额")
+	_check_layout(forge)
+	await _shot("forge")
 	var original := hero.duplicate(true)
 	var weapon: Dictionary = forge._gear.weapon
 	var test_hero := hero.duplicate(true)
@@ -66,6 +68,8 @@ func run() -> void:
 	var observer := game.view_for("player1")
 	forge.set_game_state(observer, "player1", main.playback)
 	check.call(not forge.submit.visible and not forge.inscribe.is_visible_in_tree() and not forge.leave.visible
+		and not forge.recycle.visible and not forge.stage.visible and not forge.materials.visible
+		and not forge.slots.get_children().any(func(b): return b.button_pressed)
 		and forge._cards.is_empty(), "旁观者不能操作铁匠铺，也看不到选材")
 	check.call(forge._action.is_empty() and forge.inscribe.text.is_empty() and forge.submit.text.is_empty()
 		and forge._pickers.all(func(button: Button) -> bool:
@@ -78,6 +82,7 @@ func run() -> void:
 	forge.set_game_state(limited, hero.id, main.playback)
 	await _settle()
 	check.call(forge.submit.disabled and forge.balance.text == "还差 1 金币", "余额不足时禁用确认并显示差额")
+	await _shot("forge-short")
 	Pointer.click_button(forge.inscribe)
 	await _settle()
 	Pointer.click_button(forge._pickers[2])
@@ -88,6 +93,8 @@ func run() -> void:
 	limited.players[hero.id].equipment.clear()
 	forge.set_game_state(limited, hero.id, main.playback)
 	check.call(not forge.submit.visible and not forge.leave.disabled and forge.preview.text.contains("还没有"), "空装备可直接离店")
+	check.call(not forge.stage.visible and not forge.enhance.is_visible_in_tree() and forge.recycle.disabled, "空砧没有虚构装备或加工操作")
+	await _shot("forge-empty")
 	client._publish_local_room()
 	await _settle()
 	Pointer.click_button(forge.slots.get_child(2))
@@ -109,7 +116,15 @@ func run() -> void:
 		and forge.speech.text.contains("加收 40 金币"), "材料换页显示 SR 武器铭刻 R 卷轴的工费")
 	Pointer.click_button(forge.previous)
 	await _settle()
-	Pointer.click_button(forge._pickers[1])
+	forge._pickers[1].grab_focus()
+	Pointer.key(window, KEY_ENTER)
+	await _settle()
+	check.call(forge._pickers[1].has_focus() and forge.preview.text.contains("精准卷轴")
+		and forge.detail.visible and not forge._description.visible, "键盘选材保留焦点并同步更新工单")
+	Pointer.click_button(forge.inscribe)
+	await _settle()
+	check.call(forge.preview.text.contains("精准卷轴") and forge.inscribe.button_pressed, "再次点刻刀保留当前卷轴")
+	await _resize_and_return(forge)
 	Pointer.click_button(forge.minimize)
 	await _settle()
 	check.call(not forge.visible and main.router.restore.is_visible_in_tree() and main.router.restore.text == "回到铁匠铺", "铁匠铺可暂时收起")
@@ -126,6 +141,7 @@ func run() -> void:
 	main._process(0.3)
 	await _settle()
 	var anvil: Rect2 = forge.stage.get_global_rect()
+	await _shot("strike")
 	check.call(forge.stage.is_visible_in_tree() and forge.wallet.text.contains("240") and forge.leave.disabled
 		and not forge.submit.visible and not main.roster.cast.visible, "落锤前不提前显示扣费，材料不会播放出牌演出")
 	main._process(0.36)
@@ -187,6 +203,44 @@ func run() -> void:
 	main._set_playback_speed(fast)
 	main.set_process(running)
 	await _settle()
+
+
+func _check_layout(forge) -> void:
+	var bounds: Rect2 = main.get_global_rect()
+	var occupied: Array[Rect2] = []
+	var targets := [forge.enhance, forge.inscribe, forge.minimize, forge.slots, forge.materials, forge._panel,
+		forge.submit, forge.leave, main.game_menu, main.playback_speed, forge.speech, forge.stage]
+	for control: Control in targets:
+		if not control.is_visible_in_tree():
+			continue
+		var area := control.get_global_rect()
+		if control == forge.stage:
+			# 预览时只在砧面中间绘制装备和光点。两侧预留的进化特效不接收点击。
+			check.call(control.mouse_filter == Control.MOUSE_FILTER_IGNORE and bounds.encloses(area), "演出层不拦截点击")
+			area = Rect2(area.get_center().x - 96, area.end.y - 136, 192, 136)
+		check.call(bounds.encloses(area) and not occupied.any(func(other): return other.intersects(area)),
+			"铁匠铺布局 %s %s" % [control.name, area])
+		occupied.append(area)
+
+
+func _resize_and_return(forge) -> void:
+	var original := window.size
+	var snapshot := client.room.duplicate(true)
+	var order: Dictionary = forge._action.duplicate()
+	var anvil: Rect2 = forge.stage.get_global_rect()
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(2560, 1348), Vector2i(3440, 1440), original]:
+		window.size = size
+		await _settle()
+		_check_layout(forge)
+		check.call(forge.stage.get_global_rect() == anvil and forge._action == order and client.room == snapshot,
+			"更改窗口不重排砧面或重选材料 " + str(size))
+	Pointer.click_at(window, forge.speech.get_global_rect().get_center())
+	await _settle()
+	check.call(main.overlay_host.equipment_sale.is_visible_in_tree() and not forge.visible, "点气泡进入装备回收")
+	Pointer.key(window, KEY_ESCAPE)
+	await _settle()
+	check.call(forge.is_visible_in_tree() and forge.recycle.has_focus() and forge._action == order
+		and client.room == snapshot and forge._pickers[1].button_pressed, "取消回收保留当前卷轴、焦点与房间状态")
 
 
 func _carvers_knife() -> void:
@@ -255,9 +309,11 @@ func _evolution() -> void:
 			forge.set_game_state(view, seat, main.playback)
 			await _settle()
 			var desc: Label = forge._description
-			check.call(desc.get_line_count() == 3 and desc.get_visible_line_count() == desc.get_line_count()
+			check.call(desc.is_visible_in_tree() and desc.get_line_count() >= 2 and desc.get_visible_line_count() == desc.get_line_count()
 				and desc.accessibility_name == Catalog.equipped_info(gear).description
 				and desc.accessibility_name.contains("铭刻") and desc.accessibility_name.contains("湖中女神")
+				and forge._panel.get_global_rect().encloses(desc.get_global_rect())
+				and main.get_global_rect().encloses(forge._panel.get_global_rect())
 				and main.get_global_rect().encloses(forge.get_global_rect()), "里·鬼切的三次强化、铭刻和女神加成完整显示")
 			await _shot("forge-notes")
 			client._publish_local_room()

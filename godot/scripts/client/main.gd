@@ -101,7 +101,6 @@ func _refresh_game() -> void:
 func _ready() -> void:
 	_bind_presentation()
 	WindowFit.fit(get_window())
-	WindowFit.fill(get_window())
 	theme = THEME_FACTORY.build()
 	_apply_surface_styles()
 	lobby_panel.set_player_name(GameClient.load_player_name())
@@ -139,6 +138,7 @@ func _bind_presentation() -> void:
 	presentation_rate_changed.connect(outcome_overlay.set_presentation_rate)
 	presentation_rate_changed.connect(map_event_overlay.set_presentation_rate)
 	presentation_rate_changed.connect(shop_casino_overlay.set_presentation_rate)
+	presentation_rate_changed.connect(func(rate: float) -> void: overlay_host.forge_overlay.presentation_rate = rate)
 
 
 func _bind_lobby_and_menu() -> void:
@@ -343,13 +343,15 @@ func _toggle_fullscreen() -> void:
 
 
 func _apply_settings() -> void:
+	WindowFit.apply_scaling(get_window(), _preferences.integer_scale)
 	settings.sync(_preferences)
 	lobby_panel.set_muted(_preferences.muted, _preferences.music_muted)
 	audio.apply_settings(_preferences)
 
 
 func _reset_settings() -> void:
-	_preferences.merge({"master":100, "music":100, "sfx":100, "muted":false, "music_muted":false, "mute_unfocused":false}, true)
+	_preferences.merge({"master":100, "music":100, "sfx":100, "muted":false, "music_muted":false,
+		"mute_unfocused":false, "integer_scale":false}, true)
 	_on_setting_changed("fullscreen", false)
 
 
@@ -595,9 +597,9 @@ func _show_waiting_room() -> void:
 
 
 func _process(delta: float) -> void:
-	# Polled because Window.size_changed stays silent when only the integer factor's
-	# remainder changes, e.g. 960×540 to 1280×720.
-	WindowFit.fill(get_window())
+	# 固定视口改窗口大小不一定触发 size_changed。仅整倍模式需检查是否跨过 1×。
+	if _preferences.integer_scale:
+		WindowFit.apply_scaling(get_window(), true)
 	if _notice_timeout > 0.0:
 		_notice_timeout -= delta
 		if _notice_timeout <= 0.0:

@@ -56,8 +56,8 @@ func present(id: String, dim: bool, change: Dictionary, now: Dictionary, progres
 		place = id
 		match id:
 			"casino": picture = preload("res://assets/events/casinoRoulette.png")
-			"forge": picture = preload("res://assets/shop/forge.png")
-			_: picture = Art.backdrop(id)
+			"forge": picture = preload("res://assets/shop/forge_workshop.png")
+			_: picture = Art.MARKETS[id].room if id in Art.MARKETS else Art.backdrop(id)
 	visible = not place.is_empty()
 	_cue.visible = show_cue
 	if redraw:
@@ -103,7 +103,8 @@ func _draw() -> void:
 		var scale_factor := ceilf(maxf(size.x / original.x, size.y / original.y))
 		var extent := original * scale_factor
 		draw_texture_rect(picture, Rect2(((size - extent) * 0.5).floor(), extent), false)
-		draw_rect(rect, Color(Palette.INK, 0.58 if _dim else 0.44))
+		if _dim or place not in Art.MARKETS:
+			draw_rect(rect, Color(Palette.INK, 0.58 if _dim else 0.44))
 		if _dim:
 			for i in 48:
 				var x := roundf(i * size.x / 48)

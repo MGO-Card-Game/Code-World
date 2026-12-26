@@ -61,6 +61,18 @@ func run() -> void:
 		and not AudioServer.is_bus_mute(effects) and not AudioServer.is_bus_mute(music), "恢复双轨原位续播")
 	var master := AudioServer.get_bus_index("Master")
 	window.focus_entered.emit()
+	var old_size := window.size
+	window.size = Vector2i(1280, 720)
+	await _settle()
+	Pointer.click_button(panel.switches.integer_scale)
+	check.call(panel.switches.integer_scale.button_pressed and client.load_settings().integer_scale
+		and window.content_scale_stretch == Window.CONTENT_SCALE_STRETCH_INTEGER, "开启并保存整倍缩放")
+	window.size = Vector2i(800, 500)
+	main._process(0.0)
+	check.call(window.content_scale_stretch == Window.CONTENT_SCALE_STRETCH_FRACTIONAL
+		and client.load_settings().integer_scale, "过小窗口临时缩小，不覆盖整倍偏好")
+	window.size = old_size
+	main._process(0.0)
 	Pointer.click_button(panel.switches.mute_unfocused)
 	window.focus_exited.emit()
 	panel.preview_requested.emit()
@@ -87,6 +99,8 @@ func run() -> void:
 	Pointer.click_button(panel.defaults)
 	check.call(_gain("Master", 1.0) and _gain("Music", 1.0) and _gain("SFX", 1.0)
 		and not panel.switches.mute_unfocused.button_pressed and not client.load_settings().mute_unfocused
+		and not panel.switches.integer_scale.button_pressed and not client.load_settings().integer_scale
+		and window.content_scale_stretch == Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 		and client.load_fast_playback() == old_speed and client.load_player_name() == player_name,
 		"恢复默认不变更昵称和倍速")
 	Pointer.click_button(panel.done)

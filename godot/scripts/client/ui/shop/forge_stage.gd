@@ -7,13 +7,13 @@ const Hammer = preload("res://assets/shop/smith_hammer.png")
 const Awakening = preload("res://scripts/client/ui/shop/oni_awakening.gd")
 const Spark = preload("res://scripts/client/ui/art/pixel_sparks.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
-const STEEL := Color("8580a5")
 const HOT := Color("ff903c")
 
 var _item: Texture2D
 var _previous: Texture2D
 var _tint: Color
 var _inscription := false
+var _preview := false
 var progress := 1.0
 var evolving: bool:
 	get: return _previous != null
@@ -27,7 +27,8 @@ func _init() -> void:
 	clip_contents = true
 
 
-func present(kind: String, inscription: bool, previous_kind := "") -> void:
+func present(kind: String, inscription: bool, previous_kind := "", preview := false) -> void:
+	_preview = preview
 	_item = Art.equipment_icon(kind)
 	_previous = Art.equipment_icon(previous_kind) if not previous_kind.is_empty() else null
 	_tint = Color("78e5ff") if inscription else HOT
@@ -45,36 +46,37 @@ func _draw() -> void:
 		return
 	var hit := Visual.FORGE_STRIKE_AT
 	var t := clampf((progress - hit) / (1.0 - hit), 0, 1)
-	var pulse := 0.0 if progress < hit else exp(-10 * t)
-	var center := Vector2(floorf(size.x * 0.5), floorf(size.y * 0.64))
-	var origin := center + Vector2(0, roundf(5 * pulse))
+	var pulse := 0.0 if _preview or progress < hit else exp(-10 * t)
 	if evolving and progress >= hit:
 		Awakening.draw_reveal(self, _item, t)
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color("130e21"))
-	for i in 28:
-		var ember := Vector2(fmod(i * 91, size.x), size.y - fmod(i * 51 + progress * 64, size.y))
-		draw_rect(Rect2(ember.floor(), Vector2(2, 2 + i % 3)), Color(_tint, 0.22 + 0.15 * (i % 3)))
+	# 砧面已画在店景里。预览和实锤在同一位置，飞溅和回弹都跟随付款事件。
+	var origin := Vector2(size.x / 2, size.y - 1)
+	var lift := 0.0 if _preview else 18 * smoothstep(0.05, 0.65, t)
+	var pos := origin + Vector2(0, -65 + roundf(5 * pulse - lift))
 	for i in range(16, 0, -1):
-		draw_circle(center, (8 + 2 * pulse) * i, Color(_tint, 0.018 + pulse * 0.04))
-	_anvil(origin)
-	var rise := 34.0 * smoothstep(0.03, 0.60, t)
-	var pos := origin - Vector2(0, 31 + roundf(rise))
-	for i in 10:
-		var ray := Vector2.RIGHT.rotated(i * TAU / 10)
-		var start := pos + ray * (38 + t * 14)
-		draw_line(start.round(), (start + ray * (14 + 44 * pulse)).round(), Color(_tint, t * 0.35 + pulse * 0.5), 2)
-	if t > 0.18 and t < 1.0:
-		_finish_item(pos, inverse_lerp(0.18, 1.0, t))
-	draw_texture_rect(_previous if evolving else _item, Rect2(pos - Vector2(32, 32), Vector2(64, 64)), false)
-	if t > 0:
-		_sparks(origin - Vector2(0, 40), t)
-		draw_circle(origin - Vector2(0, 40), 55 * pulse, Color("fff6ce", pulse))
+		var w := 6 * i
+		draw_rect(Rect2(pos.x - w, origin.y - i * 4, 2 * w, i * 4), Color(_tint, 0.042))
+	var item := _previous if evolving else _item
+	draw_texture_rect(item, Rect2(pos - Vector2(60, 59), Vector2(128, 128)), false, Color(Palette.INK, 0.7))
+	draw_texture_rect(item, Rect2(pos - Vector2(64, 64), Vector2(128, 128)), false)
+	if _preview:
+		for p in [pos + Vector2(-68, -9), pos + Vector2(61, 27)]:
+			Spark.star(self, p, 7, _tint)
+			Spark.star(self, p, 4, Color("fff7c7"))
+		return
+	if t > 0 and t < 1:
+		_sparks(pos, t)
+		_finish_item(pos, t)
+		for i in 10:
+			var ray := Vector2.RIGHT.rotated(i * TAU / 10)
+			var point := pos + ray * (35 + t * 34)
+			draw_line(point.round(), (point + ray * (22 + 36 * pulse)).round(), Color(_tint, (1 - t) * 0.6), 2)
+		Spark.diamond(self, pos, roundi(68 * pulse), Color("fff6ce", pulse))
 	if t < 0.4:
-		# 锤柄末端是支点，落锤加速，触砧后回弹。
 		var angle := 1.08 * (1.0 - pow(minf(progress / hit, 1.0), 3)) + sin(t * PI * 2.5) * 0.54
-		var pivot := origin + Vector2(70, -47)
-		draw_set_transform(pivot, -PI * 0.5 + angle, Vector2.ONE * 5)
+		var pivot := origin + Vector2(86, -65)
+		draw_set_transform(pivot, -PI * 0.5 + angle, Vector2.ONE * 6)
 		draw_texture(Hammer, Vector2(-10, -18), Color(Color.WHITE, 1 - smoothstep(0.19, 0.4, t)))
 		draw_set_transform(Vector2.ZERO)
 
@@ -94,37 +96,6 @@ func _finish_item(pos: Vector2, t: float) -> void:
 				var at := pos + Vector2(x * 52, 16 + row * 11 - roundi(42 * t))
 				for i in range(-4, 5):
 					draw_rect(Rect2(at + Vector2(2 * i, absi(i) * 2), Vector2(2, 4)), light)
-
-
-func _anvil(at: Vector2) -> void:
-	draw_set_transform(at, 0, Vector2.ONE * 3)
-	var shadow := Color("21182e")
-	var iron := Color("4a4265")
-	draw_rect(Rect2(-37, 21, 74, 2), Color("0c0914"))
-	# 从砧角到砧脚逐层收窄，左右边缘分别映出炉火和锻件的光。
-	for band in [[-33, 24, 0, 2], [-31, 24, 2, 2], [-27, 23, 4, 2], [-21, 21, 6, 2],
-			[-14, 16, 8, 2], [-11, 13, 10, 2], [-9, 11, 12, 3], [-12, 14, 15, 2],
-			[-17, 18, 17, 1], [-21, 22, 18, 4]]:
-		var strip := Rect2(band[0], band[2], band[1] - band[0], band[3])
-		draw_rect(strip.grow(1), shadow)
-		draw_rect(strip, iron)
-		draw_rect(Rect2(strip.position.x, strip.position.y, 2, strip.size.y), HOT)
-		draw_rect(Rect2(strip.end.x - 3, strip.position.y, 3, strip.size.y), STEEL)
-	draw_rect(Rect2(-33, 0, 57, 1), Color("fff0c2"))
-	draw_rect(Rect2(-29, 1, 51, 2), STEEL)
-	draw_rect(Rect2(-22, 1, 32, 1), _tint)
-	draw_rect(Rect2(-20, 5, 40, 1), shadow)
-	draw_rect(Rect2(-10, 9, 21, 6), shadow)
-	draw_rect(Rect2(-19, 18, 40, 1), STEEL)
-	for x in [-15, 15]:
-		draw_rect(Rect2(x - 2, 19, 4, 3), shadow)
-		draw_rect(Rect2(x - 1, 19, 2, 1), HOT)
-	for y in range(-4, 5):
-		var w := 4 - absi(y)
-		draw_rect(Rect2(-w, 11 + y, w * 2 + 1, 1), _tint if w < 2 else STEEL)
-	draw_rect(Rect2(-1, 10, 3, 3), shadow)
-	draw_rect(Rect2(0, 11, 1, 1), Color.WHITE)
-	draw_set_transform(Vector2.ZERO)
 
 
 func _sparks(hit: Vector2, t: float) -> void:

@@ -242,18 +242,15 @@ func _test_traveler_stats() -> void:
 		and hint.contains("基础攻击 5") and hint.contains("修正 +2") and hint.contains("铁剑") and hint.contains("巨人之力")
 		and hint.contains("厄运附体") and hint.contains("剩余 3 回合") and not hint.contains("木盾"),
 		"头像按实际攻防显示，悬停攻击只列攻击来源和减益回合")
-	Pointer.click_at(window, attack_point)
-	await _settle()
-	var defense_point: Vector2 = info.defense.get_global_rect().get_center()
-	check.call(info.visible and info.attack.text == "7" and info.defense.text == "2"
-		and info.get_tooltip(defense_point - info.global_position).contains("木盾")
-		and info.defense.tooltip_text.contains("修正 0") and info.defense.tooltip_text.contains("厄运附体"),
-		"信息卡在加减抵消时仍保留两项来源")
+	var defense_point: Vector2 = card.defense_value.get_global_rect().get_center()
+	var defense_hint: String = card.get_tooltip(defense_point - card.global_position)
+	check.call(defense_hint.contains("木盾") and defense_hint.contains("修正 0") and defense_hint.contains("厄运附体"),
+		"本席防御提示在加减抵消时仍保留两项来源")
 	Pointer.click_at(window, defense_point)
 	await _settle()
-	check.call(detail.visible and detail._attack.text == "攻击 7" and detail._defense.text == "防御 2"
-		and detail._attack.tooltip_text.begins_with(hint) and detail._defense.tooltip_text.begins_with(info.defense.tooltip_text),
-		"点击防御数字也能进入档案，明细与头像一致")
+	check.call(detail.visible and not info.visible and detail._attack.text == "攻击 7" and detail._defense.text == "防御 2"
+		and detail._attack.tooltip_text.begins_with(hint) and detail._defense.tooltip_text.begins_with(defense_hint),
+		"点击本席防御数字直接进入档案，明细与头像一致")
 	main.overlay_host.close_inspect()
 	Pointer.click_button(main.roster._cards[A])
 	check.call(info.visible and info.attack.text == "5" and not info.attack.tooltip_text.contains("铁剑"),
@@ -270,9 +267,8 @@ func _test_traveler_stats() -> void:
 	client._publish_local_room()
 	await _settle()
 	Pointer.click_at(window, card.hp_bar.get_global_rect().get_center())
-	check.call(info.attack.text == "5" and info.defense.text == "3" and not info.tooltip_text.contains("巨人之力"),
+	check.call(not info.visible and card.attack_value.text == "5" and card.defense_value.text == "3" and not card.tooltip_text.contains("巨人之力"),
 		"山脚穿戴终极壁垒后攻击不变，防御 +1")
-	Pointer.click_button(info)
 	check.call(detail.visible and detail._attack.text == "攻击 5" and detail._defense.text == "防御 3"
 		and detail._defense_die.text == "D8" and detail._defense_die.tooltip_text.contains("终极壁垒")
 		and detail._attack.tooltip_text.contains("基础攻击 5") and not detail._attack.tooltip_text.contains("其他修正"),

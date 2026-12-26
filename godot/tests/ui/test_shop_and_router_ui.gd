@@ -262,6 +262,19 @@ func _test_treasure() -> void:
 	check.call(public_face.art.texture == Outcome.Sprites.scroll_art("might", "attack") and public_face.category_icon.texture != null
 		and shown.get_node("Note").text == Catalog.scroll_info("might").description and not shown.tooltip_text.is_empty(),
 		"切席后宝箱仍可查卷轴插图、分类、稀有度和说明")
+	notice.enemyName = "宝箱怪"
+	notice.rewards = [{"source":"ambush","resourceType":"gold","name":"150 金币"},
+		{"source":"ambush","resourceType":"scroll","name":"预言"},
+		{"source":"warTycoon","resourceType":"scroll","name":"力量卷轴"},
+		{"source":"ambush","resourceType":"equipment","name":"幸运披风"},
+		{"source":"blessing","resourceType":"equipment","name":"暮钟板甲","declined":true,"salvageGold":40}]
+	_broadcast(A)
+	check.call(outcome.kicker.text == "战斗胜利" and outcome.title.text.contains("击败了宝箱怪")
+		and not outcome.victory.visible and outcome.loot.columns == 5 and outcome.loot.get_child_count() == 5
+		and outcome.loot.get_child(1).get_node("Stage/Art/Scroll").card_name == "预言"
+		and outcome.loot.get_child(2).get_node("Source").text.contains("战争财阀")
+		and outcome.loot.get_child(4).accessibility_name.contains("已回收 +40 金币"),
+		"伏击固定奖励与双赐福五项同排，已回收装备单独注明，不出现三选一")
 
 
 func _test_shop() -> void:

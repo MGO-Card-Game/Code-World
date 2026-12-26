@@ -409,7 +409,11 @@ func _map() -> void:
 			check.call(choice.die in ["attack", "defense", "normal"] and _integer(choice.difficulty)
 				and choice.difficulty > 0 and _integer(choice.get("price", 0)) and not choice.name.is_empty()
 				and not choice.success.text.is_empty() and not choice.failure.text.is_empty(), id + " 检定与成败文案完整")
-	_same_ids(enemies.keys(), r.enemies.keys(), "区域敌人")
+	var ambush: Dictionary = r.treasure.ambush
+	check.call(ambush.enemyId == "mimic" and not enemies.has(ambush.enemyId) and r.enemies.mimic.tier == "special"
+		and is_equal_approx(ambush.chance, 0.08) and ambush.gold == 150 and ambush.scrollRarity == "SR"
+		and ambush.equipment == "luckyCloak", "宝箱怪是区域池外的特殊遭遇，奖励独立配置")
+	_same_ids(enemies.keys() + [ambush.enemyId], r.enemies.keys(), "区域敌人和宝箱伏击")
 
 
 func _test_catalog() -> void:

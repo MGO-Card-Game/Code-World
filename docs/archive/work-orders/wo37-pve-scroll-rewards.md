@@ -1,10 +1,10 @@
 # WO37 · PvE 战后卷轴三选一与独立装备掉落
 
-**2026-12-23 · 已实施，待试玩**　适用于 Godot 本机双人和联机 2～4 人。首版采用下表权重，已完成规则、实机界面、本机整局和联机回放验证。真人选牌时间与长期经济影响留待试玩。联机需要客户端与房间服同步使用协议 5。
+**2026-12-23 · 开发完成**　适用于 Godot 本机双人和联机 2～4 人。首版采用下表权重，已完成规则、实机界面、本机整局和联机回放验证。真人选牌时间与长期经济影响留待试玩。本单验收时客户端与房间服均使用协议 5。
 
-[战利品总览](reference/wo37/elite-960x540.png) · [三选一](reference/wo37/selected-960x540.png) · [装备取舍](reference/wo37/equipment-960x540.png) · [满手提醒](reference/wo37/ordinary-960x540.png) · [验收与数据](#7-验收记录)
+[战利品总览](../../work-orders/reference/wo37/elite-960x540.png) · [三选一](../../work-orders/reference/wo37/selected-960x540.png) · [装备取舍](../../work-orders/reference/wo37/equipment-960x540.png) · [满手提醒](../../work-orders/reference/wo37/ordinary-960x540.png) · [验收与数据](#7-验收记录)
 
-[工单索引](../godot-migration.md#后续工单) · [现行战斗规则](../guides/game-rules.md#51-战斗格) · [WO20 分层奖励](../archive/work-orders/wo20-stage-rewards.md) · [规则数据](../../godot/data/rules_data.json) · [战斗结算](../../godot/scripts/shared/rules/pve.gd)
+[工单索引](../../godot-migration.md#已完成工单) · [现行战斗规则](../../guides/game-rules.md#51-战斗格) · [WO20 分层奖励](wo20-stage-rewards.md) · [规则数据](../../../godot/data/rules_data.json) · [战斗结算](../../../godot/scripts/shared/rules/pve.gd)
 
 ## 1. 玩家能获得什么
 
@@ -51,7 +51,7 @@
 
 ## 3. 领奖流程
 
-1. **展示战利品。** 战斗结束后统一显示「战斗胜利」。当前采用方案 B，在压暗的战场上居中排列标题、奖励和继续按钮。金币明细、实际掉落的装备、赐福赠牌和「选择一张卷轴」依次淡入。带词条精英标明「至少一张 SR 或以上」，前两层首领标明「三张均为 SR 或以上」。方案 A 的三层专属插画另记于 [WO38](wo38-victory-scenery.md)。
+1. **展示战利品。** 战斗结束后统一显示「战斗胜利」。当前采用方案 B，在压暗的战场上居中排列标题、奖励和继续按钮。金币明细、实际掉落的装备、赐福赠牌和「选择一张卷轴」依次淡入。带词条精英标明「至少一张 SR 或以上」，前两层首领标明「三张均为 SR 或以上」。方案 A 的三层专属插画另记于 [WO38](../../work-orders/wo38-victory-scenery.md)。
 2. **查看与选择。** 点击卷轴奖励，横排展示三张完整卡面，能看清名称、图标、品质和效果。允许查看手牌、装备及返回总览。返回、最小化、Esc 和跳过战斗演出均保留候选。
 3. **领取或跳过。** 确认一张后，总览显示所选卷轴。点击「跳过」则显示「已跳过」，不折算金币、不发其他补偿。两种结果都只能提交一次。未作决定时，「继续」不能替玩家放弃奖励。
 4. **完成结算。** 有满槽装备时，沿用替换或放弃及回收规则，处理完回到同一份总览。待办全部完成后，点击「继续」。超出 20 张常驻手牌时先统一整理，再恢复原落点后续流程。前两层首领保留过关休整和属性成长选择。
@@ -64,16 +64,16 @@
 
 ### 4.1 规则与数据
 
-- [x] 在[规则数据](../../godot/data/rules_data.json)单独配置三选一权重及保底。保留现有 `battleScroll` 供赐福等原有路径使用，避免改动共用的 `standard` 档。复用[品质抽取](../../godot/scripts/shared/rules/content/rarity.gd)和[物品发放](../../godot/scripts/shared/rules/resources.gd)逻辑。
-- [x] 调整 [PvE 结算](../../godot/scripts/shared/rules/pve.gd)的普通、精英和首领分支。将普通怪的「装备或卷轴」改成独立的 50% 装备判定。保留事件、宝箱等其他调用方原有的随机物品规则。
+- [x] 在[规则数据](../../../godot/data/rules_data.json)单独配置三选一权重及保底。保留现有 `battleScroll` 供赐福等原有路径使用，避免改动共用的 `standard` 档。复用[品质抽取](../../../godot/scripts/shared/rules/content/rarity.gd)和[物品发放](../../../godot/scripts/shared/rules/resources.gd)逻辑。
+- [x] 调整 [PvE 结算](../../../godot/scripts/shared/rules/pve.gd)的普通、精英和首领分支。将普通怪的「装备或卷轴」改成独立的 50% 装备判定。保留事件、宝箱等其他调用方原有的随机物品规则。
 - [x] 将候选、选择结果及待处理装备保存在本次奖励中。生成候选时不创建手牌实例，不触发 `scrollGranted`，战斗记录只写入实际领取的牌。金币、装备、胜场和击杀统计不得随选牌重复结算。
-- [x] 在[战利品结算](../../godot/scripts/shared/rules/pve_rewards.gd)、[装备取舍](../../godot/scripts/shared/rules/rewards.gd)与[手牌处理](../../godot/scripts/shared/rules/scroll_hand.gd)中衔接取舍。预抽并展示赐福牌，确认整批奖励时按「选中的基础牌、赐福牌」顺序一次发放。即使跨多次操作，也只进入一次手牌整理。
+- [x] 在[战利品结算](../../../godot/scripts/shared/rules/pve_rewards.gd)、[装备取舍](../../../godot/scripts/shared/rules/rewards.gd)与[手牌处理](../../../godot/scripts/shared/rules/scroll_hand.gd)中衔接取舍。预抽并展示赐福牌，确认整批奖励时按「选中的基础牌、赐福牌」顺序一次发放。即使跨多次操作，也只进入一次手牌整理。
 
 ### 4.2 界面、本机与联机
 
-- [x] 在[结算弹层](../../godot/scripts/client/ui/overlays/outcome_overlay.gd)接入[战利品总览](../../godot/scripts/client/ui/overlays/pve_reward_view.gd)、[战场背景](../../godot/scripts/client/ui/art/victory_art.gd)与[候选卡面](../../godot/scripts/client/ui/overlays/reward_scroll_card.gd)。区分待选、已选、已跳过、待换装。确认操作等待回包时防止连点。
-- [x] 由[规则入口](../../godot/scripts/shared/rules/engine.gd)、[座位权限](../../godot/scripts/shared/rules/multiplayer.gd)和[房间协议](../../godot/scripts/shared/net/room_protocol.gd)共同校验。仅领奖席可选本组的一张或明确跳过。本机双人切到领奖席，联机其他席位可旁观三张候选和最终结果。
-- [x] 断线回座恢复同一组候选、已完成的决定和剩余待办。沿用[断线托管](../../godot/scripts/shared/rules/disconnect_policy.gd)时限，超时仅跳过尚未选择的基础卷轴，已确认的结果保留。装备、满手与首领成长按既有托管规则处理。
+- [x] 在[结算弹层](../../../godot/scripts/client/ui/overlays/outcome_overlay.gd)接入[战利品总览](../../../godot/scripts/client/ui/overlays/pve_reward_view.gd)、[战场背景](../../../godot/scripts/client/ui/art/victory_art.gd)与[候选卡面](../../../godot/scripts/client/ui/overlays/reward_scroll_card.gd)。区分待选、已选、已跳过、待换装。确认操作等待回包时防止连点。
+- [x] 由[规则入口](../../../godot/scripts/shared/rules/engine.gd)、[座位权限](../../../godot/scripts/shared/rules/multiplayer.gd)和[房间协议](../../../godot/scripts/shared/net/room_protocol.gd)共同校验。仅领奖席可选本组的一张或明确跳过。本机双人切到领奖席，联机其他席位可旁观三张候选和最终结果。
+- [x] 断线回座恢复同一组候选、已完成的决定和剩余待办。沿用[断线托管](../../../godot/scripts/shared/rules/disconnect_policy.gd)时限，超时仅跳过尚未选择的基础卷轴，已确认的结果保留。装备、满手与首领成长按既有托管规则处理。
 
 ## 5. 验收清单
 
@@ -88,7 +88,7 @@
 | 本机和联机 | 覆盖本机双人及 2～4 人房间。选牌前后回座、最小化恢复、重复广播、托管和重放均不重抽、不重复发奖，未用的移动骰权按原流程恢复。 |
 | 界面 | 在 960×540、1280×720、1920×1080 下验证长描述、三张卡面、跳过与继续按钮可见可操作。旁观席无领取权限。 |
 
-相关用例包括[阶段权重](../../godot/tests/unit/test_stage_rewards.gd)、[抽取与整批发放](../../godot/tests/unit/test_reward_draft.gd)、[房间回座与重复提交](../../godot/tests/unit/test_room_host.gd)、[战斗转场](../../godot/tests/ui/test_battle_pve.gd)、[领奖界面](../../godot/tests/ui/test_pve_rewards.gd)与[整局决策](../../godot/tests/support/journey_policy.gd)。
+相关用例包括[阶段权重](../../../godot/tests/unit/test_stage_rewards.gd)、[抽取与整批发放](../../../godot/tests/unit/test_reward_draft.gd)、[房间回座与重复提交](../../../godot/tests/unit/test_room_host.gd)、[战斗转场](../../../godot/tests/ui/test_battle_pve.gd)、[领奖界面](../../../godot/tests/ui/test_pve_rewards.gd)与[整局决策](../../../godot/tests/support/journey_policy.gd)。
 
 ## 6. 试玩关注点与范围
 
@@ -104,14 +104,14 @@
 
 | 画面 | 验证内容 |
 |---|---|
-| [精英总览](reference/wo37/elite-960x540.png) · [大画布](reference/wo37/elite-1920x1080.png) | 战场背景压暗，标题、奖励列表和继续按钮居中。返回总览时立即显示原有奖励。 |
-| [预选](reference/wo37/selected-1280x720.png) · [长效果](reference/wo37/long-960x540.png) · [首领](reference/wo37/boss-960x540.png) | 三张同屏，颜色和字母标品质，预选卡上浮、金框打勾。返回、确认和跳过始终可见。 |
-| [四项同屏](reference/wo37/full-960x540.png) · [新旧装备](reference/wo37/equipment-960x540.png) | 装备取舍与选牌可按任意顺序完成。金币逐项列明来源，赠牌与基础选牌分列。 |
-| [选定结果](reference/wo37/ready-960x540.png) · [20 张满手](reference/wo37/ordinary-960x540.png) | 入手前展示已选牌及预计弃牌数。超限后一次整理，恢复后续流程。 |
+| [精英总览](../../work-orders/reference/wo37/elite-960x540.png) · [大画布](../../work-orders/reference/wo37/elite-1920x1080.png) | 战场背景压暗，标题、奖励列表和继续按钮居中。返回总览时立即显示原有奖励。 |
+| [预选](../../work-orders/reference/wo37/selected-1280x720.png) · [长效果](../../work-orders/reference/wo37/long-960x540.png) · [首领](../../work-orders/reference/wo37/boss-960x540.png) | 三张同屏，颜色和字母标品质，预选卡上浮、金框打勾。返回、确认和跳过始终可见。 |
+| [四项同屏](../../work-orders/reference/wo37/full-960x540.png) · [新旧装备](../../work-orders/reference/wo37/equipment-960x540.png) | 装备取舍与选牌可按任意顺序完成。金币逐项列明来源，赠牌与基础选牌分列。 |
+| [选定结果](../../work-orders/reference/wo37/ready-960x540.png) · [20 张满手](../../work-orders/reference/wo37/ordinary-960x540.png) | 入手前展示已选牌及预计弃牌数。超限后一次整理，恢复后续流程。 |
 
 ### 自动回归
 
-2026-12-23 在 Windows 上使用 Godot 4.7.2 验证。复测命令见 [Godot 测试说明](../../godot/README.md#按改动选择测试)。
+2026-12-23 在 Windows 上使用 Godot 4.7.2 验证。复测命令见 [Godot 测试说明](../../../godot/README.md#按改动选择测试)。
 
 - 完整回归 13,931 项通过，运行错误和残留节点均为 0。实机 `--pve-rewards --muted` 专项 325 项通过，覆盖 960×540、1280×720、1920×1080 三种画布。另按默认 1920×1080 窗口和 960×540 画布的 2× 整数缩放复测，56 项通过。最紧凑布局下检查 46 张可抽卷轴和 85 件可抽装备。种子 108 验证首战演出与领奖，175 验证地道。
 - 本机双人 12 局全部完成，种子为 `52、12、1、2、3、15、24、175、564、916、815621826、1829526068`。多人模拟双人用 `37、6`，三人用 `108、2`，四人用 `1829526068、1`。两轮模拟生成的 6 份完整回放逐字节一致，覆盖 27 个阶段的掉线托管、重开和新局移动。
@@ -119,7 +119,7 @@
 
 ### 首轮模拟数据
 
-下表取自[多人模拟](../../godot/tests/integration/run_multiplayer_sim.gd)生成的 `simulation.json`。每次战利品确认计一组，按战斗发生阶段统计。出现率以该层总组数为分母，一组可同时出现 SR 和 PR。选取比例以已领取基础卷轴数为分母，赐福赠牌另计。
+下表取自[多人模拟](../../../godot/tests/integration/run_multiplayer_sim.gd)生成的 `simulation.json`。每次战利品确认计一组，按战斗发生阶段统计。出现率以该层总组数为分母，一组可同时出现 SR 和 PR。选取比例以已领取基础卷轴数为分母，赐福赠牌另计。
 
 | 阶段 | 组数 | 领取 / 跳过 | 出现 SR | 出现 PR | 选中 SR | 选中 PR | 领奖后整理 | 卖牌收入 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|

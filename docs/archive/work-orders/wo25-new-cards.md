@@ -1,12 +1,12 @@
 # WO25 · 新增卡牌
 
-**2026-12-20 · 首批已实现**　2 张赐福与 4 件装备已通过自动验收。真人试玩反馈待补。
+**2026-12-20 · 首批开发完成**　2 张赐福与 4 件装备已通过自动验收。真人试玩反馈待补。
 
-[工单索引](../godot-migration.md) · [WO21 卷轴与装备扩池](wo21-pool-depth.md) · [内容扩展约定](../guides/content-extension.md) · [游戏规则](../guides/game-rules.md)
+[工单索引](../../godot-migration.md#已完成工单) · [WO21 卷轴与装备扩池](../../work-orders/wo21-pool-depth.md) · [内容扩展约定](../../guides/content-extension.md) · [游戏规则](../../guides/game-rules.md)
 
 设计参考：《杀戮尖塔 2》的关键词与投放思路。
 
-[六枚图标](reference/wo25/gallery.png) · [赐福取舍](reference/wo25/blessings.png) · [战斗临时牌](reference/wo25/combat.png) · [生成提示词与图集顺序](reference/wo25/generation.json)
+[六枚图标](../../work-orders/reference/wo25/gallery.png) · [赐福取舍](../../work-orders/reference/wo25/blessings.png) · [战斗临时牌](../../work-orders/reference/wo25/combat.png) · [生成提示词与图集顺序](../../work-orders/reference/wo25/generation.json)
 
 ## 1. 首批范围
 
@@ -73,7 +73,7 @@
 
 ## 3. 选牌与搭配模拟
 
-用 Godot 4.8 的[战斗入口](../../godot/scripts/shared/rules/pve.gd)和[攻防结算](../../godot/scripts/shared/rules/battle_round.gd)比较每组 1,000 场。开战前将随机种子设为序号 1～1,000 乘 2654435769 的低 32 位。山匪头目组玩家满血 25、攻 6、防 4，峰顶巨龙组满血 40、攻 11、防 8。除表中项目外不带其他装备、赐福或常驻牌。临时牌首次可用就打出，积卷成锋组保留指定张数的护盾卷轴。各组均在 100 轮内结束。
+用 Godot 4.8 的[战斗入口](../../../godot/scripts/shared/rules/pve.gd)和[攻防结算](../../../godot/scripts/shared/rules/battle_round.gd)比较每组 1,000 场。开战前将随机种子设为序号 1～1,000 乘 2654435769 的低 32 位。山匪头目组玩家满血 25、攻 6、防 4，峰顶巨龙组满血 40、攻 11、防 8。除表中项目外不带其他装备、赐福或常驻牌。临时牌首次可用就打出，积卷成锋组保留指定张数的护盾卷轴。各组均在 100 轮内结束。
 
 | 情境 | 模拟结果 | 真人试玩时观察 |
 |---|---|---|
@@ -88,8 +88,8 @@
 
 ## 4. 接入与验收
 
-- [x] [内容目录](../../godot/data/content_catalog.json)与[规则数据](../../godot/data/rules_data.json)共用 ID。赐福 9 → 11 种，装备 81 → 85 件，卷轴仍为 52 种。装备总池、分类池和两张图集已更新。
-- [x] [处理器](../../godot/scripts/shared/rules/handlers.gd)、[发牌与暗牌测试](../../godot/tests/unit/test_combat_scrolls.gd)、[装备结算测试](../../godot/tests/unit/test_equipment.gd)和[数据完整性测试](../../godot/tests/unit/test_data_integrity.gd)已接入。商栈种子 10 的武器和饰品变为裂甲战斧、黑日碎片，价格和抽取后的随机游标不变。
+- [x] [内容目录](../../../godot/data/content_catalog.json)与[规则数据](../../../godot/data/rules_data.json)共用 ID。赐福 9 → 11 种，装备 81 → 85 件，卷轴仍为 52 种。装备总池、分类池和两张图集已更新。
+- [x] [处理器](../../../godot/scripts/shared/rules/handlers.gd)、[发牌与暗牌测试](../../../godot/tests/unit/test_combat_scrolls.gd)、[装备结算测试](../../../godot/tests/unit/test_equipment.gd)和[数据完整性测试](../../../godot/tests/unit/test_data_integrity.gd)已接入。商栈种子 10 的武器和饰品变为裂甲战斧、黑日碎片，价格和抽取后的随机游标不变。
 - [x] Godot 4.8 完整回归 10,417 项检查通过。960×540 实机画面中，常驻与临时「巨龙打击」可以同时显示和分别选择。
 - [x] 本机 12 场整局回放通过，两席各胜 6 场，均可重开并投出下一手。多人模拟 2、3、4 席各 2 场，覆盖全部 28 个阶段的超时处理、暗牌与四席获胜。
 - [x] 本机独立房间服验证通过，覆盖五客户端双房间、双进程开局、30 秒掉线回座，以及 2、3、4 席各一场整局回放。

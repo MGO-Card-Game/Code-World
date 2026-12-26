@@ -6,8 +6,8 @@ const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Card = preload("res://scripts/client/ui/common/scroll_card.gd")
-const TREASURE_SOURCES := {"treasure": "宝箱收获", "blessing": "宝物猎人"}
-const WIDTHS := [0, 356, 256, 244, 192]
+const TREASURE_SOURCES := {"treasure": "宝箱收获", "blessing": "宝物猎人", "ambush": "宝箱怪", "warTycoon": "战争财阀"}
+const WIDTHS := [0, 356, 256, 244, 192, 150]
 const GAP := 16
 
 var _shown: Array = []
@@ -91,7 +91,10 @@ func show_treasure(notice: Dictionary, events: Array, playing_id: int) -> void:
 	for reward: Dictionary in rewards:
 		var source: String = TREASURE_SOURCES.get(reward.source, reward.source)
 		if reward.resourceType != "gold":
-			entries.append(by_name(reward.resourceType, reward.name, source))
+			var entry := by_name(reward.resourceType, reward.name, source)
+			if reward.has("salvageGold"):
+				entry.receipt = ("已回收 +%d 金币" if reward.declined else "换下旧装 +%d 金币") % reward.salvageGold
+			entries.append(entry)
 			continue
 		var entry := item("gold", "", source, "+" + reward.name)
 		if gold_events.size() == gold_count:
@@ -118,7 +121,7 @@ func present(entries: Array) -> void:
 	if entries.is_empty():
 		return
 	_shown = entries
-	columns = clampi(entries.size(), 1, 4)
+	columns = clampi(entries.size(), 1, WIDTHS.size() - 1)
 	show()
 	_arrival = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_arrival.set_speed_scale(presentation_rate)
@@ -218,6 +221,8 @@ func _create_item(entry: Dictionary) -> VBoxContainer:
 		var caption := " · ".join(tags)
 		if entry.get("separateSource", false) and tags.size() > 1:
 			caption = tags[0] + "\n" + " · ".join(tags.slice(1))
+		if entry.has("receipt"):
+			caption += "\n" + entry.receipt
 		var source := _label(caption, color if not rarity.is_empty() else Palette.MUTED)
 		source.name = "Source"
 		slot.add_child(source)
@@ -227,6 +232,8 @@ func _create_item(entry: Dictionary) -> VBoxContainer:
 	_set_note(slot, info.get("description", entry.balance))
 	if info.has("descriptionBlocks"):
 		slot.tooltip_text = Catalog.detail_text(info)
+	if entry.has("receipt"):
+		tags.append(entry.receipt)
 	slot.accessibility_name = " · ".join(PackedStringArray([entry.name]) + tags)
 	return slot
 

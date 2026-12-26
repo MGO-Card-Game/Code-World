@@ -36,7 +36,7 @@ var _empty_hand: Label
 var _hand_owner := ""
 var _picking_movement := false
 var info_card := Cards.TravelerInfo.new()
-var trade_button := Button.new()
+var trade_button := Cards.TradeButton.new()
 var _trade_reasons := {}
 var _expanded := ""
 var _event: Dictionary = {}
@@ -61,11 +61,15 @@ func reset_seating() -> void:
 	_hand_owner = ""
 
 
-func _toggle_info(id: String) -> void:
+func _on_player_pressed(id: String) -> void:
 	var closing := id == _expanded
 	close_info()
 	var card := _cards[id]
 	if closing or card.disabled or not card.is_visible_in_tree():
+		return
+	# 本席由当前视角决定。别人的回合也可以直接查看自己的档案。
+	if id == _hand_owner:
+		_inspect_player(id)
 		return
 	_expanded = id
 	card.focus_next = card.get_path_to(info_card)
@@ -77,17 +81,18 @@ func _sync_info() -> void:
 	if _expanded.is_empty():
 		return
 	var card := _cards[_expanded]
+	var show_trade := _trade_reasons.has(_expanded)
+	var gap := Cards.TravelerInfo.GAP_WITH_TRADE if show_trade else Cards.TravelerInfo.GAP_WITHOUT_TRADE
+	for seat: PlayerCard in _cards.values():
+		seat.arrange_around(card, gap)
 	card.accessibility_description = "收起旅者信息"
-	info_card.present(card, _cards.size())
-	trade_button.visible = _trade_reasons.has(_expanded)
-	info_card.focus_next = info_card.get_path_to(trade_button) if trade_button.visible else NodePath("")
-	if trade_button.visible:
-		var reason: String = _trade_reasons[_expanded]
-		trade_button.position = info_card.position + Vector2(0, info_card.size.y + 4)
-		trade_button.disabled = not reason.is_empty()
-		trade_button.text = reason if trade_button.disabled else "发起交易"
-		trade_button.tooltip_text = reason if trade_button.disabled else "向%s报价或赠送物品" % card.name_label.text
-		trade_button.accessibility_description = trade_button.tooltip_text
+	info_card.present(card, gap)
+	if show_trade:
+		trade_button.position = info_card.position + Vector2(info_card.size.x, 12)
+		trade_button.present(card, _trade_reasons[_expanded])
+	else:
+		trade_button.hide()
+	info_card.focus_next = info_card.get_path_to(trade_button) if show_trade and not trade_button.disabled else NodePath("")
 
 
 func close_info() -> void:
@@ -95,6 +100,8 @@ func close_info() -> void:
 		var card := _cards[_expanded]
 		card.focus_next = NodePath("")
 		card.accessibility_description = "展开旅者信息"
+		for seat: PlayerCard in _cards.values():
+			seat.arrange_around(null, 0)
 	_expanded = ""
 	info_card.hide()
 	trade_button.hide()
@@ -104,9 +111,13 @@ func _inspect_expanded() -> void:
 	if info_card.is_visible_in_tree() and _cards.has(_expanded):
 		var id := _expanded
 		close_info()
-		# 展开卡会隐藏，关闭档案时应返回仍在棋盘上的旅者。
-		_cards[id].grab_focus()
-		player_inspected.emit(id)
+		_inspect_player(id)
+
+
+func _inspect_player(id: String) -> void:
+	# 关闭档案时将焦点还给棋盘上对应的头像。
+	_cards[id].grab_focus()
+	player_inspected.emit(id)
 
 
 func _input(event: InputEvent) -> void:
@@ -115,8 +126,13 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if trade_button.visible and trade_button.get_global_rect().has_point(event.position):
 			return
-		if not info_card.get_global_rect().has_point(event.position) and not _cards[_expanded].get_global_rect().has_point(event.position):
-			close_info()
+		if info_card.get_global_rect().has_point(event.position):
+			return
+		# 等头像收到松开事件再切席，按下时收回横签会让目标头像移出指针。
+		for card: PlayerCard in _cards.values():
+			if card.get_global_rect().has_point(event.position):
+				return
+		close_info()
 
 
 func _ready() -> void:
@@ -132,10 +148,6 @@ func _ready() -> void:
 	add_child(info_card)
 	info_card.pressed.connect(_inspect_expanded)
 	add_child(trade_button)
-	trade_button.hide()
-	trade_button.size = Vector2(156, 32)
-	trade_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	Palette.style_primary_button(trade_button, Palette.FONT_SIZE)
 	trade_button.focus_previous = trade_button.get_path_to(info_card)
 	trade_button.pressed.connect(func() -> void:
 		if trade_button.is_visible_in_tree() and not trade_button.disabled:
@@ -196,7 +208,7 @@ func _sync_seats(state: Dictionary, viewer: String, pending: Array, playing: boo
 			_cards[id] = PlayerCard.new()
 			_cards[id].hp_bar.presentation_rate = presentation_rate
 			players_list.add_child(_cards[id])
-			_cards[id].pressed.connect(_toggle_info.bind(id))
+			_cards[id].pressed.connect(_on_player_pressed.bind(id))
 		var card := _cards[id]
 		card.place_at(id == viewer, others.find(id))
 		card.bind_seat(state, id, pending, playing)

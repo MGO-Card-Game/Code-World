@@ -474,6 +474,30 @@
       "tier": "roaming",
       "tierName": "漫游"
     },
+    "mimic": {
+      "abilities": [
+        {
+          "description": "防守时，若防御总值不高于对方的攻击总值，本次防御不抵扣伤害。",
+          "keywords": [],
+          "name": "贪婪",
+          "terms": [
+            "defenseTotal",
+            "attackTotal",
+            "damage"
+          ]
+        }
+      ],
+      "attack": 5,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 0,
+      "defenseDice": 1,
+      "defenseSides": 20,
+      "maxHp": 30,
+      "name": "宝箱怪",
+      "tier": "special",
+      "tierName": "特殊"
+    },
     "mireHexer": {
       "abilities": [
         {

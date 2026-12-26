@@ -1,8 +1,8 @@
 # WO36 · 八张卷轴、地图陷阱与 PvE 主动撤退
 
-**2026-12-24 · 已实施，待试玩**　2026-12-21 建单。适用于 Godot 本机双人和 2～4 人联机。首版六张牌扩为八张，新增爆裂陷阱和麻痹陷阱。虚弱改为独立的「鬼牌」稀有度。
+**2026-12-24 · 开发完成**　2026-12-21 建单。适用于 Godot 本机双人和 2～4 人联机。首版六张牌扩为八张，新增爆裂陷阱和麻痹陷阱。虚弱改为独立的「鬼牌」稀有度。
 
-[工单索引](../godot-migration.md) · [游戏规则](../guides/game-rules.md) · [装备与卷轴图鉴](../guides/equipment-and-scrolls.md) · [内容扩展指南](../guides/content-extension.md) · [规则数据](../../godot/data/rules_data.json) · [内容目录](../../godot/data/content_catalog.json)
+[工单索引](../../godot-migration.md#已完成工单) · [游戏规则](../../guides/game-rules.md) · [装备与卷轴图鉴](../../guides/equipment-and-scrolls.md) · [内容扩展指南](../../guides/content-extension.md) · [规则数据](../../../godot/data/rules_data.json) · [内容目录](../../../godot/data/content_catalog.json)
 
 ## 1. 本次变化
 
@@ -19,7 +19,7 @@
 
 **配套调整**　痛击向对方造成 5 点伤害。普通怪、精英怪和首领战增加主动撤退。从首轮起，玩家在选择攻击牌或防守牌时均可撤退，确认后留在原格并保留当前生命。
 
-[八张卡图](../../godot/assets/scrolls/utility.png) · [棋盘标记](reference/wo36/traps.png) · [踩中陷阱](reference/wo36/trap-triggered.png) · [投掷与药剂](reference/wo36/weapon-throw.png) · [鬼牌置换](reference/wo36/collector.png) · [撤退确认](reference/wo36/retreat.png)
+[八张卡图](../../../godot/assets/scrolls/utility.png) · [棋盘标记](../../work-orders/reference/wo36/traps.png) · [踩中陷阱](../../work-orders/reference/wo36/trap-triggered.png) · [投掷与药剂](../../work-orders/reference/wo36/weapon-throw.png) · [鬼牌置换](../../work-orders/reference/wo36/collector.png) · [撤退确认](../../work-orders/reference/wo36/retreat.png)
 
 ## 2. 数量与稀有度
 
@@ -113,7 +113,7 @@
 | 直接伤害 | 3 | 5 | 7 | 9 |
 | 鬼切示例 | 未强化 | 强化 1 次 | 强化 2 次 | 进化为里·鬼切 |
 
-- 通过[装备强化进度](../../godot/scripts/shared/data/equipment_progress.gd)读取实例品质。普通强化和铭刻不额外增加投掷伤害。鬼切升品后按新档位计算。
+- 通过[装备强化进度](../../../godot/scripts/shared/data/equipment_progress.gd)读取实例品质。普通强化和铭刻不额外增加投掷伤害。鬼切升品后按新档位计算。
 - 每张结算一次独立直接伤害，不掷骰，不加攻击属性、固定加值或普攻额外伤害。跳过目标防御属性、防御骰和本次攻防减伤。照常处理受击减伤、单次与累计上限、额外承伤和保命效果。
 - 投掷击败目标时立即结束战斗。否则按原顺序继续结算卷轴和普通攻击。额外攻击不重复投掷。投掷与后续普通攻击共用石之戒指的本防御回合伤害额度。
 - 只消耗卷轴。武器仍在原槽位，保留实例 ID、强化、铭刻和常驻效果，后续普通攻击照常使用。
@@ -128,26 +128,26 @@
 
 ## 5. 实现与回归
 
-- **放置和触发**　[陷阱规则](../../godot/scripts/shared/rules/traps.gd)统一处理合法目标和组合效果。动态状态保存在 `state.traps`，格号使用字符串键。共享地形保持不变，取消或非法提交不消耗手牌。放置者登顶后保留已放陷阱，全局重开清空。
-- **落点和重连**　[地格结算](../../godot/scripts/shared/rules/tiles.gd)在相遇前处理陷阱。瘟疫满手时先记录当前格与相遇条件，手动整理和[离线超时](../../godot/scripts/shared/rules/disconnect_policy.gd)共用后续结算。房间协议版本为 6，保留全员名次与公开陷阱。客户端和房间服须使用相同内容版本。
-- **地图显示**　[卡图标记](../../godot/scripts/client/ui/board/trap_marker.gd)沿道路外侧排布，卡图表示种类，边框表示放置者，悬停显示效果。演出中按事件顺序显示和移除标记。切区、切回及回座时从快照恢复。
-- **鬼牌**　[卷轴手牌](../../godot/scripts/shared/rules/scroll_hand.gd)按稀有度读取兑换档位和回收价。[属性计算](../../godot/scripts/shared/rules/selectors.gd)直接统计已入手的减值牌。扩展步骤见[内容扩展指南](../guides/content-extension.md#鬼牌与持有效果)。
-- **战斗**　药剂复用治疗和骰面效果，投掷按[武器实例](../../godot/scripts/shared/data/equipment_progress.gd)计算。[撤退](../../godot/scripts/shared/rules/pve.gd)只清理本场效果，单独记录为 `battleEnded` 的 `playerRetreated` 结果，不判胜负，不播放战败音效。
+- **放置和触发**　[陷阱规则](../../../godot/scripts/shared/rules/traps.gd)统一处理合法目标和组合效果。动态状态保存在 `state.traps`，格号使用字符串键。共享地形保持不变，取消或非法提交不消耗手牌。放置者登顶后保留已放陷阱，全局重开清空。
+- **落点和重连**　[地格结算](../../../godot/scripts/shared/rules/tiles.gd)在相遇前处理陷阱。瘟疫满手时先记录当前格与相遇条件，手动整理和[离线超时](../../../godot/scripts/shared/rules/disconnect_policy.gd)共用后续结算。房间协议版本为 6，保留全员名次与公开陷阱。客户端和房间服须使用相同内容版本。
+- **地图显示**　[卡图标记](../../../godot/scripts/client/ui/board/trap_marker.gd)沿道路外侧排布，卡图表示种类，边框表示放置者，悬停显示效果。演出中按事件顺序显示和移除标记。切区、切回及回座时从快照恢复。
+- **鬼牌**　[卷轴手牌](../../../godot/scripts/shared/rules/scroll_hand.gd)按稀有度读取兑换档位和回收价。[属性计算](../../../godot/scripts/shared/rules/selectors.gd)直接统计已入手的减值牌。扩展步骤见[内容扩展指南](../../guides/content-extension.md#鬼牌与持有效果)。
+- **战斗**　药剂复用治疗和骰面效果，投掷按[武器实例](../../../godot/scripts/shared/data/equipment_progress.gd)计算。[撤退](../../../godot/scripts/shared/rules/pve.gd)只清理本场效果，单独记录为 `battleEnded` 的 `playerRetreated` 结果，不判胜负，不播放战败音效。
 
 | 验证项目 | 覆盖内容 |
 |---|---|
-| [规则数据](../../godot/tests/unit/test_data_integrity.gd)和[图集](../../godot/tests/ui/test_art_integrity.gd) | 卡池数量、稀有度权重、鬼牌独立回收价和置换、60 张卡图、暗牌不泄露角标 |
-| [战斗与鬼牌](../../godot/tests/unit/test_utility_scrolls.gd) | 药剂满血与叠加、投掷升品和受击上限、鬼牌转移、批量出售、攻击检定 |
-| [陷阱](../../godot/tests/unit/test_map_traps.gd) | 禁放、满区、落点、控制效果、满手、重连、太空步、放置者先登顶 |
-| [地图](../../godot/tests/ui/test_map_board.gd)和[亮牌](../../godot/tests/ui/test_scroll_cast.gd) | 选格与取消、标记和旅者位置、触发时序、投掷预览和战斗记录 |
-| [战斗控制](../../godot/tests/ui/test_battle_controls.gd)和[奖励](../../godot/tests/unit/test_stage_rewards.gd) | 攻守撤退、原地保留生命和用牌代价、守关门再战、二次确认、取消、战败恢复、拒绝 PvP 撤退 |
-| [收藏家](../../godot/tests/ui/test_map_events.gd)和[商店](../../godot/tests/ui/test_hand_overlay.gd) | 鬼牌与常规牌混合置换、回收单价和总价、结果页与勾选顺序 |
+| [规则数据](../../../godot/tests/unit/test_data_integrity.gd)和[图集](../../../godot/tests/ui/test_art_integrity.gd) | 卡池数量、稀有度权重、鬼牌独立回收价和置换、60 张卡图、暗牌不泄露角标 |
+| [战斗与鬼牌](../../../godot/tests/unit/test_utility_scrolls.gd) | 药剂满血与叠加、投掷升品和受击上限、鬼牌转移、批量出售、攻击检定 |
+| [陷阱](../../../godot/tests/unit/test_map_traps.gd) | 禁放、满区、落点、控制效果、满手、重连、太空步、放置者先登顶 |
+| [地图](../../../godot/tests/ui/test_map_board.gd)和[亮牌](../../../godot/tests/ui/test_scroll_cast.gd) | 选格与取消、标记和旅者位置、触发时序、投掷预览和战斗记录 |
+| [战斗控制](../../../godot/tests/ui/test_battle_controls.gd)和[奖励](../../../godot/tests/unit/test_stage_rewards.gd) | 攻守撤退、原地保留生命和用牌代价、守关门再战、二次确认、取消、战败恢复、拒绝 PvP 撤退 |
+| [收藏家](../../../godot/tests/ui/test_map_events.gd)和[商店](../../../godot/tests/ui/test_hand_overlay.gd) | 鬼牌与常规牌混合置换、回收单价和总价、结果页与勾选顺序 |
 
 ## 6. 模拟与试玩观察
 
 按种子 1～100000 检查起手牌，每席 5 张。第一席拿到至少一张带治疗效果的牌从 44.5% 升至 52.1%，拿到至少一张新牌的比例为 45.1%，拿到蛮力投掷为 8.6%。四人桌有 70.7% 开局至少一人拿到落穴陷阱或瘟疫，30.4% 至少一人拿到瘟疫。起手只抽 N 和 R，四人桌的 200 万张起手牌中没有鬼牌。
 
-按[自动对局策略](../../godot/tests/support/journey_policy.gd)用种子 1～50 分别跑 2、3、4 人各 50 局。150 局均全员登顶。每名玩家每局只统计同时持有虚弱的最高张数，待整理的新牌不计入。
+按[自动对局策略](../../../godot/tests/support/journey_policy.gd)用种子 1～50 分别跑 2、3、4 人各 50 局。150 局均全员登顶。每名玩家每局只统计同时持有虚弱的最高张数，待整理的新牌不计入。
 
 | 样本 | 0 张 | 1 张 | 2 张 | 3 张 | 4 张及以上 |
 |---|---:|---:|---:|---:|---:|

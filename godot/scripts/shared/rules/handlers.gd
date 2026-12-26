@@ -56,6 +56,7 @@ class Registry:
 		"enemies.uncannyFlesh.effects.beforeRoll": Enemies.uncanny_flesh_before_roll,
 		"enemies.uncannyFlesh.effects.afterAttack": Enemies.uncanny_flesh_after_attack,
 		"enemies.frostWraith.effects.beforeRoll": Enemies.frost_wraith_before_roll,
+		"enemies.mimic.effects.beforeRoll": Enemies.mimic_before_roll,
 		"enemies.mireHexer.effects.afterRoll": Enemies.mire_hexer_after_roll,
 		"enemies.obsidianSentinel.effects.beforeDamage": Enemies.obsidian_sentinel_before_damage,
 		"enemies.razorbackAlpha.effects.beforeRoll": Enemies.razorback_alpha_before_roll,

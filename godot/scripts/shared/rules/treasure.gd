@@ -6,10 +6,16 @@ const Economy = preload("res://scripts/shared/rules/economy.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Rewards = preload("res://scripts/shared/rules/rewards.gd")
+const Pve = preload("res://scripts/shared/rules/pve.gd")
 
 
 static func open_treasure(state: Dictionary, player: Dictionary, tile: Dictionary, data: Dictionary) -> bool:
 	var opened: Array = player.stageProgress[tile.region].openedTreasureTileIds
+	# 每次真正开箱只判一次伏击。保留首次档位，直到胜利才登记已领取。
+	var ambush: Dictionary = data.treasure.ambush
+	if State.next_random(state) < ambush.chance:
+		return Pve.start_battle(state, player, "pve", ambush.enemyId, data,
+			{"stageId": tile.region, "tileIndex": tile.id, "treasureLabel": tile.label})
 	var notice := {"playerId": player.id, "tileLabel": tile.label, "empty": false, "rewards": []}
 	if not state.lastEvents.is_empty():
 		notice.revealAfterEventId = state.lastEvents.back().id

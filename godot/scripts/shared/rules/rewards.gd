@@ -6,7 +6,44 @@ const Resources = preload("res://scripts/shared/rules/resources.gd")
 const Economy = preload("res://scripts/shared/rules/economy.gd")
 const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Growth = preload("res://scripts/shared/rules/growth.gd")
+const Random = preload("res://scripts/shared/rules/random.gd")
 const Handlers = preload("res://scripts/shared/rules/handlers.gd")
+
+
+## 伏击胜利替代开箱。卷轴一次入手，先处理固定防具，再延续宝物猎人的装备取舍。
+static func grant_ambush_reward(state: Dictionary, player: Dictionary, battle: Dictionary, enemy_name: String,
+		ended: Dictionary, data: Dictionary) -> bool:
+	var config: Dictionary = data.treasure.ambush
+	var pool: Array = data.pools.scrolls.filter(func(id): return data.scrolls[id].rarity == config.scrollRarity)
+	if pool.is_empty():
+		return Handlers.reject(state, Handlers.Registry.rejection("宝箱伏击缺少指定品质的卷轴"))
+	var opened: Array = player.stageProgress[battle.stageId].openedTreasureTileIds
+	var tier: String = data.rarity.sources.repeatTreasure
+	if battle.tileIndex not in opened:
+		opened.append(battle.tileIndex)
+		tier = data.rarity.sources.firstTreasure
+	var notice := {"playerId":player.id, "tileLabel":battle.treasureLabel, "enemyName":enemy_name, "empty":false,
+		"revealAfterEventId":state.lastEvents.back().id, "rewards":[]}
+	var coins := Economy.grant_gold(state, player, config.gold, "treasure", data)
+	notice.rewards.append({"source":"ambush", "resourceType":"gold", "name":"%d 金币" % coins})
+	var scroll := Resources.grant_scroll(state, player, data, pool[Random.index(state, pool.size())])
+	notice.rewards.append(Resources.notice_item(scroll, "ambush"))
+	var stage := Economy.stage_rewards(battle.stageId, data)
+	for i in Blessings.bonus_pve_victory_scrolls(player, data):
+		var extra := Resources.grant_scroll(state, player, data, "", stage.battleScroll)
+		notice.rewards.append(Resources.notice_item(extra, "warTycoon"))
+		State.add_history(state, "%s因战争财阀获得「%s」。" % [player.name, extra.name], {}, data.limits.history)
+	var bonus := Blessings.bonus_treasure_equipment(player, data)
+	var resume := {"kind":"continueTreasureReward", "remaining":bonus, "tier":tier, "notice":notice}
+	var gear := Resources.grant_equipment(state, player, data, config.equipment, resume)
+	if gear.is_empty():
+		return false
+	notice.rewards.append(Resources.notice_item(gear, "ambush"))
+	ended.note = "%s击败%s，战利品为 %d 金币、「%s」和「%s」。" % [player.name, enemy_name, coins, scroll.name, gear.name]
+	State.add_history(state, ended.note, {}, data.limits.history)
+	if gear.get("pendingEquipmentChoice", false):
+		return true
+	return grant_treasure_equipment_reward(state, player, bonus, tier, notice, data)
 
 
 static func grant_treasure_equipment_reward(state: Dictionary, player: Dictionary, remaining: int, tier: String,
@@ -56,9 +93,17 @@ static func choose_equipment(state: Dictionary, replace_id: Variant, data: Dicti
 	if state.phase.kind != "equipmentChoice":
 		return false
 	var choice: Dictionary = state.phase.choice
+	var player: Dictionary = state.players[choice.playerId]
+	var before: int = player.gold
 	if not apply_equipment_choice(state, choice, replace_id, data):
 		return false
-	return resume_after_equipment_choice(state, state.players[choice.playerId], choice.resume, data)
+	# 伏击可能连续取舍两件装备。每件都在进入下一次取舍前记下实际回收额。
+	var notice: Dictionary = choice.resume.get("notice", {})
+	if notice.has("enemyName") and choice.resume.kind in ["continueTreasureReward", "showTreasureReward"]:
+		var reward: Dictionary = notice.rewards.back()
+		reward.declined = replace_id == null or replace_id == ""
+		reward.salvageGold = player.gold - before
+	return resume_after_equipment_choice(state, player, choice.resume, data)
 
 
 static func apply_equipment_choice(state: Dictionary, choice: Dictionary, replace_id: Variant, data: Dictionary) -> bool:

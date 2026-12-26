@@ -60,7 +60,7 @@
 | 巨龙“每次攻击对玩家造成 10 点伤害” C201 起 | 生命低于 40 点时，攻击再 +2。每次攻击掷骰前造成 10 点【掷骰前伤害】，扣除目标当前防御，最低为 0，再结算受击装备。 | 防御骰和本次攻防减伤不参与，保留低于 70 时的前一段。卷轴“巨龙打击”的【直接伤害】与敌方技能分开 |
 | “强化 · 攻击 +1”“铭刻 · 开战时获得…。”“湖中女神 · 武器攻击 +1” | 统一为三个独立附加行，来源和内容以“ · ”分隔。铭刻行保留张数、牌名和本场限定 | [content_catalog.gd 第 84–112 行](../../../../godot/scripts/shared/data/content_catalog.gd#L84-L112)只扩展实例，女神加成不点亮锻造标记，不能污染同类装备 |
 
-**验证依据。** [药剂测试第 49–90 行](../../../../godot/tests/unit/test_utility_scrolls.gd#L49-L90)、[WO36 第 41–45 行](../../wo36-new-utility-scrolls.md#L41-L45)、[词条触发第 5 行](../../../../godot/scripts/shared/rules/content/affixes.gd#L5)、[逆风长靴第 60 行](../../../../godot/scripts/shared/rules/content/equipment_shoes.gd#L60)、[敌人处理器第 29–66 行](../../../../godot/scripts/shared/rules/content/enemies.gd#L29-L66)以及[战斗结算第 252–290 行](../../../../godot/scripts/shared/rules/battle_round.gd#L252-L290)。建议文案中的数值是按当前版本展开的示例，实施时按实际规则取值。
+**验证依据。** [药剂测试第 49–90 行](../../../../godot/tests/unit/test_utility_scrolls.gd#L49-L90)、[WO36 第 41–45 行](../../../archive/work-orders/wo36-new-utility-scrolls.md#L41-L45)、[词条触发第 5 行](../../../../godot/scripts/shared/rules/content/affixes.gd#L5)、[逆风长靴第 60 行](../../../../godot/scripts/shared/rules/content/equipment_shoes.gd#L60)、[敌人处理器第 29–66 行](../../../../godot/scripts/shared/rules/content/enemies.gd#L29-L66)以及[战斗结算第 252–290 行](../../../../godot/scripts/shared/rules/battle_round.gd#L252-L290)。建议文案中的数值是按当前版本展开的示例，实施时按实际规则取值。
 
 ## 生成与断言的保护范围
 

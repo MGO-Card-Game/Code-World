@@ -173,7 +173,6 @@ func _test_restore_input() -> void:
 			"连续键盘收起与恢复只切换同一待办，不代为结算")
 	await _click(event.minimize)
 	await _click(main.roster._cards[A])
-	await _click(main.roster.info_card)
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.restore.is_visible_in_tree() and inspect_ui.close_button.is_visible_in_tree()
 		and inspect_ui.find_children("*", "Button", true, false).all(func(b: Button) -> bool: return b.text != "暂时隐藏"), "released player card opens inspect with restore and no second minimize")
 	await _click(inspect_ui.restore)

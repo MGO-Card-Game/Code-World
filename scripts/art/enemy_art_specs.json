@@ -15,6 +15,7 @@
   "thornbackBoar": {"canvas": [80, 68], "body_height": 46},
   "bioSlug": {"canvas": [72, 56], "body_height": 37},
   "golem": {"canvas": [80, 80], "body_height": 66},
+  "mimic": {"canvas": [88, 76], "body_height": 70, "body_width": 81},
   "mistSpider": {"canvas": [88, 68], "body_height": 47},
   "thunderEagle": {"canvas": [88, 72], "body_height": 51, "bottom_margin": 11, "align": "center"},
   "ragingBear": {"canvas": [88, 84], "body_height": 72},

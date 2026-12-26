@@ -173,7 +173,6 @@ func run() -> void:
 	Pointer.click_button(forge.leave)
 	await _settle()
 	Pointer.click_button(main.roster._cards[hero.id])
-	Pointer.click_button(main.roster.info_card)
 	await _settle()
 	var inventory = main.inspect_overlay.inventory
 	var slot = inventory.gear_buttons[item.instanceId]
@@ -300,7 +299,6 @@ func _evolution() -> void:
 		Pointer.click_button(forge.leave)
 		await _settle()
 	Pointer.click_button(main.roster._cards[seat])
-	Pointer.click_button(main.roster.info_card)
 	await _settle()
 	var slot = main.inspect_overlay.inventory.gear_buttons[blade.instanceId]
 	check.call(slot.info.name == "里·鬼切" and slot.info.rarity == "PR" and slot.art == Art.icon("oniBladeAwakened")

@@ -176,6 +176,7 @@ const HEALTH_FILL_BORDER := Color("ff8a70")
 
 # 左侧玩家栏
 const ROSTER_PLAYER_FALLBACK := Color("b9aacd")
+const ROSTER_INFO_BG := Color("11101b")
 const MAP_HP_TRACK := Color("4e4046")
 const MAP_HP := Color("f16d62")
 const MAP_HP_LOW := Color("ff5247")

@@ -418,7 +418,8 @@ func _check_enemy_catalog(battle: Dictionary) -> void:
 		check.call(texture.get_image().get_data() == original.get_data() and panel.side_b.portrait.texture == texture
 			and not panel.side_b.portrait.flip_h and panel.side_b._actor_slot.size == texture.get_size(),
 			"战斗按两倍原生像素显示同一立绘 " + id)
-	check.call(images.size() == 21 and images.size() == entries.size(), "21 种敌人全部有独立贴图")
+	check.call(images.has(hash(Battle.Sprites.enemy_portrait("mimic").get_image().get_data()))
+		and images.size() == entries.size(), "包括宝箱怪在内的全部敌人均有独立贴图")
 
 
 func _check_enemy_portrait(enemy: String) -> void:

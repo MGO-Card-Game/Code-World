@@ -373,15 +373,10 @@ func _test_traveler_focus() -> void:
 	check.call(card.has_focus() and not card.has_focus(true) and not card.focus_hint.visible,
 		"切到鼠标时隐藏旅者焦点框与进度提示，保留键盘当前位置")
 	Pointer.key(viewport, KEY_ENTER)
-	check.call(card.has_focus(true) and main.roster.info_card.visible and card.get_theme_stylebox("focus") is StyleBoxEmpty,
-		"回车从原位置继续操作，头像与属性外不画矩形焦点框")
-	# 展开时信息卡覆盖右半区。点左侧头像才能命中原按钮。
+	check.call(main.inspect_overlay.close_button.has_focus(true) and not main.roster.info_card.visible
+		and card.get_theme_stylebox("focus") is StyleBoxEmpty, "从鼠标切回回车时直接打开档案，焦点移到关闭按钮")
+	Pointer.key(viewport, KEY_ESCAPE)
 	Pointer.click_at(viewport, card.hp_bar.get_global_rect().get_center())
-	check.call(not main.roster.info_card.visible and card.has_focus() and not card.has_focus(true),
-		"鼠标点击同一个旅者时不保留键盘框")
-	Pointer.click_button(card)
-	await Pointer.settle(main)
-	Pointer.click_button(main.roster.info_card)
 	await Pointer.settle(main)
 	var close: Button = main.inspect_overlay.close_button
 	check.call(close.is_visible_in_tree() and close.has_focus() and not close.has_focus(true),
@@ -392,8 +387,7 @@ func _test_traveler_focus() -> void:
 		and not card.focus_hint.visible and card.hp_bar.active, "鼠标关闭档案只保留行动席圆环")
 	Pointer.click_button(card)
 	await Pointer.settle(main)
-	Pointer.click_button(main.roster.info_card)
-	await Pointer.settle(main)
+	check.call(main.inspect_overlay.visible and not main.roster.info_card.visible, "点击本席属性区也直接打开档案")
 	Pointer.hover_at(viewport, Vector2(250, 265))
 	Pointer.key(viewport, KEY_ESCAPE)
 	await Pointer.settle(main)
@@ -430,10 +424,8 @@ func _test_map_input(actions: Array[Dictionary]) -> void:
 	Pointer.key(main.get_viewport(), KEY_ESCAPE)
 	check.call(not main.overlay_host.visible and main.board._tile_buttons[0].has_focus(), "Esc 关闭情报并回到守关门")
 	_activate_by_tab(main.roster._cards[A])
-	check.call(main.roster.info_card.visible and not main.inspect_overlay.visible, "第一次按回车展开旅者信息")
-	_activate_by_tab(main.roster.info_card)
-	check.call(main.inspect_overlay.visible and main.inspect_overlay.title.text == state.players[A].name
-		and main.inspect_overlay.close_button.has_focus(), "键盘查看旅者档案，焦点进入档案")
+	check.call(not main.roster.info_card.visible and main.inspect_overlay.visible and main.inspect_overlay.title.text == state.players[A].name
+		and main.inspect_overlay.close_button.has_focus(), "本席头像按一次回车直接查看旅者档案，焦点进入档案")
 	Pointer.key(main.get_viewport(), KEY_ESCAPE)
 	check.call(main.roster._cards[A].has_focus(true) and main.roster._cards[A].focus_hint.visible
 		and not main.local_menu.visible, "键盘打开档案后按 Esc 回到旅者，保留进度提示，不打开菜单")
@@ -481,7 +473,6 @@ func _test_reading_priority() -> void:
 	state.phase = {"kind": "awaitingRoll"}
 	_broadcast()
 	Pointer.click_button(main.roster._cards[A])
-	Pointer.click_button(main.roster.info_card)
 	check.call(main.inspect_overlay.is_visible_in_tree(), "收到新选择前正在查看档案")
 	state.phase = choice
 	_broadcast()

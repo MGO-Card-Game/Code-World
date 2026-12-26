@@ -1,8 +1,8 @@
 # WO35 · 新增 SR 饰品：王者之戒
 
-**2026-12-26 · 已实现，待试玩**　原案登记于 2026-12-21。适用于 Godot 本机双人和 2–4 席联机。改骰取值、零伤边界和无视防御范围已确认。
+**2026-12-26 · 开发完成**　原案登记于 2026-12-21。适用于 Godot 本机双人和 2–4 席联机。改骰取值、零伤边界和无视防御范围已确认。
 
-[工单索引](../godot-migration.md) · [游戏规则](../guides/game-rules.md) · [装备与卷轴图鉴](../guides/equipment-and-scrolls.md) · [内容扩展约定](../guides/content-extension.md) · [规则数据](../../godot/data/rules_data.json) · [内容目录](../../godot/data/content_catalog.json)
+[工单索引](../../godot-migration.md#已完成工单) · [游戏规则](../../guides/game-rules.md) · [装备与卷轴图鉴](../../guides/equipment-and-scrolls.md) · [内容扩展约定](../../guides/content-extension.md) · [规则数据](../../../godot/data/rules_data.json) · [内容目录](../../../godot/data/content_catalog.json)
 
 ## 1. 已确认的要求
 
@@ -53,7 +53,7 @@
 
 - 加入常规装备池和饰品分类池。商栈沿用 SR 装备基价 220 金币，回收基价 80 金币，常规自动回收 40 金币。先抽品质，再从对应品质选装备，各档品质权重不变。
 - 空槽时自动穿戴，满槽仍可替换或放弃。只随穿戴实例生效，无常驻加成，不能强化或铭刻。同戴两枚只判一次。
-- [独立 32×32 图标](../../godot/assets/shop/kings_ring.png)由奖励、商栈、背包、装备详情和交易共用，保留原有图集顺序。卡面沿用骰点、防御总值和伤害术语，详情另列 D6、D7 示例与双戒规则。
+- [独立 32×32 图标](../../../godot/assets/shop/kings_ring.png)由奖励、商栈、背包、装备详情和交易共用，保留原有图集顺序。卡面沿用骰点、防御总值和伤害术语，详情另列 D6、D7 示例与双戒规则。
 
 ## 3. 已确认的结算规则
 
@@ -81,20 +81,20 @@
 
 ## 4. 实现与验收
 
-[饰品处理器](../../godot/scripts/shared/rules/content/equipment_accessories.gd)在 `afterRoll` 读取最终 `roll.dice` 与 `roll.sides`。判定仅保存在[当段攻击修正](../../godot/scripts/shared/rules/battle_round.gd)里。高点复用舍身斩的 `ignoreDefensePercent = 100`，低点用 `preventAttackDamage` 跳过该段伤害计算与防守方受击，保留一条 0 点伤害事件。两种结果都在 `battleDamage.attackNote` 和战斗日志里记录理由，不消耗随机数。[战报](../../godot/scripts/client/ui/battle/battle_journal.gd)按揭晓顺序展示，不将高点误报为舍身斩或把低点当成格挡。
+[饰品处理器](../../../godot/scripts/shared/rules/content/equipment_accessories.gd)在 `afterRoll` 读取最终 `roll.dice` 与 `roll.sides`。判定仅保存在[当段攻击修正](../../../godot/scripts/shared/rules/battle_round.gd)里。高点复用舍身斩的 `ignoreDefensePercent = 100`，低点用 `preventAttackDamage` 跳过该段伤害计算与防守方受击，保留一条 0 点伤害事件。两种结果都在 `battleDamage.attackNote` 和战斗日志里记录理由，不消耗随机数。[战报](../../../godot/scripts/client/ui/battle/battle_journal.gd)按揭晓顺序展示，不将高点误报为舍身斩或把低点当成格挡。
 
 | 重点 | 覆盖 |
 |---|---|
-| [装备](../../godot/tests/unit/test_equipment.gd) | 表中全部 82 个骰面结果、低点位置、双戒、攻防归属、受击与保命、交易、卸下、满槽替换、规则拒绝时回滚 |
-| [卷轴和联机](../../godot/tests/unit/test_scroll_combinations.gd) | 最终骰点、预言、幸运之枪、额外攻击、独立伤害、舍身斩、狡黠、2–4 席结算与回座 |
-| [商栈](../../godot/tests/unit/test_rules_core.gd)与[展示](../../godot/tests/ui/test_art_integrity.gd) | 分类池、SR 报价、自动穿戴、回收、独立图标、装备详情与可访问名称 |
-| [战报](../../godot/tests/ui/test_battle_pvp.gd) | 不提前揭晓，正确显示来源与零伤，避免重复日志 |
+| [装备](../../../godot/tests/unit/test_equipment.gd) | 表中全部 82 个骰面结果、低点位置、双戒、攻防归属、受击与保命、交易、卸下、满槽替换、规则拒绝时回滚 |
+| [卷轴和联机](../../../godot/tests/unit/test_scroll_combinations.gd) | 最终骰点、预言、幸运之枪、额外攻击、独立伤害、舍身斩、狡黠、2–4 席结算与回座 |
+| [商栈](../../../godot/tests/unit/test_rules_core.gd)与[展示](../../../godot/tests/ui/test_art_integrity.gd) | 分类池、SR 报价、自动穿戴、回收、独立图标、装备详情与可访问名称 |
+| [战报](../../../godot/tests/ui/test_battle_pvp.gd) | 不提前揭晓，正确显示来源与零伤，避免重复日志 |
 
 ### 4.1 最小画布实机核对
 
-在 960×540 下检查[商栈货架](reference/wo35/shop.png)与[购买后的装备详情](reference/wo35/bag.png)。本次报价 270 金币，购买后剩余 30 金币，戒指自动穿戴到第一个饰品槽。
+在 960×540 下检查[商栈货架](../../work-orders/reference/wo35/shop.png)与[购买后的装备详情](../../work-orders/reference/wo35/bag.png)。本次报价 270 金币，购买后剩余 30 金币，戒指自动穿戴到第一个饰品槽。
 
-同一场对断崖巨魔的战斗中，[第 1 轮](reference/wo35/low.png)掷出 1，攻击总值 6 高于防御总值 4，低点使敌方生命保持 28。[第 3 轮](reference/wo35/high.png)掷出 4，攻击总值 9，防御总值 5，实际抵扣 0，巨魔生命从 28 降至 19。
+同一场对断崖巨魔的战斗中，[第 1 轮](../../work-orders/reference/wo35/low.png)掷出 1，攻击总值 6 高于防御总值 4，低点使敌方生命保持 28。[第 3 轮](../../work-orders/reference/wo35/high.png)掷出 4，攻击总值 9，防御总值 5，实际抵扣 0，巨魔生命从 28 降至 19。
 
 ### 4.2 验证记录
 

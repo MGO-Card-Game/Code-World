@@ -233,7 +233,6 @@ func _test_resources() -> void:
 	await _test_movement_cards()
 	_press(main.roster._buttons.gameMeat, {"type": "useMapScroll", "instanceId": "gameMeat"})
 	main.roster._cards[A].pressed.emit()
-	main.roster.info_card.pressed.emit()
 	var bag := inspect_ui.inventory
 	check.call(inspect_ui.get_node("%BlessingHeading").text.contains("1/2")
 		and _labels(inspect_ui.get_node("%Blessings")).contains(Catalog.blessing_info("giantStrength").description)
@@ -269,7 +268,7 @@ func _test_resources() -> void:
 	inspect_ui.close_button.pressed.emit()
 	main.roster._cards[B].pressed.emit()
 	main.roster.info_card.pressed.emit()
-	check.call(not inspect_ui.get_node("%Context").visible, "对方档案不显示身份和阶段标签")
+	check.call(not inspect_ui.kicker.visible and not inspect_ui.get_node("%Context").visible, "对方档案不显示档案和阶段标签")
 	check.call(inspect_ui.get_node("%ScrollHeading").text.contains("1 / 20") and bag.scroll_buttons.size() == 1
 		and inspect_ui.trade.is_visible_in_tree() and not inspect_ui.trade.disabled and not inspect_ui.use_card.visible, "对方档案可查手牌并发起交易")
 	var card := bag.scroll_buttons["theirs"]
@@ -345,7 +344,6 @@ func _test_resources() -> void:
 		{"id": id + 4, "type": "goldChanged", "playerId": A, "from": 40, "to": hero.gold}]
 	_broadcast()
 	main.roster._cards[A].pressed.emit()
-	main.roster.info_card.pressed.emit()
 	check.call(not bag.scroll_buttons.has("s-1"), "resource hand waits for reveal")
 	check.call(inspect_ui.get_node("%HP").text == "11/16" and inspect_ui.get_node("%HPBar").value == 11
 		and inspect_ui._gold.text == "金币 40", "profile holds health and gold until their presentation events")
@@ -514,13 +512,14 @@ func _test_combatant_profiles() -> void:
 	_broadcast()
 	var before: Dictionary = main._current_room.state.phase.duplicate(true)
 	await _click(main.battle_panel.side_a.inspect_button)
-	check.call(not inspect_ui.get_node("%Context").visible, "战斗中查看自己的档案也不显示身份和阶段标签")
+	check.call(not inspect_ui.kicker.visible and not inspect_ui.get_node("%Context").visible, "战斗中自己的档案也不显示档案和阶段标签")
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == hero.name and inspect_ui.inventory.visible
 		and inspect_ui.portrait.texture.get_size() == Vector2(80, 80), "left combatant opens the traveler profile")
 	await _click(inspect_ui.close_button)
 	check.call(main.battle_panel.side_a.inspect_button.has_focus(), "关闭档案回到参战旅者")
 	await _click(main.battle_panel.side_b.inspect_button)
-	check.call(inspect_ui.get_node("%Context").is_visible_in_tree(), "切换到敌人情报后仍显示地区标签")
+	check.call(inspect_ui.kicker.is_visible_in_tree() and inspect_ui.get_node("%Context").is_visible_in_tree(),
+		"切换到敌人情报后仍显示敌人类型和地区标签")
 	check.call(inspect_ui.is_visible_in_tree() and inspect_ui.title.text == "看守者飞龙" and inspect_ui.kicker.text == "精英敌人"
 		and inspect_ui.get_node("%Location").text == "山巅" and inspect_ui.get_node("%EnemyStats").accessibility_name.contains("20/30")
 		and _labels(inspect_ui.get_node("%EnemyEntries")).contains("负伤狂怒"), "right combatant opens this elite's terrain, live HP, and ability")

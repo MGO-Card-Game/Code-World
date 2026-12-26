@@ -173,7 +173,9 @@ func _open(page: String) -> void:
 	var boss := page == "boss"
 	add_theme_stylebox_override("panel", Palette.wood_panel(18) if resources else (Palette.boss_panel(18) if boss else Palette.stone_panel(18)))
 	Palette.style_close_button(close_button, not resources)
-	_style_kicker_tag(resources, boss)
+	kicker.visible = not resources
+	if not resources:
+		_style_kicker_tag(boss)
 	%Context.visible = not resources
 	inventory.visible = resources
 	%ProfileStats.visible = resources
@@ -211,9 +213,9 @@ func _open(page: String) -> void:
 	%Rule.queue_redraw()
 
 
-func _style_kicker_tag(resources: bool, boss: bool) -> void:
-	var bg := Color("1e3552") if resources else (Color("4c161e") if boss else Color("262238"))
-	var rim := Color("4a78a8") if resources else (Palette.BOSS_CRIMSON_RIM if boss else Color("5a5274"))
+func _style_kicker_tag(boss: bool) -> void:
+	var bg := Color("4c161e") if boss else Color("262238")
+	var rim := Palette.BOSS_CRIMSON_RIM if boss else Color("5a5274")
 	var box := Palette.flat_box(bg, rim, 1, 2)
 	box.content_margin_left = 7
 	box.content_margin_right = 7
@@ -269,8 +271,6 @@ func _show_traveler(player: Dictionary, pending: Array) -> void:
 	var region := _region(shown_position)
 	_region_id = region.get("id", _region_id)
 	title.text = player.name
-	kicker.text = "旅者档案"
-	kicker.add_theme_color_override("font_color", Palette.INSPECT_ACCENT)
 	%Emblem.texture = Sprites.scaled("bag", 24)
 	_show_portrait(Sprites.traveler_portrait(color), color)
 
@@ -470,6 +470,8 @@ func _show_enemy() -> void:
 	var boss := view.boss
 	title.text = enemy.get("name", "对手")
 	kicker.text = "精英敌人" if enemy.get("tier") == "elite" else "山路敌人"
+	if enemy.get("tier") == "special":
+		kicker.text = "特殊遭遇"
 	if boss:
 		kicker.text = "首领情报"
 	kicker.add_theme_color_override("font_color", Color("ffc6b8") if boss else Palette.MUTED_COOL)

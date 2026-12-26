@@ -14,6 +14,7 @@ const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Economy = preload("res://scripts/shared/rules/economy.gd")
 const Resources = preload("res://scripts/shared/rules/resources.gd")
 const PveRewards = preload("res://scripts/shared/rules/pve_rewards.gd")
+const Rewards = preload("res://scripts/shared/rules/rewards.gd")
 const PvpPenalty = preload("res://scripts/shared/rules/pvp_penalty.gd")
 
 
@@ -57,7 +58,12 @@ static func start_battle(state: Dictionary, player: Dictionary, battle_kind: Str
 	State.emit(state, opening)
 	if not BattleRound.new(state, data).start_battle():
 		return false
-	State.add_history(state, "%s与%s进入战斗！" % [player.name, other.name], {}, data.limits.history)
+	if battle.has("treasureLabel"):
+		var line := "%s开启「%s」，%s现身！" % [player.name, battle.treasureLabel, other.name]
+		battle.log.push_front(line)
+		State.add_history(state, line, {}, data.limits.history)
+	else:
+		State.add_history(state, "%s与%s进入战斗！" % [player.name, other.name], {}, data.limits.history)
 	return true
 
 
@@ -196,8 +202,9 @@ static func finish_battle(state: Dictionary, player: Dictionary, battle: Diction
 	if battle.kind == "pvp":
 		State.emit(state, {"type": "battleEnded", "battleKind": "pvp", "winnerSide": winner, "outcome": "pvpDecided"})
 		return PvpPenalty.finish_pvp(state, battle, winner, data)
-	State.emit(state, {"type": "battleEnded", "battleKind": battle.kind, "winnerSide": winner,
-		"outcome": "playerWon" if winner == "a" else "playerLost"})
+	var ended := {"type": "battleEnded", "battleKind": battle.kind, "winnerSide": winner,
+		"outcome": "playerWon" if winner == "a" else "playerLost"}
+	State.emit(state, ended)
 	if winner == "a":
 		if battle.kind == "boss":
 			return _boss_victory(state, player, battle, enemy_name, data)
@@ -206,6 +213,8 @@ static func finish_battle(state: Dictionary, player: Dictionary, battle: Diction
 			player.hp = 1
 			State.emit(state, {"type": "playerHpChanged", "playerId": player.id, "from": 0, "to": player.hp,
 				"maxHp": player.maxHp, "reason": "mutualVictory"})
+		if battle.has("treasureLabel"):
+			return Rewards.grant_ambush_reward(state, player, battle, enemy_name, ended, data)
 		return _reward(state, player, battle, enemy_name, data)
 	_recover(state, player, data)
 	return true

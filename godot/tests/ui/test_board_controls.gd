@@ -329,8 +329,10 @@ func _test_party(resolution: String) -> void:
 	var roster: RosterPanel = main.roster
 	var local := roster._cards.player2
 	var first := roster._cards.player1
+	var middle := roster._cards.player3
 	var last := roster._cards.player4
 	var info := roster.info_card
+	var trade := roster.trade_button
 	var hand := roster.hand_list
 	var end: Button = main.router.end_turn
 	var stacked := hand.get_children()
@@ -398,23 +400,50 @@ func _test_party(resolution: String) -> void:
 	Pointer.click_button(first)
 	await _settle()
 	check.call(info.is_visible_in_tree() and info.title.text == state.players.player1.name and _fits_text(info.title)
-		and info.find_children("*", "Label", false, false).size() == 5
-		and first.tooltip_text.contains("钥匙")
-		and info.position.x == 224 and info.get_rect().end.x <= main.board_controls.region_prev.global_position.x
-		and info.get_rect().end.y < board._tile_buttons[2].position.y, "信息卡避开地区栏与路点 " + resolution)
+		and info.link.text == "档案" and first.tooltip_text.contains("钥匙")
+		and first.get_rect().end.x == info.position.x and info.get_rect().end.x == trade.position.x
+		and trade.is_visible_in_tree() and trade.text == "交易" and trade.get_rect().end.x < middle.position.x
+		and middle.position == Vector2(244, 4) and last.position == Vector2(312, 4)
+		and last.get_rect().end.x <= tools.region_prev.global_position.x
+		and info.get_rect().merge(trade.get_rect()).end.y < board._tile_buttons[2].position.y,
+		"档案紧贴首席，交易木钮在右侧，后续头像让位且避开地区栏和路点 " + resolution)
 	await _shot("party-info-" + resolution)
+	Pointer.click_button(middle)
+	check.call(info.title.text == state.players.player3.name and middle.position == Vector2(80, 4)
+		and info.position.x == middle.get_rect().end.x and last.position == Vector2(312, 4),
+		"点击已让位的头像时切到正确旅者，只有后方头像继续让位 " + resolution)
+	client._handle_message({"type":"roomState", "room":sim.rooms.b})
+	check.call(info.visible and info.position.x == 148 and last.position == Vector2(312, 4),
+		"重复广播保留档案且不累加位移 " + resolution)
+	Pointer.key(window, KEY_TAB)
+	check.call(info.has_focus(), "从选中头像按 Tab 聚焦档案 " + resolution)
+	Pointer.key(window, KEY_TAB)
+	check.call(trade.has_focus(), "从档案按 Tab 聚焦交易 " + resolution)
 	Pointer.click_button(last)
-	check.call(info.title.text == state.players.player4.name and info.visible, "点另一席直接切换信息卡 " + resolution)
+	check.call(info.title.text == state.players.player4.name and info.visible and last.position == Vector2(148, 4)
+		and info.position.x == last.get_rect().end.x and trade.get_rect().end.x < tools.region_prev.global_position.x,
+		"展开末席，交易按钮不压住地区切换 " + resolution)
 	Pointer.click_button(last)
-	check.call(not info.visible, "再点原头像收起 " + resolution)
+	check.call(not info.visible and not trade.visible, "再点原头像收起 " + resolution)
+	Pointer.click_button(first)
+	Pointer.key(window, KEY_ESCAPE)
+	check.call(not info.visible and middle.position == Vector2(80, 4) and last.position == Vector2(148, 4),
+		"Esc 收起后恢复原座次 " + resolution)
+	Pointer.click_button(first)
+	Pointer.click_at(window, board.size * Vector2(0.42, 0.5))
+	check.call(not info.visible and not trade.visible, "点空地关闭其他旅者的信息卡 " + resolution)
+	Pointer.click_button(middle)
 	Pointer.click_at(window, local.hp_bar.get_global_rect().get_center())
 	await _settle()
-	check.call(local.tooltip_text.contains("1/1") and _fits_text(info.title)
-		and info.life.text == local.hp_text.text and info.gold.text == local.gold_value.text
-		and not info.get_global_rect().intersects(hand.get_global_rect()), "本席信息卡与手牌分开 " + resolution)
+	check.call(main.inspect_overlay.is_visible_in_tree() and main.inspect_overlay.title.text == hero.name
+		and not info.visible and not trade.visible and last.position == Vector2(148, 4)
+		and local.tooltip_text.contains("1/1") and local.accessibility_description == "查看自己的旅者档案",
+		"点击本席头像时收起他人信息并直接进入自己的档案 " + resolution)
 	await _shot("party-local-" + resolution)
-	Pointer.click_at(window, board.size * Vector2(0.42, 0.5))
-	check.call(not info.visible, "点空地关闭信息卡 " + resolution)
+	Pointer.click_button(main.inspect_overlay.close_button)
+	await _settle()
+	check.call(not info.visible and local.name_label.is_visible_in_tree() and local.has_focus(),
+		"关闭本席档案回到自己的头像 " + resolution)
 	Pointer.click_button(board._tile_buttons[0])
 	await _settle()
 	var intel: Control = main.inspect_overlay.get_node("%EnemyEntries")
@@ -462,6 +491,13 @@ func _test_party(resolution: String) -> void:
 	main._skip_playback()
 	check.call(actions == [{"type":"endTurn"}] and not end.visible and local.hp_bar.large and not local.hp_bar.active,
 		"只提交一次结束回合，联机换手不换本席位置 " + resolution)
+	Pointer.click_button(local)
+	check.call(main.inspect_overlay.visible and main.inspect_overlay.title.text == hero.name and not info.visible,
+		"等待别人行动时本席也直接打开档案 " + resolution)
+	Pointer.key(window, KEY_ESCAPE)
+	Pointer.click_button(first)
+	check.call(info.visible and not trade.visible and middle.position == Vector2(202, 4),
+		"等待席查看他人档案时不留交易按钮空位 " + resolution)
 	client._handle_message({"type":"roomState", "room":sim.rooms.c})
 	main._skip_playback()
 	await _settle()

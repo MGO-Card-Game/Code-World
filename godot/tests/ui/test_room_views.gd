@@ -232,8 +232,8 @@ func _defeat_dragon(sim: Sim, seat: String, turn: int) -> void:
 
 func run(main: Node, client: Client) -> void:
 	var original: Callable = main.router.dispatch_callable
-	# 二席从营地走到 6 号宝箱，自然抽中 300 金币。
-	var sim := Sim.new([1502])
+	# 二席从营地走到 3 号宝箱，未遇伏击并抽中 300 金币。
+	var sim := Sim.new([176])
 	sim.host.create("a", "房主", 3)
 	client.start_local_game(1)
 	Pointer.key(main.get_viewport(), KEY_F3)

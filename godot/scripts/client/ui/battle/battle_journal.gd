@@ -165,7 +165,7 @@ func _record_beat(event: Dictionary) -> bool:
 			_start_round(int(event.get("round", _round + 1)))
 			return true
 		"battleEnded":
-			line = outcome_text(event)
+			line = event.get("note", outcome_text(event))
 	if not represented_note.is_empty():
 		_represented_notes[represented_note] = _represented_notes.get(represented_note, 0) + 1
 	if not line.is_empty():

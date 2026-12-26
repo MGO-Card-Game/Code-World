@@ -13,7 +13,6 @@ const TILE_EFFECTS := {
 	"battle": "普通战斗 · 停留时遭遇本区怪物。",
 	"elite": "精英战斗 · 战胜强敌可获得额外奖励。",
 	"event": "随机事件 · 停留后揭晓。",
-	"treasure": "宝箱 · 可重复开启，每次必得奖励。",
 	"blessing": "赐福 · 随机获得赐福，槽位已满时可选择替换。",
 	"shop": "安全商店 · 进店后可选购商品，离店后货架重置。",
 	"tunnel": "安全地道 · 停留时通往另一端，不触发沿途格子。",
@@ -101,6 +100,8 @@ func _tile_effect(tile: Dictionary, progress: Dictionary) -> String:
 			spring.sides, 1 + spring.bonus, spring.sides + spring.bonus, spring.bonus]
 	var effect: String = TILE_EFFECTS.get(kind, "")
 	if kind == "treasure":
+		var chance: float = RulesData.load_rules().treasure.ambush.chance
+		effect = "宝箱 · 可重复开启，每次有 %s%% 概率遭遇宝箱怪。\n遇袭时击败它才能获得奖励。" % String.num(chance * 100, 2).trim_suffix(".0")
 		var opened = progress.get("openedTreasureTileIds")
 		if opened is Array and opened.all(func(id: Variant) -> bool: return id is int or id is float):
 			# JSON 数字为浮点型，本机地图使用整数。Array.has 会区分这两种类型。

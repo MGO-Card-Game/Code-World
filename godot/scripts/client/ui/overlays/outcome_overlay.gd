@@ -367,6 +367,9 @@ func _show_comparison(choice: Dictionary, player: Dictionary, mine: bool, blessi
 func _show_treasure(notice: Dictionary, player_name: String, mine: bool, playback: Playback, hand_pending: bool) -> void:
 	kicker.text = "空宝箱" if notice.empty else "宝箱已开启"
 	title.text = "%s打开了%s" % [player_name, notice.tileLabel]
+	if notice.has("enemyName"):
+		kicker.text = "战斗胜利"
+		title.text = "%s击败了%s" % [player_name, notice.enemyName]
 	if notice.empty:
 		loot.present([LootCards.item("empty", "", "", "箱子里空空如也。")])
 	else:

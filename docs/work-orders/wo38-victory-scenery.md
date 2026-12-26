@@ -2,7 +2,7 @@
 
 **2026-12-23 · 暂缓，保留方案 A**　当前版本采用[方案 B 的居中布局](reference/wo37/elite-960x540.png)。本单记录日后制作三幅专属胜利场景的方向，尚未制作或接入新插画。
 
-[工单索引](../godot-migration.md#后续工单) · [WO37 战后领奖](wo37-pve-scroll-rewards.md) · [战利品总览](../../godot/scripts/client/ui/overlays/pve_reward_view.gd) · [战场背景绘制](../../godot/scripts/client/ui/art/victory_art.gd)
+[工单索引](../godot-migration.md#后续工单) · [WO37 战后领奖](../archive/work-orders/wo37-pve-scroll-rewards.md) · [战利品总览](../../godot/scripts/client/ui/overlays/pve_reward_view.gd) · [战场背景绘制](../../godot/scripts/client/ui/art/victory_art.gd)
 
 ## 1. 画面目标
 

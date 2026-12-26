@@ -626,6 +626,40 @@
       },
       "tier": "roaming"
     },
+    "mimic": {
+      "abilities": [
+        {
+          "keywords": [],
+          "name": "贪婪"
+        }
+      ],
+      "attack": 5,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 0,
+      "defenseDice": 1,
+      "defenseSides": 20,
+      "effects": {
+        "beforeRoll": {
+          "handler": "enemies.mimic.effects.beforeRoll"
+        }
+      },
+      "initiative": {
+        "type": "range",
+        "min": 1,
+        "max": 6
+      },
+      "maxHp": 30,
+      "modifiers": [
+        {
+          "type": "dieSides",
+          "die": "defense",
+          "value": 14
+        }
+      ],
+      "name": "宝箱怪",
+      "tier": "special"
+    },
     "mireHexer": {
       "abilities": [
         {
@@ -3111,6 +3145,10 @@
       "parameters": {
         "threshold": 10
       },
+      "source": "res://scripts/shared/rules/content/enemies.gd"
+    },
+    "enemies.mimic.effects.beforeRoll": {
+      "parameters": {},
       "source": "res://scripts/shared/rules/content/enemies.gd"
     },
     "enemies.mireHexer.effects.afterRoll": {
@@ -6112,6 +6150,13 @@
     "weapon": 1
   },
   "treasure": {
+    "ambush": {
+      "chance": 0.08,
+      "enemyId": "mimic",
+      "gold": 150,
+      "scrollRarity": "SR",
+      "equipment": "luckyCloak"
+    },
     "outcomes": [
       [
         "gold",

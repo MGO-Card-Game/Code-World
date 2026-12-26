@@ -311,7 +311,7 @@ func _test_movement() -> void:
 
 
 func _test_choices() -> void:
-	await _start(52)
+	await _start(12)
 	_edit(B, "clear")
 	_edit(B, "stock")
 	await _act({"type":"rollMovement"})

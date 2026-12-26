@@ -20,11 +20,17 @@
 | WO19 | [商栈与补给](work-orders/wo19-shop-ui.md) |
 | WO20 | [分层战利品与沿途商栈](work-orders/wo20-stage-rewards.md) · [固定卡池对照](work-orders/wo20-stage-rewards.md#5-固定卡池对照)，扩池后由 [WO21](../work-orders/wo21-pool-depth.md) 复测 |
 | WO24 | [Web 归档与 Godot 仓库清理](work-orders/wo24-archive-web-and-pure-godot.md) |
+| WO25 | [首批新增卡牌与临时牌角标](work-orders/wo25-new-cards.md) |
 | WO27 | [新地图事件](work-orders/wo27-bandit-raid-event.md) |
 | WO28 | [宝箱奖励调整与 300 金币大奖](work-orders/wo28-treasure-rewards.md) |
 | WO30 | [怪物数值调整与「狡黠的」词条](work-orders/wo30-monster-tuning.md) · [怪物图鉴](../guides/monster-bestiary.md) |
 | WO31 | [鬼切动态稀有度与三次强化进化「里·鬼切」](work-orders/wo31-oni-evolution.md) |
 | WO32 | [武器与防具调整（新增两件、重做四件）](work-orders/wo32-equipment-rework.md) |
+| WO33 | [六张战斗卷轴与朗基努斯之枪](work-orders/wo33-new-battle-scrolls.md) |
+| WO34 | [宝箱怪伏击、贪婪与固定掉落](work-orders/wo34-treasure-mimic.md) · [战利品实机图](../work-orders/reference/wo34/rewards.png) |
+| WO35 | [SR 饰品王者之戒](work-orders/wo35-kings-ring.md) |
+| WO36 | [八张卷轴、地图陷阱与 PvE 主动撤退](work-orders/wo36-new-utility-scrolls.md) |
+| WO37 | [PvE 战后卷轴三选一与独立装备掉落](work-orders/wo37-pve-scroll-rewards.md) · [首轮模拟数据](work-orders/wo37-pve-scroll-rewards.md#首轮模拟数据) |
 | 治理 | [结构优化与规范治理](work-orders/governance-stage-0.md) · [Phase 1](work-orders/governance-phase-1.md) · [Phase 2](work-orders/governance-phase-2.md) · [Phase 3](work-orders/governance-phase-3.md) · [Phase 4](work-orders/governance-phase-4.md) · [Phase 5](work-orders/governance-phase-5.md) · [Phase 6](work-orders/governance-phase-6.md)，听感试听跟随 [WO15.5](../work-orders/wo15.5-audio-plan.md#试听验收) |
 
 ## 设计资料

@@ -14,7 +14,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 - 房主可以创建 2–4 人房间，玩家凭房间码加入。等待页显示在线状态，断线后客户端会用原玩家身份尝试回到座位。
 - Godot 已覆盖对局的 28 种阶段，含等待未登顶玩家回座。玩家可在三阶段棋盘移动，点地图节点指定步行或传送的落点，处理相遇、交易、地图事件、宝箱、赐福、商店、铁匠铺和赌场。
 - 停在泉水格后，点击棋盘中央的骰子，按点数加 4 恢复 5～10 点生命，最多回满。泉水骰不消耗移动骰。
-- 战斗支持 PvE/PvP 选牌或直接掷骰，显示先攻、攻守骰、伤害和生命值，并能处理战利品、败退、首领挑战和全员登顶结算。点头像展开旅者信息卡，点守关门查看首领情报。
+- 战斗支持 PvE/PvP 选牌或直接掷骰，显示先攻、攻守骰、伤害和生命值，并能处理战利品、败退、首领挑战和全员登顶结算。点自己的头像查看档案，点其他旅者的头像展开信息卡，点守关门查看首领情报。
 - 底栏按本机房主或房间服发来的事件顺序播放旁白。棋子、生命、金币和新获得的手牌在相应事件播到时更新。重复广播会按事件 ID 去重。
 - 右上角的双箭头显示 1× 或 2×。[掷骰和走格](../docs/work-orders/reference/wo15.5/travel-960x540.png)、[战斗](../docs/work-orders/reference/wo15.5/battle/guard-960x540.png)、旁白、换手和[领奖](../docs/work-orders/reference/wo15.5/reward-speed-960x540.png)共用同一倍率，中途切换会从当前进度继续。选牌、决定和领奖仍需本人操作。
 - **联机时由入座顺序中首位在线且未登顶的旅者切换倍速。** 开局沿用房主上次的选择。房主离开或登顶后，调速权自动交接，房间倍率不变。离房后恢复各自的本机偏好。按 Esc 跳过发牌、走格等演出只影响自己的画面。
@@ -44,9 +44,9 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 左右对峙的战斗使用 `assets/battle/` 下的独立资产。四席旅者采用 80×80 透明立绘，脚底位于从 0 起算的第 77 行。旅者原图朝右，PvP 右侧旅者使用水平翻转的副本，史莱姆原图朝左。山脚、山腰、峰顶各有一张 480×270 背景。背景与战斗立绘的每个美术像素占 2×2 画布像素，大画布向两侧延展山景。[阶段一实机截图](../docs/work-orders/reference/wo12/stage1-seed108.png)
 
-内容目录中的 21 种敌人均在 `assets/battle/enemies/` 下有同名侧身 PNG。史莱姆为 64×56，看守者飞龙为 112×88，峰顶巨龙为 120×104。地图保留守关门地标，首领情报弹窗使用 1× 原图。地面单位与旅者共用脚底基线，岩穴蝠群、霜幕怨灵、雷羽鹰、看守者飞龙和撼雷鹏在原图底边留出 11px，阴影与攻守光圈绘在下方地面上。[单怪体型表](../scripts/art/enemy_art_specs.json) · [旅者与 21 种敌人的原生比例尺](../docs/work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](../docs/work-orders/reference/wo12/stage3-live.png) · [阶段三生成提示词与处理命令](../docs/work-orders/reference/wo12/stage3-prompts.json)
+内容目录中的 22 种敌人均在 `assets/battle/enemies/` 下有同名侧身 PNG。史莱姆为 64×56，[宝箱怪](assets/battle/enemies/mimic.png)为 88×76，看守者飞龙为 112×88，峰顶巨龙为 120×104。地图保留守关门地标，首领情报弹窗使用 1× 原图。地面单位与旅者共用脚底基线，岩穴蝠群、霜幕怨灵、雷羽鹰、看守者飞龙和撼雷鹏在原图底边留出 11px，阴影与攻守光圈绘在下方地面上。[单怪体型表](../scripts/art/enemy_art_specs.json) · [旅者与 21 种敌人的原生比例尺](../docs/work-orders/reference/wo12/stage3-all-enemies.png) · [普通怪实战](../docs/work-orders/reference/wo12/stage3-live.png) · [阶段三生成提示词与处理命令](../docs/work-orders/reference/wo12/stage3-prompts.json)
 
-点击玩家头像展开信息卡，再点卡片查看旅者档案。左侧显示双倍立绘、生命、金币、攻防、常驻骰面与赐福。悬停攻防数值或骰面可查看加成来源。右侧有五个固定装备槽，手牌每页六张，用箭头、滚轮或 Page Up / Page Down 翻页。绿线标出当前地图可用的卷轴。点选装备或卷轴查看详情。移动卷轴根据是否需要选择落点显示「立即使用」或「地图选点」。对手手牌也能翻页查看，卡图、品质和说明全部公开，只有持有者能使用。
+点击左下角的头像直接查看自己的旅者档案。查看其他旅者时，先点左上角的头像，再点展开的信息卡。档案左侧显示双倍立绘、生命、金币、攻防、常驻骰面与赐福。悬停攻防数值或骰面可查看加成来源。右侧有五个固定装备槽，手牌每页六张，用箭头、滚轮或 Page Up / Page Down 翻页。绿线标出当前地图可用的卷轴。点选装备或卷轴查看详情。移动卷轴根据是否需要选择落点显示「立即使用」或「地图选点」。对手手牌也能翻页查看，卡图、品质和说明全部公开，只有持有者能使用。
 
 点击战斗立绘查看怪物属性、骰面和特殊能力。普通怪物使用紧凑窗口，有词条或技能时自动展开。从守关门查看首领时显示挑战条件和胜负结果。战斗中显示当前阶段、生命阈值与技能预警。峰顶巨龙的「真·巨龙打击」按查看时的防御和装备减伤试算，后续出牌或装备状态变化可能改变结果。玩家卷轴「巨龙打击」造成 8 点伤害，跳过防御和防御骰。
 
@@ -108,10 +108,11 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 [四人局棋盘](../docs/work-orders/reference/wo15.5/market-960x540.png) · [本席信息卡与多页手牌](../docs/work-orders/reference/wo15.5/party-local-960x540.png) · [WO15.5 第一步验收](../docs/work-orders/wo15.5-improvements.md#第一步验收)
 
-[山脚荒径](../docs/work-orders/reference/wo13/map-foothill.png)、[云雾山腰](../docs/work-orders/reference/wo13/map-mountainside.png)和[雷鸣峰顶](../docs/work-orders/reference/wo13/map-summit.png)分别以木寨、冰巢和龙坛为关隘。32 个路点按顺时针方向围成一圈，棋子站在路点内侧，同格时最多排成两列。悬停路点可查看编号、地名、效果和驻留玩家。开箱演出结束后，本席能查看自己在该宝箱的领奖记录。
+[山脚荒径](../docs/work-orders/reference/wo13/map-foothill.png)、[云雾山腰](../docs/work-orders/reference/wo13/map-mountainside.png)和[雷鸣峰顶](../docs/work-orders/reference/wo13/map-summit.png)分别以木寨、冰巢和龙坛为关隘。32 个路点按顺时针方向围成一圈，棋子站在路点内侧，同格时最多排成两列。悬停路点可查看编号、地名、效果和驻留玩家。每次开箱独立判定 8% [宝箱怪伏击](../docs/archive/work-orders/wo34-treasure-mimic.md)。正常开箱或击败宝箱怪后，悬停可查看本席的领奖记录。
 
 - 左下角的大头像和手牌属于本席。本机双人时，两者随当前操作席交接。联机时，其他玩家行动或本机回座都保持本席在左下角。其他旅者按座号排在左上角。行动者的头像和棋子亮起金圈，掉线时头像变灰。
-- 本席血环下沿显示当前和最大生命，名字下方显示当前攻击、防御和金币。点头像展开[旅者信息卡](../docs/work-orders/reference/wo15.5/party-info-960x540.png)，再点卡片进档案。点另一个头像切换，点原头像或空白处收起。
+- 本席血环下沿显示当前和最大生命，名字下方显示当前攻击、防御和金币。点本席头像或属性区直接打开完整档案。
+- 点其他旅者的头像在右侧展开[旅者信息卡](../docs/work-orders/reference/wo39/traveler-ribbon-960x540.png)，后面的头像向右让位。点卡片进入档案，点另一个旅者的头像切换。再点原头像、点空白处或按 Esc 收起。
 - 头像、信息卡和档案显示同一组攻防数值。悬停剑、盾或对应数字可查看基础值、净修正和明细，包括装备、赐福与限时减益的剩余回合。详细档案还列出常驻骰面和骰数。战斗中临时生效的卷轴和条件效果在投骰时结算。
 - 名字旁的菱形表示绕场进度，每完成一圈填亮一枚。山脚两枚，山腰三枚，峰顶无需绕场。取得首领钥匙后显示像素钥匙。悬停图标或聚焦头像可查看具体进度。
 - 等待其他玩家或准备结束回合时，中央显示本席所在格的名称。有[旅商补给](../docs/work-orders/reference/wo15.5/party-960x540.png)时，按钮出现在格名下方。暂时隐藏商栈、赌场或首领入口后，也能从这里恢复。查看其他地区时显示「地区预览」，轮到本席时自动回到所在地区。
@@ -126,7 +127,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 - [骰子外形](../docs/work-orders/reference/governance-phase-6/dice.png)只有两种。D6 及以下用金边象牙点阵，D7 及以上用镶金紫晶多面体。面数看骰子下方或旁边的标注，例如 D4 只会掷出 1～4，D24 可以显示 23。
 - [地图出牌](../docs/work-orders/reference/governance-phase-6/map.png)时卷轴从手牌或背包飞出，放大显示出牌人、牌名和效果。战斗双方按结算顺序亮牌，连打时每组三张，掷骰时各自保留最近三张小卡至本轮结束。光纹形状对应效果类别，边框对应品质。演出跟随当前倍速。[WO23 通用出牌动画](../docs/work-orders/wo23-scroll-cast.md)
 - 相遇时只有「友好招呼」和「发起战斗」。任一方选择战斗立即开战，双方打招呼则继续结算原格。
-- 在自己的地图回合，掷骰前或落点处理完毕后，点其他在线旅者的头像即可[发起交易](../docs/guides/game-rules.md#1112-交易流程)，不限距离。也可以在对方档案中先点选卷轴或装备，它会自动填进「我希望获得」一栏。每回合可向每人报价一次，取消未发送的草稿不占次数。
+- 在自己的地图回合，掷骰前或落点处理完毕后，点其他在线旅者的头像，再点信息卡右侧的「交易」即可[发起交易](../docs/guides/game-rules.md#1112-交易流程)，不限距离。也可以在对方档案中先点选卷轴或装备，它会自动填进「我希望获得」一栏。每回合可向每人报价一次，取消未发送的草稿不占次数。
 - 左栏选「我愿意支付」，右栏选「我希望获得」。输入金币或点选常驻卷轴和装备，可多选。悬停或按 Tab 查看效果，底部预览成交后的余额、攻防和生命变化。只填左栏可赠送，只填右栏可请求赠送，均需对方同意。
 - 发出的报价全桌可见。对方可接受、拒绝或修改条件后还价，一笔交易最多还价两次。发件人可以撤回。接受后立即交换，回到行动玩家的地图回合。断线后有 30 秒回座，超时取消交易。
 - 事件的明牌选项显示缩略图。商栈的六件商品在同一屏展示。
@@ -190,7 +191,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 **战后领奖**沿用刚结束的战场背景。[战利品总览](../docs/work-orders/reference/wo37/elite-960x540.png)列出金币明细、实际掉落的装备、卷轴选择和赐福赠牌。金色边框标出待处理的奖励。点「查看行囊」可查手牌和装备，关闭后回到刚才的页面。若领取会超过 20 张，左上角提前显示[需要弃掉的张数](../docs/work-orders/reference/wo37/ordinary-960x540.png)。
 
-- 点击「选择一张卷轴」，查看[三张完整卡面](../docs/work-orders/reference/wo37/selected-1280x720.png)。点卡面预选，可换选。点击「确认选择」或「跳过」才提交。带词条精英至少有一张 SR 或 PR，前两层首领三张均为 SR 或 PR。详见 [WO37](../docs/work-orders/wo37-pve-scroll-rewards.md)。
+- 点击「选择一张卷轴」，查看[三张完整卡面](../docs/work-orders/reference/wo37/selected-1280x720.png)。点卡面预选，可换选。点击「确认选择」或「跳过」才提交。带词条精英至少有一张 SR 或 PR，前两层首领三张均为 SR 或 PR。详见 [WO37](../docs/archive/work-orders/wo37-pve-scroll-rewards.md)。
 - [装备槽已满](../docs/work-orders/reference/wo37/equipment-960x540.png)时，可先比较再决定换下或放弃。装备取舍和卷轴选择顺序不限。Esc 或「返回总览」都能退出详情。旁观席可以查看候选和最终决定。
 - 待办完成后点「继续」。选中的牌和「战争财阀」赠牌一起入手，超限时只整理一次。击败前两层首领后仍可选择成长。击败峰顶巨龙则记录名次，满手时无需为赐福赠牌弃牌。
 
@@ -263,7 +264,7 @@ godot --path godot -- --profile=p2
 
 | 目录 | 适用范围 |
 |---|---|
-| [unit/](tests/unit/) | [数据和处理器](tests/unit/test_data_integrity.gd)、[装备与扣款](tests/unit/test_rules_core.gd)、[怪物与词条](tests/unit/test_monsters.gd)、[交易与 PvP](tests/unit/test_encounters.gd)、[宝箱、事件和泉水](tests/unit/test_map_tiles.gd)、房主权限及演出时序 |
+| [unit/](tests/unit/) | [数据和处理器](tests/unit/test_data_integrity.gd)、[装备与扣款](tests/unit/test_rules_core.gd)、[怪物与词条](tests/unit/test_monsters.gd)、[交易与 PvP](tests/unit/test_encounters.gd)、[宝箱、事件和泉水](tests/unit/test_map_tiles.gd)、[伏击与固定掉落](tests/unit/test_treasure_ambush.gd)、房主权限及演出时序 |
 | [ui/](tests/ui/) | [图集与贴图](tests/ui/test_art_integrity.gd)、[房间视图](tests/ui/test_room_views.gd)、棋盘、战斗、交易、商栈和弹层交互 |
 | [integration/](tests/integration/) | 主场景实操、整局回归、真实 WebSocket、多人模拟和导出隔离 |
 | [support/](tests/support/) | [规则用例与拒绝操作检查](tests/support/rules_case.gd)、输入模拟、测试数据、截图、错误收集和固定种子的决策策略 |

@@ -150,6 +150,8 @@ class PlayerCard extends StatButton:
 	var defense_value := Label.new()
 	var gold_value := Label.new()
 	var effect_line := Label.new()
+	var seat_color := Palette.ROSTER_PLAYER_FALLBACK
+	var _home_x := 0
 	var _info := VBoxContainer.new()
 	var _header := HBoxContainer.new()
 
@@ -222,8 +224,16 @@ class PlayerCard extends StatButton:
 		hp_bar.size = Vector2.ONE * size.y
 		effect_line.size = Vector2(_info.size.x, 18)
 		set_anchors_preset(PRESET_BOTTOM_LEFT if local else PRESET_TOP_LEFT)
-		position = Vector2(10, get_parent_control().size.y - size.y - 8) if local else Vector2(12 + slot * SLOT, 4)
+		_home_x = 10 if local else 12 + slot * SLOT
+		position = Vector2(_home_x, get_parent_control().size.y - size.y - 8 if local else 4)
 		focus_hint.position = Vector2(0, -28 if local else SLOT)
+
+	## 始终从座号排布，切换旅者或重复收到房间快照时不会累加偏移。
+	func arrange_around(open: PlayerCard, gap: int) -> void:
+		if hp_bar.large:
+			return
+		var shifted := open != null and _home_x > open._home_x
+		position.x = _home_x + (gap if shifted else 0)
 
 	func bind_seat(state: Dictionary, id: String, pending: Array, playing: bool) -> void:
 		var player: Dictionary = state.players[id]
@@ -238,10 +248,10 @@ class PlayerCard extends StatButton:
 		var offline: bool = id in state.get("unavailablePlayerIds", [])
 		var active: bool = id == state.get("activePlayerId", "")
 		var progress := StageProgress.new(region, player)
-		var color := Palette.player_color(player, Palette.ROSTER_PLAYER_FALLBACK)
+		seat_color = Palette.player_color(player, Palette.ROSTER_PLAYER_FALLBACK)
 		var player_name: String = player.get("name", player.id)
 		name_label.text = player_name
-		name_label.add_theme_color_override("font_color", color.lightened(0.25))
+		name_label.add_theme_color_override("font_color", seat_color.lightened(0.25))
 		progress_icons.present(progress)
 		var width := Palette.player_name_width(name_label)
 		name_label.custom_minimum_size.x = minf(width, _info.size.x - progress_icons.custom_minimum_size.x - 2)
@@ -249,7 +259,7 @@ class PlayerCard extends StatButton:
 		focus_hint.reset_size()
 		var hp := Visual.visual_hp(player, pending)
 		var maximum := Visual.visual_max_hp(player, pending)
-		hp_bar.present(color, active and rank == 0, hp, maximum, offline)
+		hp_bar.present(seat_color, active and rank == 0, hp, maximum, offline)
 		rank_label.visible = rank > 0
 		if rank > 0:
 			rank_label.text = "冠军" if rank == 1 else "第 %d 名" % rank
@@ -284,7 +294,7 @@ class PlayerCard extends StatButton:
 			effect_line.add_theme_color_override("font_color", Palette.DANGER)
 			tooltip_text += "\n" + "\n".join(effects)
 		accessibility_name = ("本席 · " if hp_bar.large else "") + tooltip_text
-		accessibility_description = "展开旅者信息"
+		accessibility_description = "查看自己的旅者档案" if hp_bar.large else "展开旅者信息"
 
 	func _conditions(player: Dictionary, weakness: int) -> PackedStringArray:
 		var hints := PackedStringArray()
@@ -332,7 +342,13 @@ class PlayerCard extends StatButton:
 
 ## 整张信息卡都是进入档案的按钮。只复用头像上已公开、已播到的数据。
 class TravelerInfo extends StatButton:
+	const WIDTH := 112
+	const GAP_WITH_TRADE := 164
+	const GAP_WITHOUT_TRADE := 122
+	static var _backgrounds := {}
+	var _background: Texture2D
 	var title := Label.new()
+	var link := Label.new()
 	var life := Label.new()
 	var gold := Label.new()
 	var attack := Label.new()
@@ -342,19 +358,22 @@ class TravelerInfo extends StatButton:
 		return _stat_hint(at_position, attack, defense)
 
 	func _init() -> void:
-		size = Vector2(156, 60)
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var frame := Palette.nameplate_box()
-		for mode in ["normal", "pressed", "hover_pressed"]:
-			add_theme_stylebox_override(mode, frame)
-		add_theme_stylebox_override("hover", Palette.tooltip_panel(4))
-		_label(title, 8, 6, 140)
-		for item: Array in [["heart", life, 8, 22], ["coin", gold, 82, 22],
-				["sword", attack, 8, 38], ["shield", defense, 82, 38]]:
+		size = Vector2(WIDTH, PlayerCard.SLOT)
+		Palette.style_map_button(self)
+		_label(title, 3, 10, 64)
+		_label(link, 70, 10, 26)
+		link.text = "档案"
+		link.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+		Palette.apply_text_shadow(title, 1)
+		Palette.apply_text_shadow(link, 1)
+		gold.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
+		for item: Array in [["heart", life, 3, 30], ["coin", gold, 60, 30],
+				["sword", attack, 3, 48], ["shield", defense, 60, 48]]:
 			var icon := Sprites.icon(Sprites.scaled(item[0], 12))
-			icon.position = Vector2(item[2], item[3] + 2)
+			icon.position = Vector2(item[2], item[3])
 			add_child(icon)
-			_label(item[1], item[2] + 16, item[3], 54)
+			_label(item[1], item[2] + 16, item[3], 36)
+			item[1].add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 		hide()
 
 	func _label(label: Label, x: int, y: int, width: int) -> void:
@@ -365,12 +384,11 @@ class TravelerInfo extends StatButton:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(label)
 
-	func present(card: PlayerCard, count: int) -> void:
-		var local := card.hp_bar.large
-		set_anchors_preset(PRESET_BOTTOM_LEFT if local else PRESET_TOP_LEFT)
-		position = card.position + Vector2(88, 6) if local else Vector2(20 + (count - 1) * PlayerCard.SLOT, 8)
+	func present(card: PlayerCard, gap: int) -> void:
+		position = card.position + Vector2(PlayerCard.SLOT, 0)
+		_background = _backdrop(card.seat_color, gap - 6)
 		title.text = card.name_label.text
-		title.add_theme_color_override("font_color", card.name_label.get_theme_color("font_color"))
+		title.add_theme_color_override("font_color", card.seat_color.lightened(0.32))
 		life.text = card.hp_text.text
 		life.add_theme_color_override("font_color", card.hp_text.get_theme_color("font_color"))
 		attack.text = card.attack_value.text
@@ -380,4 +398,58 @@ class TravelerInfo extends StatButton:
 		gold.text = card.gold_value.text
 		tooltip_text = "查看旅者档案 · " + card.tooltip_text
 		accessibility_name = "查看旅者档案 · " + card.accessibility_name
+		queue_redraw()
 		show()
+
+	## 只在首次展示该席位和宽度时生成柔边底色，右侧木钮与档案共用一块底。
+	static func _backdrop(color: Color, width: int) -> Texture2D:
+		var key := "%s/%d" % [color.to_html(), width]
+		if not _backgrounds.has(key):
+			var image := Image.create(width + 3, 64, false, Image.FORMAT_RGBA8)
+			for x in range(-3, width):
+				var fade := clampf((x + 3.0) / 9, 0, 1) * minf((width - x) / 16.0, 1)
+				var ink := Palette.ROSTER_INFO_BG.lerp(color, 0.12 * (width - x) / (width + 20))
+				for y in 64:
+					var edge := minf(mini(y, 64 - y) / 10.0, 1)
+					image.set_pixel(x + 3, y, Color(ink, 0.95 * fade * edge))
+			for x in 100:
+				var base := image.get_pixel(x + 10, 23)
+				image.set_pixel(x + 10, 23, base.blend(Color(color, 0.95 - x * 0.007)))
+			_backgrounds[key] = ImageTexture.create_from_image(image)
+		return _backgrounds[key]
+
+	func _draw() -> void:
+		if _background == null:
+			return
+		draw_texture(_background, Vector2(-7, 2))
+		var x := 99 if is_hovered() or has_focus(true) else 97
+		for i in 4:
+			draw_rect(Rect2(x + i, 12 + i, 1, 8 - 2 * i), Palette.GOLD_BRIGHT)
+
+
+class TradeButton extends Button:
+	const SHORT_REASONS := {"本回合已报价":"已报价", "对方已离线":"离线", "已登顶的旅者不能交易":"登顶"}
+
+	func _init() -> void:
+		Palette.style_ghost_button(self)
+		for mode: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+			get_theme_stylebox(mode).content_margin_top = 25
+		Palette.add_shadowed_caption(self, 1, {})
+		hide()
+
+	func present(card: PlayerCard, reason: String) -> void:
+		disabled = not reason.is_empty()
+		text = SHORT_REASONS.get(reason, "交易")
+		size = Vector2(48 if disabled else 38, 45)
+		mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
+		tooltip_text = reason if disabled else "向%s报价或赠送物品" % card.name_label.text
+		accessibility_name = "发起交易"
+		accessibility_description = tooltip_text
+		show()
+
+	func _draw() -> void:
+		var ink := Palette.BUTTON_DISABLED_TEXT if disabled else Palette.GOLD_BRIGHT
+		var start := Vector2(floorf(size.x / 2) - 6, 8)
+		for rect: Rect2 in [Rect2(0, 2, 11, 2), Rect2(7, 0, 2, 2), Rect2(7, 4, 2, 1),
+				Rect2(1, 8, 11, 2), Rect2(3, 10, 2, 2), Rect2(3, 7, 2, 1)]:
+			draw_rect(Rect2(start + rect.position, rect.size), ink)

@@ -452,7 +452,7 @@ func _check_seed_108_loot(step: String) -> bool:
 			or view.coins.caption.text != "+25 金币" or view.gear.caption.text != "旅行者短靴":
 		failure = step + "奖励总览应展示旅行者短靴和 25 金币"
 		return false
-	const EXPECTED := ["frostNail", "firstAidBandage", "pitfallTrap"]
+	const EXPECTED := ["decapitationOrder", "firstAidBandage", "pitfallTrap"]
 	var options: Array = client.room.state.phase.notice.scrollOptions
 	var cards := view.cards.get_children().map(func(card): return card.kind)
 	if options != EXPECTED or cards != EXPECTED:
@@ -479,10 +479,9 @@ func _inspect_pending_reward() -> bool:
 	await _snapshot("07a-reward-hidden-map")
 	Pointer.click_button(main.roster._cards[seat])
 	await process_frame
-	Pointer.click_button(main.roster.info_card)
-	await process_frame
 	var inspect_ui = main.inspect_overlay
-	if client.room.state.phase != pending or not inspect_ui.is_visible_in_tree() or inspect_ui.title.text != client.room.state.players[seat].name:
+	if main.roster.info_card.visible or client.room.state.phase != pending \
+			or not inspect_ui.is_visible_in_tree() or inspect_ui.title.text != client.room.state.players[seat].name:
 		failure = "winner's player card did not open their resources during the pending reward"
 		return false
 	var cards: Array = inspect_ui.inventory.scroll_buttons.values()

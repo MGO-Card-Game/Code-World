@@ -321,8 +321,8 @@ func _check_modifiers() -> void:
 
 func _treasure() -> void:
 	# 二席首掷自然到达宝箱，覆盖四个普通档和组合档的两种物品。
-	for sample in [[12, ["gold"]], [45, ["scroll"]], [57, ["equipment"]],
-			[52, ["gold","scroll"]], [8, ["gold","equipment"]]]:
+	for sample in [[45, ["gold"]], [35, ["scroll"]], [8, ["equipment"]],
+			[12, ["gold","scroll"]], [143, ["gold","equipment"]]]:
 		var game := Game.new(sample[0])
 		check.call(game.submit(B, {"type":"rollMovement"}) and game._state.phase.kind == "treasureReward",
 			"首掷打开宝箱，种子 %d" % sample[0])
@@ -332,17 +332,17 @@ func _treasure() -> void:
 			and game._state.players[B].stageProgress.foothill.openedTreasureTileIds == [game._state.players[B].position],
 			"宝箱普通档与组合档每次记一次已开，种子 %d" % sample[0])
 
-	# 种子 1502 首掷 5，从营地到 6 号宝箱，下一次抽取命中 300 金币。
+	# 种子 176 首掷 2，从营地到 3 号宝箱，跳过伏击后命中 300 金币。
 	for midas in [false, true]:
-		var game := Game.new(1502)
+		var game := Game.new(176)
 		var before: Dictionary = game._state.players[B]
 		if midas:
 			before.blessings = [{"kind":"midasTouch","instanceId":"midas"}]
 		var amount := 390 if midas else 300
 		var coins := "%d 金币" % amount
 		var cursor := {"rngSeed":game._state.rngSeed}
-		Pve.State.next_random(cursor)
-		Pve.State.next_random(cursor)
+		for i in 3: # 移动、伏击、宝箱奖励
+			Pve.State.next_random(cursor)
 		check.call(game.submit(B, {"type":"rollMovement"}) and game._state.phase.kind == "treasureReward", "首掷开出大奖")
 		var s := game._state
 		var hero: Dictionary = s.players[B]
@@ -353,7 +353,7 @@ func _treasure() -> void:
 			"大奖只入账一笔，不额外抽取物品或普通金币 " + coins)
 		check.call(not s.phase.notice.empty and s.phase.notice.rewards == [
 			{"source":"treasure","resourceType":"gold","name":coins}]
-			and s.history.front().text.contains(coins) and hero.stageProgress.foothill.openedTreasureTileIds == [6]
+			and s.history.front().text.contains(coins) and hero.stageProgress.foothill.openedTreasureTileIds == [3]
 			and s.players[A].stageProgress.foothill.openedTreasureTileIds.is_empty(),
 			"按实际到账额通知、写手记并消耗本席首次资格 " + coins)
 		var ack := {"type":"acknowledgeTreasureReward"}
@@ -363,11 +363,11 @@ func _treasure() -> void:
 
 
 func _treasure_hunter() -> void:
-	var game := Game.new(1502)
+	var game := Game.new(176)
 	var initial_seed: int = game._state.rngSeed
 	check.call(game.submit(B, {"type":"rollMovement"}) and game.submit(B, {"type":"acknowledgeTreasureReward"}),
 		"二席首次获得纯金币大奖")
-	# 重放相同的移动与抽取序列，装备品质随机数约 0.741，在普通档为 R，首次档为 SR。
+	# 重放相同的移动与抽取序列，装备品质随机数约 0.732，在普通档为 R，首次档为 SR。
 	for seat in [B, A]:
 		var s := game._state
 		s.phase = {"kind":"awaitingRoll"}
@@ -384,11 +384,11 @@ func _treasure_hunter() -> void:
 			and rewards[0].source == "treasure" and rewards[0].name == "300 金币"
 			and rewards[1].source == "blessing" and rewards[1].resourceType == "equipment"
 			and r.equipment[after.equipment[0].kind].rarity == ("R" if seat == B else "SR")
-			and after.stageProgress.foothill.openedTreasureTileIds == [6],
+			and after.stageProgress.foothill.openedTreasureTileIds == [3],
 			"宝物猎人独立发装备，同箱二席重开降档，一席仍享首次品质")
 
 	for replace in [false, true]:
-		var full := Game.new(1502)
+		var full := Game.new(176)
 		var player: Dictionary = full._state.players[B]
 		player.blessings = [{"kind":"treasureHunter","instanceId":"hunter"}]
 		Resources.grant_equipment(full._state, player, r, "wornIronArmor")

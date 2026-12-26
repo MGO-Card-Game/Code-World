@@ -67,7 +67,6 @@ class Slot extends Button:
 		draw_rect(Rect2(2, 2, size.x - 4, 2), Color(edge, 0.36))
 		draw_rect(rect.grow(-1), edge, false, 2)
 		draw_texture(art, ((size - art.get_size()) * 0.5 - Vector2(0, 4)).floor(), Color.WHITE)
-		draw_string(Palette.FONT, Vector2(6, 15), CATEGORIES[category], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
 		var badge_w := Palette.FONT.get_string_size(info.rarity, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 8
 		draw_rect(Rect2(size.x - badge_w - 4, 4, badge_w, 14), Palette.WOOD_INSET)
 		draw_rect(Rect2(size.x - badge_w - 4, 4, badge_w, 14), edge, false, 1)

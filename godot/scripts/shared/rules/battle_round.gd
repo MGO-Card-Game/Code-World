@@ -577,8 +577,12 @@ func _attack_damage(attack: Dictionary, defense: Dictionary, attack_total: int, 
 		blocked = 0
 		details.effectiveDefense = 0
 		details.ignoreDefensePercent = 100
-	elif defense.fullDamageOnFailedDefense and defense_total < attack_total:
+	elif defense.fullDamageOnFailedDefense and (defense_total < attack_total \
+			or (defense_total == attack_total and defense.get("fullDamageOnTie", false))):
 		blocked = 0
+		if defense.has("failedDefenseNote"):
+			details.attackNote = defense.failedDefenseNote
+			details.effectiveDefense = 0
 	elif attack.ignoreDefensePercent > 0:
 		blocked = floori(defense_total * (100 - attack.ignoreDefensePercent) / 100.0)
 		details.effectiveDefense = blocked

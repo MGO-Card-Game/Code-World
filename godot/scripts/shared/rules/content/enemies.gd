@@ -67,6 +67,13 @@ static func frost_wraith_before_roll(context: Dictionary, parameters: Dictionary
 	context.addBattleLog.call("霜幕笼罩怨灵，本次防御总值 +2。")
 
 
+static func mimic_before_roll(context: Dictionary, _parameters: Dictionary) -> void:
+	if context.dieKind == "defense":
+		context.modifiers.fullDamageOnFailedDefense = true
+		context.modifiers.fullDamageOnTie = true
+		context.modifiers.failedDefenseNote = "贪婪触发，防御不抵扣伤害"
+
+
 static func mire_hexer_after_roll(context: Dictionary, parameters: Dictionary) -> void:
 	if not _rolled_max_attack(context):
 		return

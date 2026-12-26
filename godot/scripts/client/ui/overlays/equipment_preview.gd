@@ -49,6 +49,13 @@ static func _delta(player: Dictionary, copy: Dictionary, data: Dictionary, chang
 		parts.append("%s %d → %d" % ["攻击" if stat == "attack" else "防御", before, after])
 	if copy.maxHp != player.maxHp or copy.hp != player.hp:
 		parts.append("生命 %d/%d → %d/%d" % [player.hp, player.maxHp, copy.hp, copy.maxHp])
+	var previous := Resources.Hand.limit(player, data)
+	var capacity := Resources.Hand.limit(copy, data)
+	if capacity != previous:
+		parts.append("手牌上限 %d → %d" % [previous, capacity])
+		var excess := Resources.Hand.count(copy) - capacity
+		if excess > 0:
+			parts.append("需弃掉 %d 张卷轴" % excess)
 	var old_move := Selectors.movement_dice(player, data)
 	var new_move := Selectors.movement_dice(copy, data)
 	if old_move != new_move:

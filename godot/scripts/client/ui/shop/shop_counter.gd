@@ -266,7 +266,7 @@ func _bind_wallet(player: Dictionary, pending: bool) -> void:
 	recycle.disabled = pending or _equipment.is_empty()
 	recycle.tooltip_text = "选择已穿戴的装备，查看回收报价" if not _equipment.is_empty() else "暂无可回收的装备"
 	var held := Hand.count(player)
-	var limit := int(Rules.load_rules().limits.scrollHand)
+	var limit := Hand.limit(player, Rules.load_rules())
 	sell.disabled = pending or held == 0
 	sell.tooltip_text = "多选卷轴，按固定价格出售" if held > 0 else "暂无可出售的卷轴"
 	status.text = "正在确认……" if pending else "手牌 %d/%d  ·  %s" % [held, limit, player.name]

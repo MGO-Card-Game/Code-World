@@ -193,8 +193,10 @@ func _arrange_hand(mine: bool) -> void:
 	var n := _hand.cards.size()
 	_price_strip.visible = selling() and n <= 12
 	var rows := 1 if n <= 5 else (2 if _price_strip.visible else 3)
-	grid.columns = clampi(ceili(float(n) / rows), 1, 8)
-	var half := Vector2(maxi(352, 130 + grid.columns * 40), 228) if mine else Vector2(195, 113)
+	grid.columns = clampi(ceili(float(n) / rows), 1, 9)
+	# 扩容后的 25 张手牌与两张战利品在 960 宽画布上仍可一屏取舍。
+	grid.add_theme_constant_override("h_separation", 2 if grid.columns == 9 else 8)
+	var half := Vector2(clampi(130 + grid.columns * 40, 352, 466), 228) if mine else Vector2(195, 113)
 	offset_left = -half.x
 	offset_right = half.x
 	offset_top = 6 - half.y
@@ -363,7 +365,7 @@ func _clear_selection() -> void:
 
 
 func _sync() -> void:
-	var limit := int(_rules.limits.scrollHand)
+	var limit := _hand.limit
 	var n := _selected.size()
 	var left := _hand.cards.size() - n
 	for id: String in buttons:
@@ -378,6 +380,7 @@ func _sync() -> void:
 		button.modulate = Palette.CARD_UNUSABLE_TINT if capped or (_review and id not in _selected) else Color.WHITE
 	_count.text = "手牌  %d / %d" % [_hand.held, limit]
 	_count.add_theme_color_override("font_color", Palette.hand_color(_hand.held, limit))
+	back.visible = not _hand.limit_reduced
 	back.disabled = _locked or (not selling() and _hand.held > limit)
 	reset.disabled = _locked or n == 0
 	reset.visible = not _review
@@ -393,14 +396,17 @@ func _sync() -> void:
 	else:
 		emblem.texture = Sprites.scaled("scroll", 24)
 		kicker.text = "手牌取舍"
-		_hint.text = "新获 %d 张    ·    新旧牌均可选，至少弃掉 %d 张" % [_new_ids.size(), _hand.cards.size() - limit]
-		back.text = "放弃新牌" if _new_ids.size() == 1 else "放弃全部 %d 张新牌" % _new_ids.size()
+		if _hand.limit_reduced:
+			_hint.text = "手牌上限降至 %d 张，至少弃掉 %d 张" % [limit, _hand.cards.size() - limit]
+		else:
+			_hint.text = "新获 %d 张    ·    新旧牌均可选，至少弃掉 %d 张" % [_new_ids.size(), _hand.cards.size() - limit]
+			back.text = "放弃新牌" if _new_ids.size() == 1 else "放弃全部 %d 张新牌" % _new_ids.size()
+			back.accessibility_description = "放弃" + _card_names(_new_ids)
 		summary.text = "已选 %d 张    ·    弃牌后保留 %d / %d 张" % [n, left, limit]
 		if left > limit:
 			summary.text = "已选 %d 张    ·    还需选择 %d 张" % [n, left - limit]
 			summary.add_theme_color_override("font_color", Palette.GOLD_BRIGHT)
 		confirm.text = "确认弃掉 %d 张" % n if n > 0 else "确认弃牌"
-		back.accessibility_description = "放弃" + _card_names(_new_ids)
 	confirm.accessibility_description = summary.text
 	if n > 0:
 		confirm.accessibility_description += " · " + _card_names(_selected.keys())

@@ -13,6 +13,7 @@ func run() -> void:
 	_requisition()
 	_batch()
 	_movement()
+	_war_tycoon()
 	_battle()
 	_boss_hand()
 	_casino()
@@ -143,23 +144,63 @@ func _movement() -> void:
 		and not game._state.has("resumeRollAfterScroll"), "可额外丢弃多张，恢复未掷的移动骰")
 
 
+func _war_tycoon() -> void:
+	var game := Game.new(108)
+	var s := game._state
+	s.activePlayerId = A
+	var hero: Dictionary = s.players[A]
+	var other: Dictionary = s.players[B]
+	hero.blessings = [{"kind":"warTycoon", "instanceId":"tycoon"}]
+	_fill(hero, 24)
+	_fill(other, 20, "other")
+	check.call(Hand.limit(hero, r) == 25 and not Hand.full(hero, r) and Hand.limit(other, r) == 20 and Hand.full(other, r),
+		"战争财阀只为持有者增加 5 张常驻手牌容量")
+	var trade := Game.EngineRules.Trading
+	var none := {"gold":0, "scrolls":[], "equipment":[]}
+	var give := none.merged({"scrolls":[hero.scrolls[0]]}, true)
+	var take := none.merged({"scrolls":[other.scrolls[0]]}, true)
+	check.call(trade.offer_error(hero, other, none, take, r).is_empty()
+		and trade.offer_error(hero, other, give, none, r).contains("20 张"), "两席交易分别检查接收方上限")
+	Resources.grant_scroll(s, hero, r, "guard")
+	check.call(Hand.count(hero) == 25 and Hand.full(hero, r) and not s.has("pendingHands")
+		and trade.offer_error(other, hero, take, none, r).contains("25 张"), "第 25 张直接入手，满手交易不能再增加")
+	s.phase = {"kind":"blessingChoice", "choice":{"source":"tile", "tileLabel":"圣坛", "winnerId":A,
+		"offered":{"kind":"midasTouch", "instanceId":"midas"}}}
+	var replace := {"type":"chooseBlessing", "replace":true, "replaceInstanceId":"tycoon"}
+	var timeout := Game.new(108)
+	timeout._state = s.duplicate(true)
+	check.call(game.submit(A, replace) and game._state.phase.kind == "handOverflow"
+		and game._state.phase.choice.limitReduced and game._state.phase.choice.cards.size() == 5
+		and not game.view_for(B).phase.choice.has("cards") and Hand.limit(game._state.players[A], r) == 20,
+		"换下战争财阀，超出的五张牌暂存，原玩家可取舍整手牌")
+	_reject(game, A, _discard(["old-0","old-1","old-2","old-3"]), "换下扩容赐福后少弃一张不能确认")
+	check.call(game.submit(A, _discard(["old-0","old-1","old-2","old-3","old-20"]))
+		and game._state.phase.kind == "turnComplete" and Hand.count(game._state.players[A]) == 20
+		and game._state.players[A].scrolls[0].instanceId == "old-4" and game._state.players[A].scrolls.back() == hero.scrolls.back(),
+		"允许从原手牌和超出的卷轴中任选，保留其余实例与顺序")
+	check.call(timeout.submit(A, replace), "准备换下赐福后断线")
+	timeout.set_online(A, false)
+	check.call(timeout.handle_disconnect_timeout(A) and timeout._state.players[A].scrolls == hero.scrolls.slice(0, 20)
+		and timeout._state.activePlayerId == B, "换下赐福后整理超时，保留原顺序的前 20 张并交接回合")
+
+
 func _battle() -> void:
 	var game := Game.new(108)
 	var s := game._state
 	s.activePlayerId = A
 	var hero: Dictionary = s.players[A]
-	_fill(hero, 19)
+	_fill(hero, 24)
 	hero.blessings = [{"kind":"warTycoon"}]
 	hero.baseAttack = 100
 	for kind: String in ["throneBreaker", "shield", "stormstepBoots", "blackSunShard", "fateCrown"]:
 		Pve.Resources.grant_equipment(s, hero, r, kind)
 	hero.equipment[0].inscription = "might"
 	check.call(Pve.start_battle(s, hero, "pve", "razorbackAlpha", r, {"stageId":"foothill"})
-		and hero.scrolls.size() > 20 and Hand.count(hero) == 19 and not Hand.full(hero, r), "装备牌与铭刻牌不占常驻牌容量")
+		and hero.scrolls.size() > 25 and Hand.count(hero) == 24 and not Hand.full(hero, r), "装备牌与铭刻牌不占常驻牌容量")
 	s.phase.battle.attacker = "a"
 	s.phase.battle.hpB = 1
 	check.call(game.submit(A, {"type":"submitScrollChoice", "side":"a", "instanceIds":[]})
-		and game._state.phase.kind == "pveReward" and game._state.players[A].scrolls.size() == 19,
+		and game._state.phase.kind == "pveReward" and game._state.players[A].scrolls.size() == 24,
 		"精英战后移除临时牌，先展示完整战利品")
 	var notice: Dictionary = game._state.phase.notice
 	var id: int = notice.revealAfterEventId
@@ -169,7 +210,7 @@ func _battle() -> void:
 		and game._state.phase.choice.cards.map(func(card): return card.kind) == [notice.scrollOptions[1], notice.rewards.back().kind],
 		"装备取舍后按选牌、战争财阀的顺序同批整理")
 	check.call(game.submit(A, _discard(["old-0"])) and game._state.phase.kind == "turnComplete"
-		and game._state.players[A].scrolls.size() == 20, "战利品取舍后继续回合")
+		and game._state.players[A].scrolls.size() == 25, "战利品取舍后继续回合")
 
 
 func _boss_hand() -> void:
@@ -179,7 +220,7 @@ func _boss_hand() -> void:
 		s.activePlayerId = A
 		var hero: Dictionary = s.players[A]
 		var final: bool = region.id == "summit"
-		_fill(hero, 20 if final else 19)
+		_fill(hero, 25 if final else 24)
 		hero.blessings = [{"kind":"warTycoon","instanceId":"bonus"}]
 		hero.baseAttack = 100
 		hero.position = region.gateIndex
@@ -190,7 +231,7 @@ func _boss_hand() -> void:
 		if final:
 			check.call(game._state.phase.kind == "awaitingRoll" and game._state.finishOrder == [A] and game.current_actor() == B
 				and game._state.players[A].finishRewards[0].source == "blessing" and not game._state.has("pendingHands")
-				and Hand.count(game._state.players[A]) == 20, "巨龙终局满手仍结算赐福奖励，不触发弃牌也不突破上限")
+				and Hand.count(game._state.players[A]) == 25, "巨龙终局满手仍结算赐福奖励，不触发弃牌也不突破上限")
 		else:
 			var notice: Dictionary = game._state.phase.notice
 			check.call(game._state.phase.kind == "pveReward" and notice.rewards.size() == 3

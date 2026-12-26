@@ -1,6 +1,7 @@
 extends RefCounted
 
 const State = preload("res://scripts/shared/rules/state.gd")
+const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 
 
 static func count(player: Dictionary) -> int:
@@ -11,8 +12,32 @@ static func count(player: Dictionary) -> int:
 	return total
 
 
+static func limit(player: Dictionary, data: Dictionary) -> int:
+	var capacity := int(data.limits.scrollHand)
+	for effect: Dictionary in Blessings.effects(player, data):
+		if effect.type == "extraScrollCapacity":
+			capacity += int(effect.count)
+	return capacity
+
+
 static func full(player: Dictionary, data: Dictionary) -> bool:
-	return count(player) >= int(data.limits.scrollHand)
+	return count(player) >= limit(player, data)
+
+
+## 换下扩容赐福时，把末尾超出的常驻牌暂存至取舍区，整手牌都可选。
+static func settle_reduced_limit(state: Dictionary, player: Dictionary, data: Dictionary) -> void:
+	var excess := count(player) - limit(player, data)
+	if excess <= 0:
+		return
+	var cards := []
+	for i in range(player.scrolls.size() - 1, -1, -1):
+		if player.scrolls[i].get("temporary", false):
+			continue
+		cards.push_front(player.scrolls.pop_at(i))
+		if cards.size() == excess:
+			break
+	state.phase = {"kind":"handOverflow", "choice":{"playerId":player.id, "cards":cards,
+		"limitReduced":true, "resume":state.phase}}
 
 
 ## 临时牌只在战斗内发放。常驻牌超限时先放在手牌外，保留原实例和抽取顺序。
@@ -57,10 +82,12 @@ static func _take_pending(state: Dictionary, id: String) -> Array:
 	return cards
 
 
-## 断线时保留全部旧牌，按原顺序收下装得下的新牌，不替玩家卖牌。
+## 超时优先保留旧牌。换下扩容赐福时保留原手牌中排在前面的卷轴。
 static func timeout(state: Dictionary, owner: String, data: Dictionary) -> void:
 	var cards: Array
+	var reduced := false
 	if state.phase.kind == "handOverflow":
+		reduced = state.phase.choice.get("limitReduced", false)
 		cards = state.phase.choice.cards
 		state.phase = state.phase.choice.resume
 	elif state.get("pendingHands", {}).has(owner):
@@ -68,9 +95,12 @@ static func timeout(state: Dictionary, owner: String, data: Dictionary) -> void:
 	else:
 		return
 	var player: Dictionary = state.players[owner]
-	var space := maxi(0, int(data.limits.scrollHand) - count(player))
+	var space := maxi(0, limit(player, data) - count(player))
 	player.scrolls.append_array(cards.slice(0, space))
-	State.add_history(state, "%s掉线超时，保留原手牌，放弃多出的卷轴。" % player.name, {}, data.limits.history)
+	var line := "%s掉线超时，保留原手牌，放弃多出的卷轴。" % player.name
+	if reduced:
+		line = "%s掉线超时，按原顺序保留前 %d 张卷轴。" % [player.name, count(player)]
+	State.add_history(state, line, {}, data.limits.history)
 
 
 ## 出售与弃牌都按实例校验，不能用同一张牌重复结算，也不触发使用卷轴的效果。
@@ -96,7 +126,7 @@ static func discard(state: Dictionary, ids: Variant, data: Dictionary) -> Varian
 	var player: Dictionary = state.players[choice.playerId]
 	var all_cards: Array = player.scrolls + choice.cards
 	var picked := selection(all_cards, ids)
-	if picked.is_empty() or count(player) + choice.cards.size() - picked.size() > int(data.limits.scrollHand):
+	if picked.is_empty() or count(player) + choice.cards.size() - picked.size() > limit(player, data):
 		return false
 	player.scrolls = all_cards.filter(func(card): return not picked.has(card.instanceId))
 	State.add_history(state, "%s整理手牌，弃掉了 %d 张卷轴。" % [player.name, picked.size()], {}, data.limits.history)

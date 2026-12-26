@@ -8,7 +8,7 @@ Windows 测试包解压后运行 `Dicebound.exe` 即可连接公网 Godot 房间
 
 - 本机和联机开局时，每人有 50 金币和 5 张卷轴。每张独立抽取，N 级占 62.5%，R 级占 37.5%，可以重复。先攻顺序揭晓后，本席的五张牌从棋盘中央依次飞入手牌栏并翻面。发牌演出约 1.8 秒，可切换倍速或按 Esc 跳过。重新开局会再次播放，断线回座时直接恢复手牌。
 - 从每人第二次行动开始，每次轮到自己都会按[所在阶段的概率](../docs/guides/game-rules.md#33-单个玩家的地图回合)随机抽一张卷轴。单张发牌约 0.82 秒，手牌较多时自动翻到新牌所在页。其他人会看见新卷轴在棋盘中央翻开，再飞向收牌人的头像。
-- 常驻卷轴上限为 20 张。手牌数从 18 张起显示金色，满手时显示红色。带[「临」角标](../docs/work-orders/reference/wo25/combat.png)的战斗临时牌不占位置，不能交易或出售，战斗结束时移除。超限时打开[手牌取舍](../docs/work-orders/reference/scroll-hand/four-960x540.png)，新牌排在前面。点选要弃掉的新牌或旧牌，也可以直接放弃全部新牌。暂时隐藏后可从棋盘恢复，弃牌不折金币。
+- 常驻卷轴上限为 20 张，持有「战争财阀」时为 25 张。手牌数距上限还差 2 张起显示金色，满手时显示红色。带[「临」角标](../docs/work-orders/reference/wo25/combat.png)的战斗临时牌不占位置，不能交易或出售，战斗结束时移除。超限时打开[手牌取舍](../docs/work-orders/reference/scroll-hand/four-960x540.png)，新牌排在前面。点选要弃掉的新牌或旧牌，也可以直接放弃全部新牌。暂时隐藏后可从棋盘恢复，弃牌不折金币。
 - 从大厅进入「本机双人」会随机生成棋盘并掷先攻骰。首位登顶后另一席继续游戏，两席都登顶后可点「再来一局」。[整局核验](../docs/archive/work-orders/wo14-local-game.md)
 - [棋盘](../docs/work-orders/reference/wo19/overview-960x540.png)、[战斗](../docs/work-orders/reference/wo19/cards-960x540.png)、[商栈](../docs/work-orders/reference/wo19/foothill-960x540.png)和[领奖](../docs/work-orders/reference/wo19/reward-speed-960x540.png)共用右上角的菜单按钮，位置固定在倍速左侧。本机双人可暂停演出，选择「继续游戏」「游戏设置」「重新开局」或「返回大厅」。后两项会放弃本局进度。联机菜单提供「游戏设置」和「离开房间」，按 Esc 可以收起。
 - 房主可以创建 2–4 人房间，玩家凭房间码加入。等待页显示在线状态，断线后客户端会用原玩家身份尝试回到座位。
@@ -194,7 +194,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 ### 领取物品
 
-**战后领奖**沿用刚结束的战场背景。[战利品总览](../docs/work-orders/reference/wo37/elite-960x540.png)列出金币明细、实际掉落的装备、卷轴选择和赐福赠牌。金色边框标出待处理的奖励。点「查看行囊」可查手牌和装备，关闭后回到刚才的页面。若领取会超过 20 张，左上角提前显示[需要弃掉的张数](../docs/work-orders/reference/wo37/ordinary-960x540.png)。
+**战后领奖**沿用刚结束的战场背景。[战利品总览](../docs/work-orders/reference/wo37/elite-960x540.png)列出金币明细、实际掉落的装备、卷轴选择和赐福赠牌。金色边框标出待处理的奖励。点「查看行囊」可查手牌和装备，关闭后回到刚才的页面。若领取会超过当前手牌上限，左上角提前显示[需要弃掉的张数](../docs/work-orders/reference/wo37/ordinary-960x540.png)。
 
 - 点击「选择一张卷轴」，查看[三张完整卡面](../docs/work-orders/reference/wo37/selected-1280x720.png)。点卡面预选，可换选。点击「确认选择」或「跳过」才提交。带词条精英至少有一张 SR 或 PR，前两层首领三张均为 SR 或 PR。详见 [WO37](../docs/archive/work-orders/wo37-pve-scroll-rewards.md)。
 - [装备槽已满](../docs/work-orders/reference/wo37/equipment-960x540.png)时，可先比较再决定换下或放弃。装备取舍和卷轴选择顺序不限。Esc 或「返回总览」都能退出详情。旁观席可以查看候选和最终决定。
@@ -228,7 +228,7 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 
 **本机调试**只在编辑器或 Debug 包的「本机双人」里可用。按 `F3` 或从「菜单 → 本机调试」展开[面板](../docs/work-orders/reference/wo15/panel.png)，选择一席或二席即可发牌、清空手牌、补装备、设为 1 点生命、回满或直接定位到全图 96 格中的一格。切换目标保留当前操作席。定位不会结算落点。按 `F3` 收起，`Esc` 会先退出搜索。[WO15 验收记录](../docs/archive/work-orders/wo15-local-debug.md)
 
-调试时单张发牌也检查上限。用于测试长列表的「每种各发 3 张」允许临时超过 20 张。下一次正常获得卷轴时需整理到上限以内，正在处理取舍时不能通过调试面板改动手牌。
+调试时单张发牌也检查上限。用于测试长列表的「每种各发 3 张」允许临时超过当前手牌上限。下一次正常获得卷轴时需整理到上限以内，正在处理取舍时不能通过调试面板改动手牌。
 
 **公网联机**由 Godot 独立房间服结算，支持 2–4 人。Windows 测试包直接启动即可。源码从仓库根目录运行时可指定公网地址。
 

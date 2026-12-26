@@ -106,7 +106,7 @@ func _choices() -> void:
 
 
 func _batch() -> void:
-	for count in [19, 20]:
+	for count in [24, 25]:
 		for take in [false, true]:
 			for boss in [false, true]:
 				var game := _win(count, true, boss)
@@ -121,20 +121,20 @@ func _batch() -> void:
 				check.call(game.submit(A, {"type":"choosePveEquipment","rewardId":id}) and game.submit(A, action)
 					and not game._state.has("pendingHands") and game.submit(A, {"type":"acknowledgePveReward","rewardId":id}),
 					"满槽装备和预抽卷轴完成后才判断手牌上限")
-				if count + kinds.size() > 20:
+				if count + kinds.size() > 25:
 					var phase: Dictionary = game._state.phase
 					check.call(phase.kind == "handOverflow" and phase.choice.cards.map(func(c): return c.kind) == kinds
 						and not game.view_for(B).phase.choice.has("cards") and not game.view_for(B).phase.choice.has("resume"),
 						"只整理已领取的新牌，未选中候选不占容量")
-					var discard := ["old-0","old-1"].slice(0, count + kinds.size() - 20)
+					var discard := ["old-0","old-1"].slice(0, count + kinds.size() - 25)
 					check.call(game.submit(A, {"type":"chooseHandDiscard","instanceIds":discard}), "批量取舍")
-				check.call(game._state.phase.kind == next and Hand.count(game._state.players[A]) == 20
+				check.call(game._state.phase.kind == next and Hand.count(game._state.players[A]) == 25
 					and game._state.players[A].scrolls.slice(-kinds.size()).map(func(c): return c.kind) == kinds,
 					"只整理一次，保留未跳过的卷轴，恢复原流程")
 
 
 func _timeout() -> void:
-	for count in [19, 20]:
+	for count in [24, 25]:
 		for take in [false, true]:
 			var game := _win(count, true, true)
 			var n: Dictionary = game._state.phase.notice
@@ -145,5 +145,5 @@ func _timeout() -> void:
 			game.set_online(A, false)
 			check.call(game.handle_disconnect_timeout(A) and game._state.activePlayerId == B
 				and not game._state.has("pendingHands") and game._state.players[A].maxHp > hp
-				and Hand.count(game._state.players[A]) == 20 and (count == 20 or game._state.players[A].scrolls.back().kind == expected),
+				and Hand.count(game._state.players[A]) == 25 and (count == 25 or game._state.players[A].scrolls.back().kind == expected),
 				"断线托管按顺序保留装得下的牌，处理满槽和首领成长后交接")

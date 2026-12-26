@@ -10,8 +10,8 @@ const Forge = preload("res://scripts/shared/rules/forge.gd")
 const Traps = preload("res://scripts/shared/rules/traps.gd")
 # 本机 12 同时覆盖报价、还价、拒绝与成交。1525 用于史莱姆首战演出检查。
 const LOCAL_SEEDS = [52, 12, 1, 2, 3, 15, 24, 175, 564, 916, 815621826, 1829526068]
-# 保留 WebSocket 回放种子 6、108 和 1829526068。四席种子 13 覆盖第四席获胜与相遇选人。
-const GAMES = [[2, 3], [2, 6], [3, 108], [3, 6], [4, 1829526068], [4, 13]]
+# 保留 WebSocket 回放种子 6、108 和 1829526068。四席种子 38 覆盖第四席获胜与相遇选人。
+const GAMES = [[2, 3], [2, 6], [3, 108], [3, 6], [4, 1829526068], [4, 38]]
 const LIMIT := 22000
 var rules := Game.RulesData.load_rules()
 var _cursor: int
@@ -187,7 +187,7 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 			for item in state.players[p.choice.winnerId].blessings:
 				_offer({"type":"chooseBlessing", "replace":true, "replaceInstanceId":item.instanceId})
 		"shop":
-			if player.scrolls.size() >= int(rules.limits.scrollHand) - 2:
+			if Game.EngineRules.Hand.count(player) >= Game.EngineRules.Hand.limit(player, rules) - 2:
 				var cheap := []
 				for card: Dictionary in player.scrolls:
 					if rules.scrolls[card.kind].rarity == "N":
@@ -210,7 +210,7 @@ func _candidates(state: Dictionary, advance: bool) -> void:
 		"handOverflow":
 			var owner: Dictionary = state.players[p.choice.playerId]
 			var candidates: Array = owner.scrolls + p.choice.cards
-			var excess := candidates.size() - int(rules.limits.scrollHand)
+			var excess := candidates.size() - Game.EngineRules.Hand.limit(owner, rules)
 			for cards: Array in [candidates.slice(0, excess), candidates.slice(-excess)]:
 				_offer({"type":"chooseHandDiscard", "instanceIds":cards.map(func(card): return card.instanceId)})
 		"mapEventScrollChoice":

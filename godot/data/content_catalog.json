@@ -85,7 +85,7 @@
       "name": "宝物猎人"
     },
     "unlimitedBlades": {
-      "description": "每次主动攻击选牌前，随机抽 1 张可用于攻击的常规卷轴，仅限本场。",
+      "description": "每次主动攻击选牌前，随机获得 1 张不含治疗效果的攻击牌，仅限本场。",
       "enabled": true,
       "name": "无限剑制"
     },
@@ -99,6 +99,10 @@
         {
           "effect": 0,
           "text": "每次击败怪物或首领，额外获得 {count} 张随机卷轴。"
+        },
+        {
+          "effect": 1,
+          "text": "常驻卷轴手牌上限 +{count} 张。"
         }
       ],
       "enabled": true,

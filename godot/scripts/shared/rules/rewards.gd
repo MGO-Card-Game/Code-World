@@ -180,6 +180,7 @@ static func choose_blessing(state: Dictionary, replace: Variant, replace_id: Var
 		return Handlers.reject(state, Handlers.Registry.rejection("Unsupported blessing source: " + str(choice.source)))
 	var player: Dictionary = state.players[choice.winnerId]
 	var offered: String = data.blessings[choice.offered.kind].name
+	var previous_limit := Resources.Hand.limit(player, data)
 	var line: String
 	if replace:
 		var removed := Blessings.detach_blessing(state, player, data, replace_id)
@@ -190,4 +191,6 @@ static func choose_blessing(state: Dictionary, replace: Variant, replace_id: Var
 		line = "%s保留当前赐福，%s的力量从「%s」消散。" % [player.name, offered, choice.tileLabel]
 	State.add_history(state, line, {}, data.limits.history)
 	state.phase = {"kind": "turnComplete"}
+	if replace and Resources.Hand.limit(player, data) < previous_limit:
+		Resources.Hand.settle_reduced_limit(state, player, data)
 	return true

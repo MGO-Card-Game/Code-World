@@ -224,7 +224,8 @@ func _equipment() -> void:
 	main._skip_playback()
 	await _settle()
 	var notice: Dictionary = state.phase.notice
-	check.call(view.gear.status.text == "待取舍" and view.blessing.visible and view.coins.caption.text == "+85 金币",
+	check.call(view.gear.status.text == "待取舍" and view.blessing.visible and view.coins.caption.text == "+85 金币"
+		and view.capacity.text.contains("/ 25"),
 		"满槽时先看到装备、赐福、三选一和三笔金币")
 	_bounds("四项奖励")
 	await _capture("full")

@@ -105,8 +105,11 @@ static func offer_error(a: Dictionary, b: Dictionary, offer_a: Dictionary, offer
 			and offer_b.scrolls.is_empty() and offer_b.equipment.is_empty():
 		return "请至少选择一项要交出或索取的资源"
 	var delta: int = offer_b.scrolls.size() - offer_a.scrolls.size()
-	if Resources.Hand.count(a) + delta > data.limits.scrollHand or Resources.Hand.count(b) - delta > data.limits.scrollHand:
-		return "交易后卷轴手牌将超过 %d 张" % data.limits.scrollHand
+	for player: Dictionary in [a, b]:
+		var limit := Resources.Hand.limit(player, data)
+		var change := delta if player.id == a.id else -delta
+		if Resources.Hand.count(player) + change > limit:
+			return "交易后卷轴手牌将超过 %d 张" % limit
 	var reason := _capacity_error(a, offer_a.equipment, offer_b.equipment, data)
 	return reason if not reason.is_empty() else _capacity_error(b, offer_b.equipment, offer_a.equipment, data)
 

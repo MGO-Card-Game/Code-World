@@ -10,6 +10,7 @@ const Art = preload("res://scripts/client/ui/art/victory_art.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
+const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
 const Row = preload("res://scripts/client/ui/overlays/victory_reward_row.gd")
 const Card = preload("res://scripts/client/ui/overlays/reward_scroll_card.gd")
@@ -207,8 +208,8 @@ func _summary() -> void:
 
 func _hand_limit() -> void:
 	capacity.visible = _mine
-	var limit := int(Rules.load_rules().limits.scrollHand)
-	var held: int = _player.scrolls.size()
+	var limit := Hand.limit(_player, Rules.load_rules())
+	var held := Hand.count(_player)
 	var pending := not _notice.has("selectedScroll")
 	var taking: bool = not _notice.get("selectedScroll", "").is_empty()
 	var incoming := int(blessing.visible) + int(taking)

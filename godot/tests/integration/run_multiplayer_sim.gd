@@ -183,7 +183,8 @@ func _game(count: int, seed_value: int, folder: String) -> void:
 			if state.phase.kind == "handOverflow":
 				_check(room.state.phase.choice.has("cards") == (room.seat == state.phase.choice.playerId)
 					and not room.state.phase.choice.has("resume"), "溢出卷轴只能由收牌席查看 " + label)
-			_check(Journey.Game.EngineRules.Hand.count(state.players[room.seat]) <= driver.rules.limits.scrollHand,
+			var owner: Dictionary = state.players[room.seat]
+			_check(Journey.Game.EngineRules.Hand.count(owner) <= Journey.Game.EngineRules.Hand.limit(owner, driver.rules),
 				"常驻手牌未超限 " + label)
 			_check(room.state.turn == state.turn and room.state.phase.kind == state.phase.kind
 				and room.state.players[room.seat].scrolls == state.players[room.seat].scrolls, "本人视图不同 " + label)

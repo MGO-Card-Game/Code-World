@@ -261,7 +261,7 @@ func _attack_count(player: Dictionary) -> int:
 func _attack_pool() -> void:
 	var hero: Dictionary = Game.new(108)._state.players[A]
 	_bless(hero, "unlimitedBlades")
-	var pool: Array = r.pools.scrolls.filter(func(id): return "beforeAttackRoll" in r.scrolls[id].timings)
+	var pool: Array = r.pools.scrolls.filter(func(id): return c.scrolls[id].category == "attack" and id != "strengthPotion")
 	var cursor := {"rngSeed":108}
 	var control := cursor.duplicate()
 	var cards := []
@@ -271,6 +271,8 @@ func _attack_pool() -> void:
 		expected.append(pool[floori(Pve.State.next_random(control) * pool.size())])
 	check.call(cards == expected and cursor == control and pool.all(func(id): return id in cards),
 		"无限剑制逐次等概率取常规攻击池，允许重复，每张牌仅消耗一次随机数")
+	check.call(cards.all(func(id): return c.scrolls[id].category == "attack" and not r.scrolls[id].effects.any(
+		func(effect): return effect.type == "heal")), "无限剑制不发通用牌、防守牌、疗牌或带治疗效果的攻击牌")
 
 
 func _hand_thresholds() -> void:
@@ -291,6 +293,14 @@ func _hand_thresholds() -> void:
 		"魔战肩与赐福的骰数相加，禁用攻击卷轴不影响库存计数")
 	Pve.Blessings.detach_blessing(state, hero, r)
 	check.call(_attack_count(hero) == 2, "移交赐福后立即移除额外攻击骰")
+	var stocked: Dictionary = Game.new(108)._state.players[A]
+	stocked.stageProgress.foothill.bossDefeated = true
+	_bless(stocked, "warTycoon")
+	_bless(stocked, "scrollArsenal")
+	stocked.scrolls.clear()
+	for i in 25:
+		stocked.scrolls.append({"kind":"guard", "instanceId":str(i)})
+	check.call(Hand.full(stocked, r) and _attack_count(stocked) == 3, "战争财阀满手 25 张战斗卷轴，积卷成锋仍只加两颗")
 
 
 func _opening() -> void:
@@ -310,9 +320,9 @@ func _opening() -> void:
 		and _attack_count(hero) == 2 and card.instanceId in game.view_for(A).viewerPlayableScrollIds.beforeAttackRoll,
 		"PvE 先攻选牌前临时牌已可用，9 张增至 10 张获得 1 颗攻击骰")
 	battle.hpB = 100
-	check.call(card.kind == "loadedDicePool" and Pve.submit_scroll_choice(state, "a", [card.instanceId], r)
+	check.call(card.kind == "reverseScale" and Pve.submit_scroll_choice(state, "a", [card.instanceId], r)
 		and _attack_count(hero) == 1 and state.lastEvents.any(func(e): return e.type == "attackRolled" and e.dice.size() == 3)
-		and hero.scrolls.size() == 9 and battle.attacker == "b", "用掉第 10 张后积卷成锋失效，仅满载骰池加两颗，敌方回合不发牌")
+		and hero.scrolls.size() == 9 and battle.attacker == "b", "用掉第 10 张后积卷成锋失效，仅逆鳞加两颗，敌方回合不发牌")
 	check.call(Pve.submit_scroll_choice(state, "a", [], r) and hero.scrolls.size() == 10
 		and hero.scrolls.back().instanceId != card.instanceId, "下次主动攻击再次发牌")
 	check.call(Pve.finish_battle(state, hero, battle, "b", "狼", r)

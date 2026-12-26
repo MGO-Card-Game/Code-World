@@ -7,7 +7,7 @@ const Weighted = preload("res://scripts/shared/rules/content/weighted.gd")
 
 static func effects(player: Dictionary, data: Dictionary) -> Array:
 	var result := []
-	for blessing: Dictionary in player.blessings:
+	for blessing: Dictionary in player.get("blessings", []):
 		result.append_array(data.blessings[blessing.kind].get("effects", []))
 	return result
 
@@ -18,12 +18,17 @@ static func apply_blessing_combat_roll(player: Dictionary, modifiers: Dictionary
 			modifiers.minimumRoll = maxi(modifiers.minimumRoll, effect.value)
 
 
+static func _attack_only(scroll: Dictionary) -> bool:
+	# 仅限进攻时机。力量药剂同样是攻击牌，但带治疗效果。
+	return scroll.timings == ["beforeAttackRoll"] and not scroll.effects.any(func(effect): return effect.type == "heal")
+
+
 static func grant_attack_scrolls(state: Dictionary, player: Dictionary, data: Dictionary, grant: Callable) -> void:
 	for effect: Dictionary in effects(player, data):
 		if effect.type != "randomAttackScroll":
 			continue
 		var pool: Array = data.pools.scrolls.filter(func(kind: String) -> bool:
-			return "beforeAttackRoll" in data.scrolls[kind].timings)
+			return _attack_only(data.scrolls[kind]))
 		if not pool.is_empty():
 			grant.call(pool[Random.index(state, pool.size())])
 

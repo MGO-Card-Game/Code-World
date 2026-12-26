@@ -192,6 +192,10 @@
         {
           "count": 1,
           "type": "extraPveVictoryScroll"
+        },
+        {
+          "count": 5,
+          "type": "extraScrollCapacity"
         }
       ],
       "modifiers": [],

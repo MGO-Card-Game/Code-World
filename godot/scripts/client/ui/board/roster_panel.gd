@@ -10,6 +10,7 @@ signal scroll_configure_requested(instance_id: String)
 const Cards = preload("res://scripts/client/ui/board/roster_cards.gd")
 const PlayerCard = Cards.PlayerCard
 const Trading = preload("res://scripts/shared/rules/trading.gd")
+const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
 const Tooltip = preload("res://scripts/client/ui/common/scroll_tooltip.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const MapUse = preload("res://scripts/client/ui/board/map_scroll_use.gd")
@@ -298,7 +299,7 @@ func _update_hand(state: Dictionary, viewer: String, playing: bool, pending: Arr
 			hand_list.move_child(button, visible_count)
 		visible_count += 1
 		permanent += int(not scroll.get("temporary", false))
-	_sync_hand_size(present, visible_count, permanent)
+	_sync_hand_size(present, visible_count, permanent, Hand.limit(state.players[viewer], Rules.load_rules()))
 	if dealing:
 		_prepare_deal(viewer, single, dealt_cards)
 
@@ -338,8 +339,7 @@ func _bind_scroll(button: ScrollCardNode, scroll: Dictionary, state: Dictionary,
 		tooltip.bind(button, {})
 
 
-func _sync_hand_size(present: Dictionary, visible_count: int, permanent: int) -> void:
-	var limit := int(Rules.load_rules().limits.scrollHand)
+func _sync_hand_size(present: Dictionary, visible_count: int, permanent: int, limit: int) -> void:
 	hand_count.text = "手牌  %d / %d" % [permanent, limit]
 	hand_count.add_theme_color_override("font_color", Palette.hand_color(permanent, limit))
 	for id: String in _buttons.keys():

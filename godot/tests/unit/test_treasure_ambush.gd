@@ -147,7 +147,7 @@ func _prepare(s: Dictionary, full := false) -> void:
 	if full:
 		hero.blessings = [{"kind":"treasureHunter","instanceId":"hunter"},{"kind":"warTycoon","instanceId":"war"}]
 		Resources.grant_equipment(s, hero, r, "luckyCloak")
-		for i in 19:
+		for i in 24:
 			Resources.grant_scroll(s,hero,r,"might")
 		# 第四个随机数 0.717。首次档抽到 SR 暮钟板甲，重复档为 R。
 		s.rngSeed = 22
@@ -202,7 +202,7 @@ func _full_slots() -> void:
 		"两次取舍后列出五项，回收原披风及新板甲")
 	check.call(game.submit(B,CLAIM) and game._state.phase.kind == "handOverflow"
 		and game.submit(B,{"type":"chooseHandDiscard","instanceIds":[game._state.players[B].scrolls[0].instanceId]})
-		and game._state.players[B].scrolls.size() == 20 and game._state.phase.kind == "turnComplete", "领奖后一次整理并恢复行动")
+		and game._state.players[B].scrolls.size() == 25 and game._state.phase.kind == "turnComplete", "领奖后一次整理并恢复行动")
 
 
 func _timeout() -> void:
@@ -215,7 +215,7 @@ func _timeout() -> void:
 	var after := Game.DisconnectPolicy.handle_disconnect_timeout(game._state, B, r)
 	check.call(after.phase.kind == "awaitingRoll" and after.activePlayerId == A and not after.has("pendingHands")
 		and after.players[B].equipment[0].instanceId == old and after.players[B].gold == 260
-		and after.players[B].scrolls.size() == 20 and after.players[B].stageProgress.foothill.openedTreasureTileIds == [7],
+		and after.players[B].scrolls.size() == 25 and after.players[B].stageProgress.foothill.openedTreasureTileIds == [7],
 		"双装备、手牌溢出时超时放弃新品，保留旧装备并交接回合")
 
 

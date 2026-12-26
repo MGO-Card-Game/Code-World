@@ -23,6 +23,7 @@ func run() -> void:
 		main._process(0.0)
 		await _settle()
 		await _draw_full()
+		await _expanded_hand()
 		await _batch()
 		await _sales()
 		await _camp()
@@ -47,7 +48,7 @@ func _test_hand_input() -> void:
 	var copy := snapshot.duplicate(true)
 	var hand := HandPanel.HandInput.new(snapshot, "a", 0)
 	check.call(hand.cards.keys() == ["new", "old", "other"] and hand.new_ids == ["new"]
-		and hand.key == ["handOverflow", 4, "a", "a", ["new", "old", "other"]], "新旧同名牌按实例排序，临时牌和牌背不进入选牌")
+		and hand.key == ["handOverflow", 4, "a", "a", 20, false, ["new", "old", "other"]], "新旧同名牌按实例排序，临时牌和牌背不进入选牌")
 	check.call(not hand.can_confirm(1, 1) and hand.can_confirm(2, 1), "取舍须满足容量")
 	var waiting := HandPanel.HandInput.new(snapshot, "b", 0)
 	check.call(not waiting.mine and waiting.cards.is_empty() and waiting.new_ids.is_empty()
@@ -146,6 +147,50 @@ func _draw_full() -> void:
 		"保留抽到的卷轴并恢复正常投骰")
 	check.call(main.roster.hand_count.text.contains("20 / 20") and main.roster.hand_count.get_theme_color("font_color") == panel.Palette.DANGER, "满手为红色")
 	await _shot("hand-limit")
+	main._on_leave_room()
+
+
+func _expanded_hand() -> void:
+	_start()
+	var state := game._state
+	var seat: String = state.activePlayerId
+	var player: Dictionary = state.players[seat]
+	player.blessings = [{"kind":"warTycoon", "instanceId":"tycoon"}]
+	_fill(player, 20)
+	for i in 5:
+		Resources.grant_scroll(state, player, game._data, "might")
+	state.lastEvents.clear()
+	await _refresh()
+	check.call(main.roster.hand_count.text.contains("25 / 25")
+		and main.roster.hand_count.get_theme_color("font_color") == panel.Palette.DANGER, "战争财阀满手为 25 张")
+	state.phase = {"kind":"handOverflow", "choice":{"playerId":seat, "resume":{"kind":"turnComplete"},
+		"cards":[{"kind":"might","instanceId":"new1"}, {"kind":"guard","instanceId":"new2"}]}}
+	await _refresh()
+	_fits(27)
+	check.call(panel._count.text.contains("25 / 25") and panel._hint.text.contains("至少弃掉 2 张"), "扩容后两张奖励共同取舍")
+	await _shot("war-tycoon-full")
+	await _click(panel.back)
+	var current := game._state
+	current.phase = {"kind":"blessingChoice", "choice":{"source":"tile", "winnerId":seat, "tileLabel":"圣坛",
+		"offered":{"kind":"midasTouch","instanceId":"newBlessing"}}}
+	await _refresh()
+	var comparison = main.outcome_overlay.comparison
+	var replace: Button = comparison.buttons["tycoon"]
+	replace.grab_focus()
+	await _settle()
+	check.call(comparison.hint.text.contains("手牌上限 25 → 20") and comparison.hint.text.contains("需弃掉 5 张卷轴"),
+		"换下战争财阀前显示上限变化和需要弃掉的数量")
+	await _shot("war-tycoon-preview")
+	await _click(replace)
+	_fits(25)
+	check.call(panel.visible and not panel.back.visible and panel._new_ids.is_empty()
+		and panel._hint.text.contains("至少弃掉 5 张"), "换下赐福后按原手牌显示，不能误放弃新牌")
+	await _shot("war-tycoon-discard")
+	for i in 5:
+		await _click(panel.buttons[player.scrolls[i].instanceId])
+	check.call(not panel.confirm.disabled and panel.summary.text.contains("20 / 20"), "选足五张恢复原上限")
+	await _click(panel.confirm)
+	check.call(not panel.visible and main.roster.hand_count.text.contains("20 / 20"), "取舍后恢复原上限与棋盘")
 	main._on_leave_room()
 
 

@@ -1,8 +1,22 @@
 # WO40 · 新增怪物立绘：八种新敌人与龙骑士二阶段
 
-**2026-12-24 · 待实施（美术）**　适用于 [WO42 · 新增八种敌人](wo42-new-enemies.md) 的 Godot 本机与联机战斗。本单只登记新增怪物立绘的美术需求、技术规范、接入要求与验收清单，尚未生成或修改任何图片、配置、代码或导入文件。
+**2026-12-26 · 进行中，已完成 3/9 张。** 本单为 [WO42](wo42-new-enemies.md) 的 8 种新敌人与龙骑士二阶段提供 Godot 本机与联机共用的战斗立绘。
 
 [工单索引](../godot-migration.md) · [WO42 敌人规则与数据需求](wo42-new-enemies.md) · [怪物图鉴](../guides/monster-bestiary.md) · [内容扩展约定](../guides/content-extension.md) · [既有像素立绘规范](../archive/work-orders/wo12-pixel-art-assets.md) · [立绘参数表](../../scripts/art/enemy_art_specs.json) · [像素后处理脚本](../../scripts/art/pixelize_asset.py) · [敌人立绘目录](../../godot/assets/battle/enemies/)
+
+## 第一批实机验收
+
+| 已接入 | 原画 | 战斗 | 敌情 | 构图与像素处理 |
+|---|---|---|---|---|
+| 镰鼬 | [88×72](../../godot/assets/battle/enemies/kamaitachi.png) | [山脚](reference/wo40/kamaitachi.png) | [疾风刃](reference/wo40/kamaitachi-enemy.png) | 银白鼬身、镰爪与翠绿风弧。前爪探到最下方，按全身轮廓居中，避免按爪尖对齐使主体缩小。 |
+| 冰冻食人魔 | [96×96](../../godot/assets/battle/enemies/frostOgre.png) | [山腰](reference/wo40/frostOgre.png) | [冻伤](reference/wo40/frostOgre-enemy.png) | 白鬃、蓝色冰晶肩甲和巨拳，按双脚居中。 |
+| 丧尸武士 | [96×96](../../godot/assets/battle/enemies/zombieSamurai.png) | [峰顶](reference/wo40/zombieSamurai.png) | [亡者连斩](reference/wo40/zombieSamurai-enemy.png) | 破损朱甲、骷髅、青绿鬼火与双刀，按双脚居中。 |
+
+用内置图像生成工具分别生成透明底、朝左的 16-bit 奇幻像素角色。三张均经 `pixelize_asset.py sprite` 的 `--enemy <ID> --outline --preserve-accents` 处理，保留二值透明、深墨轮廓和 2px 下边距。原图按 [规格表](../../scripts/art/enemy_art_specs.json) 导入，Godot 使用无损纹理。
+
+- [x] [25 张敌人立绘对照](reference/wo40/lineup.png)通过像素校验。新图均已生成 `.png.import`，测试核对原生尺寸、二值透明、独立贴图、基线和 2× 最近邻显示。
+- [x] 在 960×540 和 1920×1080 窗口检查战斗与敌情。立绘、血条和能力说明均完整可见。
+- [ ] 余下鸡蛇兽、滚动的巨石、山贼喽啰、冬眠的熊和飞龙骑兵两种形态共 6 张，最终验收仍按第 4 节执行。
 
 ## 1. 需求范围
 
@@ -52,4 +66,4 @@
 
 - 不修改 WO42 已确认的规则、属性、特性、先攻、区域和权重，不新增敌人或额外阶段。
 - 不重画现有 22 张敌人立绘，不更改旅者、背景、图标、既有首领战插画或音乐音效；不要求为冬眠的熊额外制作觉醒的第二张立绘。
-- 本单只提出立绘需求与验收标准；实际出图、接入与测试在后续实施时完成。
+- 每批立绘与 [WO42](wo42-new-enemies.md) 对应敌人同步接入和验收。

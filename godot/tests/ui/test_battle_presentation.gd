@@ -397,6 +397,7 @@ func _test_battle_art() -> void:
 
 func _check_enemy_catalog(battle: Dictionary) -> void:
 	const FLYING := ["caveBats", "frostWraith", "thunderEagle", "thunderRoc", "watcherWyvern"]
+	const SIZES := {"kamaitachi": Vector2i(88, 72), "frostOgre": Vector2i(96, 96), "zombieSamurai": Vector2i(96, 96)}
 	var entries: Dictionary = Battle.Catalog.load_catalog().enemies
 	var images := {}
 	for id: String in entries:
@@ -405,6 +406,9 @@ func _check_enemy_catalog(battle: Dictionary) -> void:
 			check.call(false, "缺少正式战斗立绘 " + id)
 			continue
 		var original := (load(path) as Texture2D).get_image()
+		if SIZES.has(id):
+			check.call(original.get_size() == SIZES[id] and original.detect_alpha() == Image.ALPHA_BIT,
+				"敌人原画尺寸和二值透明通道 " + id)
 		var signature := hash(original.get_data())
 		var margin := original.get_height() - original.get_used_rect().end.y
 		check.call(not images.has(signature) and margin == (11 if id in FLYING else 2)
@@ -458,6 +462,12 @@ func _test_status_icons() -> void:
 		art[signature] = true
 	check.call(art.size() == 10 and not button.visible and button.icon == null and button.tooltip_text.is_empty(),
 		"八个词条、两个状态互不重复，无词条时清除上场图标")
+	var chilled := {"enemyId": "frostOgre", "nextDefenseDieSidesPenaltyA": 1}
+	panel._show_status(chilled, [{"type":"battleDamage", "targetSide":"a"}])
+	check.call(not frost.visible, "受击演出前不提前显示冻伤")
+	panel._show_status(chilled)
+	check.call(frost.visible and frost.text == "1" and frost.tooltip_text == "冻伤 · 下次防御骰上限 −1"
+		and frost.accessibility_name == frost.tooltip_text, "冻伤提示只影响下次防御骰")
 	panel._show_status({})
 	check.call(not panel.side_a.status.visible and not panel.side_b.status.visible and frost.icon == null and countdown.icon == null,
 		"新战斗无状态时不保留霜冻与崩解")

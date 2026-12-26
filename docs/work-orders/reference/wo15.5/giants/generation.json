@@ -1,6 +1,6 @@
 {
   "tool": "Built-in ImageGen",
-  "description": "WO15.5 第四步与峰顶巨龙斜向构图。路径相对仓库根目录，generation: 引用生成步骤。assets 列出游戏内素材，generations 保留参考稿的生成记录，原稿保存在项目外。旅者在待机、防守与受击时共用举剑图。峰顶旅者的举剑与突刺共用有限色板。巨龙头颈与前爪使用双倍分辨率，远翼从头颈后方露出一段暗色翼膜和金色翼尖。",
+  "description": "WO15.5 第四步与峰顶巨龙斜向构图。路径相对仓库根目录，generation: 引用生成步骤。assets 列出游戏内素材，generations 保留参考稿的生成记录，原稿保存在项目外。旅者在待机、防守与受击时共用举剑图。峰顶旅者的举剑与突刺共用有限色板。巨龙上身、上臂和前爪使用双倍分辨率。巨龙俯身前倾，胸口在祭坛石沿后方。上臂和前臂围绕同一个肘点衔接，爪尖扣住石沿。",
   "commands": [
     "godot --headless --script scripts/art/import-giant-art.gd -- <id> <source.png> godot/assets/battle/giants",
     "python scripts/art/pixelize_asset.py check godot/assets/battle godot/assets/icons"
@@ -18,7 +18,7 @@
     },
     {
       "id": "dragon",
-      "generation": "foldedWing",
+      "generation": "bracedNeck",
       "file": "godot/assets/battle/giants/dragon.png"
     },
     {
@@ -32,8 +32,13 @@
       "file": "godot/assets/battle/giants/cloud_altar.png"
     },
     {
+      "id": "dragon_upper_arm",
+      "generation": "scapula",
+      "file": "godot/assets/battle/giants/dragon_upper_arm.png"
+    },
+    {
       "id": "dragon_claw",
-      "generation": "ledgeArm",
+      "generation": "heavyWrist",
       "file": "godot/assets/battle/giants/dragon_claw.png"
     },
     {
@@ -288,6 +293,64 @@
       ],
       "transparent_background": true,
       "prompt": "Use case: precise-object-edit. Original high detail JRPG pixel sprite game artwork. With pixel registration fix ONLY the faint far wing in the inner gap of the dragon, at x43–64% y49–71% in this image. Right now it looks like a translucent patch under the neck. Replace that patch with a visible, fully opaque, sharply articulated segment of the far wing. Its structure, purple membrane and long pointed gold-tipped finger must clearly match the near wing seen at top right. Imagine the two wings are a huge symmetrical pair sweeping back behind the head. Only a small part of this huge back wing is seen between the cheek spines and the plated golden throat. Its upper half is occluded behind the head and the upper bend of the neck. In the gap show a SINGLE long dark violet bony wing finger with small restrained lavender edge lights, running from high right behind the arch diagonally DOWN to the left, tapering into one muted gold tip finishing around x48%, y71%. Show the stretched membrane sweeping up into the golden neck in one broad curved scallop. Angle and rib proportions mirror the large near wing at upper right, in deeper shadow. Crisp shapes. Comparatively dark muted purple in cool shadow. No hot pink edging, no separate little bat-wing silhouette, no repetition of short spikes or small scallops. Lower hollow below it remains entirely empty and transparent. Keep the rest of the dragon pixel-for-pixel unchanged, preserve ALL the fine scale detail in the face, arcing horns, snarl and expression, right wing, neck and exact framing. Do not add any other part or change any other part of the sprite. No forelegs, no arms, no claw, no ground, background, mist, letters or effects. Fully opaque colored pixels inside the silhouette including the new membrane, fully transparent RGBA outside and below. Same landscape frame, same element placement."
+    },
+    {
+      "id": "breastPlate",
+      "referenced_image_paths": [
+        "generation:foldedWing",
+        "generation:ledgeArm",
+        "docs/work-orders/reference/wo15.5/giants/summit/dragon-before-torso.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit. A single RGBA transparent sprite for the upper body layer of an original fantasy RPG boss. Edit image 1, the detailed sprite master. Image 2 is ONLY a reference for the scale design and color matching of the separately animated front paw, do NOT include that front paw. Image 3 is the current gameplay frame ONLY for context of the viewpoint and crop. Do not include scenery, the ledge, heroes or UI. \nProblem to solve: Image 1 is a disconnected purple dragon head on a curved neck whose base ends in a sharp golden tip. Give the dragon an unmistakable powerful BODY. Redraw the RIGHT HALF and base so the neck flares naturally into a deep angular armored breast, large athletic shoulder and a length of scaled barrel-shaped ribcage and a clear powerful back receding off the right edge under the high wing. Keep the full curved neck SLIM and distinct, the arched silhouette and airy negative space under the jaw. Extend the gold throat plates down into broad interlocking chevron-shaped sternum plates that wrap around the chest, with highlighted pectoral scales bracketing them. Side of the breast and flank shaded deeper, more muted plum than the head. The root of the lavender armored wing connects behind the high shoulder above the back. Keep the dark foreshortened little section of the far wing glimpsed through the arch behind the cheek, as in 1. \nPreserve the EXACT original ferocious, finely detailed dragon face from 1: head with long asymmetric sweep of amber horns on the left, looking down LEFT, yellow vertical slit eye under a sharp brow, snarl with ivory fangs and ember-lit mouth, violet cheek spines. Same three-quarter side camera, same level of beautiful fine hand-pixelled retro JRPG detail, stepped pixel clusters and fine dark ink linework. Matching violet-magenta and metallic amber palette of 1. No smooth painting, no photorealism.\nComposition: EXTEND TO THE RIGHT. Wide ~1.92 to 1 sprite of the dragon leaning forward from screen right over an invisible cliff. The entire masked torso will be behind an independently animated foreleg. The muzzle is low at about x9%, y74%, the eye x18%, y52%. The long neck arches above the head and curves right and DOWN into the BREAST at x55% y65%. The whole lower-right half of the frame is filled by a continuous substantial torso. Show one clearly articulated muscular deltoid on the near side at x78% y58%, its overlapping plates fanning out towards the right following shoulder blade anatomy, leading to the offscreen elbow. Do NOT draw any forearms, hands, talons or legs in this sprite. The creature continues off the right side and off the BOTTOM from x43% through x100%: a wide straight cut of a continuous torso at bottom and right, which will be masked by terrain. NO taper at the neck base, NO point, NO empty gap on the right. Avoid an inflated stomach and avoid a cobra hood. IMAGE MUST BE A SINGLE CHARACTER LAYER with real transparent background. No floor, no shadow, no other objects."
+    },
+    {
+      "id": "lowBack",
+      "referenced_image_paths": [
+        "generation:breastPlate",
+        "docs/work-orders/reference/wo15.5/giants/summit/dragon-before-stance.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit. Edit image 1, the actual transparent boss sprite. Image 2 is reference only, showing its in-game framing with a separate animated claw over the right side. Return ONLY a wide RGBA sprite of the head, neck, chest, upper back and wings, without legs or claws.\nRepose this exact same original purple-and-gold dragon into a low, muscular, predatory four-legged crouch. Make the long axis of its neck run almost HORIZONTALLY from its low leftward snarling head, flowing back to raised shoulders and a strong long ribcage on the right. It is poised to spring. The head should be lower than the back. Clearly different from the original swan-like upright S-shaped neck. The plated GOLD underside begins just behind the jaw and sweeps gently DIAGONALLY DOWN-RIGHT into the sternum, like a shallow ramp, with narrower, more foreshortened plates in shadow toward the chest. NO upright column of gold plates, no sharp vertical bend, no narrow goose neck. A sweeping ridge of dark plum and magenta scales connects behind the cheek all the way across to the upper back. Behind the head leave a clean open gap underneath the throat for the scenery. A small darker far wing finger with a gold tip is visible in this gap. Let a larger purple near wing rise off the BACK on the upper right of the frame, with strong finger bones and dark violet membrane, continuing beyond the top edge. Broad dark scaled ribcage at lower right continues to the right and bottom edges. Leave a subdued, shadowed muscular area at x70% y56% for a separately animated shoulder and forelimb, no huge shoulder pad.\nPreserve the current size, design and left placement of the head, both swept gold horns, vivid yellow eye, silhouette of the crest, the open snarl and its hot orange mouth, looking down-left. Preserve the same crisp detailed high-end pixel art, luminous small facets, hard inked contour, finely stepped edges, lavender rim light, violet scale shadows. Same close-up landscape crop, aspect ratio about 1.85:1. Intentional cropping only at top right, far right and bottom right. Real transparent alpha outside silhouette. No forelegs, no paws, no ground, no UI, no words, no effects, no scene."
+    },
+    {
+      "id": "bracedNeck",
+      "referenced_image_paths": [
+        "generation:lowBack",
+        "generation:breastPlate",
+        "docs/work-orders/reference/wo15.5/giants/summit/dragon-before-stance.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit. Revise just the posture of the first transparent sprite. Image 2 is a head detail and far wing reference of the same creature, NOT the target pose. Image 3 is for in-game framing only. Produce one transparent large head-and-torso cutout without the leg. Preserve the low horizontal animal posture of the first image but RAISE THE HEAD UP by 18% of the image height, so that the tip of the chin aligns with the LOWER FOUR-FIFTHS (y=78%), noticeably HIGHER than the bottom of the chest. Make its head as imposing and large as image 2, long fierce spiky face, eye around x16% y48%, parted fangs, fiery mouth. Keep the iconic pair of curved golden horns and gold crest, vivid magenta highlights, same identity, same pose looking down and to the left. A long athletic, tapered NECK whose plated gold underside slants down and back diagonally from the jaw into the sternum on the lower right, no vertical neck. Preserve a distinct OPEN transparent arch under that neck. Under the neck show a partial receding far wing in deep violet shadow with one dull gold-tipped digit and a visible curved membrane like image 2, no stray spikes. The neck thickens into a powerful, forward leaning, deep chest behind it. Keep the back, shoulder, sharply defined near wing root and the large purple wing on the upper right like image 1. Partial shoulder above a deep torso with dark indigo layered scales, chest and rib cage should extend all the way past the BOTTOM edge across the last third of this rectangle so they will be hidden behind a ledge in game. No limbs, no legs or feet, no claws. \nKeep this original high-end detailed pixel-art rendering style absolutely crisp, intricate and deliberate pixel clusters, pixel-stepped highlights and black-purple ink outlines on scales, polished warm yellow segmented gold. Landscape ratio 1.8:1. Transparent on the left, above the head, under neck and around every external silhouette, opaque inside. Crop at top-right and bottom-right and right edge. No ground, no added imagery, no UI or text."
+    },
+    {
+      "id": "scapula",
+      "referenced_image_paths": [
+        "generation:breastPlate",
+        "generation:ledgeArm"
+      ],
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit. Original RPG pixel-art game sprite component. Image 1 is the dragon: isolate and redesign the large armored near SHOULDER at its right side, and extend this shoulder muscle down and backward to the elbow. Image 2 is ONLY a style and color reference for the connecting forearm, NOT to be drawn. Produce ONLY the isolated upper segment of the foreleg, a short muscular upper arm with the shoulder on its TOP LEFT and a round elbow end at LOWER RIGHT. This is a middle piece of a cutout animation rig, a single oblong diagonal tapered shape on transparency. Its silhouette runs from 10 o'clock to 4 o'clock. No foot or claws.\nSculpt a natural rounded deltoid, thick at upper-left, with bold interlocking swept-back purple overlapping scales flowing toward the right, then a visible narrower muscular tricep continuing diagonally DOWN AND RIGHT to a rounded, dark violet elbow at bottom-right. The center of the shoulder is x30% y35%, and the center of the elbow is x80% y78%. The upper joint is about 1.5 times wider than the elbow. Give the shoulder 3 or 4 distinct layered, pointed, leaf-shaped plates of bright amethyst armor sweeping to the rear, with their pointed tips pointing toward the RIGHT. Small angular scales and darker violet shadow on lower part. Should be substantially longer than it is tall, approximately 1.3:1. Both ends fully enclosed in scales, no flat cuts. No exaggerated spines. Crisp fine detailed pixel art in precisely the same palette and technique as references, hard-edged clusters with lavender rim highlights on top edges, deep indigo lower right shadows, clean dark pixel contour. Light source from above left. No armor straps, no gold, no talons, no hands, no head, no visible body, no other parts, no wings, no text. Show this single separate UPPER ARM sprite in full, transparent background with small empty margin around all edges."
+    },
+    {
+      "id": "foldedForeleg",
+      "referenced_image_paths": [
+        "generation:ledgeArm",
+        "generation:breastPlate",
+        "docs/work-orders/reference/wo15.5/giants/summit/dragon-before-stance.png"
+      ],
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit. Create ONE riggable game sprite by editing Image 1, the existing purple dragon foot and forearm. Image 2 is the character's body for style and lighting only. Image 3 shows the current pose before redesign. Output only the isolated lower foreleg from the elbow to the three hooked claws on a transparent background. No other elements.\nThis is the visible weight-bearing foreleg of a huge crouching four-legged reptile, facing left, viewed obliquely from the side and slightly in front. Give it a compact powerful wrist and a load-bearing planted palm. The silhouette is low and diagonal from the upper right to lower left. At the top right the forearm terminates in a fully rounded substantial ELBOW with an angular backwards-pointing spur and dark plum scales, to pivot against a separate upper arm behind it. A long powerful tapered forearm runs down LEFT at about 32 degrees, turns slightly at a raised narrower wrist, then broadens into a grounded paw with three distinct splayed muscular toes directed FORWARD-LEFT toward the viewer. Three bright, sharp FACETED GOLD talons hook down individually over an invisible ledge, central talon very slightly longer and the outside two set a little back from it. Group the toes around a common strong palm. Make the joints, tendons, knuckles and overlapping armor very clear. Distinct short claw blades with bright gold ridges and dark amber undersides. The palm and gold claws should occupy the left 55% of the total sprite width. Do not cut off any tip.\nReuse the exact dragon palette from the inputs, deep grape violet underplates, vivid amethyst armor, sharp cool orchid highlights along upper left edges, dark ink pixel outline. Crisp, detailed hand-pixelled JRPG sprite, pixel clusters and clean stepped highlights exactly like image 1. Long landscape silhouette ~1.58:1, elbow at about x84%, y26%, wrist at x48%, y59%, three claw tips near x6%, x26% and x48% across the bottom. No upper arm above the elbow, shoulder, torso, wing, head, rocks, shadows on ground, floor line or words. Fully isolated, tight framing, real transparent RGBA outside all shapes."
+    },
+    {
+      "id": "heavyWrist",
+      "referenced_image_paths": [
+        "generation:foldedForeleg",
+        "generation:scapula",
+        "generation:bracedNeck"
+      ],
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit. Edit Image 1, the existing lower foreleg sprite of an original gigantic crouching dragon. Image 2 is the matching upper arm, just for palette. Image 3 is its head and body for scale language. Return only ONE isolated lower forearm and foot in the exact same diagonal pose as Image 1, no upper arm, no shoulder, no other parts.\nChange the silhouette in ONE way: make the shaft of the forearm and wrist MUCH thicker, stronger and heavier all the way from the elbow to the palm. It should look like a weight-bearing foreleg of a huge apex beast, with thick flexor muscles on the underside and broad armor plates over the top. Fill in the pinch where it is currently skinny. Add most of the mass to the underside. Even at its narrowest it is 75% as thick as the elbow and about HALF as wide as the entire paw. Use visibly substantial, long, interlocking overlapping scutes rather than many tiny scales. Still readable as wrist and paw. Set the top-right elbow joint into deeper violet shadow with a modest spur toward the right, not a second shoulder. Keep three long, thick, forward-splayed toes and three recurved faceted GOLD talons, sharp bright gold edges, firmly hooked over an invisible ledge, centered on bottom left. Preserve exact placement of toes, elbow and paw relative to the source, the upper left amethyst rim lights, deep purple shadows, near-black clean linework and crisp high-detail pixel stepped look. Transparent RGB-alpha background, full object, no clipping. Landscape silhouette 1.6:1. No other scene elements, cast shadow, scenery, numbers or words."
     }
   ]
 }

@@ -241,7 +241,7 @@ func _place_hud() -> void:
 			_hud.position = Vector2(12, 47)
 			boss_name.position = Vector2(12, 12)
 			if summit:
-				_change_origin = Vector2(summit.head.x - 100, summit.rim - 84 * summit.step)
+				_change_origin = Vector2(summit.head.x - 100, summit.rim - roundf(84 * summit.step))
 			else:
 				_change_origin = Vector2(center + floorf(_actor_slot.size.x * 0.5) + 4, Giants.edge(size) - 72)
 		else:
@@ -318,6 +318,8 @@ func _layout_giant(left: bool) -> void:
 			_actor_slot.size = portrait.size
 	if summit:
 		_actor_slot.position = (summit.hero - Vector2(_actor_slot.size.x / 2, _actor_slot.size.y) if left else summit.head) + Vector2(_stance, 0)
+		if not left:
+			flash.set_shader_parameter("ledge", Vector2(summit.rim, unit))
 		if left and accent != Color.TRANSPARENT:
 			_pose_traveler()
 	else:
@@ -364,7 +366,7 @@ func _draw() -> void:
 			var unit := Giants.unit(size)
 			var center := Vector2i(floori(size.x / 2), int(Giants.edge(size)) + 6 * unit + _stance - 7)
 			if summit:
-				_draw_ring(Vector2i(summit.claw) + Vector2i(49, 97) * summit.step, 58 * summit.step)
+				_draw_ring(Vector2i(summit.claw.x + 30 * summit.step, summit.rim + 11 * summit.step), roundi(43 * summit.step))
 			else:
 				for sign_x: int in [-1, 1]:
 					_draw_ring(center + Vector2i(sign_x * 99 * unit, 0), 36 * unit)
@@ -508,7 +510,11 @@ func animate(side: String, event: Dictionary, progress: float, paired_hit := fal
 	if cast.visible:
 		_animate_cast(progress)
 	_pose.sample(side, event, progress, paired_hit, bar.value == 0, giant, summit)
-	portrait.material = flash if _pose.flashing else null
+	if summit and _side == "b":
+		flash.set_shader_parameter("flashing", _pose.flashing)
+		portrait.material = flash
+	else:
+		portrait.material = flash if _pose.flashing else null
 	if summit and _side == "a":
 		_thrust = thrust
 		_hit_offset = _pose.offset + shake

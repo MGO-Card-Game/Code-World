@@ -29,9 +29,9 @@
 | [WO29 · 鞋具效果调整](work-orders/wo29-boots-rework.md) | 部分完成 | 逆风长靴、猎踪靴已实施，士兵行军靴保留原效果。 | 恢复后继续处理[士兵行军靴](work-orders/wo29-boots-rework.md#32-士兵行军靴)的额外移动。 |
 | [WO38 · PvE 胜利场景插画](work-orders/wo38-victory-scenery.md) | 暂缓 | 保留方案 A 的山脚、山腰和峰顶场景设计。当前使用[方案 B 的居中布局](work-orders/reference/wo37/elite-960x540.png)。 | 恢复后先用山脚构图稿对照两行和四行奖励。 |
 | [WO39 · 像素界面质感重构与去模板化](work-orders/wo39-ui-craft-redesign.md) | 阶段 1～5 已实现，视觉细节待收尾 | 方案 A 统一像素图集 `ui_kit.png`（[旅者手账](work-orders/reference/wo39/after-traveler-dossier.png)、[首领图鉴](work-orders/reference/wo39/after-boss-bestiary.png)、[结束回合与地图](work-orders/reference/wo39/after-map-hud.png)、[交易台](work-orders/reference/wo39/after-trade.png)、[赌场转盘](work-orders/reference/wo39/after-casino-wheel.png)）。交易误触、霜牙半血刻度和残血显示已修复。[档案属性区](work-orders/wo39-ui-craft-redesign.md#档案属性区复测)改用无内框排版和六边形面数标记，18,354 项完整回归通过。 | [视觉待办](work-orders/wo39-ui-craft-redesign.md#待打磨的视觉细节)及真人试玩反馈。[WPF 启动器](../launcher/src/Window.xaml)留待 WO17 发行前另评。 |
-| [WO40 · 新增怪物立绘](work-orders/wo40-new-enemy-portraits.md) | 待实施 | 已登记 [WO42](work-orders/wo42-new-enemies.md) 八种新敌人与龙骑士二阶段共 9 张像素立绘规格。 | 随 WO42 生成并接入 9 张像素立绘，补齐规格配置与切换测试。 |
+| [WO40 · 新增怪物立绘](work-orders/wo40-new-enemy-portraits.md) | 进行中 · 3/9 | 已接入镰鼬、冰冻食人魔、丧尸武士，[全敌人对照图](work-orders/reference/wo40/lineup.png)和实机截图已更新。 | 余 6 张，含飞龙骑兵与龙骑士的独立立绘。 |
 | [WO41 · 现有怪物新增特性](work-orders/wo41-existing-monster-traits.md) | 待实施 | 史莱姆「分裂」与荆背野猪「针刺后背」的触发次数、伤害来源与同归于尽口径已确认。 | 按[已确认口径](work-orders/wo41-existing-monster-traits.md#6-已确认口径记录)补齐战斗时点、数据与回归测试。 |
-| [WO42 · 新增八种敌人](work-orders/wo42-new-enemies.md) | 待实施 | 4 只精英怪与 4 只漫游怪的属性、特性、先攻、轮次与区域权重口径已确认。 | 定稿特性名称与 ID，连同 [WO40](work-orders/wo40-new-enemy-portraits.md) 立绘实施规则、数据与回归测试。 |
+| [WO42 · 新增八种敌人](work-orders/wo42-new-enemies.md) | 进行中 · 3/8 | 山脚镰鼬、山腰冰冻食人魔、峰顶丧尸武士已加入区域池。[图鉴](guides/monster-bestiary.md)现收录 25 种敌人。 | 继续处理鸡蛇兽、山贼喽啰、冬眠的熊、滚动的巨石和飞龙骑兵。 |
 
 ## 当前架构
 
@@ -72,7 +72,7 @@ Windows 客户端用 WSS 连接 Linux 上的 [Godot 房间服](../godot/scripts/
 
 - **[WO35 · 王者之戒](archive/work-orders/wo35-kings-ring.md)**。每段按最终攻击骰判定，[全部高点](work-orders/reference/wo35/high.png)无视防御总值，[任一低点](work-orders/reference/wo35/low.png)不造成伤害。[试玩观察](archive/work-orders/wo35-kings-ring.md#5-试玩观察)关注精准卷轴与多颗 D6 的组合及空槽自动穿戴。
 
-- **[WO34 · 宝箱怪伏击](archive/work-orders/wo34-treasure-mimic.md)**。三地每次开箱独立判定 8% [伏击](work-orders/reference/wo34/battle.png)，击败后获得 150 基础金币、1 张 SR 卷轴和幸运披风。[怪物图鉴](guides/monster-bestiary.md#特殊遭遇)共收录 22 种敌人。试玩时观察山脚撤退率与重复开箱收益。
+- **[WO34 · 宝箱怪伏击](archive/work-orders/wo34-treasure-mimic.md)**。三地每次开箱独立判定 8% [伏击](work-orders/reference/wo34/battle.png)，击败后获得 150 基础金币、1 张 SR 卷轴和幸运披风。[怪物图鉴](guides/monster-bestiary.md#特殊遭遇)已收录宝箱怪。试玩时观察山脚撤退率与重复开箱收益。
 
 - **[WO33 · 六张战斗卷轴与朗基努斯之枪](archive/work-orders/wo33-new-battle-scrolls.md)**。新增四张攻击牌、一张防守牌、一张通用牌和 SR 武器，支持 SR 卷轴铭刻。试玩时观察空槽打法、舍身斩代价和[预言战报](work-orders/reference/wo33/journal.png)的可读性。
 

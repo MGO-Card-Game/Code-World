@@ -413,6 +413,33 @@
       "tier": "boss",
       "tierName": "首领"
     },
+    "frostOgre": {
+      "abilities": [
+        {
+          "descriptionBlocks": [
+            {
+              "hook": "afterAttack",
+              "text": "对玩家造成伤害后，玩家下次防御骰上限 −{penalty}。不可叠加。"
+            }
+          ],
+          "keywords": [],
+          "name": "冻伤",
+          "terms": [
+            "damage"
+          ]
+        }
+      ],
+      "attack": 1,
+      "attackDice": 1,
+      "attackSides": 10,
+      "defense": 2,
+      "defenseDice": 1,
+      "defenseSides": 4,
+      "maxHp": 20,
+      "name": "冰冻食人魔",
+      "tier": "roaming",
+      "tierName": "漫游"
+    },
     "frostWraith": {
       "abilities": [
         {
@@ -471,6 +498,30 @@
       "defenseSides": 6,
       "maxHp": 18,
       "name": "冰壳蜥",
+      "tier": "roaming",
+      "tierName": "漫游"
+    },
+    "kamaitachi": {
+      "abilities": [
+        {
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "从战斗第 {startRound} 轮起，攻击总值 +{bonus}。"
+            }
+          ],
+          "keywords": [],
+          "name": "疾风刃"
+        }
+      ],
+      "attack": 2,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 1,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "maxHp": 18,
+      "name": "镰鼬",
       "tier": "roaming",
       "tierName": "漫游"
     },
@@ -759,6 +810,30 @@
       "name": "山狼",
       "tier": "roaming",
       "tierName": "漫游"
+    },
+    "zombieSamurai": {
+      "abilities": [
+        {
+          "descriptionBlocks": [
+            {
+              "hook": "beforeRoll",
+              "text": "每个攻击回合额外攻击 {extraAttacks} 次。每次重新掷骰并结算伤害。"
+            }
+          ],
+          "keywords": [],
+          "name": "亡者连斩"
+        }
+      ],
+      "attack": 6,
+      "attackDice": 1,
+      "attackSides": 4,
+      "defense": 4,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "maxHp": 30,
+      "name": "丧尸武士",
+      "tier": "elite",
+      "tierName": "精英"
     }
   },
   "enemyTiers": {

@@ -109,6 +109,11 @@ func roll_for_side(side: String, die_kind: String, modifiers: Dictionary) -> Dic
 			return result.value
 	# 固定攻击骰（幸运之枪）已在上方结算，按原规则免疫重掷。
 	var spec := standard_dice_spec(player, battle, data, die_kind, modifiers)
+	if die_kind == "defense" and side == "a" and battle.has("nextDefenseDieSidesPenaltyA"):
+		# 按装备封顶后的实际骰面扣减。同一次防御的所有骰子与重掷共用规格。
+		spec.y = maxi(2, spec.y - int(battle.nextDefenseDieSidesPenaltyA))
+		battle.erase("nextDefenseDieSidesPenaltyA")
+		_log("冻伤生效，%s本次使用 D%d 防御骰。" % [names[side], spec.y])
 	var first := roll_dice(state, spec, modifiers)
 	if not modifiers.get("rollGroupTwice", false):
 		return first
@@ -483,7 +488,7 @@ func _settle_attack(attacker: String, defender: String, attack: Dictionary, defe
 	if not _equipment_hooks(attacker, "beforeRoll", attack_context) or not _equipment_hooks(defender, "beforeRoll", defense_context):
 		return -1
 	var enemy_context := attack_context if enemy_attacks else defense_context
-	if not _enemy_hooks("beforeRoll", enemy_context.merged({"dealDamage": _ability_damage})):
+	if not _enemy_hooks("beforeRoll", enemy_context.merged({"dealDamage": _ability_damage, "firstHit": first_hit})):
 		return -1
 	if state.has("_ruleRejection"):
 		return -1

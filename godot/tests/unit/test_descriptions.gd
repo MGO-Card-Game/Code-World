@@ -3,7 +3,7 @@ extends "res://tests/support/catalog_fixture.gd"
 const Economy = preload("res://scripts/shared/rules/economy.gd")
 const Text = Catalog.CardDescription
 const Values = Text.Values
-const COUNTS := {"scrolls":66, "equipment":90, "blessings":12, "eliteAffixes":8, "enemies":22, "mapEvents":25}
+const COUNTS := {"scrolls":66, "equipment":90, "blessings":12, "eliteAffixes":8, "enemies":25, "mapEvents":25}
 
 # 从 0 计块序号，保留同块数字的顺序与重复次数。逐项语义、实际处理器与用例见 Phase 3 文案清单。
 const LITERALS := {
@@ -60,7 +60,7 @@ func run() -> void:
 			else:
 				_entry(id, item, info, rule)
 				descriptions += 1
-	check.call(total == 223 and descriptions == 222, "全部目录 ID 与技能正文均已覆盖")
+	check.call(total == 226 and descriptions == 225, "全部目录 ID 与技能正文均已覆盖")
 	check.call(raw.keywords.size() == 9 and raw.ruleTerms.size() == 26 and raw.statGrowth.size() == 3
 		and raw.statGrowth == r.growth.stats, "关键词、规则术语和成长选项齐全")
 	for removed: String in ["compareRolls", "ignoreDefense", "directDamage", "preRollDamage", "damageCap", "selfCost", "damage",

@@ -41,9 +41,16 @@ void fragment() {
 	}
 	if (ledge_y >= 0.0) {
 		// 石沿在屏幕上的位置与前爪共用。山景随窗口展开，地面铺至手牌后方。
-		p.x = floor((floor(UV.x * art_size.x) + 0.5) * native_size.x / art_size.x);
+		// 对齐石台的外缘，让最后一块岩石延伸到巨龙胸口前方。
+		p.x = floor((floor(UV.x * art_size.x) + 0.5) * 430.0 / art_size.x);
 		float y = floor(UV.y * art_size.y) * art_pixel;
+		// 岩壁保留原高，较高窗口在岩壁下展开石面，不能重复底部的最后一行。
+		float floor_y = ledge_y + 18.0 * art_pixel;
 		float row = y < ledge_y ? 163.0 * y / ledge_y : 163.0 + (y - ledge_y) / art_pixel;
+		if (y > floor_y) {
+			float pitch = max(art_pixel, (canvas_size.y - floor_y) / (native_size.y - 181.0));
+			row = 181.0 + (y - floor_y) / pitch;
+		}
 		p.y = min(floor(row), native_size.y - 1.0);
 	}
 	if (p.x < 0.0) {

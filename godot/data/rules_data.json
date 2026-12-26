@@ -548,6 +548,42 @@
       "name": "霜牙巨兽",
       "tier": "boss"
     },
+    "frostOgre": {
+      "abilities": [
+        {
+          "name": "冻伤"
+        }
+      ],
+      "attack": 1,
+      "attackDice": 1,
+      "attackSides": 10,
+      "defense": 2,
+      "defenseDice": 1,
+      "defenseSides": 4,
+      "effects": {
+        "afterAttack": {
+          "handler": "enemies.frostOgre.effects.afterAttack"
+        }
+      },
+      "maxHp": 20,
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": 4
+        },
+        {
+          "die": "defense",
+          "type": "dieSides",
+          "value": -2
+        }
+      ],
+      "name": "冰冻食人魔",
+      "regions": {
+        "mountainside": 1
+      },
+      "tier": "roaming"
+    },
     "frostWraith": {
       "abilities": [
         {
@@ -623,6 +659,30 @@
       "regions": {
         "mountainside": 1,
         "summit": 1
+      },
+      "tier": "roaming"
+    },
+    "kamaitachi": {
+      "abilities": [
+        {
+          "name": "疾风刃"
+        }
+      ],
+      "attack": 2,
+      "attackDice": 1,
+      "attackSides": 6,
+      "defense": 1,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "beforeRoll": {
+          "handler": "enemies.kamaitachi.effects.beforeRoll"
+        }
+      },
+      "maxHp": 18,
+      "name": "镰鼬",
+      "regions": {
+        "foothill": 1
       },
       "tier": "roaming"
     },
@@ -974,6 +1034,37 @@
         "summit": 1
       },
       "tier": "roaming"
+    },
+    "zombieSamurai": {
+      "abilities": [
+        {
+          "name": "亡者连斩"
+        }
+      ],
+      "attack": 6,
+      "attackDice": 1,
+      "attackSides": 4,
+      "defense": 4,
+      "defenseDice": 1,
+      "defenseSides": 6,
+      "effects": {
+        "beforeRoll": {
+          "handler": "enemies.zombieSamurai.effects.beforeRoll"
+        }
+      },
+      "maxHp": 30,
+      "modifiers": [
+        {
+          "die": "attack",
+          "type": "dieSides",
+          "value": -2
+        }
+      ],
+      "name": "丧尸武士",
+      "regions": {
+        "summit": 1
+      },
+      "tier": "elite"
     }
   },
   "equipment": {
@@ -3134,6 +3225,12 @@
       },
       "source": "content/enemies/boss.ts#enemies.frostFang.effects.beforeRoll"
     },
+    "enemies.frostOgre.effects.afterAttack": {
+      "parameters": {
+        "penalty": 1
+      },
+      "source": "res://scripts/shared/rules/content/enemies.gd"
+    },
     "enemies.frostWraith.effects.beforeRoll": {
       "parameters": {
         "body.body[0].test.right.left.right": 2,
@@ -3144,6 +3241,13 @@
     "enemies.golem.effects.beforeDamage": {
       "parameters": {
         "threshold": 10
+      },
+      "source": "res://scripts/shared/rules/content/enemies.gd"
+    },
+    "enemies.kamaitachi.effects.beforeRoll": {
+      "parameters": {
+        "startRound": 3,
+        "bonus": 2
       },
       "source": "res://scripts/shared/rules/content/enemies.gd"
     },
@@ -3207,6 +3311,12 @@
         "body.body[1].expression.right": 2
       },
       "source": "content/enemies/elite.ts#enemies.watcherWyvern.effects.beforeRoll"
+    },
+    "enemies.zombieSamurai.effects.beforeRoll": {
+      "parameters": {
+        "extraAttacks": 1
+      },
+      "source": "res://scripts/shared/rules/content/enemies.gd"
     },
     "equipment.ashenIronCuirass.effects.beforeDamage": {
       "parameters": {
@@ -4602,6 +4712,10 @@
           [
             "bioSlug",
             1
+          ],
+          [
+            "kamaitachi",
+            1
           ]
         ]
       },
@@ -4754,6 +4868,10 @@
           [
             "ragingBear",
             1
+          ],
+          [
+            "frostOgre",
+            1
           ]
         ]
       },
@@ -4778,6 +4896,10 @@
           [
             "golem",
             2
+          ],
+          [
+            "zombieSamurai",
+            1
           ]
         ],
         "events": [

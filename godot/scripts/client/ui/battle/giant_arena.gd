@@ -12,6 +12,7 @@ const FLOORS := {
 const BACK := preload("res://assets/battle/giants/traveler_back.png")
 const SUMMIT_HERO := preload("res://assets/battle/giants/traveler_summit.png")
 const THRUST := preload("res://assets/battle/giants/traveler_thrust.png")
+const DRAGON_UPPER_ARM := preload("res://assets/battle/giants/dragon_upper_arm.png")
 const DRAGON_CLAW := preload("res://assets/battle/giants/dragon_claw.png")
 const DIE_SIZE := 12
 ## 只替换兜帽与披风的三档蓝色，皮带、靴子、金属和轮廓共用底图。

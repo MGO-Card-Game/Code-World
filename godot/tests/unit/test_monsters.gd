@@ -6,6 +6,10 @@ const FIXED_ONE := {"fixedRollDice":1, "fixedRollValue":1}
 
 func run() -> void:
 	_affix_chances()
+	_regional_encounters()
+	_kamaitachi()
+	_frost_ogre()
+	_zombie_samurai()
 	_golem_encounter()
 	_elite_affix()
 	_rock_armor()
@@ -37,13 +41,103 @@ func _affix_chances() -> void:
 		and not boss.phase.battle.has("enemyAffix"), "首领仍不参与词条判定")
 
 
+func _regional_encounters() -> void:
+	for sample in [["foothill", "roaming", "kamaitachi", 18, 2, 1], ["mountainside", "roaming", "frostOgre", 20, 1, 2],
+			["summit", "elite", "zombieSamurai", 30, 6, 4]]:
+		var state := Game.new(108)._state
+		var rule: Dictionary = r.enemies[sample[2]]
+		var tile := {"region":sample[0], "type":"elite" if sample[1] == "elite" else "battle", "id":0}
+		# 首抽约 0.927，落在三个新增条目的权重区间内。第二抽约 0.703，无词条。
+		state.rngSeed = 15000
+		check.call(rule.regions == {sample[0]:1.0} and rule.tier == sample[1] and not rule.has("initiative")
+			and r.pools.regions[sample[0]][sample[1]].has([sample[2], 1.0]), "区域权重与默认先攻 " + sample[2])
+		check.call(Pve.encounter(state, state.players[A], tile, r) and state.phase.battle.enemyId == sample[2]
+			and not state.phase.battle.has("enemyAffix") and state.phase.battle.hpB == sample[3]
+			and rule.attack == sample[4] and rule.defense == sample[5], "无词条遭遇属性 " + sample[2])
+
+
+func _kamaitachi() -> void:
+	for first in ["a", "b"]:
+		var duel := _monster("kamaitachi")
+		duel.battle.attacker = first
+		for i in 6:
+			check.call(duel.resolve(FIXED_ONE, FIXED_ONE), "镰鼬按全场轮次交替攻防")
+		var attacks: Array = duel.state.lastEvents.filter(func(e): return e.type == "attackRolled" and e.side == "b")
+		var guards: Array = duel.state.lastEvents.filter(func(e): return e.type == "defenseRolled" and e.side == "b")
+		check.call(attacks.map(func(e): return e.total) == [3, 5, 5]
+			and attacks.all(func(e): return e.base == 2 and e.sides == 6)
+			and guards.size() == 3 and guards.all(func(e): return e.total == 2 and e.sides == 6),
+			"%s 先手时疾风刃只从第 3 轮起加攻，防御不变" % first)
+	var late := _monster("kamaitachi", "frenzied")
+	late.battle.round = 3
+	late.battle.attacker = "b"
+	check.call(late.resolve(FIXED_ONE, FIXED_ONE) and late.state.lastEvents.any(
+		func(e): return e.type == "attackRolled" and e.base == 4 and e.flatBonus == 2 and e.total == 7),
+		"第 3 轮即使是首次出手也有疾风刃，与狂暴的属性加成叠加")
+
+
+func _frost_ogre() -> void:
+	var duel := _monster("frostOgre")
+	duel.battle.attacker = "b"
+	var heavy := {"maxRollDice":1}
+	check.call(duel.resolve(heavy, FIXED_ONE) and duel.battle.nextDefenseDieSidesPenaltyA == 1
+		and duel.state.lastEvents.any(func(e): return e.type == "attackRolled" and e.sides == 10 and e.total == 11),
+		"食人魔 D10 攻击造成正伤害后施加一层冻伤")
+	var restored := BattleRound.new(duel.state.duplicate(true), r)
+	check.call(restored._enemy_hooks("afterAttack", {"damageDealt":1}) and restored.resolve(FIXED_ONE, FIXED_ONE)
+		and restored.battle.nextDefenseDieSidesPenaltyA == 1 and restored.state.lastEvents.any(
+			func(e): return e.type == "defenseRolled" and e.side == "b" and e.sides == 4)
+		and restored.state.lastEvents.any(func(e): return e.type == "attackRolled" and e.side == "a" and e.sides == 6),
+		"快照恢复后冻伤不叠加，不影响玩家攻击骰和食人魔防御骰")
+	check.call(restored.resolve(heavy, {"maxRollDice":2, "extraDice":1, "damageReduction":99})
+		and not restored.battle.has("nextDefenseDieSidesPenaltyA") and restored.state.lastEvents.any(
+			func(e): return e.type == "defenseRolled" and e.side == "a" and e.sides == 5 and e.dice == [5,5]),
+		"冻伤只作用于下一次整组防御，伤害减至 0 不再施加")
+	check.call(restored.resolve(FIXED_ONE, FIXED_ONE) and restored.resolve(FIXED_ONE, FIXED_ONE)
+		and not restored.battle.has("nextDefenseDieSidesPenaltyA") and restored.state.lastEvents.filter(
+			func(e): return e.type == "defenseRolled" and e.side == "a").back().sides == 6,
+		"下次防御恢复 D6，完全格挡不施加冻伤")
+	for cap in [4, 2]:
+		var replay := BattleRound.new(duel.state.duplicate(true), r)
+		check.call(replay.resolve(FIXED_ONE, FIXED_ONE) and replay.resolve(heavy, FIXED_ONE.merged({"dieSidesCap":cap}))
+			and replay.state.lastEvents.filter(func(e): return e.type == "defenseRolled" and e.side == "a").back().sides == maxi(2, cap - 1)
+			and replay.battle.nextDefenseDieSidesPenaltyA == 1, "封顶后扣减且最低 D2，受伤可再次冻伤 D%d" % cap)
+	check.call(Pve.start_battle(duel.state, duel.players.a, "pve", "frostOgre", r)
+		and not duel.state.phase.battle.has("nextDefenseDieSidesPenaltyA"), "新战斗清除上场冻伤")
+
+
+func _zombie_samurai() -> void:
+	for id in ["zombieSamurai", "banditChief"]:
+		var duel := _monster(id)
+		duel.battle.attacker = "b"
+		duel.players.a.baseDefense = 20
+		for i in 3:
+			duel.state.lastEvents.clear()
+			check.call(duel.resolve(), "连续两轮敌人攻击，中间玩家出手")
+			var attacks: Array = duel.state.lastEvents.filter(func(e): return e.type == "attackRolled")
+			var guards: Array = duel.state.lastEvents.filter(func(e): return e.type == "defenseRolled")
+			var expected := 1 if i == 1 or (i == 2 and id == "banditChief") else 2
+			var sides := 4 if id == "zombieSamurai" and i != 1 else 6
+			check.call(attacks.size() == expected and guards.size() == expected
+				and attacks.all(func(e): return e.sides == sides) and guards.all(func(e): return e.sides == 6)
+				and duel.battle.round == i + 2, "%s 第 %d 轮每段各掷一次攻防骰，连斩不递归" % [id, i + 1])
+	var lethal := _monster("zombieSamurai")
+	lethal.battle.hpA = 1
+	lethal.players.a.hp = 1
+	lethal.battle.attacker = "b"
+	check.call(lethal.resolve(FIXED_ONE, FIXED_ONE) and lethal.winner == "b"
+		and lethal.state.lastEvents.filter(func(e): return e.type == "attackRolled").size() == 1,
+		"亡者连斩第一击致命时停止追加")
+
+
 func _golem_encounter() -> void:
 	for region in ["mountainside", "summit"]:
 		var state := Game.new(108)._state
 		var player: Dictionary = state.players[A]
 		player.scrolls.clear()
 		player.baseDefense = 8
-		state.rngSeed = 15000
+		# 抽怪值约 0.830，落在山腰的 [4/5, 1) 和峰顶的 [6/9, 8/9)。
+		state.rngSeed = 13500
 		check.call(Pve.encounter(state, player, {"type":"elite", "region":region, "id":0}, r)
 			and state.phase.battle.enemyId == "golem" and not state.phase.battle.has("enemyAffix"),
 			region + " 精英格可遇到无词条的石像守卫")

@@ -52,7 +52,7 @@ func _ready() -> void:
 	_label(caster)
 	caster.add_theme_font_size_override("font_size", 24)
 	caster.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	resized.connect(_layout)
+	resized.connect(layout_cards)
 
 
 func _label(label: Label) -> void:
@@ -196,7 +196,7 @@ func animate(progress: float) -> void:
 		var n: int = _event.castCards.size()
 		var duration := Queue.CAST_MS if n == _event.castCount else Queue.CAST_STAGGER_MS
 		_elapsed = (n - 1) * Queue.CAST_STAGGER_MS + duration * progress
-	_layout()
+	layout_cards()
 
 
 func _actor_center(id: String) -> Vector2:
@@ -215,7 +215,7 @@ func _dock(id: String) -> Vector2:
 	return Vector2(clampf(_actor_center(id).x, 130, size.x - 130), minf(92, size.y * 0.155)).round()
 
 
-func _layout() -> void:
+func layout_cards() -> void:
 	if not visible:
 		return
 	queue_redraw()
@@ -227,20 +227,22 @@ func _layout() -> void:
 	_fade = smoothstep(0.0, 160.0, _elapsed) * (1.0 - leaving)
 	var center := (size * Vector2(0.5, 0.43 if _battle else 0.46)).round()
 	# 首领和旅者上下对峙，中轴留给立绘与生命条。最小画布的三张牌用 1.5 倍。
-	var compact := count == 3 and size.x < 1200
+	var compact := (count == 3 and size.x < 1200) or (_arena == "dragon" and count == 1)
+	var spacing := 136.0 if compact else SPACING
 	if _arena == "dragon":
-		# 从旅者剑尖右侧向外排牌。多牌时降低牌组，不盖住右上方的龙眼。
+		# 单张牌放在剑尖和龙头之间，多张牌排在下颌下方。
 		var hero := _actors.get(_event.playerId) as Control
 		var right := hero.get_global_rect().end.x - global_position.x if hero else size.x * 0.25
-		var space := 136.0 if compact else SPACING
-		center.x = roundf(maxf(size.x * 0.32, right + 7 + space * count * 0.5))
-		center.y = roundf(size.y * (0.43 if count == 1 else 0.51))
+		center.x = roundf(right + (64.0 if count == 1 else 7 + spacing * count * 0.5))
+		center.y = roundf(size.y * (0.51 if count == 1 else 0.64))
 	elif _arena == "frostFang":
 		center.x = roundf(size.x * (0.28 if count == 1 else 0.22))
 		if compact:
 			center.y -= 16
 	caster.size = Vector2(320 if _battle else 228, 38)
 	caster.position = center + (Vector2(-160, -125 if compact else -148) if _battle else Vector2(-7, -47))
+	if _arena == "dragon":
+		caster.position.x -= spacing * (count - 1) * 0.5
 	caster.modulate.a = smoothstep(95.0, 230.0, _elapsed) * (1.0 - leaving)
 	for i: int in _event.castCards.size():
 		var ev: Dictionary = _event.castCards[i]
@@ -251,7 +253,6 @@ func _layout() -> void:
 		if local and ev.type != "trapTriggered":
 			start = _origins.get(ev.get("instanceId", ""), Vector2(0.5, 0.9)) * size
 		var offset := i - (count - 1) * 0.5
-		var spacing := 136.0 if compact else SPACING
 		var target := center + Vector2(offset * spacing if _battle else -150, 0)
 		var pos := _arc(start, target, flight)
 		var trail := PackedVector2Array()

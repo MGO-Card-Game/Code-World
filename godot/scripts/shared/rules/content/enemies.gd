@@ -60,11 +60,27 @@ static func frost_fang_after_attack(context: Dictionary, parameters: Dictionary)
 	)
 
 
+static func frost_ogre_after_attack(context: Dictionary, parameters: Dictionary) -> void:
+	if context.damageDealt <= 0 or context.battle.has("nextDefenseDieSidesPenaltyA"):
+		return
+	var penalty := int(parameters.penalty)
+	context.battle.nextDefenseDieSidesPenaltyA = penalty
+	context.addBattleLog.call("冰冻食人魔造成冻伤，玩家下次防御骰上限 −%d。" % penalty)
+
+
 static func frost_wraith_before_roll(context: Dictionary, parameters: Dictionary) -> void:
 	if context.dieKind != "defense" or context.ownHp * int(parameters["body.body[0].test.right.left.right"]) >= context.ownMaxHp:
 		return
 	context.modifiers.flatBonus += int(parameters["body.body[1].expression.right"])
 	context.addBattleLog.call("霜幕笼罩怨灵，本次防御总值 +2。")
+
+
+static func kamaitachi_before_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if context.dieKind != "attack" or context.battle.round < int(parameters.startRound):
+		return
+	var bonus := int(parameters.bonus)
+	context.modifiers.flatBonus += bonus
+	context.addBattleLog.call("镰鼬使出疾风刃，本次攻击总值 +%d。" % bonus)
 
 
 static func mimic_before_roll(context: Dictionary, _parameters: Dictionary) -> void:
@@ -150,3 +166,11 @@ static func watcher_wyvern_before_roll(context: Dictionary, parameters: Dictiona
 		return
 	context.modifiers.flatBonus += int(parameters["body.body[1].expression.right"])
 	context.addBattleLog.call("负伤的看守者飞龙陷入狂怒，本次攻击总值 +2。")
+
+
+static func zombie_samurai_before_roll(context: Dictionary, parameters: Dictionary) -> void:
+	if context.dieKind != "attack" or not context.get("firstHit", true):
+		return
+	var extra := int(parameters.extraAttacks)
+	context.modifiers.extraAttacks += extra
+	context.addBattleLog.call("丧尸武士使出亡者连斩，本轮额外攻击 %d 次。" % extra)

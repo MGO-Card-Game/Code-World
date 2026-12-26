@@ -22,8 +22,10 @@ const FIELDS := {
 	"enemies.frostFang.effects.afterAttack": {
 		"damageThreshold":"body.body[0].test.right", "penalty":"body.body[1].expression.arguments[0]"},
 	"enemies.frostFang.effects.beforeRoll": HALF_HP,
+	"enemies.frostOgre.effects.afterAttack": {"penalty":"penalty"},
 	"enemies.frostWraith.effects.beforeRoll": HALF_HP,
 	"enemies.golem.effects.beforeDamage": {"threshold":"threshold"},
+	"enemies.kamaitachi.effects.beforeRoll": {"startRound":"startRound", "bonus":"bonus"},
 	"enemies.mireHexer.effects.afterRoll": MAX_ROLL,
 	"enemies.mistSpider.effects.afterRoll": {"bonusDamage":"body.body[2].expression.right"},
 	"enemies.obsidianSentinel.effects.beforeDamage": DAMAGE_CAP,
@@ -32,6 +34,7 @@ const FIELDS := {
 	"enemies.uncannyFlesh.effects.afterAttack": {"collapseAt":"body.body[0].test.right"},
 	"enemies.uncannyFlesh.effects.beforeRoll": {"secondAttack":"secondAttack", "thirdAttack":"thirdAttack"},
 	"enemies.watcherWyvern.effects.beforeRoll": HALF_HP,
+	"enemies.zombieSamurai.effects.beforeRoll": {"extraAttacks":"extraAttacks"},
 }
 
 

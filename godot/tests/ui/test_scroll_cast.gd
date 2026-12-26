@@ -559,8 +559,9 @@ func _boss() -> void:
 	_advance(Queue.CAST_MS + 2 * Queue.CAST_STAGGER_MS)
 	await _settle()
 	check.call(cast.cards[0].visible and not cast.cards[1].visible and cast.badges.get(B, []).size() == 3
-		and not cast.cards[0].get_global_rect().intersects(panel.side_a.portrait.get_global_rect()),
-		"下一批跨页手牌避开背身旅者")
+		and cast.cards[0].get_global_rect().position.x > panel.side_a.portrait.get_global_rect().end.x
+		and cast.cards[0].get_global_rect().end.x < panel.side_b.portrait.global_position.x,
+		"下一批跨页手牌避开旅者和龙头")
 	await _shot("boss")
 	main.get_window().size = Vector2i(1280, 720)
 	await _settle()
@@ -568,6 +569,12 @@ func _boss() -> void:
 		and cast.cards[0].get_global_rect().end.x < panel.side_b.portrait.global_position.x,
 		"放大窗口后单张卡仍在旅者和巨龙之间")
 	await _shot("boss-wide")
+	main.get_window().size = Vector2i(960, 720)
+	await _settle()
+	check.call(cast.visible and cast.cards[0].get_global_rect().position.x > panel.side_a.portrait.get_global_rect().end.x
+		and cast.cards[0].get_global_rect().end.x < panel.side_b.portrait.global_position.x,
+		"窗口缩窄后卷轴仍避开剑尖和龙头")
+	await _shot("boss-tall")
 	var resumed := client.room.duplicate(true)
 	resumed.resumed = true
 	main._on_room_changed(resumed)

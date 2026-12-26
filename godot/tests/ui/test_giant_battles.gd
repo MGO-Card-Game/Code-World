@@ -7,7 +7,7 @@ const CANVASES := [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1920, 1080)
 	Vector2i(960, 720), Vector2i(1280, 540), Vector2i(960, 900), Vector2i(1920, 540)]
 const EYES := {
 	"frostFang": Rect2(121, 54, 36, 10),
-	"dragon": Rect2(108, 184, 38, 32),
+	"dragon": Rect2(80, 189, 35, 24),
 }
 var double_speed := false
 
@@ -38,8 +38,9 @@ func run() -> void:
 
 
 func _test_art() -> void:
-	check.call(Giants.PORTRAITS.dragon.get_size() == Vector2(598, 374)
-		and Giants.DRAGON_CLAW.get_size() == Vector2(370, 226), "巨龙与爪使用同一精细度的双倍贴图")
+	check.call(Giants.PORTRAITS.dragon.get_size() == Vector2(672, 388)
+		and Giants.DRAGON_UPPER_ARM.get_size() == Vector2(220, 174)
+		and Giants.DRAGON_CLAW.get_size() == Vector2(288, 184), "巨龙与爪使用同一精细度的双倍贴图")
 	for sprite: Texture2D in [Giants.SUMMIT_HERO, Giants.THRUST]:
 		var palette := {}
 		var image := sprite.get_image()
@@ -160,11 +161,21 @@ func _composition(enemy: String) -> void:
 		check.call(traveler.end.x < art.position.x and traveler.position.y > eyes.end.y
 			and hero.portrait.texture == Giants.traveler(Color(player.color), Giants.SUMMIT_HERO)
 			and traveler.size == Giants.SUMMIT_HERO.get_size() * unit
-			and art.size == Vector2(299, 187) * boss.summit.step
-			and arena.encloses(boss.inspect_button.get_global_rect()), "旅者立于左下，龙头在右上，点击范围留在场内")
+			and art.size.is_equal_approx(Vector2(336, 194) * boss.summit.step)
+			and art.end.x >= arena.end.x and art.end.y > boss.summit.rim
+			and not boss.flash.get_shader_parameter("flashing")
+			and arena.encloses(boss.inspect_button.get_global_rect()), "旅者立于左下，巨龙从右上探身，肩背延伸出画，胸口沉到石沿后方")
+		var elbow := panel.strike.to_global(panel.strike.ELBOW)
+		var shoulder := panel.strike.to_global(panel.strike.REST_SHOULDER)
+		check.call(art.has_point(shoulder) and arena.has_point(elbow)
+			and eyes.end.x < shoulder.x and shoulder.x < elbow.x and shoulder.y < elbow.y and elbow.y < rim,
+			"近肩承接前肢，肘部向后弯折且不出画 " + str(window.size))
 		check.call(rim > 0 and panel.strike.visible and not panel.strike.active
+			and boss.flash.get_shader_parameter("ledge").x == boss.summit.rim
 			and panel.strike.global_position.x > eyes.end.x and panel.strike.global_position.y < rim
-			and panel.strike.to_global(Vector2(35, 108)).y > rim
+			and panel.strike.TIPS.all(func(tip: Vector2) -> bool:
+				var point := panel.strike.to_global(tip)
+				return point.y > rim and point.x < elbow.x and arena.has_point(point))
 			and absf(rim - boss.summit.rim - 2) < 1, "常态前爪扣住祭坛边缘 " + str(window.size))
 	var double_roll := {"type":"attackRolled", "side":"a", "dice":[5,6], "sides":6,
 		"perDie":{"mode":"highest","attempts":[[5,1],[2,6]],"selected":[0,1]}}
@@ -451,8 +462,8 @@ func _sword_contact(event: Dictionary) -> void:
 		window.size = canvas
 		await _settle()
 		var tip := hero.portrait.global_position + Vector2(87, 3) * hero.summit.hero_scale
-		var jaw := dragon.portrait.global_position + Vector2(39, 133) * dragon.summit.step
-		check.call(tip.distance_to(jaw) <= 1 and dragon.portrait.material == dragon.flash
+		var jaw := dragon.portrait.global_position + Vector2(50, 275) * dragon.summit.dragon_scale
+		check.call(tip.distance_to(jaw) <= 1 and dragon.portrait.material == dragon.flash and dragon.flash.get_shader_parameter("flashing")
 			and dragon.bar.value == event.hpAfter and main.playback.queue.progress() == stamp
 			and dragon.change.visible and panel.journal.hit.id == event.id,
 			"突刺触及下颌时同步闪光、扣血和战报，调整窗口保留命中帧 " + str(window.size))
@@ -492,9 +503,10 @@ func _strike(event: Dictionary, rate: float) -> void:
 	for canvas: Vector2i in CANVASES:
 		window.size = canvas
 		await _settle()
-		var unit := hero.summit.step
+		var unit := hero.summit.hero_scale
 		var landing := claw.to_global(claw._target)
-		check.call(claw.active and claw.progress == stamp and claw.scale == Vector2.ONE * unit
+		check.call(claw.active and claw.progress == stamp and claw.scale.is_equal_approx(Vector2.ONE * hero.summit.step)
+			and landing.distance_to(hero._actor_slot.get_global_rect().get_center()) <= 2 * unit
 			and hero._actor_slot.get_global_rect().has_point(landing)
 			and hero._hud.global_position.y > landing.y + 20 * unit,
 			"重击中缩放不重播，爪痕随旅者位置变化并避开血条 " + str(window.size))

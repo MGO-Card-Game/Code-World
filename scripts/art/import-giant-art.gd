@@ -3,8 +3,9 @@ extends SceneTree
 ## 在仓库根目录运行。只处理指定的原稿，输出到调用者指定的目录，不改原图。
 const CELLS := {
 	"frostFang": Vector2i(278, 108),
-	"dragon": Vector2i(598, 374),
-	"dragon_claw": Vector2i(370, 226),
+	"dragon": Vector2i(672, 388),
+	"dragon_upper_arm": Vector2i(220, 174),
+	"dragon_claw": Vector2i(288, 184),
 	"traveler_summit": Vector2i(68, 52),
 	"traveler_thrust": Vector2i(90, 56),
 	"traveler_back": Vector2i(42, 48),
@@ -71,7 +72,7 @@ func _sprite(image: Image, cell: Vector2i) -> Image:
 	if absi(expected - width) > (ceili(width * 0.10) if traveler else 2):
 		printerr("Unexpected silhouette proportions: ", image.get_size(), " for ", cell)
 		return null
-	if cell in [CELLS.dragon, CELLS.dragon_claw]:
+	if cell in [CELLS.dragon, CELLS.dragon_upper_arm, CELLS.dragon_claw]:
 		# 巨龙按双倍精度缩放，保留鳞甲和翼膜的色阶，外沿仍用不透明的像素墨线。
 		image.fix_alpha_edges()
 		image.resize(width, height, Image.INTERPOLATE_LANCZOS)

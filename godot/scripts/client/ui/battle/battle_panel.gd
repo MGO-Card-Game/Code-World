@@ -98,6 +98,8 @@ func _ready() -> void:
 	resized.connect(_fit_journal)
 	side_a.resized.connect(_fit_journal)
 	side_a.resized.connect(_place_prompts)
+	# 舞台先于战场改尺寸，等旅者就位再按剑尖位置排牌。
+	side_a.resized.connect(cast.layout_cards)
 	for label: Label in [beat_text, journal_note, log_preview, count_badge, %ToolHint]:
 		Palette.apply_text_outline(label, 1)
 	for label: Label in [initiative, duel]:
@@ -107,7 +109,7 @@ func _ready() -> void:
 	side_b.inspect_button.pressed.connect(inspected.emit.bind("b"))
 	side_a.setup_side("a")
 	side_b.setup_side("b")
-	# 前臂压在肩颈和石沿前，飘字、骰子和结算判定留在动作上方。
+	# 前肢叠在胸口和石沿前，飘字、骰子和结算判定留在动作上方。
 	side_b.add_child(strike)
 	side_b.move_child(strike, 1)
 	$Stage.add_child(cast)
@@ -294,7 +296,7 @@ func set_game_state(state: Dictionary, viewer: String, playback: Playback, same_
 	var giant_id := _bind_stage(state, view)
 	_bind_cast(state, playback, view, giant_id)
 	_bind_stats(state, playback, view, giant_id)
-	_show_status(view.battle)
+	_show_status(view.battle, view.pending)
 	animate(view.current, view.progress)
 	_bind_choice(state, view, handoff)
 
@@ -472,7 +474,7 @@ func animate(event: Dictionary, progress: float) -> void:
 		thrust = 0.0
 	side_a.animate("a", event, progress, paired_hit, thrust, shake)
 	side_b.animate("b", event, progress, paired_hit or striking, thrust, shake)
-	strike.present(side_b.summit, arm_progress, stopped)
+	strike.present(side_b.summit, arm_progress, stopped, side_b.portrait.position)
 	if side_b.summit:
 		strike.modulate = side_b.portrait.modulate
 	elif side_b.giant:
@@ -499,9 +501,14 @@ func animate(event: Dictionary, progress: float) -> void:
 		duel.show_result("")
 
 
-func _show_status(battle: Dictionary) -> void:
+func _show_status(battle: Dictionary, pending: Array = []) -> void:
 	var penalty := int(battle.get("nextPlayerAttackPenalty", 0))
 	var frost := "霜冻侵蚀 · 下次攻击总值 −%d" % penalty if penalty > 0 else ""
+	# 冰冻食人魔和霜牙巨兽共用霜冻图标。受击演出前不提前揭示冻伤。
+	if battle.has("nextDefenseDieSidesPenaltyA") and not pending.any(
+			func(e): return e.type == "battleDamage" and e.targetSide == "a"):
+		penalty = int(battle.nextDefenseDieSidesPenaltyA)
+		frost = "冻伤 · 下次防御骰上限 −%d" % penalty
 	side_a.set_status("frost", Sprites.status_icon("frost"), frost, str(penalty))
 	var count := 0
 	var countdown := ""

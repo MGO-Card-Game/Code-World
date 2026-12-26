@@ -5,6 +5,7 @@ const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Ornament = preload("res://scripts/client/ui/effects/cast_ornament.gd")
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const OFFSET := 216.0
 const HIT := 0.46
@@ -118,6 +119,7 @@ func _draw() -> void:
 	draw_rect(frame.grow(5), Palette.INK)
 	draw_rect(frame.grow(3), _ornament.edge)
 	draw_texture_rect(_art, frame, false)
+	RarityMark.draw_frame(self, frame.grow(5), _ornament.rarity)
 
 
 func _ring(center: Vector2, art: Texture2D, tint: Color, pulse: float) -> void:

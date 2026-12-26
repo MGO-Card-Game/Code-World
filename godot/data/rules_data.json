@@ -4253,7 +4253,7 @@
   },
   "pools": {
     "affixChance": 0.35,
-    "eliteAffixChance": 0.2,
+    "eliteAffixChance": 0.1,
     "affixes": [
       "frenzied",
       "ironclad",

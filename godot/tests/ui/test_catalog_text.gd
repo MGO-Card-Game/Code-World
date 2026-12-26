@@ -14,8 +14,10 @@ func run() -> void:
 			var item := {"kind":id, "instanceId":id}
 			var info := Catalog.held_scroll_info(item) if hand else Catalog.equipped_info(item)
 			var button := choices._make_button(item)
-			check.call(button.accessibility_name == info.name and button.accessibility_description == info.description
-				and button.tooltip_text == Catalog.detail_text(info), "选择按钮读屏与详情使用同一份展开内容 " + id)
+			check.call(button.accessibility_name == info.name
+				and button.accessibility_description == "%s · %s" % [info.rarity, info.description]
+				and button.tooltip_text == "%s · %s\n%s" % [info.name, info.rarity, Catalog.detail_text(info)],
+				"选择按钮的读屏与悬停保留稀有度文字和完整说明 " + id)
 			var wrapped := Modal.wrapped_description(info)
 			check.call(wrapped.replace("\u2060", "") == info.description, "自动排版不改文字或段落 " + id)
 			for key: String in info.keywords:

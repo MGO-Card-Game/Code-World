@@ -61,14 +61,16 @@ func run() -> void:
 		"铭刻材料、确认价和实例使用同一份报价，预览不扣款")
 	Pointer.click_button(forge.inscribe)
 	await _settle()
-	check.call(forge.materials.is_visible_in_tree() and not forge._pickers[0].text.is_empty(), "换席前确实展示本席材料")
+	check.call(forge.materials.is_visible_in_tree() and not forge._pickers[0].text.is_empty()
+		and forge._pickers[0].get_node("Rarity").is_visible_in_tree(), "换席前展示本席材料和品质")
 	var observer := game.view_for("player1")
 	forge.set_game_state(observer, "player1", main.playback)
 	check.call(not forge.submit.visible and not forge.inscribe.is_visible_in_tree() and not forge.leave.visible
 		and forge._cards.is_empty(), "旁观者不能操作铁匠铺，也看不到选材")
 	check.call(forge._action.is_empty() and forge.inscribe.text.is_empty() and forge.submit.text.is_empty()
 		and forge._pickers.all(func(button: Button) -> bool:
-		return button.text.is_empty() and button.tooltip_text.is_empty() and button.accessibility_description.is_empty() and button.icon == null)
+		return button.text.is_empty() and button.tooltip_text.is_empty() and button.accessibility_description.is_empty() \
+			and button.accessibility_name.is_empty() and button.icon == null and button.get_node("Rarity").texture == null)
 		and forge.submit.accessibility_description.is_empty(),
 		"换到旁观席清除上一席材料和待交动作")
 	var limited := game.view_for(hero.id)

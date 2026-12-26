@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 ## 交易可多选；缴械由外层统一管理单选。
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
@@ -89,12 +90,13 @@ func _make_button(item: Dictionary) -> Button:
 	button.clip_text = true
 	button.custom_minimum_size.y = 48
 	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	button.text = "%s\n%s  ·  %s" % [info.name, info.rarity, info.categoryName]
+	button.text = "%s\n%s" % [info.name, info.categoryName]
+	button.draw.connect(RarityMark.draw_top.bind(button, info.rarity, true))
 	if info.get("forged", false):
 		button.text += " · 已锻造"
 	button.accessibility_name = info.name
-	button.accessibility_description = Modal.card_description(info)
-	button.tooltip_text = Catalog.detail_text(info)
+	button.accessibility_description = "%s · %s" % [info.rarity, Modal.card_description(info)]
+	button.tooltip_text = Modal.item_tooltip(info)
 	button.icon = Sprites.scroll_thumbnail(kind) if _scrolls else Art.equipment_icon(kind)
 	button.add_theme_constant_override("h_separation", 8)
 	var base := Palette.WOOD_GROUND.lerp(tint, 0.10)

@@ -1,5 +1,6 @@
 extends "res://scripts/client/ui/common/phase_modal.gd"
 
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
 const Quote = preload("res://scripts/client/ui/shop/forge_quote.gd")
@@ -48,6 +49,7 @@ var _frame := Palette.panel_style(Palette.BORDER_WARM)
 
 
 class Slot extends Button:
+	const Modal = preload("res://scripts/client/ui/common/phase_modal.gd")
 	var item := {}
 	var category: String
 
@@ -64,7 +66,7 @@ class Slot extends Button:
 		set_pressed_no_signal(selected)
 		var info := {} if item.is_empty() else Catalog.equipped_info(item)
 		accessibility_name = CATEGORIES[category] + " · " + ("未装备" if gear.is_empty() else info.name + " · " + info.rarity)
-		tooltip_text = "" if item.is_empty() else Catalog.detail_text(info)
+		tooltip_text = "" if item.is_empty() else Modal.item_tooltip(info)
 		accessibility_description = tooltip_text
 		queue_redraw()
 
@@ -83,7 +85,7 @@ class Slot extends Button:
 		draw_rect(rect.grow(-3), Palette.WOOD_INSET.lerp(ground, 0.24 if not button_pressed else 0.36))
 		draw_rect(Rect2(4, 4, size.x - 8, 2), Color(fill, 0.3))
 		draw_string(Palette.FONT, Vector2(10, 18), CATEGORIES[category], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
-		draw_string(Palette.FONT, Vector2(0, 18), info.rarity, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 12, fill)
+		RarityMark.draw_top(self, info.rarity)
 		draw_texture_rect(Art.equipment_icon(item.kind), Rect2(floorf(size.x / 2) - 32, 17, 64, 64), false)
 		if info.get("forged", false):
 			draw_texture(Sprites.FORGED, Vector2(size.x - 22, 65))
@@ -231,6 +233,7 @@ func _material_buttons() -> void:
 		button.clip_text = true
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		button.pressed.connect(_pick.bind(i))
+		button.add_child(RarityMark.new())
 		materials.add_child(button)
 		_pickers.append(button)
 	materials.move_child(following, -1)
@@ -352,6 +355,8 @@ func _clear_offer() -> void:
 
 func _clear_picker(picker: Button) -> void:
 	picker.text = ""
+	picker.get_node("Rarity").present("")
+	picker.accessibility_name = ""
 	picker.tooltip_text = ""
 	picker.accessibility_description = ""
 	picker.icon = null
@@ -426,9 +431,13 @@ func _show_materials() -> void:
 			continue
 		var card := _cards[start + i]
 		var info := Catalog.scroll_info(card.kind)
-		button.text = "%s\n%s · %d 金币" % [info.name, info.rarity, card.price]
+		var mark := button.get_node("Rarity") as RarityMark
+		mark.present(info.rarity, true)
+		mark.set_anchors_and_offsets_preset(PRESET_CENTER_TOP, PRESET_MODE_KEEP_SIZE)
+		button.text = "%s\n%d 金币" % [info.name, card.price]
+		button.accessibility_name = "%s · %s · %d 金币" % [info.name, info.rarity, card.price]
 		button.icon = Sprites.scroll_thumbnail(card.kind)
-		button.tooltip_text = Catalog.detail_text(info)
+		button.tooltip_text = item_tooltip(info)
 		button.accessibility_description = button.tooltip_text
 		button.disabled = _locked
 		button.set_pressed_no_signal(start + i == _index)

@@ -4,6 +4,7 @@ extends PanelContainer
 signal selection_changed
 signal preview(button: Button)
 
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Catalog = preload("res://scripts/shared/data/content_catalog.gd")
@@ -274,15 +275,17 @@ func show_offer(player: Dictionary, offer: Dictionary, incoming: Dictionary) -> 
 
 
 func _add_card(info: Dictionary, category: String, texture: Texture2D) -> void:
-	_add_row("%s    ·    %s  %s" % [info.name, info.rarity, category], Modal.card_description(info),
-		texture, Palette.RARITY_LINE.get(info.rarity, Palette.MUTED))
+	_add_row("%s  ·  %s" % [info.name, category], Modal.card_description(info),
+		texture, Palette.RARITY_LINE.get(info.rarity, Palette.MUTED), info.rarity)
 
 
-func _add_row(caption: String, effect: String, texture: Texture2D, tint: Color) -> void:
+func _add_row(caption: String, effect: String, texture: Texture2D, tint: Color, grade := "") -> void:
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", Palette.pixel_box(Palette.WOOD_GROUND.lerp(tint, 0.10), tint.darkened(0.32), 8))
 	frame.focus_mode = FOCUS_ALL
-	frame.accessibility_name = caption
+	frame.accessibility_name = caption if grade.is_empty() else "%s · %s" % [caption, grade]
+	if not grade.is_empty():
+		frame.tooltip_text = frame.accessibility_name
 	frame.accessibility_description = effect
 	frame.draw.connect(func() -> void:
 		if frame.has_focus(true):
@@ -306,7 +309,12 @@ func _add_row(caption: String, effect: String, texture: Texture2D, tint: Color) 
 	var title := Label.new()
 	title.text = caption
 	title.add_theme_color_override("font_color", tint)
-	labels.add_child(title)
+	var heading := HBoxContainer.new()
+	heading.add_theme_constant_override("separation", 8)
+	heading.add_child(title)
+	if not grade.is_empty():
+		heading.add_child(RarityMark.new(grade))
+	labels.add_child(heading)
 	var description := Label.new()
 	description.text = effect
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

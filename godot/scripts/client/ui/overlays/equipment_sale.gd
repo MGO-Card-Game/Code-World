@@ -3,6 +3,7 @@ extends "res://scripts/client/ui/common/phase_modal.gd"
 ## 商栈、旅商与铁匠铺共用。仅在本地选择，确认时按实例提交，实际价格由房主结算。
 signal closed
 
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Preview = preload("res://scripts/client/ui/overlays/equipment_preview.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Economy = preload("res://scripts/shared/rules/economy.gd")
@@ -25,6 +26,7 @@ var _locked := false
 
 
 class Slot extends Button:
+	const Modal = preload("res://scripts/client/ui/common/phase_modal.gd")
 	var item := {}
 	var info := {}
 	var label: String
@@ -55,7 +57,7 @@ class Slot extends Button:
 		info = Catalog.equipped_info(item)
 		amount = Economy.gold_gain(player, prices[info.rarity], rules)
 		accessibility_name = "%s · %s · %s · 回收 %d 金币" % [label, info.name, info.rarity, amount]
-		tooltip_text = Catalog.detail_text(info)
+		tooltip_text = Modal.item_tooltip(info)
 		accessibility_description = tooltip_text
 		queue_redraw()
 
@@ -75,7 +77,6 @@ class Slot extends Button:
 		draw_rect(rect.grow(-2), fill)
 		draw_rect(Rect2(4, 4, size.x - 8, 2), Color(color, 0.32))
 		draw_string(Palette.FONT, Vector2(10, 20), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.MUTED)
-		draw_string(Palette.FONT, Vector2(0, 20), info.rarity, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 12, color)
 		draw_texture_rect(Art.equipment_icon(item.kind), Rect2(center - 32, 26, 64, 64), false)
 		if info.get("forged", false):
 			draw_texture(Sprites.FORGED, Vector2(size.x - 24, 74))
@@ -83,6 +84,7 @@ class Slot extends Button:
 		draw_string(Palette.FONT, Vector2(0, 124), "+%d 金币" % amount, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Palette.GOLD_BRIGHT)
 		if button_pressed or has_focus(true):
 			draw_rect(rect.grow(-1), Palette.GOLD_BRIGHT, false, 2)
+		RarityMark.draw_top(self, info.rarity)
 
 
 func _ready() -> void:

@@ -24,13 +24,13 @@ func _monster(kind: String, affix := "") -> BattleRound:
 
 
 func _affix_chances() -> void:
-	# 抽怪后的第二个随机数分别约为 34.62%、35.11%、19.82%、20.07%。
-	for sample: Array in [["battle", 1054, true], ["battle", 4279, false], ["elite", 2269, true], ["elite", 4591, false]]:
+	# 抽怪后的第二个随机数分别约为 34.62%、35.11%、9.96%、10.06%。
+	for sample: Array in [["battle", 1054, true], ["battle", 4279, false], ["elite", 5295, true], ["elite", 7230, false]]:
 		var state := Game.new(108)._state
 		state.rngSeed = sample[1]
 		var tile := {"type":sample[0], "region":"foothill", "id":2}
 		check.call(Pve.encounter(state, state.players[A], tile, r)
-			and state.phase.battle.has("enemyAffix") == sample[2], "漫游怪 35%、精英怪 20% 的词条判定 " + str(sample))
+			and state.phase.battle.has("enemyAffix") == sample[2], "漫游怪 35%、精英怪 10% 的词条判定 " + str(sample))
 	var boss := Game.new(108)._state
 	boss.rngSeed = 1
 	check.call(Pve.encounter(boss, boss.players[A], {"type":"boss", "region":"summit", "enemyId":"dragon"}, r)

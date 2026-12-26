@@ -114,6 +114,14 @@ static func card_description(info: Dictionary) -> String:
 	return info.get("description", "")
 
 
+## 菱钻代替卡框上的字母后，悬停和键盘详情仍写出实际稀有度。
+static func item_tooltip(info: Dictionary) -> String:
+	var detail := Catalog.detail_text(info)
+	if info.get("rarity", "").is_empty():
+		return detail
+	return "%s · %s\n%s" % [info.name, info.rarity, detail]
+
+
 ## 自动换行时保留完整的【关键词】，独立效果仍按卡面分行。
 static func wrapped_description(info: Dictionary) -> String:
 	var text := card_description(info)

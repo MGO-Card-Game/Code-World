@@ -1,5 +1,6 @@
 extends VBoxContainer
 
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
@@ -77,6 +78,7 @@ func present(state: Dictionary, kills: Dictionary) -> void:
 			icon.mouse_filter = MOUSE_FILTER_PASS
 			icon.tooltip_text = "%s  ·  %s\n%s" % [definition.name, definition.rarity, definition.description]
 			icon.accessibility_name = icon.tooltip_text
+			icon.draw.connect(RarityMark.draw_top.bind(icon, definition.rarity, true))
 			row.add_child(icon)
 		if player.equipment.is_empty():
 			var empty := Label.new()

@@ -3,14 +3,15 @@ extends RefCounted
 ## 只在亮牌后按已公开卡面取样。牌名、施放者和简述都在装饰上方绘制。
 const P = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Spark = preload("res://scripts/client/ui/art/pixel_sparks.gd")
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const COLORS := {
 	"attack": P.EMBER, "defense": P.GUARD, "recovery": P.HEALING, "movement": P.WIND,
 	"interference": P.ARCANE, "trap": P.AMBER, "snap": P.CURSE, "dice": P.GOLD_BRIGHT,
 }
-const TIERS := {"N": 0, "R": 1, "SR": 2, "PR": 3}
 const MAX_PARTICLES := 12
 
 var kind: String
+var rarity: String
 var tier: int
 var tint: Color
 var edge: Color
@@ -26,9 +27,10 @@ func _init(info: Dictionary, triggered: bool) -> void:
 			kind = "attack" if "damage" in info.terms else "interference"
 	elif kind == "diceBoost":
 		kind = info.category if info.category in ["attack", "defense"] else "dice"
-	tier = TIERS.get(info.get("rarity", ""), -1)
+	rarity = info.get("rarity", "")
+	tier = RarityMark.GRADES.find(rarity)
 	tint = COLORS.get(kind, P.GOLD)
-	edge = P.RARITY_LINE.get(info.get("rarity", ""), P.GOLD)
+	edge = P.RARITY_LINE.get(rarity, P.GOLD)
 
 
 func particle_count(count: int) -> int:

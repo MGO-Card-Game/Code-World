@@ -1,6 +1,7 @@
 extends Button
 
 ## 整张牌都是命中区，只有上面的卡面升降。效果文字常驻，悬停时另给出关键词和规则术语释义。
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Art = preload("res://scripts/client/ui/art/victory_art.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
@@ -40,7 +41,6 @@ func _init(id: String) -> void:
 	face.draw.connect(_draw_face)
 	add_child(face)
 	_label(Label.new(), info.name, Rect2(6, 149, WIDTH - 12, 31), Palette.TEXT, 24)
-	_label(Label.new(), rarity, Rect2(WIDTH - 51, 19, 38, 22), _tone)
 	_label(Label.new(), info.categoryName, Rect2(8, 181, WIDTH - 16, 20), _tone)
 	Tooltip.configure_text(effect)
 	effect.name = "Effect"
@@ -106,9 +106,6 @@ func _draw_face() -> void:
 	face.draw_rect(badge, Palette.INK)
 	face.draw_rect(badge, Color(_tone, 0.6), false, 2)
 	face.draw_texture(_glyph, badge.position + Vector2(3, 4))
-	face.draw_rect(Rect2(WIDTH - 49, 8, 34, 38), ground.darkened(0.58))
-	for i in 5:
-		face.draw_rect(Rect2(WIDTH - 49 + i * 3, 46 + i * 2, 34 - i * 6, 2), ground.darkened(0.58))
 	for side: int in [-1, 1]:
 		var x := WIDTH / 2 + side * 39
 		face.draw_rect(Rect2(x if side > 0 else x - 58, 190, 58, 2), Color(_tone, 0.45))
@@ -125,3 +122,4 @@ func _draw_face() -> void:
 		face.draw_rect(Rect2(WIDTH - 48, 105, 30, 26), Palette.GOLD_BRIGHT)
 		for dot: Vector2 in [Vector2(-9, -1), Vector2(-5, 3), Vector2(-1, -1), Vector2(3, -5), Vector2(7, -9)]:
 			face.draw_rect(Rect2(Vector2(WIDTH - 34, 118) + dot, Vector2(5, 6)), Palette.INK)
+	RarityMark.draw_top(face, rarity, false, 2)

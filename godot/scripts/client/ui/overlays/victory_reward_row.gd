@@ -1,5 +1,6 @@
 extends Button
 
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Art = preload("res://scripts/client/ui/art/victory_art.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
@@ -10,6 +11,7 @@ enum Mode { LABEL, DETAILS, PENDING }
 
 var caption := Label.new()
 var badge := Label.new()
+var rarity_mark := RarityMark.new()
 var note := Label.new()
 var status := Label.new()
 var actionable := false
@@ -38,7 +40,7 @@ func _init() -> void:
 	caption.add_theme_font_size_override("font_size", 24)
 	Palette.apply_text_shadow(caption, 2)
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(rarity_mark)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.max_lines_visible = 2
 	note.add_theme_color_override("font_color", Palette.TEXT)
@@ -48,12 +50,12 @@ func _init() -> void:
 
 func present_item(art: Texture2D, info: Dictionary, tag: String, mode := Mode.LABEL) -> void:
 	present(art, info.name, info.description, tag, Palette.RARITY_LINE[info.rarity],
-		mode, 32, "%s · %s" % [info.rarity, info.categoryName])
-	tooltip_text = Catalog.detail_text(info)
+		mode, 32, info.rarity, info.categoryName)
+	tooltip_text = "%s · %s\n%s" % [info.rarity, info.categoryName, Catalog.detail_text(info)]
 
 
 func present(art: Texture2D, title: String, detail: String, tag: String, tone: Color,
-		mode := Mode.LABEL, pixels := 32, grade := "") -> void:
+		mode := Mode.LABEL, pixels := 32, grade := "", category := "") -> void:
 	_icon = art
 	_size = pixels
 	_tone = tone
@@ -64,15 +66,16 @@ func present(art: Texture2D, title: String, detail: String, tag: String, tone: C
 	tooltip_text = ""
 	caption.text = title
 	caption.add_theme_color_override("font_color", tone)
-	badge.text = grade
-	badge.visible = not grade.is_empty()
+	rarity_mark.present(grade)
+	badge.text = category
+	badge.visible = not category.is_empty()
 	badge.add_theme_color_override("font_color", tone)
 	note.text = detail.replace("\n", "  ")
 	_text_width = Palette.FONT.get_string_size(note.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 	status.text = tag
 	status.add_theme_color_override("font_color", Palette.GOLD_BRIGHT if _pending else Palette.MUTED)
 	accessibility_name = title + " · " + tag
-	accessibility_description = grade + " " + detail
+	accessibility_description = ("%s · %s  " % [grade, category] if not grade.is_empty() else "") + detail
 	_layout()
 	queue_redraw()
 
@@ -84,8 +87,10 @@ func _layout() -> void:
 	var mid := floorf(size.y * 0.5) - (7 if wrapped else 0)
 	caption.position = Vector2(INSET, mid - 24)
 	caption.size = Vector2(width - INSET - 123, 28)
-	badge.position = Vector2(INSET + Palette.FONT.get_string_size(caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 10, mid - 20)
-	badge.size = Vector2(74, 20)
+	var after_name := INSET + Palette.FONT.get_string_size(caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 10
+	rarity_mark.position = Vector2(after_name, mid - 14)
+	badge.position = Vector2(after_name + rarity_mark.size.x + 5, mid - 20)
+	badge.size = Vector2(Palette.FONT.get_string_size(badge.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, 20)
 	note.position = Vector2(INSET, mid + 5)
 	note.size = Vector2(space, 36 if wrapped else 18)
 	status.position = Vector2(width - (150 if actionable else 132), mid - 19)
@@ -103,11 +108,6 @@ func _draw() -> void:
 	draw_rect(Rect2(7, 6, size.x - 14, 2), Color(line, 0.30))
 	var center := Vector2(42, floorf(size.y / 2))
 	draw_rect(Rect2(72, 13, 2, size.y - 26), Color(line, 0.55))
-	if badge.visible:
-		var br := badge.get_rect()
-		draw_rect(br, Palette.WOOD_INSET)
-		draw_rect(Rect2(br.position + Vector2(1, 1), Vector2(br.size.x - 2, 2)), Color(_tone, 0.28))
-		draw_rect(br, _tone, false, 1)
 	Art.halo(self, center, 29, _tone.darkened(0.34))
 	if reveal < 1.0:
 		for i in 4:

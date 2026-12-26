@@ -2,6 +2,7 @@ extends VBoxContainer
 
 signal selected(instance_id: String)
 
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
@@ -67,10 +68,6 @@ class Slot extends Button:
 		draw_rect(Rect2(2, 2, size.x - 4, 2), Color(edge, 0.36))
 		draw_rect(rect.grow(-1), edge, false, 2)
 		draw_texture(art, ((size - art.get_size()) * 0.5 - Vector2(0, 4)).floor(), Color.WHITE)
-		var badge_w := Palette.FONT.get_string_size(info.rarity, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 8
-		draw_rect(Rect2(size.x - badge_w - 4, 4, badge_w, 14), Palette.WOOD_INSET)
-		draw_rect(Rect2(size.x - badge_w - 4, 4, badge_w, 14), edge, false, 1)
-		draw_string(Palette.FONT, Vector2(0, 15), info.rarity, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 7, 12, edge)
 		draw_rect(Rect2(2, size.y - 20, size.x - 4, 18), Color(Palette.INK, 0.68))
 		draw_rect(Rect2(2, size.y - 2, size.x - 4, 2), edge)
 		if info.get("forged", false):
@@ -81,6 +78,7 @@ class Slot extends Button:
 			draw_rect(rect.grow(-1), Palette.GOLD_BRIGHT, false, 2)
 			for corner: Vector2 in [Vector2(2, 2), Vector2(size.x - 6, 2), Vector2(2, size.y - 6), Vector2(size.x - 6, size.y - 6)]:
 				draw_rect(Rect2(corner, Vector2(4, 4)), Palette.GOLD_BRIGHT)
+		RarityMark.draw_top(self, info.rarity)
 
 
 func _ready() -> void:

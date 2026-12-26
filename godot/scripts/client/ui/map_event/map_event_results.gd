@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 ## 只呈现这一席收到的结算。短句描述场景，变化量取自事件，不用规则描述推算。
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Values = preload("res://scripts/shared/data/description_values.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
@@ -104,7 +105,9 @@ static func row(glyph: String, label: String, tint: Color, note := "", value := 
 
 static func _equipment_row(kind: String, pending: bool) -> Dictionary:
 	var info := Catalog.equipment_info(kind)
-	return row(info.category, info.name, Palette.RARITY_LINE[info.rarity], "待取舍" if pending else "已装备", info.rarity)
+	var result := row(info.category, info.name, Palette.RARITY_LINE[info.rarity], "待取舍" if pending else "已装备")
+	result.rarity = info.rarity
+	return result
 
 
 func _change_rows(records: Array, kind: String, playing_id: int) -> Array:
@@ -206,7 +209,9 @@ func present(rows: Array) -> void:
 			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			continue
-		if row.value != "":
+		if row.has("rarity"):
+			bar.add_child(RarityMark.new(row.rarity))
+		elif row.value != "":
 			var delta := _label(row.value, row.tint)
 			delta.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
 			bar.add_child(delta)

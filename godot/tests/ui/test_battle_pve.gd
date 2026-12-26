@@ -419,7 +419,8 @@ func _test_ending(equipment_first: bool) -> void:
 	check.call(victory.waiting.is_visible_in_tree() and victory.waiting.text == "等待青岚确认奖励" and not victory.confirm.visible,
 		"spectator reward is read-only")
 	check.call(victory.scroll.caption.text == "极限突破" and victory.scroll.status.text == "已选定"
-		and victory.scroll.note.text.contains("失去 2 点生命") and victory.scroll.badge.text.contains("SR"), "战利品向全桌展示名字、稀有度与效果")
+		and victory.scroll.note.text.contains("失去 2 点生命") and victory.scroll.rarity_mark.accessibility_name == "SR"
+		and victory.scroll.rarity_mark.is_visible_in_tree(), "战利品向全桌展示名字、稀有度与效果")
 	room.seat = "player1"
 	state.lastEvents = []
 	if notice.get("statGrowth", false):

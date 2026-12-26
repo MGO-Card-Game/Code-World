@@ -1,6 +1,7 @@
 extends Control
 
 ## 按钮负责焦点、按压、禁用和读屏。此层只画货架或旅商的商品，价格和效果来自同一条记录。
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
@@ -154,8 +155,7 @@ func _draw_offer(pressed: bool) -> void:
 	var ink := Palette.MUTED if sold else tint
 	var tag: String = {"明牌卷轴":"卷轴", "永久成长":"成长"}.get(category, category)
 	_text(tag, 12, 11, ink)
-	if not rarity.is_empty():
-		_text(rarity, size.x - 12, 11, ink, HORIZONTAL_ALIGNMENT_RIGHT)
+	RarityMark.draw_top(self, rarity)
 	if _concealed:
 		var back := Sprites.SCROLL_BACK_SMALL
 		draw_texture(back, at - back.get_size() * 0.5, Palette.CARD_UNUSABLE_TINT if sold else Color.WHITE)

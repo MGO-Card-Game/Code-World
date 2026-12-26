@@ -330,7 +330,7 @@ func _bind_scroll(button: ScrollCardNode, scroll: Dictionary, state: Dictionary,
 			elif info.needsTarget:
 				hint = "点击后选择玩家"
 		button.show_card(info, reason.is_empty(), kind)
-		button.accessibility_name = "%s · %s" % [info.name, info.categoryName]
+		button.accessibility_name = "%s · %s · %s" % [info.name, info.rarity, info.categoryName]
 		button.accessibility_description = Catalog.detail_text(info) + "\n" + hint
 		tooltip.bind(button, info, hint, not reason.is_empty())
 	else:

@@ -182,8 +182,13 @@ func _fit(id: String) -> void:
 
 
 func _text() -> String:
-	var labels := event.results.find_children("*", "Label", true, false)
-	return " ".join(labels.map(func(label: Label): return label.text))
+	var parts := PackedStringArray()
+	for node in event.results.find_children("*", "Control", true, false):
+		if node is Label:
+			parts.append(node.text)
+		elif node is Event.Results.RarityMark and node.visible and node.texture != null:
+			parts.append(node.accessibility_name)
+	return " ".join(parts)
 
 
 func _notice(id: String) -> void:

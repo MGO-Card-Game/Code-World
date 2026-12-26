@@ -7,6 +7,7 @@ signal trade_requested(player_id: String, selected_id: String)
 signal close_requested
 signal restore_requested
 
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Trading = preload("res://scripts/shared/rules/trading.gd")
 const Blessings = preload("res://scripts/shared/rules/blessings.gd")
 const Rules = preload("res://scripts/shared/data/rules_data.gd")
@@ -509,7 +510,7 @@ func _show_abilities(view: Combat.EnemyPage, region: Dictionary) -> void:
 	if not affix.is_empty():
 		_add_label(%EnemyEntries, "精英词条", Palette.GOLD)
 		var icon := Sprites.affix_icon(view.affix_icon)
-		_add_entry(%EnemyEntries, "%s · %s" % [affix.name, affix.rarity], Catalog.detail_text(affix), Palette.RARITY_LINE[affix.rarity], icon, true)
+		_add_entry(%EnemyEntries, "%s · %s" % [affix.name, affix.rarity], Catalog.detail_text(affix), Palette.RARITY_LINE[affix.rarity], icon, affix.rarity)
 	if view.fighting and view.boss:
 		_boss_skills(view)
 		return
@@ -619,8 +620,9 @@ static func _add_label(parent: Container, caption: String, tint: Color) -> void:
 	parent.add_child(label)
 
 
-static func _add_entry(list: VBoxContainer, heading: String, effect: String, edge: Color, icon: Texture2D = null, outlined := false) -> void:
+static func _add_entry(list: VBoxContainer, heading: String, effect: String, edge: Color, icon: Texture2D = null, grade := "") -> void:
 	var frame := PanelContainer.new()
+	var outlined := not grade.is_empty()
 	var fill := Palette.STONE_GROUND.lerp(edge, 0.14 if outlined else 0.04)
 	var style := Palette.flat_box(fill, edge, Palette.UNIT if outlined else 1, 8)
 	style.border_width_left = Palette.UNIT + 1 if outlined else Palette.UNIT
@@ -637,4 +639,6 @@ static func _add_entry(list: VBoxContainer, heading: String, effect: String, edg
 	if icon != null:
 		row.add_child(Sprites.icon(icon))
 	_add_label(row, heading, edge)
+	if outlined:
+		row.add_child(RarityMark.new(grade))
 	_add_label(content, effect, Palette.TEXT)

@@ -1,6 +1,7 @@
 extends GridContainer
 
 ## 宝箱通知给出奖励名称，其他来源提供物品 ID。所有座位使用相同的奖励卡面。
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
@@ -201,6 +202,10 @@ func _create_item(entry: Dictionary) -> VBoxContainer:
 		icon.size = native * maxi(1, floori(96.0 / maxf(native.x, native.y)))
 		icon.position = (Vector2(art.size.x * 0.5, 72) - icon.size * 0.5).round()
 		art.add_child(icon)
+		if not rarity.is_empty():
+			var mark := RarityMark.new(rarity)
+			mark.position = Vector2(floorf((art.size.x - mark.size.x) * 0.5), 128)
+			art.add_child(mark)
 		var caption := _label(entry.name, color)
 		caption.name = "CardName"
 		caption.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)

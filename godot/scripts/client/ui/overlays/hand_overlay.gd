@@ -4,6 +4,7 @@ extends "res://scripts/client/ui/common/phase_modal.gd"
 signal sale_closed
 signal exchange_closed(count: int)
 
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const HandInput = preload("res://scripts/client/ui/overlays/hand_input.gd")
 const Card = preload("res://scripts/client/ui/common/scroll_card.gd")
 const Hand = preload("res://scripts/shared/rules/scroll_hand.gd")
@@ -172,6 +173,7 @@ func _build_prices(box: VBoxContainer) -> void:
 		var rank := Label.new()
 		rank.text = rarity
 		rank.add_theme_color_override("font_color", Palette.RARITY_LINE[rarity])
+		cell.add_child(RarityMark.new(rarity, true))
 		cell.add_child(rank)
 		cell.add_child(Sprites.icon(Sprites.scaled("coin", 12)))
 		var price := Label.new()
@@ -371,7 +373,8 @@ func _sync() -> void:
 		button.set_chosen(id in _selected)
 		var badge := button.face.get_node_or_null("Badge") as Panel
 		if badge != null:
-			badge.position = Vector2((56 if id in _selected else 68) - badge.size.x, 4)
+			# 右上方保留选中勾。价签和新牌标记避开上沿菱钻与放大的分类角标。
+			badge.position = Vector2(68 - badge.size.x, 15 if id in _selected else 8)
 		button.modulate = Palette.CARD_UNUSABLE_TINT if capped or (_review and id not in _selected) else Color.WHITE
 	_count.text = "手牌  %d / %d" % [_hand.held, limit]
 	_count.add_theme_color_override("font_color", Palette.hand_color(_hand.held, limit))

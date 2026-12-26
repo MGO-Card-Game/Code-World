@@ -4,6 +4,7 @@ extends Button
 ## 手牌里的一张卷轴。按钮本身只负责接收输入；悬停时抬起的是卡面，点击范围不动，
 ## 否则鼠标停在下沿时卡牌会反复抬起落下。
 
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 
@@ -24,6 +25,7 @@ var _full_badge: Texture2D
 
 var face := Panel.new()
 var category_icon := Sprites.icon()
+var rarity_mark := RarityMark.new()
 var temporary_badge := Label.new()
 var back_mark := Sprites.icon(Sprites.SCROLL_BACK)
 var name_label := Label.new()
@@ -56,6 +58,9 @@ func _init(pixel_scale := 1) -> void:
 	category_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_place(category_icon, ICON_RECT)
 	face.add_child(category_icon)
+	# 最窄的叠牌仍露出 55 像素。菱钻贴上沿，左右留给分类和选中勾。
+	face.add_child(rarity_mark)
+	rarity_mark.scale = Vector2.ONE * _pixel_scale
 	# 左侧即使叠牌也能看见，避开上方的放大类别角标和下方两行牌名。
 	temporary_badge.text = "临"
 	temporary_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -110,6 +115,10 @@ func show_card(info: Dictionary, usable: bool, kind := "", back_name := "未知�
 	var hidden := info.is_empty()
 	card_name = back_name if hidden else str(info.get("name", ""))
 	rarity = info.get("rarity", "")
+	# 鬼牌已有专属骷髅角标。
+	rarity_mark.present("" if rarity == "鬼牌" else rarity, true)
+	if rarity_mark.visible:
+		rarity_mark.position = Vector2(roundf((CARD_SIZE.x - rarity_mark.size.x) / 2), 0) * _pixel_scale
 	var ground: Color = Palette.RARITY_GROUND.get(rarity, Palette.CARD_BACK_GROUND)
 	var edge: Color = Palette.RARITY_LINE.get(rarity, Palette.CARD_BACK_LINE)
 	face.add_theme_stylebox_override("panel", Palette.flat_box(ground, edge, Palette.UNIT * _pixel_scale, 0))

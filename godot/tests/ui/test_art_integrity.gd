@@ -1,6 +1,7 @@
 extends "res://tests/support/catalog_fixture.gd"
 
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const RollFace = preload("res://scripts/client/ui/common/roll_face.gd")
 const ShopArt = preload("res://scripts/client/ui/art/shop_art.gd")
@@ -66,6 +67,7 @@ func run() -> void:
 	_test_ui_kit()
 	_test_dice()
 	_test_player_colors()
+	_test_rarity_marks()
 	_test_scroll_art()
 	_test_reward_art()
 	_test_kings_ring()
@@ -123,6 +125,31 @@ func _test_kings_ring() -> void:
 	slot.free()
 
 
+func _test_rarity_marks() -> void:
+	var grades := ["N", "R", "SR", "PR"]
+	check.call(RarityMark.GRADES == grades, "装备、卷轴和词条共用四档稀有度")
+	for i in grades.size():
+		var grade: String = grades[i]
+		for compact in [false, true]:
+			var strip := RarityMark.gems(grade, compact)
+			var side := 7 if compact else 9
+			var image := strip.get_image()
+			var correct := image.get_size() == Vector2i((i + 1) * side, side)
+			for j in i + 1:
+				var mid := Vector2i(j * side + side / 2, side / 2)
+				correct = correct and image.get_pixelv(mid + Vector2i.RIGHT) == Palette.RARITY_LINE[grade] \
+					and image.get_pixelv(mid).get_luminance() > image.get_pixelv(mid + Vector2i.DOWN).get_luminance()
+			check.call(correct and strip == RarityMark.gems(grade, compact), "菱钻数量、色阶和缓存 " + grade + str(side))
+	var mark := RarityMark.new("PR")
+	mark.present("N", true)
+	check.call(mark.size == Vector2(7, 7) and mark.accessibility_name == "N", "切换稀有度时回收多余宽度")
+	mark.present("鬼牌")
+	check.call(mark.texture == Sprites.scaled("skull", 12) and RarityMark.gems("鬼牌") == null, "鬼牌用骷髅，不计为第五档")
+	mark.present("")
+	check.call(not mark.visible and mark.texture == null and mark.accessibility_name.is_empty(), "空槽不保留上件物品的稀有度")
+	mark.free()
+
+
 func _test_scroll_art() -> void:
 	var kinds := {}
 	var pictures := {}
@@ -164,6 +191,10 @@ func _test_scroll_art() -> void:
 			card.mouse_exited.emit()
 			check.call(card.category_icon.texture == small and card.category_icon.size == Vector2(12, 12), "移开后恢复角标 " + kind)
 			reward.show_card(info, true, kind)
+			var gems := RarityMark.gems(info.rarity, true)
+			check.call(card.rarity_mark.visible == (gems != null) and card.rarity_mark.texture == gems
+				and card.rarity_mark.get_rect().end.x <= 55 and reward.rarity_mark.texture == gems
+				and reward.rarity_mark.scale == Vector2(2, 2), "窄手牌与双倍领奖卡按同档显示，叠牌不遮菱钻 " + kind)
 			check.call((icon == "skull") == (info.rarity == "鬼牌"), "只有鬼牌的左上角显示骷髅头 " + kind)
 			check.call(reward.art.texture == art and reward.category_icon.texture == Sprites.scroll_badge(info)
 				and reward.category_icon.texture == large
@@ -175,12 +206,13 @@ func _test_scroll_art() -> void:
 	check.call(kinds.size() == 66 and kinds.size() == Catalog.load_catalog().scrolls.size()
 		and icons.size() == 6 and rarities.size() == 5 and rarities.has("鬼牌"), "卷轴图集覆盖六种角标、常规四档和鬼牌")
 	check.call(Sprites.scroll_icon({"category":"attack", "rarity":"鬼牌"}) == "skull", "新鬼牌优先使用骷髅角标")
-	card.show_card(Catalog.scroll_info("weakness"), false, "weakness")
+	card.show_card(Catalog.scroll_info("anywhereDoor"), false, "anywhereDoor")
 	card.set_chosen(true)
 	card.tooltip_text = card.card_name
 	card.accessibility_description = card.card_name
 	card.show_card({}, false)
 	check.call(card.back_mark.visible and not card.button_pressed and not card._selection_outline.visible
+		and not card.rarity_mark.visible and card.rarity_mark.texture == null and card.rarity_mark.accessibility_name.is_empty()
 		and card.art.texture == null and card.category_icon.texture == null and card.tooltip_text.is_empty()
 		and card.accessibility_name == "未知卷轴" and card.accessibility_description.is_empty(), "复用为暗牌时删除全部可识别信息")
 	reward.show_card({}, true, "", "一张卷轴")

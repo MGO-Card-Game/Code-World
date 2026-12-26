@@ -8,6 +8,7 @@ const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
 const Queue = preload("res://scripts/client/playback/event_queue.gd")
 const Playback = preload("res://scripts/client/playback/playback_controller.gd")
 const Ornament = preload("res://scripts/client/ui/effects/cast_ornament.gd")
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const HALF := Card.CARD_SIZE
 const SPACING := 170.0
 const BADGE_STEP := 70.0
@@ -306,8 +307,10 @@ func _draw_badges(id: String, kinds: Array) -> void:
 		var info := Catalog.scroll_info(kind)
 		var edge: Color = Palette.RARITY_LINE.get(info.get("rarity"), Palette.GOLD)
 		var point := origin + Vector2(i * BADGE_STEP, 0)
-		draw_rect(Rect2(point - Vector2(23, 30), Vector2(46, 46)), edge)
+		var frame := Rect2(point - Vector2(23, 30), Vector2(46, 46))
+		draw_rect(frame, edge)
 		draw_texture_rect(Sprites.scroll_art(kind, info.get("category", "")), Rect2(point - Vector2(21, 28), Vector2(42, 42)), false)
+		RarityMark.draw_frame(self, frame, info.get("rarity", ""), true)
 		draw_rect(Rect2(point + Vector2(-33, 16), Vector2(66, 18)), Palette.INK)
 		draw_string(Palette.FONT, point + Vector2(-33, 29), info.get("name", kind), HORIZONTAL_ALIGNMENT_CENTER, 66, 12, Palette.TEXT)
 	if kinds.size() > count:

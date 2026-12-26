@@ -121,7 +121,8 @@ python scripts/art/pixelize_asset.py sheet battle-sheet.png godot/assets/battle/
 - 顶部地区名两侧的箭头切换地区。点地区名可查看各区玩家并跳转。联机时显示房间号，断线时提示重连。
 - 右上角依次为定位、冒险手记、视角、菜单和演出倍速。红色图钉定位并跟随行动者，联机离开操作在菜单内。[视角菜单](../docs/work-orders/reference/wo15.5/foothill-zoom-960x540.png)提供缩放、总览和专注。也可以滚轮缩放，放大后按住左键拖动。专注模式隐藏头像，保留掷骰、手牌和待办。
 - 按 Tab 聚焦门格、头像、顶部工具、移动骰和手牌等控件，按 Enter 操作。按 Esc 可收起信息卡、详情、手记、地区列表和视角菜单，或退出专注。
-- 地图、战斗和背包共用 72×92 的卷轴卡面。[66 种卷轴](../docs/guides/equipment-and-scrolls.md#卷轴)各有一张 64×64 插图，含 [WO36 的 8 张](assets/scrolls/utility.png)和 [WO33 的 6 张](assets/scrolls/duel.png)。剑、盾、骰子、卷轴和爱心分别表示攻击、防守、攻防通用、地图专用和治疗。角标平时为 12×12 像素，悬停、键盘聚焦、战斗亮牌和领奖时原样放大至 24×24 像素。底色和边框表示稀有度，选中时右上角显示金色勾。
+- 地图、战斗和背包共用 72×92 的卷轴卡面。[66 种卷轴](../docs/guides/equipment-and-scrolls.md#卷轴)各有一张 64×64 插图，含 [WO36 的 8 张](assets/scrolls/utility.png)和 [WO33 的 6 张](assets/scrolls/duel.png)。剑、盾、骰子、卷轴和爱心分别表示攻击、防守、攻防通用、地图专用和治疗。角标平时为 12×12 像素，悬停、键盘聚焦、战斗亮牌和领奖时原样放大至 24×24 像素。选中时右上角显示金色勾。
+- [装备和卷轴的菱钻](../docs/work-orders/reference/wo39/rarity-gems.png)从 1 到 4 颗依次对应 N、R、SR、PR。卡框上沿和列表行共用[稀有度标记](scripts/client/ui/art/rarity_mark.gd)，每颗 9×9 像素，紧凑布局为 7×7 像素。详情、工费和读屏保留字母等级。暗牌和空槽不显示菱钻。
 - 在地图或战斗中，将鼠标停在手牌上约 0.15 秒，或用键盘聚焦手牌，即可在牌旁查看效果。连续浏览时直接切换。按住 Shift 可查看【传送】等关键词和攻击总值、伤害等规则术语的解释，松开收起。战后卷轴三选一保留三张牌的效果，同样按住 Shift 查看释义。
 - [鬼牌](../docs/work-orders/reference/wo36/collector.png)带有玫红色边框和左上角的骷髅头图标，每张可在收藏家处换一张随机 N 牌。踩中瘟疫会获得鬼牌「虚弱」。每持有一张攻击 −1，最低为 0，无法主动打出。
 - [骰子外形](../docs/work-orders/reference/governance-phase-6/dice.png)只有两种。D6 及以下用金边象牙点阵，D7 及以上用镶金紫晶多面体。面数看骰子下方或旁边的标注，例如 D4 只会掷出 1～4，D24 可以显示 23。

@@ -330,6 +330,8 @@ func _preview(key: String) -> void:
 
 func _show_detail(card: Card) -> void:
 	preview_name.text = card.caption + "   ·   " + card.category
+	if not card.rarity.is_empty():
+		preview_name.text += "   ·   " + card.rarity
 	preview_name.add_theme_color_override("font_color", card.tint)
 	# 货架预览只有两行，独立效果用句号分隔并按可用宽度换行。
 	description.text = card.effect.replace("\n", "")

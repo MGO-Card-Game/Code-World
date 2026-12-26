@@ -3,6 +3,7 @@ extends HBoxContainer
 ## 满槽时左侧只展示新品，所有换下操作都跟随右侧的持有物。放弃留在滚动区外。
 signal chosen(action: Dictionary)
 
+const RarityMark = preload("res://scripts/client/ui/art/rarity_mark.gd")
 const Palette = preload("res://scripts/client/ui/art/ui_theme.gd")
 const Art = preload("res://scripts/client/ui/art/shop_art.gd")
 const Sprites = preload("res://scripts/client/ui/art/pixel_sprites.gd")
@@ -234,10 +235,7 @@ func _fill(parent: BoxContainer, item: Dictionary, info: Dictionary, blessing: b
 	caption.add_theme_font_size_override("font_size", Palette.FONT_SIZE_TITLE)
 	heading.add_child(caption)
 	if not blessing:
-		var grade := _label(info.rarity, color)
-		grade.size_flags_vertical = SIZE_SHRINK_CENTER
-		grade.add_theme_stylebox_override("normal", Palette.flat_box(Palette.INK, color, 1, 3))
-		heading.add_child(grade)
+		heading.add_child(RarityMark.new(info.rarity))
 	var effect := Modal.wrapped_description(info) if blessing or fresh else Modal.equipment_summary(item.kind, info)
 	var note := _label(effect, Palette.TEXT)
 	note.name = "Note"
@@ -245,9 +243,9 @@ func _fill(parent: BoxContainer, item: Dictionary, info: Dictionary, blessing: b
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
 	note.add_theme_constant_override("line_spacing", 3)
 	copy.add_child(note)
-	parent.accessibility_name = info.name
+	parent.accessibility_name = info.name if blessing else "%s · %s" % [info.name, info.rarity]
 	parent.accessibility_description = Modal.card_description(info)
-	parent.tooltip_text = Catalog.detail_text(info)
+	parent.tooltip_text = Modal.item_tooltip(info)
 	copy.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 
 

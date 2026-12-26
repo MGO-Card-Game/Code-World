@@ -39,7 +39,7 @@
 
 ## 2. 当前基线
 
-- [WO34](../archive/work-orders/wo34-treasure-mimic.md) 完成后共有 22 个敌人，含 10 只漫游怪、8 只精英、3 个首领和 1 只宝箱怪。本单加入后应为 **30 个敌人**，含 14 只漫游怪、12 只精英、3 个首领和 1 只宝箱怪。新敌人使用现有 `roaming`／`elite` 分类；除非另行确认，沿用漫游怪 35%、精英 20% 的词条概率和既有击败奖励。
+- [WO34](../archive/work-orders/wo34-treasure-mimic.md) 完成后共有 22 个敌人，含 10 只漫游怪、8 只精英、3 个首领和 1 只宝箱怪。本单加入后应为 **30 个敌人**，含 14 只漫游怪、12 只精英、3 个首领和 1 只宝箱怪。新敌人使用现有 `roaming`／`elite` 分类，沿用漫游怪 35%、精英 10% 的词条概率和既有击败奖励。
 - [内容扩展约定](../guides/content-extension.md)要求在 [rules_data.json](../../godot/data/rules_data.json) 和 [content_catalog.json](../../godot/data/content_catalog.json) 使用同一 ID，同步 `tier`、属性、骰面、先攻、特性名称与说明，并在区域 `roaming`／`elite` 池登记权重。每个新敌人还需要 `godot/assets/battle/enemies/<ID>.png` 像素立绘、导图信息、图鉴条目和战斗档案说明。新特性处理器要在 `enemies.gd` 实现、在 `handlers.gd` 注册并由规则数据引用。
 - [战斗结算](../../godot/scripts/shared/rules/battle_round.gd)目前规定所有攻防骰组至少 1 颗（`standard_dice_spec` 中 `maxi(1, …)`），**没有 0 颗骰子的正常路径**。滚动的巨石不掷攻防骰、冬眠的熊首回合攻防骰为 0，都需要显式设计，不能用 D1 或 D0 冒充。
 - `battle.round` 是双方交替的**全场攻击轮次**，每次攻防后换手并 +1；`battle.enemyAttacksPerformed` 只统计该敌人已经完成的攻击次数。现有「战斗第 N 回合」「第 N 次攻击」并不等价，诡异肉块、装备鞋等已分别采用两种计数。新特性的「首回合」「第三回合起」必须逐项定口径。
